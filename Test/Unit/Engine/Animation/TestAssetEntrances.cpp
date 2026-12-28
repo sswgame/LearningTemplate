@@ -89,21 +89,21 @@ SW_TEST_CASE( AssetEntranceTest, ReadingByIDRecordsTheComposition )
     retargetXML.appendFormat( R"(<RetargetProfile><root source="root" target="root" /><pelvis source="pelvis" target="hips" /><chains><item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item></chains>%#</RetargetProfile>)", Util::kWhen );
     Util::write( domain, "a.retarget.xml", retargetXML.view() );
     const AssetID retargetID = ScopedScratchDomain::makeID( "a.retarget.xml" );
-    SW_REQUIRE_TRUE( SharedAssetCache<RetargetProfile>::acquire( retargetID.str() ).snapshot() != nullptr );
+    SW_REQUIRE_TRUE( SharedAssetCache<RetargetProfile>::load( retargetID.str() ).snapshot() != nullptr );
     SW_EXPECT_TRUE( Util::isRecorded( retargetID ) );
 
     StringBuilder<constant::buffer::kMax512> rigXML;
     rigXML.appendFormat( R"(<RigAsset><targets><item name="Grip" bone="hand.r" /></targets><nodes><item type="Position" name="Follow" bone="weapon" target="Grip" /></nodes>%#</RigAsset>)", Util::kWhen );
     Util::write( domain, "a.rig.xml", rigXML.view() );
     const AssetID rigID = ScopedScratchDomain::makeID( "a.rig.xml" );
-    SW_REQUIRE_TRUE( SharedAssetCache<RigAsset>::acquire( rigID.str() ).snapshot() != nullptr );
+    SW_REQUIRE_TRUE( SharedAssetCache<RigAsset>::load( rigID.str() ).snapshot() != nullptr );
     SW_EXPECT_TRUE( Util::isRecorded( rigID ) );
 
     StringBuilder<constant::buffer::kMax256> physicsXML;
     physicsXML.appendFormat( "<PhysicsAsset>%#</PhysicsAsset>", Util::kWhen );
     Util::write( domain, "a.physics.xml", physicsXML.view() );
     const AssetID physicsID = ScopedScratchDomain::makeID( "a.physics.xml" );
-    SW_REQUIRE_TRUE( SharedAssetCache<PhysicsAsset>::acquire( physicsID.str() ).snapshot() != nullptr );
+    SW_REQUIRE_TRUE( SharedAssetCache<PhysicsAsset>::load( physicsID.str() ).snapshot() != nullptr );
     SW_EXPECT_TRUE( Util::isRecorded( physicsID ) );
 
     Util::write( domain, "a.material", Util::makeMaterial( "A", Util::kWhen ) );
@@ -217,7 +217,7 @@ SW_TEST_CASE( AssetEntranceTest, LayerOverHandFormatUsesItsRule )
     SW_REQUIRE_TRUE( material->loadFromAsset( ScopedScratchDomain::makeID( "b.material" ) ) );
     SW_EXPECT_EQUAL( string( "FromLayer" ), material->getName() );
 
-    const shared_ptr<const RetargetProfile> profile = SharedAssetCache<RetargetProfile>::acquire( ScopedScratchDomain::makeID( "b.retarget.xml" ).view() ).snapshot();
+    const shared_ptr<const RetargetProfile> profile = SharedAssetCache<RetargetProfile>::load( ScopedScratchDomain::makeID( "b.retarget.xml" ).view() ).snapshot();
     SW_REQUIRE_TRUE( profile != nullptr );
     SW_EXPECT_TRUE( profile->toXML().find( "hips_layer" ) != string::npos );
     SW_EXPECT_TRUE( Util::isRecorded( ScopedScratchDomain::makeID( "b.retarget.xml" ) ) );

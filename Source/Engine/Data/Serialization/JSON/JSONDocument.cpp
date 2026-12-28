@@ -613,9 +613,9 @@ namespace sw
 
     void JSONValue::appendFloat3( const float3& value ) const
     {
-        pushBack().setFloat( static_cast<float64>( value._x ) );
-        pushBack().setFloat( static_cast<float64>( value._y ) );
-        pushBack().setFloat( static_cast<float64>( value._z ) );
+        appendElement().setFloat( static_cast<float64>( value._x ) );
+        appendElement().setFloat( static_cast<float64>( value._y ) );
+        appendElement().setFloat( static_cast<float64>( value._z ) );
     }
 
     expected<string> JSONValue::dump( int32 indent ) const
@@ -709,7 +709,7 @@ namespace sw
         return JSONValue{ &child, _keyCase };
     }
 
-    JSONValue JSONValue::pushBack() const
+    JSONValue JSONValue::appendElement() const
     {
         JSONImpl* pJSON = JSONDocumentInternal::asJSON( _pValue );
         if ( pJSON == nullptr )

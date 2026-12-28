@@ -457,8 +457,8 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     settings._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
     SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *mesh, settings, {} ) );
 
-    const shared_ptr<Mesh> rigid = Mesh::acquireRigidSkinSource( *mesh );
-    SW_EXPECT_TRUE( rigid == Mesh::acquireRigidSkinSource( *mesh ) ); // 유닛마다 사본이 아니다
+    const shared_ptr<Mesh> rigid = Mesh::getOrCreateRigidSkinSource( *mesh );
+    SW_EXPECT_TRUE( rigid == Mesh::getOrCreateRigidSkinSource( *mesh ) ); // 유닛마다 사본이 아니다
     SW_EXPECT_TRUE( rigid->hasSkin() );
     SW_EXPECT_EQUAL( 1u, rigid->getMorphTargetCount() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( rigid->getSections().size() ) );

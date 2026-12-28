@@ -82,8 +82,8 @@ namespace sw
         if ( placement == TaskExecutionThread::CallingThread )
             return;
         if ( _worker.isRunning() == false )
-            _worker.start( EngineThreadAccess::getKey(), "MaterialPSOBuilder", SW_DELEGATE_METHOD( DedicatedWorker<uint8>::ProcessDelegate, &MaterialPSOBuilder::buildOneOnWorker, this ) );
-        // 작업 하나에 신호 하나다. 그 사이 `buildOnCaller` 가 먼저 꺼내 갔으면 신호는 할 일 없이 끝난다.
+            _worker.start( EngineThreadAccess::getKey(), "MaterialPSOBuilder", SW_DELEGATE_METHOD( DedicatedWorker<uint8>::ProcessDelegate, &MaterialPSOBuilder::createOneOnWorker, this ) );
+        // 작업 하나에 신호 하나다. 그 사이 `createOnCaller` 가 먼저 꺼내 갔으면 신호는 할 일 없이 끝난다.
         uint8                       signal{ 0 };
         [[maybe_unused]] const bool bAccepted = _worker.submit( signal );
         SW_ASSERT( bAccepted ); // 방금 띄웠거나 돌고 있다 — `shutdown` 과 같은 스레드(렌더 스레드)가 부른다
@@ -125,7 +125,7 @@ namespace sw
         results.clear();
     }
 
-    void MaterialPSOBuilder::buildOneOnWorker( [[maybe_unused]] uint8& signal, const bool bStopping )
+    void MaterialPSOBuilder::createOneOnWorker( [[maybe_unused]] uint8& signal, const bool bStopping )
     {
         if ( bStopping )
             return;
@@ -202,7 +202,7 @@ namespace sw
         _callerCursor = 0;
     }
 
-    uint32 MaterialPSOBuilder::buildOnCaller( FrameTimeBudget& budget )
+    uint32 MaterialPSOBuilder::createOnCaller( FrameTimeBudget& budget )
     {
         budget.start();
         vector<Result>& builtList = _callerResults;

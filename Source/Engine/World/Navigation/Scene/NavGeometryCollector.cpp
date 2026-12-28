@@ -259,7 +259,7 @@ namespace sw
                                 ++pendingMeshCount;
                             return; // 읽는 중이면 다음 모으기에, 읽지 못했으면(로드 실패) 그리지 않는 메시라 넣지 않는다
                         }
-                        mesh = bMeshAsset ? MeshCache::acquire( meshID, MeshCPUAccess::Keep ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+                        mesh = bMeshAsset ? MeshCache::load( meshID, MeshCPUAccess::Keep ) : PrimitiveMeshBuilder::getOrCreatePrimitive( meshID );
                     }
                     if ( mesh == nullptr || mesh->getIndexCount() < 3 )
                         return;
@@ -279,7 +279,7 @@ namespace sw
                         }
                         else
                         {
-                            mesh = MeshCache::acquire( sourceID, MeshCPUAccess::Keep );
+                            mesh = MeshCache::load( sourceID, MeshCPUAccess::Keep );
                         }
                         if ( mesh == nullptr )
                             return; // 파일을 다시 읽지 못했다(캐시가 알렸다)

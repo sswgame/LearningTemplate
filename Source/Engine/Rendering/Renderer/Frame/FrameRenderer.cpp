@@ -127,7 +127,7 @@ namespace sw
         // 공유 캐시가 경로마다 한 벌을 나눈다 — 받은 판을 그대로 쥔다(다시 읽힌 판은 `FrameRendererSubsystem` 이 다시 골라 넘긴다). 읽지 못하면 빈 판이고 이유는 로그에 있다.
         RenderPipelineRequest request{};
         request._path  = string( path );
-        request._asset = SharedAssetCache<RenderPipelineAsset>::acquire( path ).snapshot();
+        request._asset = SharedAssetCache<RenderPipelineAsset>::load( path ).snapshot();
         return request;
     }
 

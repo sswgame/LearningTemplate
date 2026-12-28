@@ -338,7 +338,7 @@ namespace sw
             {
                 for ( int32 bucket = 0; bucket < 3; ++bucket )
                 {
-                    _guestLooks[bucket] = _tintCache.acquire( pMesh->getMaterial(), getGuestColor( bucket ) );
+                    _guestLooks[bucket] = _tintCache.getOrCreateInstance( pMesh->getMaterial(), getGuestColor( bucket ) );
                 }
             }
             if ( _guestLooks[0] != nullptr )

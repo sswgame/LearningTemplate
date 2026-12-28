@@ -221,7 +221,7 @@ namespace sw
     void UINotificationSubsystem::showEntry( Entry& entry )
     {
         using Internal    = UINotificationSubsystemInternal;
-        UIScreen* pScreen = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiNotifications.get() );
+        UIScreen* pScreen = _screen.getOrCreate( *_pUI, _pUI->getEngineDefaultAssets()._uiNotifications.get() );
         if ( pScreen == nullptr )
             return; // 문서를 열지 못했다. 오류는 한 번 남겼다
         PanelWidget* pStack = pScreen->getTree().findWidget<PanelWidget>( Internal::kStackName );

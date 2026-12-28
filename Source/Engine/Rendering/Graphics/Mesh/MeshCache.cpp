@@ -49,7 +49,7 @@ namespace sw
     /**
      * @struct MeshCache::State
      * @brief 메시 캐시의 상태 전부입니다. 표(경로 → 값 + 읽는 중인 로드), 경고한 경로, 붙은 디바이스.
-     * @details 캐시(에셋 매니저가 소유한 내장 캐시)가 든다. 정적 창구(`request` · `acquire` · `reloadShared`)와 로드 작업은 엔진의 에셋 매니저에서 찾은 캐시의 것을 쓴다.
+     * @details 캐시(에셋 매니저가 소유한 내장 캐시)가 든다. 정적 창구(`request` · `load` · `reloadShared`)와 로드 작업은 엔진의 에셋 매니저에서 찾은 캐시의 것을 쓴다.
      */
     struct MeshCache::State
     {
@@ -143,7 +143,7 @@ namespace sw
         return MeshHandle{ cache._pState->_table.request( path, placement, cache.getCacheStats(), cpuAccess ) };
     }
 
-    shared_ptr<Mesh> MeshCache::acquire( string_view path, MeshCPUAccess cpuAccess )
+    shared_ptr<Mesh> MeshCache::load( string_view path, MeshCPUAccess cpuAccess )
     {
         // 기다림이 계약이다 — 호출자(쿠킹 · 도구의 내비 수집 `NavPendingMeshPolicy::Wait` · 사본의 원본 · 에디터 도구)는 메시를 그 자리에서 쓴다. 기다리지 않을 곳은 `request` 핸들을 든다.
         return requestWith( path, cpuAccess, TaskExecutionThread::CallingThread ).wait();
@@ -156,12 +156,12 @@ namespace sw
 
     shared_ptr<Mesh> MeshCache::resolveRequested( const MeshHandle& load, string_view meshID )
     {
-        return load.isValid() ? load.get() : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+        return load.isValid() ? load.get() : PrimitiveMeshBuilder::getOrCreatePrimitive( meshID );
     }
 
-    shared_ptr<Mesh> MeshCache::acquireAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess )
+    shared_ptr<Mesh> MeshCache::loadAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess )
     {
-        return MeshAssetFormat::isMeshAssetPath( meshID ) ? acquire( meshID, cpuAccess ) : PrimitiveMeshBuilder::acquirePrimitive( meshID );
+        return MeshAssetFormat::isMeshAssetPath( meshID ) ? load( meshID, cpuAccess ) : PrimitiveMeshBuilder::getOrCreatePrimitive( meshID );
     }
 
     bool MeshCache::isCached( string_view relativePath ) const

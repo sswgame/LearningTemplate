@@ -69,10 +69,10 @@ namespace sw
         return s_spriteMaterial;
     }
 
-    shared_ptr<MaterialInstance> SpriteRenderUtil::acquireTextureInstance( Material* pParent, hashed_string texture, hashed_string normalMap )
+    shared_ptr<MaterialInstance> SpriteRenderUtil::getOrCreateTextureInstance( Material* pParent, hashed_string texture, hashed_string normalMap )
     {
         const SpriteRenderUtilInternal::TextureInstanceKey key{ pParent, texture, normalMap };
-        return SpriteRenderUtilInternal::getTextureInstanceCache().acquire( key, &SpriteRenderUtilInternal::createTextureInstance );
+        return SpriteRenderUtilInternal::getTextureInstanceCache().getOrCreate( key, &SpriteRenderUtilInternal::createTextureInstance );
     }
 
     uint32 SpriteRenderUtil::resolveSortKey( const hashed_string& layerName, int32 orderInLayer, string_view ownerLabel )

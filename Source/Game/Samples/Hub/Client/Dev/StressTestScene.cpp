@@ -673,7 +673,7 @@ namespace sw
         for ( const StressTestScanProp& prop : _settings._scanProps )
         {
             // 머티리얼은 컴포넌트가 경로로 캐시에서 확보해야 GPU 자원이 만들어진다(`MaterialCache::requestInitialize`) — 직접 읽은 Material 은 그려지지 않는다.
-            MeshVariant variant{ MeshCache::acquire( prop._mesh, MeshCPUAccess::ReleaseAfterUpload ), prop._material.path() };
+            MeshVariant variant{ MeshCache::load( prop._mesh, MeshCPUAccess::ReleaseAfterUpload ), prop._material.path() };
             if ( variant._mesh == nullptr || AssetIO::hasAsset( prop._material.getAssetID() ) == false )
             {
                 SW_LOG_ERROR_ID( "StressTestScene.FailedReadScanProp", "[Bench] Failed to read scan prop %# (material %#) - run App --import-models.", prop._mesh.c_str(), prop._material.c_str() );
@@ -1982,15 +1982,15 @@ namespace sw
         // 무기 유닛입니다. 리그(CopyTransform)가 오른손 소켓 위치를 따라갑니다. 스킨이 없는 쇠뇌를 루트 본에 묶은 사본으로 그립니다.
         GameObject*            pWeapon     = objects.createGameObject( "RigWeapon" );
         SkeletalMeshComponent* pWeaponUnit = ( pWeapon != nullptr ) ? StressTestSceneInternal::addUnit( *pWeapon, _settings._rigWeaponMesh.path(), _settings._rigWeaponMaterial.path() ) : nullptr;
-        // 사본을 만들 원본은 지금 있어야 한다 — 컴포넌트의 비동기 로드를 기다리지 않고 같은 로드를 동기로 받는다(`MeshCache::acquire`).
-        const shared_ptr<Mesh> weaponSource = MeshCache::acquire( _settings._rigWeaponMesh, MeshCPUAccess::Keep );
+        // 사본을 만들 원본은 지금 있어야 한다 — 컴포넌트의 비동기 로드를 기다리지 않고 같은 로드를 동기로 받는다(`MeshCache::load`).
+        const shared_ptr<Mesh> weaponSource = MeshCache::load( _settings._rigWeaponMesh, MeshCPUAccess::Keep );
         if ( pWeaponUnit == nullptr || weaponSource == nullptr )
             return pWeaponUnit;
         (void)pWeapon->attachToParent( pKnight ); // 방금 만든 오브젝트끼리라 순환이 없어 실패하지 않는다
         // 리그는 데이터 스켈레톤을 받은 유닛에만 묶인다(암묵 스켈레톤이면 묶지 않아 쇠뇌가 손을 따르지 못하고 바닥에 남는다) — 루트 본 하나를 데이터로 준다.
         pWeaponUnit->setSkeleton( createSingleBoneSkeleton() );
         // 본 하나(0)에 가중치 1 — 암묵 스켈레톤 유닛(무기)이 루트 본 포즈로 움직인다.
-        pWeaponUnit->setMesh( Mesh::acquireRigidSkinSource( *weaponSource ) );
+        pWeaponUnit->setMesh( Mesh::getOrCreateRigidSkinSource( *weaponSource ) );
         pWeaponUnit->resolveRenderAssets();
         PoseModifierComponent* pWeaponRig = pWeapon->addComponent<PoseModifierComponent>();
         if ( pWeaponRig != nullptr )
@@ -2008,7 +2008,7 @@ namespace sw
         // 망토 유닛입니다. 데모 데이터에는 사슬 뼈가 네 개 있습니다. 루트 뼈는 가슴 위치를 따라가고(CopyTransform) 나머지는 스프링으로 움직입니다.
         GameObject*            pCape      = objects.createGameObject( "RigCape" );
         SkeletalMeshComponent* pCapeUnit  = ( pCape != nullptr ) ? StressTestSceneInternal::addUnit( *pCape, _settings._rigCapeMesh.path(), _settings._rigCapeMaterial.path() ) : nullptr;
-        const shared_ptr<Mesh> capeSource = MeshCache::acquire( _settings._rigCapeMesh, MeshCPUAccess::Keep ); // 무기와 같다 — 사본의 원본은 동기로 받는다
+        const shared_ptr<Mesh> capeSource = MeshCache::load( _settings._rigCapeMesh, MeshCPUAccess::Keep ); // 무기와 같다 — 사본의 원본은 동기로 받는다
         if ( pCapeUnit == nullptr || capeSource == nullptr )
             return;
         (void)pCape->attachToParent( pKnight ); // 방금 만든 오브젝트끼리라 순환이 없어 실패하지 않는다

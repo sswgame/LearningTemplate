@@ -76,21 +76,21 @@ namespace sw
         return kDependencies;
     }
 
-    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path, const AssetTagSet& tagOverride )
+    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::loadDocument( string_view path, const AssetTagSet& tagOverride )
     {
-        return _documents.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
+        return _documents.loadAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
         { return static_pointer_cast<const UIDocumentAsset>( pAsset ); } );
     }
 
-    expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path, const AssetTagSet& tagOverride )
+    expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::loadStyleSheet( string_view path, const AssetTagSet& tagOverride )
     {
-        return _styleSheets.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
+        return _styleSheets.loadAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
         { return static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
     }
 
     expected<unique_ptr<Widget>> UIDocumentCacheSubsystem::instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outBindings )
     {
-        const expected<shared_ptr<const UIDocumentAsset>> document = acquireDocument( path );
+        const expected<shared_ptr<const UIDocumentAsset>> document = loadDocument( path );
         if ( document.has_value() == false )
             return unexpected( document.error() );
         expected<unique_ptr<Widget>> built = ( **document ).instantiate( *this, AssetTagSet{}, outBindings, parentDepth );

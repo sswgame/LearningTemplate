@@ -684,7 +684,7 @@ namespace sw
         }
     }
 
-    optional<int32> MechArenaSimulation::acquireLockOnTarget( int32 pilotIndex )
+    optional<int32> MechArenaSimulation::selectLockOnTarget( int32 pilotIndex )
     {
         MechPilot& pilot = _pilots[static_cast<size_t>( pilotIndex )];
         if ( pilot._lockOn.hasTarget() == false )
@@ -762,7 +762,7 @@ namespace sw
         WeaponState& weapon = pilot._weaponStates[static_cast<size_t>( slotIndex )];
         if ( weapon.getDef()._id.empty() )
             return;
-        const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
+        const optional<int32> lockTarget = selectLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         WeaponShot            shot;
         if ( weapon.pullTrigger( Ray{ origin, computeAimDirection( pilot, lockTarget ) }, bPressed, shot ) != WeaponFireResult::Fired )
@@ -789,7 +789,7 @@ namespace sw
         if ( cooldown.isActive() )
             return;
         cooldown.start( slot._cooldown );
-        const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
+        const optional<int32> lockTarget = selectLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = computeAimDirection( pilot, lockTarget );
         pushEvent( MechArenaEvent::Type::Fired, pilotIndex, lockTarget, 0.0f, slot._id );
@@ -1352,7 +1352,7 @@ namespace sw
             const MoveFrameData*     pMove     = pCombo != nullptr ? _pMoveCatalog->find( pCombo->_moves.front() ) : nullptr;
             if ( pMove == nullptr )
                 return;
-            (void)acquireLockOnTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
+            (void)selectLockOnTarget( pilotIndex ); // 고르는 부수 효과만 쓴다 — 대상이 없으면 앞으로 친다
             if ( pilot._melee.start( *pMove ) == false )
                 return;
             pilot._comboStage   = 0;

@@ -26,7 +26,7 @@ namespace sw
 {
     /**
      * @brief 팩의 gamesettings 를 읽은 그대로(개발 덮어쓰기 전)를 쥐어 두는 캐시 종류입니다. 게임 인스턴스가 다시 설 때 파일을 다시 읽지 않고 베낍니다(`GamePack::load`).
-     * @details 읽은 파일이 바뀌면 `SharedAssetCache::acquireRetained` 가 새로 읽는다. 에디터 · 종류 검사는 `GameSettings::loadFromAsset` 으로 늘 새로 읽는다.
+     * @details 읽은 파일이 바뀌면 `SharedAssetCache::loadRetained` 가 새로 읽는다. 에디터 · 종류 검사는 `GameSettings::loadFromAsset` 으로 늘 새로 읽는다.
      */
     struct SW_GAME_API GameSettingsRead
     {
@@ -135,7 +135,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GamePack.GameSettingsNotDeclared", "Game pack '%#' has no game settings: %#", _packRoot.c_str(), found.error() );
             return false;
         }
-        const shared_ptr<const GameSettingsRead> pRead = SharedAssetCache<GameSettingsRead>::acquireRetained( path ).snapshot();
+        const shared_ptr<const GameSettingsRead> pRead = SharedAssetCache<GameSettingsRead>::loadRetained( path ).snapshot();
         if ( pRead == nullptr )
             return false;         // 읽기가 까닭을 남겼다
         _data = pRead->_settings; // 베낀다 — 부른 쪽이 덮어써도(`IGameSettingsOverride`) 쥐어 둔 것은 파일 그대로다

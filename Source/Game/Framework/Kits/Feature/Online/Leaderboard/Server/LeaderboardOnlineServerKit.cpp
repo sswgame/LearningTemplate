@@ -48,7 +48,7 @@ namespace sw
                 expected<void>       result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                _pCatalog = kitConfig._catalog.acquire();
+                _pCatalog = kitConfig._catalog.load();
                 if ( kitConfig._catalog.empty() == false && _pCatalog == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "the leaderboard catalog could not be read", kitConfig._catalog.path() } );
                 if ( kitConfig._catalog.empty() )

@@ -719,7 +719,7 @@ namespace sw
         /** @brief 리스트 전용 (풀, 버퍼) 쌍을 빌립니다. 풀이 비어 있으면 새로 만듭니다. */
         VulkanCommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
-        void recycleCommandListEntryDeferred( VulkanCommandListEntry&& entry );
+        void releaseCommandListEntryDeferred( VulkanCommandListEntry&& entry );
         /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
@@ -734,7 +734,7 @@ namespace sw
         /** @brief 지금 세그먼트를 닫아 대기열에 넣고 대기열을 곧바로 큐에 낸 뒤 새 세그먼트를 엽니다. @p signal 은 `submitPendingGraphics` 와 같다. */
         void submitFrameJobNow( VkSemaphore signal );
         /** @brief 이번 프레임 슬롯의 이진 세마포어를 하나 빌립니다(슬롯의 펜스가 지나면 다시 쓴다). 만들지 못하면 멈춘다. */
-        VkSemaphore acquireAsyncSemaphore();
+        VkSemaphore allocateAsyncSemaphore();
 
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
         void transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
@@ -949,7 +949,7 @@ namespace sw
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
+        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
         void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;

@@ -78,7 +78,7 @@ namespace sw::editor
                 const SocketSetComponent* pSockets = object.getComponent<SocketSetComponent>();
                 if ( pSockets == nullptr )
                     return;
-                const auto sockets = pSockets->getSocketSetPath().acquire();
+                const auto sockets = pSockets->getSocketSetPath().load();
                 if ( sockets == nullptr )
                     return;
                 for ( const SocketDef& socket : sockets->getSockets() )

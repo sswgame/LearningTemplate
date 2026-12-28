@@ -109,7 +109,7 @@ namespace sw
                 context.addError( "SRPGCatalog.ElementTableMissing", "a terrain writes surface or a weapon writes element, but <Rules> has no elementTable" );
             return bUsesSurface == false;
         }
-        _pElementRules = _rules._elementTable.acquire();
+        _pElementRules = _rules._elementTable.load();
         if ( _pElementRules == nullptr )
         {
             context.addError( "SRPGCatalog.ElementTableNotLoaded", "element table '%#' did not load", _rules._elementTable.path().c_str() );
@@ -177,6 +177,6 @@ namespace sw
         return bValid && GameDataXML::addUnique( def, context, _pilotCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SRPGCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SRPGCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( SRPGCatalog, SRPGCatalog, SW_KIT_API, SRPGCatalog::kAssetType.withLoader( AssetTypeLoader::of<SRPGCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

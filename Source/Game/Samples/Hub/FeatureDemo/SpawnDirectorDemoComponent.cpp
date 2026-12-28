@@ -97,7 +97,7 @@ namespace sw
 
     bool SpawnDirectorDemoComponent::startGame()
     {
-        if ( acquireRequired( _spawnTable, _pTable ) == false )
+        if ( loadRequired( _spawnTable, _pTable ) == false )
             return false;
         _director.initialize( _pTable.get(), _seed );
         refreshState();

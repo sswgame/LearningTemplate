@@ -1189,10 +1189,10 @@ namespace sw
          * @details 잡았으면 true 다 — 그 뒤 `_pSwapChain` 으로 연 렌더 패스가 그 이미지에 그리고, `endFrame` 이 표시한다. 창이 최소화됐거나 다시 만들어야 해서
          *          이번 프레임에 그릴 수 없으면 false 이고, 부르는 쪽은 그 창의 그리기를 건너뛴다(패스 없이 기록하면 Vulkan 이 검증 오류다).
          */
-        [[nodiscard]] bool acquireSwapChainImage( IRHISwapChain& swapChain )
+        [[nodiscard]] bool prepareSwapChainImage( IRHISwapChain& swapChain )
         {
             assumeRenderThreadRole();
-            return acquireSwapChainImageInternal( swapChain );
+            return prepareSwapChainImageInternal( swapChain );
         }
         // ------------------------------------------------------------------------------
         // 4) 커맨드 리스트: 생성, 그래픽스 스레드에서만 execute
@@ -1473,8 +1473,8 @@ namespace sw
         virtual void releaseSurfaceInternal() {}
         /** @brief `restoreSurface` 의 백엔드 훅입니다. */
         [[nodiscard]] virtual bool restoreSurfaceInternal() { return true; }
-        /** @brief `acquireSwapChainImage` 의 백엔드 훅입니다(렌더 스레드, 프레임 안). */
-        [[nodiscard]] virtual bool acquireSwapChainImageInternal( IRHISwapChain& swapChain ) = 0;
+        /** @brief `prepareSwapChainImage` 의 백엔드 훅입니다(렌더 스레드, 프레임 안). */
+        [[nodiscard]] virtual bool prepareSwapChainImageInternal( IRHISwapChain& swapChain ) = 0;
         /** @brief `executeCommandList` 의 백엔드 몸통입니다. 빈 값(nullptr)은 무시한다. */
         virtual void executeCommandListInternal( IRHICommandList* pCmdList ) = 0;
         /** @brief `executeCommandListImmediate` 의 백엔드 몸통입니다. 기본은 `executeCommandListInternal` 이다(기록이 곧 실행인 백엔드). */

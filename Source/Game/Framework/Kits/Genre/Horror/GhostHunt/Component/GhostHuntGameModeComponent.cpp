@@ -69,8 +69,8 @@ namespace sw
 
     bool GhostHuntGameModeComponent::startGame()
     {
-        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
-        const bool bDataLoaded    = bCatalogsBound && acquireRequired( _areaGraph, _pGraphAsset ) && acquireRequired( _lootCatalog, _pLoot );
+        const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pItemCatalog );
+        const bool bDataLoaded    = bCatalogsBound && loadRequired( _areaGraph, _pGraphAsset ) && loadRequired( _lootCatalog, _pLoot );
         if ( bDataLoaded == false )
             return false;
         const AreaDef* const pStart = _pGraphAsset->findArea( _startRoom );

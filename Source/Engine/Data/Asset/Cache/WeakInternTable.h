@@ -167,7 +167,7 @@ namespace sw
 
     public:
         /**
-         * @param memoryTag 칸 · 판 · 칸 주인과 `acquire` 가 짓는 값을 세는 용도입니다. 표는 여러 호출자가 함께 쓰므로, 넣는 호출의 스레드 태그로 세면 처음 부른 쪽 용도에 잡힌다.
+         * @param memoryTag 칸 · 판 · 칸 주인과 `getOrCreate` 가 짓는 값을 세는 용도입니다. 표는 여러 호출자가 함께 쓰므로, 넣는 호출의 스레드 태그로 세면 처음 부른 쪽 용도에 잡힌다.
          *                  기본값이 없어 용도 없는 표는 지을 수 없다(넣는 함수가 이 태그 구간을 연다).
          */
         explicit WeakInternTable( MemoryTag memoryTag )
@@ -270,7 +270,7 @@ namespace sw
          * @details 워커에서 불러도 됩니다(잠급니다).
          */
         template <typename CreateFunction>
-        shared_ptr<ValueType> acquire( const KeyType& key, CreateFunction&& create )
+        shared_ptr<ValueType> getOrCreate( const KeyType& key, CreateFunction&& create )
         {
             shared_ptr<ValueType> live = findLive( key );
             if ( live != nullptr )

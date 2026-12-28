@@ -45,7 +45,7 @@ namespace sw
             }
 
             /** @brief 입자 위치 @p next 를 월드 충돌체(구 · 캡슐, `transformColliders` 의 결과) 밖으로 밀어냅니다. 입자 반지름만큼 띄운다. */
-            static float3 pushOutOfColliders( const float3& next, float32 particleRadius, span<const RigSpringCollider> worldColliders )
+            static float3 moveOutOfColliders( const float3& next, float32 particleRadius, span<const RigSpringCollider> worldColliders )
             {
                 float3 result = next;
                 for ( const RigSpringCollider& collider : worldColliders )
@@ -230,7 +230,7 @@ namespace sw
                 if ( space._bPlanar == SW_TRUE )
                     next = next - planeNormal * ( next - root ).dot( planeNormal );
                 next = RigSpringChainInternal::keepLength( _positions[index - 1], next, _lengths[index] );
-                next = RigSpringChainInternal::pushOutOfColliders( next, particle._radius, _worldColliders );
+                next = RigSpringChainInternal::moveOutOfColliders( next, particle._radius, _worldColliders );
                 if ( settings._maxSwing > Radians{} )
                     next = RigSpringChainInternal::limitSwing( _positions[index - 1], next, animatedOffset, settings._maxSwing.radians() );
                 _positions[index] = RigSpringChainInternal::keepLength( _positions[index - 1], next, _lengths[index] );

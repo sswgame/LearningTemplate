@@ -156,7 +156,7 @@ namespace sw
         pZone->_sourceName                                = hashed_string( zoneSourceName.view() );
         const SurfaceTypeDef*                    pType    = table.findType( type );
         const string                             path     = pType != nullptr ? pType->_zoneProfile.path() : string{};
-        shared_ptr<const ZoneProfile>            pProfile = path.empty() ? nullptr : SharedAssetCache<ZoneProfile>::acquire( path ).snapshot();
+        shared_ptr<const ZoneProfile>            pProfile = path.empty() ? nullptr : SharedAssetCache<ZoneProfile>::load( path ).snapshot();
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, type.c_str(), getOwnerName().c_str() );
         const string sourceName = sourceNameBuilder.toString();

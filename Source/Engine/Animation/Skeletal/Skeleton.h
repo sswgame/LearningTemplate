@@ -305,7 +305,7 @@ namespace sw
         /**
          * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 임포트 굽기 전용이다.
          * @details 쿠킹 작업(`CookJob`)은 범위 안의 에셋 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다. 임포트 굽기(리타깃)는 캐시가 방금 다시 쓴 파일보다 낡을 수 있어 사본을 읽는다.
-         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<Skeleton>::acquire` 로 한 벌을 쥔다.
+         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다.
          */
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
         /**
@@ -322,7 +322,7 @@ namespace sw
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_parentIndices` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );

@@ -237,7 +237,7 @@ namespace sw
         {
             // 처음 보는 경로만 이 자리에서 읽는다(수 KB 글). 못 읽은 경로도 칸을 남겨 프레임마다 다시 읽고 오류를 쌓지 않는다.
             // shortcut: 못 읽은 파일은 고쳐도 그 경로를 쓰는 빛이 한 프레임이라도 빠질 때까지 다시 읽지 않는다. 에디터에서 자주 고치게 되면 다시 읽기 알림으로 칸을 지운다.
-            _profileEntries.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::acquire( path.view() ), SW_FALSE } );
+            _profileEntries.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::load( path.view() ), SW_FALSE } );
             pEntry = &_profileEntries.back();
         }
         pEntry->_bUsed                        = SW_TRUE;

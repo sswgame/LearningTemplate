@@ -137,7 +137,7 @@ namespace sw
         if ( MeshAssetFormat::isMeshAssetPath( meshID ) == false )
         {
             _meshLoad.reset();
-            _mesh = PrimitiveMeshBuilder::acquirePrimitive( meshID );
+            _mesh = PrimitiveMeshBuilder::getOrCreatePrimitive( meshID );
             onMeshAssigned();
             notifyMeshFollowers();
             return;
@@ -726,7 +726,7 @@ namespace sw
     {
         shared_ptr<Mesh> mesh = _mesh;
         if ( mesh == nullptr && MeshAssetFormat::isMeshAssetPath( _meshID.path() ) )
-            mesh = MeshCache::acquire( _meshID.path(), MeshCPUAccess::ReleaseAfterUpload );
+            mesh = MeshCache::load( _meshID.path(), MeshCPUAccess::ReleaseAfterUpload );
         if ( mesh == nullptr || mesh->getVertexCount() == 0 )
             return false;
         outBox = AABB{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() }.transformedBy( getWorldMatrix() );

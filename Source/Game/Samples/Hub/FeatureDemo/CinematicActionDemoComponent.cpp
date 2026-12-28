@@ -108,13 +108,13 @@ namespace sw
     {
         if ( BarkState::validateEvents( _barkLines, CinematicActionDemoComponentInternal::kBarkEvents, getOwner().getName().c_str() ) == false )
             return false;
-        if ( acquireRequired( _recipePath, _pRecipes ) == false )
+        if ( loadRequired( _recipePath, _pRecipes ) == false )
             return false;
         _haptics.clear();
         for ( const CinematicSurfaceHaptic& entry : _surfaceHaptics )
         {
             BoundAssetRef<HapticEffectDef> pEffect;
-            if ( acquireRequired( entry._effect, pEffect ) == false )
+            if ( loadRequired( entry._effect, pEffect ) == false )
                 return false;
             _haptics.push_back( pEffect );
         }

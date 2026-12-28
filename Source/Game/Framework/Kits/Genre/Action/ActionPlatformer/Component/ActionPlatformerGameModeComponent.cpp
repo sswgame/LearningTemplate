@@ -107,7 +107,7 @@ namespace sw
     bool ActionPlatformerGameModeComponent::startGame()
     {
         _run.reset(); // 열지 못하면 비어 있다(기반이 `isStarted` 를 끈다)
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         ActionStageRun run{ *_pCatalog };
         if ( run.start( _stageID.key() ) == false )
@@ -134,7 +134,7 @@ namespace sw
         _combatTimer = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         _combat.reset(); // 싸움을 쓰지 않는 판이나 못 연 판은 앞 판을 남기지 않는다
         _enemies.clear();
-        if ( acquireCombatData() == false )
+        if ( loadCombatData() == false )
             return false;
         _rogue        = ActionRogueRun{};
         _cutsceneID   = hashed_string{};
@@ -160,7 +160,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueID.c_str(), comboID.c_str() );
                 return false;
             }
-            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kNames ) == false )
+            if ( loadRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kNames ) == false )
                 return false;
             if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *_pUpgrades ) == false )
                 return false;
@@ -178,7 +178,7 @@ namespace sw
         return true;
     }
 
-    bool ActionPlatformerGameModeComponent::acquireCombatData()
+    bool ActionPlatformerGameModeComponent::loadCombatData()
     {
         _pMoves.reset();
         _pWeapons.reset();
@@ -191,9 +191,9 @@ namespace sw
                              _weaponID.c_str() );
             return false;
         }
-        if ( acquireRequired( _moveDataPath, _pMoves ) == false )
+        if ( loadRequired( _moveDataPath, _pMoves ) == false )
             return false;
-        return _weaponID.empty() || ( acquireBoundCatalog( _pWeapons ) && acquireBoundCatalog( _pProjectiles ) );
+        return _weaponID.empty() || ( followBoundCatalog( _pWeapons ) && followBoundCatalog( _pProjectiles ) );
     }
 
     optional<ActionPlatformerCombatSimulation> ActionPlatformerGameModeComponent::makeCombat() const

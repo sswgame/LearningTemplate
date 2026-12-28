@@ -191,6 +191,6 @@ namespace sw
         return index.has_value() && _completedList[static_cast<size_t>( *index )] == SW_TRUE;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureWorldMap>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureWorldMap>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( AdventureWorldMap, AdventureWorldMap, SW_KIT_API, AdventureWorldMap::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AdventureWorldMap>( MemoryTag::Game ) ) );
 } // namespace sw

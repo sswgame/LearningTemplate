@@ -180,6 +180,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MonsterHuntCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( MonsterHuntCatalog, MonsterHuntCatalog, SW_KIT_API, MonsterHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<MonsterHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

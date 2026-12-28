@@ -5,12 +5,12 @@
  *          그래서 PSO 저장소를 쓰는 스레드는 렌더 스레드 하나로 유지되어 "삽입은 기록 시작 전에만" 불변식이 섭니다.
  *          스레드는 하나입니다. PSO 병렬 생성은 드라이버가 직렬이라 이득 9 % 로 기각됐고, 이 빌더는 빨리 만들려는 것이 아니라 렌더 스레드의 임계 경로에서 빼려는 것입니다.
  *          스레드를 쓸 수 없는 백엔드(GL, `RHICapabilities::_bThreadSafeResourceCreation` 이 거짓)나 `-gv_psoAsync=0` 은 렌더 스레드가 같은 줄을 시간 예산 안에서 직접 만듭니다
- *          (`buildOnCaller`) — 폴백이 아니라 같은 `Building` 상태 규칙을 다른 방식으로 채웁니다.
+ *          (`createOnCaller`) — 폴백이 아니라 같은 `Building` 상태 규칙을 다른 방식으로 채웁니다.
  *          언리얼의 PSO 비동기 컴파일 스레드와 같은 모양입니다. 스레드는 집의 전용 스레드 큐(`DedicatedWorker`)이고, 줄(급한 줄 · 미리 만들기 줄)은
- *          `buildOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskSubsystem 워커에 두지 않는 이유: 드라이버가
+ *          `createOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskSubsystem 워커에 두지 않는 이유: 드라이버가
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  *          바인딩 레이아웃(셰이더 리플렉션)은 PSO 를 만든 쪽이 함께 구해 결과에 싣는다 — 가져가는 렌더 스레드는 표에 잇기만 한다. 렌더 스레드에서 구하면
- *          리플렉션마다 디스크 금지 범위(`ScopedDisallowDiskIO`)라 셰이더 로드 스레드를 동기로 기다렸다. `buildOnCaller` 는 이미 프레임이 기다리는 자리라
+ *          리플렉션마다 디스크 금지 범위(`ScopedDisallowDiskIO`)라 셰이더 로드 스레드를 동기로 기다렸다. `createOnCaller` 는 이미 프레임이 기다리는 자리라
  *          앞단(스테이지 컴파일 · 정점 리플렉션 `IRHIDevice::compilePipelineStages` 와 레이아웃)을 작업 풀(`engine::parallelFor`)로 나누고, 드라이버 생성만 꺼낸 차례로 한다 —
  *          핸들 칸 번호가 만드는 차례를 따르고, 직렬로 남는 몫은 드라이버 호출뿐이며 GL 은 컨텍스트가 이 스레드에 묶여 워커가 만들 수 없다.
  */
@@ -100,7 +100,7 @@ namespace sw
          * @brief 생성 작업을 줄에 넣습니다.
          * @param pDevice 만들 디바이스입니다. 줄이 비워질 때까지 살아 있어야 합니다(`shutdown` 이 그 전에 불립니다).
          * @param priority 이번 프레임 배치가 필요한 키는 `High`, 미리 만들기(`warmPinnedMaterialPSOs`)는 `Low` 입니다. `Low` 가 아니면 급한 줄에 넣고, 급한 줄이 먼저 나갑니다.
-         * @param placement `Worker` 면 빌더 스레드가 만듭니다(처음 넣을 때 시작합니다). `CallingThread` 면 `buildOnCaller` 가 만듭니다.
+         * @param placement `Worker` 면 빌더 스레드가 만듭니다(처음 넣을 때 시작합니다). `CallingThread` 면 `createOnCaller` 가 만듭니다.
          */
         void submit( IRHIDevice* pDevice, Job&& job, Priority priority, TaskExecutionThread placement );
         /**
@@ -116,7 +116,7 @@ namespace sw
          *          결과는 꺼낸 차례 그대로 완료 목록에 붙는다.
          * @return 이번에 끝낸 작업 수입니다(결과는 `takeResults` 로 가져옵니다).
          */
-        uint32 buildOnCaller( FrameTimeBudget& budget );
+        uint32 createOnCaller( FrameTimeBudget& budget );
         /** @brief 줄에 있거나 만드는 중인 작업 수입니다(결과 대기 제외). */
         [[nodiscard]] uint32 getPendingCount() const;
         /**
@@ -127,7 +127,7 @@ namespace sw
 
     private:
         /** @brief 전용 스레드의 처리 함수입니다. 신호 하나에 줄의 작업 하나를 만든다(멈추는 중이면 만들지 않는다 — `shutdown` 이 줄을 버린다). */
-        void buildOneOnWorker( uint8& signal, bool bStopping );
+        void createOneOnWorker( uint8& signal, bool bStopping );
         /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outJobs 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
         bool popJobs( vector<Job>& outJobs, IRHIDevice*& pOutDevice, size_t maxCount );
         /** @brief 앞단만 지어 둔 미리 만들기 작업이 있고 급한 줄에 새 작업이 있으면, 남은 작업을 줄 앞으로 돌려 급한 것이 먼저 나가게 합니다(`_inFlight` 에서 뺀다). */
@@ -137,11 +137,11 @@ namespace sw
 
     private:
         ShaderBindingLayoutCache&   _layoutCache;
-        vector<Job>                 _callerJobs;         ///< `buildOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용). `_callerCursor` 앞은 이미 만들었다
+        vector<Job>                 _callerJobs;         ///< `createOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용). `_callerCursor` 앞은 이미 만들었다
         vector<PreparedGraphicsPSO> _callerPreparedList; ///< `_callerJobs` 과 같은 자리의 앞단 결과
         size_t                      _callerCursor;       ///< 다음에 만들 `_callerJobs` 자리(예산에 밀린 작업은 다음 호출이 이어 만든다)
         IRHIDevice*                 _pCallerDevice;      ///< `_callerJobs` 을 꺼낸 디바이스
-        vector<Result>              _callerResults;      ///< `buildOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
+        vector<Result>              _callerResults;      ///< `createOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
         mutable mutex               _mutex;
         deque<Job> _urgentList      SW_GUARDED_BY( _mutex ); ///< 앞에서 하나씩 꺼내는 줄이라 deque 다(vector 의 앞 erase 는 남은 서술 · 문자열을 모두 옮겨 꺼낼수록 드레인이 제곱이 된다)
         deque<Job> _lowList         SW_GUARDED_BY( _mutex );

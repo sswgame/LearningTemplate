@@ -122,7 +122,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AIControllerComponent.ThinkIntervalZero", "AI controller '%#' has _thinkInterval 0 - set 1 or more (1 thinks every control frame); it stands still", pName );
             return false;
         }
-        _pBehaviorTree = _behaviorTree.acquire();
+        _pBehaviorTree = _behaviorTree.load();
         if ( _pBehaviorTree == nullptr || _pBehaviorTree->getTree().isValid() == false )
         {
             SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeUnreadable", "AI controller '%#' could not read behavior tree '%#' - it stands still", pName, _behaviorTree.path() );

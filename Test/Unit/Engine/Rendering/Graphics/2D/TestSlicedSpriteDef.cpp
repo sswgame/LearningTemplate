@@ -140,12 +140,12 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SameDescSharesOneMesh )
     sw::SlicedSpriteDef desc{};
     desc._size                            = sw::float2{ 3.0f, 1.5f };
     desc._border                          = sw::float4{ 0.2f, 0.2f, 0.2f, 0.2f };
-    const sw::shared_ptr<sw::Mesh> first  = sw::SlicedSpriteDef::acquireSlicedMesh( desc );
-    const sw::shared_ptr<sw::Mesh> second = sw::SlicedSpriteDef::acquireSlicedMesh( desc );
+    const sw::shared_ptr<sw::Mesh> first  = sw::SlicedSpriteDef::getOrCreateSlicedMesh( desc );
+    const sw::shared_ptr<sw::Mesh> second = sw::SlicedSpriteDef::getOrCreateSlicedMesh( desc );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_EXPECT_TRUE( first == second );
     desc._bTiled                         = SW_TRUE;
-    const sw::shared_ptr<sw::Mesh> tiled = sw::SlicedSpriteDef::acquireSlicedMesh( desc );
+    const sw::shared_ptr<sw::Mesh> tiled = sw::SlicedSpriteDef::getOrCreateSlicedMesh( desc );
     SW_EXPECT_TRUE( tiled != first );
     // 경계 반지름이 크기를 따른다(컬링이 메시의 반지름을 쓴다).
     SW_EXPECT_TRUE( first->getBoundingRadius() >= 1.6f );

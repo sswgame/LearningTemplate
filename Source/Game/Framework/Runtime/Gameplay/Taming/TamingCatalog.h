@@ -105,7 +105,7 @@ namespace sw
 
     /**
      * @class TamingCatalog
-     * @brief `<Taming>` 의 종 규칙 목록입니다. `acquire` 는 경로마다 한 번 읽어 공유합니다.
+     * @brief `<Taming>` 의 종 규칙 목록입니다. `load` 는 경로마다 한 번 읽어 공유합니다.
      */
     class SW_GAME_API TamingCatalog : public XMLCatalog<TamingCatalog>
     {

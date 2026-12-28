@@ -188,7 +188,7 @@ namespace sw
 
     bool InventoryShopDemoComponent::startGame()
     {
-        const bool bCatalogsBound = acquireRequired( _shopsPath, _pShops ) && acquireBoundCatalog( _pItemCatalog );
+        const bool bCatalogsBound = loadRequired( _shopsPath, _pShops ) && followBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false )
         {
             // 가게가 없는 채로 둔다. 화면 · 공급자가 가게를 빌려 쓰므로 먼저 놓는다

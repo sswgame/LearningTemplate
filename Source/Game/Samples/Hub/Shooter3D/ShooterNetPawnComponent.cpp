@@ -1306,7 +1306,7 @@ namespace sw
             RemotePawnSample sample;
             if ( trySampleRemotePawn( netObjectID, sample ) == false )
                 continue; // 몸이 아니거나, 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 이번 프레임은 표를 고치지 않는다(몸은 복제 id 가 있는 동안 남는다)
-            RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
+            RemotePawn* const pRemote      = &_remotePawnTable.getOrCreate( netObjectID, [pSelf, &manager]( RemotePawn& added )
             {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
                 if ( GameObject* const pBody = manager.resolveGameObject( added._object ) )

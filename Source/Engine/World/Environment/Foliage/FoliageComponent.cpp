@@ -108,7 +108,7 @@ namespace sw
              * @brief 레이어의 메시를 로드(@p loads — `requestLayerMeshes` 가 다 받았다)에서 얻어 메시마다 원점 반지름과 함께 채웁니다.
              *        얻지 못한 메시는 nullptr 로 두고(그 인스턴스는 건너뛴다) 경고한다. 구간 목록이 메시와 맞지 않는 메시도 nullptr 로 두고 오류다(`validateMeshSections`).
              */
-            static void acquireLayerMeshes( const FoliageLayer& layer, const vector<MeshHandle>& loads, vector<shared_ptr<Mesh>>& outMeshes, vector<float32>& outRadii )
+            static void resolveLayerMeshes( const FoliageLayer& layer, const vector<MeshHandle>& loads, vector<shared_ptr<Mesh>>& outMeshes, vector<float32>& outRadii )
             {
                 for ( size_t meshIndex = 0; meshIndex < layer._meshes.size(); ++meshIndex )
                 {
@@ -815,7 +815,7 @@ namespace sw
         vector<float32>          meshRadii;
         // 레이어 목록이 짓기 뒤에 바뀌었으면(편집 — 그때는 `onPropertyChanged` 가 다시 짓는다) 로드가 없다. 내장 도형만 얻고 나머지는 경고로 건너뛴다.
         const vector<MeshHandle> noLoads{};
-        Internal::acquireLayerMeshes( _layers[layerIndex], layerIndex < _layerMeshLoads.size() ? _layerMeshLoads[layerIndex] : noLoads, meshes, meshRadii );
+        Internal::resolveLayerMeshes( _layers[layerIndex], layerIndex < _layerMeshLoads.size() ? _layerMeshLoads[layerIndex] : noLoads, meshes, meshRadii );
         // 임포스터를 켠 레이어는 임포스터가 있는 메시마다 머티리얼 · 카드를 한 번 만든다(메시 LOD 사슬의 마지막 단계 — `MeshImpostor`).
         const FoliageLayer& layer = _layers[layerIndex];
         if ( layerIndex < _layerMaterials.size() && layer._impostorStart > 0.0f )
@@ -1036,7 +1036,7 @@ namespace sw
         cell._key           = key;
         cell._contentHash   = contentHash;
         cell._instanceCount = entryCount;
-        // 구간 없는 메시는 레이어 머티리얼로 메시 전체를, 구간 있는 메시는 구간마다 자기 머티리얼로 그 구간만(검사는 `acquireLayerMeshes` 가 했다).
+        // 구간 없는 메시는 레이어 머티리얼로 메시 전체를, 구간 있는 메시는 구간마다 자기 머티리얼로 그 구간만(검사는 `resolveLayerMeshes` 가 했다).
         if ( foliageMesh._sections.empty() )
             cell._batches.push_back( sw::make_unique<MeshInstanceBatch>( mesh, materials._layer->getMaterial(), materials._layer->getInstance(), entryCount, ProcessorType::CPU ) );
         for ( size_t sectionIndex = 0; sectionIndex < foliageMesh._sections.size(); ++sectionIndex )

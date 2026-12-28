@@ -43,7 +43,7 @@ namespace sw::editor
                 }
                 if ( pBody != nullptr )
                     outState._bodyShapes = pBody->_bodyShapes;
-                const shared_ptr<const BodyShapeSet> shapes = pBody != nullptr ? SharedAssetCache<BodyShapeSet>::acquire( pBody->_bodyShapes.view() ).snapshot() : nullptr;
+                const shared_ptr<const BodyShapeSet> shapes = pBody != nullptr ? SharedAssetCache<BodyShapeSet>::load( pBody->_bodyShapes.view() ).snapshot() : nullptr;
                 for ( const ResolvedBoneProportion& proportion : resolved._boneProportions )
                 {
                     if ( proportion._owner.empty() == false )

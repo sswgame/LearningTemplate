@@ -35,7 +35,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _random.setSeed( _seed );
-        _pCatalog = _populationDataPath.acquire();
+        _pCatalog = _populationDataPath.load();
         if ( _pCatalog == nullptr )
             SW_LOG_ERROR_ID( "Population.CatalogMissing", "'%#': 인구 카탈로그 '%#' 를 읽지 못했다 - 아무도 세우지 않는다", getOwnerName().c_str(), _populationDataPath.path().c_str() );
     }

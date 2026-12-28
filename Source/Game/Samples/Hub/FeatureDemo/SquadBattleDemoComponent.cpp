@@ -58,9 +58,9 @@ namespace sw
 
     bool SquadBattleDemoComponent::startGame()
     {
-        if ( acquireRequired( _weaponPath, _pWeapons ) == false || acquireRequired( _projectilePath, _pProjectiles ) == false )
+        if ( loadRequired( _weaponPath, _pWeapons ) == false || loadRequired( _projectilePath, _pProjectiles ) == false )
             return false;
-        if ( acquireRequired( _elementPath, _pElements ) == false || acquireRequired( _boonPath, _pBoons ) == false )
+        if ( loadRequired( _elementPath, _pElements ) == false || loadRequired( _boonPath, _pBoons ) == false )
             return false;
         if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kBoons ) == false )
             return false;

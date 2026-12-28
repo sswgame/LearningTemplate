@@ -304,7 +304,7 @@ namespace sw::editor
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _gamePackRoots            = EditorPaths::collectGamePackRoots();
         _favoriteFolders.clear();
-        for ( const ContentBrowserFavorite& favorite : _favorites.acquire() )
+        for ( const ContentBrowserFavorite& favorite : _favorites.load() )
         {
             _favoriteFolders.push_back( favorite.findFolder( _gamePackRoots ) );
         }

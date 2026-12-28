@@ -369,7 +369,7 @@ namespace sw
             SharedConstantBufferTable::Entry made{};
             const EngineConstantRing::Slot   slot = ring.allocate();
             made._index                           = slot._index;
-            countConstantBufferAcquire( buffer );
+            countConstantBufferAllocation( buffer );
             Internal::recordConstantBufferUpload( buffer, bytes._size );
             cmd.updateConstantBufferSlice( slot._range, bytes._byteArray, bytes._size );
             made._bytesHash     = bytesHash;
@@ -386,7 +386,7 @@ namespace sw
         return entry._index;
     }
 
-    void ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer buffer )
+    void ShaderParameterBinder::countConstantBufferAllocation( EngineConstantBuffer buffer )
     {
         switch ( buffer )
         {

@@ -114,7 +114,7 @@ namespace sw::editor
             }
 
             /** @brief 캐시에서 찾고, 없거나 낡았으면 단일 잠금 아래에서 한 번만 디코드합니다. */
-            static shared_ptr<DecodedTexture> acquire( const AssetPaths& assetPaths, shared_mutex& mutex, TextureCache& cache, string_view assetPath )
+            static shared_ptr<DecodedTexture> load( const AssetPaths& assetPaths, shared_mutex& mutex, TextureCache& cache, string_view assetPath )
             {
                 shared_ptr<DecodedTexture> pTexture;
                 {
@@ -254,11 +254,11 @@ namespace sw::editor
 
     MeshModifierTextureSampler::~MeshModifierTextureSampler() = default;
 
-    shared_ptr<const MeshModifierTexture> MeshModifierTextureSampler::acquire( string_view assetPath ) const
+    shared_ptr<const MeshModifierTexture> MeshModifierTextureSampler::load( string_view assetPath ) const
     {
         if ( assetPath.empty() )
             return nullptr;
-        shared_ptr<DecodedTexture> pTexture = MeshModifierTextureSamplerInternal::acquire( _pState->_assetPaths, _pState->_mutex, _pState->_cache, assetPath );
+        shared_ptr<DecodedTexture> pTexture = MeshModifierTextureSamplerInternal::load( _pState->_assetPaths, _pState->_mutex, _pState->_cache, assetPath );
         return pTexture != nullptr && pTexture->isValid() ? shared_ptr<const MeshModifierTexture>{ std::move( pTexture ) } : nullptr;
     }
 

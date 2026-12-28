@@ -135,7 +135,7 @@ namespace sw::editor
                 {
                     const bool bHeld = surface._pKeptMesh != nullptr && surface._pKeptMesh->getSourceAsset().str() == pMesh->getSourceAsset().str();
                     if ( bHeld == false )
-                        surface._pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
+                        surface._pKeptMesh = MeshCache::load( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
                     pMesh = surface._pKeptMesh.get();
                 }
                 if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )

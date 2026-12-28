@@ -44,7 +44,7 @@ namespace sw
         return _pParse( text, path, AssetComposeContext::forDocument().withAsset( AssetID{ path } ).withTagOverride( tagOverride ) );
     }
 
-    expected<shared_ptr<const void>> UITextAssetCache::acquireAsset( string_view path, const AssetTagSet& tagOverride )
+    expected<shared_ptr<const void>> UITextAssetCache::loadAsset( string_view path, const AssetTagSet& tagOverride )
     {
         const string                  normalized = AssetIndex::toCacheKey( path );
         const string                  key        = makeKey( normalized, tagOverride );

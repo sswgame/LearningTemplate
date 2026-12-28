@@ -98,7 +98,7 @@ namespace sw
         if ( _bGlobalParametersRequested == SW_FALSE && engine::isEveryEngineSubsystemBound() )
         {
             _bGlobalParametersRequested = SW_TRUE;
-            _globalParameters           = MaterialParameterCollection::acquire( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._materialGlobals.get() } ); // 읽지 못하면 받기가 오류를 남긴다
+            _globalParameters           = MaterialParameterCollection::load( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._materialGlobals.get() } ); // 읽지 못하면 받기가 오류를 남긴다
         }
         MaterialGlobals globals;
         globals._values[MaterialGlobal::Environment] = _environment;

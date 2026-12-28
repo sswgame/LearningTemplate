@@ -61,9 +61,9 @@ namespace sw
     bool PartyGameModeComponent::startGame()
     {
         _series.reset(); // 다시 여는 판이 앞 판의 시리즈를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
-        const bool bItemDataBound = _items.empty() || ( acquireRequired( _items, _pItems ) && acquireBoundCatalog( _pItemCatalog ) );
+        const bool bItemDataBound = _items.empty() || ( loadRequired( _items, _pItems ) && followBoundCatalog( _pItemCatalog ) );
         if ( bItemDataBound == false )
             return false;
         optional<PartySeriesState> series = makeSeries();

@@ -44,9 +44,9 @@ namespace sw
         }
     }
 
-    shared_ptr<MaterialParameterCollection> MaterialParameterCollection::acquire( const AssetID& assetID )
+    shared_ptr<MaterialParameterCollection> MaterialParameterCollection::load( const AssetID& assetID )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().acquire( assetID );
+        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().load( assetID );
     }
 
     MaterialParameterCollection::MaterialParameterCollection( const MaterialParameterCollectionDef& desc )

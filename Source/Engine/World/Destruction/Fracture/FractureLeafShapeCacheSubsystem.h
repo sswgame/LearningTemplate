@@ -99,9 +99,9 @@ namespace sw
          * @param scene `IPhysicsScene3D` 나 `IPhysicsScene2D`(묶음 생성자가 이 둘만 받는다)
          */
         template <typename TScene>
-        shared_ptr<FractureLeafShapeManager> acquire( TScene& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material )
+        shared_ptr<FractureLeafShapeManager> getOrCreate( TScene& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material )
         {
-            return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
+            return _table.getOrCreate( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
             { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
         }
 

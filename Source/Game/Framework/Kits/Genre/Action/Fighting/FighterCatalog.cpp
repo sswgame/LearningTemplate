@@ -206,7 +206,7 @@ namespace sw
             context.addError( "FighterCatalog.FileNeedsMoves", "<FighterCatalog> read from a file needs moves=\"<move catalog>\"" );
             return XMLElementReadResult::makeFailed();
         }
-        const shared_ptr<const MoveCatalog> pMoves = SharedAssetCache<MoveCatalog>::acquire( movesPath ).snapshot();
+        const shared_ptr<const MoveCatalog> pMoves = SharedAssetCache<MoveCatalog>::load( movesPath ).snapshot();
         if ( pMoves == nullptr )
         {
             context.addError( "FighterCatalog.MovesCouldNot", "the move catalog '%#' could not be read", movesPath );
@@ -343,6 +343,6 @@ namespace sw
         return XMLCatalogLoader::readInDocumentOrder( reader, root, context, kElements );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<FighterCatalog>::acquire`). 접미사(`.fighters.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<FighterCatalog>::load`). 접미사(`.fighters.xml`)로 가르는 종류라 타입 있는 참조(`AssetRef`)가 가리킬 수 있다. */
     SW_MODULE_SHARED_ASSET_CACHE( FighterCatalog, FighterCatalog, SW_KIT_API, FighterCatalog::kAssetType.withLoader( AssetTypeLoader::of<FighterCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -38,7 +38,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
@@ -93,7 +93,7 @@ namespace
             (void)desc;
             return result._bytecode == vector<uint8>{ static_cast<uint8>( _revision ) };
         }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
@@ -128,7 +128,7 @@ namespace
             return stale;
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
     /** @brief 디스크 IO 가 금지된 스레드에서 불렸는지 적고 성공으로 답하는 공급자입니다. */
@@ -153,7 +153,7 @@ namespace
             (void)desc;
             return false;
         }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             note();
             if ( cache.getOrCompile( desc )->_bSuccess == false )
@@ -199,7 +199,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
     /**
@@ -235,7 +235,7 @@ namespace
             (void)desc;
             return result._record._outputHash == _outputHash;
         }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
     /** @brief 요청이 엔진 설정 사본을 실어 왔는지를 기록의 키로 적고 판정하는 공급자입니다 — 적중 판정이 설정에 달린 실시간 공급자의 꼴이다. */
@@ -251,7 +251,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return result._record._key == ( desc._enginePolicy.has_value() ? 1u : 0u ); }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
     /** @brief 구워 둔 것이 하나도 없는 소스 정책 공급자입니다. 컴파일을 부른 수만 센다. */
@@ -276,7 +276,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 } // namespace
 
@@ -493,7 +493,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
 
 /**
  * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
- * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `acquireReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
+ * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `loadReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
@@ -507,7 +507,7 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
         {
             SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )->_bSuccess );
         }
-        SW_EXPECT_TRUE( cache.acquireReflection( makeDesc( "PSOther" ) ) != nullptr );
+        SW_EXPECT_TRUE( cache.loadReflection( makeDesc( "PSOther" ) ) != nullptr );
         SW_EXPECT_TRUE( ScopedDisallowDiskIO::isActive() );
     }
     SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
@@ -527,22 +527,22 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     const RuntimeShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
 
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
-    const shared_ptr<const ShaderReflectionData> pFirst = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    const shared_ptr<const ShaderReflectionData> pFirst = live.loadReflection( cache, makeDesc( "PSMain" ) );
     SW_REQUIRE_TRUE( pFirst != nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), pFirst->_constantBuffers.size() );
-    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) == pFirst );
-    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSOther" ) ) == pFirst ); // 요청이 달라도 바이트가 같으면 같은 칸이다
+    SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSMain" ) ) == pFirst );
+    SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSOther" ) ) == pFirst ); // 요청이 달라도 바이트가 같으면 같은 칸이다
 
     pProvider->_outputHash                                   = 2;
-    const shared_ptr<const ShaderReflectionData> pRecompiled = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    const shared_ptr<const ShaderReflectionData> pRecompiled = live.loadReflection( cache, makeDesc( "PSMain" ) );
     SW_REQUIRE_TRUE( pRecompiled != nullptr );
     SW_EXPECT_TRUE( pRecompiled != pFirst );
-    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) == pRecompiled );
+    SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSMain" ) ) == pRecompiled );
 
     pProvider->_outputHash                                 = 0;
-    const shared_ptr<const ShaderReflectionData> pUnhashed = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    const shared_ptr<const ShaderReflectionData> pUnhashed = live.loadReflection( cache, makeDesc( "PSMain" ) );
     SW_REQUIRE_TRUE( pUnhashed != nullptr );
-    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) != pUnhashed );
+    SW_EXPECT_TRUE( live.loadReflection( cache, makeDesc( "PSMain" ) ) != pUnhashed );
 }
 
 /**

@@ -197,7 +197,7 @@ namespace sw
         GameCatalog<CardRunDef>         _runCatalog;
     };
 
-    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CardBattleCatalog>::acquire` 로 한 벌을 받습니다. */
+    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CardBattleCatalog>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, CardBattleCatalog );
 
     /** @brief 전투 설정입니다. 값은 데이터(디렉터의 `_battleSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */

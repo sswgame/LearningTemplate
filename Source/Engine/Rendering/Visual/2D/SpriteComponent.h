@@ -84,7 +84,7 @@ namespace sw
         /** @brief 노멀 맵을 바꾸고 텍스처 인스턴스를 다시 맞춥니다. */
         void setNormalMapName( string_view normalMap );
 
-        /** @brief 클립을 바꾸고 읽습니다(같은 클립은 스프라이트끼리 공유합니다. `SharedAssetCache<SpriteClipAsset>::acquire` 참고). */
+        /** @brief 클립을 바꾸고 읽습니다(같은 클립은 스프라이트끼리 공유합니다. `SharedAssetCache<SpriteClipAsset>::load` 참고). */
         void setClipPath( string_view path );
         /** @brief 읽은 클립입니다. 경로가 비었거나 읽지 못했으면 nullptr 입니다. */
         const SpriteClipAsset* getClip() const { return _clip.get(); }
@@ -160,7 +160,7 @@ namespace sw
         /** @brief 보일 프레임과 색을 GPU 인스턴스 슬롯 값으로 넘깁니다(`MeshComponent::setSpriteFrame`). */
         void refreshSpriteFrame();
         /**
-         * @brief 그리기 방식, 크기, 테두리에 맞는 메시를 설정합니다. Sliced 와 Tiled 는 `SlicedSpriteDef::acquireSlicedMesh`(같은 값끼리 공유),
+         * @brief 그리기 방식, 크기, 테두리에 맞는 메시를 설정합니다. Sliced 와 Tiled 는 `SlicedSpriteDef::getOrCreateSlicedMesh`(같은 값끼리 공유),
          *        Simple 은 공유 사각형을 씁니다. 같은 메시면 아무것도 하지 않습니다.
          */
         void refreshDrawModeMesh();

@@ -395,7 +395,7 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
     (void)pGrowth->addExperience( 300 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "sprint" ) ) == SkillResult::Ok );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
-    SW_EXPECT_EQUAL( 1, pGrowth->acquireSkillTreeDef( 1 )->computeDepth( hashed_string( "dash" ) ) );
+    SW_EXPECT_EQUAL( 1, pGrowth->loadSkillTreeDef( 1 )->computeDepth( hashed_string( "dash" ) ) );
     SW_REQUIRE_TRUE( pGrowth->saveSkillPreset( 0 ) );
 
     SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다

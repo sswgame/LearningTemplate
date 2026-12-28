@@ -94,7 +94,7 @@ namespace sw
             SW_LOG_ERROR_ID( "InteractableComponent.InteractionNoCatalogPath", "Interaction '%#' has no catalog path - set Catalog", _interactionID.c_str() );
             return;
         }
-        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
+        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::load( _catalogPath ).snapshot();
         const InteractionDef*                      pDef     = pCatalog != nullptr ? pCatalog->findInteraction( _interactionID.key() ) : nullptr;
         if ( pDef == nullptr )
         {

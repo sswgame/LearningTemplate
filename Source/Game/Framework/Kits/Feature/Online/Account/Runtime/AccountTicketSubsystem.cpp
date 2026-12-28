@@ -78,7 +78,7 @@ namespace sw
         return loginAddress;
     }
 
-    expected<void> AccountTicketSubsystem::acquire( AccountTicketParams request, NetConnectCredentials& outCredentials )
+    expected<void> AccountTicketSubsystem::requestTicket( AccountTicketParams request, NetConnectCredentials& outCredentials )
     {
         shutdown();
         // 전송 · TLS 를 만들기 전에 거절한다 — 빈 요청은 연결도 보안 공급자도 건드리지 않는다.
@@ -111,7 +111,7 @@ namespace sw
 
     expected<void> AccountTicketSubsystem::begin( AccountTicketParams request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now )
     {
-        _client.shutdown(); // 이전 연결만 닫는다 — 부르는 쪽의 전송 · TLS(`acquire` 가 막 만든 것)는 그대로 쓴다
+        _client.shutdown(); // 이전 연결만 닫는다 — 부르는 쪽의 전송 · TLS(`requestTicket` 가 막 만든 것)는 그대로 쓴다
         vector<AccountClientReply> staleReplies;
         (void)_account.pollReplies( staleReplies ); // 닫힌 연결의 요청은 취소 답으로 끝난다 — 남기면 첫 `poll` 이 새 로그인의 거절로 읽는다
         _account.setToken( LoginSessionToken{} );   // 늘 새로 로그인한다 — 앞 토큰이 남으면 앞 계정의 재접속이 함께 나가 티켓 요청을 붙잡는다

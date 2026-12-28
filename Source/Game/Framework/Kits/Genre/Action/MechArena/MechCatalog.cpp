@@ -175,6 +175,6 @@ namespace sw
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MechCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MechCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( MechCatalog, MechCatalog, SW_KIT_API, MechCatalog::kAssetType.withLoader( AssetTypeLoader::of<MechCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

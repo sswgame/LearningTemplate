@@ -241,7 +241,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, MeshIDChangeStaysSevered )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
     const string           meshID = SkeletalDismembermentTestUtil::writeMesh( domain, "dressedbody.mesh", *SkeletalDismembermentTestUtil::makeBodyMesh() );
-    const shared_ptr<Mesh> cached = MeshCache::acquire( meshID, MeshCPUAccess::Keep ); // 쥐고 있어 `setMeshID` 가 캐시 적중으로 바로 건다
+    const shared_ptr<Mesh> cached = MeshCache::load( meshID, MeshCPUAccess::Keep ); // 쥐고 있어 `setMeshID` 가 캐시 적중으로 바로 건다
     SW_REQUIRE_NOT_NULL( cached.get() );
     shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
     (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );

@@ -186,7 +186,7 @@
 | 쿠킹 작업의 쿠커 · 코드 지문 | `CookerID` · `CookCodeDigest`, 작업은 `CookJobDesc::make` · `makeShader` | Engine/Data/Content/CookCodeDigest.h · Engine/Data/Content/CookJob.h | 쿠커 이름 글 상수, `CookJobDesc` 손 채우기 |
 | 쿠킹 축 태그(`platform.*` · `target.*`)가 작업 키에 드는 조건 | `CookCache::cookFile` 의 끝 인자 `CookTagUse`. 기본 `Always`(오브젝트를 짓는 쿠커 · 팩), 입력 글을 옮기기만 하는 쿠커(번역 표)만 `InputCondition` | Dev/Tools/Cook/CookCache.h | 쿠커마다 대상별 재사용 판정, 덮어쓰기 층 · 큰 바이너리를 읽는 쿠커에 `InputCondition` |
 | 다시 읽힌 카탈로그를 따라가는 상태(항목 포인터를 쥔 일지 · 가방) | `SharedAssetBinding<T>`(`bind` · `findBound` · `isStale` · `relink`) | Engine/Data/Asset/Cache/SharedAssetRef.h | `SharedAssetRef<T>` + `_pBound` 두 칸과 손 비교 |
-| 읽어 둔 결과(파싱 · 검증까지 마친 정의)를 읽은 파일이 그대로인 동안 다시 쓰기(게임 인스턴스가 다시 설 때) | 읽는 동안 `AssetReadTrace` 를 열어 `makeDigest` 를 결과와 함께 들고, 다시 요청받으면 `AssetReadDigest::isCurrent`. 든 것을 그대로 내주면 `AssetReadTrace::replay`. 공유 캐시의 값은 `SharedAssetCache::acquireRetained`. 적중은 `CacheStats` 칸으로 센다(`InputMap::loadSources` · `AudioSoundPlayer::loadEvents`). 현지화 프로젝트도 이 지문으로 다시 올릴지 정한다(`LocalizationSubsystem::readProject`). 물은 태그 · 층 목록이 바뀔 때만 낡는다(묻는 자리가 적는다 — `AssetReadTrace::recordContextRead`) | Engine/Data/Content/AssetReadTrace.h · Engine/Data/Asset/Cache/SharedAssetCache.h | 기댄 파일을 손으로 적어 해시하기(부모 · 덮어쓰기 층 · 있을 때만 읽는 파일이 빠진다), 쓰기 시각 비교, 설 때마다 다시 읽기 |
+| 읽어 둔 결과(파싱 · 검증까지 마친 정의)를 읽은 파일이 그대로인 동안 다시 쓰기(게임 인스턴스가 다시 설 때) | 읽는 동안 `AssetReadTrace` 를 열어 `makeDigest` 를 결과와 함께 들고, 다시 요청받으면 `AssetReadDigest::isCurrent`. 든 것을 그대로 내주면 `AssetReadTrace::replay`. 공유 캐시의 값은 `SharedAssetCache::loadRetained`. 적중은 `CacheStats` 칸으로 센다(`InputMap::loadSources` · `AudioSoundPlayer::loadEvents`). 현지화 프로젝트도 이 지문으로 다시 올릴지 정한다(`LocalizationSubsystem::readProject`). 물은 태그 · 층 목록이 바뀔 때만 낡는다(묻는 자리가 적는다 — `AssetReadTrace::recordContextRead`) | Engine/Data/Content/AssetReadTrace.h · Engine/Data/Asset/Cache/SharedAssetCache.h | 기댄 파일을 손으로 적어 해시하기(부모 · 덮어쓰기 층 · 있을 때만 읽는 파일이 빠진다), 쓰기 시각 비교, 설 때마다 다시 읽기 |
 | 없을 수 있는 에셋 매니저(바인딩 전 · 종료 뒤)의 캐시 | `AssetManager::findAssetCache<TCache>( 부르는 층의 findSubsystem )` | Engine/Data/Asset/AssetManager.h | 손 널 삼항, `isEveryEngineSubsystemBound`, 파일마다 `findTextureCache()`, `getAssetCache<T>()` 손 삼항 |
 
 ## 등록 · 구독 · 동시성
@@ -275,7 +275,7 @@
 | 카탈로그 루트 자식을 칸 · 목록에 읽기 | `XMLCatalogElement` 표 줄에 칸 포인터(`GameDataXML::readInto`) | Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h | 원소마다 읽기 함수(`readDef`) |
 | "N 개 이상 모으면" 효과 단계(장비 세트 · 태그 · 각인 · 방어구 세트) | 단계 정의는 `CountTierDef` 를 물려받아 개수 칸 `count` 를 얻는다. 고르기 `CountTierUtil::forEachReached`, 읽기 검사(못 채우는 개수 · 같은 개수) `forEachProblem` | Game/Framework/Runtime/Base/GameData/CountTierUtil.h | 단계 정의에 개수 칸을 다시 선언, 손 `if ( pieces >= … )` 반복, 같은 개수를 따로 검사 |
 | 키트 규칙 수치(체력 · 속도 · 주기 · 값 · 보상)의 기본값 | 데이터 필수다: 카탈로그 · 규칙 설정 칸에 `PROPERTY( Required )` 를 달고 선언 자리 초기값에 뜻을 두지 않는다(데이터에 없으면 읽기가 오류로 멈춘다). 범위는 `Min` · `Max` 선언과 `ConfigRangeUtil::validateRanges` | Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h · Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h | 코드 기본값으로 도는 규칙 설정, 규칙 `.cpp` 의 수치 상수, 설정 범위 손 검사 |
-| 디렉터가 게임 기능 범위의 카탈로그 쥐기 | `GameModeComponent::acquireBoundCatalog( BoundAssetRef<T>& )` | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | `findSubsystem<const T>()` + 널 로그 |
+| 디렉터가 게임 기능 범위의 카탈로그 쥐기 | `GameModeComponent::followBoundCatalog( BoundAssetRef<T>& )` | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | `findSubsystem<const T>()` + 널 로그 |
 | HUD 가 있을 때만 뷰모델 걸기 · 떼기 | `IHUDViewModelBinder::bindIfPresent` · `release` | Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h | 인터페이스 널 검사 사본 |
 | 명령을 걸음과 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 손 `_step` 새김 · 재생 루프 |
 | 열 때 만드는 상태(`optional<Run>`) 싣기, 카탈로그가 없으면 복원 미루기 | `DeferredStateRestore::serializeSlot` | Engine/World/Object/Component/DeferredStateRestore.h | 손 있음 표지 · 읽기 |
@@ -288,7 +288,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 스크롤 길이 · 오프셋 자르기 · 보이게 하기 | `UIScrollRange`(`getMaxOffset` · `clampOffset` · `computeRevealDelta`) | Engine/UI/Layout/ScrollPanel.h | 손 `max( 0, 내용 − 길이 )` |
-| 필요할 때 여는 오버레이(알림 · 자막 · 툴팁) | `UIOverlayScreen`(`acquire` 가 열고 남이 닫으면 다시 연다, `markFailed` 뒤에는 열지 않는다). 연 쪽이 닫는 화면은 `UIOwnedScreen` | Engine/UI/Screen/UIOwnedScreen.h | 손 핸들 · 실패 깃발 |
+| 필요할 때 여는 오버레이(알림 · 자막 · 툴팁) | `UIOverlayScreen`(`getOrCreate` 가 열고 남이 닫으면 다시 연다, `markFailed` 뒤에는 열지 않는다). 연 쪽이 닫는 화면은 `UIOwnedScreen` | Engine/UI/Screen/UIOwnedScreen.h | 손 핸들 · 실패 깃발 |
 | 화면 열며 준비하기 | `UISubsystem::openScreen<T>( 경로, 람다 )`, 엔진 문서는 `getEngineDefaultAssets()._uiX.get()` | Engine/UI/UISubsystem.h | 연 뒤 다시 찾아 채우기, 경로 상수 |
 | 판 번호로 다시 그리는 모델 화면(모델 사라지면 닫기) | `UIModelScreen`(`findModelRevision` · `updateModel` · `rebuild`) | Engine/UI/Screen/UIModelScreen.h | 손 판 번호 · 약한 참조 |
 | 게임 모드 뷰의 HUD 뷰모델 만들고 걸기 | `GameModeViewComponent::ensureHUDViewModel` | Game/Framework/Client/View/GameModeViewComponent.h | 만들기와 걸기를 따로(`make_unique` · `unique_ptr`) |

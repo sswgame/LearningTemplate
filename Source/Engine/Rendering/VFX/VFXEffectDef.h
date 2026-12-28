@@ -530,7 +530,7 @@ namespace sw
         [[nodiscard]] bool postLoad( string_view sourceLabel );
 
     private:
-        /** @brief 에셋 id 읽기는 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 id 읽기는 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::load` 로 한 벌을 쥔다. */
         using ReflectedXMLAsset<VFXEffectDef>::loadFromAsset;
     };
 

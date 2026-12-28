@@ -25,7 +25,7 @@ namespace sw
             static void createDetachKey() { (void)pthread_key_create( &s_detachKey, &detachOnThreadExit ); }
 
             /** @brief 지금 스레드의 JNIEnv 입니다. 붙지 않았으면 붙이고 스레드 끝에서 떼도록 적는다 — Java 가 만든 스레드(UI)는 그대로 쓴다. */
-            static JNIEnv* acquireEnv( JavaVM* pVM )
+            static JNIEnv* attachCurrentThread( JavaVM* pVM )
             {
                 JNIEnv*    pEnv   = nullptr;
                 const jint status = pVM->GetEnv( reinterpret_cast<void**>( &pEnv ), JNI_VERSION_1_6 );
@@ -53,7 +53,7 @@ namespace sw
         android_app* const pApp = AndroidWindow::getApplication();
         if ( pApp == nullptr || pApp->activity == nullptr )
             return;
-        JNIEnv* const pEnv = ScopedAndroidJNIInternal::acquireEnv( pApp->activity->vm );
+        JNIEnv* const pEnv = ScopedAndroidJNIInternal::attachCurrentThread( pApp->activity->vm );
         if ( pEnv == nullptr )
             return;
         if ( pEnv->PushLocalFrame( ScopedAndroidJNIInternal::kLocalReferenceCapacity ) != JNI_OK )

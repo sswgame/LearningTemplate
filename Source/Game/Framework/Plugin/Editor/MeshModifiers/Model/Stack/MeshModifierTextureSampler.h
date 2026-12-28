@@ -1,7 +1,7 @@
 /**
  * @file MeshModifierTextureSampler.h
  * @brief 모디파이어가 정점마다 텍스처를 읽도록 이미지 파일을 CPU 로 디코드해 캐시하고 이중선형으로 표본합니다.
- * @details Displace · Displace Render Target · Displace Web Cam 처럼 텍스처를 쓰는 모디파이어의 `IMeshModifierInputs::acquireTexture` 뒤에 있습니다.
+ * @details Displace · Displace Render Target · Displace Web Cam 처럼 텍스처를 쓰는 모디파이어의 `IMeshModifierInputs::loadTexture` 뒤에 있습니다.
  *          디코드는 Editor 의 `RawImageData`(stb_image)에 맡깁니다. EngineTest 는 EditorModule 을 링크하지 않아 `RawImageData.cpp` 를 직접 컴파일합니다.
  *          픽셀은 텍셀마다 float4 로 보관해 HDR(.hdr) 도 클램프 없이 그대로 읽습니다. 8 비트 원본은 0..1 로 나눕니다.
  *          텍셀당 16 바이트이므로 4096² 한 장이 256 MB 입니다. 캐시 합이 512 MB 를 넘으면 1 초 넘게 안 쓴 이미지를 오래된 것부터 내립니다
@@ -23,7 +23,7 @@ namespace sw::editor
     /**
      * @class MeshModifierTexture
      * @brief 디코드해 둔 이미지 한 장을 UV 로 표본하는 읽기 전용 손잡이입니다(구현은 .cpp 에 숨긴다). 만든 뒤 바뀌지 않아 여러 작업 스레드가 잠금 없이 같이 표본한다.
-     * @details 정점마다 캐시 잠금 · 경로 조회 · 시계를 거치지 않도록 적용 한 번에 한 번만 얻는다(`MeshModifierTextureSampler::acquire`). 손잡이를 쥔 동안은 캐시에서 내려도 안전하다.
+     * @details 정점마다 캐시 잠금 · 경로 조회 · 시계를 거치지 않도록 적용 한 번에 한 번만 얻는다(`MeshModifierTextureSampler::load`). 손잡이를 쥔 동안은 캐시에서 내려도 안전하다.
      */
     class MeshModifierTexture
     {
@@ -57,13 +57,13 @@ namespace sw::editor
          * @return 경로가 비었거나 파일을 못 찾거나 디코드에 실패하면 nullptr 입니다.
          * @note 파일 내용은 경로마다 일정 간격으로만 다시 봅니다. 바뀌었으면 다시 디코드합니다.
          */
-        [[nodiscard]] shared_ptr<const MeshModifierTexture> acquire( string_view assetPath ) const;
+        [[nodiscard]] shared_ptr<const MeshModifierTexture> load( string_view assetPath ) const;
 
         /** @brief 캐시를 모두 비웁니다(다음 표본에서 다시 디코드합니다). */
         void clearCache();
 
     private:
-        /** @brief 캐시와 그 잠금입니다(정의는 .cpp). `acquire` 는 캐시를 채우지만 표본기의 겉 상태는 바꾸지 않으므로 const 입니다. */
+        /** @brief 캐시와 그 잠금입니다(정의는 .cpp). `load` 는 캐시를 채우지만 표본기의 겉 상태는 바꾸지 않으므로 const 입니다. */
         struct State;
         unique_ptr<State> _pState;
     };

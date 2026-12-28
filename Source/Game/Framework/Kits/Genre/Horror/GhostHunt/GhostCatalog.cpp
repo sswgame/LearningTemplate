@@ -74,6 +74,6 @@ namespace sw
         return bValid && GameDataXML::addUnique( furniture, context, _furnitureCatalog );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<GhostCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( GhostCatalog, GhostCatalog, SW_KIT_API, GhostCatalog::kAssetType.withLoader( AssetTypeLoader::of<GhostCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

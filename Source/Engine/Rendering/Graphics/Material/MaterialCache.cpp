@@ -598,7 +598,7 @@ namespace sw
         return ReloadResult::Reloaded;
     }
 
-    Material* AssetRefCache<Material>::acquire( string_view path )
+    Material* AssetRefCache<Material>::load( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path );
     }

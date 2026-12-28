@@ -136,11 +136,11 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`acquireMergedMesh`), 없으면 `_meshID` 하나입니다. */
-        [[nodiscard]] AsyncLoadState acquireMesh( shared_ptr<Mesh>& outMesh );
+        /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`loadMergedMesh`), 없으면 `_meshID` 하나입니다. */
+        [[nodiscard]] AsyncLoadState loadMesh( shared_ptr<Mesh>& outMesh );
         /** @brief 부품 메시가 다 왔으면 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). */
-        [[nodiscard]] AsyncLoadState acquireMergedMesh( shared_ptr<Mesh>& outMesh );
-        /** @brief `acquireMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
+        [[nodiscard]] AsyncLoadState loadMergedMesh( shared_ptr<Mesh>& outMesh );
+        /** @brief `loadMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
         bool isMeshPending() const;
         /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다린다(`updateMeshLoadCompletion`). */
         void rebuildBatch();

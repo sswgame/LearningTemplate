@@ -94,17 +94,17 @@ namespace sw
          * @param cpuAccess `request` 와 같다
          * @return 읽을 수 없으면 nullptr 입니다.
          */
-        static shared_ptr<Mesh> acquire( string_view path, MeshCPUAccess cpuAccess );
+        static shared_ptr<Mesh> load( string_view path, MeshCPUAccess cpuAccess );
 
         /**
          * @brief 메시 칸(`MeshComponent::_meshID` 철자)의 로드를 요청합니다. `.mesh` 경로만 `request` 로 읽고, 그 밖(내장 도형 이름 · 빈 id)은 메모리에서 바로 만들므로 빈 핸들입니다.
          * @details 메시 칸을 받는 컴포넌트 · 렌더 확장의 규칙 한 곳입니다. 받은 핸들이 다 오면 `resolveRequested` 로 메시를 얻는다.
          */
         static MeshHandle requestAssetPath( string_view meshID, MeshCPUAccess cpuAccess );
-        /** @brief `requestAssetPath` 로 받은 @p load 의 메시입니다. 빈 핸들이면 내장 도형(`PrimitiveMeshBuilder::acquirePrimitive`)이고, 얻지 못하면 nullptr 입니다. 기다리지 않는다. */
+        /** @brief `requestAssetPath` 로 받은 @p load 의 메시입니다. 빈 핸들이면 내장 도형(`PrimitiveMeshBuilder::getOrCreatePrimitive`)이고, 얻지 못하면 nullptr 입니다. 기다리지 않는다. */
         static shared_ptr<Mesh> resolveRequested( const MeshHandle& load, string_view meshID );
         /** @brief `requestAssetPath` 를 이 자리에서 기다린 `resolveRequested` 입니다(쿠킹 · 바운드 계산처럼 메시를 그 자리에서 쓰는 곳). */
-        static shared_ptr<Mesh> acquireAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
+        static shared_ptr<Mesh> loadAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
 
         /**
          * @brief 사용 중인 메시를 파일에서 제자리에서 다시 읽습니다. 그 메시를 가진 컴포넌트 모두가 새 정점을 봅니다.
@@ -139,7 +139,7 @@ namespace sw
         AssetPin pinAsset( string_view relativePath ) override;
 
     private:
-        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
+        /** @brief `request` 와 `load` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
         static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement );
         /** @brief 메시에서 기하를 만든 위 층 캐시(엔진 범위의 `IMeshDerivedCache`)를 비웁니다. 걸린 것이 없으면(물리 없는 실행) 할 일이 없다. */
         static void invalidateDerivedCaches();
@@ -151,7 +151,7 @@ namespace sw
 
     /**
      * @brief `AssetRef<MeshAssetFormat>` 은 메시 캐시로 간다. 메시는 제자리에서 다시 읽고(GPU 버퍼 · 렌더 프록시가 같은 객체를 본다) CPU 정점 요청을 받아 공유 캐시와 껍데기가 다르다. 진행 중 로드 표는 같은 `AssetLoadTable` 이다.
-     * @details CPU 정점을 쥐는지를 받으므로 인자 없는 `AssetRef::acquire()` · `request()` 는 멤버가 없어 컴파일되지 않는다 — 쓰는 쪽이 `MeshCPUAccess` 를 정해 `MeshCache::acquireAssetOrPrimitive` · `request` 를 직접 부른다.
+     * @details CPU 정점을 쥐는지를 받으므로 인자 없는 `AssetRef::load()` · `request()` 는 멤버가 없어 컴파일되지 않는다 — 쓰는 쪽이 `MeshCPUAccess` 를 정해 `MeshCache::loadAssetOrPrimitive` · `request` 를 직접 부른다.
      */
     template <>
     struct SW_API AssetRefCache<MeshAssetFormat>

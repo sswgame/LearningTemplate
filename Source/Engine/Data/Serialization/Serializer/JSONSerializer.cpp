@@ -204,7 +204,7 @@ namespace sw
                 {
                     if ( slot == ContainerSlot::SequenceElement )
                     {
-                        const JSONValue element = _slots.back().pushBack();
+                        const JSONValue element = _slots.back().appendElement();
                         _slots.push_back( element );
                     }
                 }
@@ -227,14 +227,14 @@ namespace sw
                         JSONDocument rawDoc;
                         if ( rawDoc.tryParse( opaque._text ) )
                         {
-                            _slots.back().pushBack().assignFrom( rawDoc.getRoot() );
+                            _slots.back().appendElement().assignFrom( rawDoc.getRoot() );
                             return;
                         }
                     }
                     const TypeInfo* pRuntimeType = _context.findRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return; // 쓰지 않는 원소는 XML 처럼 자리도 남기지 않는다
-                    const JSONValue destination = _slots.back().pushBack();
+                    const JSONValue destination = _slots.back().appendElement();
                     destination.setObject();
                     const JSONValue body = destination.set( pRuntimeType->_name.c_str() );
                     JSONSerializer::writeObject( body, pObject, *pRuntimeType, _context );
@@ -257,7 +257,7 @@ namespace sw
                 JSONValue openElementSlot( const ContainerSlot slot ) const
                 {
                     if ( slot == ContainerSlot::SequenceElement )
-                        return _slots.back().pushBack();
+                        return _slots.back().appendElement();
                     return _slots.back();
                 }
 

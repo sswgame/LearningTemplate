@@ -108,7 +108,7 @@ namespace sw
          * @details @p senderID 는 알림을 낳은 계정(파티 초대한 사람)이고 받는 계정이 막았으면 받는 서버가 거른다(`OnlineServiceHost::sendPushFrom`). 시스템 알림은 `kInvalidAccountID` 입니다.
          */
         template <typename TBody>
-        void push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message );
+        void sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message );
 
     private:
         vector<PartyLobbyCompletion>        _partyCompletionScratchList;

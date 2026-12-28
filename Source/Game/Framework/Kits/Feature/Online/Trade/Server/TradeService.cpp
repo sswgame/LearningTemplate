@@ -147,7 +147,7 @@ namespace sw
         _pTradeLogic->pollUpdates( _updateScratchList );
         for ( const TradeSnapshot& snapshot : _updateScratchList )
         {
-            pushSnapshot( host, snapshot );
+            sendSnapshot( host, snapshot );
         }
     }
 
@@ -167,7 +167,7 @@ namespace sw
         _pTradeLogic->closeForAccount( accountID, TradeCloseReason::PartyLeft, _now );
     }
 
-    void TradeService::pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )
+    void TradeService::sendSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )
     {
         TradePushID pushName = TradePushID::Update;
         if ( snapshot._state == TradeState::Invited )

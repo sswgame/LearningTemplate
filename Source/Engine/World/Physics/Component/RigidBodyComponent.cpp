@@ -216,11 +216,11 @@ namespace sw
             return;
         if ( _frameField.hasEffect() == false )
         {
-            _motion.pushDynamic( *pScene, nullptr );
+            _motion.applyDynamicForces( *pScene, nullptr );
             return;
         }
         const float3 fieldForce = computeFieldForce( context.getPhysics(), *pScene, context.getFixedDeltaTime().count() );
-        _motion.pushDynamic( *pScene, &fieldForce );
+        _motion.applyDynamicForces( *pScene, &fieldForce );
     }
 
     float3 RigidBodyComponent::computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const

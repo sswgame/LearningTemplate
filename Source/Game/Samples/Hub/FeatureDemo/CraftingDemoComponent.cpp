@@ -41,7 +41,7 @@ namespace sw
 
     bool CraftingDemoComponent::startGame()
     {
-        if ( acquireRequired( _recipePath, _pRecipes ) == false )
+        if ( loadRequired( _recipePath, _pRecipes ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _level = _startLevel;

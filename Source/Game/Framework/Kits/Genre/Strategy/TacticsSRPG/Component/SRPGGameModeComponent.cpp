@@ -198,7 +198,7 @@ namespace sw
     bool SRPGGameModeComponent::startGame()
     {
         _field.reset(); // 다시 여는 판이 앞 판의 전장을 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false || validateCampaignData() == false )
+        if ( followBoundCatalog( _pCatalog ) == false || validateCampaignData() == false )
             return false;
         RunMapRules mapRules;
         mapRules._rules       = _nodeRules;

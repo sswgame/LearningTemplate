@@ -166,7 +166,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool NileGameModeComponent::startGame()
     {
-        if ( acquireCatalog() == false )
+        if ( loadGameCatalog() == false )
             return false;
         if ( _months.empty() )
         {

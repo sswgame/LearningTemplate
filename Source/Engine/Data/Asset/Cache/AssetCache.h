@@ -39,7 +39,7 @@ namespace sw
     ENUM()
     enum class AssetCacheSource : uint8
     {
-        Built, ///< 코드로 짓는 값이다(내장 도형 · 9-슬라이스 메시 · 스프라이트 텍스처 인스턴스). 키가 에셋 경로가 아니고, 짓는 함수는 `acquire` 가 받는다
+        Built, ///< 코드로 짓는 값이다(내장 도형 · 9-슬라이스 메시 · 스프라이트 텍스처 인스턴스). 키가 에셋 경로가 아니고, 짓는 함수는 `getOrCreate` 가 받는다
         File,  ///< 에셋 파일에서 읽는 값이다. 키는 에셋 경로이고 값 형식의 `loadFromAsset` 이 읽는다. 핫 리로드 · 합성 다시 읽기는 쥔 값을 제자리에서 바꾼다(`reloadFromAsset`)
     };
 
@@ -74,12 +74,12 @@ namespace sw
 
         /**
          * @brief 그 키의 값을 나눠 받습니다(`AssetCacheSource::Built`). 처음이면 @p create( key ) 로 짓습니다(지을 수 없으면 nullptr).
-         * @details 짓는 쪽은 함수 객체라 키 밖의 입력(원본 메시 등)을 잡을 수 있다(`Mesh::acquireRigidSkinSource`).
+         * @details 짓는 쪽은 함수 객체라 키 밖의 입력(원본 메시 등)을 잡을 수 있다(`Mesh::getOrCreateRigidSkinSource`).
          */
         template <typename CreateFunction>
-        shared_ptr<ValueType> acquire( const KeyType& key, CreateFunction&& create )
+        shared_ptr<ValueType> getOrCreate( const KeyType& key, CreateFunction&& create )
         {
-            static_assert( kSource == AssetCacheSource::Built, "a file asset cache reads through its policy (acquire( assetID ))" );
+            static_assert( kSource == AssetCacheSource::Built, "a file asset cache reads through its policy (load( assetID ))" );
             shared_ptr<ValueType> live = _table.findLive( key );
             if ( live != nullptr )
             {
@@ -87,13 +87,13 @@ namespace sw
                 return live;
             }
             getCacheStats().recordMiss();
-            return _table.acquire( key, std::forward<CreateFunction>( create ) ); // 표가 한 번 더 찾는다(둘이 같은 키를 지으면 먼저 넣은 쪽을 받는다)
+            return _table.getOrCreate( key, std::forward<CreateFunction>( create ) ); // 표가 한 번 더 찾는다(둘이 같은 키를 지으면 먼저 넣은 쪽을 받는다)
         }
 
         /** @brief 같은 경로의 값을 나눠 받습니다(`AssetCacheSource::File`). 처음이면 정책이 파일을 읽고, 읽지 못하면 nullptr 입니다(오류는 정책이 남긴다). */
-        [[nodiscard]] shared_ptr<ValueType> acquire( const AssetID& assetID )
+        [[nodiscard]] shared_ptr<ValueType> load( const AssetID& assetID )
         {
-            static_assert( kSource == AssetCacheSource::File, "a built asset cache needs a create function (acquire( key, create ))" );
+            static_assert( kSource == AssetCacheSource::File, "a built asset cache needs a create function (getOrCreate( key, create ))" );
             const string          key{ assetID.view() };
             shared_ptr<ValueType> live = _table.findLive( key );
             if ( live != nullptr )

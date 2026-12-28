@@ -104,7 +104,7 @@ namespace sw
             despawnViews( manager ); // 도시가 새 판에 묶였다 — 땅 · 서비스의 색과 집 단계가 바뀌었을 수 있다
             _walkerLooks.clear();
             _shownCatalog = director.getCatalogSnapshot();
-            _bViewsValid  = acquireBuildingViews( catalog ) ? SW_TRUE : SW_FALSE;
+            _bViewsValid  = loadBuildingViews( catalog ) ? SW_TRUE : SW_FALSE;
         }
         if ( _bViewsValid == SW_FALSE )
             return;
@@ -121,11 +121,11 @@ namespace sw
         spawnWalkers( manager, catalog, city.getWalkers().size() );
     }
 
-    bool CityViewComponent::acquireBuildingViews( const CityCatalog& catalog )
+    bool CityViewComponent::loadBuildingViews( const CityCatalog& catalog )
     {
         if ( _buildingViewPath.empty() )
             return true; // 모두 색 상자인 도시
-        _pBuildingViewCatalog = _buildingViewPath.acquire();
+        _pBuildingViewCatalog = _buildingViewPath.load();
         if ( _pBuildingViewCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "City.BuildingViewsMissing", "City view: the building model table '%#' could not be read - nothing is drawn", _buildingViewPath.c_str() );
@@ -333,7 +333,7 @@ namespace sw
             for ( int32 service = constant::invalid_index::kInt32; service < serviceCount; ++service )
             {
                 _walkerLooks[static_cast<size_t>( Internal::makeWalkerLookKey( _walkerLookStride, walkerType, service ) )] =
-                    _tintCache.acquire( pMaterial, computeWalkerColor( catalog, walkerType, service ) );
+                    _tintCache.getOrCreateInstance( pMaterial, computeWalkerColor( catalog, walkerType, service ) );
             }
         }
     }

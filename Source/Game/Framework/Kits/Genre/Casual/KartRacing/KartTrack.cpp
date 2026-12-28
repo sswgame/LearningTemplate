@@ -417,6 +417,6 @@ namespace sw
         return bValid && GameDataXML::addUnique( def, context, *this );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartTrackCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartTrackCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( KartTrackCatalog, KartTrackCatalog, SW_KIT_API, KartTrackCatalog::kAssetType.withLoader( AssetTypeLoader::of<KartTrackCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

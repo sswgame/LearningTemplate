@@ -577,7 +577,7 @@ namespace sw
             SW_PROFILE_COUNT( "RT.PSO.pendingBuilds", getPendingMaterialPSOBuilds() ); // 카운터는 프레임 합이라 프레임에 한 번 낸다(앞 프레임까지 밀린 수)
         }
         if ( placement == TaskExecutionThread::CallingThread && impl._buildBudget.isExhausted() == false )
-            (void)impl._materialPSOBuilder.buildOnCaller( impl._buildBudget );
+            (void)impl._materialPSOBuilder.createOnCaller( impl._buildBudget );
         vector<MaterialPSOBuilder::Result>& results = impl._resultScratchList;
         impl._materialPSOBuilder.takeResults( results );
         uint32 readyCount{ 0 };
@@ -604,7 +604,7 @@ namespace sw
                 }
                 continue;
             }
-            // 레이아웃은 만든 쪽(빌더 스레드 · `buildOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.
+            // 레이아웃은 만든 쪽(빌더 스레드 · `createOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.
             SW_ASSERT( result._pLayout != nullptr );
             linkLayout( result._pso._handle, *result._pLayout, std::move( result._desc ) );
             (void)setMaterialPSO( pDevice, result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );

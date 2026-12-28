@@ -139,7 +139,7 @@ namespace sw::editor
                     sceneNodes.setArray();
                     for ( const uint64 rootIndex : roots )
                     {
-                        sceneNodes.pushBack().setUint( rootIndex );
+                        sceneNodes.appendElement().setUint( rootIndex );
                     }
                 }
                 return true;

@@ -159,7 +159,7 @@ namespace sw
                 array.setArray();
                 for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                 {
-                    JSONFields::writeProperties( array.pushBack(), sequence.getElementConst( pContainer, elementIndex ), nullptr, elementType );
+                    JSONFields::writeProperties( array.appendElement(), sequence.getElementConst( pContainer, elementIndex ), nullptr, elementType );
                 }
             }
 

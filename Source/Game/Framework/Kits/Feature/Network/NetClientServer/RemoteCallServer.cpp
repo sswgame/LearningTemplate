@@ -60,12 +60,12 @@ namespace sw
 
     RemoteCallTargets::RemoteFunction RemoteCallTargets::findFunctionByID( const TypeInfo& type, uint32 functionID )
     {
-        const FunctionTable& table = getOrBuildFunctionTable( type );
+        const FunctionTable& table = getOrCreateFunctionTable( type );
         const auto           iter  = table._functionMap.find( functionID );
         return iter != table._functionMap.end() ? iter->second : RemoteFunction{};
     }
 
-    RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrBuildFunctionTable( const TypeInfo& type )
+    RemoteCallTargets::FunctionTable& RemoteCallTargets::getOrCreateFunctionTable( const TypeInfo& type )
     {
         const uint32   generation = TypeTableGeneration::getCurrent(); // 짓기 앞에서 읽는다 — 짓는 사이 바뀌면 다음 조회가 다시 짓는다
         FunctionTable& table      = _functionTable[&type];
@@ -86,7 +86,7 @@ namespace sw
 
     bool RemoteCallTargets::validateRemoteCallContract( const TypeInfo& type, FunctionNetRole role )
     {
-        FunctionTable& table = getOrBuildFunctionTable( type );
+        FunctionTable& table = getOrCreateFunctionTable( type );
         if ( table._contractGeneration == table._typeTableGeneration )
             return true;
         bool bValid = true;

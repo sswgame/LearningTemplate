@@ -41,7 +41,7 @@ namespace sw
 
     void SocketSetComponent::loadSocketSet()
     {
-        _socketSet = _socketSetPath.acquire();
+        _socketSet = _socketSetPath.load();
         if ( _socketSetPath.empty() == false && _socketSet == nullptr )
             SW_LOG_ERROR_ID( "SocketSet.SocketSetCouldNot", "'%#': socket set '%#' could not be loaded", getOwnerName().c_str(), _socketSetPath.c_str() );
         validateAgainstUnit();

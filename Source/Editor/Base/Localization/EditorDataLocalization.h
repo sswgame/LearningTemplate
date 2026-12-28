@@ -30,9 +30,9 @@ namespace sw::editor
     class LocalizedFormatCache
     {
     public:
-        /** @brief 입력 @p key 와 글 판이 지난번과 같으면 지난 글을, 아니면 @p build() 가 만든 글을 돌려줍니다. 돌려준 참조는 다음 `acquire` 까지 유효합니다. */
+        /** @brief 입력 @p key 와 글 판이 지난번과 같으면 지난 글을, 아니면 @p build() 가 만든 글을 돌려줍니다. 돌려준 참조는 다음 `getOrCreate` 까지 유효합니다. */
         template <typename Build>
-        const string& acquire( const Key& key, Build&& build )
+        const string& getOrCreate( const Key& key, Build&& build )
         {
             const uint32 revision = EditorDataLocalization::getRevision();
             const bool   bStale   = _bFilled == false || revision != _revision;
@@ -46,11 +46,11 @@ namespace sw::editor
             return _text;
         }
 
-        /** @brief 입력이 글(`Key` 가 `string`)일 때의 `acquire` 입니다. 글 사본은 바뀔 때만 만든다(검색어처럼 프레임마다 보는 글을 임시 `string` 으로 만들지 않는다). */
+        /** @brief 입력이 글(`Key` 가 `string`)일 때의 `getOrCreate` 입니다. 글 사본은 바뀔 때만 만든다(검색어처럼 프레임마다 보는 글을 임시 `string` 으로 만들지 않는다). */
         template <typename Build>
-        const string& acquireByText( string_view key, Build&& build )
+        const string& getOrCreateByText( string_view key, Build&& build )
         {
-            static_assert( std::is_same_v<Key, string>, "acquireByText needs a string key" );
+            static_assert( std::is_same_v<Key, string>, "getOrCreateByText needs a string key" );
             const uint32 revision = EditorDataLocalization::getRevision();
             const bool   bStale   = _bFilled == false || revision != _revision;
             if ( bStale || string_view( _key ) != key )

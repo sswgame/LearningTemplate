@@ -205,20 +205,20 @@ SW_TEST_CASE( SkeletonBoneLODTest, MaskSetIsSharedOnlyForTheSameInputs )
     const vector<hashed_string> fingers = { hashed_string( "finger" ) };
 
     SkeletonBoneLODMaskCache                       cache;
-    const shared_ptr<const SkeletonBoneLODMaskSet> first  = cache.acquire( skeleton, nullptr, mesh.get(), noBones, "test" );
-    const shared_ptr<const SkeletonBoneLODMaskSet> second = cache.acquire( skeleton, nullptr, mesh.get(), noBones, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> first  = cache.getOrCreate( skeleton, nullptr, mesh.get(), noBones, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> second = cache.getOrCreate( skeleton, nullptr, mesh.get(), noBones, "test" );
     SW_REQUIRE_TRUE( first != nullptr );
     SW_EXPECT_TRUE( first.get() == second.get() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( first->_masks.size() ) );
     SW_EXPECT_TRUE( first->_masks[0][Util::kFinger] == SW_FALSE );
 
-    const shared_ptr<const SkeletonBoneLODMaskSet> withFinger = cache.acquire( skeleton, nullptr, mesh.get(), fingers, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> withFinger = cache.getOrCreate( skeleton, nullptr, mesh.get(), fingers, "test" );
     SW_REQUIRE_TRUE( withFinger != nullptr );
     SW_EXPECT_TRUE( withFinger.get() != first.get() );
     SW_EXPECT_TRUE( withFinger->_masks[0][Util::kFinger] == SW_TRUE );
-    SW_EXPECT_TRUE( cache.acquire( skeleton, nullptr, otherMesh.get(), noBones, "test" ).get() != first.get() );
+    SW_EXPECT_TRUE( cache.getOrCreate( skeleton, nullptr, otherMesh.get(), noBones, "test" ).get() != first.get() );
     const Skeleton otherSkeleton = Util::makeSkeleton();
-    SW_EXPECT_TRUE( cache.acquire( otherSkeleton, nullptr, mesh.get(), noBones, "test" ).get() != first.get() );
+    SW_EXPECT_TRUE( cache.getOrCreate( otherSkeleton, nullptr, mesh.get(), noBones, "test" ).get() != first.get() );
 }
 
 /**

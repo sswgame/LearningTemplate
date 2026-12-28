@@ -119,7 +119,7 @@ namespace sw
 
     bool AppearanceDatabase::loadFromRetainedFolder( string_view folder, const ItemCatalog& itemCatalog )
     {
-        const shared_ptr<const AppearanceFolderRead> pRead = SharedAssetCache<AppearanceFolderRead>::acquireRetained( folder ).snapshot();
+        const shared_ptr<const AppearanceFolderRead> pRead = SharedAssetCache<AppearanceFolderRead>::loadRetained( folder ).snapshot();
         AppearanceDatabase                           fresh;
         if ( pRead != nullptr )
             fresh._content = pRead->_database._content; // 베낀다 — 쥐어 둔 것은 읽은 그대로 남아 다음 인스턴스가 다시 받는다
@@ -208,7 +208,7 @@ namespace sw
         unordered_set<hashed_string> regionSet;
         for ( const hashed_string& path : tablesPaths )
         {
-            const shared_ptr<const FitTables> tables = SharedAssetCache<FitTables>::acquire( path.view() ).snapshot();
+            const shared_ptr<const FitTables> tables = SharedAssetCache<FitTables>::load( path.view() ).snapshot();
             if ( tables == nullptr )
             {
                 _content._loadIssues.addError( "Appearance.FitTablesUnreadable", "fit tables '%#' cannot be read (the loader logged why)", path.c_str() );

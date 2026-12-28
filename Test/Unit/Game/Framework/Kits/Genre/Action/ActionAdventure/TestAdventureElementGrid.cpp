@@ -41,9 +41,9 @@ namespace
     };
 
     /** @brief 출하한 기본표입니다. 빌리는 격자가 함께 쥔다. */
-    sw::shared_ptr<const sw::ElementRuleCatalog> acquireShippedTable()
+    sw::shared_ptr<const sw::ElementRuleCatalog> loadShippedTable()
     {
-        return sw::SharedAssetCache<sw::ElementRuleCatalog>::acquire( "common/definitions/elements/default.elements.xml" ).snapshot();
+        return sw::SharedAssetCache<sw::ElementRuleCatalog>::load( "common/definitions/elements/default.elements.xml" ).snapshot();
     }
 
     /** @brief 재질 선언 @p pMaterials 와 번짐 칸 @p pSpread 만 바꾼 표입니다. 글이 읽히지 않으면 비어 있습니다. */
@@ -66,7 +66,7 @@ namespace
   <Material id="Metal"/><Material id="Water"/><Material id="Ice"/>)";
 
     /** @brief 격자를 만듭니다. 만들지 못하면 멈춥니다. */
-    sw::AdventureElementGrid requireGrid( int32 width, int32 height, sw::shared_ptr<const sw::ElementRuleCatalog> pTable = acquireShippedTable() )
+    sw::AdventureElementGrid requireGrid( int32 width, int32 height, sw::shared_ptr<const sw::ElementRuleCatalog> pTable = loadShippedTable() )
     {
         return sw::AdventureElementGrid::make( width, height, std::move( pTable ) ).value( SW_FUNCTION_SIGNATURE ); // 임시의 값은 복사 없이 옮겨진다(`value() &&`)
     }
@@ -80,7 +80,7 @@ SW_TEST_CASE( AdventureElementGridTest, MakeRefusesBadInput )
     SW_EXPECT_LOG( "AdventureElementGrid.AdventureElementGridRefusedSizeX" );
     SW_EXPECT_LOG( "AdventureElementGrid.NoTable" );
 
-    const sw::shared_ptr<const sw::ElementRuleCatalog> pTable = acquireShippedTable();
+    const sw::shared_ptr<const sw::ElementRuleCatalog> pTable = loadShippedTable();
     SW_REQUIRE_TRUE( pTable != nullptr );
     SW_REQUIRE_TRUE( sw::AdventureElementGrid::make( 3, 2, pTable ).has_value() );
     SW_EXPECT_FALSE( sw::AdventureElementGrid::make( 0, 2, pTable ).has_value() );
@@ -456,7 +456,7 @@ SW_TEST_CASE( AdventureElementGridTest, ElementGridDeterminism )
 {
     const auto make = []() -> sw::optional<sw::AdventureElementGrid>
     {
-        sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, acquireShippedTable() );
+        sw::optional<sw::AdventureElementGrid> grid = sw::AdventureElementGrid::make( 8, 8, loadShippedTable() );
         if ( grid.has_value() == false )
             return sw::nullopt;
         constexpr sw::AdventureMaterial kMaterials[] = { sw::AdventureMaterial::Grass, sw::AdventureMaterial::Grass, sw::AdventureMaterial::Wood, sw::AdventureMaterial::Metal,

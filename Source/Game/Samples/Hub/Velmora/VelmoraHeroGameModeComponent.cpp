@@ -99,9 +99,9 @@ namespace sw
         }
         if ( BarkState::validateEvents( _barkLines, VelmoraHeroGameModeComponentInternal::kBarkEvents, getOwner().getName().c_str() ) == false )
             return false;
-        if ( acquireBoundCatalog( _pRecipes ) == false || acquireRequired( _hitHaptic, _pHitHaptic ) == false )
+        if ( followBoundCatalog( _pRecipes ) == false || loadRequired( _hitHaptic, _pHitHaptic ) == false )
             return false;
-        if ( acquireRequired( _metalHaptic, _pMetalHaptic ) == false || acquireRequired( _woodHaptic, _pWoodHaptic ) == false )
+        if ( loadRequired( _metalHaptic, _pMetalHaptic ) == false || loadRequired( _woodHaptic, _pWoodHaptic ) == false )
             return false;
         _pCrafter   = make_unique<Crafter>( *_pRecipes );
         _weapon     = ReturningWeapon{};

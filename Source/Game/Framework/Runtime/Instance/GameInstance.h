@@ -247,14 +247,14 @@ namespace sw
         /**
          * @brief 멤버로 쥐는 카탈로그(@p outCatalog)를 받아 게임 범위에 겁니다. 다시 읽히면 `update` 가 범위의 칸도 새 판으로 바꿔 건다 — 찾는 쪽이 옛 판을 계속 보지 않게.
          * @details @p outCatalog 는 이 인스턴스의 멤버라 인스턴스와 수명이 같아야 한다(다시 걸기가 그 주소를 쥔다).
-         *          값은 공유 캐시가 쥐어 둔다(`SharedAssetCache::acquireRetained`) — 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다.
+         *          값은 공유 캐시가 쥐어 둔다(`SharedAssetCache::loadRetained`) — 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다.
          */
         template <class TCatalog>
         [[nodiscard]] bool loadRequiredCatalog( SharedAssetRef<TCatalog>& outCatalog )
         {
             if ( loadRequiredData( TCatalog::kDataType, [&outCatalog]( const string& path )
             {
-                outCatalog = SharedAssetCache<TCatalog>::acquireRetained( path );
+                outCatalog = SharedAssetCache<TCatalog>::loadRetained( path );
                 return outCatalog != nullptr;
             } ) == false )
                 return false;

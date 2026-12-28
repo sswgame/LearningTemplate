@@ -68,7 +68,7 @@ namespace sw::editor
     {
     }
 
-    const vector<AbsolutePath>& ContentBrowserFolderCache::acquireChildFolders( const AbsolutePath& folderAbs )
+    const vector<AbsolutePath>& ContentBrowserFolderCache::loadChildFolders( const AbsolutePath& folderAbs )
     {
         PathUtil::normalizePathInto( PathRules::trimTrailingSlashes( folderAbs.str() ), _keyScratch );
         const auto it = _childFolderMap.find( _keyScratch );

@@ -346,7 +346,7 @@ namespace sw
         void requestBoss();
         void spawnEffectPools( GameObjectManager& manager );
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
-        MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
+        MeshComponent* spawnPooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
         /** @brief 종류 @p typeIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
         GameObjectHandle standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );

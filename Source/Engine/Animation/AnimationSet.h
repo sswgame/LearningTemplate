@@ -119,7 +119,7 @@ namespace sw
         /**
          * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 전용이다.
          * @details 쿠킹 작업(`CookJob`)은 범위 안의 에셋 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다 — 그래서 사본을 읽는 이름을 따로 둔다.
-         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<AnimationSet>::acquire` 로 한 벌을 쥔다.
+         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<AnimationSet>::load` 로 한 벌을 쥔다.
          */
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
 
@@ -127,7 +127,7 @@ namespace sw
         /** @brief 한 번 읽는 동안 `set` 으로 연 셋들입니다. 같은 파일을 줄마다 다시 읽지 않고, 읽는 중인 파일을 다시 열면 순환으로 멈춘다. */
         struct ChainLoad;
 
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief @p depth 번째 사슬 칸을 읽어 쌓습니다. 틀린 줄에서 멈추면 앞 줄이 남으므로 새 셋에만 부릅니다. */
         [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposeContext& context, ChainLoad& chain );

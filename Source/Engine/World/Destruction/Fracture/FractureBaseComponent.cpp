@@ -238,7 +238,7 @@ namespace sw
 
             void acquireLeafShapes( FractureLeafShapeCacheSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) override
             {
-                _leafShapes = table.acquire( _scene, asset, scale, shrink, material );
+                _leafShapes = table.getOrCreate( _scene, asset, scale, shrink, material );
             }
 
             void createStaticLeafBodies( vector_reference<const uint32> leaves, const float3& position, const quaternion& rotation, uint8 layer, uint64 userData,
@@ -634,7 +634,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureState" );
         _profileReload.markSeen(); // 데이터를 받지 못해도 세대를 적는다 — 세대가 바뀔 때까지 다시 묻지 않는다
-        _asset            = acquireFracture();
+        _asset            = loadFracture();
         _bFractureMissing = _asset == nullptr ? SW_TRUE : SW_FALSE;
         if ( _asset == nullptr )
             return false;
@@ -644,7 +644,7 @@ namespace sw
         const string& profilePath = _profilePath.path();
         _pProfile                 = nullptr;
         if ( profilePath.empty() == false )
-            _pProfile = SharedAssetCache<DestructionProfile>::acquire( profilePath );
+            _pProfile = SharedAssetCache<DestructionProfile>::load( profilePath );
         if ( _pProfile == nullptr )
         {
             SW_LOG_ERROR_ID( "FractureComponent.DestructionProfileCouldNot", "'%#': destruction profile '%#' could not be read - the object stays intact", getOwnerName().c_str(),

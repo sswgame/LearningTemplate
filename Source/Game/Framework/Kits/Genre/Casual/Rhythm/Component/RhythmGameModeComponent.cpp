@@ -36,7 +36,7 @@ namespace sw
 
     bool RhythmGameModeComponent::startGame()
     {
-        if ( acquireRequired( _chart, _pChart ) == false )
+        if ( loadRequired( _chart, _pChart ) == false )
             return false;
         RhythmPlaySession session;
         if ( initializeSession( session ) == false )

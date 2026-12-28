@@ -243,6 +243,6 @@ namespace sw
         _valueMap = std::move( valueMap );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<StatCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<StatCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( StatCatalog, StatCatalog, SW_GAME_API, StatCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<StatCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

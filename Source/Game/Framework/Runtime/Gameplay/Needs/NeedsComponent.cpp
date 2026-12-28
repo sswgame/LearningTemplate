@@ -36,7 +36,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _pCatalog == nullptr )
-            _pCatalog = _catalog.acquire();
+            _pCatalog = _catalog.load();
         const NeedCatalog* pCatalog = _pCatalog.get();
         if ( pCatalog == nullptr )
         {
@@ -133,7 +133,7 @@ namespace sw
         if ( _bCatchUp == SW_FALSE || isDecayOn( getOwner() ) == false )
             return;
         if ( _pCatalog == nullptr )
-            _pCatalog = _catalog.acquire(); // 다시 지은 셀은 `onBeginPlay` 앞이다
+            _pCatalog = _catalog.load(); // 다시 지은 셀은 `onBeginPlay` 앞이다
         const NeedCatalog* pCatalog = findUsableCatalog();
         if ( pCatalog == nullptr )
             return; // 까닭은 `onBeginPlay` 가 알린다

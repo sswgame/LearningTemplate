@@ -66,7 +66,7 @@ namespace sw
                 // 1) 행동 트리: 경보가 꺼져 있으면 켠다.
                 StringBuilder<constant::buffer::kMax512> treePath;
                 treePath.appendFormat( "%#/guard.bt.xml", folder );
-                const shared_ptr<const BehaviorTreeAsset> pTree = SharedAssetCache<BehaviorTreeAsset>::acquire( treePath.view() ).snapshot();
+                const shared_ptr<const BehaviorTreeAsset> pTree = SharedAssetCache<BehaviorTreeAsset>::load( treePath.view() ).snapshot();
                 if ( pTree == nullptr )
                     return DevCommandFailure::make( "the behavior tree could not be read (see the log)" );
                 BehaviorTreeRunner runner;
@@ -78,7 +78,7 @@ namespace sw
                 // 2) 스케줄: 경보가 켜진 날에만 문으로 가고, 도착하면 visits 를 올린다.
                 StringBuilder<constant::buffer::kMax512> schedulePath;
                 schedulePath.appendFormat( "%#/watch.schedules.xml", folder );
-                const shared_ptr<const ScheduleCatalog> pCatalog = SharedAssetCache<ScheduleCatalog>::acquire( schedulePath.view() ).snapshot();
+                const shared_ptr<const ScheduleCatalog> pCatalog = SharedAssetCache<ScheduleCatalog>::load( schedulePath.view() ).snapshot();
                 if ( pCatalog == nullptr )
                     return DevCommandFailure::make( "the schedule could not be read (see the log)" );
                 ScheduleSimulation schedules;

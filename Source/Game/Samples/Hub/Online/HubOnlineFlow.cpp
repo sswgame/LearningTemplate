@@ -337,7 +337,7 @@ namespace sw
         const DataPath& offerCatalog = session.getGameSettings()._onlineOfferCatalog;
         if ( validateSetting( offerCatalog.isSet() ? string_view( offerCatalog.get() ) : string_view{}, "onlineOfferCatalog" ) == false )
             return nullptr;
-        _offers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
+        _offers = SharedAssetCache<OfferCatalog>::load( offerCatalog.get() ).snapshot();
         if ( _offers == nullptr )
         {
             SW_LOG_ERROR_ID( "Hub.OnlineShopNoOffers", "[Hub] the shop offer catalog '%#' could not be read", offerCatalog.c_str() );

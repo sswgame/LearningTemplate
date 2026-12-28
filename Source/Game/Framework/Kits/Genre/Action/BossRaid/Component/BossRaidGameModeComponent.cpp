@@ -182,7 +182,7 @@ namespace sw
     bool BossRaidGameModeComponent::startGame()
     {
         _bReady = SW_FALSE;
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequiredSnapshot( _tripodTreePath.path(), _pTrees ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false || loadRequiredSnapshot( _tripodTreePath.path(), _pTrees ) == false )
             return false;
         if ( _pCatalog->getGates().empty() || _pCatalog->getClasses().empty() )
         {

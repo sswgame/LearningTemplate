@@ -435,16 +435,16 @@ namespace sw
         } );
         for ( size_t soilState = 0; soilState < kSoilColorMember.size(); ++soilState )
         {
-            _soilLooks[soilState] = _tintCache.acquire( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
+            _soilLooks[soilState] = _tintCache.getOrCreateInstance( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
         }
-        _plainCropLook    = _tintCache.acquire( pCropMaterial, SRGBColor{} );
-        _witheredCropLook = _tintCache.acquire( pCropMaterial, _witheredCropColor );
+        _plainCropLook    = _tintCache.getOrCreateInstance( pCropMaterial, SRGBColor{} );
+        _witheredCropLook = _tintCache.getOrCreateInstance( pCropMaterial, _witheredCropColor );
         _cropVisualList.clear();
         for ( const CropDef& crop : director.getCropCatalog().getCrops() )
         {
             CropVisual look;
             look._cropID   = crop._id;
-            look._instance = _tintCache.acquire( pCropMaterial, crop._color );
+            look._instance = _tintCache.getOrCreateInstance( pCropMaterial, crop._color );
             _cropVisualList.push_back( look );
         }
         _cropMeshes.clear();

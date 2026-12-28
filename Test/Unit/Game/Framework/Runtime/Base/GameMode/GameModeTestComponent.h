@@ -76,7 +76,7 @@ namespace sw
         {
             if ( _viewPath.empty() == false )
             {
-                if ( acquireRequired( _viewPath, _pViews ) == false )
+                if ( loadRequired( _viewPath, _pViews ) == false )
                     return false;
                 _pBound = _pViews.get();
                 _pView  = _pBound->find( hashed_string( "marine" ) );

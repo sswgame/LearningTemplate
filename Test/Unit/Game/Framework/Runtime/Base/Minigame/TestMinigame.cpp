@@ -144,8 +144,8 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     SW_REQUIRE_TRUE( pack.declareData( { { MinigameCatalog::kDataType, kFile } } ) );
     const string catalogID = test::ScopedScratchDomain::makeID( kFile ).str();
 
-    const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
-    const shared_ptr<const MinigameCatalog> pAgain = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
+    const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::load( catalogID ).snapshot();
+    const shared_ptr<const MinigameCatalog> pAgain = SharedAssetCache<MinigameCatalog>::load( catalogID ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
     SW_EXPECT_TRUE( pHeld.get() == pAgain.get() );
     const MinigameDef* const pHeldDefinition = pHeld->findMinigame( hashed_string( "arcade" ) );
@@ -155,7 +155,7 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( R"(<Minigame name="arcade" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="2"/>)" ) ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<MinigameCatalog>::reloadShared( catalogID ) );
-    const shared_ptr<const MinigameCatalog> pFresh = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
+    const shared_ptr<const MinigameCatalog> pFresh = SharedAssetCache<MinigameCatalog>::load( catalogID ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
     const MinigameDef* const pFreshDefinition = pFresh->findMinigame( hashed_string( "arcade" ) );
     SW_REQUIRE_NOT_NULL( pFreshDefinition );
@@ -622,7 +622,7 @@ SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
     {
         declaredList.push_back( AssetPaths::joinContentPath( contentRoot, assetID ) );
         // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 겹친 이름과 입구 자리도 여기서 진다
-        const SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::acquire( assetID );
+        const SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::load( assetID );
         SW_EXPECT_EQUAL( string(), pCatalog != nullptr ? string() : assetID );
     }
     vector<AbsolutePath> files;

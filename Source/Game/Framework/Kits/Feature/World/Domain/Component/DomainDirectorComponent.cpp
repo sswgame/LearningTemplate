@@ -39,7 +39,7 @@ namespace sw
     void DomainDirectorComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _pCatalog = SharedAssetCache<DomainCatalog>::acquire( _catalogPath );
+        _pCatalog = SharedAssetCache<DomainCatalog>::load( _catalogPath );
         if ( _pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "DomainDirector.CatalogNotLoaded", "영역 카탈로그 '%#' 를 읽지 못했습니다", _catalogPath.c_str() );

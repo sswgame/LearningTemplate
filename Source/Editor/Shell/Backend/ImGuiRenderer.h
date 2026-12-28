@@ -80,7 +80,7 @@ namespace sw::editor
         void render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> excludedTextures = {} );
         /**
          * @brief 스냅샷의 보조 창(메인 밖으로 끌어낸 패널)마다 그 창의 스왑체인 백버퍼에 그립니다. 렌더 스레드에서, 메인 그리기 뒤에 부릅니다.
-         * @details 열린 패스를 닫고 창마다 패스를 열어 그린 뒤 닫는다. 이번 프레임에 그릴 수 없는 창(`IRHIDevice::acquireSwapChainImage` 가 false)은 건너뛴다.
+         * @details 열린 패스를 닫고 창마다 패스를 열어 그린 뒤 닫는다. 이번 프레임에 그릴 수 없는 창(`IRHIDevice::prepareSwapChainImage` 가 false)은 건너뛴다.
          */
         void renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot );
 

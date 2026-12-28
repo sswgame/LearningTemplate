@@ -447,7 +447,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void RigidBodyMotion<TDimension>::pushDynamic( Scene& scene, const Vector* pExtraForce )
+    void RigidBodyMotion<TDimension>::applyDynamicForces( Scene& scene, const Vector* pExtraForce )
     {
         const uint32            index = getPoseIndex();
         const PhysicsBodyHandle body  = _pPosePage->_bodies[index];

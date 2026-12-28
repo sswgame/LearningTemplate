@@ -57,7 +57,7 @@ namespace sw::editor
                     return "Lip sync import could not read the engine default assets - no viseme track is imported";
                 // 분석 표는 런타임 얼굴과 같은 공유 캐시의 한 벌이다.
                 _tablePath = pDefaults->_lipSyncSettings.get();
-                _pTable    = SharedAssetCache<LipSyncSettings>::acquire( _tablePath ).snapshot();
+                _pTable    = SharedAssetCache<LipSyncSettings>::load( _tablePath ).snapshot();
                 string tableText;
                 if ( _pTable == nullptr || AssetIO::readTextAsset( AssetID{ _tablePath }, tableText ) == false )
                 {

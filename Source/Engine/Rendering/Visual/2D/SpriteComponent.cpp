@@ -216,12 +216,12 @@ namespace sw
         if ( _spriteLibraryPath != _loadedLibraryPath )
         {
             _loadedLibraryPath = _spriteLibraryPath.path();
-            _library           = _spriteLibraryPath.acquire(); // 못 읽으면 로더가 이유를 남겼고, 라벨 검사가 무엇을 대신 그리는지 말한다
+            _library           = _spriteLibraryPath.load(); // 못 읽으면 로더가 이유를 남겼고, 라벨 검사가 무엇을 대신 그리는지 말한다
         }
         if ( _clipPath == _loadedClipPath )
             return;
         _loadedClipPath = _clipPath.path();
-        _clip           = _clipPath.acquire();
+        _clip           = _clipPath.load();
         // 읽지 못한 경로는 `_loadedClipPath` 에 남아 다시 읽지 않는다. 경고는 로더가 이유와 함께 남겼다. 여기서는 무엇을 대신 그리는지만 말한다.
         if ( _clip == nullptr && _clipPath.empty() == false )
             SW_LOG_WARNING_ID( "SpriteComponent.SpriteClipCouldNot", "Sprite clip '%#' could not be read - the sprite shows its UV rect instead", _clipPath.c_str() );
@@ -267,7 +267,7 @@ namespace sw
             return;
         _appliedTexture   = texture;
         _appliedNormalMap = normalMap;
-        setMaterialInstance( SpriteRenderUtil::acquireTextureInstance( pMaterial, texture, normalMap ) );
+        setMaterialInstance( SpriteRenderUtil::getOrCreateTextureInstance( pMaterial, texture, normalMap ) );
     }
 
     void SpriteComponent::refreshDrawModeMesh()
@@ -279,14 +279,14 @@ namespace sw
                 return;
             _bSliceMeshApplied       = SW_FALSE;
             const string_view meshID = getMeshID().empty() ? getDefaultMeshID() : string_view{ getMeshID() };
-            setMesh( PrimitiveMeshBuilder::acquirePrimitive( meshID ) );
+            setMesh( PrimitiveMeshBuilder::getOrCreatePrimitive( meshID ) );
             return;
         }
         SlicedSpriteDef desc{};
         desc._size            = _size;
         desc._border          = getEffectiveSliceBorder();
         desc._bTiled          = ( _drawMode == SpriteDrawMode::Tiled ) ? SW_TRUE : SW_FALSE;
-        shared_ptr<Mesh> mesh = SlicedSpriteDef::acquireSlicedMesh( desc );
+        shared_ptr<Mesh> mesh = SlicedSpriteDef::getOrCreateSlicedMesh( desc );
         _bSliceMeshApplied    = SW_TRUE;
         if ( mesh != getMesh() )
             setMesh( std::move( mesh ) );

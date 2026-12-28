@@ -75,7 +75,7 @@ namespace sw
     void HordeSpawnerComponent::bindPacing()
     {
         if ( _pProfile == nullptr && _pacing.empty() == false )
-            _pProfile = _pacing.acquire().snapshot(); // 읽기 실패는 캐시가 알린다
+            _pProfile = _pacing.load().snapshot(); // 읽기 실패는 캐시가 알린다
         if ( _pProfile != nullptr && _director.getProfile() != _pProfile.get() )
             _director.initialize( _pProfile.get(), nullptr, DeterministicRandom32::kDefaultSeed ); // 풀은 쓰지 않아 씨앗은 상관없다
     }

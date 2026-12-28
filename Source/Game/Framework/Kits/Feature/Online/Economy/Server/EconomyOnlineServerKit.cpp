@@ -56,13 +56,13 @@ namespace sw
                 expected<void>   readSettingsResult = entry.readSettings( kitConfig );
                 if ( readSettingsResult.has_value() == false )
                     return readSettingsResult;
-                _pCurrencyCatalog = kitConfig._currencyCatalog.acquire().snapshot();
+                _pCurrencyCatalog = kitConfig._currencyCatalog.load().snapshot();
                 if ( _pCurrencyCatalog == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "the currency catalog could not be read", kitConfig._currencyCatalog.path() } );
-                _pOfferCatalog = kitConfig._offerCatalog.acquire();
+                _pOfferCatalog = kitConfig._offerCatalog.load();
                 if ( _pOfferCatalog == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "the offer catalog could not be read", kitConfig._offerCatalog.path() } );
-                _pItemCatalog = kitConfig._itemCatalog.acquire().snapshot();
+                _pItemCatalog = kitConfig._itemCatalog.load().snapshot();
                 if ( kitConfig._itemCatalog.empty() == false && _pItemCatalog == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "the item catalog could not be read", kitConfig._itemCatalog.path() } );
                 const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );

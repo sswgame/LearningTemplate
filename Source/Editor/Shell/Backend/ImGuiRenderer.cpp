@@ -630,7 +630,7 @@ namespace sw::editor
         {
             // 스왑체인은 이 스냅샷이 다 그려지기 전에 부서지거나 바뀌지 않는다(창 훅이 `waitDrawnBeforeWindowChange` 로 기다린다).
             IRHISwapChain* const pSwapChain = static_cast<IRHISwapChain*>( snapshot.getPlatformWindowRendererData( index ) );
-            if ( device.acquireSwapChainImage( *pSwapChain ) == false )
+            if ( device.prepareSwapChainImage( *pSwapChain ) == false )
                 continue;
             // 열린 패스(메인 백버퍼)를 닫고 이 창의 백버퍼로 연다 — 열린 채로 다른 패스를 열면 Vulkan 이 레이아웃 전이를 서브패스 안에 기록한다.
             pCmd->endRenderPass();

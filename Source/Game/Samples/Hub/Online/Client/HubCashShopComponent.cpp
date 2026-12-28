@@ -154,7 +154,7 @@ namespace sw
         const DataPath& offerCatalog = pSession->getGameSettings()._onlineOfferCatalog;
         if ( offerCatalog.isSet() == false )
             return false;
-        _offers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
+        _offers = SharedAssetCache<OfferCatalog>::load( offerCatalog.get() ).snapshot();
         if ( _offers == nullptr )
             return false;
         _armedOffer.clear();

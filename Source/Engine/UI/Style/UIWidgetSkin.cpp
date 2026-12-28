@@ -274,7 +274,7 @@ namespace sw
         return kDependencies;
     }
 
-    const UIWidgetSkin& UIWidgetSkinSubsystem::acquireSkin()
+    const UIWidgetSkin& UIWidgetSkinSubsystem::loadSkin()
     {
         // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 여기서 읽는다.
         if ( _skin == nullptr && applySheet() == false )
@@ -291,7 +291,7 @@ namespace sw
     bool UIWidgetSkinSubsystem::applySheet()
     {
         const string_view                sheetPath = engine::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get();
-        expected<shared_ptr<const void>> skin      = _cache.acquireAsset( sheetPath, AssetTagSet{} );
+        expected<shared_ptr<const void>> skin      = _cache.loadAsset( sheetPath, AssetTagSet{} );
         if ( skin.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UIWidgetSkin.SheetNotUsable", "[UI] Engine widget skin '%#': %#", sheetPath, skin.error() );

@@ -100,7 +100,7 @@ namespace sw
         _outlaw.reset();
         _store.reset();
         _encounter.reset();
-        if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
+        if ( loadRequired( _westernDataPath, _pWesternCatalog ) == false || followBoundCatalog( _pItemCatalog ) == false )
             return false;
         if ( validateCarcassBodies() == false )
             return false; // 까닭은 검사가 남겼다
@@ -152,7 +152,7 @@ namespace sw
             return false;
         }
         shared_ptr<const WeatherCatalog> pWeatherCatalog; // 판 상태가 연 때의 판을 쥔다 — 디렉터가 따라가지 않는다
-        if ( acquireRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
+        if ( loadRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
             return false;
         GameStateDesc settings{};
         settings._clock._dayLength = _dayLength;
@@ -210,7 +210,7 @@ namespace sw
 
     bool WesternGameModeComponent::openEncounter()
     {
-        if ( acquireRequired( _encounterTable, _pEncounterTable ) == false )
+        if ( loadRequired( _encounterTable, _pEncounterTable ) == false )
             return false;
         const GameObject* const pSite = findGameObject( _encounterSite );
         if ( pSite == nullptr || pSite->getPrimarySceneComponent() == nullptr )
@@ -289,7 +289,7 @@ namespace sw
 
     bool WesternGameModeComponent::openStore( WalletComponent& wallet, InventoryComponent* pBag )
     {
-        if ( acquireRequired( _shopDataPath, _pShopCatalog ) == false )
+        if ( loadRequired( _shopDataPath, _pShopCatalog ) == false )
             return false;
         if ( pBag == nullptr || pBag->isOpen() == false )
         {

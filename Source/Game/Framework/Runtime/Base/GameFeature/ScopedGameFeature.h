@@ -116,7 +116,7 @@ namespace sw
                 return false;
             // 참조는 범위가 쥔 블록에 둔다 — 따라가기 일이 그 주소를 쥐고, 블록은 `deactivate` 가 따라가기를 지운 뒤에 놓는다.
             // 값은 공유 캐시가 쥐어 둔다 — 게임 인스턴스가 다시 서거나 미니게임에 다시 들어갈 때 파일이 그대로면 다시 읽지 않는다.
-            shared_ptr<SharedAssetRef<TCatalog>> pRef     = make_shared<SharedAssetRef<TCatalog>>( SharedAssetCache<TCatalog>::acquireRetained( path ) );
+            shared_ptr<SharedAssetRef<TCatalog>> pRef     = make_shared<SharedAssetRef<TCatalog>>( SharedAssetCache<TCatalog>::loadRetained( path ) );
             const TCatalog* const                pCatalog = pRef->get();
             if ( pCatalog == nullptr )
             {

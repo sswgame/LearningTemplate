@@ -88,7 +88,7 @@ namespace sw
          * @brief 이 스레드에 컨텍스트를 바인딩합니다.
          * @note 실패해도 로그를 남기지 않습니다. 다른 스레드가 가지고 있는 것은 정상 경합이고,
          *       기다릴지 포기할지와 알릴지는 부르는 쪽이 정합니다
-         *       (`OpenGLRHIDevice::bindGraphicsContext` / `acquireGraphicsContextBlocking`).
+         *       (`OpenGLRHIDevice::bindGraphicsContext` / `bindGraphicsContextBlocking`).
          */
         virtual bool makeCurrent() = 0;
         /** @brief 이 스레드의 current 컨텍스트가 내 것이면 true 입니다. 조회 수단이 없으면 false 입니다. */
@@ -103,7 +103,7 @@ namespace sw
          * @brief 프레임 시작에 컨텍스트를 되찾습니다. 기본은 아무것도 하지 않습니다.
          * @details WGL 만 프레임 시작에 되찾는다(`wglMakeCurrent` 는 현재 DC 를 적어 두지 않아 다른 스레드가 쥐었다 놓은 뒤를 이쪽에서 맞춘다). GLX 는 그럴 일이 없고, Wayland 에디터(EGL)는 멀티 뷰포트를 끈다.
          */
-        virtual void reacquireForFrame() {}
+        virtual void rebindForFrame() {}
 
         /**
          * @brief 창 크기가 바뀌었음을 알립니다. 기본은 아무것도 하지 않습니다.

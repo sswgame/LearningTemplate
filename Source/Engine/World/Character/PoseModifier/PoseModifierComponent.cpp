@@ -205,7 +205,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _asset == nullptr && _rigPath.empty() == false )
-            _asset = SharedAssetCache<RigAsset>::acquire( _rigPath );
+            _asset = SharedAssetCache<RigAsset>::load( _rigPath );
         if ( _ownSockets == nullptr && _socketSetPath.empty() == false )
             setSocketSetPath( _socketSetPath );
         linkRig();
@@ -238,7 +238,7 @@ namespace sw
     void PoseModifierComponent::setRigPath( string_view path )
     {
         _rigPath = string{ path };
-        _asset   = _rigPath.empty() ? nullptr : SharedAssetCache<RigAsset>::acquire( _rigPath );
+        _asset   = _rigPath.empty() ? nullptr : SharedAssetCache<RigAsset>::load( _rigPath );
         if ( _rigPath.empty() == false && _asset == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.RigCouldNotLoaded", "Rig '%#' could not be loaded", _rigPath.c_str() );
         linkRig();
@@ -254,7 +254,7 @@ namespace sw
     {
         _socketSetPath = path;
         // 소켓 세트는 공유 캐시 한 길로 받는다 — `SocketSetComponent` 와 같은 객체다.
-        _ownSockets = _socketSetPath.acquire();
+        _ownSockets = _socketSetPath.load();
         if ( _socketSetPath.empty() == false && _ownSockets == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.SocketsCouldNotLoaded", "Sockets '%#' could not be loaded for the rig", _socketSetPath.c_str() );
         linkRig();
@@ -665,7 +665,7 @@ namespace sw
         vector<RigSpringCollider> colliders;
         // 물리 에셋은 래그돌과 같은 공유 캐시의 한 벌이다(사본을 읽지 않는다).
         const bool                           bWanted = _physicsAssetPath.empty() == false && _phaseTaskLink.findSkeletalMesh() != nullptr;
-        const shared_ptr<const PhysicsAsset> pAsset  = bWanted ? SharedAssetCache<PhysicsAsset>::acquire( _physicsAssetPath ).snapshot() : nullptr;
+        const shared_ptr<const PhysicsAsset> pAsset  = bWanted ? SharedAssetCache<PhysicsAsset>::load( _physicsAssetPath ).snapshot() : nullptr;
         if ( bWanted && pAsset == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.PhysicsAssetCouldNot", "Physics asset '%#' could not be loaded for spring colliders", _physicsAssetPath.c_str() );
         if ( pAsset != nullptr )

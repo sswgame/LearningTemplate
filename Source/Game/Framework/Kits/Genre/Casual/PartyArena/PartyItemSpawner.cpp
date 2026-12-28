@@ -63,6 +63,6 @@ namespace sw
 
     SW_GAME_ITEM_FRAGMENT( PartyItem, PartyItemFragment );
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyItemSpawner>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyItemSpawner>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( PartyItemSpawner, PartyItemSpawner, SW_KIT_API, PartyItemSpawner::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<PartyItemSpawner>( MemoryTag::Game ) ) );
 } // namespace sw

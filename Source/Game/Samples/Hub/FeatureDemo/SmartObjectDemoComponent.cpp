@@ -40,7 +40,7 @@ namespace sw
 
     bool SmartObjectDemoComponent::startGame()
     {
-        if ( acquireRequired( _scheduleDataPath, _pCatalog ) == false )
+        if ( loadRequired( _scheduleDataPath, _pCatalog ) == false )
             return false;
         Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() != findManager() )

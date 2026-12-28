@@ -230,7 +230,7 @@ namespace sw::editor
                 return _session.tryGetMeshTriangles( reference, outPositions );
             }
             // CPU 표본기가 이미지를 읽어 캐시한다(파일 내용으로 갱신하므로 여기서 캐시를 비우지 않는다). 못 읽으면 nullptr 라 모디파이어가 항등이 된다
-            [[nodiscard]] shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const override { return _session._textureSampler.acquire( assetPath ); }
+            [[nodiscard]] shared_ptr<const MeshModifierTexture> loadTexture( string_view assetPath ) const override { return _session._textureSampler.load( assetPath ); }
 
         private:
             const MeshModifierEditorSubsystem& _session;
@@ -296,7 +296,7 @@ namespace sw::editor
         string                      _meshPath;
         AABB                        _sourceBounds;
         GameObjectHandle            _target;
-        MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`acquireTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
+        MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`loadTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
         ListSelection               _selectedIndex;

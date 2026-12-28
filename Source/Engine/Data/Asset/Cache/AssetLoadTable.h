@@ -219,7 +219,7 @@ namespace sw
         /**
          * @brief 사용 중이면 새로 읽어 새 판으로 넣고 다시 읽은 횟수를 올립니다(게임 스레드, 틱 밖). 읽지 못하거나 아무도 쥐지 않았으면 그대로이고 false 입니다.
          * @details 쥔 객체는 바뀌지 않는다. `shared_ptr<const T>` 로 쥔 쪽(다른 스레드 포함)은 옛 객체를 끝까지 읽고, `SharedAssetRef` 로 쥔 쪽은 다음 읽기부터 새 객체를 본다.
-         *          다음 `acquire` 도 새 객체를 받는다.
+         *          다음 `load` 도 새 객체를 받는다.
          */
         [[nodiscard]] bool reloadShared( string_view path, LoadFunction load )
         {
@@ -234,7 +234,7 @@ namespace sw
                 return false;
             const uint64 bytes = meter.getRetainedBytes();
             if ( _table.replaceLive( key, std::move( fresh ) ) == false )
-                return false; // 읽는 사이 마지막 사용자가 놓았다 — 다음 `acquire` 가 새로 읽는다
+                return false; // 읽는 사이 마지막 사용자가 놓았다 — 다음 `load` 가 새로 읽는다
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 ScopedLock<mutex> lock{ _loadingMutex };

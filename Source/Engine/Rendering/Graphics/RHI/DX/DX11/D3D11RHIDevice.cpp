@@ -432,7 +432,7 @@ namespace sw
 
         // 잠금 안에서는 GPU 복사 명령과 끝을 알리는 쿼리만 낸다. 시리얼은 같은 잠금 안에서 매긴다(계약 5).
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        Microsoft::WRL::ComPtr<ID3D11Query>     query   = acquireTransferQuery( context );
+        Microsoft::WRL::ComPtr<ID3D11Query>     query   = allocateTransferQuery( context );
         if ( query == nullptr )
             return RHITransferSubmit::makeRejected();
         for ( UINT mip = 0; mip < mipCount; ++mip )
@@ -1140,7 +1140,7 @@ namespace sw
         releaseCompletedFrames();
     }
 
-    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::acquireTransferQuery( const D3D11ImmediateContext::ScopedLock& /*context*/ )
+    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::allocateTransferQuery( const D3D11ImmediateContext::ScopedLock& /*context*/ )
     {
         // 풀이 이 가드로 지켜진다는 증명으로만 받는다
         if ( _freeTransferQueries.empty() == false )
@@ -1154,7 +1154,7 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D11Query> query;
         if ( isHrSuccess( _device->CreateQuery( &eventDesc, query.GetAddressOf() ), "CreateQuery" ) == false )
         {
-            SW_LOG_ERROR_ID( "D3D11.AcquireTransferQueryFailedCreateEvent", "acquireTransferQuery: failed to create the event query that marks a transfer's end" );
+            SW_LOG_ERROR_ID( "D3D11.AcquireTransferQueryFailedCreateEvent", "allocateTransferQuery: failed to create the event query that marks a transfer's end" );
             return nullptr;
         }
         return query;

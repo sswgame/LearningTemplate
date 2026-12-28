@@ -111,7 +111,7 @@ namespace sw
         return true;
     }
 
-    shared_ptr<OcclusionTileSnapshot> HZBOcclusion::acquireSnapshot()
+    shared_ptr<OcclusionTileSnapshot> HZBOcclusion::allocateSnapshot()
     {
         // 사본은 도착하는 프레임마다 나온다. 우편함 · 게임 스레드가 놓은(use_count 1 = 풀만 든) 사본의 `_tileDepths` 용량을 되써 프레임당 힙 할당 둘(제어 블록 · 타일 배열)을 없앤다.
         // 풀만 든 사본은 우편함이 건네 줄 수 없어(건네는 쪽은 우편함 포인터를 복사한다) 읽는 쪽과 경합하지 않는다.
@@ -151,7 +151,7 @@ namespace sw
             }
             else
             {
-                shared_ptr<OcclusionTileSnapshot> pSnapshot = acquireSnapshot();
+                shared_ptr<OcclusionTileSnapshot> pSnapshot = allocateSnapshot();
                 pSnapshot->_viewProj                        = meta._viewProj;
                 pSnapshot->_columns                         = meta._columns;
                 pSnapshot->_rows                            = meta._rows;

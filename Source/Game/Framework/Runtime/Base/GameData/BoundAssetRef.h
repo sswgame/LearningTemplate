@@ -35,7 +35,7 @@ namespace sw
 
     /**
      * @class BoundAssetRef
-     * @brief 규칙 객체가 묶인 @p T 한 판을 읽습니다. `GameModeComponent::acquireRequired` · `acquireBoundCatalog` 만 채웁니다.
+     * @brief 규칙 객체가 묶인 @p T 한 판을 읽습니다. `GameModeComponent::loadRequired` · `followBoundCatalog` 만 채웁니다.
      * @details 가리키는 판은 틱 밖(게임 스레드)에서만 바뀌므로 틱 안 · 워커 어디서 읽어도 된다. 사본도 같은 판을 따라간다.
      */
     template <typename T>

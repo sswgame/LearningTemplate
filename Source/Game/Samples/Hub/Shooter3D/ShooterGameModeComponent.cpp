@@ -296,7 +296,7 @@ namespace sw
     {
         if ( _profileReload.takeChanged() == false )
             return;
-        shared_ptr<const AIDirectorProfile> pReloaded = SharedAssetCache<AIDirectorProfile>::acquire( _pacingProfile ).snapshot();
+        shared_ptr<const AIDirectorProfile> pReloaded = SharedAssetCache<AIDirectorProfile>::load( _pacingProfile ).snapshot();
         if ( pReloaded == nullptr || pReloaded == _pProfile )
             return; // 다른 프로필이 다시 읽혔거나 읽지 못했다(읽기가 오류를 남겼다) — 쥔 프로필로 계속 돈다
         // 판을 이어 간다 — 국면 · 풀 번호 · 시계 · 예산을 새 프로필로 옮긴다. 구조가 바뀌었으면 옛 프로필로 이 판을 끝까지 돌고 다음 시작에서 새 것을 쓴다.
@@ -420,7 +420,7 @@ namespace sw
     void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? spawnPooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         pMesh->setLocalPosition( position );
@@ -437,7 +437,7 @@ namespace sw
         if ( length < MathUtil::kCoarseEpsilon )
             return;
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? spawnPooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         // 단위 상자를 선분 가운데에 두고 진행 방향(요 · 피치)으로 돌려 Z 로 늘린다.
@@ -633,9 +633,9 @@ namespace sw
         if ( bPresetsKnown == false )
             return;
         _profileReload.markSeen();
-        if ( acquireRequiredSnapshot( _pacingProfile, _pProfile ) == false )
+        if ( loadRequiredSnapshot( _pacingProfile, _pProfile ) == false )
             return;
-        if ( acquireRequired( _spawnTable, _pTable ) == false )
+        if ( loadRequired( _spawnTable, _pTable ) == false )
             return;
         // 감독은 항목의 `effect` 를 그대로 건넨다. 이 게임이 모르는 낱말은 아무 일도 하지 않으므로 데이터 오타를 여기서 알리고 서지 않는다.
         if ( hasKnownEffects( *_pProfile, _pacingProfile.c_str() ) == false )
@@ -879,7 +879,7 @@ namespace sw
         (void)_tracerPool.prewarm( manager, static_cast<uint32>( _tracerPoolSize ), "Tracer" );
     }
 
-    MeshComponent* ShooterGameModeComponent::acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds )
+    MeshComponent* ShooterGameModeComponent::spawnPooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds )
     {
         // 수명이 다해 스스로 숨은 것을 돌려받고 꺼낸다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 쓴다 — 연사가 풀보다 빨라도 새 탄도선이 보인다.
         inoutPool.releaseIf( manager, []( const GameObject& object )

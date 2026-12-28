@@ -652,7 +652,7 @@ namespace sw
         return pMesh;
     }
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
+    shared_ptr<Mesh> PrimitiveMeshBuilder::getOrCreatePrimitive( string_view meshID )
     {
         const PrimitiveShape* pShape = findShape( meshID );
         if ( pShape == nullptr )
@@ -662,7 +662,7 @@ namespace sw
         // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다.
         // 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다.
         AssetCache<PrimitiveMeshCachePolicy>& cache = engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
-        return cache.acquire( hashed_string( pShape->_name ), []( const hashed_string& canonicalID )
+        return cache.getOrCreate( hashed_string( pShape->_name ), []( const hashed_string& canonicalID )
         { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); } );
     }
 

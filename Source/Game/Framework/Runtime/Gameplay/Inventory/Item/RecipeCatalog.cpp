@@ -451,6 +451,6 @@ namespace sw
         }
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RecipeCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RecipeCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( RecipeCatalog, RecipeCatalog, SW_GAME_API, RecipeCatalog::kAssetType.withLoader( AssetTypeLoader::of<RecipeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

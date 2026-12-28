@@ -237,6 +237,6 @@ namespace sw
     template <>
     struct SW_API AssetRefCache<Material>
     {
-        static Material* acquire( string_view path );
+        static Material* load( string_view path );
     };
 } // namespace sw

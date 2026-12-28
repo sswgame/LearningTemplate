@@ -15,7 +15,7 @@
 
 namespace sw::editor
 {
-    const EditorPanelTitleCache::ShownTitle* EditorPanelTitleCache::acquireRow( const utf8* pTitle )
+    const EditorPanelTitleCache::ShownTitle* EditorPanelTitleCache::loadRow( const utf8* pTitle )
     {
         const uint32 revision = EditorDataLocalization::getRevision();
         if ( _bLoaded == false || _revision != revision )
@@ -57,7 +57,7 @@ namespace sw::editor
 
     EditorWindowName EditorPanelTitles::makeWindowName( const utf8* pTitle )
     {
-        const EditorPanelTitleCache::ShownTitle* pRow = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
+        const EditorPanelTitleCache::ShownTitle* pRow = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
         EditorWindowName                         name;
         name.append( pRow != nullptr ? pRow->_shownLabel.c_str() : pTitle );
         name.append( "###" );
@@ -67,7 +67,7 @@ namespace sw::editor
 
     const utf8* EditorPanelTitles::findIcon( const utf8* pTitle )
     {
-        const EditorPanelTitleCache::ShownTitle* pRow     = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().acquireRow( pTitle );
+        const EditorPanelTitleCache::ShownTitle* pRow     = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
         const bool                               bHasIcon = pRow != nullptr && pRow->_iconGlyph.empty() == false;
         return bHasIcon ? pRow->_iconGlyph.c_str() : nullptr;
     }

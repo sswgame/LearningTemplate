@@ -245,7 +245,7 @@ namespace sw
     {
         if ( _writeFilterRegistration.isActive() )
             return;
-        _writeFilterRegistration = AutomationScratchWorkspace::acquireWriteFilter();
+        _writeFilterRegistration = AutomationScratchWorkspace::registerWriteFilter();
     }
 
     void AutomationRunner::releaseWriteFilter()

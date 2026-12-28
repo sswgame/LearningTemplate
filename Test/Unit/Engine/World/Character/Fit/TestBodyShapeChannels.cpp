@@ -128,8 +128,8 @@ SW_TEST_CASE( BodyShapeChannelsTest, ProportionScaleStaysOnItsSegment )
  */
 SW_TEST_CASE( BodyShapeChannelsTest, UbcShoulderWidthSignFollowsTheSliderDirection )
 {
-    const sw::shared_ptr<const sw::BodyShapeSet> pShapes   = sw::SharedAssetCache<sw::BodyShapeSet>::acquire( "common/characters/ubc/body/ubc.bodyshape.xml" ).snapshot();
-    const sw::shared_ptr<const sw::Skeleton>     pSkeleton = sw::SharedAssetCache<sw::Skeleton>::acquire( "common/rigs/quaternius/bodies/superhero_male_full_body/superhero_male_full_body.skeleton.xml" ).snapshot();
+    const sw::shared_ptr<const sw::BodyShapeSet> pShapes   = sw::SharedAssetCache<sw::BodyShapeSet>::load( "common/characters/ubc/body/ubc.bodyshape.xml" ).snapshot();
+    const sw::shared_ptr<const sw::Skeleton>     pSkeleton = sw::SharedAssetCache<sw::Skeleton>::load( "common/rigs/quaternius/bodies/superhero_male_full_body/superhero_male_full_body.skeleton.xml" ).snapshot();
     SW_REQUIRE_TRUE( pShapes != nullptr && pSkeleton != nullptr );
     const sw::optional<uint32> leftArm  = pSkeleton->findBoneIndex( sw::hashed_string( "upperarm_l" ) );
     const sw::optional<uint32> rightArm = pSkeleton->findBoneIndex( sw::hashed_string( "upperarm_r" ) );

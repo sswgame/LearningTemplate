@@ -354,7 +354,7 @@ namespace sw
         void onWorldTransformUpdated() final {}
 
     protected:
-        /** @brief `_meshID` 가 비었을 때의 메시 id 입니다. 빈 문자열이면 단위 큐브입니다(`PrimitiveMeshBuilder::acquirePrimitive`). */
+        /** @brief `_meshID` 가 비었을 때의 메시 id 입니다. 빈 문자열이면 단위 큐브입니다(`PrimitiveMeshBuilder::getOrCreatePrimitive`). */
         virtual string_view getDefaultMeshID() const { return {}; }
         /** @brief 지금 그릴 메시 id 입니다(`_meshID`, 비었으면 `getDefaultMeshID`). */
         string_view getEffectiveMeshID() const { return _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID }; }

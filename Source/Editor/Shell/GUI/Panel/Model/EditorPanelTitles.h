@@ -64,7 +64,7 @@ namespace sw::editor
         };
 
         /** @brief 제목 @p pTitle 의 줄입니다. 표를 처음 묻거나 언어가 바뀌면 다시 읽는다. 줄이 없으면 오류를 한 번 남기고 nullptr 이다. */
-        const ShownTitle* acquireRow( const utf8* pTitle );
+        const ShownTitle* loadRow( const utf8* pTitle );
 
     private:
         vector<ShownTitle> _rows{};           ///< 제목 순(반으로 나눠 찾는다)

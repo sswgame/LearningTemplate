@@ -40,11 +40,11 @@ namespace sw
             pObject->getChildren( _children );
             _pendingList.insert( _pendingList.end(), _children.begin(), _children.end() );
             if ( RigidBodyComponent* const pBody = pObject->getComponent<RigidBodyComponent>() )
-                push( *pBody, move );
+                applyDrive( *pBody, move );
         }
     }
 
-    void ClusterDriveComponent::push( RigidBodyComponent& body, const float3& move ) const
+    void ClusterDriveComponent::applyDrive( RigidBodyComponent& body, const float3& move ) const
     {
         const float3 velocity = body.getLinearVelocity();
         // 가려는 쪽 속도가 상한 아래일 때만 민다(반대 방향 입력은 늘 받는다).

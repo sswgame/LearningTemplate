@@ -335,9 +335,9 @@ namespace sw
         _field.reset(); // 시작이 실패하면 밭이 없는 채로 둔다
         // 작물이 적을 수 있는 계절은 작물 파일의 루트(`seasons`)가 정한다 — 공유 캐시가 읽으므로 읽기 전에 알려 줄 자리가 없다.
         shared_ptr<const WeatherCatalog> pWeatherCatalog; // 판 상태가 연 때의 판을 쥔다 — 디렉터가 따라가지 않는다
-        if ( acquireRequiredSnapshot( _weatherPath, pWeatherCatalog ) == false )
+        if ( loadRequiredSnapshot( _weatherPath, pWeatherCatalog ) == false )
             return false;
-        if ( acquireRequired( _cropDataPath, _pCropCatalog ) == false )
+        if ( loadRequired( _cropDataPath, _pCropCatalog ) == false )
             return false;
         if ( _pCropCatalog->getCrops().empty() )
         {
@@ -356,7 +356,7 @@ namespace sw
             return false;
         }
         _pGoods = BoundAssetRef<ItemCatalog>{};
-        if ( _goodsDataPath.empty() == false && acquireRequired( _goodsDataPath, _pGoods ) == false )
+        if ( _goodsDataPath.empty() == false && loadRequired( _goodsDataPath, _pGoods ) == false )
             return false;
         applyCropCatalog();
         GameStateDesc settings     = _stateSettings;

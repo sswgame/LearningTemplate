@@ -150,10 +150,10 @@ namespace sw
 
     bool KartGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pTrackCatalog ) == false || acquireRequired( _vehicleSettings, _pVehicle ) == false )
+        if ( followBoundCatalog( _pTrackCatalog ) == false || loadRequired( _vehicleSettings, _pVehicle ) == false )
             return false;
         const bool bItemDataBound =
-            _raceSettings._bItems == false || ( acquireRequired( _itemCatalog, _pRankTableCatalog ) && acquireBoundCatalog( _pItemCatalog ) && acquireBoundCatalog( _pProjectileCatalog ) );
+            _raceSettings._bItems == false || ( loadRequired( _itemCatalog, _pRankTableCatalog ) && followBoundCatalog( _pItemCatalog ) && followBoundCatalog( _pProjectileCatalog ) );
         if ( bItemDataBound == false )
             return false;
         if ( initializeRace( _race ) == false )

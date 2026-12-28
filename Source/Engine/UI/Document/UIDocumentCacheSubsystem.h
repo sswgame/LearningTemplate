@@ -56,9 +56,9 @@ namespace sw
          * @param tagOverride 엔진 태그에 이 축을 바꿔 끼워 합친 변형을 받습니다(에디터 UI 미리보기 — `UITextAssetCache` 의 변형). 빈 집합이면 엔진 판입니다.
          * @return 읽지 못하거나 파싱이 실패하면 오류(`<경로>:<줄>: <이유>`)입니다. 실패는 캐시에 남기지 않습니다(고치면 다음 요청이 다시 읽는다).
          */
-        expected<shared_ptr<const UIDocumentAsset>> acquireDocument( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
-        /** @brief 시트를 나눠 받습니다. 규칙 · @p tagOverride 는 `acquireDocument` 와 같습니다. */
-        expected<shared_ptr<const UIStyleSheetAsset>> acquireStyleSheet( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
+        expected<shared_ptr<const UIDocumentAsset>> loadDocument( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
+        /** @brief 시트를 나눠 받습니다. 규칙 · @p tagOverride 는 `loadDocument` 와 같습니다. */
+        expected<shared_ptr<const UIStyleSheetAsset>> loadStyleSheet( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
         /**
          * @brief 문서 @p path(엔진 판)로 깊이 @p parentDepth 의 패널 아래에 붙일 위젯 조각을 짓습니다. 문서의 바인딩은 @p outBindings 뒤에 덧붙입니다.
          * @details @p namePrefix 가 비지 않으면 이름 있는 위젯마다 `makePrefixedName( 접두, 이름 )` 으로 바꾼다 — 같은 견본을 여러 번 붙여도 트리의 이름이 겹치지 않는다

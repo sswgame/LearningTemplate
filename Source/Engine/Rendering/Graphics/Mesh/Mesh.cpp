@@ -40,7 +40,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 강체 스킨 원본 표의 정책입니다(키: 원본의 내용 토큰. 표가 들고 있어 지운 원본의 주소가 새 원본의 키로 다시 쓰이지 않는다). 표는 에셋 매니저가 내장 캐시로 만들어 소유한다(`Mesh::acquireRigidSkinSource`). */
+        /** @brief 강체 스킨 원본 표의 정책입니다(키: 원본의 내용 토큰. 표가 들고 있어 지운 원본의 주소가 새 원본의 키로 다시 쓰이지 않는다). 표는 에셋 매니저가 내장 캐시로 만들어 소유한다(`Mesh::getOrCreateRigidSkinSource`). */
         struct RigidSkinMeshCachePolicy
         {
             using KeyType                                    = IdentityToken;
@@ -1029,11 +1029,11 @@ namespace sw
         return bGeometry && bSkin && bMorph && setSections( std::move( data._sections ) ) && setLODs( std::move( data._lods ) );
     }
 
-    shared_ptr<Mesh> Mesh::acquireRigidSkinSource( const Mesh& source )
+    shared_ptr<Mesh> Mesh::getOrCreateRigidSkinSource( const Mesh& source )
     {
         // 표는 에셋 매니저가 소유하는 내장 캐시다(내장 도형과 같은 길) — 함수 안 static 표였을 때는 프로세스 끝까지 살아, 다 쓴 원본의 make_shared 블록을
         // 만료된 weak_ptr 가 붙들어 종료 누수 보고에 찍혔다. 엔진 수명이면 종료와 재초기화가 다른 캐시와 같이 비운다.
-        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<RigidSkinMeshCachePolicy>>().acquire( source._contentID, [&source]( const IdentityToken& )
+        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<RigidSkinMeshCachePolicy>>().getOrCreate( source._contentID, [&source]( const IdentityToken& )
         { return createRigidSkinSource( source ); } );
     }
 

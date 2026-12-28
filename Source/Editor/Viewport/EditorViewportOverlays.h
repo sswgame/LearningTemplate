@@ -70,7 +70,7 @@ namespace sw::editor
         void drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarInstance& instance, const float2& position, const float2& canvasSize, const float2& innerSize,
                           float32 margin );
         /** @brief 이번 프레임에 먼저 놓인 바와 겹치면 가장자리에서 먼 쪽으로 밀어 낸 위치입니다. */
-        float2 pushOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const;
+        float2 moveOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const;
 
     private:
         vector<EditorOverlayBarState>    _barStates; ///< 이번 프레임에 모은 배치 사본(`EditorViewportOverlaysViewModel::gather`)

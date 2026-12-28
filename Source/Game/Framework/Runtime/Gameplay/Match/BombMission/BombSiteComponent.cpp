@@ -120,7 +120,7 @@ namespace sw
             return;
         _appliedStage                                       = stage; // 못 찾아도 같은 상태에서 오류를 되풀이하지 않는다
         const CatalogKey<InteractionDef>&          key      = _phase == BombRoundPhase::Planted ? _defuseInteraction : _plantInteraction;
-        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
+        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::load( _catalogPath ).snapshot();
         const InteractionDef*                      pDef     = pCatalog != nullptr ? pCatalog->findInteraction( key.key() ) : nullptr;
         if ( pDef == nullptr )
         {

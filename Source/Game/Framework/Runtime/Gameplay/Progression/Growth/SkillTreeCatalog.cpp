@@ -397,6 +397,6 @@ namespace sw
         return true;
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SkillTreeCatalog>::acquire`). */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SkillTreeCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( SkillTreeCatalog, SkillTreeCatalog, SW_GAME_API, SkillTreeCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkillTreeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

@@ -367,7 +367,7 @@ namespace sw
     bool CommerceDemoComponent::startGame()
     {
         _shop.reset(); // 시작이 실패하면 가게가 없는 채로 둔다
-        const bool bCatalogsBound = acquireRequired( _shopsPath, _pShops ) && acquireBoundCatalog( _pItemCatalog ) && acquireRequired( _boxLootPath, _pBoxLoot );
+        const bool bCatalogsBound = loadRequired( _shopsPath, _pShops ) && followBoundCatalog( _pItemCatalog ) && loadRequired( _boxLootPath, _pBoxLoot );
         if ( bCatalogsBound == false )
             return false;
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );

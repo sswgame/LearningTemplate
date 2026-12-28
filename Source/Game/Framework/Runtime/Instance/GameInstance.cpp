@@ -478,7 +478,7 @@ namespace sw
         if ( settingsPath.isSet() == false )
             return true; // 적지 않은 게임은 자동 저장이 없다
         // 정책은 공유 캐시가 쥐어 둔다 — 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다. 관리자는 값을 베껴 든다(`AutosaveController::initialize`).
-        const shared_ptr<const AutosaveRules> pSettings = SharedAssetCache<AutosaveRules>::acquireRetained( settingsPath.get() ).snapshot();
+        const shared_ptr<const AutosaveRules> pSettings = SharedAssetCache<AutosaveRules>::loadRetained( settingsPath.get() ).snapshot();
         if ( pSettings == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameSettingsAutosaveCouldNot", "GameSettings autosaveSettings '%#' could not be loaded (missing or invalid - see the messages above) - the game does not start", settingsPath.c_str() );

@@ -549,7 +549,7 @@ namespace sw::editor
         outValues.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         if ( pInputs == nullptr )
             return false;
-        const shared_ptr<const MeshModifierTexture> pTexture = pInputs->acquireTexture( assetPath );
+        const shared_ptr<const MeshModifierTexture> pTexture = pInputs->loadTexture( assetPath );
         if ( pTexture == nullptr ) // 경로가 비었거나 에셋을 못 읽었다 - 헤더만 남긴다
             return false;
         constexpr uint32 kTexelCount = MeshModifier::kGPUTextureResolution * MeshModifier::kGPUTextureResolution;

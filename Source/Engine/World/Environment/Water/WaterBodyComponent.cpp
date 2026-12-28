@@ -548,7 +548,7 @@ namespace sw
         if ( _pPrimitiveRegistry == nullptr )
             return;
 
-        shared_ptr<Mesh> mesh = acquireSurfaceMesh();
+        shared_ptr<Mesh> mesh = loadSurfaceMesh();
         if ( mesh == nullptr )
             return;
 
@@ -567,13 +567,13 @@ namespace sw
         writeMaterialValues();
     }
 
-    shared_ptr<Mesh> WaterBodyComponent::acquireSurfaceMesh()
+    shared_ptr<Mesh> WaterBodyComponent::loadSurfaceMesh()
     {
         // 구운 깊이는 쿠킹 때의 지형이다 — 지형이 뒤에 서도 다시 짓지 않는다(`onBeginPlay`).
         if ( _bakedSurface.empty() == false )
         {
             _bBuiltOnTerrain = true;
-            return MeshCache::acquire( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
+            return MeshCache::load( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
         }
         const IWaterSurfacePreview* const pPreview = IWaterSurfacePreview::find();
         if ( pPreview == nullptr )

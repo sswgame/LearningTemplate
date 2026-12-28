@@ -199,7 +199,7 @@ namespace sw::editor
         if ( string_view( _catalogPath ) != catalogPath )
         {
             _catalogPath = string( catalogPath );
-            _catalog     = SharedAssetCache<RTSCatalog>::acquire( catalogPath );
+            _catalog     = SharedAssetCache<RTSCatalog>::load( catalogPath );
         }
         const bool bOtherMap = string_view( _tileMapPath ) != tileMapPath;
         if ( bOtherMap || _bTileMapStale == SW_TRUE )

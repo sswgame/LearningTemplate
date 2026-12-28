@@ -137,7 +137,7 @@ namespace sw
     bool InstancedMeshComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         const string&          meshID     = _meshID.path();
-        const shared_ptr<Mesh> mesh       = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::ReleaseAfterUpload );
+        const shared_ptr<Mesh> mesh       = MeshCache::loadAssetOrPrimitive( meshID, MeshCPUAccess::ReleaseAfterUpload );
         const bool             bMeshEmpty = mesh == nullptr || mesh->getVertexCount() == 0;
         if ( bMeshEmpty || _instances.empty() )
             return false;
@@ -179,7 +179,7 @@ namespace sw
             return;
         // 메시는 워커가 읽는다 — 다 올 때까지 배치 없이 두고 씬 프레임의 도착 단계가 다시 짓는다(언리얼 ISM 도 메시가 스트리밍되기 전에는 그리지 않는다).
         shared_ptr<Mesh>     mesh;
-        const AsyncLoadState arrival = acquireMesh( mesh );
+        const AsyncLoadState arrival = loadMesh( mesh );
         if ( arrival == AsyncLoadState::Pending )
         {
             _pPrimitiveRegistry->addAssetWaiter( this, &InstancedMeshComponent::updateMeshLoadCompletion );
@@ -270,7 +270,7 @@ namespace sw
         { return load.isLoading(); } );
     }
 
-    AsyncLoadState InstancedMeshComponent::acquireMergedMesh( shared_ptr<Mesh>& outMesh )
+    AsyncLoadState InstancedMeshComponent::loadMergedMesh( shared_ptr<Mesh>& outMesh )
     {
         // 부품마다 요청한다 — 이미 쥔 메시는 바로 오고, 하나라도 읽는 중이면 다 올 때까지 합치지 않는다(반쯤 빠진 대리를 그리지 않는다).
         // 앞서 받은 핸들은 새 핸들을 다 받은 뒤에 놓는다 — 캐시는 약한 참조라 먼저 놓으면 막 온 메시를 다시 읽는다.
@@ -310,10 +310,10 @@ namespace sw
         return AsyncLoadState::Ready;
     }
 
-    AsyncLoadState InstancedMeshComponent::acquireMesh( shared_ptr<Mesh>& outMesh )
+    AsyncLoadState InstancedMeshComponent::loadMesh( shared_ptr<Mesh>& outMesh )
     {
         if ( isMerged() )
-            return acquireMergedMesh( outMesh );
+            return loadMergedMesh( outMesh );
         const string& meshID = _meshID.path();
         _meshLoad            = MeshCache::requestAssetPath( meshID, MeshCPUAccess::ReleaseAfterUpload );
         if ( _meshLoad.isLoading() )

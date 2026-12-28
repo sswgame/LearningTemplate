@@ -130,7 +130,7 @@ namespace sw::editor
     {
         close();
         _clipPath                                   = clipPath;
-        const shared_ptr<const AnimationClip> pClip = SharedAssetCache<AnimationClip>::acquire( clipPath ).snapshot();
+        const shared_ptr<const AnimationClip> pClip = SharedAssetCache<AnimationClip>::load( clipPath ).snapshot();
         if ( pClip == nullptr )
         {
             _status = SW_LOCTEXT( "EdClipTrack", "ClipUnreadable", "The clip could not be read - its notifies and curves cannot be edited" );

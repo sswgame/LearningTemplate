@@ -281,15 +281,15 @@ namespace sw
             if ( notification._pushName == MatchmakingPushID::PartyInvite )
             {
                 // 초대한 사람을 막은 계정에게는 가지 않는다. 초대한 쪽은 그대로 Ok 를 받아 막음을 알지 못한다(길드 초대와 같은 규칙)
-                push( host, notification._invite._inviterID, notification._recipientIDs, notification._pushName, notification._invite );
+                sendPush( host, notification._invite._inviterID, notification._recipientIDs, notification._pushName, notification._invite );
             }
             else if ( notification._pushName == MatchmakingPushID::Lobby )
             {
-                push( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._lobby );
+                sendPush( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._lobby );
             }
             else
             {
-                push( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._party );
+                sendPush( host, kInvalidAccountID, notification._recipientIDs, notification._pushName, notification._party );
                 for ( const AccountID recipientID : notification._recipientIDs )
                 {
                     syncPartyChannel( recipientID, notification._party );
@@ -300,7 +300,7 @@ namespace sw
         _pQueue->pollNotifications( _queueNotificationScratchList );
         for ( const MatchQueueNotification& notification : _queueNotificationScratchList )
         {
-            push( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushID::Match, notification._assignment );
+            sendPush( host, kInvalidAccountID, span<const AccountID>( &notification._recipientID, 1 ), MatchmakingPushID::Match, notification._assignment );
         }
 
         _topicChangeScratchList.clear();
@@ -426,7 +426,7 @@ namespace sw
     }
 
     template <typename TBody>
-    void MatchmakingService::push( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message )
+    void MatchmakingService::sendPush( OnlineServiceHost& host, AccountID senderID, span<const AccountID> recipientIDs, MatchmakingPushID pushName, const TBody& message )
     {
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )

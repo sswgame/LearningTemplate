@@ -90,17 +90,17 @@ namespace sw::editor
              */
             static void writeCurveKey( const JSONValue& array, const FloatCurveKey& key )
             {
-                const JSONValue pair = array.pushBack();
+                const JSONValue pair = array.appendElement();
                 pair.setArray();
-                pair.pushBack().setFloat( static_cast<float64>( key._time ) );
-                pair.pushBack().setFloat( static_cast<float64>( key._value ) );
+                pair.appendElement().setFloat( static_cast<float64>( key._time ) );
+                pair.appendElement().setFloat( static_cast<float64>( key._value ) );
                 if ( key._interpolation == CurveInterpolation::Linear )
                     return;
-                pair.pushBack().setUint( static_cast<uint64>( key._interpolation ) );
+                pair.appendElement().setUint( static_cast<uint64>( key._interpolation ) );
                 if ( key._interpolation == CurveInterpolation::Cubic && key._bAutoTangent == false )
                 {
-                    pair.pushBack().setFloat( static_cast<float64>( key._arriveTangent ) );
-                    pair.pushBack().setFloat( static_cast<float64>( key._leaveTangent ) );
+                    pair.appendElement().setFloat( static_cast<float64>( key._arriveTangent ) );
+                    pair.appendElement().setFloat( static_cast<float64>( key._leaveTangent ) );
                 }
             }
 
@@ -184,7 +184,7 @@ namespace sw::editor
                 target.setArray();
                 for ( const FloatCurve& curve : value._curves )
                 {
-                    writeCurveArray( target.pushBack(), curve );
+                    writeCurveArray( target.appendElement(), curve );
                 }
             }
             static bool readCurveList( const JSONValue& source, MeshModifierParamValue& outValue )
@@ -218,7 +218,7 @@ namespace sw::editor
                 target.setArray();
                 for ( const float32 number : value._numbers )
                 {
-                    target.pushBack().setFloat( static_cast<float64>( number ) );
+                    target.appendElement().setFloat( static_cast<float64>( number ) );
                 }
             }
             static bool readNumberList( const JSONValue& source, MeshModifierParamValue& outValue )
@@ -268,7 +268,7 @@ namespace sw::editor
                 target.setArray();
                 for ( const string& text : value._texts )
                 {
-                    target.pushBack().setString( text );
+                    target.appendElement().setString( text );
                 }
             }
             static bool readTextList( const JSONValue& source, MeshModifierParamValue& outValue )

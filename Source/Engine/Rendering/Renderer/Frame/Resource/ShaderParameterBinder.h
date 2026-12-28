@@ -62,7 +62,7 @@ namespace sw
                                                                             const FrameResourceRegistry& registry, const EngineConstantValues& values,
                                                                             SharedConstantBufferTable& table, EngineConstantRing& ring, const hashed_string& passName );
         /** @brief 엔진 상수 버퍼 슬롯을 하나 잡았다고 셉니다(`RT.Bind.cbAcquires.*` — 프레임당 슬롯 수를 버퍼 종류마다 남긴다). */
-        static void countConstantBufferAcquire( EngineConstantBuffer buffer );
+        static void countConstantBufferAllocation( EngineConstantBuffer buffer );
         /**
          * @brief PassCB 를 @p plan 대로 만들 때 나올 바이트의 해시입니다(배치 해시를 섞는다). 값 · 레지스트리 버전이 바뀐 그리기가 칸을 새로 잡을지 가른다(`FrameRecorder::bindForDraw`).
          * @param skipAutoIndexTexture 있으면 이 역할의 자동 번호 칸은 셈에서 뺍니다. 셰이더가 그 번호를 루트 상수로 읽어 PassCB 칸은 읽지 않을 때 넘긴다.

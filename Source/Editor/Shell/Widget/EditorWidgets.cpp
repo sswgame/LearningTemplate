@@ -1886,7 +1886,7 @@ namespace sw::editor
     const string& EditorWidgets::findNoSearchResultText( string_view filter )
     {
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.acquireByText( filter, [filter]
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.getOrCreateByText( filter, [filter]
         { return SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) ); } );
     }
 } // namespace sw::editor

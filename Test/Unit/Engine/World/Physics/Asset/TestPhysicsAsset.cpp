@@ -61,7 +61,7 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( baseID, DataInheritance::findBasePath( saved ) ); // 부모가 정체성(GUID)을 받았으면 `_base` 는 `guid:` 참조로 적힌다
     SW_EXPECT_TRUE( saved.find( "pelvis" ) == string::npos );          // 고치지 않은 바디는 물려받는다
 
-    const shared_ptr<const PhysicsAsset> pReloaded = SharedAssetCache<PhysicsAsset>::acquire( test::ScopedScratchDomain::makeID( "child.physics.xml" ).view() ).snapshot();
+    const shared_ptr<const PhysicsAsset> pReloaded = SharedAssetCache<PhysicsAsset>::load( test::ScopedScratchDomain::makeID( "child.physics.xml" ).view() ).snapshot();
     SW_REQUIRE_TRUE( pReloaded != nullptr );
     const PhysicsAsset& reloaded = *pReloaded;
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( reloaded._bodies.size() ) );

@@ -132,14 +132,14 @@ namespace sw
         /**
          * @brief 이번 프레임에 그릴 이미지를 받아 옵니다. 성공하면 현재 이미지 번호(`_imageIndex`)가 갱신됩니다.
          * @details 앞 프레임이 표시하지 않고 쥔 이미지가 있으면 다시 획득하지 않고 그것을 돌려준다(기다릴 세마포어도 없다).
-         *          새로 획득했으면 그 신호를 이 프레임의 첫 제출이 기다려야 한다 — `takeAcquireWait` 로 꺼낸다.
+         *          새로 획득했으면 그 신호를 이 프레임의 첫 제출이 기다려야 한다 — `takeImageWait` 로 꺼낸다.
          *          이미지가 GPU 대기 조각 하나(`RHIFenceWait::kSlice`) 안에 나오지 않으면 `Timeout` 이고 부르는 쪽은 그 프레임만 건너뛴다. 가린 · 최소화한 창의 FIFO 표시 엔진은 이미지를 오래 쥘 수 있어(사양상 정상)
          *          장치 소실로 보지 않는다. GPU 멈춤은 펜스 대기(`VulkanRHIDevice::waitForFence`)의 시한이 잡는다.
          * @param frameSlot 이번 프레임의 인플라이트 슬롯. 이 슬롯의 acquire 세마포어가 신호됩니다.
          */
-        VulkanSwapChainStatus acquireNextImage( VkDevice device, uint32 frameSlot );
+        VulkanSwapChainStatus waitForNextImage( VkDevice device, uint32 frameSlot );
         /** @brief 방금 획득한 이미지의 acquire 세마포어를 꺼냅니다. 한 번 꺼내면 비웁니다. 물려받은 이미지면 VK_NULL_HANDLE 입니다. */
-        VkSemaphore takeAcquireWait();
+        VkSemaphore takeImageWait();
         /**
          * @brief 현재 이미지가 이 스왑체인에서 처음 쓰이면 true 를 돌려주고 쓰인 것으로 적습니다.
          * @details 스왑체인 이미지는 UNDEFINED 로 태어나고, 엔진은 쓰지 않는 동안 PRESENT_SRC 로 둔다고 본다(LOAD 렌더 패스 · 백버퍼 읽기 블릿 · present).
@@ -237,7 +237,7 @@ namespace sw
         vector<VkFence> _imageFences;
         /// @brief 이미지 인덱스별로, 이 스왑체인에서 한 번이라도 PRESENT_SRC 로 옮겼는지입니다(`takeCurrentImageFirstUse`).
         vector<uint8> _imageUsedList;
-        /// @brief 방금 획득해 이 프레임의 첫 제출이 기다릴 세마포어입니다(`takeAcquireWait`).
+        /// @brief 방금 획득해 이 프레임의 첫 제출이 기다릴 세마포어입니다(`takeImageWait`).
         VkSemaphore _acquireWait;
 
         VulkanOwned<VkRenderPass> _renderPass;            ///< loadOp = CLEAR
@@ -265,7 +265,7 @@ namespace sw
         uint8 _bSurfaceEmpty : 1;
         /// @brief 획득했지만 아직 표시하지 않은 이미지를 쥐고 있는가입니다. `present` · `destroy` 가 내린다.
         uint8 _bImageHeld : 1;
-        /// @brief 마지막 `acquireNextImage` 가 표시하지 않은 앞 프레임의 이미지를 그대로 돌려줬는가입니다.
+        /// @brief 마지막 `waitForNextImage` 가 표시하지 않은 앞 프레임의 이미지를 그대로 돌려줬는가입니다.
         uint8 _bImageCarriedOver : 1;
         /// @brief 인스턴스에 `VK_EXT_swapchain_colorspace` 를 켰는가입니다(`setRequestedColorSpace`). 끄면 HDR 색 공간을 받지 않는다.
         uint8 _bColorSpaceExtension : 1;

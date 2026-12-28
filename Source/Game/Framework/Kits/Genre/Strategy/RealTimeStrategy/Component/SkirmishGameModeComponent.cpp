@@ -342,9 +342,9 @@ namespace sw
 
     bool SkirmishGameModeComponent::startGame()
     {
-        if ( acquireCatalog() == false )
+        if ( loadGameCatalog() == false )
             return false;
-        if ( acquireRequired( _commanderTreePath, _pCommanderTree ) == false )
+        if ( loadRequired( _commanderTreePath, _pCommanderTree ) == false )
             return false;
         // AI · 맵 배치가 쓰는 유닛 id 는 유닛 카탈로그에 있어야 한다.
         const auto hasAIUnits = [this]( const RTSCommanderUnits& units )

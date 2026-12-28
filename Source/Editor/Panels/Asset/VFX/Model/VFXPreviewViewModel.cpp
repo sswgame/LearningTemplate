@@ -260,7 +260,7 @@ namespace sw::editor
         outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() == false )
             (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
-        outStaged._pEffect = SharedAssetCache<VFXEffectDef>::acquire( path ).snapshot();
+        outStaged._pEffect = SharedAssetCache<VFXEffectDef>::load( path ).snapshot();
         if ( outStaged._pEffect == nullptr )
         {
             outStatus = SW_LOCKEY( "EdStatus", "VFXReadFailed" );

@@ -144,6 +144,6 @@ namespace sw
 
     SW_GAME_ITEM_FRAGMENT( AdventureIngredient, AdventureIngredientFragment );
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureCooking>::acquire`). 게임 기능 `ActionAdventure` 가 팩의 `*.cooking.xml` 을 미니게임 범위에 건다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureCooking>::load`). 게임 기능 `ActionAdventure` 가 팩의 `*.cooking.xml` 을 미니게임 범위에 건다. */
     SW_MODULE_SHARED_ASSET_CACHE( AdventureCooking, AdventureCooking, SW_KIT_API, AdventureCooking::kAssetType.withLoader( AssetTypeLoader::of<AdventureCooking>( MemoryTag::Game ) ) );
 } // namespace sw

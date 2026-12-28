@@ -1472,7 +1472,7 @@ namespace sw
             return _swapChain;
         D3D12RHISwapChain& swapChain = static_cast<D3D12RHISwapChain&>( *pSwapChain ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
         if ( _windowSwapChains.markUsedThisFrame( swapChain ) )
-            swapChain.acquireNextImage();
+            swapChain.selectNextImage();
         return swapChain;
     }
 
@@ -1531,7 +1531,7 @@ namespace sw
     {
         ID3D12DescriptorHeap* const pRTVHeap = &swapChain == &_swapChain ? _rtvHeap.Get() : swapChain.getOwnedRTVHeap();
         swapChain.createBackBuffers( _device.Get(), pRTVHeap, _rtvDescriptorSize );
-        swapChain.acquireNextImage();
+        swapChain.selectNextImage();
     }
 
     void D3D12RHIDevice::onRenderThreadRoleChanged( thread::id owner )
@@ -1872,11 +1872,11 @@ namespace sw
 
         if ( pollDeviceRemoved() )
             return false;
-        _swapChain.acquireNextImage();
+        _swapChain.selectNextImage();
         return true;
     }
 
-    void D3D12RHIDevice::acquireRecordingSlot()
+    void D3D12RHIDevice::prepareRecordingSlot()
     {
         if ( _fence == nullptr )
             return;
@@ -2025,7 +2025,7 @@ namespace sw
         return entry;
     }
 
-    void D3D12RHIDevice::recycleCommandListEntryDeferred( D3D12CommandListEntry&& entry )
+    void D3D12RHIDevice::releaseCommandListEntryDeferred( D3D12CommandListEntry&& entry )
     {
         if ( entry._list == nullptr || entry._allocator == nullptr )
             return;
@@ -2193,7 +2193,7 @@ namespace sw
             _pipelineCacheFile.saveIfDue( static_cast<uint64>( _pipelineLibrary->GetSerializedSize() ) ); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)
         if ( _frameStreamState._bRecording == SW_FALSE )
         {
-            acquireRecordingSlot();
+            prepareRecordingSlot();
             _allocator->SetCurrentFrameIndex( static_cast<UINT>( _frameFenceRing.getRecordingSerial() ) ); // 예산을 다시 읽는다
             D3D12MA::Budget localBudget{};
             D3D12MA::Budget nonLocalBudget{};
@@ -2223,7 +2223,7 @@ namespace sw
             _frameStreamContext->beginRecording();
             bindBindlessRootState( _pActiveFrameList );
         }
-        _swapChain.acquireNextImage();
+        _swapChain.selectNextImage();
 
         // resize() 가 ResizeBuffers 실패로 일찍 반환하면 백버퍼가 비워진 채로 남는다. 그 상태로
         // 계속 진행하면 null 리소스가 배리어에 들어간다. 디바이스가 이미 맛이 간 프레임이므로
@@ -2324,7 +2324,7 @@ namespace sw
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
         for ( D3D12CommandListEntry& segment : _frameSegments )
         {
-            recycleCommandListEntryDeferred( std::move( segment ) );
+            releaseCommandListEntryDeferred( std::move( segment ) );
         }
         _frameSegments.clear();
 
@@ -2364,7 +2364,7 @@ namespace sw
         {
             SW_PROFILE_SCOPE( "RT.Present.signalAcquire" );
             signalCurrentFrame();
-            _swapChain.acquireNextImage();
+            _swapChain.selectNextImage();
         }
         if ( bPresent )
             _swapChain.markPresented();

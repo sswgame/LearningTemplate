@@ -78,7 +78,7 @@ namespace sw
             return finish( TamingResult::NotAuthorized );
         GameObjectManager* const      pManager = findMutableManager();
         InventoryComponent* const     pBag     = InventoryComponent::findForUser( tamer );
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const optional<float32>       ratio    = findHealthRatio();
         const bool                    bNoRule  = pSpecies == nullptr || ratio.has_value() == false;
@@ -121,7 +121,7 @@ namespace sw
         if ( _bTamed == SW_FALSE || tamer.getHandle() != _tamer )
             return finish( TamingResult::NotTamed );
         InventoryComponent* const     pBag     = InventoryComponent::findForUser( tamer );
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const bool                    bNoBag   = pBag == nullptr || pBag->isOpen() == false;
         if ( pSpecies == nullptr || bNoBag )
@@ -232,7 +232,7 @@ namespace sw
 
     bool TameableComponent::isObedient() const
     {
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         if ( _bTamed == SW_FALSE || pSpecies == nullptr )
             return false;
@@ -243,7 +243,7 @@ namespace sw
 
     bool TameableComponent::isWithinReach( const GameObject& tamer ) const
     {
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         return pSpecies != nullptr && computeDistance( tamer ) <= pSpecies->_reach;
     }
@@ -349,7 +349,7 @@ namespace sw
         TamedFollowerAIControllerComponent* pTamed  = pObject != nullptr ? pObject->getComponent<TamedFollowerAIControllerComponent>() : nullptr;
         if ( pTamed == nullptr )
         {
-            const auto                    pCatalog = _catalogPath.acquire();
+            const auto                    pCatalog = _catalogPath.load();
             const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
             if ( pSpecies != nullptr )
                 pObject = PrefabCache::spawnInScene( manager, pSpecies->_controllerPrefab.path(), SpawnLifetime::Derived, "TamedController" );
@@ -385,7 +385,7 @@ namespace sw
         _checkedLoyalty = _loyalty;
         if ( _evolution.isDeclined( _checkedLevel ) )
             return false;
-        const auto                    pCatalog   = _catalogPath.acquire();
+        const auto                    pCatalog   = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const EvolutionDef* const     pEvolution = pSpecies != nullptr ? pSpecies->findEvolution( _checkedLevel, _checkedLoyalty ) : nullptr;
         const optional<float32>       ratio      = findHealthRatio();
@@ -421,7 +421,7 @@ namespace sw
         _bDowned                       = bDown ? SW_TRUE : SW_FALSE;
         if ( bNewly == false )
             return;
-        const auto                    pCatalog = _catalogPath.acquire();
+        const auto                    pCatalog = _catalogPath.load();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         if ( pSpecies != nullptr )
             _loyalty = MathUtil::max( _loyalty - pSpecies->_loyaltyLossOnDown, 0 );

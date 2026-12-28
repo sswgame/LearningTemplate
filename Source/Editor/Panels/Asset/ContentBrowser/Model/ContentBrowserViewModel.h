@@ -240,7 +240,7 @@ namespace sw::editor
         const AbsolutePath&                     getSelectedFolderPath() const { return _selectedFolderAbs; }
         const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _breadcrumbs; }
         /** @brief 폴더 트리의 하위 폴더입니다. 처음 볼 때 한 번 디스크에서 읽는다. 참조는 재귀 중에도 유효하다. */
-        const vector<AbsolutePath>& acquireChildFolders( const AbsolutePath& folderAbs ) { return _folderCache.acquireChildFolders( folderAbs ); }
+        const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs ) { return _folderCache.loadChildFolders( folderAbs ); }
         /** @brief 폴더 트리 캐시를 비웁니다. 다음 그리기에서 디스크를 다시 읽는다. */
         void clearFolderTreeCache() { _folderCache.clear(); }
         /** @brief 폴더 목록을 다시 읽도록 예약했거나 읽는 중이면 true 입니다. */
@@ -264,8 +264,8 @@ namespace sw::editor
         /** @brief 게임 팩 루트의 수입니다. 활성 게임이 있으면 그 게임이 싣는 팩 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _gameRootCount; }
         /** @brief 즐겨찾기 표입니다(보이는 순서, 이름은 지금 언어). */
-        const vector<ContentBrowserFavorite>& acquireFavorites() { return _favorites.acquire(); }
-        /** @brief 즐겨찾기(`acquireFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
+        const vector<ContentBrowserFavorite>& loadFavorites() { return _favorites.load(); }
+        /** @brief 즐겨찾기(`loadFavorites`)마다 푼 디스크 폴더입니다(같은 차례, 못 찾으면 빈 경로). 루트를 다시 읽을 때(`refreshRoots`) 바뀐다. */
         const vector<AbsolutePath>& getFavoriteFolders() const { return _favoriteFolders; }
         /** @brief 그 표시 이름(`game`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
@@ -442,7 +442,7 @@ namespace sw::editor
         vector<string>                                                                  _expandedSourceIDs;       /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _gamePackRoots;           /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
         ContentBrowserFavoriteList                                                      _favorites;               /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
-        vector<AbsolutePath>                                                            _favoriteFolders;         /**< 즐겨찾기마다 푼 디스크 폴더(`acquireFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
+        vector<AbsolutePath>                                                            _favoriteFolders;         /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
         uint32                                                                          _gameRootCount;           /**< `_roots` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
         uint8                                                                           _bRootsDirty         : 1;
         uint8                                                                           _bFolderDirty        : 1;

@@ -52,7 +52,7 @@ namespace sw
         {
             for ( const TPath& path : paths )
             {
-                const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.acquireStyleSheet( path, tagOverride );
+                const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheetCache.loadStyleSheet( path, tagOverride );
                 if ( sheet.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "UIThemeSubsystem.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );

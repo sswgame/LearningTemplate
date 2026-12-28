@@ -58,16 +58,16 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     FractureLeafShapeCacheSubsystem& table = manager.getSubsystem<FractureLeafShapeCacheSubsystem>();
     const hashed_string              stone{ "Stone" };
 
-    shared_ptr<FractureLeafShapeManager> first  = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
-    shared_ptr<FractureLeafShapeManager> second = table.acquire( *pScene2D, asset, 1.0f, 0.0f, stone );
+    shared_ptr<FractureLeafShapeManager> first  = table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, stone );
+    shared_ptr<FractureLeafShapeManager> second = table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, stone );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_EXPECT_TRUE( first == second );
-    SW_EXPECT_TRUE( first == table.acquire( *pScene2D, asset, 1.0f, -0.0f, stone ) ); // -0.0 == 0.0 인 키는 해시도 같다
-    SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 2.0f, 0.0f, stone ) );
-    SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 1.0f, 0.1f, stone ) );
-    SW_EXPECT_FALSE( first == table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Wood" ) ) );
-    SW_EXPECT_FALSE( first == table.acquire( *pScene2D, FractureLeafShapeCacheSubsystemTestInternal::makeAsset(), 1.0f, 0.0f, stone ) );
-    SW_EXPECT_FALSE( first == table.acquire( *pOther2D, asset, 1.0f, 0.0f, stone ) );
+    SW_EXPECT_TRUE( first == table.getOrCreate( *pScene2D, asset, 1.0f, -0.0f, stone ) ); // -0.0 == 0.0 인 키는 해시도 같다
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 2.0f, 0.0f, stone ) );
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 1.0f, 0.1f, stone ) );
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Wood" ) ) );
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, FractureLeafShapeCacheSubsystemTestInternal::makeAsset(), 1.0f, 0.0f, stone ) );
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pOther2D, asset, 1.0f, 0.0f, stone ) );
     SW_EXPECT_EQUAL( table.countLive(), size_t( 1 ) );
 
     first.reset();
@@ -75,8 +75,8 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     second.reset();
     SW_EXPECT_EQUAL( table.countLive(), size_t( 0 ) );
 
-    const shared_ptr<FractureLeafShapeManager> zeroScale = table.acquire( *pScene2D, asset, 0.0f, 0.0f, stone );
-    SW_EXPECT_TRUE( zeroScale == table.acquire( *pScene2D, asset, -0.0f, 0.0f, stone ) );
+    const shared_ptr<FractureLeafShapeManager> zeroScale = table.getOrCreate( *pScene2D, asset, 0.0f, 0.0f, stone );
+    SW_EXPECT_TRUE( zeroScale == table.getOrCreate( *pScene2D, asset, -0.0f, 0.0f, stone ) );
 }
 
 /**
@@ -91,8 +91,8 @@ SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
     GameObjectManager                          manager;
     FractureLeafShapeCacheSubsystem&           table     = manager.getSubsystem<FractureLeafShapeCacheSubsystem>();
     const uint32                               leafCount = asset->getPieceCount();
-    const shared_ptr<FractureLeafShapeManager> first     = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
-    const shared_ptr<FractureLeafShapeManager> second    = table.acquire( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
+    const shared_ptr<FractureLeafShapeManager> first     = table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
+    const shared_ptr<FractureLeafShapeManager> second    = table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Stone" ) );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_REQUIRE_NOT_NULL( second.get() );
     SW_EXPECT_EQUAL( first->getPendingCount(), leafCount );

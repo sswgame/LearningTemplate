@@ -142,7 +142,7 @@ namespace sw
                 if ( offerCatalog.isSet() == false )
                     return DevCommandFailure::make( "hub.online.storepurchase: no offer catalog setting" );
                 s_billing._flow.reset(); // 앞 흐름은 앞 상품 표를 빌려 쓴다
-                s_billing._pOffers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
+                s_billing._pOffers = SharedAssetCache<OfferCatalog>::load( offerCatalog.get() ).snapshot();
                 if ( s_billing._pOffers == nullptr )
                     return DevCommandFailure::make( "hub.online.storepurchase: offer catalog is not loaded" );
                 // shortcut: 명령마다 흐름을 새로 세워 "앞 결제 열림" 이 남지 않는다. 화면의 흐름이 막는 것은 단위 테스트가 본다

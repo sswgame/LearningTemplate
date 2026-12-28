@@ -85,7 +85,7 @@ namespace sw
     {
         _profilePath = string{ path };
         // 프로필은 공유 캐시의 한 벌이다 — 제자리 다시 읽기 뒤 핫 리로드가 이 칸을 알리면(`onPropertyChanged`) 같은 객체를 다시 받고 리타기터를 다시 묶는다.
-        _pProfile      = _profilePath.acquire();
+        _pProfile      = _profilePath.load();
         _bProfileReady = _pProfile != nullptr ? SW_TRUE : SW_FALSE;
         _boundSourceSkeletonID.reset(); // 다음 평가가 다시 묶는다
     }

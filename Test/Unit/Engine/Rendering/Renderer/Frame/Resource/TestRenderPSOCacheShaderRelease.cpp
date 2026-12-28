@@ -145,7 +145,7 @@ namespace
             return result;
         }
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc ) const override
         {
             shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
             if ( desc._stage == ShaderStage::Pixel )
@@ -400,7 +400,7 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
 
     submitUrgentAndLowJobs( builder, device );
     FrameTimeBudget unlimited{};
-    SW_EXPECT_EQUAL( 4u, builder.buildOnCaller( unlimited ) );
+    SW_EXPECT_EQUAL( 4u, builder.createOnCaller( unlimited ) );
     SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
     vector<uint64> orders;
     appendResultOrder( builder, orders );
@@ -412,7 +412,7 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
     for ( uint32 call = 0; call < expectedList.size() && builder.getPendingCount() > 0; ++call )
     {
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1 );
-        SW_EXPECT_TRUE( builder.buildOnCaller( budget ) > 0u );
+        SW_EXPECT_TRUE( builder.createOnCaller( budget ) > 0u );
         appendResultOrder( builder, orders );
     }
     SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );

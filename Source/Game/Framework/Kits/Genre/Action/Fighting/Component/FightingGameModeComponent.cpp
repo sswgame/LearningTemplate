@@ -83,7 +83,7 @@ namespace sw
     {
         _match.reset();
         _setup.cancel();
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         if ( _setup.start( *_pCatalog, _rules, _playerFighter.key(), _opponentFighter.key(), _stageTurns, _draftTurns, _draftTime, getSeed() ) == false )
             return false;

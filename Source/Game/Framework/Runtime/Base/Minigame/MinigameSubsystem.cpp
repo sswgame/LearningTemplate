@@ -104,7 +104,7 @@ namespace sw
                 for ( const string& assetID : *assetIDs )
                 {
                     // 캐시가 쥐어 둔다 — 이 목록은 받는 쪽이 바로 놓아(지역 값) 약한 입구로는 부를 때마다(씬이 설 때 · 입구 나열 · 들어갈 때) 정의 파일을 다시 읽었다.
-                    SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::acquireRetained( assetID );
+                    SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::loadRetained( assetID );
                     if ( pCatalog == nullptr )
                         return unexpected( Error{ ErrorType::InvalidArgument, "a minigame file could not be read (see the messages above)", assetID } );
                     for ( const SharedAssetRef<MinigameCatalog>& pEarlier : catalogs )

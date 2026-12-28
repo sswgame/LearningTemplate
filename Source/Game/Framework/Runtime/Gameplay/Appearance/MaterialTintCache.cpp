@@ -34,7 +34,7 @@ namespace sw
         return &_entries.back()._instance;
     }
 
-    shared_ptr<MaterialInstance> MaterialTintCache::acquireLinear( Material* pMaterial, const float4& linearColor )
+    shared_ptr<MaterialInstance> MaterialTintCache::getOrCreateLinearInstance( Material* pMaterial, const float4& linearColor )
     {
         const shared_ptr<MaterialInstance>* pInstance = getOrCreate( pMaterial, linearColor );
         return pInstance != nullptr ? *pInstance : nullptr;

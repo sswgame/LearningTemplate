@@ -342,7 +342,7 @@ namespace sw
         /** @brief 죽어 있는 동안 부활 흐름을 돌리고, 스폰하면 몸을 그 자리에 세웁니다. */
         void updateRespawn( GameSeconds frameTime );
         /** @brief 싸움을 쓰는 판(`_comboID` 를 적은 판)의 카탈로그 · 기술 표를 받습니다. 적지 않은 판은 아무것도 하지 않고 true 입니다. */
-        [[nodiscard]] bool acquireCombatData();
+        [[nodiscard]] bool loadCombatData();
         /** @brief 콤보를 정하고 총을 장비한 싸움 시뮬레이션을 만듭니다(판을 열 때와 읽을 때가 같은 순서로 부른다). 모르는 콤보 · 총이면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<ActionPlatformerCombatSimulation> makeCombat() const;
         /** @brief 배치 @p placements 로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */

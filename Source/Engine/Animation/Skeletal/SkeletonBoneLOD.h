@@ -140,7 +140,7 @@ namespace sw
         static void makeSkeletonCandidatePaths( string_view boneLODPath, string& outImportedPath, string& outSiblingPath );
 
     private:
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::acquire` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 루트 객체를 읽습니다. */
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
@@ -180,8 +180,8 @@ namespace sw
         [[nodiscard]] static shared_ptr<const SkeletonBoneLODMaskSet> createMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
                                                                                   const vector<hashed_string>& userBones, string_view sourceLabel );
         /** @brief 같은 입력의 벌이 살아 있으면 그것을, 없으면 `createMask` 해 넣고 돌려줍니다. */
-        [[nodiscard]] shared_ptr<const SkeletonBoneLODMaskSet> acquire( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                        const vector<hashed_string>& userBones, string_view sourceLabel );
+        [[nodiscard]] shared_ptr<const SkeletonBoneLODMaskSet> getOrCreate( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                            const vector<hashed_string>& userBones, string_view sourceLabel );
 
     private:
         /** @brief 마스크가 읽는 입력입니다. `createMask` 가 더 읽게 되면 여기에도 더합니다. */
@@ -194,8 +194,8 @@ namespace sw
             weak_ptr<const SkeletonBoneLODMaskSet> _maskSet{};
         };
 
-        /** @brief 입력이 같은 살아 있는 벌입니다. 그 김에 죽은 항목을 지웁니다. 사용처 본은 @p key 에 베끼지 않고 @p userBones 으로 견줍니다. */
-        shared_ptr<const SkeletonBoneLODMaskSet> acquireLocked( const Entry& key, const vector<hashed_string>& userBones ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 입력이 같은 살아 있는 벌입니다. 없으면 nullptr 입니다. 사용처 본은 @p key 에 베끼지 않고 @p userBones 으로 견줍니다. */
+        shared_ptr<const SkeletonBoneLODMaskSet> findLocked( const Entry& key, const vector<hashed_string>& userBones ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutex                  _mutex;

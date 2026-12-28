@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    // 캐시 형식은 앞선 선언만 둔다 — 칸만 든 헤더(팬인 600 여)가 캐시 템플릿을 끌지 않게. `acquire` · `request` 를 부르는 TU 는 대상 종류의 헤더가 캐시를 선언한다.
+    // 캐시 형식은 앞선 선언만 둔다 — 칸만 든 헤더(팬인 600 여)가 캐시 템플릿을 끌지 않게. `load` · `request` 를 부르는 TU 는 대상 종류의 헤더가 캐시를 선언한다.
     template <typename AssetType>
     class SharedAssetCache;
     template <typename T>
@@ -46,7 +46,7 @@ namespace sw
     template <typename T>
     struct AssetRefCache
     {
-        static SharedAssetRef<T>                        acquire( string_view path ) { return SharedAssetCache<T>::acquire( path ); }
+        static SharedAssetRef<T>                        load( string_view path ) { return SharedAssetCache<T>::load( path ); }
         static AssetHandle<SharedAssetLoadOperation<T>> request( string_view path ) { return SharedAssetCache<T>::request( path ); }
     };
 
@@ -88,12 +88,12 @@ namespace sw
          * @details 멤버 템플릿인 까닭: 칸이 있는 헤더는 `T` 를 앞선 선언으로만 알 수 있다. 칸의 형식을 쓰는 자리에서 `AssetRefCache<T>` 가 인스턴스화되면 뒤에 오는 그 캐시 헤더의 특수화가 컴파일 오류다.
          */
         template <typename TTarget = T>
-        [[nodiscard]] auto acquire() const
+        [[nodiscard]] auto load() const
         {
-            using Result = decltype( AssetRefCache<TTarget>::acquire( string_view{} ) );
+            using Result = decltype( AssetRefCache<TTarget>::load( string_view{} ) );
             if ( empty() )
                 return Result{};
-            return AssetRefCache<TTarget>::acquire( path() );
+            return AssetRefCache<TTarget>::load( path() );
         }
         /** @brief 대상을 비동기로 요청합니다. 빈 참조면 빈 핸들입니다. */
         template <typename TTarget = T>

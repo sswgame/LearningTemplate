@@ -82,8 +82,8 @@ SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
         ++buildCount;
         return sw::make_shared<FakeValue>( FakeValue{ key } );
     };
-    const shared_ptr<FakeValue> pFirst  = cache.acquire( 7, build );
-    const shared_ptr<FakeValue> pSecond = cache.acquire( 7, build );
+    const shared_ptr<FakeValue> pFirst  = cache.getOrCreate( 7, build );
+    const shared_ptr<FakeValue> pSecond = cache.getOrCreate( 7, build );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( pFirst.get() == pSecond.get() );
     SW_EXPECT_EQUAL( uint32( 1 ), buildCount );
@@ -109,13 +109,13 @@ SW_TEST_CASE( AssetCacheTest, FileCacheReloadsHeldValueInPlace )
 {
     AssetCache<FakeFilePolicy>  cache;
     const AssetID               id{ string_view( "probe.fake" ) };
-    const shared_ptr<FakeValue> pHeld = cache.acquire( id );
+    const shared_ptr<FakeValue> pHeld = cache.load( id );
     SW_REQUIRE_NOT_NULL( pHeld );
     SW_EXPECT_EQUAL( 10, pHeld->_value );
-    SW_EXPECT_TRUE( cache.acquire( id ).get() == pHeld.get() );
+    SW_EXPECT_TRUE( cache.load( id ).get() == pHeld.get() );
     SW_EXPECT_TRUE( cache.isCached( "probe.fake" ) );
     SW_EXPECT_TRUE( cache.findLive( id ).get() == pHeld.get() );
-    SW_EXPECT_TRUE( cache.acquire( AssetID{ string_view( "missing.fake" ) } ) == nullptr );
+    SW_EXPECT_TRUE( cache.load( AssetID{ string_view( "missing.fake" ) } ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), cache.getCachedCount() ); // 읽지 못한 경로는 표에 남지 않는다
 
     SW_EXPECT_TRUE( cache.reload( id ) == ReloadResult::Reloaded );
@@ -155,9 +155,9 @@ SW_TEST_CASE( AssetCacheTest, ValuesUseThePolicyTagNotTheCallerTag )
     const int64           builtBytes = Memory::getThreadLiveBytes( FakeBuiltPolicy::kMemoryTag );
     const int64           fileBytes  = Memory::getThreadLiveBytes( FakeFilePolicy::kMemoryTag );
 
-    const shared_ptr<FakeValue> pBuilt = builtCache.acquire( 3, []( int32 key )
+    const shared_ptr<FakeValue> pBuilt = builtCache.getOrCreate( 3, []( int32 key )
     { return sw::make_shared<FakeValue>( FakeValue{ key } ); } );
-    const shared_ptr<FakeValue> pRead  = fileCache.acquire( AssetID{ string_view( "tagged.fake" ) } );
+    const shared_ptr<FakeValue> pRead  = fileCache.load( AssetID{ string_view( "tagged.fake" ) } );
     SW_REQUIRE_NOT_NULL( pBuilt );
     SW_REQUIRE_NOT_NULL( pRead );
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( AssetCacheTest, ValuesUseThePolicyTagNotTheCallerTag )
 }
 
 /**
- * @brief [AssetCacheTest] 적중 한 번의 비용(ns)입니다. `AssetCache::acquire` 적중과, 같은 표의 `WeakInternTable::findLive` 를 바로 부른 기준을 함께 로그로 남긴다.
+ * @brief [AssetCacheTest] 적중 한 번의 비용(ns)입니다. `AssetCache::getOrCreate` 적중과, 같은 표의 `WeakInternTable::findLive` 를 바로 부른 기준을 함께 로그로 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=AssetCacheTest.*` 5 번, 줄마다 중앙값. 판정: 캐시 적중이 기준보다 5 % 넘게 느리면
  *          그 차이를 내는 정책 칸(계측 · 분기)을 템플릿 밖으로 뺀다(NEXT 0.3 Engine 줄의 캐시 기준). 시간 문턱은 두지 않는다(부하와 무관한 판정은 로그 비교로 한다).
  */
@@ -186,7 +186,7 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
     heldList.reserve( static_cast<size_t>( kKeyCount ) * 2 );
     for ( int32 key = 0; key < kKeyCount; ++key )
     {
-        heldList.push_back( cache.acquire( key, []( int32 k )
+        heldList.push_back( cache.getOrCreate( key, []( int32 k )
         { return sw::make_shared<FakeValue>( FakeValue{ k } ); } ) );
         heldList.push_back( baseline.insertOrGetLive( key, sw::make_shared<FakeValue>( FakeValue{ key } ) ) );
     }
@@ -195,7 +195,7 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
     const Stopwatch cacheWatch;
     for ( uint32 iteration = 0; iteration < kIterations; ++iteration )
     {
-        checksum += cache.acquire( static_cast<int32>( iteration % kKeyCount ), []( int32 )
+        checksum += cache.getOrCreate( static_cast<int32>( iteration % kKeyCount ), []( int32 )
         { return shared_ptr<FakeValue>{}; } )
                         ->_value;
     }
@@ -208,7 +208,7 @@ SW_TEST_CASE( AssetCacheTest, HitCost, ._tags = "bench", ._disabledReason = "ben
     }
     const int64 tableNanos = tableWatch.getElapsed().toNanoseconds();
 
-    SW_LOG_INFO_ID( "AssetCacheTest.HitCost", "AssetCache::acquire hit %# ns, WeakInternTable::findLive %# ns (per lookup, %# keys)",
+    SW_LOG_INFO_ID( "AssetCacheTest.HitCost", "AssetCache::getOrCreate hit %# ns, WeakInternTable::findLive %# ns (per lookup, %# keys)",
                     static_cast<float64>( cacheNanos ) / kIterations, static_cast<float64>( tableNanos ) / kIterations, kKeyCount );
     SW_EXPECT_EQUAL( int64( 0 ), checksum ); // 두 고리가 같은 값을 읽었다(최적화가 고리를 지우지 않게 결과를 쓴다)
 }

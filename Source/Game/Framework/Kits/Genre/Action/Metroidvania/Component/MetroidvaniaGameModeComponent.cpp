@@ -313,10 +313,10 @@ namespace sw
     {
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         _pLootCatalog.reset();
-        const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
-        if ( bCatalogsBound == false || acquireRequired( _areaDataPath, _pAreas ) == false )
+        const bool bCatalogsBound = followBoundCatalog( _pCatalog ) && followBoundCatalog( _pItemCatalog );
+        if ( bCatalogsBound == false || loadRequired( _areaDataPath, _pAreas ) == false )
             return false;
-        if ( needsLootCatalog() && acquireRequired( _lootDataPath, _pLootCatalog ) == false )
+        if ( needsLootCatalog() && loadRequired( _lootDataPath, _pLootCatalog ) == false )
             return false;
         const bool bWorldBuilt = validatePlacement() && populateTerrain() && populateEnemies( _enemies );
         if ( bWorldBuilt == false )

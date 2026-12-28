@@ -276,7 +276,7 @@ namespace sw
             speed *= _crawlSpeedRatio;
         else if ( distance <= _chargeRange )
             speed *= _chargeSpeedScale;
-        const float3 next = pushApart( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
+        const float3 next = applySpacing( manager, eye + toGoal * ( MathUtil::min( distance, speed * _frameTime ) / distance ) );
         pScene->setLocalRotation( float3{ 0.0f, MathUtil::atan2( toGoal._x, toGoal._z ), 0.0f } );
         if ( attackBarrier( manager, eye, next ) )
             return;
@@ -353,7 +353,7 @@ namespace sw
         SpatialLayerUtil::collectNear( manager, kInfectedLayer, center, radius, outKeys );
     }
 
-    float3 InfectedComponent::pushApart( const GameObjectManager& manager, const float3& next )
+    float3 InfectedComponent::applySpacing( const GameObjectManager& manager, const float3& next )
     {
         float3 pushed = next;
         if ( _spacing <= 0.0f )

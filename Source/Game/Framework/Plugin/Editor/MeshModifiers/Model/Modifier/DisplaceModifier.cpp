@@ -16,7 +16,7 @@ namespace sw::editor
     /**
      * @brief 높이 맵 대신 절차 함수 sin(2π f u + 위상) · cos(2π f v + 위상) 값만큼 법선 방향으로 옮기는 모디파이어입니다.
      * @details u, v 는 주축에 수직인 두 성분이다. 양이 0 이면 항등이다. 텍스처 높이 맵 변위(Displace Render Target 등)는 `AssetPath` 매개변수와
-     *          `IMeshModifierInputs::acquireTexture` 로 별도 모디파이어가 맡는다.
+     *          `IMeshModifierInputs::loadTexture` 로 별도 모디파이어가 맡는다.
      */
     class DisplaceModifier final : public MeshModifier
     {

@@ -18,7 +18,7 @@ namespace sw::editor
         // 없는 경로는 새 프로필이다 — 빈 문서로 시작하고 저장하면 파일을 만든다(스켈레톤 · 뿌리와 골반이 묶이기 전에는 저장되지 않는다).
         if ( path.empty() || AssetIO::hasAsset( AssetID{ path } ) == false )
             return ToolAssetLoadResult::Missing;
-        const shared_ptr<const RetargetProfile> pLoaded = SharedAssetCache<RetargetProfile>::acquire( path ).snapshot();
+        const shared_ptr<const RetargetProfile> pLoaded = SharedAssetCache<RetargetProfile>::load( path ).snapshot();
         if ( pLoaded == nullptr )
             return ToolAssetLoadResult::Malformed; // 까닭은 캐시 읽기가 로그로 남겼다
         outStaged = *pLoaded;

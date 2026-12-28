@@ -157,7 +157,7 @@ namespace sw
         vector<AssetRef<ShaderSourceAsset>> _checkedShaders;
         vector<ExtensionTextureDesc>        _checkedTextures;
         ExtensionDrawCollector              _drawCollector; ///< 프록시가 낸 이번 프레임의 요소입니다. 프레임마다 비워 용량을 다시 쓴다.
-        /// @brief 요소가 쓰는 메시를 쥐는 표입니다(`PrimitiveMeshBuilder::acquirePrimitive` · `MeshCache` 는 약한 참조라 렌더러 쪽이 쥔다). 기록 전(셋업)에만 바꾼다.
+        /// @brief 요소가 쓰는 메시를 쥐는 표입니다(`PrimitiveMeshBuilder::getOrCreatePrimitive` · `MeshCache` 는 약한 참조라 렌더러 쪽이 쥔다). 기록 전(셋업)에만 바꾼다.
         unordered_map<hashed_string, shared_ptr<Mesh>> _meshMap;
         /// @brief 워커가 아직 읽는 `.mesh` 요소 메시입니다(`MeshCache::request`). 준비되면 `_meshMap` 로 옮긴다. 기록 전(셋업)에만 바꾼다.
         unordered_map<hashed_string, MeshHandle> _meshLoadMap;

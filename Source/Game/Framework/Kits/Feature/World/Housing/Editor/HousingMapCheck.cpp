@@ -35,7 +35,7 @@ namespace sw::editor
                     const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
                     if ( pType == nullptr || string_view{ pType->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
                         continue;
-                    const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::acquire( assetID ).snapshot();
+                    const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::load( assetID ).snapshot();
                     if ( pCatalog == nullptr )
                         continue; // 읽지 못하는 카탈로그는 카탈로그 검사가 알린다
                     for ( const HousingPartDef& part : pCatalog->getParts() )

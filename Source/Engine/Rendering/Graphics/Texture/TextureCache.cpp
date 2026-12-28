@@ -2142,7 +2142,7 @@ namespace sw
         (void)scope.exposeMember( assetManager, assetManager.getAssetCache<TextureCache>().getRenderTargetDeclarationSink() ); // 주인은 캐시를 가진 에셋 매니저다
     } );
 
-    Texture2D* AssetRefCache<Texture2D>::acquire( string_view path )
+    Texture2D* AssetRefCache<Texture2D>::load( string_view path )
     {
         return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().acquire( path );
     }

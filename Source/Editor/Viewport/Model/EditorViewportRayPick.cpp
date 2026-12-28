@@ -258,7 +258,7 @@ namespace sw::editor
 
                 // 그리기용으로 읽은 메시는 CPU 정점을 놓는다 — 상자에 맞은 메시만 쥐도록 요청한다(놓았으면 파일을 다시 읽는다, 그 뒤로는 쥔다).
                 if ( pMesh->getCPUAccess() != MeshCPUAccess::Keep )
-                    pMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
+                    pMesh = MeshCache::load( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
                 if ( pMesh == nullptr )
                     return false; // 파일을 다시 읽지 못했다(캐시가 알렸다)
                 vector<float3> positions;

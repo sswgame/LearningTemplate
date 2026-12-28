@@ -196,7 +196,7 @@ namespace sw::editor
                         { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Success" ) }
                     };
                     const int64 durationUnits = MathUtil::roundToInt<int64>( pCompiler->getLastElapsedSeconds() * kBuiltDurationUnitsPerSec );
-                    ImGui::TextUnformatted( uiState._builtText.acquire( durationUnits, [durationUnits]
+                    ImGui::TextUnformatted( uiState._builtText.getOrCreate( durationUnits, [durationUnits]
                     { return SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( durationUnits ) / kBuiltDurationUnitsPerSec, 1 ) ); } )
                                                 .c_str() );
                 }
@@ -209,7 +209,7 @@ namespace sw::editor
             }
             else
             {
-                ImGui::TextDisabled( "%s", uiState._readyText.acquire( 0, []
+                ImGui::TextDisabled( "%s", uiState._readyText.getOrCreate( 0, []
                 { return SW_LOCKEYFORMAT( "EdFormat", "Ready", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Check" ) ) ); } )
                                                .c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildReady" ) );
@@ -230,7 +230,7 @@ namespace sw::editor
         const int64                            fps      = MathUtil::roundToInt<int64>( ImGui::GetIO().Framerate ); // 소수 0 자리로 보이는 값이라 반올림한 FPS 가 같으면 글도 같다
         fixed_string<constant::buffer::kMax64> backendName;
         backendName.assignTruncated( pBackend );
-        ImGui::TextDisabled( "%s", uiState._rhiText.acquire( { backendName, fps }, [pBackend, fps]
+        ImGui::TextDisabled( "%s", uiState._rhiText.getOrCreate( { backendName, fps }, [pBackend, fps]
         { return SW_LOCKEYFORMAT( "EdFormat", "RHI", TextArgumentList().addText( "backend", pBackend ).addDecimal( "framerate", static_cast<float64>( fps ), 0 ) ); } )
                                        .c_str() );
         if ( ImGui::IsItemHovered() )

@@ -118,7 +118,7 @@ namespace sw::editor
                 pHair = subject.addComponent<StrandHairComponent>();
             if ( pHair != nullptr )
                 MeshPreviewViewModelInternal::editGroomRef( *pHair ) = assetPath;
-            _groom = SharedAssetCache<StrandGroomAsset>::acquire( assetPath ).snapshot();
+            _groom = SharedAssetCache<StrandGroomAsset>::load( assetPath ).snapshot();
         }
         else
         {

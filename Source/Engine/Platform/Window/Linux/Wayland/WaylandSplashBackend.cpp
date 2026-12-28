@@ -119,7 +119,7 @@ namespace sw
         if ( bNotDrawable )
             return true; // 그릴 곳이 없다 — 다시 해도 같다
 
-        WaylandShmBuffer* const pBuffer = state._pPool->acquire( state._pShm, width, frame._height );
+        WaylandShmBuffer* const pBuffer = state._pPool->allocate( state._pShm, width, frame._height );
         if ( pBuffer == nullptr )
             return false; // 전부 컴포지터가 쥐고 있다 — 반납을 받은 뒤 다시 그린다
 

@@ -34,7 +34,7 @@ namespace sw
 
     bool EstateGameModeComponent::startGame()
     {
-        return acquireRequired( _estateDataPath, _pCatalog );
+        return loadRequired( _estateDataPath, _pCatalog );
     }
 
     void EstateGameModeComponent::updateGame( GameSeconds /*frameTime*/ )

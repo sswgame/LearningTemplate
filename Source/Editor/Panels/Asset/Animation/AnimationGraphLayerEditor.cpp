@@ -410,7 +410,7 @@ namespace sw::editor
         const string_view path( _skeletonPath.c_str() );
         _selectedBone = hashed_string{};
         // 읽지 못하면 공유 캐시가 이유를 남긴다 — 계층 보기는 비우고 안내 글을 보인다(빈 스켈레톤으로 보이지 않는다).
-        _pSkeleton = path.empty() ? nullptr : SharedAssetCache<Skeleton>::acquire( path );
+        _pSkeleton = path.empty() ? nullptr : SharedAssetCache<Skeleton>::load( path );
     }
 
     void AnimationGraphLayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )

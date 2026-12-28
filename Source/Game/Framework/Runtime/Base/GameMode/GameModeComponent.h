@@ -66,7 +66,7 @@ namespace sw
      *            걸지 않은 디렉터는 주 틱 그대로이다.
      *          - 플레이어 상태: 지갑 · 가방 · 평판 · 퀘스트 일지는 조종자 오브젝트에 있다(`PlayerComponentUtil`). 그것을 여는 디렉터는 PROPERTY `_playerState` 로 그 오브젝트를 가리킨다
      *            (`requirePlayerState` — 없으면 판을 열지 않는다). 디렉터 오브젝트에 두지 않는다.
-     *          - 다시 읽힌 카탈로그: 규칙 객체는 카탈로그를 날 포인터로 빌린다. `acquireRequired` · `acquireBoundCatalog` 로 받은 에셋은 베이스가 연 판부터 쥐어 끊기지 않고,
+     *          - 다시 읽힌 카탈로그: 규칙 객체는 카탈로그를 날 포인터로 빌린다. `loadRequired` · `followBoundCatalog` 로 받은 에셋은 베이스가 연 판부터 쥐어 끊기지 않고,
      *            다시 읽히면 규칙 틱 앞에서 상태를 왕복(`writeState` → `readState`)시켜 규칙 객체를 새 판에 다시 묶는다(세이브를 읽는 길 하나 — 항목은 id 로 다시 찾는다).
      *            언리얼 DataTable 행 핸들이 다시 읽힌 표에서 행 이름으로 찾는 자리이다. 왕복이 지면(새 판에 없는 항목) 앞 판에 묶인 상태로 되돌리고 디렉터의 복원 실패 처리(`onStateRestored( false )`)를 따르고 알린다.
      *            멤버는 `BoundAssetRef` 라 디렉터 · 뷰 · 입력은 규칙 객체가 묶인 판만 본다 — 다시 읽힌 뒤 묶기 전에 새 판에서 옛 행 번호를 찾지 않는다.
@@ -271,19 +271,19 @@ namespace sw
          * @details `GameInstance::loadRequiredCatalog` 의 디렉터판이다. 받는 쪽이 `SharedAssetCache` 헤더를 include 한다(이 헤더는 앞 선언만 한다).
          */
         template <typename TAsset>
-        [[nodiscard]] bool acquireRequiredSnapshot( string_view path, shared_ptr<const TAsset>& outAsset ) const
+        [[nodiscard]] bool loadRequiredSnapshot( string_view path, shared_ptr<const TAsset>& outAsset ) const
         {
-            outAsset = path.empty() ? nullptr : SharedAssetCache<TAsset>::acquire( path ).snapshot();
+            outAsset = path.empty() ? nullptr : SharedAssetCache<TAsset>::load( path ).snapshot();
             if ( outAsset != nullptr )
                 return true;
             reportMissingAsset( path );
             return false;
         }
-        /** @brief `acquireRequiredSnapshot` 과 같고 다시 읽힌 판을 규칙 객체와 같은 때에 따라갑니다(`BoundAssetRef`). 받은 때의 판을 일부러 쥘 종류(번호를 지어 둔 떼어 내는 종류)는 `acquireRequiredSnapshot` 이다. */
+        /** @brief `loadRequiredSnapshot` 과 같고 다시 읽힌 판을 규칙 객체와 같은 때에 따라갑니다(`BoundAssetRef`). 받은 때의 판을 일부러 쥘 종류(번호를 지어 둔 떼어 내는 종류)는 `loadRequiredSnapshot` 이다. */
         template <typename TAsset>
-        [[nodiscard]] bool acquireRequired( string_view path, BoundAssetRef<TAsset>& outAsset )
+        [[nodiscard]] bool loadRequired( string_view path, BoundAssetRef<TAsset>& outAsset )
         {
-            outAsset = path.empty() ? BoundAssetRef<TAsset>{} : followAsset( SharedAssetCache<TAsset>::acquire( path ) );
+            outAsset = path.empty() ? BoundAssetRef<TAsset>{} : followAsset( SharedAssetCache<TAsset>::load( path ) );
             if ( outAsset != nullptr )
                 return true;
             reportMissingAsset( path );
@@ -294,7 +294,7 @@ namespace sw
          * @details 씬을 나가는 동안(범위를 끈 뒤 새 씬이 서기 전) 디렉터가 더 돈다 — 날 포인터 대신 참조로 쥐어 그동안 끊기지 않는다.
          */
         template <typename TCatalog>
-        [[nodiscard]] bool acquireBoundCatalog( BoundAssetRef<TCatalog>& outCatalog )
+        [[nodiscard]] bool followBoundCatalog( BoundAssetRef<TCatalog>& outCatalog )
         {
             outCatalog = followAsset( SharedAssetRef<TCatalog>::shareLive( game::findSubsystem<const TCatalog>() ) );
             if ( outCatalog != nullptr )

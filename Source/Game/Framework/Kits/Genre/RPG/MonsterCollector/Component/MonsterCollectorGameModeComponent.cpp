@@ -58,7 +58,7 @@ namespace sw
     bool MonsterCollectorGameModeComponent::startGame()
     {
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false || loadRequired( _elementChart.path(), _pChart ) == false )
             return false;
         _random.setSeed( getSeed() );
         hashed_string         speciesID;

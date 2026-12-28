@@ -935,8 +935,8 @@ namespace sw
         static void refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                           InstanceRefreshChunk& chunk );
 
-        /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::acquireWrite`). */
-        vector<GPUInstance>& acquireInstanceWriteSlot() { return _instanceRing.acquireWrite(); }
+        /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */
+        vector<GPUInstance>& allocateInstanceWriteSlot() { return _instanceRing.allocateWriteSlot(); }
         /** @brief 쓰기 슬롯을 발행합니다. 이번 빌드의 더티 구간을 이력으로 남깁니다. */
         FUNCTION( DevOnly )
         void publishInstances();
@@ -1080,7 +1080,7 @@ namespace sw
 
         /**
          * @brief 인스턴스 배열 링입니다. 되복사 없는 발행과 낡은 슬롯 따라잡기는 `GPUInstanceRing` 이 맡습니다.
-         * @details 빌더는 주로 세 함수를 쓴다. `acquireInstanceWriteSlot()`(이번 프레임 쓰기 슬롯), `syncWriteSlotFromPublished()`(부분 갱신 전),
+         * @details 빌더는 주로 세 함수를 쓴다. `allocateInstanceWriteSlot()`(이번 프레임 쓰기 슬롯), `syncWriteSlotFromPublished()`(부분 갱신 전),
          *          `publishInstances()`(스냅샷에 포인터 넘기기)다. 이전 값은 `getPublished()` 로 읽는다. 규칙과 이유는 그 타입의 주석에 있다.
          */
         GPUInstanceRing _instanceRing;

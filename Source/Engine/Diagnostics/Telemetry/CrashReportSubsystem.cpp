@@ -91,7 +91,7 @@ namespace sw
             /** @brief 매니페스트의 `files` 배열에 묶은 파일 하나(이름 · 바이트 수)를 더합니다. */
             static void appendFileEntry( const JSONValue& files, const utf8* pName, uint64 byteCount )
             {
-                const JSONValue entry = files.pushBack();
+                const JSONValue entry = files.appendElement();
                 entry.setObject();
                 entry.set( CrashReportManifestKey::kName ).setString( pName );
                 entry.set( CrashReportManifestKey::kBytes ).setUint( byteCount );

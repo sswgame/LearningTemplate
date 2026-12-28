@@ -384,7 +384,7 @@ namespace sw
                     context.addError( "no part catalog" );
                     return;
                 }
-                const shared_ptr<const HousingPartCatalog> pCatalog = partCatalog.acquire().snapshot();
+                const shared_ptr<const HousingPartCatalog> pCatalog = partCatalog.load().snapshot();
                 if ( pCatalog == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;

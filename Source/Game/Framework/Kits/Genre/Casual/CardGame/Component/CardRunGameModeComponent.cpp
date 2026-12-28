@@ -41,7 +41,7 @@ namespace sw
         _battle.reset();
         _tributes.clear();
         _altarDonor = CardRun::kNoSlot;
-        if ( acquireBoundCatalog( _pCatalog ) == false )
+        if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         optional<CardRun> run = CardRun::make( *_pCatalog, _runID, getSeed() );
         if ( run.has_value() == false )

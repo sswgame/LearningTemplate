@@ -144,7 +144,7 @@ namespace sw::editor
             {
                 for ( int32 index = 0; index < count; ++index )
                 {
-                    const expected<void> written = writeModifier( *modifierList[static_cast<size_t>( index )], array.pushBack() );
+                    const expected<void> written = writeModifier( *modifierList[static_cast<size_t>( index )], array.appendElement() );
                     if ( written.has_value() == false )
                         return unexpected( written.error() );
                 }

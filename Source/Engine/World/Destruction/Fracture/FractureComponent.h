@@ -59,7 +59,7 @@ namespace sw
 
     protected:
         bool                            uses2DPhysics() const override { return false; }
-        shared_ptr<const FractureAsset> acquireFracture() override;
+        shared_ptr<const FractureAsset> loadFracture() override;
         bool                            isFractureStale() const override;
         void                            onAnchoredShapeChanged() override;
         void                            onRegister( GameObjectManager& manager ) override;

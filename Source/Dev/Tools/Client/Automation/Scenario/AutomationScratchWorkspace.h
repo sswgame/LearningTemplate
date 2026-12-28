@@ -68,7 +68,7 @@ namespace sw
 
         SW_SUBSYSTEM_NAME( "AutomationScratchSubsystem", MemoryTag::EngineMisc );
 
-        /** @brief 쓰기 문이 쓸 지킬 폴더를 바꿔 겁니다(문을 세울 때 — `AutomationScratchWorkspace::acquireWriteFilter`). */
+        /** @brief 쓰기 문이 쓸 지킬 폴더를 바꿔 겁니다(문을 세울 때 — `AutomationScratchWorkspace::registerWriteFilter`). */
         void setWriteGuard( shared_ptr<const AutomationWriteGuard> pGuard );
         /** @brief 건 지킬 폴더입니다. 아직 걸지 않았으면 nullptr 입니다. 쓰기 입구가 어느 스레드에서나 부른다. */
         [[nodiscard]] shared_ptr<const AutomationWriteGuard> getWriteGuard() const;
@@ -108,7 +108,7 @@ namespace sw
          *          프로젝트 루트의 추적 폴더 `docs/` · `Config/` 도 같은 문이 막는다(`Config/Editor/` 만 허용 목록 — 에디터 설정 저장 길). 사본(작업 도메인)은 콘텐츠 루트 밖이라 열려 있다.
          *          지킬 폴더의 실제 자리는 여기서 한 번 풀어 `AutomationScratchSubsystem` 에 둔다(`AutomationWriteGuard`) — 실행 중에 지킬 폴더의 링크를 바꾸는 일은 없다.
          */
-        [[nodiscard]] static FileWritePolicy::WriteFilterSubscription acquireWriteFilter();
+        [[nodiscard]] static FileWritePolicy::WriteFilterSubscription registerWriteFilter();
         /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p guidMap 에 있는 것을 바꿉니다. */
         static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& guidMap );
     };

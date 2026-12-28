@@ -70,13 +70,13 @@ namespace sw
         return {};
     }
 
-    shared_ptr<const FractureAsset> FractureComponent::acquireFracture()
+    shared_ptr<const FractureAsset> FractureComponent::loadFracture()
     {
         const string path = resolveFracturePath();
         if ( path.empty() )
             return nullptr;
         _fractureReload.markSeen();
-        shared_ptr<const FractureAsset> asset = SharedAssetCache<FractureAsset>::acquire( path ).snapshot();
+        shared_ptr<const FractureAsset> asset = SharedAssetCache<FractureAsset>::load( path ).snapshot();
         if ( asset == nullptr )
             SW_LOG_ERROR_ID( "FractureComponent.FractureAssetCouldNot", "'%#': fracture asset '%#' could not be read - the object stays intact", getOwnerName().c_str(), path.c_str() );
         return asset;

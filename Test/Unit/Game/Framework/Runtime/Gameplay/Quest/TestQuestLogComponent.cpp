@@ -162,7 +162,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     const auto                      writeCatalog = [&domain]( string_view xml )
     { return FileUtil::writeFile( domain.makeDiskPath( "reload.quest.xml" ), xml ).has_value(); };
     SW_REQUIRE_TRUE( writeCatalog( kQuestXML ) );
-    const SharedAssetRef<QuestCatalog> catalog = SharedAssetCache<QuestCatalog>::acquire( id );
+    const SharedAssetRef<QuestCatalog> catalog = SharedAssetCache<QuestCatalog>::load( id );
     SW_REQUIRE_TRUE( catalog != nullptr );
 
     EventDispatcherSubsystem dispatcher;

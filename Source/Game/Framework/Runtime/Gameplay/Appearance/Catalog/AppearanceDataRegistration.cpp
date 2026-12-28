@@ -33,7 +33,7 @@ namespace sw
                 return false;
             }
             // 아이템은 공유 캐시의 한 벌이다 — 게임이 쥔 카탈로그와 같은 객체를 대조한다.
-            const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::acquire( itemsPath ).snapshot();
+            const shared_ptr<const ItemCatalog> pItems = SharedAssetCache<ItemCatalog>::load( itemsPath ).snapshot();
             if ( pItems == nullptr )
                 return false;
             if ( outDatabase.loadFromFolder( folder, *pItems ) )

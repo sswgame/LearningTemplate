@@ -127,6 +127,6 @@ namespace sw
         DataInheritanceSource* _pSource; ///< 읽는 동안만 쓴다 — 하위 트리 파일을 찾는 곳
     };
 
-    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BehaviorTreeAsset>::acquire` 로 한 벌을 받습니다. */
+    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<BehaviorTreeAsset>::load` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, BehaviorTreeAsset );
 } // namespace sw

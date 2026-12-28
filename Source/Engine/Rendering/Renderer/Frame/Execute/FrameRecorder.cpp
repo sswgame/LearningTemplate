@@ -853,7 +853,7 @@ namespace sw
         // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `EngineConstantRing::allocate`). 그리기를 건너뛰는 길은 없다.
         // 그리기마다 바뀌는 값은 모두 루트 상수다. 패스 안에서 다시 잡는 것은 PassCB 배치가 다른 PSO 로 바꿔 그릴 때와 그림자 타일 묶음뿐이다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
-        ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
+        ShaderParameterBinder::countConstantBufferAllocation( EngineConstantBuffer::Pass );
         const EngineConstantRing::Slot slot = _state._engineCbRing.allocate();
         context._passCb                     = slot._range;
         context._passCbIndex                = slot._index;

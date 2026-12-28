@@ -358,7 +358,7 @@ namespace sw::editor
         }
     }
 
-    float2 EditorViewportOverlays::pushOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const
+    float2 EditorViewportOverlays::moveOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const
     {
         constexpr EditorPx kBarSpacing{ 4.0f };
         const float32      spacing = kBarSpacing.toScreen();
@@ -420,7 +420,7 @@ namespace sw::editor
         position               = float2{ position._x + margin, position._y + margin };
         // 같은 가장자리에 붙은 바끼리 겹치면 가장자리에서 먼 쪽으로 한 줄씩 밀어 낸다(유니티 Overlays 가 같은 쪽 바를 줄 세우듯).
         if ( state._dock != EditorOverlayDock::Free && instance._bDragging == false )
-            position = pushOutOfPlacedBars( state._dock, position, instance._lastSize );
+            position = moveOutOfPlacedBars( state._dock, position, instance._lastSize );
         if ( instance._bDragging )
             position = instance._dragPosition;
         instance._lastPosition = position;
