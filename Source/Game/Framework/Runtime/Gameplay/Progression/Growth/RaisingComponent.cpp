@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
@@ -90,6 +91,13 @@ namespace sw
         }
     }
 
+    RaisingResult RaisingComponent::findScheduleResult( const RaisingActivityDef& activity ) const
+    {
+        if ( _restDays > 0 && activity._fatigue > 0 )
+            return RaisingResult::Resting;
+        return _usedSlots < _slotsPerDay ? RaisingResult::Done : RaisingResult::NoSlot;
+    }
+
     RaisingResult RaisingComponent::perform( const hashed_string& activityID )
     {
         const RaisingActivityDef* pActivity = VectorUtil::findBy<&RaisingActivityDef::_id>( _activities, activityID );
@@ -98,10 +106,9 @@ namespace sw
             SW_LOG_WARNING_ID( "Raising.UnknownActivity", "'%#' has no raising activity '%#'", getOwner().getName().c_str(), activityID.c_str() );
             return RaisingResult::UnknownActivity;
         }
-        if ( _restDays > 0 && pActivity->_fatigue > 0 )
-            return RaisingResult::Resting;
-        if ( _usedSlots >= _slotsPerDay )
-            return RaisingResult::NoSlot;
+        const RaisingResult schedule = findScheduleResult( *pActivity );
+        if ( schedule != RaisingResult::Done )
+            return schedule;
         const size_t index   = static_cast<size_t>( pActivity - _activities.data() );
         const bool   bUsable = index < _activityRules.size() && _activityValidList[index] != SW_FALSE;
         if ( bUsable == false || evaluateRule( _activityRules[index] ) == false )
@@ -178,6 +185,7 @@ namespace sw
             const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
             const int32 value = static_cast<int32>( sum * _inheritPercent / ( int64{ kPercent } * kParentCount ) ) + rollNext( _inheritSpread + 1 );
             children.push_back( RaisingStatValue{ mine._statID, value } );
+            applyToAttribute( mine._statID, value - findStat( mine._statID ) ); // 앞 세대가 얹은 몫을 새 세대의 몫으로 바꾼다
         }
         const int32 generation = MathUtil::max( _generation, partner._generation ) + 1;
         _stats                 = std::move( children );
@@ -253,8 +261,19 @@ namespace sw
         return static_cast<int32>( RandomMix::mix64( key ) % static_cast<uint64>( bound ) );
     }
 
+    void RaisingComponent::applyToAttribute( const hashed_string& statID, int32 delta )
+    {
+        AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        if ( pAbility == nullptr || delta == 0 )
+            return;
+        const optional<float32> base = pAbility->getAttributeBaseValue( statID );
+        if ( base.has_value() )
+            (void)pAbility->setAttributeBaseValue( statID, *base + static_cast<float32>( delta ) ); // 자르는 규칙은 어트리뷰트 세트의 것
+    }
+
     void RaisingComponent::addStat( const hashed_string& statID, int32 amount )
     {
+        applyToAttribute( statID, amount );
         RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _stats, statID ) );
         if ( pStat != nullptr )
         {

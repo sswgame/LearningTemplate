@@ -68,6 +68,9 @@
 		<entry source="Examine in 3D" text="3Dで調べる" />
 		<entry source="Extend play time (PIN)" text="プレイ時間を延長 (PIN)" />
 		<entry source="Eye color" text="目の色の指定" />
+		<entry source="Fatigue {fatigue}   Mood {mood}   Slots left {slots}"
+		       text="疲労 {fatigue}   気分 {mood}   残りの枠 {slots}" />
+		<entry source="Form: {form}" text="形態: {form}" />
 		<entry source="Gallop" text="ギャロップ" />
 		<entry source="Game saved" text="ゲームを保存しました" />
 		<entry source="Go to  {name}" text="移動  {name}" />
@@ -153,6 +156,7 @@
 		<entry source="Requires" text="前提が必要" />
 		<entry source="Reset age check (PIN)" text="年齢確認をやり直す (PIN)" />
 		<entry source="Reset {tree}   cost {cost}" text="{tree} をリセット   コスト {cost}" />
+		<entry source="Resting for {days} more days" text="あと{days}日休みます" />
 		<entry source="Right iris color" text="右目の色" />
 		<entry source="Root color" text="根元の色" />
 		<entry source="Rough" text="しわがれ声" />
@@ -235,6 +239,7 @@
 		<entry source="rank {rank}   fatigue {fatigue}/{max}" text="ランク {rank}   疲労 {fatigue}/{max}" />
 		<entry source="starting" text="起動中" />
 		<entry source="training {drill} ({seconds}s left)" text="訓練中 {drill} (残り{seconds}秒)" />
+		<entry source="{activity}   fatigue {fatigue}" text="{activity}   疲労 {fatigue}" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
 		<entry source="{category}   {name}: {value}" text="{category}   {name}: {value}" />
 		<entry source="{category}   {name}: {value}   (age limit {age})"
@@ -261,6 +266,7 @@
 		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"
 		       text="{stage} {generation}代目  {career} Lv{level} {performance}/{full}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
+		<entry source="{stat}: {value}" text="{stat}: {value}" />
 		<entry source="{type} {x},{y}" text="{type} {x},{y}" />
 		<entry source="{type} {x},{y}  *" text="{type} {x},{y}  *" />
 	</entries>

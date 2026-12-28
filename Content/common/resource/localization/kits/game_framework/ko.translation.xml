@@ -259,6 +259,13 @@
 		<entry key="PlayerStats.UnreadableTitle"
 		       text="진행 기록을 읽지 못했습니다"
 		       sourceHash="44a0bb31b9a6559d" />
+		<entry key="RaisingScreen.Activity" text="{activity}   피로 {fatigue}" sourceHash="c8ff10992f35344e" />
+		<entry key="RaisingScreen.Form" text="형태: {form}" sourceHash="74dd91df4ab3d083" />
+		<entry key="RaisingScreen.Resting" text="{days}일 더 쉬어야 합니다" sourceHash="3ba877501bf245e7" />
+		<entry key="RaisingScreen.Stat" text="{stat}: {value}" sourceHash="117719fd8a06c26a" />
+		<entry key="RaisingScreen.Status"
+		       text="피로 {fatigue}   기분 {mood}   남은 칸 {slots}"
+		       sourceHash="de5d8bc8319281ea" />
 		<entry key="ReplayBar.Pause" text="일시정지" sourceHash="061cc20e3432dead" />
 		<entry key="ReplayBar.Play" text="재생" sourceHash="cd105819b5a10243" />
 		<entry key="SaveGame.LoadFailedMessage"

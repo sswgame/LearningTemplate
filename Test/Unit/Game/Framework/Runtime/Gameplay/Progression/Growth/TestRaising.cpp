@@ -6,6 +6,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 
@@ -148,6 +150,24 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
     SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
+}
+
+/** @brief [RaisingTest] 같은 이름의 어트리뷰트에는 기른 만큼이 타고난 값에 얹히고, 계승하면 새 세대의 몫으로 바뀐다 */
+SW_TEST_CASE( RaisingTest, StatsAddToTheAttributeOfTheSameName )
+{
+    GameObjectManager             manager;
+    RaisingComponent*             pSubject = Util::spawn( manager, "Pupil" );
+    AbilitySystemComponent* const pAbility = pSubject->getOwner().addComponent<AbilitySystemComponent>();
+    unique_ptr<AttributeSet>      pSet     = make_unique<AttributeSet>();
+    pSet->defineAttribute( hashed_string( "str" ), 10.0f );
+    SW_REQUIRE_TRUE( pAbility->addAttributeSet( std::move( pSet ) ) != nullptr );
+    test::ReflectedFieldRead::write( *pSubject, "_inheritSpread", int32{ 0 } );
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 15.0f } );
+    pSubject->inheritFrom( *pSubject ); // 기른 5 의 두 부모 평균 50% = 2
+    SW_EXPECT_TRUE( pAbility->getAttributeBaseValue( hashed_string( "str" ) ) == optional<float32>{ 12.0f } );
 }
 
 SW_TEST_FILE_END()

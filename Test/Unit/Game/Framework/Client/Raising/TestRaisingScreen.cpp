@@ -1,0 +1,45 @@
+// RaisingScreenTest — 육성 화면의 줄과 누름(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Client/Raising/RaisingScreenComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+SW_TEST_FILE_BEGIN( TestRaisingScreen )
+
+using namespace sw;
+
+/** @brief [RaisingScreenTest] 활동 줄을 누르면 대상이 칸을 쓰고, 칸이 없으면 활동 줄이 꺼진다 */
+SW_TEST_CASE( RaisingScreenTest, RowsSpendSlotsOfTheSubject )
+{
+    GameObjectManager       manager;
+    RaisingComponent* const pSubject = manager.createGameObject( hashed_string( "Pupil" ) )->addComponent<RaisingComponent>();
+    RaisingActivityDef      lift;
+    lift._id = hashed_string( "lift" );
+    lift._gains.push_back( RaisingGain{ hashed_string( "str" ), 5 } );
+    test::ReflectedFieldRead::edit<vector<RaisingActivityDef>>( *pSubject, "_activities" ) = vector<RaisingActivityDef>{ lift };
+    test::ReflectedFieldRead::write( *pSubject, "_slotsPerDay", int32{ 1 } );
+    RaisingScreenComponent* const pScreen = manager.createGameObject( hashed_string( "Board" ) )->addComponent<RaisingScreenComponent>();
+    test::ReflectedFieldRead::write( *pScreen, "_subject", hashed_string( "Pupil" ) );
+    manager.beginPlay();
+
+    vector<PanelRow> rows;
+    pScreen->populateRows( rows );
+    const optional<int32> open = RowPanelScreen::findNthRow( rows, hashed_string( "performActivity" ), 0 );
+    SW_REQUIRE_TRUE( open.has_value() );
+    SW_REQUIRE_TRUE( pScreen->pickRow( *open ) );
+    SW_EXPECT_EQUAL( 5, pSubject->findStat( hashed_string( "str" ) ) );
+    SW_EXPECT_EQUAL( 0, pSubject->getSlotsLeft() );
+
+    pScreen->populateRows( rows );
+    const optional<int32> spent = RowPanelScreen::findNthRow( rows, hashed_string( "performActivity" ), 0 );
+    SW_REQUIRE_TRUE( spent.has_value() );
+    SW_EXPECT_FALSE( rows[static_cast<size_t>( *spent )]._bEnabled );
+}
+
+SW_TEST_FILE_END()
