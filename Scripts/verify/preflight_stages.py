@@ -31,6 +31,7 @@ from common.key_tables import ReportKey, ReportType, read_test_report
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
 from common.verify_config import get_machine_slots
+from assets.asset_reference_scan import find_field_table
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
@@ -119,11 +120,11 @@ class AppStartup(Prerequisite):
 
 @dataclass(frozen=True)
 class AssetReferenceLint(Prerequisite):
-    """빌드가 만든 경로 칸 표로 에셋 참조를 다시 본다. 함께 도는 `lint --all` 은 첫 빌드 전이라 표가 없으면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
+    """빌드가 만든 경로 칸 표로 에셋 참조를 다시 본다. 함께 도는 `lint --all` 은 첫 빌드 전이라 표가 없거나 옛 꼴이면 참조 검사를 건너뛰므로, 빌드 뒤에는 표가 있어야 한다."""
 
     def prepare(self, shell: StageContext) -> None:
-        if not shell.options.dry_run and not (shell.root / FILE_ASSET_REFERENCE_FIELD_TABLE).is_file():
-            raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없다")
+        if not shell.options.dry_run and find_field_table(shell.root) is None:
+            raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없거나 옛 꼴이다")
         if shell.run_logged("lint assets", [*SCRIPTS, "lint", "assets", "--all"], f"{LOG_FOLDER}/assets.log", 20, exit_name="lint") != 0:
             raise StageFailedError("lint assets")
 

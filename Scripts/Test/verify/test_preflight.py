@@ -154,7 +154,7 @@ class PreflightTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).parent.mkdir(parents=True)   # 빌드가 만드는 표 — 빌드 뒤 단계가 있는지 본다
-        (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).touch()
+        (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).write_text('{"owners": []}', encoding="utf-8")
         self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
         self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
         patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
@@ -345,7 +345,7 @@ class StageTest(PreflightTest):
         AssetReferenceLint().prepare(self.shell())
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).unlink()
         shell = self.shell()
-        with self.assertRaisesRegex(StageFailedError, "가 없다$"):
+        with mock.patch("assets.asset_reference_scan.get_main_working_tree", return_value=self.root), self.assertRaisesRegex(StageFailedError, "가 없거나 옛 꼴이다$"):
             AssetReferenceLint().prepare(shell)
         self.assertEqual(shell.calls, [])
 
