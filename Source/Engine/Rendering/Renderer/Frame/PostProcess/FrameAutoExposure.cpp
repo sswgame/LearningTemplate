@@ -20,8 +20,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
@@ -80,8 +82,9 @@ namespace sw
 
     void FrameAutoExposure::prepareAutoExposure( FrameViewTarget& view, float32 now, float32& inoutExposureScale )
     {
-        const PostProcessSettings& post = view._settings._postProcess;
-        view._exposureErrorEv           = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
+        const PostProcessSettings& post            = view._settings._postProcess;
+        const float32              previousErrorEv = view._exposureErrorEv;
+        view._exposureErrorEv                      = 0.0f; // 재지 않으면 노출이 고정이다(아래에서 재면 다시 정한다)
         // 범위가 한 점이면 재지 않는 고정 노출이다(기본 0 · 0 은 노출 1). 후처리를 끈 뷰 · 표면 값 보기는 톤맵이 카메라 노출을 걸지 않으므로 재지 않는다.
         if ( post.usesAutoExposure() == false )
         {
@@ -106,7 +109,7 @@ namespace sw
         view._autoExposureHistory.markWritten();
         // 사진 앞 정착(조건 `RenderAutoExposure`) — 남은 노출 오차의 상한. 카메라가 움직인 프레임(카메라 정지 프레임 0)은 범위 끝까지 되돌린다.
         // 물체 움직임으로는 되돌리지 않는다 — 캐릭터가 늘 숨 쉬는 장면은 그러면 상한이 끝내 줄지 않았다(TAA 조건과 같은 카메라 기준).
-        view._exposureErrorEv = RenderConvergenceSample::advanceExposureError( view._exposureErrorEv, bReset, view._cameraStillFrameCount == 0, post._autoExposureMaxEv - post._autoExposureMinEv,
+        view._exposureErrorEv = RenderConvergenceSample::advanceExposureError( previousErrorEv, bReset, view._cameraStillFrameCount == 0, post._autoExposureMaxEv - post._autoExposureMinEv,
                                                                                MathUtil::min( view._autoExposureParams._z, view._autoExposureParams._w ) );
     }
 
@@ -121,7 +124,12 @@ namespace sw
             return;
         if ( view._exposureReadbackTicket.isValid() )
         {
-            const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
+            // 결정성 실행은 전송을 기다린다 — 도착 프레임이 GPU 속도에 달리면 적응을 기다린 프레임 수가 실행마다 다르다.
+            AsyncLoadState status = AsyncLoadState::Pending;
+            if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+                status = RHITransferUtil::waitForTransfer( *_pDevice, view._exposureReadbackTicket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
+            else
+                status = _pDevice->pollTransfer( view._exposureReadbackTicket );
             if ( status == AsyncLoadState::Pending )
                 return;
             vector<uint8>& byteList = _scratchReadbackBytes;
