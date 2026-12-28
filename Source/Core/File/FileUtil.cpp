@@ -436,8 +436,10 @@ namespace sw
                 const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
                 if ( handle == kInvalidNativeFileHandle )
                 {
-                    // 열지 못한 뒤 없으면 "없음" 이다(그 사이 지워진 것도 없음이다). 있는데 못 열었으면(권한 · 잠금) 늘 오류다.
-                    if ( bMissingIsError == false && FileUtil::exists( fileName ) == false )
+                    // 여는 순간 없었거나 그 사이 지워졌으면 "없음" 이다. 여는 순간의 답을 먼저 본다 — 있는지만 다시 물으면 그 사이 다른 스레드 · 프로세스가 만든 파일을
+                    // 오류로 읽는다(쿠킹 워커 둘이 같은 키의 기록을 찾을 때). 있는데 못 열었으면(권한 · 잠금) 늘 오류다.
+                    const bool bMissing = PlatformFileSystem::isLastErrorMissing() || FileUtil::exists( fileName ) == false; // 차례가 뜻이다 — 뒤 질의가 마지막 오류를 덮는다
+                    if ( bMissingIsError == false && bMissing )
                         return ReadResult::Missing;
                     SW_LOG_ERROR_ID( "File.NotFound", "File not found: %#", fileName.str() );
                     return ReadResult::Invalid;

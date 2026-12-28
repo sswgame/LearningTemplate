@@ -6,7 +6,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 
 #include "Game/Framework/Runtime/World/Lifetime/FadeOutComponent.h"
@@ -37,11 +36,8 @@ namespace
             SW_REQUIRE_TRUE( PropertyTestUtil::write( *_pFade, "_duration", duration ) );
         }
 
-        void tick( float32 deltaTime ) const
-        {
-            TickContext context{ *_pObject, GameSeconds{ deltaTime } };
-            _pFade->onTick( context );
-        }
+        /** @brief 씬을 한 프레임 돌립니다. 삭제는 틱 뒤 작업이라 `onTick` 만 불러서는 서지 않는다. */
+        void tick( float32 deltaTime ) { _manager.update( GameSeconds{ deltaTime } ); }
     };
 } // namespace
 
@@ -50,7 +46,7 @@ SW_TEST_CASE( FadeOutTest, FadesFromTheAuthoredAlphaThenDestroys )
 {
     FadeOutTestFixture         rig( Duration::fromSeconds( 1 ) );
     const GameObjectHandle handle = rig._pObject->getHandle();
-    rig._pFade->onBeginPlay();
+    rig._manager.beginPlay();
     SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.5f );
     SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
@@ -67,7 +63,7 @@ SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentTimer", 0.5f ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentAlpha", 0.5f ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_baseAlphaList", vector<float32>{ 0.5f } ) );
-    rig._pFade->onBeginPlay();
+    rig._manager.beginPlay();
     SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.25f );
     SW_EXPECT_NEAR( 0.125f, rig._pSprite->getTint()._a, 1.0e-5f );
@@ -78,7 +74,7 @@ SW_TEST_CASE( FadeOutTest, ZeroDurationStays )
 {
     FadeOutTestFixture         rig( Duration::zero() );
     const GameObjectHandle handle = rig._pObject->getHandle();
-    rig._pFade->onBeginPlay();
+    rig._manager.beginPlay();
     rig.tick( 100.0f );
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( handle ) != nullptr );
     SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
