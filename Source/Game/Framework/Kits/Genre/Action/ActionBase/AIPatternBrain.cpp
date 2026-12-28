@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternBrain.h"
 
 #include "Core/Math/MathUtil.h"
 

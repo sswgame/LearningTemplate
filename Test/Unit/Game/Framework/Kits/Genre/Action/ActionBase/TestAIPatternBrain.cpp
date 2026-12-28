@@ -3,11 +3,11 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternBrain.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
@@ -52,7 +52,7 @@ namespace
 
         sw::XMLElementReadResult loadRoot( const sw::XMLCatalogRoot& root, sw::ValidationContext& context )
         {
-            using Element                          = sw::XMLCatalogElement<AIPatternTestCatalog>;
+            using Element                        = sw::XMLCatalogElement<AIPatternTestCatalog>;
             static constexpr Element kElements[] = {
                 Element::of<&AIPatternTestCatalog::loadPattern>( "Pattern" ),
             };
@@ -263,7 +263,7 @@ SW_TEST_CASE( AIPatternBrainTest, StateRoundTripResumesIdentically )
 
     static_assert( std::is_default_constructible_v<sw::AIPatternBrain> == false, "AIPatternBrain 은 카탈로그와 함께만 만든다" );
     sw::AIPatternBrain restored{ catalog._patternCatalog };
-    sw::Archive          reading( written.getData(), written.getSize() );
+    sw::Archive        reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( kStagger, restored.getStateID() );
     SW_EXPECT_EQUAL( -1, restored.getFacing() );
@@ -326,7 +326,7 @@ SW_TEST_CASE( AIPatternBrainTest, BossPhasesSwitchStateOncePerThreshold )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AIPatternTest>
   <Pattern id="boss" start="walk"><State id="walk"/><State id="rage"/><State id="last"/><Phase below="0.6" start="rage"/><Phase below="0.3" start="last"/></Pattern>
 </AIPatternTest>)",
-                                                  "AIPatternBrainTest" ) );
+                                                   "AIPatternBrainTest" ) );
     sw::AIPatternBrain brain{ catalog._patternCatalog };
     SW_REQUIRE_TRUE( brain.initialize( *catalog._patternCatalog.find( sw::hashed_string( "boss" ) ) ) );
     SW_EXPECT_FALSE( brain.enterPhase( 0.8f ) );

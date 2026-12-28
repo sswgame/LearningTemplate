@@ -12,8 +12,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,7 +37,7 @@ namespace sw
      * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
     REFLECT( Abstract )
-    class SW_GAME_API AIPatternBrain
+    class SW_KIT_BASE_API AIPatternBrain
     {
     public:
         REFLECT_BODY();

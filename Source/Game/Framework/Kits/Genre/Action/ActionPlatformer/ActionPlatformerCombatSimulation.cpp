@@ -10,9 +10,9 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 

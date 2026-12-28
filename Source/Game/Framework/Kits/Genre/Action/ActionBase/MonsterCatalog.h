@@ -34,9 +34,9 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternDef.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -79,7 +79,7 @@ namespace sw
      *          넘으면 로드 오류다(픽셀 단위로 적은 값을 잡아낸다).
      */
     REFLECT()
-    struct SW_KIT_API MonsterStatsDef
+    struct SW_KIT_BASE_API MonsterStatsDef
     {
         REFLECT_BODY();
 
@@ -139,7 +139,7 @@ namespace sw
      *          액션 룸(`ActionCombatRoom`)은 스탯과 사격(`_ai._attackCoolTime`, `_ai._firstAttackDelay`, `_shots`)을 읽는다.
      */
     REFLECT()
-    struct SW_KIT_API MonsterDef
+    struct SW_KIT_BASE_API MonsterDef
     {
         REFLECT_BODY();
 
@@ -191,7 +191,7 @@ namespace sw
     };
 
     /** @brief *.monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
-    class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
+    class SW_KIT_BASE_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
         friend class XMLCatalog<MonsterCatalog>;
 
@@ -235,5 +235,5 @@ namespace sw
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::load` 로 한 벌을 받습니다. */
-    SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, MonsterCatalog );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_BASE_API_EXTERN_TEMPLATE, MonsterCatalog );
 } // namespace sw

@@ -7,7 +7,7 @@
             "_name": "GameFramework"
         },
         {
-            "_name": "Game_ActionCombat"
+            "_name": "Game_ActionBase"
         }
     ],
     "_configurations": [

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -19,11 +19,11 @@ namespace
         {
             sw::PlatformTileMap map;
             const bool          bLoaded = map.loadFromDetachedText( "..........\n"
-                                                                             "..........\n"
-                                                                             "..........\n"
-                                                                             "....../###\n"
-                                                                             "...../####\n"
-                                                                             "##########\n",
+                                                                    "..........\n"
+                                                                    "..........\n"
+                                                                    "....../###\n"
+                                                                    "...../####\n"
+                                                                    "##########\n",
                                                                     1.0f, sw::float2{ 0.0f, 0.0f } );
             SW_EXPECT_TRUE( bLoaded );
             return map;

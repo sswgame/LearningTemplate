@@ -20,14 +20,14 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternDef.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/StrikeState.h"
-#include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

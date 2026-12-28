@@ -6,7 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
@@ -41,7 +41,7 @@ namespace
             : _pUnit{ nullptr }
             , _bReady{ SW_FALSE }
         {
-            _pUnit = _manager.createGameObject( hashed_string( "ArenaGrunt" ) )->addComponent<AbilitySystemComponent>();
+            _pUnit             = _manager.createGameObject( hashed_string( "ArenaGrunt" ) )->addComponent<AbilitySystemComponent>();
             const bool bLoaded = _pUnit != nullptr && _abilities.loadFromDetachedText( kArenaSets, "ArenaEnemyStatsTest" ) && _monsters.loadFromDetachedText( kArenaMonsters, "ArenaEnemyStatsTest" );
             if ( bLoaded == false )
                 return;

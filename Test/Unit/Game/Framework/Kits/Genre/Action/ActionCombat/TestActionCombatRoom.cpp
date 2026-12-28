@@ -4,10 +4,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -16,9 +12,6 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
@@ -30,15 +23,17 @@ SW_TEST_FILE_BEGIN( TestActionCombatRoom )
 
 // ActionCombatRoomTest — 룸 전투: 공격 방향 · 방어 · 쿨다운, 닿음과 탄 피해, 무적과 대시, 사격 간격과 탄 방향, 탄 카탈로그의 탄, 클리어 · 패배 이벤트, 상태 왕복.
 // 결함: 적을 세우지 못한 보스 룸이 "보스 처치" 를 알렸다 · 클리어 뒤 남은 탄이 플레이어를 때렸다 · 음수 시간이 적을 거꾸로 움직였다 · NaN · 최대 초과 체력의 상태를 받았다.
-// MonsterCatalogTest — 카탈로그: 사격 · 보상 읽기, 공격 간격 0 인 사격 종(결함), 이번 읽기에 하나도 없으면 실패(결함). 키트 Game_ActionCombat(nogpu).
+// 키트 Game_ActionCombat(nogpu). 몬스터 카탈로그의 테스트는 바탕 키트의 TestMonsterCatalog 에 있다.
 
 namespace
 {
     /** @brief 이 룸의 적을 다 쓰러뜨렸으면 true 입니다. `_bCleared` 는 `PROPERTY( RuntimeState )` 칸이다. */
-    bool isCleared( const sw::ActionCombatRoom& room ) { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
+    bool isCleared( const sw::ActionCombatRoom& room )
+    { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
 
     /** @brief 룸이 쓰는 배치입니다. `_layout` 은 `PROPERTY( Transient )` 칸이다. */
-    const sw::ActionCombatRoomLayout& getLayout( const sw::ActionCombatRoom& room ) { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoomLayout>( room, "_layout" ); }
+    const sw::ActionCombatRoomLayout& getLayout( const sw::ActionCombatRoom& room )
+    { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoomLayout>( room, "_layout" ); }
 
     // 시간은 0.25 초 스텝이라 float 오차가 없다. 공격 피해 34, 공격 상자는 앞 0.85 중심 반지름 0.45, 몸은 반지름 0.28 이다.
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
@@ -208,14 +203,14 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackBoxFollowsRules )
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 2.0f, 0.0f } ); // 맞음 상자 1.5 ~ 2.5
+    ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 2.0f, 0.0f } );         // 맞음 상자 1.5 ~ 2.5
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 0.4 ~ 1.3 은 닿지 않는다
     SW_EXPECT_NEAR( 1.0f, room.getBossHPFill(), kRoomTolerance );
 
     sw::ActionCombatRoomRules settings = ActionCombatRoomTestUtil::makeSettings();
     settings._attackReach              = 1.8f;
     room.setSettings( settings );
-    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 쿨다운 0.28 초를 넘긴다
+    (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );  // 쿨다운 0.28 초를 넘긴다
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 1.35 ~ 2.25 가 닿는다
     SW_EXPECT_NEAR( 0.4f, room.getBossHPFill(), kRoomTolerance );
 }
@@ -765,7 +760,8 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     int32                  gateCount        = 0;
-    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
+    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& )
+    { ++gateCount; } );
 
     sw::ActionCombatRoom original;
     ActionCombatRoomTestUtil::startBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );
@@ -913,159 +909,6 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::ActionCombatRoom>( setup, step, 120 ) );
 }
-/**
- * @brief [MonsterCatalogTest] 스탯 · AI · 사격 줄 · 보상을 읽는다. 적지 않은 보상은 0 이다
- */
-SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
-{
-    sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml" drop="exp:10 souls:3">
-    <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
-    <AI coolTime="1.5" firstDelay="1.25"/>
-    <Shot angle="0" projectile="orb"/>
-    <Shot angle="85.94367" projectile="orb_slow"/>
-  </Monster>
-</MonsterCatalog>)",
-                                                   "reads" ) );
-    const sw::MonsterDef* pBoss = catalog.find( sw::hashed_string( "boss" ) );
-    SW_REQUIRE_NOT_NULL( pBoss );
-    SW_EXPECT_TRUE( pBoss->_archetype == sw::MonsterArchetype::RangedShooter );
-    SW_EXPECT_EQUAL( 220, pBoss->_stats._hp );
-    SW_EXPECT_EQUAL( 300, pBoss->_stats._maxHP );
-    sw::GameObjectManager       manager;
-    sw::AbilitySystemComponent* pUnit = manager.createGameObject( sw::hashed_string( "Boss" ) )->addComponent<sw::AbilitySystemComponent>();
-    SW_REQUIRE_NOT_NULL( pUnit );
-    // 세트는 마나 · 방어만 적는다 — 체력 · 공격력 · 이동 속도는 몬스터 행이 정한다(세트에 또 적으면 거절한다).
-    sw::AbilityCatalog abilityCatalog;
-    SW_REQUIRE_TRUE( abilityCatalog.loadFromDetachedText( R"(<AbilityCatalog>
-  <AbilitySet id="BossSet"><AttributeSet class="Combat"><Attribute name="Mana" base="0"/><Attribute name="MaxMana" base="0"/><Attribute name="Armor" base="3"/></AttributeSet></AbilitySet>
-</AbilityCatalog>)",
-                                                          "reads" ) );
-    sw::AbilityClassRegistry abilityClasses;
-    pUnit->setCatalog( &abilityCatalog );
-    pUnit->setClassRegistry( &abilityClasses );
-    SW_REQUIRE_TRUE( pBoss->_stats.applyTo( *pUnit, sw::hashed_string( "BossSet" ) ) ); // 카탈로그의 스탯이 전투 세트에 그대로 옮는다
-    SW_EXPECT_NEAR( 220.0f, pUnit->getAttributeValue( sw::CombatAttributes::health() ).value_or( 0.0f ), kRoomTolerance );
-    SW_EXPECT_NEAR( 300.0f, pUnit->getAttributeValue( sw::CombatAttributes::maxHealth() ).value_or( 0.0f ), kRoomTolerance );
-    SW_EXPECT_NEAR( 12.0f, pUnit->getAttributeValue( sw::CombatAttributes::attackPower() ).value_or( 0.0f ), kRoomTolerance );
-    SW_EXPECT_NEAR( 3.0f, pUnit->getAttributeValue( sw::CombatAttributes::armor() ).value_or( 0.0f ), kRoomTolerance ); // 세트의 값은 그대로다
-    SW_EXPECT_TRUE( pBoss->_ai._firstAttackDelay == sw::Duration::fromMilliseconds( 1250 ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pBoss->_shots.size() );
-    SW_EXPECT_NEAR( 1.5f, pBoss->_shots[1]._angle.radians(), kRoomTolerance );
-    SW_EXPECT_TRUE( pBoss->_shots[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
-    SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
-    SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
-    SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );
-
-    catalog.clear();
-    SW_EXPECT_TRUE( catalog.isEmpty() );
-}
-
-/**
- * @brief [MonsterCatalogTest] 결함: 표가 해시 맵이라 전체 순회가 버킷 순서였다(STL 컨테이너 구성에서 실행마다 갈린다). 순회는 문서 순서이고 겹친 id 는 앞 정의를 덮지 않는다
- */
-SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
-{
-    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-
-    sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="zombie" name="Z"/>
-  <Monster id="bat" name="B"/>
-  <Monster id="mimic" name="M"/>
-</MonsterCatalog>)",
-                                                   "order" ) );
-    const sw::vector<sw::MonsterDef>& monsterList = catalog.getAll();
-    SW_REQUIRE_EQUAL( size_t( 3 ), monsterList.size() );
-    SW_EXPECT_TRUE( monsterList[0]._id == sw::hashed_string( "zombie" ) );
-    SW_EXPECT_TRUE( monsterList[1]._id == sw::hashed_string( "bat" ) );
-    SW_EXPECT_TRUE( monsterList[2]._id == sw::hashed_string( "mimic" ) );
-
-    // 겹친 id 는 오류이고 파일째 거절한다. 실패한 읽기는 앞 내용을 그대로 둔다.
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), catalog.getCount() );
-    SW_EXPECT_EQUAL( sw::string( "B" ), catalog.getAt( 1 )._name );
-}
-
-/**
- * @brief [MonsterCatalogTest] 결함: 공격 간격 0 인 사격 종을 받아 프레임마다 쐈다. 모르는 자식 · 음수 보상과 함께 몬스터마다 오류를 남기고 파일째 거절한다(카탈로그는 전부 아니면 없음)
- */
-SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
-{
-    SW_EXPECT_LOG( "MonsterCatalog.ShooterNeedsCoolTime" );
-    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
-    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_LOG( "Xml.UnknownElement" );
-
-    sw::MonsterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="rapid" name="r"><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
-  <Monster id="odd" name="o"><Mystery/></Monster>
-  <Monster id="debt" name="d" drop="gold:-1"/>
-  <Beast/>
-  <Monster id="still" name="s"><AI coolTime="0"/></Monster>
-</MonsterCatalog>)",
-                                                   "broken" ) );
-    SW_EXPECT_TRUE( catalog.isEmpty() );
-
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="still" name="s"><AI coolTime="0"/></Monster></MonsterCatalog>)", "still" ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "still" ) ) != nullptr ); // 쏘지 않는 종은 간격 0 이어도 된다
-}
-
-/**
- * @brief [MonsterCatalogTest] 결함: 앞서 읽은 몬스터가 있으면 이번 글에 하나도 없어도 성공이라 했다. 이번 읽기에 하나도 없으면 실패다(`<Monstr>` 오타 — 원소 이름은 대소문자를 가리지 않아 `<monster>` 는 읽힌다)
- */
-SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
-{
-    SW_EXPECT_LOG( "Xml.UnknownElement" );
-    SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
-
-    sw::MonsterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monstr id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "one" ) ) != nullptr );
-}
-
-/** @brief [MonsterCatalogTest] 허수아비에 주는 어빌리티 세트는 표의 `<Combatant>` 가 정한다. 적지 않은 표는 nullptr 이라 게임 기능이 켜지지 않고, 세트를 비우면 파일째 거절한다 */
-SW_TEST_CASE( MonsterCatalogTest, CombatantAbilitySetComesFromTheTable )
-{
-    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-
-    sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant abilitySet="Dummy"/><Monster id="one" name="o"/></MonsterCatalog>)", "combatant" ) );
-    SW_REQUIRE_NOT_NULL( catalog.findCombatant() );
-    SW_EXPECT_TRUE( catalog.findCombatant()->_abilitySet.key() == sw::hashed_string( "Dummy" ) );
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant/><Monster id="one" name="o"/></MonsterCatalog>)", "unset" ) );
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "plain" ) );
-    SW_EXPECT_NULL( catalog.findCombatant() );
-}
-
-/** @brief [MonsterCatalogTest] 게임 기능 ActionCombat 를 켜는 두 미니게임의 표는 `<Combatant>` 를 적었고, 그 세트는 공용 어빌리티 카탈로그에 있다 */
-SW_TEST_CASE( MonsterCatalogTest, ShippedTablesNameAnExistingCombatantSet )
-{
-    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::load( "common/definitions/catalogs/common.abilities.xml" ).snapshot();
-    SW_REQUIRE_TRUE( pAbilities != nullptr );
-    for ( const utf8* const pPath : { "game/definitions/kit_demos/kit_demos.monsters.xml", "game/definitions/velmora/velmora.monsters.xml" } )
-    {
-        const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::load( pPath ).snapshot();
-        SW_REQUIRE_TRUE( pMonsters != nullptr );
-        SW_REQUIRE_NOT_NULL( pMonsters->findCombatant() );
-        SW_EXPECT_TRUE( pAbilities->findAbilitySet( pMonsters->findCombatant()->_abilitySet.key() ) != nullptr );
-    }
-}
-
-/** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 파일째 거절한다 - 적은 값이 말없이 버려지지 않는다 */
-SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
-{
-    SW_EXPECT_LOG( "XMLFields.UnknownField" );
-
-    sw::MonsterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="a" name="a"><AI patrolRange="4"/></Monster><Monster id="b" name="b"><AI coolTime="1"/></Monster></MonsterCatalog>)", "dropped" ) );
-    SW_EXPECT_TRUE( catalog.isEmpty() );
-}
 
 /** @brief [ActionCombatRoomTest] 록온 후보는 살아 있는 적만이고, 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이며, id 는 순번 + 1 이라 죽은 적이 있어도 남은 적의 번호가 바뀌지 않는다 */
 SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
@@ -1150,7 +993,10 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     sw::ActionCombatRoomLayout layout;
-    layout._hallSpawns = { sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ 5.0f, 0.0f } }, sw::ActionCombatRoomSpawnDef{ kWalker, sw::float2{ -5.0f, 0.0f } } };
+    layout._hallSpawns = {
+        sw::ActionCombatRoomSpawnDef{kWalker,  sw::float2{ 5.0f, 0.0f }},
+        sw::ActionCombatRoomSpawnDef{kWalker, sw::float2{ -5.0f, 0.0f }}
+    };
     room.setLayout( layout );
     room.startHall();
     room.holdEnemy( 0, sw::Duration::fromSeconds( 1 ) );
@@ -1170,25 +1016,6 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     SW_EXPECT_TRUE( room.strikeEnemy( 0, 1000.0f, result ) == false );
     SW_EXPECT_TRUE( result._defeatedMonsters.size() == 1 );
     SW_EXPECT_TRUE( room.getAliveEnemyCount() == 1 );
-}
-
-/** @brief [MonsterCatalogTest] 표의 `<Pattern>` 을 읽고 `<Monster pattern>` 이 가리킨다. 패턴 종은 사격 간격 0 이어도 되고, 쏘는 패턴(fire)인데 `<Shot>` 이 없으면 파일째 거절한다 */
-SW_TEST_CASE( MonsterCatalogTest, PatternsBelongToTheTable )
-{
-    SW_EXPECT_LOG( "MonsterCatalog.PatternFiresWithoutShot" );
-
-    sw::MonsterCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kPatternMonsterXML, "pattern" ) );
-    const sw::MonsterDef* const pCharger = catalog.find( kCharger );
-    SW_REQUIRE_NOT_NULL( pCharger );
-    const sw::AIPatternDef* const pPattern = catalog.getPatternCatalog().find( pCharger->_patternID );
-    SW_REQUIRE_NOT_NULL( pPattern );
-    SW_EXPECT_EQUAL( size_t( 5 ), pPattern->_states.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), pPattern->_phases.size() );
-
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText(
-        R"(<MonsterCatalog><Monster id="mute" name="m" pattern="p"/><Pattern id="p" start="a"><State id="a" frames="2" next="b"/><State id="b" frames="2" next="a" fire="true"/></Pattern></MonsterCatalog>)", "mute" ) );
-    SW_EXPECT_TRUE( catalog.find( kCharger ) != nullptr ); // 거절한 읽기는 앞 표를 그대로 둔다
 }
 
 /**

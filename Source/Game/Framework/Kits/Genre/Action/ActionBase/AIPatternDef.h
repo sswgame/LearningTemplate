@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 적 패턴 하나입니다. 상태 목록과 시작 상태를 가집니다. */
     REFLECT()
-    struct SW_GAME_API AIPatternDef
+    struct SW_KIT_BASE_API AIPatternDef
     {
         REFLECT_BODY();
 

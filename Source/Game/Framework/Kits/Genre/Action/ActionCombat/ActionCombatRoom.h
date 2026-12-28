@@ -19,8 +19,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
-#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/AIPatternBrain.h"
+#include "Game/Framework/Kits/Genre/Action/ActionBase/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
