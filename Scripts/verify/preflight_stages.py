@@ -185,6 +185,18 @@ class ShippingBuildJob(Job):
         return _run_shipping_check(shell, "--skip-build")
 
 
+class SeparateCompileJob(Job):
+    """Release 에서 바뀐 소스를 유니티 묶음 밖에서 하나씩 컴파일해 본다(`StageContext.compile_separate_sources`). 다른 프리셋은 짓는 갈래가 이어서 본다(`build_chains`). Release 산출물을 기다리는 일과 겹치고,
+    져도 그 산출물은 쓸 수 있어 뒤의 일을 막지 않는다."""
+
+    name = "separate compile"
+    record = "separate"
+
+    def run(self, shell: StageContext) -> bool:
+        shell.compile_separate_sources(RELEASE.preset)
+        return True
+
+
 class DebugBuildJob(Job):
     """Debug 는 짓기만 하고 테스트는 돌리지 않는다. 인라인 · 최적화가 가리는 컴파일 · 링크 오류와 경고는 Debug 빌드에만 나타난다(사용자 결정 2026-12-18)."""
 
@@ -192,10 +204,7 @@ class DebugBuildJob(Job):
     record = "debug"
 
     def run(self, shell: StageContext) -> bool:
-        try:
-            shell.build(DEBUG_PRESET)
-        except StageFailedError:
-            return False
+        shell.build_chains((DEBUG_PRESET,))
         return True
 
 
@@ -279,9 +288,9 @@ class ExtensionTestsJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(지면 팩 굽기 · 테스트를 돌리지 않는다) → changed 의 팩 굽기.
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 바뀐 소스의 묶음 밖 컴파일(뒤에서) · 에셋 참조 린트 → 임포트 → 겹쳐서 [배포 Client ‖ 서버(Release) → 배포 Server](빌드 · 쿠킹) → shipping-check ‖ Debug 빌드(테스트 없음) ‖ 셰이더 굽기 → App 기동 확인(지면 팩 굽기 · 테스트를 돌리지 않는다) → changed 의 팩 굽기.
     컴파일만 하는 갈래(배포 · Debug)는 굽기 앞에서 띄워 굽는 동안 겹친다(셰이더를 넓게 바꾼 묶음의 굽기는 10 분을 넘는다). 겹친 빌드는 코어 토큰 하나를 나눠 쓴다(`StageContext._share_build_tokens`). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.separate` · `build.startup` · `build.import` · `build.shaderwarm` · `build.shipping` · `build.packs` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
@@ -289,7 +298,7 @@ class BuildStage(Stage):
     last_start = "build"
     record = BUILD_RECORD
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob())
+    steps = (RELEASE, SeparateCompileJob(), ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob())
 
 
 class TidyStage(BackgroundStage):

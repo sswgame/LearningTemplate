@@ -70,12 +70,10 @@ set_property(CACHE SW_SANITIZER_TYPE PROPERTY STRINGS address thread)
 # (Windows 의 clang_rt.fuzzer 는 정적 CRT 뿐이라 엔진과 링크되지 않는다).
 option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계측(libFuzzer)" OFF)
 
-# Windows 프리셋은 모두 유니티 빌드를 켠다(사용자 2026-12-15, 빌드 시간). 묶은 TU 는 앞 소스의 include 를 빌려 빠진 include 를 가리므로, 그 결함은
-# TU 하나씩 컴파일하는 tidy 가 본다(push 를 막지 않는다). 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
+# Windows 프리셋은 모두 유니티 빌드를 켠다(사용자 2026-12-15, 빌드 시간). 묶은 TU 는 앞 소스의 include 를 빌려 빠진 include 를 가리므로, 묶음 검증은
+# 바뀐 소스를 묶음 밖에서 하나씩 더 컴파일해 본다(Scripts/verify/separate_compile.py). 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
 option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
-# 빌드가 마지막으로 통과한 커밋을 주면 그 뒤에 바뀐 소스는 묶지 않고 따로 컴파일한다 — 묶음이 가리는 빠진 include 가 그 빌드에서 멈춘다(UnityBuild.cmake 1-1).
-set(SW_UNITY_VERIFIED_COMMIT "" CACHE STRING "이 커밋 뒤에 바뀐 소스는 유니티 묶음에서 빼 따로 컴파일한다(빈 값이면 모두 묶는다)")
 
 # 2-2) 이 구성의 낱말 — 플랫폼 · 구성 · 빌드 타깃. project() 앞에 정한다: configure 생성기 한 프로세스(run-generators)가 이 값으로 모듈을 해석한다
 #      (GenerateConfigConstants.cmake). 매니페스트(`_excludedPlatforms` · `_configurations` · `_targets`) · 런타임 ModuleCatalog 와 같은 낱말이다.

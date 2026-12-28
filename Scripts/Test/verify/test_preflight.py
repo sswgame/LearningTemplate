@@ -41,11 +41,12 @@ from verify.stage_context import (  # noqa: E402
 )
 from verify.preflight_stages import (  # noqa: E402
     COOKED_PACKS, AppStartup, AssetReferenceLint, BuildStage, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, WARMED_SHADERS,
-    DebugBuildJob, PackCookJob, PeriodicStage, ShippingBuildJob, TidyStage, TreeStage, list_stages,
+    DebugBuildJob, PackCookJob, PeriodicStage, SeparateCompileJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
+from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build  # noqa: E402
 from verify.stage_scope import GpuPlan  # noqa: E402
-from common.project_constants import DIR_AUTOMATION, FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
+from common.project_constants import DIR_AUTOMATION, FILE_ASSET_REFERENCE_FIELD_TABLE, KEY_NINJA_PATH  # noqa: E402
 from verify.verify_record import VERIFY_FOLDER, read_failures, reset_failures  # noqa: E402
 
 def _wait_process_exit(pid: int, timeout_seconds: float) -> bool:
@@ -59,11 +60,6 @@ def _make_limit(seconds: float) -> TimeLimit:
 SHA = "a" * 40
 OK_LINE = f"WINDOWS_OK={SHA} (시작 단계 build, gpu-release 전체 · 뺀 항목 0)"   # FakeShell 의 gpu-release 는 전체 · 뺀 것 없음이다
 Fails = Callable[[str], bool]
-
-
-def _make_configure_line(preset: str) -> str:
-    """`StageContext.build` 의 구성 줄. 검증한 커밋은 build 의 범위 기준이고, FakeShell 은 그 기준으로 origin/main 을 돌려준다."""
-    return f"cmake --preset {preset} -DSW_UNITY_VERIFIED_COMMIT=origin/main"
 
 
 class FakeShell(StageContext):
@@ -87,7 +83,7 @@ class FakeShell(StageContext):
         self.folder_list: list[Path] = []                       # 자식마다의 작업 폴더
         self.pinned_error = ""                                   # 비지 않으면 prepare_pinned_tree 가 이 글로 진다
         self.head_drift = ""                                     # find_head_drift 가 돌려줄 까닭
-        self.source_changed = False                              # has_source_change 가 돌려줄 값 — 참이면 build 가 유니티 묶음 안 빌드를 한 번 더 돈다
+        self.changed_source_count = 0                            # write_separate_build 가 돌려줄 수 — 0 이면 묶음 밖 컴파일을 띄우지 않는다
         self.use_time_limit(_make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
@@ -122,8 +118,8 @@ class FakeShell(StageContext):
     def read_stage_record(self, record: str) -> str:
         return self.stage_records.get(record, "")
 
-    def has_source_change(self, base: str) -> bool:
-        return self.source_changed   # git 없이
+    def write_separate_build(self, preset: str, base: str) -> int | None:
+        return None if self.options.dry_run else self.changed_source_count   # git · 컴파일 DB 없이 — 쓰는 파일은 SeparateCompileTest 가 본다
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.resume_map.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
@@ -173,6 +169,45 @@ class PreflightTest(unittest.TestCase):
         return [line for line in shell.calls if not any(word in line for word in ("verify-history skip", "verify-history pass", "verify-history clear", "verify-history ok", "verify-history stage", "verify-history ingest", "verify-history failed"))]
 
 
+class SeparateCompileTest(unittest.TestCase):
+    """묶음 밖 컴파일의 ninja 파일(`separate_compile.py`) — 고르는 소스와 줄."""
+
+    def test_only_changed_sources_inside_batches_are_written(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run_fixture_git(root, "init", "-q")
+            for name in ("Kept", "Edited", "Removed", "Alone", "OtherPreset"):
+                write_fixture_file(root / f"Source/Engine/{name}.cpp", "int a;\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "a")
+            base = run_fixture_git(root, "rev-parse", "HEAD").strip()
+            for name in ("Source/Engine/Alone.cpp", "Source/Engine/OtherPreset.cpp", "Source/Engine/Edited.h", "Test/Unit/가.cpp", "Content/a.cpp"):
+                write_fixture_file(root / name, "int b;\n")
+            (root / "Source/Engine/Removed.cpp").unlink()
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "b")
+            write_fixture_file(root / "Source/Engine/Edited.cpp", "int c;\n")   # 커밋하지 않은 고침도 바뀐 소스다
+            build = root / "build/P"
+            unity = write_fixture_file(build / "Source/Unity/unity_0_cxx.cxx",
+                                       "".join(f'#include "{(root / name).as_posix()}"\n' for name in ("Source/Engine/Kept.cpp", "Source/Engine/Edited.cpp", "Test/Unit/가.cpp")))
+            alone = root / "Source/Engine/Alone.cpp"   # 묶음에서 빼 빌드가 이미 따로 컴파일하는 소스
+            write_fixture_json(build / "compile_commands.json", [
+                {"directory": str(build), "file": str(path), "command": f'"C:\\LLVM 20\\clang-cl.exe" /nologo -DCOST=$1 /YuD:/b/pch.h /FpD:/b/pch.pch /Foa.obj -c -- {path}'} for path in (unity, alone)])
+            self.assertEqual(write_separate_build(root, "P", base), 2)
+            text = (build / SEPARATE_BUILD_FILE).read_text(encoding="utf-8")
+            rule_list = [line for line in text.splitlines() if line.startswith("build ")]
+            source = (root / "Source/Engine/Edited.cpp").as_posix()
+            self.assertEqual(rule_list[0], f"build Intermediate/SeparateCompile/Source/Engine/Edited.cpp.ok: separate {source.replace(':', '$:')} | D$:/b/pch.pch", "PCH 가 바뀌면 다시 본다")
+            self.assertEqual(len(rule_list), 2)
+            self.assertIn("Test/Unit/가.cpp.ok", rule_list[1])
+            self.assertIn('  compiler = "C:\\LLVM 20\\clang-cl.exe"\n', text)
+            self.assertIn(f"  arguments = /nologo -DCOST=$$1 /YuD:/b/pch.h /FpD:/b/pch.pch /Foa.obj -c -- {Path(source)}\n", text, "묶음 파일 자리에 원본이 선다")
+            run_fixture_git(root, "checkout", "-q", "--", "Source/Engine/Edited.cpp")
+            self.assertEqual(write_separate_build(root, "P", "HEAD"), 0)
+            with self.assertRaises(RuntimeError):   # 읽지 못하는 커밋은 볼 것이 없는 쪽으로 넘어가지 않는다
+                write_separate_build(root, "P", "no-such-commit")
+
+
 class StageTest(PreflightTest):
     """단계 · 갈래 클래스 하나씩."""
 
@@ -197,40 +232,27 @@ class StageTest(PreflightTest):
     def test_build(self) -> None:
         shell = self.shell()
         shell.build("P")
-        self.assertEqual(shell.calls, [_make_configure_line("P"), "cmake --build --preset P -- -k 0"])
-        self.assertEqual(shell.scopes, [("build",)], "유니티 묶음에서 뺄 소스의 기준은 build 의 통과 기록이다(origin/main 고정이면 push 가 밀린 만큼 따로 컴파일한다)")
+        self.assertEqual(shell.calls, ["cmake --preset P", "cmake --build --preset P -- -k 0"])
         for failing, reason in (("cmake --preset P", "P configure"), ("cmake --build", "P build")):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
 
-    def test_changed_sources_are_also_built_inside_unity_batches(self) -> None:
-        """바뀐 소스는 묶음 밖에서 컴파일되고 build 기록이 옮겨 간 뒤에야 묶음에 든다. 기록을 옮기기 전에 묶음 안 빌드도 통과해야 한다."""
+    def test_changed_sources_are_compiled_outside_unity_batches(self) -> None:
+        """바뀐 소스는 지은 프리셋의 묶음 밖에서 하나씩 컴파일된다. 구성은 하나라 묶음을 다시 짓지 않고, 바뀐 소스가 없으면 아무것도 띄우지 않는다."""
         shell = self.shell()
-        shell.source_changed = True
-        shell.build("P")
-        build = "cmake --build --preset P -- -k 0"
-        self.assertEqual(shell.calls, [_make_configure_line("P"), build, "cmake --preset P -DSW_UNITY_VERIFIED_COMMIT=", build])
-        shell = self.shell("-DSW_UNITY_VERIFIED_COMMIT=origin/main")
-        shell.source_changed = True
-        with self.assertRaisesRegex(StageFailedError, "^P configure$"):
-            shell.build("P")
-        self.assertEqual(len(shell.calls), 1, "앞 빌드가 지면 묶어 짓지 않는다")
-        shell = self.shell()
-        shell.source_changed = True
-        shell.fails = lambda line: "--build" in line and shell.calls.count(line) == 2
-        with self.assertRaisesRegex(StageFailedError, "^P build$"):
-            shell.build("P")
-
-    def test_source_change_is_read_from_the_working_tree(self) -> None:
-        run_fixture_git(self.root, "init", "-q", "-b", "main")
-        source = write_fixture_file(self.root / "Source" / "a.cpp", "int a;\n")
-        run_fixture_git(self.root, "add", "Source")
-        run_fixture_git(self.root, "commit", "-q", "-m", "a")
-        shell = self.shell()
-        write_fixture_file(self.root / "Config" / "a.json", "{}")
-        self.assertFalse(StageContext.has_source_change(shell, "HEAD"))
-        write_fixture_file(source, "int b;\n")
-        self.assertTrue(StageContext.has_source_change(shell, "HEAD"))
+        shell.build_chains(("P",))
+        self.assertEqual(shell.calls, ["cmake --preset P", "cmake --build --preset P -- -k 0"])
+        self.assertEqual(shell.scopes, [("build",)], "볼 소스의 기준은 build 의 통과 기록이다(origin/main 고정이면 push 가 밀린 만큼 본다)")
+        shell = self.shell(SEPARATE_BUILD_FILE)
+        shell.changed_source_count = 3
+        with mock.patch("verify.stage_context.load_toolchain_config", return_value={KEY_NINJA_PATH: "ninja"}):
+            with self.assertRaisesRegex(StageFailedError, "^P 묶음 밖 컴파일 · Q 묶음 밖 컴파일$"):
+                shell.build_chains(("P", "Q"))
+            self.assertEqual(shell.calls, [line for preset in "PQ" for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0",
+                                                                                f"ninja -C build/{preset} -f {SEPARATE_BUILD_FILE} -k 0")],
+                             "묶음 밖 컴파일이 져도 산출물은 있으므로 뒤 프리셋을 짓는다")
+            with self.assertRaisesRegex(StageFailedError, "^Ninja-Release 묶음 밖 컴파일$"):
+                SeparateCompileJob().run(shell)
 
     def test_failed_build_prints_its_warning_count(self) -> None:
         """컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아, 진 빌드가 찍지 않으면 그 경고 수는 어디에도 나오지 않는다."""
@@ -238,7 +260,7 @@ class StageTest(PreflightTest):
         shell.output = ["a.cpp(1,1): warning: x [-Wx]", "b.cpp(2,1): error: y"]
         with self.assertRaisesRegex(StageFailedError, "^P build$"):
             shell.build("P")
-        self.assertIn("build warnings: 1", shell.line_list)
+        self.assertIn("P build warnings: 1", shell.line_list)
 
     def test_overlapping_builds_share_tokens(self) -> None:
         """겹쳐 도는 빌드는 코어 토큰 하나를 나눠 쓴다 — 모두 같은 세마포어 이름을 받고 `-j` 는 없다(있으면 ninja 가 토큰을 쓰지 않는다)."""
@@ -292,9 +314,9 @@ class StageTest(PreflightTest):
     def test_configure_is_retried_only_for_denied_log_rewrite(self) -> None:
         shell = self.shell()
         with mock.patch("verify.stage_context.read_lines", return_value=[NINJA_DENIED_TEXT]):
-            shell.fails = lambda line: line == _make_configure_line("P") and shell.calls.count(line) == 1
+            shell.fails = lambda line: line == "cmake --preset P" and shell.calls.count(line) == 1
             shell.build("P")
-        self.assertEqual(shell.calls.count(_make_configure_line("P")), 2)
+        self.assertEqual(shell.calls.count("cmake --preset P"), 2)
 
     def test_run_tests_records_failed_runs_and_excludes_quarantine(self) -> None:
         shell = self.shell("ctest -j")
@@ -354,9 +376,9 @@ class StageTest(PreflightTest):
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"]),
-            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (_make_configure_line(preset), f"cmake --build --preset {preset} -- -k 0")]
+            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
-            (DebugBuildJob(), [_make_configure_line("Ninja-Debug"), "cmake --build --preset Ninja-Debug -- -k 0"]),
+            (DebugBuildJob(), ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"]),
         ):
             with self.subTest(job=job.name):
                 shell = self.shell()
@@ -368,7 +390,12 @@ class StageTest(PreflightTest):
                 self.assertEqual(commands, want)
                 want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else [("build",)] * sum("cmake --build" in line for line in want)
                 self.assertEqual(shell.scopes, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을, 짓는 갈래는 프리셋마다 build 의 범위 기준을 본다")
-                self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
+                failing = self.shell(want[-1])
+                if isinstance(job, DebugBuildJob):
+                    with self.assertRaisesRegex(StageFailedError, "^Ninja-Debug build$"):
+                        job.run(failing)
+                else:
+                    self.assertFalse(job.run(failing), "마지막 명령이 지면 갈래가 진다")
 
     def test_server_job_checks_shipping_only_when_build_record_is_skipped(self) -> None:
         """build 를 --from 이 건너뛰고 기록도 덮지 못했을 때(면제)만 배포를 짓고 띄운다. 기록이 덮었으면 --from 이어도 다시 하지 않는다."""
@@ -831,7 +858,7 @@ class RunTest(PreflightTest):
     LOAD = ["-L ^load$", "load-budget"]   # 기본 실행에 없다 — --from load · --until load 로 고를 때만 gpu-release 뒤에 선다
     AFTER = ["linux-verify all"]
     PERIODIC = "preflight periodic"   # 주기 검증은 Linux 까지 끝난 뒤 띄운다(--from cpu 뒤로는 띄우지 않는다)
-    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shaderwarm", "build.shipping", "build.packs", "build.debug"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.separate", "build.startup", "build.import", "build.shaderwarm", "build.shipping", "build.packs", "build.debug"]
     CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions"]
 
     def order(self, **options: object) -> list[str]:
@@ -840,7 +867,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         key_list: list[str] = []
         for line in shell.line_list:
-            if line.startswith("[dry] ") and not any(word in line for word in ("-- 갈래", "ingest", "cmake --build", "통과 기록", "(--until)")):
+            if line.startswith("[dry] ") and not any(word in line for word in ("-- 갈래", "ingest", "cmake --build", SEPARATE_BUILD_FILE, "통과 기록", "(--until)")):
                 command = f"{line.removeprefix('[dry] ').split(' > ')[0]} "
                 key_list.append(next(key for key in [self.CHANGED, *self.BUILD, "shipping-check", self.PERIODIC, *self.REST, *self.LOAD, *self.AFTER] if f"{key} " in command or (key in command and not key.startswith("--preset"))))
         return key_list
@@ -919,13 +946,13 @@ class RunTest(PreflightTest):
         shell = self.shell(skipped=covered, no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         build_calls = [line for line in self.commands(shell) if "cmake" in line or "-L import" in line or "shipping-check" in line]
-        self.assertEqual(build_calls, [_make_configure_line("Ninja-Debug"), "cmake --build --preset Ninja-Debug -- -k 0"], "덮지 않는 하위 일만 돈다")
+        self.assertEqual(build_calls, ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"], "덮지 않는 하위 일만 돈다")
         self.assertIn("py -3 -m Scripts lint --all", shell.calls, "lint 는 늘 다시")
         for record in covered:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.line_list)
             self.assertFalse(any(line in (f"py -3 -m Scripts verify-history clear {record}", f"py -3 -m Scripts verify-history pass {record} {SHA}") for line in shell.calls), record)
         cleared = shell.calls.index("py -3 -m Scripts verify-history clear build.debug")
-        self.assertLess(cleared, shell.calls.index(_make_configure_line("Ninja-Debug")), "돌기 전에 옛 기록을 지운다")
+        self.assertLess(cleared, shell.calls.index("cmake --preset Ninja-Debug"), "돌기 전에 옛 기록을 지운다")
         self.assertIn(f"py -3 -m Scripts verify-history pass build.debug {SHA}", shell.calls)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.calls)
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.calls, "건너뛴 Release 빌드도 마련된 입력이라 tidy 를 띄운다")
@@ -970,7 +997,7 @@ class RunTest(PreflightTest):
                 self.assertEqual(clear in shell.calls, cleared)
         shell = self.shell(start="cpu", no_linux=True)
         self.run_all(shell)
-        self.assertLess(shell.calls.index(clear), shell.calls.index(_make_configure_line("Ninja-Release-Server")), "짓기 전에 지운다")
+        self.assertLess(shell.calls.index(clear), shell.calls.index("cmake --preset Ninja-Release-Server"), "짓기 전에 지운다")
 
     def test_failed_run_records_skipped_stages(self) -> None:
         """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계는 실행기가 모아 둔다(뒤 단계가 그 단계의 산출물을 직접 짓는다). 진 기록은 이름만 적는다."""
