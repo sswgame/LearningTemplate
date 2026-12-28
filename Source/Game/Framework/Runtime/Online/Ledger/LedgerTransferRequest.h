@@ -67,7 +67,10 @@ namespace sw
         static LedgerHolder makeMint();
         static LedgerHolder makeSink();
 
-        bool isSystem() const { return _type == LedgerHolderType::Mint || _type == LedgerHolderType::Sink; }
+        /** @brief 잔액 레코드를 두지 않는 종류(발행 · 소각)면 true 입니다. 모르는 종류는 false. */
+        bool isSystem() const;
+        /** @brief 잔액이 음수여도 위반이 아니라 빚으로 세는 종류면 true 입니다(계정). */
+        bool allowsDebt() const;
         /** @brief 계정 id 가 0 이거나, 도메인이나 토큰이 규칙 밖이거나, 모르는 종류면 false 입니다. */
         bool isValid() const;
         /**

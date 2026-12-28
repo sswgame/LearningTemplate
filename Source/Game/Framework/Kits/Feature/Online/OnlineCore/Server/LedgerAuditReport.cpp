@@ -25,31 +25,16 @@ namespace sw
             }
 
             /**
-             * @brief 보유자 종류 @p type 의 잔액 @p amount 가 음수면 빚 또는 음수 맡김으로 셉니다.
-             * @return 잔액 레코드를 두지 않는 종류(발행 · 소각)거나 모르는 종류면 false 입니다. 부르는 쪽이 읽지 못한 레코드로 센다.
+             * @brief 보유자 @p holder 의 잔액 @p amount 가 음수면 빚 또는 음수 맡김으로 셉니다.
+             * @return 잔액 레코드를 두지 않는 종류(발행 · 소각)면 false 입니다. 부르는 쪽이 읽지 못한 레코드로 센다.
              */
-            [[nodiscard]] static bool countNegative( LedgerHolderType type, int64 amount, LedgerAuditReport& inoutReport )
+            [[nodiscard]] static bool countNegative( const LedgerHolder& holder, int64 amount, LedgerAuditReport& inoutReport )
             {
-                switch ( type )
-                {
-                    case LedgerHolderType::Account:
-                    {
-                        inoutReport._debtBalanceCount += amount < 0 ? 1 : 0;
-                        return true;
-                    }
-                    case LedgerHolderType::Escrow:
-                    {
-                        inoutReport._negativeEscrowCount += amount < 0 ? 1 : 0;
-                        return true;
-                    }
-                    case LedgerHolderType::Mint:
-                    case LedgerHolderType::Sink:
-                    case LedgerHolderType::Count:
-                    {
-                        break;
-                    }
-                }
-                return false;
+                if ( holder.isSystem() )
+                    return false;
+                int32& count = holder.allowsDebt() ? inoutReport._debtBalanceCount : inoutReport._negativeEscrowCount;
+                count += amount < 0 ? 1 : 0;
+                return true;
             }
         };
     } // namespace
@@ -112,7 +97,7 @@ namespace sw
             LedgerAssetID assetID;
             int64         amount   = 0;
             const bool    bDecoded = LedgerStore::parseBalanceKey( record._key, holder, assetID ) && LedgerStore::decodeBalanceRecord( record, amount );
-            if ( bDecoded == false || LedgerAuditReportInternal::countNegative( holder._type, amount, outReport ) == false )
+            if ( bDecoded == false || LedgerAuditReportInternal::countNegative( holder, amount, outReport ) == false )
             {
                 ++outReport._unreadableRecordCount;
                 return true;
