@@ -37,17 +37,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Adventure.FragmentsNeedCharm", "Adventure: 겹세계에 조각이 있는데 부적 깃발(_charmFlag)이 없다 - 다 모아도 되찾는 것이 없다" );
             return false;
         }
-        for ( size_t index = 1; index < _fragments.size(); ++index )
-        {
-            for ( size_t other = 0; other < index; ++other )
-            {
-                if ( _fragments[other]._id != _fragments[index]._id )
-                    continue;
-                SW_LOG_ERROR_ID( "Adventure.FragmentIDRepeated", "Adventure: 조각 id '%#' 가 둘이다 - 다 모을 수 없다", _fragments[index]._id.c_str() );
-                return false;
-            }
-        }
-        return true;
+        const AdventureShadowFragmentDef* const pRepeated = VectorUtil::findDuplicateBy<&AdventureShadowFragmentDef::_id>( _fragments );
+        if ( pRepeated == nullptr )
+            return true;
+        SW_LOG_ERROR_ID( "Adventure.FragmentIDRepeated", "Adventure: 조각 id '%#' 가 둘이다 - 다 모을 수 없다", pRepeated->_id.c_str() );
+        return false;
     }
 
     bool AdventureShadowWorld::isAtPortal( const AdventureShadowWorldRules& rules, const float2& position ) const
