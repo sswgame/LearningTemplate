@@ -608,7 +608,7 @@ namespace sw
         LockOnRules lockOn;
         lockOn._maxDistance   = pMech->_lockOnRange;
         lockOn._breakDistance = pMech->_lockOnRange * pMech->_lockOnBreakScale;
-        lockOn._maxAngle      = pMech->_lockOnAngle.degrees(); // 기반 LockOnSelector 는 도 단위다
+        lockOn._maxAngle      = pMech->_lockOnAngle;
         pilot._lockOn.setSettings( lockOn );
         pilot._lockOn.release();
 

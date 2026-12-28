@@ -1,459 +1,459 @@
 SWMODELIMPORT 0
 < raw/game/models
-5b06f9e1bc6f037b 53bfce46d36c2f49 ability_arena/character_human.glb
+6d3b31658600498f d8c50bd87e57d0ea ability_arena/character_human.glb
 @ raw/game/models/ability_arena/character_human.clips.json
-c380a95f74649fc6 f242cd4e685af477 ability_arena/character_orc.glb
+c298db789dac858a a7be21aaafb6d790 ability_arena/character_orc.glb
 @ raw/game/models/ability_arena/character_orc.clips.json
-d4a13adb6d3e9281 d64c06aa42e23702 ability_arena/column.glb
+eb4a7bea65bccc3d d64c06aa42e23702 ability_arena/column.glb
 @ raw/game/models/ability_arena/column.clips.json
-a29fb3c9de8ae1f9 49341917979324d8 ability_arena/floor.glb
+407ed4d195aa43e5 49341917979324d8 ability_arena/floor.glb
 @ raw/game/models/ability_arena/floor.clips.json
-b93c946fef7de722 30fc4d2806902cf6 ability_arena/floor_detail.glb
+86c1d0130d7663ee 30fc4d2806902cf6 ability_arena/floor_detail.glb
 @ raw/game/models/ability_arena/floor_detail.clips.json
-76a4b9bde9e45270 1367fc00fa55104b ability_arena/trap.glb
+b3cfe7ce4607eff4 1367fc00fa55104b ability_arena/trap.glb
 @ raw/game/models/ability_arena/trap.clips.json
-32fd4b239aaa266a 0c2aefaa2c5b7c00 ability_arena/wall.glb
+bc4f62ae7a29eb16 0c2aefaa2c5b7c00 ability_arena/wall.glb
 @ raw/game/models/ability_arena/wall.clips.json
-dcaeedd748c54994 dd3bed870c686223 harvest_valley/crop_carrot.glb
+55d61f924b79aa58 dd3bed870c686223 harvest_valley/crop_carrot.glb
 @ raw/game/models/harvest_valley/crop_carrot.clips.json
-7c8e626920f42119 e3e2057693f94bd6 harvest_valley/crop_pumpkin.glb
+2474912dee51e605 e3e2057693f94bd6 harvest_valley/crop_pumpkin.glb
 @ raw/game/models/harvest_valley/crop_pumpkin.clips.json
-d53fca32bf4d0e1f 2dccbbfd210e6ef7 harvest_valley/crop_turnip.glb
+4d555e496ed1ac33 2dccbbfd210e6ef7 harvest_valley/crop_turnip.glb
 @ raw/game/models/harvest_valley/crop_turnip.clips.json
-0189a563aa476575 ba0b984a80f5832f harvest_valley/crops_corn_stage_a.glb
+2c90447fd1a219e1 ba0b984a80f5832f harvest_valley/crops_corn_stage_a.glb
 @ raw/game/models/harvest_valley/crops_corn_stage_a.clips.json
-e0e202795ed8ccae 7b3cd09193bc2736 harvest_valley/crops_corn_stage_b.glb
+5a081781535d6072 7b3cd09193bc2736 harvest_valley/crops_corn_stage_b.glb
 @ raw/game/models/harvest_valley/crops_corn_stage_b.clips.json
-3a2f011ab3d7e388 212052a6b948459a harvest_valley/crops_corn_stage_c.glb
+53a42a56c0e1a0b4 212052a6b948459a harvest_valley/crops_corn_stage_c.glb
 @ raw/game/models/harvest_valley/crops_corn_stage_c.clips.json
-a0eb63fcec56c025 eb9a568dc3c2126e harvest_valley/crops_corn_stage_d.glb
+a6df1afec8d85411 eb9a568dc3c2126e harvest_valley/crops_corn_stage_d.glb
 @ raw/game/models/harvest_valley/crops_corn_stage_d.clips.json
-24eed92131908626 23bd1a9112e1e3cc harvest_valley/crops_leafs_stage_a.glb
+7f87a2273c99bcea 23bd1a9112e1e3cc harvest_valley/crops_leafs_stage_a.glb
 @ raw/game/models/harvest_valley/crops_leafs_stage_a.clips.json
-3f18630cbfa251a8 a9097bdda034ed38 harvest_valley/crops_leafs_stage_b.glb
+cd5eb79df2d67fb4 a9097bdda034ed38 harvest_valley/crops_leafs_stage_b.glb
 @ raw/game/models/harvest_valley/crops_leafs_stage_b.clips.json
-e7784e968ee2c800 52d0ced22fa36502 harvest_valley/log.glb
+9ed3f953d4bda9fc 52d0ced22fa36502 harvest_valley/log.glb
 @ raw/game/models/harvest_valley/log.clips.json
-8ba13597ac8bff87 c047cd3d966faf40 harvest_valley/stump_round.glb
+13c78c3d8e8b5e33 c047cd3d966faf40 harvest_valley/stump_round.glb
 @ raw/game/models/harvest_valley/stump_round.clips.json
-ca519d43d2015809 55741a796bcaeab6 harvest_valley/tent_detailed_open.glb
+6bdd2948cf10b4ad 55741a796bcaeab6 harvest_valley/tent_detailed_open.glb
 @ raw/game/models/harvest_valley/tent_detailed_open.clips.json
-72e3a29638b322b3 43b8b22e480a474e harvest_valley/tent_small_closed.glb
+d6d927f7f675be27 43b8b22e480a474e harvest_valley/tent_small_closed.glb
 @ raw/game/models/harvest_valley/tent_small_closed.clips.json
-f8689199c73f1884 6e67f442bdd19347 meadow_village/ground_grass.glb
+1fb427c15d2059c0 6e67f442bdd19347 meadow_village/ground_grass.glb
 @ raw/game/models/meadow_village/ground_grass.clips.json
-726a7519d42b3e8b cf11dfac50f93f94 meadow_village/ground_path_tile.glb
+252eed4d046e081f cf11dfac50f93f94 meadow_village/ground_path_tile.glb
 @ raw/game/models/meadow_village/ground_path_tile.clips.json
-052efcaf2fbc57b1 ef8059dd620358e5 meadow_village/ground_river_tile.glb
+a68da279b1ac31b5 ef8059dd620358e5 meadow_village/ground_river_tile.glb
 @ raw/game/models/meadow_village/ground_river_tile.clips.json
-cd3fa12d6b04cd75 dda3940aeee345c8 nile_city/building_type_a.glb
+4d05bad87e4f51c1 dda3940aeee345c8 nile_city/building_type_a.glb
 @ raw/game/models/nile_city/building_type_a.clips.json
-601b2b916b12c447 7ae51c0cca2667a8 nile_city/building_type_b.glb
+58195902c610909b 7ae51c0cca2667a8 nile_city/building_type_b.glb
 @ raw/game/models/nile_city/building_type_b.clips.json
-4f8a4fa34da838bc 382144026bea69b3 nile_city/building_type_c.glb
+df1ae7769d31e848 382144026bea69b3 nile_city/building_type_c.glb
 @ raw/game/models/nile_city/building_type_c.clips.json
-46199a85d6685d55 d3bf6d5772ace91e nile_city/building_type_d.glb
+32f3291343fff5a1 d3bf6d5772ace91e nile_city/building_type_d.glb
 @ raw/game/models/nile_city/building_type_d.clips.json
-40ad8eb5565e41bb 3ac4965cc87f1f85 nile_city/building_type_e.glb
+a126b413c49e7c7f 3ac4965cc87f1f85 nile_city/building_type_e.glb
 @ raw/game/models/nile_city/building_type_e.clips.json
-35df033e1ee685e9 0dc9b76a7ccda3cf nile_city/building_type_f.glb
+88d1e249279e4625 0dc9b76a7ccda3cf nile_city/building_type_f.glb
 @ raw/game/models/nile_city/building_type_f.clips.json
-0cdd50221c589a09 721c17f73137a948 nile_city/building_type_g.glb
+04b0b7319009fba5 721c17f73137a948 nile_city/building_type_g.glb
 @ raw/game/models/nile_city/building_type_g.clips.json
-d868747999fa54f2 cd74ce5a444403f9 nile_city/building_type_h.glb
+bfc95d8242249a76 cd74ce5a444403f9 nile_city/building_type_h.glb
 @ raw/game/models/nile_city/building_type_h.clips.json
-379d2a7d28b762be 6cbe66e8880cf691 nile_city/crops_wheat_stage_a.glb
+3fef93a4a9b5128a 6cbe66e8880cf691 nile_city/crops_wheat_stage_a.glb
 @ raw/game/models/nile_city/crops_wheat_stage_a.clips.json
-1e721e8ccc839d7f 83d98dc64ef006f5 nile_city/crops_wheat_stage_b.glb
+c828ac462ff971f3 83d98dc64ef006f5 nile_city/crops_wheat_stage_b.glb
 @ raw/game/models/nile_city/crops_wheat_stage_b.clips.json
-f2da1ad538b0ef76 c4869da8eed995bf nile_city/fence_low.glb
+a444584a86a225c2 c4869da8eed995bf nile_city/fence_low.glb
 @ raw/game/models/nile_city/fence_low.clips.json
-cb20c765ce87f613 227c5f83e3df23f1 nile_city/path_short.glb
+0dbe5a1d851ce577 227c5f83e3df23f1 nile_city/path_short.glb
 @ raw/game/models/nile_city/path_short.clips.json
-4a3d7f33bfc69d19 8d4be6ef7d95a824 nile_city/planter.glb
+9964b129ff77c3dd 8d4be6ef7d95a824 nile_city/planter.glb
 @ raw/game/models/nile_city/planter.clips.json
-a712979dffe7cc32 f36995dd48ede794 nile_city/statue_block.glb
+53d083255895f94e f36995dd48ede794 nile_city/statue_block.glb
 @ raw/game/models/nile_city/statue_block.clips.json
-a8b395d642bb07eb 396aac6610fc734f nile_city/statue_column.glb
+ca2aedb22f61c4b7 396aac6610fc734f nile_city/statue_column.glb
 @ raw/game/models/nile_city/statue_column.clips.json
-f4c6681eb86a30f6 72cb125c8376cb11 nile_city/statue_head.glb
+8d69f804d76f9aba 72cb125c8376cb11 nile_city/statue_head.glb
 @ raw/game/models/nile_city/statue_head.clips.json
-64232d93202267f1 82663542c4fd1c81 nile_city/statue_obelisk.glb
+39951b77d8182635 82663542c4fd1c81 nile_city/statue_obelisk.glb
 @ raw/game/models/nile_city/statue_obelisk.clips.json
-9e04ef299557db54 f8f465c07f90c203 poly_pizza/brush_pile.gltf
+7a3452b25c223048 f8f465c07f90c203 poly_pizza/brush_pile.gltf
 @ raw/game/models/poly_pizza/brush_pile.bin
 @ raw/game/models/poly_pizza/brush_pile.clips.json
-b6768c3e1067f16a 7e8ed2429188a4af poly_pizza/campfire.gltf
+398cca717734d61e 7e8ed2429188a4af poly_pizza/campfire.gltf
 @ raw/game/models/poly_pizza/campfire.bin
 @ raw/game/models/poly_pizza/campfire.clips.json
-3a3c11e45e246835 025d3948cf063341 poly_pizza/card_deck.gltf
+864525901d6581a9 025d3948cf063341 poly_pizza/card_deck.gltf
 @ raw/game/models/poly_pizza/card_deck.bin
 @ raw/game/models/poly_pizza/card_deck.clips.json
-251840c7f3858cf7 15020d0b74898d3b poly_pizza/cavern_corpse.gltf
+bfcb4b925097f603 15020d0b74898d3b poly_pizza/cavern_corpse.gltf
 @ raw/game/models/poly_pizza/cavern_corpse.bin
 @ raw/game/models/poly_pizza/cavern_corpse.clips.json
-bfcada523adb4efb efa182f8575ee098 poly_pizza/cavern_hero.gltf
+a0ffbf0c4f1d18cf efa182f8575ee098 poly_pizza/cavern_hero.gltf
 @ raw/game/models/poly_pizza/cavern_hero.bin
 @ raw/game/models/poly_pizza/cavern_hero.clips.json
-624b37181f90df91 fa1e27e146af495a poly_pizza/cavern_husk.gltf
+758351c925b8e63d fa1e27e146af495a poly_pizza/cavern_husk.gltf
 @ raw/game/models/poly_pizza/cavern_husk.bin
 @ raw/game/models/poly_pizza/cavern_husk.clips.json
-f0028caa90c1b92d 0bd0c535a8433986 poly_pizza/cavern_sentry.gltf
+efb610f8b1957c21 0bd0c535a8433986 poly_pizza/cavern_sentry.gltf
 @ raw/game/models/poly_pizza/cavern_sentry.bin
 @ raw/game/models/poly_pizza/cavern_sentry.clips.json
-bceb874262492b95 4852b169527e915d poly_pizza/cavern_warden.gltf
+fb9b8fb487bd1229 4852b169527e915d poly_pizza/cavern_warden.gltf
 @ raw/game/models/poly_pizza/cavern_warden.bin
 @ raw/game/models/poly_pizza/cavern_warden.clips.json
-e7ecac16ed6e91d0 6a5cdf67044bb52b poly_pizza/chicken.gltf
+7fb787daf9b6a264 6a5cdf67044bb52b poly_pizza/chicken.gltf
 @ raw/game/models/poly_pizza/chicken.bin
 @ raw/game/models/poly_pizza/chicken.clips.json
-a245445e35e0a724 3122c24f06959c31 poly_pizza/cloud_block.gltf
+4134e1d203fc7e60 3122c24f06959c31 poly_pizza/cloud_block.gltf
 @ raw/game/models/poly_pizza/cloud_block.bin
 @ raw/game/models/poly_pizza/cloud_block.clips.json
-27bb5ae3b946cf72 06e58e432de4c461 poly_pizza/cloud_crown.gltf
+efa93da79f56bf36 06e58e432de4c461 poly_pizza/cloud_crown.gltf
 @ raw/game/models/poly_pizza/cloud_crown.bin
 @ raw/game/models/poly_pizza/cloud_crown.clips.json
-60848854bc7ab77e e1635b7456c3b340 poly_pizza/cloud_friend.gltf
+590a4585b850433a e1635b7456c3b340 poly_pizza/cloud_friend.gltf
 @ raw/game/models/poly_pizza/cloud_friend.bin
 @ raw/game/models/poly_pizza/cloud_friend.clips.json
-3e3dca92a8b969f7 1aece9d3eaebbcc1 poly_pizza/cloud_hero.gltf
+f4e813864e22b0d3 1aece9d3eaebbcc1 poly_pizza/cloud_hero.gltf
 @ raw/game/models/poly_pizza/cloud_hero.bin
 @ raw/game/models/poly_pizza/cloud_hero.clips.json
-782c6bd20f429a46 561df4875c286fbc poly_pizza/cloud_island.gltf
+ce110aa7029fa3e2 561df4875c286fbc poly_pizza/cloud_island.gltf
 @ raw/game/models/poly_pizza/cloud_island.bin
 @ raw/game/models/poly_pizza/cloud_island.clips.json
-b06fbe25c92ef93f 0a816418d629fb66 poly_pizza/cloud_mushroom.gltf
+d66dd5492e302383 0a816418d629fb66 poly_pizza/cloud_mushroom.gltf
 @ raw/game/models/poly_pizza/cloud_mushroom.bin
 @ raw/game/models/poly_pizza/cloud_mushroom.clips.json
-6cfa85305755c22b 7ecae7c8707fbdc0 poly_pizza/cloud_pipe_mouth.gltf
+81508ec277aab727 7ecae7c8707fbdc0 poly_pizza/cloud_pipe_mouth.gltf
 @ raw/game/models/poly_pizza/cloud_pipe_mouth.bin
 @ raw/game/models/poly_pizza/cloud_pipe_mouth.clips.json
-724040eb8a37e726 91e64909a9087cd8 poly_pizza/cloud_pound.gltf
+43fae76d8a3b8daa 91e64909a9087cd8 poly_pizza/cloud_pound.gltf
 @ raw/game/models/poly_pizza/cloud_pound.bin
 @ raw/game/models/poly_pizza/cloud_pound.clips.json
-4bdfca71c8a7158e 1a7c7f469d3c06fc poly_pizza/cloud_shell.gltf
+f026e8cf56a89ec2 1a7c7f469d3c06fc poly_pizza/cloud_shell.gltf
 @ raw/game/models/poly_pizza/cloud_shell.bin
 @ raw/game/models/poly_pizza/cloud_shell.clips.json
-c43f45aa079592c8 adf166957845f931 poly_pizza/cloud_slime.gltf
+6550ce0848d87b44 adf166957845f931 poly_pizza/cloud_slime.gltf
 @ raw/game/models/poly_pizza/cloud_slime.bin
 @ raw/game/models/poly_pizza/cloud_slime.clips.json
-00f94d41b2146750 40b35da1273f6049 poly_pizza/cloud_spiny.gltf
+bf5c89d669005c04 40b35da1273f6049 poly_pizza/cloud_spiny.gltf
 @ raw/game/models/poly_pizza/cloud_spiny.bin
 @ raw/game/models/poly_pizza/cloud_spiny.clips.json
-d82e4ad10c341c69 a7f26e9b13445209 poly_pizza/cloud_star.gltf
+4b8147763413427d a7f26e9b13445209 poly_pizza/cloud_star.gltf
 @ raw/game/models/poly_pizza/cloud_star.bin
 @ raw/game/models/poly_pizza/cloud_star.clips.json
-cfd1769c2d8129af eaa94248beac3ae5 poly_pizza/cloud_wall.gltf
+e7c57235a8983e9b eaa94248beac3ae5 poly_pizza/cloud_wall.gltf
 @ raw/game/models/poly_pizza/cloud_wall.bin
 @ raw/game/models/poly_pizza/cloud_wall.clips.json
-f3e3b2d88b444007 a9a8395cee62ec1f poly_pizza/coat_roll.gltf
+06287c7d47cde853 a9a8395cee62ec1f poly_pizza/coat_roll.gltf
 @ raw/game/models/poly_pizza/coat_roll.bin
 @ raw/game/models/poly_pizza/coat_roll.clips.json
-89b40d094ae37959 c653af65dcff4c59 poly_pizza/cow.gltf
+adaf590887f5920d c653af65dcff4c59 poly_pizza/cow.gltf
 @ raw/game/models/poly_pizza/cow.bin
 @ raw/game/models/poly_pizza/cow.clips.json
-450b8fab4455b658 c52c5a81b60daa4f poly_pizza/cowboy_hat.gltf
+4c28873cc107eacc c52c5a81b60daa4f poly_pizza/cowboy_hat.gltf
 @ raw/game/models/poly_pizza/cowboy_hat.bin
 @ raw/game/models/poly_pizza/cowboy_hat.clips.json
-66583c10d11f265a bc000d3238fb3adf poly_pizza/deer.gltf
+da21e1172fd5a1c6 bc000d3238fb3adf poly_pizza/deer.gltf
 @ raw/game/models/poly_pizza/deer.bin
 @ raw/game/models/poly_pizza/deer.clips.json
-6973c72acbf9ebe0 b1a6f476cfc01681 poly_pizza/duster_coat.gltf
+75e5e201f6182404 b1a6f476cfc01681 poly_pizza/duster_coat.gltf
 @ raw/game/models/poly_pizza/duster_coat.bin
 @ raw/game/models/poly_pizza/duster_coat.clips.json
-b14dc3e47b143369 aebcf192a99c587f poly_pizza/dynamo.gltf
+6367d82d3c2a454d aebcf192a99c587f poly_pizza/dynamo.gltf
 @ raw/game/models/poly_pizza/dynamo.bin
 @ raw/game/models/poly_pizza/dynamo.clips.json
-080934ec6479e7fa 0bb8520a3d858a1e poly_pizza/farm_soil.gltf
+41dd0800325e7e36 0bb8520a3d858a1e poly_pizza/farm_soil.gltf
 @ raw/game/models/poly_pizza/farm_soil.bin
 @ raw/game/models/poly_pizza/farm_soil.clips.json
-48b91d2576b39f23 b2f9a2e46aaf7fe6 poly_pizza/fish_bucket.gltf
+cfdd023b25d847c7 b2f9a2e46aaf7fe6 poly_pizza/fish_bucket.gltf
 @ raw/game/models/poly_pizza/fish_bucket.bin
 @ raw/game/models/poly_pizza/fish_bucket.clips.json
-1f42255dd2f29ed7 2850bd7d9b585e90 poly_pizza/frontier_building.gltf
+ef3e060dd9715433 2850bd7d9b585e90 poly_pizza/frontier_building.gltf
 @ raw/game/models/poly_pizza/frontier_building.bin
 @ raw/game/models/poly_pizza/frontier_building.clips.json
-57d2c1755e7d1a1d 6e947a1db1cdde6b poly_pizza/frontier_tile.gltf
+d22c4321256e2341 6e947a1db1cdde6b poly_pizza/frontier_tile.gltf
 @ raw/game/models/poly_pizza/frontier_tile.bin
 @ raw/game/models/poly_pizza/frontier_tile.clips.json
-c08f139ec65ef6f9 54310c5260cc05e3 poly_pizza/fuse_cell.gltf
+b985240f1ba1136d 54310c5260cc05e3 poly_pizza/fuse_cell.gltf
 @ raw/game/models/poly_pizza/fuse_cell.bin
 @ raw/game/models/poly_pizza/fuse_cell.clips.json
-aa94e1542b992a51 f5ac0f04eaabc63a poly_pizza/glide_feather.gltf
+6605bf1a10a43895 f5ac0f04eaabc63a poly_pizza/glide_feather.gltf
 @ raw/game/models/poly_pizza/glide_feather.bin
 @ raw/game/models/poly_pizza/glide_feather.clips.json
-5822f95c92b86b22 c8139a9e60265d5b poly_pizza/hack_dial.gltf
+dbc11a9df385377e c8139a9e60265d5b poly_pizza/hack_dial.gltf
 @ raw/game/models/poly_pizza/hack_dial.bin
 @ raw/game/models/poly_pizza/hack_dial.clips.json
-22db164186861177 d38cbf047c182972 poly_pizza/hair_slick.gltf
+6f03cc981f5085c3 d38cbf047c182972 poly_pizza/hair_slick.gltf
 @ raw/game/models/poly_pizza/hair_slick.bin
 @ raw/game/models/poly_pizza/hair_slick.clips.json
-420ab6274914285e 5bab5b729b373e63 poly_pizza/horse_saddle.gltf
+e4617bff4ccba84a 5bab5b729b373e63 poly_pizza/horse_saddle.gltf
 @ raw/game/models/poly_pizza/horse_saddle.bin
 @ raw/game/models/poly_pizza/horse_saddle.clips.json
-bbcaa2c5a8889cd8 06c051e4de5a58ab poly_pizza/house_window.gltf
+9d50def1aab87b24 06c051e4de5a58ab poly_pizza/house_window.gltf
 @ raw/game/models/poly_pizza/house_window.bin
 @ raw/game/models/poly_pizza/house_window.clips.json
-bb27828eeb2c2579 123bd4426c59b673 poly_pizza/house_window_broken.gltf
+0913047e189890b5 123bd4426c59b673 poly_pizza/house_window_broken.gltf
 @ raw/game/models/poly_pizza/house_window_broken.bin
 @ raw/game/models/poly_pizza/house_window_broken.clips.json
-622e5eb00fe86695 e7174c613b187f0d poly_pizza/jerky_steak.gltf
+b6d4af9438c051c1 e7174c613b187f0d poly_pizza/jerky_steak.gltf
 @ raw/game/models/poly_pizza/jerky_steak.bin
 @ raw/game/models/poly_pizza/jerky_steak.clips.json
-a61f226970d205e0 4defc29719b93c92 poly_pizza/kart.gltf
+400bb7e9a92423ec 4defc29719b93c92 poly_pizza/kart.gltf
 @ raw/game/models/poly_pizza/kart.bin
 @ raw/game/models/poly_pizza/kart.clips.json
-ff5fd872af80b519 be26d2c220d61aef poly_pizza/land_mine.gltf
+32ac7b509d364d65 be26d2c220d61aef poly_pizza/land_mine.gltf
 @ raw/game/models/poly_pizza/land_mine.bin
 @ raw/game/models/poly_pizza/land_mine.clips.json
-8fcd1ae524273d72 feddfa002f590490 poly_pizza/lane_minion.gltf
+d8fecc52d533c93e feddfa002f590490 poly_pizza/lane_minion.gltf
 @ raw/game/models/poly_pizza/lane_minion.bin
 @ raw/game/models/poly_pizza/lane_minion.clips.json
-03d5440083b18105 2d32fbd4e557ec66 poly_pizza/lane_monster.gltf
+3b6e7e70fa1826a1 2d32fbd4e557ec66 poly_pizza/lane_monster.gltf
 @ raw/game/models/poly_pizza/lane_monster.bin
 @ raw/game/models/poly_pizza/lane_monster.clips.json
-7845a9a4090d379d f68e219cf548affc poly_pizza/lane_nexus.gltf
+49f954c2ede2e201 f68e219cf548affc poly_pizza/lane_nexus.gltf
 @ raw/game/models/poly_pizza/lane_nexus.bin
 @ raw/game/models/poly_pizza/lane_nexus.clips.json
-a736f207d7dd9f42 6f0a49cacde914af poly_pizza/lane_turret.gltf
+edb22b62a935bf86 6f0a49cacde914af poly_pizza/lane_turret.gltf
 @ raw/game/models/poly_pizza/lane_turret.bin
 @ raw/game/models/poly_pizza/lane_turret.clips.json
-f6ab6f2a67b38f75 812a29291298ee3a poly_pizza/lane_ward.gltf
+dedfe297accca6d9 812a29291298ee3a poly_pizza/lane_ward.gltf
 @ raw/game/models/poly_pizza/lane_ward.bin
 @ raw/game/models/poly_pizza/lane_ward.clips.json
-318a38bb15e53794 0d3bf9396df9096c poly_pizza/lever.gltf
+75f37a2aa5aeb7a0 0d3bf9396df9096c poly_pizza/lever.gltf
 @ raw/game/models/poly_pizza/lever.bin
 @ raw/game/models/poly_pizza/lever.clips.json
-ef9aee0abcbff8bc 4807b920d7190691 poly_pizza/lever_rifle.gltf
+6bca496f13a7d0e0 4807b920d7190691 poly_pizza/lever_rifle.gltf
 @ raw/game/models/poly_pizza/lever_rifle.bin
 @ raw/game/models/poly_pizza/lever_rifle.clips.json
-311c3ec5038b58e8 8ae829a7012d20fa poly_pizza/mech_bee.gltf
+4873a2cd8469e6f4 8ae829a7012d20fa poly_pizza/mech_bee.gltf
 @ raw/game/models/poly_pizza/mech_bee.bin
 @ raw/game/models/poly_pizza/mech_bee.clips.json
-f0c644a863765087 d50735e38278d0c7 poly_pizza/mech_flamingo.gltf
+8ada59320c214e2b d50735e38278d0c7 poly_pizza/mech_flamingo.gltf
 @ raw/game/models/poly_pizza/mech_flamingo.bin
 @ raw/game/models/poly_pizza/mech_flamingo.clips.json
-5fa6c595a5aa1232 8f9f2d10eac261e5 poly_pizza/mech_fox.gltf
+dcc06efbf2a065e6 8f9f2d10eac261e5 poly_pizza/mech_fox.gltf
 @ raw/game/models/poly_pizza/mech_fox.bin
 @ raw/game/models/poly_pizza/mech_fox.clips.json
-9dc75e926f8a7bed bc4096214f0b4fba poly_pizza/mech_green.gltf
+3abdad179b0a17c9 bc4096214f0b4fba poly_pizza/mech_green.gltf
 @ raw/game/models/poly_pizza/mech_green.bin
 @ raw/game/models/poly_pizza/mech_green.clips.json
-4ec40ea4e2aa3827 822bd0092c1e9c92 poly_pizza/mood_cloud.gltf
+c76a41e6e1124ff3 822bd0092c1e9c92 poly_pizza/mood_cloud.gltf
 @ raw/game/models/poly_pizza/mood_cloud.bin
 @ raw/game/models/poly_pizza/mood_cloud.clips.json
-2692b8ff6365a0a2 da8c1d42d6a3c269 poly_pizza/mood_heart.gltf
+b5cd0ad11abe7876 da8c1d42d6a3c269 poly_pizza/mood_heart.gltf
 @ raw/game/models/poly_pizza/mood_heart.bin
 @ raw/game/models/poly_pizza/mood_heart.clips.json
-8be84a729f5e00d0 27e8c8ac8b9933ec poly_pizza/mood_thunder.gltf
+0fc924c0a149a4bc 27e8c8ac8b9933ec poly_pizza/mood_thunder.gltf
 @ raw/game/models/poly_pizza/mood_thunder.bin
 @ raw/game/models/poly_pizza/mood_thunder.clips.json
-6fea1e4bf5e605b0 80614380278e3db4 poly_pizza/nile_block.gltf
+a661cd1eec39c07c 80614380278e3db4 poly_pizza/nile_block.gltf
 @ raw/game/models/poly_pizza/nile_block.bin
 @ raw/game/models/poly_pizza/nile_block.clips.json
-053e3e19ca8f5916 6e947a1db1cdde6b poly_pizza/nile_ground.gltf
+f34e8324ed1ec152 6e947a1db1cdde6b poly_pizza/nile_ground.gltf
 @ raw/game/models/poly_pizza/nile_ground.bin
 @ raw/game/models/poly_pizza/nile_ground.clips.json
-d53970240de69d64 2476dbf607237934 poly_pizza/nile_walker.gltf
+d90b395e4e291c20 2476dbf607237934 poly_pizza/nile_walker.gltf
 @ raw/game/models/poly_pizza/nile_walker.bin
 @ raw/game/models/poly_pizza/nile_walker.clips.json
-d83dd484a7f095b2 d02d9e00380e8b64 poly_pizza/park_guest.gltf
+14f27f233728ebe6 d02d9e00380e8b64 poly_pizza/park_guest.gltf
 @ raw/game/models/poly_pizza/park_guest.bin
 @ raw/game/models/poly_pizza/park_guest.clips.json
-bd5465ab933d1d58 97400bfee6531ee9 poly_pizza/pawn_body.gltf
+abefe71e7d54e8cc 97400bfee6531ee9 poly_pizza/pawn_body.gltf
 @ raw/game/models/poly_pizza/pawn_body.bin
 @ raw/game/models/poly_pizza/pawn_body.clips.json
-e8d00a5548a228a5 c52c5a81b60daa4f poly_pizza/pawn_hat.gltf
+af1b41b5414381b1 c52c5a81b60daa4f poly_pizza/pawn_hat.gltf
 @ raw/game/models/poly_pizza/pawn_hat.bin
 @ raw/game/models/poly_pizza/pawn_hat.clips.json
-e5feee607617acb3 5d95da54b66c8b99 poly_pizza/payload_cart.gltf
+99cee24f66a3291f 5d95da54b66c8b99 poly_pizza/payload_cart.gltf
 @ raw/game/models/poly_pizza/payload_cart.bin
 @ raw/game/models/poly_pizza/payload_cart.clips.json
-c4522ef033f584bf aa8cc11a220081e4 poly_pizza/pickup_edge.gltf
+026829710b1d44d3 aa8cc11a220081e4 poly_pizza/pickup_edge.gltf
 @ raw/game/models/poly_pizza/pickup_edge.bin
 @ raw/game/models/poly_pizza/pickup_edge.clips.json
-e0dde848e3b28396 945c074cd1e2da08 poly_pizza/pickup_potion.gltf
+a6be8ec5ec29b9b2 945c074cd1e2da08 poly_pizza/pickup_potion.gltf
 @ raw/game/models/poly_pizza/pickup_potion.bin
 @ raw/game/models/poly_pizza/pickup_potion.clips.json
-368d30f245356392 a7f26e9b13445209 poly_pizza/pickup_star.gltf
+a94ef2c6aa1b1ace a7f26e9b13445209 poly_pizza/pickup_star.gltf
 @ raw/game/models/poly_pizza/pickup_star.bin
 @ raw/game/models/poly_pizza/pickup_star.clips.json
-fc1ee2bbfea6f442 9fa42096969ae9a6 poly_pizza/pickup_vessel.gltf
+27d4b4e785dbbcde 9fa42096969ae9a6 poly_pizza/pickup_vessel.gltf
 @ raw/game/models/poly_pizza/pickup_vessel.bin
 @ raw/game/models/poly_pizza/pickup_vessel.clips.json
-8c6487735f957ce3 2e619eff3a25b2db poly_pizza/pickup_wings.gltf
+693ca381fe2ed297 2e619eff3a25b2db poly_pizza/pickup_wings.gltf
 @ raw/game/models/poly_pizza/pickup_wings.bin
 @ raw/game/models/poly_pizza/pickup_wings.clips.json
-d7a68ab85731ba14 b95ae6106ae9c7c5 poly_pizza/pomade_jar.gltf
+3bbf85f485932460 b95ae6106ae9c7c5 poly_pizza/pomade_jar.gltf
 @ raw/game/models/poly_pizza/pomade_jar.bin
 @ raw/game/models/poly_pizza/pomade_jar.clips.json
-27019e0a40269247 f92bd92d4536f6cb poly_pizza/portal_mirror.gltf
+51def862268b4a2b f92bd92d4536f6cb poly_pizza/portal_mirror.gltf
 @ raw/game/models/poly_pizza/portal_mirror.bin
 @ raw/game/models/poly_pizza/portal_mirror.clips.json
-8ab0537fd481893e a6adeae49ddb2738 poly_pizza/portal_pad.gltf
+41623a777fb7d89a a6adeae49ddb2738 poly_pizza/portal_pad.gltf
 @ raw/game/models/poly_pizza/portal_pad.bin
 @ raw/game/models/poly_pizza/portal_pad.clips.json
-9fe1ebbe35727180 1aece9d3eaebbcc1 poly_pizza/prairie_player.gltf
+f939c21f52b25974 1aece9d3eaebbcc1 poly_pizza/prairie_player.gltf
 @ raw/game/models/poly_pizza/prairie_player.bin
 @ raw/game/models/poly_pizza/prairie_player.clips.json
-73bca236c1f5350b 0d576502ffae6d82 poly_pizza/ride_carousel.gltf
+0974efda75dcda5f 0d576502ffae6d82 poly_pizza/ride_carousel.gltf
 @ raw/game/models/poly_pizza/ride_carousel.bin
 @ raw/game/models/poly_pizza/ride_carousel.clips.json
-59dea84d0ff0ff3c ef98b28d9b8db459 poly_pizza/ride_cup.gltf
+ab1b39e49e6292a8 ef98b28d9b8db459 poly_pizza/ride_cup.gltf
 @ raw/game/models/poly_pizza/ride_cup.bin
 @ raw/game/models/poly_pizza/ride_cup.clips.json
-c8479f63d20a2ed4 3a6d3bf7b851a892 poly_pizza/ride_tower.gltf
+3aa81649413c9c90 3a6d3bf7b851a892 poly_pizza/ride_tower.gltf
 @ raw/game/models/poly_pizza/ride_tower.bin
 @ raw/game/models/poly_pizza/ride_tower.clips.json
-e0eecf14c5133d20 bee386680696f439 poly_pizza/royale_item.gltf
+daa7db3658107d24 bee386680696f439 poly_pizza/royale_item.gltf
 @ raw/game/models/poly_pizza/royale_item.bin
 @ raw/game/models/poly_pizza/royale_item.clips.json
-25bf9c494812f539 af49947608ddb9de poly_pizza/royale_man.gltf
+6dcaa8ba20a76c25 af49947608ddb9de poly_pizza/royale_man.gltf
 @ raw/game/models/poly_pizza/royale_man.bin
 @ raw/game/models/poly_pizza/royale_man.clips.json
-db951dab57597294 4f3b073fc51451f4 poly_pizza/royale_rover.gltf
+ecc1725bc0c5b090 4f3b073fc51451f4 poly_pizza/royale_rover.gltf
 @ raw/game/models/poly_pizza/royale_rover.bin
 @ raw/game/models/poly_pizza/royale_rover.clips.json
-d67005ac9fbd3978 3d24b9d741d35d61 poly_pizza/royale_woman.gltf
+dc059c6b164f1e64 3d24b9d741d35d61 poly_pizza/royale_woman.gltf
 @ raw/game/models/poly_pizza/royale_woman.bin
 @ raw/game/models/poly_pizza/royale_woman.clips.json
-1085cc3fbc618682 bb1980683400ea0c poly_pizza/saddle_bag.gltf
+487227336ebf3236 bb1980683400ea0c poly_pizza/saddle_bag.gltf
 @ raw/game/models/poly_pizza/saddle_bag.bin
 @ raw/game/models/poly_pizza/saddle_bag.clips.json
-067cf8bae9a86980 8586b777905045dd poly_pizza/stag.gltf
+1695bf77347d3404 8586b777905045dd poly_pizza/stag.gltf
 @ raw/game/models/poly_pizza/stag.bin
 @ raw/game/models/poly_pizza/stag.clips.json
-793458e7a8d86e75 a0a3439340862ade poly_pizza/tattoo_bird.gltf
+16a45684707e9261 a0a3439340862ade poly_pizza/tattoo_bird.gltf
 @ raw/game/models/poly_pizza/tattoo_bird.bin
 @ raw/game/models/poly_pizza/tattoo_bird.clips.json
-dbfd146b8acad197 77bf28c2fd456ae2 poly_pizza/tattoo_sheet.gltf
+ec0b8888aa4a5cd3 77bf28c2fd456ae2 poly_pizza/tattoo_sheet.gltf
 @ raw/game/models/poly_pizza/tattoo_sheet.bin
 @ raw/game/models/poly_pizza/tattoo_sheet.clips.json
-358c422ccadef551 c9251737d93235d9 poly_pizza/voxel_cart.gltf
+05b1dbac0de083ed c9251737d93235d9 poly_pizza/voxel_cart.gltf
 @ raw/game/models/poly_pizza/voxel_cart.bin
 @ raw/game/models/poly_pizza/voxel_cart.clips.json
-e436fc262b83ff77 7f8760bc4f701cb0 poly_pizza/voxel_pig.gltf
+dac746781996916b 7f8760bc4f701cb0 poly_pizza/voxel_pig.gltf
 @ raw/game/models/poly_pizza/voxel_pig.bin
 @ raw/game/models/poly_pizza/voxel_pig.clips.json
-7fd0eb8a3d6ddd92 ea89e65be0f79726 poly_pizza/voyage_ship.gltf
+a630e69957ea0ab6 ea89e65be0f79726 poly_pizza/voyage_ship.gltf
 @ raw/game/models/poly_pizza/voyage_ship.bin
 @ raw/game/models/poly_pizza/voyage_ship.clips.json
-d2fd468f257ae9ca c5336bf231c400ae poly_pizza/ward_lump.gltf
+51cc634dd8fe7516 c5336bf231c400ae poly_pizza/ward_lump.gltf
 @ raw/game/models/poly_pizza/ward_lump.bin
 @ raw/game/models/poly_pizza/ward_lump.clips.json
-2839b2ddb733e96f 08930ecebd455b6d poly_pizza/ward_lump_limb.gltf
+3e19bcabdfc3f6db 08930ecebd455b6d poly_pizza/ward_lump_limb.gltf
 @ raw/game/models/poly_pizza/ward_lump_limb.bin
 @ raw/game/models/poly_pizza/ward_lump_limb.clips.json
-07dcca45cdacc507 c196d5744e8e9fcd poly_pizza/wild_boar.gltf
+8e72f66638f0a573 c196d5744e8e9fcd poly_pizza/wild_boar.gltf
 @ raw/game/models/poly_pizza/wild_boar.bin
 @ raw/game/models/poly_pizza/wild_boar.clips.json
-8c52b0cbc221fedf a024c414558443bf poly_pizza/wild_wolf.gltf
+01fe52db5cfc48b3 a024c414558443bf poly_pizza/wild_wolf.gltf
 @ raw/game/models/poly_pizza/wild_wolf.bin
 @ raw/game/models/poly_pizza/wild_wolf.clips.json
-671ad02a007a86f9 7a9d62381f589757 shooter_3d/kaykit/dungeon/barrel_large.glb
+89dda6bf000044ad 7a9d62381f589757 shooter_3d/kaykit/dungeon/barrel_large.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrel_large.clips.json
-7ab746f0c5b7a698 cb51e8712b52d652 shooter_3d/kaykit/dungeon/barrel_small.glb
+31439d40c8405c24 cb51e8712b52d652 shooter_3d/kaykit/dungeon/barrel_small.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrel_small.clips.json
-e56276d761cc1015 3f469a41e9c99150 shooter_3d/kaykit/dungeon/barrier.glb
+db8e216ef6862259 3f469a41e9c99150 shooter_3d/kaykit/dungeon/barrier.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrier.clips.json
-e9aede583d65315a 73cb84a18daf63e7 shooter_3d/kaykit/dungeon/barrier_column.glb
+cf546df1ffa96526 73cb84a18daf63e7 shooter_3d/kaykit/dungeon/barrier_column.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrier_column.clips.json
-debe440b35929570 138bd462f21f7d42 shooter_3d/kaykit/dungeon/barrier_corner.glb
+8f5c5830e6c51714 138bd462f21f7d42 shooter_3d/kaykit/dungeon/barrier_corner.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrier_corner.clips.json
-d9f2401bf69f8f94 02ddfa696bbba64c shooter_3d/kaykit/dungeon/barrier_half.glb
+e30725a96ad9ccd0 02ddfa696bbba64c shooter_3d/kaykit/dungeon/barrier_half.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/barrier_half.clips.json
-a427c05b54535420 74f37b6132b38fd4 shooter_3d/kaykit/dungeon/box_large.glb
+4ddb42ff02ef7fbc 74f37b6132b38fd4 shooter_3d/kaykit/dungeon/box_large.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/box_large.clips.json
-0c85dc7a8d961577 644a2504c7fe9c26 shooter_3d/kaykit/dungeon/box_small.glb
+676588d7ce49f02b 644a2504c7fe9c26 shooter_3d/kaykit/dungeon/box_small.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/box_small.clips.json
-9ad7c66d59228009 7fdeca0d8465b695 shooter_3d/kaykit/dungeon/column.glb
+c20f509f6d4083c5 7fdeca0d8465b695 shooter_3d/kaykit/dungeon/column.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/column.clips.json
-8de0ae4c6f8ffcac ca184e4b65c64f6d shooter_3d/kaykit/dungeon/crates_stacked.glb
+6d9fe73166ddb9e0 ca184e4b65c64f6d shooter_3d/kaykit/dungeon/crates_stacked.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/crates_stacked.clips.json
-8b447285b4a6fd0a 5db4e92285ed6c7a shooter_3d/kaykit/dungeon/floor_tile_large.glb
+627add685ad966ce 5db4e92285ed6c7a shooter_3d/kaykit/dungeon/floor_tile_large.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/floor_tile_large.clips.json
-65def99a5b424095 b478d97ebd7ba4b7 shooter_3d/kaykit/dungeon/floor_tile_small.glb
+1dd17795c733e551 b478d97ebd7ba4b7 shooter_3d/kaykit/dungeon/floor_tile_small.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/floor_tile_small.clips.json
-f8020cfdae4436f5 d723c1ae18453b2c shooter_3d/kaykit/dungeon/keg.glb
+57a633c8e09712c9 d723c1ae18453b2c shooter_3d/kaykit/dungeon/keg.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/keg.clips.json
-d8a0bce7958e0bd4 0940178c6da97d4c shooter_3d/kaykit/dungeon/pillar.glb
+5eb0f640015bfd60 0940178c6da97d4c shooter_3d/kaykit/dungeon/pillar.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/pillar.clips.json
-55ef45e6621281d0 36d6ff87a02ef324 shooter_3d/kaykit/dungeon/wall.glb
+dd832687231b626c 36d6ff87a02ef324 shooter_3d/kaykit/dungeon/wall.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/wall.clips.json
-2465d9cc65929dc6 045bae5f0e92f6da shooter_3d/kaykit/dungeon/wall_broken.glb
+a414361425e40132 045bae5f0e92f6da shooter_3d/kaykit/dungeon/wall_broken.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/wall_broken.clips.json
-86b7753e0462beaa fa5f42e2ce999e45 shooter_3d/kaykit/dungeon/wall_corner.glb
+8c66184f53c8fece fa5f42e2ce999e45 shooter_3d/kaykit/dungeon/wall_corner.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/wall_corner.clips.json
-a76ac413f8db4380 c339df4b8e5e7566 shooter_3d/kaykit/dungeon/wall_doorway.glb
+88579505e41be054 c339df4b8e5e7566 shooter_3d/kaykit/dungeon/wall_doorway.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/wall_doorway.clips.json
-4118ea12c72fbfca 94e802d7b8cc624f shooter_3d/kaykit/dungeon/wall_half.glb
+9c6d3e555a2c15d6 94e802d7b8cc624f shooter_3d/kaykit/dungeon/wall_half.glb
 @ raw/game/models/shooter_3d/kaykit/dungeon/wall_half.clips.json
-f7158fdc7a3d9e34 e8bd85eb193856da star_skirmish/kaykit/space/rock_a.gltf
+9ed2c5388b2a4080 e8bd85eb193856da star_skirmish/kaykit/space/rock_a.gltf
 @ raw/game/models/star_skirmish/kaykit/space/rock_a.bin
 @ raw/game/models/star_skirmish/kaykit/space/rock_a.clips.json
-7ed6ac6afd300e67 960740098a17fd76 star_skirmish/kaykit/space/rock_b.gltf
+1b136d294c376b03 960740098a17fd76 star_skirmish/kaykit/space/rock_b.gltf
 @ raw/game/models/star_skirmish/kaykit/space/rock_b.bin
 @ raw/game/models/star_skirmish/kaykit/space/rock_b.clips.json
-13346dd95ccb8d02 01e0f7c24dd751d5 star_skirmish/kaykit/space/rocks_a.gltf
+89e4efa7b240da3e 01e0f7c24dd751d5 star_skirmish/kaykit/space/rocks_a.gltf
 @ raw/game/models/star_skirmish/kaykit/space/rocks_a.bin
 @ raw/game/models/star_skirmish/kaykit/space/rocks_a.clips.json
-7acde8430b64cb59 fbd73fdfaa44422e star_skirmish/kaykit/space/rocks_b.gltf
+c4bddf67a8593125 fbd73fdfaa44422e star_skirmish/kaykit/space/rocks_b.gltf
 @ raw/game/models/star_skirmish/kaykit/space/rocks_b.bin
 @ raw/game/models/star_skirmish/kaykit/space/rocks_b.clips.json
-0140429446ed8009 f73fdcaf4d267513 star_skirmish/kaykit/space/terrain_low.gltf
+dad51f5cdaca6b0d f73fdcaf4d267513 star_skirmish/kaykit/space/terrain_low.gltf
 @ raw/game/models/star_skirmish/kaykit/space/terrain_low.bin
 @ raw/game/models/star_skirmish/kaykit/space/terrain_low.clips.json
-baa911c7b7b21a59 6a84dd8f42a20d23 star_skirmish/kaykit/space/terrain_slope.gltf
+50a40bcdc9d8c0f5 6a84dd8f42a20d23 star_skirmish/kaykit/space/terrain_slope.gltf
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope.bin
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope.clips.json
-c2e11f111d619765 80301bddf1811c11 star_skirmish/kaykit/space/terrain_slope_inner_corner.gltf
+b9213d15a29a68d1 80301bddf1811c11 star_skirmish/kaykit/space/terrain_slope_inner_corner.gltf
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope_inner_corner.bin
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope_inner_corner.clips.json
-4c2da854a968a76d 13540c7794b94c3b star_skirmish/kaykit/space/terrain_slope_outer_corner.gltf
+2c72f97e537ce481 13540c7794b94c3b star_skirmish/kaykit/space/terrain_slope_outer_corner.gltf
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope_outer_corner.bin
 @ raw/game/models/star_skirmish/kaykit/space/terrain_slope_outer_corner.clips.json
-deb42374b934cf4f 95229560f4883ec3 star_skirmish/kaykit/space/terrain_tall.gltf
+e27ec31522bf53e3 95229560f4883ec3 star_skirmish/kaykit/space/terrain_tall.gltf
 @ raw/game/models/star_skirmish/kaykit/space/terrain_tall.bin
 @ raw/game/models/star_skirmish/kaykit/space/terrain_tall.clips.json
-b9828e392868720b 7db9d1b0de9db192 theme_park/coaster_steel_straight.glb
+ab3b834be9ab3d8f 7db9d1b0de9db192 theme_park/coaster_steel_straight.glb
 @ raw/game/models/theme_park/coaster_steel_straight.clips.json
-88fe1d5ce95b6050 95cfb7ba44263551 theme_park/coaster_train.glb
+d1575e90f05f8db4 95cfb7ba44263551 theme_park/coaster_train.glb
 @ raw/game/models/theme_park/coaster_train.clips.json
-65ef82fa9ab21615 80700ff0ea5e7cbd theme_park/coaster_train_front.glb
+22bdbc7e221a9031 80700ff0ea5e7cbd theme_park/coaster_train_front.glb
 @ raw/game/models/theme_park/coaster_train_front.clips.json
-cc01ee6d2e47f6cd 06064c4c7a0fe7e4 theme_park/guest_person.glb
+57cfa362c9dabb19 06064c4c7a0fe7e4 theme_park/guest_person.glb
 @ raw/game/models/theme_park/guest_person.clips.json
-9cb91eb760cfc353 9ff266d64e9c73fc theme_park/park_entrance.glb
+01cd0c676ae3d6a7 9ff266d64e9c73fc theme_park/park_entrance.glb
 @ raw/game/models/theme_park/park_entrance.clips.json
-7bbaea683722828c 263149731742ad4f theme_park/path_straight.glb
+c473078d5e02cf78 263149731742ad4f theme_park/path_straight.glb
 @ raw/game/models/theme_park/path_straight.clips.json
-f2d65e8fbb3959d0 9eef178825f495fa theme_park/ride_entrance.glb
+e693160af31bd66c 9eef178825f495fa theme_park/ride_entrance.glb
 @ raw/game/models/theme_park/ride_entrance.clips.json
-eae6369adc6990f0 8f787aad823bef0d theme_park/stall_drinks.glb
+c2057d8df41a9db4 8f787aad823bef0d theme_park/stall_drinks.glb
 @ raw/game/models/theme_park/stall_drinks.clips.json
-4f040436afb1da9a 075c8fd85dee37be theme_park/stall_food.glb
+c03ff958839158a6 075c8fd85dee37be theme_park/stall_food.glb
 @ raw/game/models/theme_park/stall_food.clips.json
-0a7686c3b455341a fd3d69129ed1407f theme_park/stall_information.glb
+93bd8b57bf4a2006 fd3d69129ed1407f theme_park/stall_information.glb
 @ raw/game/models/theme_park/stall_information.clips.json
-fd7ac42329349902 1ed77dc6d1d74401 theme_park/stall_toilets.glb
+23fffb9296a3f8de 1ed77dc6d1d74401 theme_park/stall_toilets.glb
 @ raw/game/models/theme_park/stall_toilets.clips.json
-03cc9f49130a8d62 810763fae96899c3 theme_park/station.glb
+de901abba75c9ede 810763fae96899c3 theme_park/station.glb
 @ raw/game/models/theme_park/station.clips.json
-c23c08745def249a b13954034fe73199 theme_park/support_small.glb
+3ec5b1cac09c0fae b13954034fe73199 theme_park/support_small.glb
 @ raw/game/models/theme_park/support_small.clips.json
-5ca251d725601892 de6e70047de6e67f theme_park/trash.glb
+fc881022ece52b5e de6e70047de6e67f theme_park/trash.glb
 @ raw/game/models/theme_park/trash.clips.json
-b0b84d50d9dcad4a 68384b5031212e4d wild_west/cactus_short.glb
+a2db8948e14aa79e 68384b5031212e4d wild_west/cactus_short.glb
 @ raw/game/models/wild_west/cactus_short.clips.json
-cd1d04746ba8b1cc 07b2eb74bda6a672 wild_west/cactus_tall.glb
+e3d438811eaecb00 07b2eb74bda6a672 wild_west/cactus_tall.glb
 @ raw/game/models/wild_west/cactus_tall.clips.json
-24e3c45091bef04e 2259fa39fd1b1255 wild_west/deer.glb
+0f6554f5b6d0f5aa 93dc8fa4308b5c94 wild_west/deer.glb
 @ raw/game/models/wild_west/deer.clips.json
-e1942d415f8fd382 27bb0abded469deb wild_west/fence_corner.glb
+07d27bd1ca194826 27bb0abded469deb wild_west/fence_corner.glb
 @ raw/game/models/wild_west/fence_corner.clips.json
-d42d903e74ceddc0 1ebce47be4ce194f wild_west/fence_gate.glb
+f9f2097ef3c6aadc 1ebce47be4ce194f wild_west/fence_gate.glb
 @ raw/game/models/wild_west/fence_gate.clips.json
-3d05ec909ed745e7 cd25af29b7b5a969 wild_west/horse.glb
+d2bfbaf6476f0cdb ccf16e0eb262a90a wild_west/horse.glb
 @ raw/game/models/wild_west/horse.clips.json
-d060e0e667e05784 bd53875f84bfc95a wild_west/wolf.glb
+1685c57ce0a7fff8 cdf40a07fcdaa05f wild_west/wolf.glb
 @ raw/game/models/wild_west/wolf.clips.json

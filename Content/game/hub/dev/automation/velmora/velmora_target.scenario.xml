@@ -25,13 +25,15 @@
 	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.15" timeoutFrames="10"/>
 	<Expect watch="Adventure.Health" equals="12"/>
 	<AdvanceSimulation frames="1"/>
-	<!-- 뒤 입력과 대시는 뒤로 공중제비다. 무적 0.45 초 안에 도깨비 몸(x 31.2 부터, 플레이어 반경 0.28)에 들어갔다 나와도 다치지 않는다 -->
-	<ActionAxis name="Move" x="-1" holdTime="0.0667"/>
+	<!-- 뒤 입력과 대시는 뒤로 공중제비다. 몸이 4 m/s 로 뒤로 밀려 앞으로 걸어도(6 m/s) 2 m/s 로만 다가간다. 무적 0.45 초 안에 도깨비 몸(x 31.2 부터, 플레이어 반경 0.28)에 들어갔다 나와도 다치지 않는다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.0333"/>
+	<WaitUntil watch="Adventure.PlayerX" atLeast="30.65" timeoutFrames="5"/>
+	<AdvanceSimulation frames="2"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.0167"/>
 	<Action name="Velmora.Dash"/>
 	<WaitUntil watch="Velmora.Targeting" is="Backflip" timeoutFrames="5"/>
-	<AdvanceSimulation frames="3"/>
-	<ActionAxis name="Move" x="1" holdTime="0.1667"/>
-	<WaitUntil watch="Adventure.PlayerX" atLeast="30.95" timeoutFrames="14"/>
+	<ActionAxis name="Move" x="1" holdTime="0.4"/>
+	<WaitUntil watch="Adventure.PlayerX" atLeast="30.95" timeoutFrames="24"/>
 	<AdvanceSimulation frames="1"/>
 	<Expect watch="Adventure.Health" equals="12"/>
 	<AdvanceSimulation frames="1"/>
@@ -39,9 +41,9 @@
 	<WaitUntil watch="Adventure.PlayerX" atMost="30.6" timeoutFrames="14"/>
 	<Expect watch="Adventure.Health" equals="12"/>
 	<WaitUntil watch="Velmora.Targeting" is="Locked" timeoutFrames="60"/>
-	<!-- 회피가 없으면 같은 걸음에 다친다(도깨비의 닿은 피해 2) -->
+	<!-- 회피가 없으면 같은 자리에서 다친다(도깨비의 닿은 피해 2). 공중제비의 나머지가 뒤로 밀어 둔 만큼 더 걷는다 -->
 	<AdvanceSimulation frames="10"/>
-	<ActionAxis name="Move" x="1" holdTime="0.1667"/>
+	<ActionAxis name="Move" x="1" holdTime="0.4"/>
 	<WaitUntil watch="Adventure.Health" equals="10" timeoutFrames="30"/>
 	<!-- 버튼을 떼면 대상을 놓는다 -->
 	<Release slot="Key.K"/>
