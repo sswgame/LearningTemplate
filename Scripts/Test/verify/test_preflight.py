@@ -32,6 +32,7 @@ from common.host_platform import create_named_semaphore, is_process_alive, is_wi
 from common.project_paths import get_project_root  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table, read_verify_number  # noqa: E402
 from verify import pinned_tree, preflight_stages, verify_record  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from verify.pinned_tree import find_head_drift, find_pinned_tree, prepare_pinned_tree  # noqa: E402
 from common.include_graph import list_compile_inputs  # noqa: E402
 from verify.preflight_run import BackgroundStage, Job, PreflightRun, Stage, list_start_names  # noqa: E402
@@ -560,9 +561,10 @@ class StageTest(PreflightTest):
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), [], "changed 가 범위 항목을 모두 통과시켰으면 ctest 를 띄우지 않는다")
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.calls)
-        for dry_run in (False, True):
+        # git 읽기는 RuntimeError, ctest 항목 읽기(`ctest_items.read_ctest_items`)는 CommandError 다
+        for dry_run, error in ((False, RuntimeError("git 이 졌다")), (False, CommandError("빌드 폴더가 없다")), (True, CommandError("빌드 폴더가 없다"))):
             shell = self.shell(dry_run=dry_run)
-            with mock.patch.object(shell, "plan_gpu_release", side_effect=RuntimeError("빌드 폴더가 없다")):
+            with mock.patch.object(shell, "plan_gpu_release", side_effect=error):
                 if dry_run:
                     GpuReleaseStage().run(shell)
                     self.assertIn("[dry] ctest -j6 --output-on-failure -LE ^(load|soak)$ > Testing/Logs/verify.ctest.all.log", shell.line_list, "--dry-run 은 전체로 찍는다")

@@ -28,7 +28,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file, write_fixt
 from common.key_tables import ReportKey, ReportType, make_scenario_report, make_test_report  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
-from verify import changed_tests, scenario_bisect  # noqa: E402
+from verify import changed_tests, ctest_items, scenario_bisect  # noqa: E402
 from verify.changed_tests import UnitScope, run_changed  # noqa: E402
 from verify.affected_tests import DependentSelection  # noqa: E402
 from verify.verify_record import DEFAULT_DATABASE, find_flaky, open_database  # noqa: E402
@@ -163,7 +163,8 @@ class ItemInputsTest(unittest.TestCase):
 
         self.launched = []
         self.list_split: list[str | None] = []   # 묶음마다 명령의 `-scenario-backend-split`
-        with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(changed_tests, "require_preset_build"), \
+        with mock.patch.object(changed_tests, "run_process", self.fake_process), mock.patch.object(ctest_items, "run_process", self.fake_process), \
+                mock.patch.object(changed_tests, "require_preset_build"), \
                 mock.patch.object(changed_tests, "select_unit_scope", select_units), mock.patch.object(changed_tests, "read_verify_number", lambda key, _: self.failure_stop if key == "_changedFailureStop" else 1), \
                 mock.patch.object(changed_tests, "read_net_items", return_value=[]), mock.patch.object(changed_tests, "count_memory_jobs", lambda *_: self.slot_count), \
                 mock.patch("common.run_process.run_process", self.fake_process), mock.patch.object(scenario_bisect, "REPO", self.root), \

@@ -1,5 +1,5 @@
 """
-부하 예산 비교기(`load_budget.py` · `load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
+부하 예산 비교기(`load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
 온라인 보고, 표 · 보고 결함, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Scripts/Test/verify/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
@@ -27,7 +27,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from verify import load_budget  # noqa: E402
-from verify.changed_tests import CtestItem  # noqa: E402
+from verify.ctest_items import CtestItem  # noqa: E402
 from verify.load_budget import (  # noqa: E402
     BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
     make_preset_user_settings, make_report_lines, read_device_profile,
@@ -258,7 +258,7 @@ class DeviceProfileRunTest(unittest.TestCase):
                 return ProcessResult(return_code)
 
             items = [CtestItem(SCENARIO.test, ("App", "-unattended"), folder)]
-            with mock.patch.object(load_budget, "run_process", side_effect=run), mock.patch.object(load_budget, "list_load_items", return_value=items), \
+            with mock.patch.object(load_budget, "run_process", side_effect=run), mock.patch.object(load_budget, "read_ctest_items", return_value=items), \
                     mock.patch.object(load_budget, "limit_process_memory") as limit, mock.patch.object(load_budget, "get_machine_slots"), mock.patch.object(load_budget.time, "time", return_value=0.0):
                 code = LoadBudgetCommand._run_profile(HEADER, read_device_profile(HEADER, "minimum"), {"values": {"graphics.quality": "low"}}, [SCENARIO], root, root)
         return code, settings_list, output.getvalue(), limit

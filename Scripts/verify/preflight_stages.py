@@ -18,7 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
+from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, PERIODIC_RECORD
+from verify.ctest_items import LOAD_LABEL_REGEX, MEASURE_LABEL_REGEX
 from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
 from verify.verify_record import make_ctest_name_regex
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
@@ -29,7 +30,7 @@ from common.config_file import read_json
 from common.file_store import replace_text_atomically
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
-from common.script_command import read_preset_variables
+from common.script_command import CommandError, read_preset_variables
 from common.verify_config import get_machine_slots
 from assets.asset_reference_scan import find_field_table
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
@@ -39,7 +40,6 @@ LOG_FOLDER = VERIFY_FOLDER.as_posix()
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tool_checks.py 끝의 요약 줄
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
-LOAD_LABEL_REGEX = f"^{LOAD_LABEL}$"
 LOAD_BUDGET_TAIL_LINES = 30
 MAX_FAILED_LINES = 20                # 다음 실행의 시작에 찍는 주기 검증의 진 줄 수. 나머지는 그 로그에 있다
 
@@ -463,7 +463,7 @@ class GpuReleaseStage(Stage):
             if resume is not None:
                 shell.write_line(f"[범위] 앞 실행이 {resume[0][:10]} 에서 진 {len(resume[1])} 개와 그 뒤 바뀐 것만 돈다")
             plan = shell.plan_gpu_release(RELEASE.preset, base if resume is None else resume[0], () if resume is None else resume[1])
-        except (RuntimeError, OSError, ValueError, KeyError) as error:
+        except (CommandError, RuntimeError, OSError, ValueError, KeyError) as error:
             if not options.dry_run:
                 raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error
             plan = GpuPlan(None, (), f"[dry] 범위를 정하지 못해 전체로 찍는다({error})")
