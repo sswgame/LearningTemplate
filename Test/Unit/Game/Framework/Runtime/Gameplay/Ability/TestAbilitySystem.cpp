@@ -334,6 +334,23 @@ SW_TEST_CASE( AbilityEffectTest, MissingAttributeIsWarnedAndSkipped )
     (void)rig.apply( pDef );
 }
 
+/** @brief [AbilityEffectTest] 결함: 읽을 어트리뷰트(`backing`)가 없는 AttributeBased 모디파이어가 아무 말 없이 빠졌다 — 쏜 쪽 · 맞는 쪽 모두 경고하고 뺀다 */
+SW_TEST_CASE( AbilityEffectTest, MissingBackingAttributeIsWarnedAndSkipped )
+{
+    SW_EXPECT_LOG( "AbilitySystemComponent.EffectBackingAttributeMissing" );
+    Rig                          rig;
+    shared_ptr<AbilityEffectDef> pDef = Rig::makeEffect( EffectDurationPolicy::Instant );
+    AbilityEffectModifier        modifier;
+    modifier._attribute        = Rig::kMana;
+    modifier._magnitudeSource  = EffectMagnitudeSource::AttributeBased;
+    modifier._backingAttribute = hashed_string( "Nope" );
+    pDef->_modifiers.push_back( modifier );
+    modifier._bFromSource = SW_FALSE;
+    pDef->_modifiers.push_back( modifier );
+    (void)rig.apply( pDef );
+    SW_EXPECT_EQUAL( 50.0f, rig.base( Rig::kMana ) );
+}
+
 SW_TEST_CASE( AbilityEffectTest, MagnitudeComesFromAttributesAndCallers )
 {
     Rig                   rig;

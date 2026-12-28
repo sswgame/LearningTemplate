@@ -1735,17 +1735,22 @@ namespace sw
             case EffectMagnitudeSource::AttributeBased:
             {
                 float32 attributeValue = 0.0f;
+                bool    bBackingFound  = false;
                 if ( modifier._bFromSource == SW_TRUE )
                 {
-                    if ( spec.tryGetSourceAttribute( modifier._backingAttribute, attributeValue ) == false )
-                        return false;
+                    bBackingFound = spec.tryGetSourceAttribute( modifier._backingAttribute, attributeValue );
                 }
                 else
                 {
                     const optional<float32> backing = getAttributeValue( modifier._backingAttribute );
-                    if ( backing.has_value() == false )
-                        return false;
-                    attributeValue = *backing;
+                    bBackingFound                   = backing.has_value();
+                    attributeValue                  = backing.value_or( 0.0f );
+                }
+                if ( bBackingFound == false )
+                {
+                    SW_LOG_WARNING_ID( "AbilitySystemComponent.EffectBackingAttributeMissing", "이펙트 '%#' 의 '%#' 모디파이어가 읽을 어트리뷰트 '%#' 가 없다 - 그 모디파이어를 뺀다", spec._pDef->_id.c_str(),
+                                       modifier._attribute.c_str(), modifier._backingAttribute.c_str() );
+                    return false;
                 }
                 outMagnitude = ( attributeValue + modifier._preMultiplyAdditive ) * modifier._coefficient + modifier._postMultiplyAdditive;
                 return true;
