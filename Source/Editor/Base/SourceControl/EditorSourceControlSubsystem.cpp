@@ -3,6 +3,7 @@
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -235,6 +236,151 @@ namespace sw::editor
         return enqueueIfSupported( _pProvider->canLock(), SourceControlOperation::Unlock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
+    struct EditorSourceControlSubsystem::FinishedTool
+    {
+        const optional<int32>& _exitCode;
+        const vector<string>&  _lines;
+        const string&          _lastLine;
+        const string&          _exitText;
+        bool                   _bLaunched{ false };
+    };
+
+    struct EditorSourceControlSubsystem::OperationOps
+    {
+        ProcessCommand ( *_pMakeCommand )( EditorSourceControlSubsystem& self, const string& repositoryPath );
+        void ( *_pApply )( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool );
+
+        static ProcessCommand makeNoCommand( EditorSourceControlSubsystem&, const string& ) { return ProcessCommand{}; }
+        static ProcessCommand makeProbe( EditorSourceControlSubsystem&, const string& ) { return GitLfsSourceControlProvider::makeProbeCommand(); }
+        static ProcessCommand makeProbeGit( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeProbeCommand(); }
+        static ProcessCommand makeRefresh( EditorSourceControlSubsystem& self, const string& ) { return self._pProvider->makeRefreshCommand(); }
+        static ProcessCommand makeLock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeLockCommand( repositoryPath ); }
+        static ProcessCommand makeUnlock( EditorSourceControlSubsystem& self, const string& repositoryPath ) { return self._pProvider->makeUnlockCommand( repositoryPath ); }
+        static ProcessCommand makeStatus( EditorSourceControlSubsystem&, const string& ) { return GitChangeCommands::makeStatusCommand(); }
+        static ProcessCommand makeDiff( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeDiffCommand( repositoryPath ); }
+        static ProcessCommand makeHistory( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeHistoryCommand( repositoryPath ); }
+        static ProcessCommand makeRevert( EditorSourceControlSubsystem&, const string& repositoryPath ) { return GitChangeCommands::makeRevertCommand( repositoryPath ); }
+
+        static void applyNothing( EditorSourceControlSubsystem&, const PendingOperation&, const FinishedTool& ) {}
+
+        static void applyProbe( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+        {
+            if ( tool._bLaunched && tool._exitCode == 0 )
+            {
+                self.setProvider( make_unique<GitLfsSourceControlProvider>() );
+                SW_LOG_INFO_ID( "SourceControl.SourceControl", "Source control: %# (%#)", self._pProvider->getName().data(), tool._lastLine.c_str() );
+                self.requestRefresh();
+                (void)self.requestStatus();
+            }
+            else
+            {
+                SW_LOG_INFO_ID( "SourceControl.SourceControlGitLfs", "Source control: git lfs is not available - locking is off, read-only files are still shown" );
+                self.enqueue( SourceControlOperation::ProbeGit, {} ); // 잠금은 없어도 변경 목록 · diff · 되돌리기는 git 하나로 된다
+            }
+        }
+
+        static void applyProbeGit( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+        {
+            if ( tool._bLaunched && tool._exitCode == 0 )
+            {
+                self.setProvider( BasicSourceControlProvider::createGitProvider() );
+                SW_LOG_INFO_ID( "SourceControl.GitOnly", "Source control: %# (%#) - changes, diff and revert without locking", self._pProvider->getName().data(), tool._lastLine.c_str() );
+                (void)self.requestStatus();
+            }
+            else
+            {
+                SW_LOG_INFO_ID( "SourceControl.NoGit", "Source control: git is not available - the Changes window stays empty" );
+            }
+        }
+
+        static void applyStatus( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+        {
+            vector<SourceControlChange> changes;
+            if ( tool._exitCode == 0 && GitChangeCommands::parseStatusOutput( tool._lines, changes ) )
+            {
+                self._changes      = std::move( changes );
+                self._bStatusKnown = SW_TRUE;
+                self._lastError.clear();
+            }
+            else
+            {
+                StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
+                lastErrorBuilder.appendFormat( "Listing changes failed (exit %#): %#", tool._exitText, tool._lastLine );
+                self._lastError = lastErrorBuilder.toString();
+                SW_LOG_WARNING_ID( "SourceControl.StatusFailed", "Source control: %#", self._lastError );
+            }
+        }
+
+        static void applyDetail( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pName )
+        {
+            self._detailPath      = operation._repositoryPath;
+            self._detailOperation = operation._operation;
+            self._detailLines     = tool._lines;
+            if ( tool._exitCode != 0 )
+            {
+                StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
+                lastErrorBuilder.appendFormat( "%# of %# failed (exit %#): %#", pName, operation._repositoryPath, tool._exitText, tool._lastLine );
+                self._lastError = lastErrorBuilder.toString();
+            }
+        }
+        static void applyDiff( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "Diff" ); }
+        static void applyHistory( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyDetail( self, operation, tool, "History" ); }
+
+        static void applyRevert( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool )
+        {
+            if ( tool._exitCode == 0 )
+            {
+                SW_LOG_INFO_ID( "SourceControl.Reverted", "Source control: reverted %# to HEAD", operation._repositoryPath );
+                self._lastError.clear();
+            }
+            else
+            {
+                StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
+                lastErrorBuilder.appendFormat( "Revert of %# failed (exit %#): %#", operation._repositoryPath, tool._exitText, tool._lastLine );
+                self._lastError = lastErrorBuilder.toString();
+                SW_LOG_WARNING_ID( "SourceControl.RevertFailed", "Source control: %#", self._lastError );
+            }
+            (void)self.requestStatus();
+        }
+
+        static void applyRefresh( EditorSourceControlSubsystem& self, const PendingOperation&, const FinishedTool& tool )
+        {
+            vector<SourceControlLock> locks;
+            if ( tool._exitCode == 0 && self._pProvider->parseRefreshOutput( tool._lines, locks ) )
+                self.assignLocks( std::move( locks ) );
+            else
+                SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", tool._exitText, tool._lastLine.c_str() );
+        }
+
+        static void applyLockChange( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool, const utf8* pVerb )
+        {
+            if ( tool._exitCode == 0 )
+                SW_LOG_INFO_ID( "SourceControl.SourceControl2", "Source control: %# %# - %#", pVerb, operation._repositoryPath.c_str(), tool._lastLine.c_str() );
+            else
+                SW_LOG_WARNING_ID( "SourceControl.SourceControlFailedExit", "Source control: %# %# failed (exit %#): %#", pVerb, operation._repositoryPath.c_str(), tool._exitText, tool._lastLine.c_str() );
+            self.requestRefresh();
+        }
+        static void applyLock( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "lock" ); }
+        static void applyUnlock( EditorSourceControlSubsystem& self, const PendingOperation& operation, const FinishedTool& tool ) { applyLockChange( self, operation, tool, "unlock" ); }
+
+        static const OperationOps& get( SourceControlOperation operation )
+        {
+            static constexpr auto kRows = EnumArray<SourceControlOperation, OperationOps>::makeKeyed( {
+                {    SourceControlOperation::None, { &makeNoCommand, &applyNothing }},
+                {   SourceControlOperation::Probe,       { &makeProbe, &applyProbe }},
+                { SourceControlOperation::Refresh,   { &makeRefresh, &applyRefresh }},
+                {    SourceControlOperation::Lock,         { &makeLock, &applyLock }},
+                {  SourceControlOperation::Unlock,     { &makeUnlock, &applyUnlock }},
+                {SourceControlOperation::ProbeGit, { &makeProbeGit, &applyProbeGit }},
+                {  SourceControlOperation::Status,     { &makeStatus, &applyStatus }},
+                {    SourceControlOperation::Diff,         { &makeDiff, &applyDiff }},
+                { SourceControlOperation::History,   { &makeHistory, &applyHistory }},
+                {  SourceControlOperation::Revert,     { &makeRevert, &applyRevert }},
+            } );
+            return kRows[operation];
+        }
+    };
+
     void EditorSourceControlSubsystem::update()
     {
         EditorExternalToolResult result;
@@ -248,60 +394,8 @@ namespace sw::editor
             return;
 
         // 맨 앞 작업은 도구를 띄운 뒤에야 줄에서 뺀다. 먼저 빼면 띄우기가 거절될 때 작업이 사라진다.
-        const PendingOperation next = _pendingList.front();
-        ProcessCommand         command;
-        switch ( next._operation )
-        {
-            case SourceControlOperation::Probe:
-            {
-                command = GitLfsSourceControlProvider::makeProbeCommand();
-                break;
-            }
-            case SourceControlOperation::Refresh:
-            {
-                command = _pProvider->makeRefreshCommand();
-                break;
-            }
-            case SourceControlOperation::Lock:
-            {
-                command = _pProvider->makeLockCommand( next._repositoryPath );
-                break;
-            }
-            case SourceControlOperation::Unlock:
-            {
-                command = _pProvider->makeUnlockCommand( next._repositoryPath );
-                break;
-            }
-            case SourceControlOperation::ProbeGit:
-            {
-                command = GitChangeCommands::makeProbeCommand();
-                break;
-            }
-            case SourceControlOperation::Status:
-            {
-                command = GitChangeCommands::makeStatusCommand();
-                break;
-            }
-            case SourceControlOperation::Diff:
-            {
-                command = GitChangeCommands::makeDiffCommand( next._repositoryPath );
-                break;
-            }
-            case SourceControlOperation::History:
-            {
-                command = GitChangeCommands::makeHistoryCommand( next._repositoryPath );
-                break;
-            }
-            case SourceControlOperation::Revert:
-            {
-                command = GitChangeCommands::makeRevertCommand( next._repositoryPath );
-                break;
-            }
-            case SourceControlOperation::None:
-            {
-                break;
-            }
-        }
+        const PendingOperation next    = _pendingList.front();
+        ProcessCommand         command = OperationOps::get( next._operation )._pMakeCommand( *this, next._repositoryPath );
         if ( command._executable.empty() )
         {
             // 그 사이 공급자가 바뀌어 이 작업을 할 수 없다. 띄우지 못한 작업으로 끝내 창 · 로그가 실패를 알린다.
@@ -317,114 +411,10 @@ namespace sw::editor
 
     void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& lines )
     {
-        const string lastLine = lines.empty() ? string{} : lines.back();
-        const string exitText = exitCode.has_value() ? to_string( *exitCode ) : string( "none - not waited for" ); // 기다리지 못한 도구는 종료 코드가 없다(까닭은 마지막 줄)
-        switch ( operation._operation )
-        {
-            case SourceControlOperation::Probe:
-            {
-                if ( bLaunched && exitCode == 0 )
-                {
-                    setProvider( make_unique<GitLfsSourceControlProvider>() );
-                    SW_LOG_INFO_ID( "SourceControl.SourceControl", "Source control: %# (%#)", _pProvider->getName().data(), lastLine.c_str() );
-                    requestRefresh();
-                    (void)requestStatus();
-                }
-                else
-                {
-                    SW_LOG_INFO_ID( "SourceControl.SourceControlGitLfs", "Source control: git lfs is not available - locking is off, read-only files are still shown" );
-                    enqueue( SourceControlOperation::ProbeGit, {} ); // 잠금은 없어도 변경 목록 · diff · 되돌리기는 git 하나로 된다
-                }
-                return;
-            }
-            case SourceControlOperation::ProbeGit:
-            {
-                if ( bLaunched && exitCode == 0 )
-                {
-                    setProvider( BasicSourceControlProvider::createGitProvider() );
-                    SW_LOG_INFO_ID( "SourceControl.GitOnly", "Source control: %# (%#) - changes, diff and revert without locking", _pProvider->getName().data(), lastLine.c_str() );
-                    (void)requestStatus();
-                }
-                else
-                {
-                    SW_LOG_INFO_ID( "SourceControl.NoGit", "Source control: git is not available - the Changes window stays empty" );
-                }
-                return;
-            }
-            case SourceControlOperation::Status:
-            {
-                vector<SourceControlChange> changes;
-                if ( exitCode == 0 && GitChangeCommands::parseStatusOutput( lines, changes ) )
-                {
-                    _changes      = std::move( changes );
-                    _bStatusKnown = SW_TRUE;
-                    _lastError.clear();
-                }
-                else
-                {
-                    StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
-                    lastErrorBuilder.appendFormat( "Listing changes failed (exit %#): %#", exitText, lastLine );
-                    _lastError = lastErrorBuilder.toString();
-                    SW_LOG_WARNING_ID( "SourceControl.StatusFailed", "Source control: %#", _lastError );
-                }
-                return;
-            }
-            case SourceControlOperation::Diff:
-            case SourceControlOperation::History:
-            {
-                _detailPath      = operation._repositoryPath;
-                _detailOperation = operation._operation;
-                _detailLines     = lines;
-                if ( exitCode != 0 )
-                {
-                    StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
-                    lastErrorBuilder.appendFormat( "%# of %# failed (exit %#): %#", operation._operation == SourceControlOperation::Diff ? "Diff" : "History", operation._repositoryPath, exitText, lastLine );
-                    _lastError = lastErrorBuilder.toString();
-                }
-                return;
-            }
-            case SourceControlOperation::Revert:
-            {
-                if ( exitCode == 0 )
-                {
-                    SW_LOG_INFO_ID( "SourceControl.Reverted", "Source control: reverted %# to HEAD", operation._repositoryPath );
-                    _lastError.clear();
-                }
-                else
-                {
-                    StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
-                    lastErrorBuilder.appendFormat( "Revert of %# failed (exit %#): %#", operation._repositoryPath, exitText, lastLine );
-                    _lastError = lastErrorBuilder.toString();
-                    SW_LOG_WARNING_ID( "SourceControl.RevertFailed", "Source control: %#", _lastError );
-                }
-                (void)requestStatus();
-                return;
-            }
-            case SourceControlOperation::Refresh:
-            {
-                vector<SourceControlLock> locks;
-                if ( exitCode == 0 && _pProvider->parseRefreshOutput( lines, locks ) )
-                    assignLocks( std::move( locks ) );
-                else
-                    SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", exitText, lastLine.c_str() );
-                return;
-            }
-            case SourceControlOperation::Lock:
-            case SourceControlOperation::Unlock:
-            {
-                const utf8* pVerb = operation._operation == SourceControlOperation::Lock ? "lock" : "unlock";
-                if ( exitCode == 0 )
-                    SW_LOG_INFO_ID( "SourceControl.SourceControl2", "Source control: %# %# - %#", pVerb, operation._repositoryPath.c_str(), lastLine.c_str() );
-                else
-                    SW_LOG_WARNING_ID( "SourceControl.SourceControlFailedExit", "Source control: %# %# failed (exit %#): %#", pVerb, operation._repositoryPath.c_str(), exitText, lastLine.c_str() );
-                requestRefresh();
-                return;
-            }
-            case SourceControlOperation::None:
-            {
-                return;
-            }
-        }
+        const string       lastLine = lines.empty() ? string{} : lines.back();
+        const string       exitText = exitCode.has_value() ? to_string( *exitCode ) : string( "none - not waited for" ); // 기다리지 못한 도구는 종료 코드가 없다(까닭은 마지막 줄)
+        const FinishedTool tool{ exitCode, lines, lastLine, exitText, bLaunched };
+        OperationOps::get( operation._operation )._pApply( *this, operation, tool );
     }
 
     const SourceControlLock* EditorSourceControlSubsystem::findLock( const AbsolutePath& absolutePath ) const

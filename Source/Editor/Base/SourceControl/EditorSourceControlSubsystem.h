@@ -32,6 +32,7 @@ namespace sw::editor
         Diff,     ///< 파일 하나의 diff(HEAD 대비)를 읽는다
         History,  ///< 파일 하나의 최근 커밋을 읽는다
         Revert,   ///< 추적 파일 하나를 HEAD 로 되돌린다(색인 · 작업 트리)
+        Count,
     };
 
     /**
@@ -131,6 +132,9 @@ namespace sw::editor
             SourceControlOperation _operation{ SourceControlOperation::None };
             string                 _repositoryPath;
         };
+
+        struct FinishedTool; ///< 끝난 도구의 결과(cpp)
+        struct OperationOps; ///< 작업 하나의 명령 짓기와 결과 반영(cpp 의 줄 표)
 
         void applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& lines );
         void enqueue( SourceControlOperation operation, string_view repositoryPath );
