@@ -58,45 +58,7 @@ namespace
         desc._targetFormat = RHIBackend::Vulkan;
         return desc;
     }
-} // namespace
 
-/**
- * @brief [ShaderCacheTest] 쿠킹본 정책은 같은 요청을 두 번째부터 메모리 캐시로 답한다 — 적중 수가 오르고 공급자 읽기는 요청 종류마다 한 번이다
- * @details 예전에는 쿠킹본 항목의 지문이 늘 0 이라 한 번도 맞지 않아 매번 팩을 다시 읽었다(`IShaderBytecodeProvider.h` 머리말).
- */
-SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
-{
-    ShaderCacheSubsystem cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
-
-    const ShaderCompileDesc first  = makeDesc( "PSMain" );
-    const ShaderCompileDesc second = makeDesc( "PSOther" );
-    const shared_ptr<const ShaderCompileResult> pFirst = cache.getOrCompile( first );
-    SW_REQUIRE_TRUE( pFirst->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
-
-    // 적중은 캐시가 든 한 벌을 그대로 준다 — 바이트코드를 베끼지 않는다(변이: 항목을 값으로 꺼내면 다른 포인터라 진다).
-    for ( int32 repeat = 0; repeat < 3; ++repeat )
-    {
-        SW_EXPECT_TRUE( cache.getOrCompile( first ) == pFirst );
-    }
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
-
-    // 다른 요청(진입점)은 다른 항목이다 — 공급자를 한 번 더 부른다.
-    SW_REQUIRE_TRUE( cache.getOrCompile( second )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
-    SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
-
-    // 비우면 다시 공급자다.
-    cache.clearCache();
-    SW_REQUIRE_TRUE( cache.getOrCompile( first )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 3 ), cache.getProviderLoadCount().get() );
-}
-
-namespace
-{
     /**
      * @brief 편집 중인 소스를 흉내 내는 공급자입니다 — 지문은 판 번호, 읽기는 판 번호를 바이트로 내거나(`_bBroken` 이면) 컴파일 오류로 답합니다.
      */
@@ -138,7 +100,220 @@ namespace
             return nullptr;
         }
     };
+
+    /**
+     * @brief 읽는 도중에 재컴파일이 끝나는 공급자입니다 — 첫 읽기가 옛 바이트를 들고 있는 사이 `replaceCompiled` 가 새 바이트를 넣는다(핫 리로드와 워커 로드의 겹침).
+     */
+    class ReplacedWhileLoadingProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        ShaderCacheSubsystem* _pCache{ nullptr };
+        mutable size_t        _collectedWhileLoading{ 0 };
+        mutable bool          _bReplaced{ false };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            vector<ShaderCompileDesc> descs;
+            _pCache->collectCompiledDescs( descs );
+            _collectedWhileLoading = descs.size();
+
+            ShaderCompileResult replaced;
+            replaced._bytecode = { 2 };
+            replaced._bSuccess = true;
+            _bReplaced         = _pCache->replaceCompiled( desc, replaced );
+
+            ShaderCompileResult stale;
+            stale._bytecode = { 1 };
+            stale._bSuccess = true;
+            return stale;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+
+    /** @brief 디스크 IO 가 금지된 스레드에서 불렸는지 적고 성공으로 답하는 공급자입니다. */
+    class ThreadProbeProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _loadCount{ 0 };
+        mutable uint32 _forbiddenCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            (void)desc;
+            note();
+            ShaderCompileResult result;
+            result._bytecode = { 1 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
+        {
+            (void)result;
+            (void)desc;
+            return false;
+        }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
+        {
+            note();
+            if ( cache.getOrCompile( desc )->_bSuccess == false )
+                return nullptr;
+            return sw::make_shared<const ShaderReflectionData>();
+        }
+
+    private:
+        void note() const
+        {
+            ++_loadCount;
+            if ( ScopedDisallowDiskIO::isActive() )
+                ++_forbiddenCount;
+        }
+    };
+
+    /**
+     * @brief 이전 성공 판이 없는 컴파일 실패를 흉내 내는 공급자입니다. `PSMain` 은 첫 읽기만 지고(사람이 고친 뒤 다시 컴파일한 흉내), `PSBroken` 은 늘 진다.
+     */
+    class FixedOnRetryProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _fixableLoadCount{ 0 };
+        mutable uint32 _brokenLoadCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            ShaderCompileResult result;
+            if ( desc._entryPoint == string( "PSBroken" ) )
+            {
+                ++_brokenLoadCount;
+                result._errorMessage = _brokenLoadCount == 1 ? "broken" : "broken again";
+                return result;
+            }
+            ++_fixableLoadCount;
+            if ( _fixableLoadCount == 1 )
+            {
+                result._errorMessage = "fixable";
+                return result;
+            }
+            result._bytecode = { 7 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+
+    /**
+     * @brief 가짜 다시 컴파일 창입니다. 함수 포인터 칸이라 상태를 들지 않고 오류 글만 보고 고른다 — "fixable" 은 다시 컴파일, "broken" 은 건너뛰기.
+     * @details "broken again" 에도 다시 컴파일을 고른다. 건너뛴 요청을 또 물으면 공급자 읽기가 하나 늘어 테스트가 진다.
+     */
+    ShaderCompileRetryAction fakeRetryDialog( const ShaderCompileDesc& desc, const string& errorMessage )
+    {
+        (void)desc;
+        return errorMessage == string( "broken" ) ? ShaderCompileRetryAction::Skip : ShaderCompileRetryAction::Retry;
+    }
+
+    /**
+     * @brief 손으로 지은 SPIR-V(cbuffer 하나)를 내고 바이트코드 해시(`CookRecord::_outputHash`)를 `_outputHash` 로 적는 공급자입니다.
+     * @details 해시가 바뀌면 메모리 캐시 항목이 낡는다(소스를 고쳐 다시 컴파일한 흉내). 실시간 공급자의 리플렉션 기억을 컴파일러 없이 시험한다.
+     */
+    class HashedSPIRVProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        uint64 _outputHash{ 1 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            (void)desc;
+            ShaderCompileResult result;
+            result._bytecode           = test::SPIRVTestBuilder::makeConstantBufferModule().toBytes();
+            result._record._outputHash = _outputHash;
+            result._bSuccess           = true;
+            return result;
+        }
+        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
+        {
+            (void)desc;
+            return result._record._outputHash == _outputHash;
+        }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+
+    /** @brief 요청이 엔진 설정 사본을 실어 왔는지를 기록의 키로 적고 판정하는 공급자입니다 — 적중 판정이 설정에 달린 실시간 공급자의 꼴이다. */
+    class PolicyKeyedProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            ShaderCompileResult result;
+            result._bytecode     = { 1 };
+            result._record._key  = desc._enginePolicy.has_value() ? 1 : 0;
+            result._bSuccess     = true;
+            return result;
+        }
+        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return result._record._key == ( desc._enginePolicy.has_value() ? 1u : 0u ); }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+
+    /** @brief 구워 둔 것이 하나도 없는 소스 정책 공급자입니다. 컴파일을 부른 수만 센다. */
+    class NothingBakedProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _compileCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
+        {
+            ShaderCompileResult result;
+            result._bNotBaked    = true;
+            result._errorMessage = "not baked";
+            return result;
+        }
+        [[nodiscard]] ShaderCompileResult compile( const ShaderCompileKey&, const ShaderCompileDesc& ) const override
+        {
+            ++_compileCount;
+            ShaderCompileResult result;
+            result._bytecode = { 1 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
 } // namespace
+
+/**
+ * @brief [ShaderCacheTest] 쿠킹본 정책은 같은 요청을 두 번째부터 메모리 캐시로 답한다 — 적중 수가 오르고 공급자 읽기는 요청 종류마다 한 번이다
+ * @details 예전에는 쿠킹본 항목의 지문이 늘 0 이라 한 번도 맞지 않아 매번 팩을 다시 읽었다(`IShaderBytecodeProvider.h` 머리말).
+ */
+SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
+{
+    ShaderCacheSubsystem cache;
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CookedRuleFakeProvider>() ) );
+
+    const ShaderCompileDesc first  = makeDesc( "PSMain" );
+    const ShaderCompileDesc second = makeDesc( "PSOther" );
+    const shared_ptr<const ShaderCompileResult> pFirst = cache.getOrCompile( first );
+    SW_REQUIRE_TRUE( pFirst->_bSuccess );
+    SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
+
+    // 적중은 캐시가 든 한 벌을 그대로 준다 — 바이트코드를 베끼지 않는다(변이: 항목을 값으로 꺼내면 다른 포인터라 진다).
+    for ( int32 repeat = 0; repeat < 3; ++repeat )
+    {
+        SW_EXPECT_TRUE( cache.getOrCompile( first ) == pFirst );
+    }
+    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
+
+    // 다른 요청(진입점)은 다른 항목이다 — 공급자를 한 번 더 부른다.
+    SW_REQUIRE_TRUE( cache.getOrCompile( second )->_bSuccess );
+    SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
+
+    // 비우면 다시 공급자다.
+    cache.clearCache();
+    SW_REQUIRE_TRUE( cache.getOrCompile( first )->_bSuccess );
+    SW_EXPECT_EQUAL( uint64( 3 ), cache.getProviderLoadCount().get() );
+}
 
 /**
  * @brief [ShaderCacheTest] 소스가 깨지면 마지막 성공 판을 돌려주고, 재컴파일 결과는 그 항목 하나만 바꾼다
@@ -247,39 +422,6 @@ SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getMemoryHitCount().get() );
 }
 
-namespace
-{
-    /**
-     * @brief 읽는 도중에 재컴파일이 끝나는 공급자입니다 — 첫 읽기가 옛 바이트를 들고 있는 사이 `replaceCompiled` 가 새 바이트를 넣는다(핫 리로드와 워커 로드의 겹침).
-     */
-    class ReplacedWhileLoadingProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        ShaderCacheSubsystem* _pCache{ nullptr };
-        mutable size_t        _collectedWhileLoading{ 0 };
-        mutable bool          _bReplaced{ false };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            vector<ShaderCompileDesc> descs;
-            _pCache->collectCompiledDescs( descs );
-            _collectedWhileLoading = descs.size();
-
-            ShaderCompileResult replaced;
-            replaced._bytecode = { 2 };
-            replaced._bSuccess = true;
-            _bReplaced         = _pCache->replaceCompiled( desc, replaced );
-
-            ShaderCompileResult stale;
-            stale._bytecode = { 1 };
-            stale._bSuccess = true;
-            return stale;
-        }
-        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-} // namespace
-
 /**
  * @brief [ShaderCacheTest] 로드 중에 재컴파일이 항목을 바꾸면 그 로드는 새 항목을 답으로 주고 덮지 않는다. 컴파일 중인 요청도 리로드 목록에 든다
  * @details 예전에는 늦게 끝난 옛 로드가 새 바이트코드를 덮어 핫 리로드한 셰이더가 옛 그림으로 남았다.
@@ -303,93 +445,6 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
     SW_REQUIRE_TRUE( cache.findCachedBytecode( desc, cachedBytecode ) );
     SW_EXPECT_TRUE( cachedBytecode == vector<uint8>{ 2 } );
 }
-
-namespace
-{
-    /** @brief 디스크 IO 가 금지된 스레드에서 불렸는지 적고 성공으로 답하는 공급자입니다. */
-    class ThreadProbeProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        mutable uint32 _loadCount{ 0 };
-        mutable uint32 _forbiddenCount{ 0 };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            (void)desc;
-            note();
-            ShaderCompileResult result;
-            result._bytecode = { 1 };
-            result._bSuccess = true;
-            return result;
-        }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
-        {
-            (void)result;
-            (void)desc;
-            return false;
-        }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
-        {
-            note();
-            if ( cache.getOrCompile( desc )->_bSuccess == false )
-                return nullptr;
-            return sw::make_shared<const ShaderReflectionData>();
-        }
-
-    private:
-        void note() const
-        {
-            ++_loadCount;
-            if ( ScopedDisallowDiskIO::isActive() )
-                ++_forbiddenCount;
-        }
-    };
-} // namespace
-
-namespace
-{
-    /**
-     * @brief 이전 성공 판이 없는 컴파일 실패를 흉내 내는 공급자입니다. `PSMain` 은 첫 읽기만 지고(사람이 고친 뒤 다시 컴파일한 흉내), `PSBroken` 은 늘 진다.
-     */
-    class FixedOnRetryProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        mutable uint32 _fixableLoadCount{ 0 };
-        mutable uint32 _brokenLoadCount{ 0 };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            ShaderCompileResult result;
-            if ( desc._entryPoint == string( "PSBroken" ) )
-            {
-                ++_brokenLoadCount;
-                result._errorMessage = _brokenLoadCount == 1 ? "broken" : "broken again";
-                return result;
-            }
-            ++_fixableLoadCount;
-            if ( _fixableLoadCount == 1 )
-            {
-                result._errorMessage = "fixable";
-                return result;
-            }
-            result._bytecode = { 7 };
-            result._bSuccess = true;
-            return result;
-        }
-        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-
-    /**
-     * @brief 가짜 다시 컴파일 창입니다. 함수 포인터 칸이라 상태를 들지 않고 오류 글만 보고 고른다 — "fixable" 은 다시 컴파일, "broken" 은 건너뛰기.
-     * @details "broken again" 에도 다시 컴파일을 고른다. 건너뛴 요청을 또 물으면 공급자 읽기가 하나 늘어 테스트가 진다.
-     */
-    ShaderCompileRetryAction fakeRetryDialog( const ShaderCompileDesc& desc, const string& errorMessage )
-    {
-        (void)desc;
-        return errorMessage == string( "broken" ) ? ShaderCompileRetryAction::Skip : ShaderCompileRetryAction::Retry;
-    }
-} // namespace
 
 /**
  * @brief [ShaderCacheTest] 창이 걸렸으면 이전 성공 판이 없는 실패를 묻고, 다시 컴파일을 고르면 공급자를 다시 불러 그 결과로 잇는다. 건너뛴 요청은 다시 묻지 않는다
@@ -458,35 +513,6 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
     SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
     SW_EXPECT_EQUAL( 0u, pProvider->_forbiddenCount );
 }
-
-namespace
-{
-    /**
-     * @brief 손으로 지은 SPIR-V(cbuffer 하나)를 내고 바이트코드 해시(`CookRecord::_outputHash`)를 `_outputHash` 로 적는 공급자입니다.
-     * @details 해시가 바뀌면 메모리 캐시 항목이 낡는다(소스를 고쳐 다시 컴파일한 흉내). 실시간 공급자의 리플렉션 기억을 컴파일러 없이 시험한다.
-     */
-    class HashedSPIRVProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        uint64 _outputHash{ 1 };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            (void)desc;
-            ShaderCompileResult result;
-            result._bytecode           = test::SPIRVTestBuilder::makeConstantBufferModule().toBytes();
-            result._record._outputHash = _outputHash;
-            result._bSuccess           = true;
-            return result;
-        }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
-        {
-            (void)desc;
-            return result._record._outputHash == _outputHash;
-        }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-} // namespace
 
 /**
  * @brief [ShaderCacheTest] 실시간 공급자는 같은 바이트코드의 리플렉션을 한 벌만 만들어 나눠 주고, 바이트코드 해시가 바뀌면 새로 만든다. 해시가 없는 결과는 기억하지 않는다
@@ -559,25 +585,6 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     SW_EXPECT_EQUAL( base + 12, hashCache.getHashedByteCount() );
 }
 
-namespace
-{
-    /** @brief 요청이 엔진 설정 사본을 실어 왔는지를 기록의 키로 적고 판정하는 공급자입니다 — 적중 판정이 설정에 달린 실시간 공급자의 꼴이다. */
-    class PolicyKeyedProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
-        {
-            ShaderCompileResult result;
-            result._bytecode     = { 1 };
-            result._record._key  = desc._enginePolicy.has_value() ? 1 : 0;
-            result._bSuccess     = true;
-            return result;
-        }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return result._record._key == ( desc._enginePolicy.has_value() ? 1u : 0u ); }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-} // namespace
-
 /**
  * @brief [ShaderCacheTest] 요청이 실어 온 엔진 설정 사본은 무시하고 캐시의 사본으로 로드하고 판정한다 — 설정만 다른 같은 요청이 한 항목을 번갈아 낡게 하지 않는다
  * @details 메모리 키에는 설정이 없다. 요청의 사본을 그대로 쓰면 같은 키가 두 설정을 보고, 적중 판정이 모두 낡음이 되어 요청마다 공급자를 다시 부른다. 변이: 실린 값을 그대로 두면 공급자 읽기가 둘이 된다.
@@ -596,34 +603,6 @@ SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getMemoryHitCount().get() );
 }
-
-namespace
-{
-    /** @brief 구워 둔 것이 하나도 없는 소스 정책 공급자입니다. 컴파일을 부른 수만 센다. */
-    class NothingBakedProvider final : public IShaderBytecodeProvider
-    {
-    public:
-        mutable uint32 _compileCount{ 0 };
-
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
-        {
-            ShaderCompileResult result;
-            result._bNotBaked    = true;
-            result._errorMessage = "not baked";
-            return result;
-        }
-        [[nodiscard]] ShaderCompileResult compile( const ShaderCompileKey&, const ShaderCompileDesc& ) const override
-        {
-            ++_compileCount;
-            ShaderCompileResult result;
-            result._bytecode = { 1 };
-            result._bSuccess = true;
-            return result;
-        }
-        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
-    };
-} // namespace
 
 /**
  * @brief [ShaderCacheTest] 굽지 않은 셰이더는 컴파일하지 않고 오류다. 사용자가 고친 소스와 작업 도메인만 컴파일하고, 시나리오가 막으면 그것도 컴파일하지 않는다

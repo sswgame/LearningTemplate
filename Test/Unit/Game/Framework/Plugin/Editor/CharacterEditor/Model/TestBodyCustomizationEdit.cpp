@@ -16,12 +16,7 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-} // namespace
 
-// BodyCustomizationEditTest — 캐릭터 편집 창 몸 탭의 명령: 피부 층 더하기(종류의 기본 색) · 순서 · 숨김 · 지우기와 슬롯 숨김이 되돌리기 한 단계씩이고 미저장이 된다, ViewModel 이 층 행을 모은다(nogpu).
-
-namespace
-{
     struct BodyCustomizationEditTest
     {
         AppearanceDatabase  _database;
@@ -47,6 +42,8 @@ namespace
         }
     };
 } // namespace
+
+// BodyCustomizationEditTest — 캐릭터 편집 창 몸 탭의 명령: 피부 층 더하기(종류의 기본 색) · 순서 · 숨김 · 지우기와 슬롯 숨김이 되돌리기 한 단계씩이고 미저장이 된다, ViewModel 이 층 행을 모은다(nogpu).
 
 /**
  * @brief [BodyCustomizationEditTest] 층을 더하면 종류의 기본 색 · 불투명도로 맨 위에 놓이고, 되돌리면 사라진다

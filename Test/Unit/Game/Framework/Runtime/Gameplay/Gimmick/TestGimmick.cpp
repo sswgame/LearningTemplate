@@ -165,6 +165,71 @@ namespace
             SW_EXPECT_TRUE_MSG( bFound, pExpected );
         }
     };
+
+    /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
+    struct GimmickSequenceFixture
+    {
+        GimmickNodeRegistry _registry;
+        Gimmick             _circuit;
+        int32               _order{ -1 };
+
+        explicit GimmickSequenceFixture( string_view xmlText )
+        {
+            GimmickNodeRegistry::registerBuiltinTypes( _registry );
+            GimmickDef def;
+            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
+            ValidationContext issues;
+            SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
+            _order = _circuit.findNode( hashed_string( "order" ) ).value();
+        }
+
+        /** @brief @p pButton 을 누르고 그 스텝의 OnFail 을 돌려줍니다. */
+        bool press( const utf8* pButton )
+        {
+            _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
+            _circuit.step();
+            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
+            _circuit.step();
+            return bFail;
+        }
+
+        int32 getProgress() const { return _circuit.getIntState( _order, 0 ); }
+    };
+
+    /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
+    struct GimmickCheckpointFixture
+    {
+        static constexpr const utf8* kOwnerName = "Puzzle";
+
+        GameObjectManager _manager{};
+        GimmickComponent* _pGimmick{ nullptr };
+
+        /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
+        explicit GimmickCheckpointFixture( bool bBuild )
+        {
+            GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
+            if ( bBuild == false )
+                return;
+            pOwner->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트. 없으면 beginPlay 가 TriggerMissing 으로 거절한다
+            _pGimmick = pOwner->addComponent<GimmickComponent>();
+            _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+            _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
+            _pGimmick->addWire( "signal.Active", "count.Count" );
+            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
+            _manager.beginPlay();
+        }
+
+        /** @brief 신호를 한 번 켰다 끕니다(카운터가 하나 오른다). */
+        void pulse()
+        {
+            Gimmick&    circuit = _pGimmick->getCircuit();
+            const int32 signal  = circuit.findNode( hashed_string( "signal" ) ).value();
+            circuit.setTriggerValue( signal, 1.0f );
+            circuit.step();
+            circuit.setTriggerValue( signal, 0.0f );
+            circuit.step();
+        }
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 만들기와 거절
@@ -759,39 +824,6 @@ SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
     SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "m" ).getHash() ), issues.getIssues()[0]._sourceID ); // 노드의 문제는 그 노드 id 가 출처다
 }
 
-namespace
-{
-    /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
-    struct GimmickSequenceFixture
-    {
-        GimmickNodeRegistry _registry;
-        Gimmick             _circuit;
-        int32               _order{ -1 };
-
-        explicit GimmickSequenceFixture( string_view xmlText )
-        {
-            GimmickNodeRegistry::registerBuiltinTypes( _registry );
-            GimmickDef def;
-            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
-            ValidationContext issues;
-            SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
-            _order = _circuit.findNode( hashed_string( "order" ) ).value();
-        }
-
-        /** @brief @p pButton 을 누르고 그 스텝의 OnFail 을 돌려줍니다. */
-        bool press( const utf8* pButton )
-        {
-            _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
-            _circuit.step();
-            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
-            _circuit.step();
-            return bFail;
-        }
-
-        int32 getProgress() const { return _circuit.getIntState( _order, 0 ); }
-    };
-} // namespace
-
 /** @brief [GimmickTest] 결함: 한 스텝에 오른 입력을 번호 순으로 모두 셌다. 두 걸음에 배선한 버튼 하나를 누르면 두 칸을 갔다 — 한 스텝은 한 걸음만 본다 */
 SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
 {
@@ -943,44 +975,6 @@ SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
     }
     SW_EXPECT_EQUAL( 3, fixture.getProgress() ); // 피해 스텝 셋 = 오름 셋
 }
-
-namespace
-{
-    /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
-    struct GimmickCheckpointFixture
-    {
-        static constexpr const utf8* kOwnerName = "Puzzle";
-
-        GameObjectManager _manager{};
-        GimmickComponent* _pGimmick{ nullptr };
-
-        /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
-        explicit GimmickCheckpointFixture( bool bBuild )
-        {
-            GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
-            if ( bBuild == false )
-                return;
-            pOwner->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트. 없으면 beginPlay 가 TriggerMissing 으로 거절한다
-            _pGimmick = pOwner->addComponent<GimmickComponent>();
-            _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
-            _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
-            _pGimmick->addWire( "signal.Active", "count.Count" );
-            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
-            _manager.beginPlay();
-        }
-
-        /** @brief 신호를 한 번 켰다 끕니다(카운터가 하나 오른다). */
-        void pulse()
-        {
-            Gimmick&    circuit = _pGimmick->getCircuit();
-            const int32 signal  = circuit.findNode( hashed_string( "signal" ) ).value();
-            circuit.setTriggerValue( signal, 1.0f );
-            circuit.step();
-            circuit.setTriggerValue( signal, 0.0f );
-            circuit.step();
-        }
-    };
-} // namespace
 
 /**
  * @brief [GimmickTest] 체크포인트를 잡은 뒤 뜬 오브젝트 상태(스냅샷)와 상태 바이트를 다시 세우면 `restoreCheckpoint` 가 처음 상태가 아니라 기록과 같은 체크포인트로 돌아간다

@@ -54,102 +54,7 @@ namespace
             _state       = _movement.simulate( _boxes, floors, _state, input, kFloorTestStep, bLanded );
         }
     };
-} // namespace
 
-/** @brief [ShooterFloorStepTest] 선 몸은 바닥의 이동 · 회전 · 승강만큼 실려 가고, 뜬 몸은 실려 가지 않는다 */
-SW_TEST_CASE( ShooterFloorStepTest, StandingBodiesAreCarried )
-{
-    const float3 halfSize{ 2.0f, 0.25f, 2.0f };
-    FloorWalker  walker;
-    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
-    walker.step( { makeFloorStep( float3{}, float3{ 0.2f, 0.0f, 0.0f }, halfSize ) } );
-    SW_EXPECT_NEAR( 1.2f, walker._state._position._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.25f, walker._state._position._y, 1.0e-4f );
-    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
-
-    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
-    walker.step( { makeFloorStep( float3{}, float3{}, halfSize, 0.0f, MathUtil::kHalfPi ) } ); // 요 90° — +X 가 −Z 로 간다
-    SW_EXPECT_NEAR( 0.0f, walker._state._position._x, 1.0e-4f );
-    SW_EXPECT_NEAR( -1.0f, walker._state._position._z, 1.0e-4f );
-
-    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
-    walker.step( { makeFloorStep( float3{}, float3{ 0.0f, 0.4f, 0.0f }, halfSize ) } ); // 승강 — 한 걸음에 올라설 높이보다 많이 올라도 실려 간다
-    SW_EXPECT_NEAR( 0.65f, walker._state._position._y, 1.0e-4f );
-    walker.step( { makeFloorStep( float3{ 0.0f, 0.4f, 0.0f }, float3{ 0.0f, 0.1f, 0.0f }, halfSize ) } );
-    SW_EXPECT_NEAR( 0.35f, walker._state._position._y, 1.0e-4f );
-    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
-
-    walker.step( { makeFloorStep( float3{ 0.0f, 0.1f, 0.0f }, float3{ 0.0f, 0.1f, 0.0f }, halfSize ) }, float3{}, true );
-    const float32 airborneX = walker._state._position._x;
-    walker.step( { makeFloorStep( float3{ 0.0f, 0.1f, 0.0f }, float3{ 0.5f, 0.1f, 0.0f }, halfSize ) } );
-    SW_EXPECT_NEAR( airborneX, walker._state._position._x, 1.0e-4f );
-    SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
-}
-
-/** @brief [ShooterFloorStepTest] 걸음의 빠르기 배율(시체 옮기기)은 같은 입력의 이동 거리를 그 비율로 줄인다 */
-SW_TEST_CASE( ShooterFloorStepTest, SpeedScaleSlowsTheWalk )
-{
-    FloorWalker      walker;
-    ShooterMoveInput input;
-    input._move             = float3{ 1.0f, 0.0f, 0.0f };
-    bool          bLanded   = false;
-    const float32 fullStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
-    input._speedScale       = 0.5f;
-    const float32 slowStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
-    SW_EXPECT_TRUE( fullStep > 0.0f );
-    SW_EXPECT_NEAR( fullStep * 0.5f, slowStep, 1.0e-4f );
-}
-
-/** @brief [ShooterFloorStepTest] 낮은 바닥에 걸어 올라서고, 옆 바닥으로 옮겨 타고, 끝에서 내려서며, 바닥이 사라지면 떨어져 아레나 바닥에 선다 */
-SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
-{
-    const float3                   halfSize{ 1.0f, 0.25f, 1.0f };
-    const vector<ShooterFloorStep> floors{ makeFloorStep( float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 2.0f }, halfSize ), makeFloorStep( float3{ 0.0f, 0.0f, 4.0f }, float3{ 0.0f, 0.0f, 4.0f }, halfSize ) };
-    FloorWalker                    walker;
-    uint8                          highestNumber = 0;
-    bool                           bFirst        = false;
-    for ( int32 step = 0; step < 20; ++step )
-    {
-        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } ); // 초당 5.5 m — 걸음마다 0.18 m
-        const uint8 number = ShooterFloorStep::findNumber( floors, walker._state._position );
-        bFirst             = bFirst || number == 1;
-        highestNumber      = MathUtil::max( highestNumber, number );
-    }
-    SW_EXPECT_TRUE( bFirst );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( highestNumber ) );
-    SW_EXPECT_NEAR( 0.25f, walker._state._position._y, 1.0e-4f ); // 둘째 바닥 위다
-
-    for ( int32 step = 0; step < 30; ++step )
-    {
-        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } );
-    }
-    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f ); // 끝에서 내려섰다
-    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
-
-    walker._state                 = ShooterMoveState{};
-    walker._state._position       = float3{ 0.0f, 1.25f, 2.0f };
-    vector<ShooterFloorStep> tallList = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
-    walker.step( tallList );
-    SW_EXPECT_NEAR( 1.25f, walker._state._position._y, 1.0e-4f );
-    tallList.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
-    walker.step( tallList );
-    SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
-    for ( int32 step = 0; step < 30; ++step )
-    {
-        walker.step( tallList );
-    }
-    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
-
-    walker._state = ShooterMoveState{}; // 걸어 오를 수 없게 높은 바닥은 밑으로 지나간다
-    for ( int32 step = 0; step < 12; ++step )
-    {
-        walker.step( { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) }, float3{ 0.0f, 0.0f, 1.0f } );
-    }
-    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
-}
-
-namespace
-{
     /** @brief 왕복하는 바닥 하나를 세웁니다(시작 자리에서 @p waypoint 까지 2 초). */
     void addFloor( GameObjectManager& manager, const utf8* pName, const float3& position, const float3& halfSize, const float3& waypoint )
     {
@@ -318,6 +223,98 @@ namespace
         float3                            _halfSize;
     };
 } // namespace
+
+/** @brief [ShooterFloorStepTest] 선 몸은 바닥의 이동 · 회전 · 승강만큼 실려 가고, 뜬 몸은 실려 가지 않는다 */
+SW_TEST_CASE( ShooterFloorStepTest, StandingBodiesAreCarried )
+{
+    const float3 halfSize{ 2.0f, 0.25f, 2.0f };
+    FloorWalker  walker;
+    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
+    walker.step( { makeFloorStep( float3{}, float3{ 0.2f, 0.0f, 0.0f }, halfSize ) } );
+    SW_EXPECT_NEAR( 1.2f, walker._state._position._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.25f, walker._state._position._y, 1.0e-4f );
+    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
+
+    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
+    walker.step( { makeFloorStep( float3{}, float3{}, halfSize, 0.0f, MathUtil::kHalfPi ) } ); // 요 90° — +X 가 −Z 로 간다
+    SW_EXPECT_NEAR( 0.0f, walker._state._position._x, 1.0e-4f );
+    SW_EXPECT_NEAR( -1.0f, walker._state._position._z, 1.0e-4f );
+
+    walker._state._position = float3{ 1.0f, 0.25f, 0.0f };
+    walker.step( { makeFloorStep( float3{}, float3{ 0.0f, 0.4f, 0.0f }, halfSize ) } ); // 승강 — 한 걸음에 올라설 높이보다 많이 올라도 실려 간다
+    SW_EXPECT_NEAR( 0.65f, walker._state._position._y, 1.0e-4f );
+    walker.step( { makeFloorStep( float3{ 0.0f, 0.4f, 0.0f }, float3{ 0.0f, 0.1f, 0.0f }, halfSize ) } );
+    SW_EXPECT_NEAR( 0.35f, walker._state._position._y, 1.0e-4f );
+    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
+
+    walker.step( { makeFloorStep( float3{ 0.0f, 0.1f, 0.0f }, float3{ 0.0f, 0.1f, 0.0f }, halfSize ) }, float3{}, true );
+    const float32 airborneX = walker._state._position._x;
+    walker.step( { makeFloorStep( float3{ 0.0f, 0.1f, 0.0f }, float3{ 0.5f, 0.1f, 0.0f }, halfSize ) } );
+    SW_EXPECT_NEAR( airborneX, walker._state._position._x, 1.0e-4f );
+    SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
+}
+
+/** @brief [ShooterFloorStepTest] 걸음의 빠르기 배율(시체 옮기기)은 같은 입력의 이동 거리를 그 비율로 줄인다 */
+SW_TEST_CASE( ShooterFloorStepTest, SpeedScaleSlowsTheWalk )
+{
+    FloorWalker      walker;
+    ShooterMoveInput input;
+    input._move             = float3{ 1.0f, 0.0f, 0.0f };
+    bool          bLanded   = false;
+    const float32 fullStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
+    input._speedScale       = 0.5f;
+    const float32 slowStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;
+    SW_EXPECT_TRUE( fullStep > 0.0f );
+    SW_EXPECT_NEAR( fullStep * 0.5f, slowStep, 1.0e-4f );
+}
+
+/** @brief [ShooterFloorStepTest] 낮은 바닥에 걸어 올라서고, 옆 바닥으로 옮겨 타고, 끝에서 내려서며, 바닥이 사라지면 떨어져 아레나 바닥에 선다 */
+SW_TEST_CASE( ShooterFloorStepTest, BodiesStepOnAcrossAndOff )
+{
+    const float3                   halfSize{ 1.0f, 0.25f, 1.0f };
+    const vector<ShooterFloorStep> floors{ makeFloorStep( float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 2.0f }, halfSize ), makeFloorStep( float3{ 0.0f, 0.0f, 4.0f }, float3{ 0.0f, 0.0f, 4.0f }, halfSize ) };
+    FloorWalker                    walker;
+    uint8                          highestNumber = 0;
+    bool                           bFirst        = false;
+    for ( int32 step = 0; step < 20; ++step )
+    {
+        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } ); // 초당 5.5 m — 걸음마다 0.18 m
+        const uint8 number = ShooterFloorStep::findNumber( floors, walker._state._position );
+        bFirst             = bFirst || number == 1;
+        highestNumber      = MathUtil::max( highestNumber, number );
+    }
+    SW_EXPECT_TRUE( bFirst );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( highestNumber ) );
+    SW_EXPECT_NEAR( 0.25f, walker._state._position._y, 1.0e-4f ); // 둘째 바닥 위다
+
+    for ( int32 step = 0; step < 30; ++step )
+    {
+        walker.step( floors, float3{ 0.0f, 0.0f, 1.0f } );
+    }
+    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f ); // 끝에서 내려섰다
+    SW_EXPECT_TRUE( walker._state._bOnGround == SW_TRUE );
+
+    walker._state                 = ShooterMoveState{};
+    walker._state._position       = float3{ 0.0f, 1.25f, 2.0f };
+    vector<ShooterFloorStep> tallList = { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) };
+    walker.step( tallList );
+    SW_EXPECT_NEAR( 1.25f, walker._state._position._y, 1.0e-4f );
+    tallList.front()._halfSize = float3{}; // 사라졌다 — 번호는 남는다
+    walker.step( tallList );
+    SW_EXPECT_TRUE( walker._state._bOnGround == SW_FALSE );
+    for ( int32 step = 0; step < 30; ++step )
+    {
+        walker.step( tallList );
+    }
+    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
+
+    walker._state = ShooterMoveState{}; // 걸어 오를 수 없게 높은 바닥은 밑으로 지나간다
+    for ( int32 step = 0; step < 12; ++step )
+    {
+        walker.step( { makeFloorStep( float3{ 0.0f, 1.0f, 2.0f }, float3{ 0.0f, 1.0f, 2.0f }, halfSize ) }, float3{ 0.0f, 0.0f, 1.0f } );
+    }
+    SW_EXPECT_NEAR( 0.0f, walker._state._position._y, 1.0e-4f );
+}
 
 /** @brief [ShooterMovingFloorNetTest] 지연 · 손실에서도 바닥 위에 선 자기 몸은 보정 없이 실려 가고, 두 화면에서 남의 몸이 서버와 같은 간격으로 붙어 보인다 — 늦게 들어온 쪽도 같다 */
 SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._timeout = Duration::fromSeconds( 120 ) )

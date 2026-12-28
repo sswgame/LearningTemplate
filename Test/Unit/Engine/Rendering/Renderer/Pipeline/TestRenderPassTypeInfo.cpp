@@ -122,6 +122,80 @@ namespace
             SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
         }
     };
+
+    struct PassTypeBranchCase
+    {
+        const utf8* _pWhat;
+        bool ( *_pQuery )( const RenderPassTypeInfo& info );
+        const utf8* _pTypes; ///< 이 질의가 참이어야 하는 종류 이름(빈칸으로 가른다) — 코드가 이름으로 견주던 종류 그대로다
+    };
+
+    const PassTypeBranchCase kPassTypeBranchCases[] = {
+        { "후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChain(); }, "Tonemap Present" },
+        { "톤맵 자리", []( const RenderPassTypeInfo& info ) { return info.isTonemapStage(); }, "Tonemap" },
+        { "주 출력의 후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChainOutput(); }, "Present" },
+        { "가닥 머리카락 깊이", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairDepth(); }, "Shadow DepthPrepass" },
+        { "가닥 머리카락 색", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairColor(); }, "ForwardOpaque ForwardOnlyOpaque" },
+        { "원본 복사", []( const RenderPassTypeInfo& info ) { return info.isSourceCopy(); }, "SceneColorCopy" },
+        { "이름으로 읽는 풀스크린", []( const RenderPassTypeInfo& info ) { return info.usesNamedInputs(); }, "Fullscreen" },
+        { "G버퍼 명세", []( const RenderPassTypeInfo& info ) { return info.usesGBufferLayout(); }, "GBuffer" },
+        { "표가 MRT 수를 정한 뷰 패스", []( const RenderPassTypeInfo& info ) { return info.isViewPass() && info.getColorTargetCount() > 1; }, "GBuffer WeightedTransparent" },
+        { "깊이 프리패스 뒤의 슬롯", []( const RenderPassTypeInfo& info ) { return info.getDepthPrimedSlot().empty() == false; }, "ForwardOpaque" },
+        { "XML 이 셰이더를 고르는 컴퓨트", []( const RenderPassTypeInfo& info ) { return info.isPipelineComputePass(); }, "Compute" },
+        { "타일 분류로 그리는 조명", []( const RenderPassTypeInfo& info ) { return info.usesDeferredTiles(); }, "Lighting" },
+        { "렌즈 값을 받는 컴퓨트 구현", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::CameraLens; }, "DepthOfField" },
+        { "블룸 값을 받는 컴퓨트 구현", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::BloomParams; }, "BloomDownsample" },
+        { "컴퓨트 구현의 상수를 적은 줄(적지 않은 줄은 비어 있다)", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant().has_value(); }, "DepthOfField BloomDownsample" },
+        { "ShadowDepthRole", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::ShadowDepthRole ); }, "Shadow" },
+        { "BlendableLocation", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::BlendableLocation ); }, "PostProcessMaterial" },
+        { "TemporalJitter", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::TemporalJitter ); }, "TAA" },
+        { "ShadowMomentInput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::ShadowMomentInput ); }, "ShadowMoment" },
+        { "SortedTransparency", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::SortedTransparency ); }, "Transparent" },
+        { "WeightedTransparency", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::WeightedTransparency ); }, "WeightedTransparent" },
+        { "SwapchainLast", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::SwapchainLast ); }, "Canvas" },
+        { "DepthAttachment", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::DepthAttachment ); }, "Sky" },
+        { "FogVolumeOutput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::FogVolumeOutput ); }, "VolumetricFog VolumetricFogIntegrate" },
+        { "FixedSizeLoadOutput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::FixedSizeLoadOutput ); }, "CloudFarBake" },
+        { "DBufferOutputs", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::DBufferOutputs ); }, "Decal" },
+        { "AmbientOcclusionNormalSource", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::AmbientOcclusionNormalSource ); }, "SSAO" },
+    };
+
+    struct BrokenPassTypeTable
+    {
+        const utf8* _pTypes; ///< `<_types>` 의 안쪽
+        const utf8* _pExpectedID;
+        const utf8* _pExpectedCauseID{ nullptr }; ///< 같은 읽기가 앞서 내는 까닭 로그(모르는 열거자 경고 뒤에 고아 값 오류가 온다). 없으면 nullptr
+    };
+
+    const BrokenPassTypeTable kBrokenPassTypeTables[] = {
+        // 빈 이름의 열쇠가 읽을 줄이 없다
+        { R"(<RenderPassTypeInfo _name="K" _scope="Internal"/>)", "RenderPassTypeTable.InvalidTypeMissing" },
+        // 필수 칸(범위)을 적지 않았다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K"/>)", "RenderPassTypeTable.ColumnMissing" },
+        // 이름은 대소문자를 가리지 않는다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="invalid" _scope="Internal"/>)", "RenderPassTypeTable.TypeNameDuplicated" },
+        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _defaultShader="_shaderNoSuchColumn"/>)", "RenderPassTypeTable.NameUnknown" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderGPUCull" _computeShader="NoSuchShader"/>)",
+          "RenderPassTypeTable.NameUnknown" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _targetSourceType="NoSuchType"/>)", "RenderPassTypeTable.NameUnknown" },
+        // 줄 사이 규칙 — 파이프라인 패스가 실행 원형을 고를 길이 없다, 빠지는 방법이 둘이다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View"/>)", "RenderPassTypeTable.RuleBroken" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassTypeTable.RuleBroken" },
+        // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다, 깊이 프리패스 뒤의 슬롯은 종류마다 하나다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_ruleList><item>DepthAttachment</item></_ruleList></RenderPassTypeInfo>)",
+          "RenderPassTypeTable.RuleBroken" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassTypeTable.RuleBroken" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="A" _scope="Internal" _targetSourceType="Invalid"/><RenderPassTypeInfo _name="B" _scope="Internal" _targetSourceType="Invalid"/>)",
+          "RenderPassTypeTable.RuleBroken" },
+        // 컴퓨트 구현이 받는 엔진 상수는 그 실행의 줄만, 꼭 적는다(빠지면 셰이더가 0 을 읽는다)
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View" _execution="GraphicsOrCompute" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen"/>)",
+          "RenderPassTypeTable.RuleBroken" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _computeImplementationConstant="BloomParams"/>)", "RenderPassTypeTable.RuleBroken" },
+        // 깃발 · 칸 이름의 오타는 읽기가 거절한다
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.OrphanValue", "Serialization.UnknownEnumerator" },
+        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },
+    };
 } // namespace
 
 /**
@@ -258,46 +332,6 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypeAddedInDataNeedsNoCode )
     SW_EXPECT_FALSE( pAdded->hasRule( RenderPassRule::SwapchainLast ) );
 }
 
-namespace
-{
-    struct PassTypeBranchCase
-    {
-        const utf8* _pWhat;
-        bool ( *_pQuery )( const RenderPassTypeInfo& info );
-        const utf8* _pTypes; ///< 이 질의가 참이어야 하는 종류 이름(빈칸으로 가른다) — 코드가 이름으로 견주던 종류 그대로다
-    };
-
-    const PassTypeBranchCase kPassTypeBranchCases[] = {
-        { "후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChain(); }, "Tonemap Present" },
-        { "톤맵 자리", []( const RenderPassTypeInfo& info ) { return info.isTonemapStage(); }, "Tonemap" },
-        { "주 출력의 후처리 체인", []( const RenderPassTypeInfo& info ) { return info.isPostChainOutput(); }, "Present" },
-        { "가닥 머리카락 깊이", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairDepth(); }, "Shadow DepthPrepass" },
-        { "가닥 머리카락 색", []( const RenderPassTypeInfo& info ) { return info.shouldDrawStrandHairColor(); }, "ForwardOpaque ForwardOnlyOpaque" },
-        { "원본 복사", []( const RenderPassTypeInfo& info ) { return info.isSourceCopy(); }, "SceneColorCopy" },
-        { "이름으로 읽는 풀스크린", []( const RenderPassTypeInfo& info ) { return info.usesNamedInputs(); }, "Fullscreen" },
-        { "G버퍼 명세", []( const RenderPassTypeInfo& info ) { return info.usesGBufferLayout(); }, "GBuffer" },
-        { "표가 MRT 수를 정한 뷰 패스", []( const RenderPassTypeInfo& info ) { return info.isViewPass() && info.getColorTargetCount() > 1; }, "GBuffer WeightedTransparent" },
-        { "깊이 프리패스 뒤의 슬롯", []( const RenderPassTypeInfo& info ) { return info.getDepthPrimedSlot().empty() == false; }, "ForwardOpaque" },
-        { "XML 이 셰이더를 고르는 컴퓨트", []( const RenderPassTypeInfo& info ) { return info.isPipelineComputePass(); }, "Compute" },
-        { "타일 분류로 그리는 조명", []( const RenderPassTypeInfo& info ) { return info.usesDeferredTiles(); }, "Lighting" },
-        { "렌즈 값을 받는 컴퓨트 구현", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::CameraLens; }, "DepthOfField" },
-        { "블룸 값을 받는 컴퓨트 구현", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant() == EngineConstant::BloomParams; }, "BloomDownsample" },
-        { "컴퓨트 구현의 상수를 적은 줄(적지 않은 줄은 비어 있다)", []( const RenderPassTypeInfo& info ) { return info.getComputeImplementationConstant().has_value(); }, "DepthOfField BloomDownsample" },
-        { "ShadowDepthRole", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::ShadowDepthRole ); }, "Shadow" },
-        { "BlendableLocation", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::BlendableLocation ); }, "PostProcessMaterial" },
-        { "TemporalJitter", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::TemporalJitter ); }, "TAA" },
-        { "ShadowMomentInput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::ShadowMomentInput ); }, "ShadowMoment" },
-        { "SortedTransparency", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::SortedTransparency ); }, "Transparent" },
-        { "WeightedTransparency", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::WeightedTransparency ); }, "WeightedTransparent" },
-        { "SwapchainLast", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::SwapchainLast ); }, "Canvas" },
-        { "DepthAttachment", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::DepthAttachment ); }, "Sky" },
-        { "FogVolumeOutput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::FogVolumeOutput ); }, "VolumetricFog VolumetricFogIntegrate" },
-        { "FixedSizeLoadOutput", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::FixedSizeLoadOutput ); }, "CloudFarBake" },
-        { "DBufferOutputs", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::DBufferOutputs ); }, "Decal" },
-        { "AmbientOcclusionNormalSource", []( const RenderPassTypeInfo& info ) { return info.hasRule( RenderPassRule::AmbientOcclusionNormalSource ); }, "SSAO" },
-    };
-} // namespace
-
 /**
  * @brief [RenderPassTypeInfoTest] 코드가 종류 이름으로 가르던 일(`pass._type == "Sky"`)은 표의 칸이 고른다 — 배포 표에서 그 칸이 참인 종류가 전에 이름으로 견주던 종류와 같다
  * @details 변이: 표의 줄에서 깃발 · 규칙을 빼거나 다른 줄에 붙이면 그 줄의 단언이 진다(이름 비교를 칸으로 옮기며 받는 종류가 달라진 것을 잡는다).
@@ -315,46 +349,6 @@ SW_TEST_CASE_EACH( RenderPassTypeInfoTest, TypesOnceComparedByNameAreColumns, kP
     // 깊이 프리패스 뒤의 슬롯은 가리키는 쪽(`_targetSourceType`) 한 곳에서 풀린다
     SW_EXPECT_TRUE( string_view{ RenderPassTypeInfo::find( "ForwardOpaque" ).getDepthPrimedSlot().c_str() } == "ForwardOpaqueNoDepthWrite" );
 }
-
-namespace
-{
-    struct BrokenPassTypeTable
-    {
-        const utf8* _pTypes; ///< `<_types>` 의 안쪽
-        const utf8* _pExpectedID;
-        const utf8* _pExpectedCauseID{ nullptr }; ///< 같은 읽기가 앞서 내는 까닭 로그(모르는 열거자 경고 뒤에 고아 값 오류가 온다). 없으면 nullptr
-    };
-
-    const BrokenPassTypeTable kBrokenPassTypeTables[] = {
-        // 빈 이름의 열쇠가 읽을 줄이 없다
-        { R"(<RenderPassTypeInfo _name="K" _scope="Internal"/>)", "RenderPassTypeTable.InvalidTypeMissing" },
-        // 필수 칸(범위)을 적지 않았다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K"/>)", "RenderPassTypeTable.ColumnMissing" },
-        // 이름은 대소문자를 가리지 않는다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="invalid" _scope="Internal"/>)", "RenderPassTypeTable.TypeNameDuplicated" },
-        // 줄이 이름으로 가리킨 것이 등록돼 있지 않다 — 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _defaultShader="_shaderNoSuchColumn"/>)", "RenderPassTypeTable.NameUnknown" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderGPUCull" _computeShader="NoSuchShader"/>)",
-          "RenderPassTypeTable.NameUnknown" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _targetSourceType="NoSuchType"/>)", "RenderPassTypeTable.NameUnknown" },
-        // 줄 사이 규칙 — 파이프라인 패스가 실행 원형을 고를 길이 없다, 빠지는 방법이 둘이다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View"/>)", "RenderPassTypeTable.RuleBroken" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BypassesToSource | OmittedWhenOff"/>)", "RenderPassTypeTable.RuleBroken" },
-        // 새 칸의 규칙 — 규칙은 뷰 패스만 받는다, 이름으로 읽는 풀스크린은 역할 계약이 없다, 깊이 프리패스 뒤의 슬롯은 종류마다 하나다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal"><_ruleList><item>DepthAttachment</item></_ruleList></RenderPassTypeInfo>)",
-          "RenderPassTypeTable.RuleBroken" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="BindsInputsByName | HasInputContract"/>)", "RenderPassTypeTable.RuleBroken" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="A" _scope="Internal" _targetSourceType="Invalid"/><RenderPassTypeInfo _name="B" _scope="Internal" _targetSourceType="Invalid"/>)",
-          "RenderPassTypeTable.RuleBroken" },
-        // 컴퓨트 구현이 받는 엔진 상수는 그 실행의 줄만, 꼭 적는다(빠지면 셰이더가 0 을 읽는다)
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="View" _execution="GraphicsOrCompute" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen"/>)",
-          "RenderPassTypeTable.RuleBroken" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _computeImplementationConstant="BloomParams"/>)", "RenderPassTypeTable.RuleBroken" },
-        // 깃발 · 칸 이름의 오타는 읽기가 거절한다
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _flags="DepthTset"/>)", "Serialization.OrphanValue", "Serialization.UnknownEnumerator" },
-        { R"(<RenderPassTypeInfo _name="Invalid" _scope="Internal"/><RenderPassTypeInfo _name="K" _scope="Internal" _shader="_shaderTonemap"/>)", "Serialization.OrphanValue" },
-    };
-} // namespace
 
 /**
  * @brief [RenderPassTypeInfoTest] 틀린 표는 로드 시점에 오류다 — 빠진 칸, 겹친 이름, 등록되지 않은 이름, 줄 사이 규칙, 모르는 깃발 · 칸. 실패하면 표가 비어 코드 폴백이 없다

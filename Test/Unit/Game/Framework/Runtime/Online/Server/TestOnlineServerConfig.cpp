@@ -37,6 +37,13 @@ namespace
     {
         return nullptr;
     }
+
+    /** @brief @p config 의 키트 @p pKit 설정 글을 JSON 으로 읽습니다. 없거나 JSON 이 아니면 테스트가 진다. */
+    bool parseKitSettings( const sw::OnlineServerConfig& config, const utf8* pKit, sw::JSONDocument& outDocument )
+    {
+        const auto iter = config._kitMap.find( sw::string( pKit ) );
+        return iter != config._kitMap.end() && outDocument.parse( iter->second, pKit ) && outDocument.getRoot().isObject();
+    }
 } // namespace
 
 /**
@@ -257,16 +264,6 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
     }
     SW_EXPECT_TRUE( pairCount > 0 );
 }
-
-namespace
-{
-    /** @brief @p config 의 키트 @p pKit 설정 글을 JSON 으로 읽습니다. 없거나 JSON 이 아니면 테스트가 진다. */
-    bool parseKitSettings( const sw::OnlineServerConfig& config, const utf8* pKit, sw::JSONDocument& outDocument )
-    {
-        const auto iter = config._kitMap.find( sw::string( pKit ) );
-        return iter != config._kitMap.end() && outDocument.parse( iter->second, pKit ) && outDocument.getRoot().isObject();
-    }
-} // namespace
 
 /**
  * @brief [OnlineServerConfigTest] 저장소의 GM 키트 설정은 첫 관리자 목록이 비어 있고, 그 서버 설정은 GM 리슨을 루프백에 연다

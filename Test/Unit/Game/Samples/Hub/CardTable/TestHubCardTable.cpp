@@ -93,6 +93,112 @@ namespace
         }
     };
     using Util = HubCardTableTestUtil;
+
+    /** @brief 카드 탁자 하나가 있는 월드입니다. */
+    struct HubCardTestWorld
+    {
+        FakeNetPeers           _peers;
+        NetMessageRouter       _router;
+        GameObjectManager      _manager;
+        HubCardTableComponent* _pTable;
+
+        explicit HubCardTestWorld( NetPeerRole role )
+            : _peers{ role }
+            , _router{}
+            , _manager{}
+            , _pTable{ nullptr }
+        {
+            SceneNetContext link;
+            link._pPeers          = &_peers;
+            link._pRouter         = &_router;
+            link._role            = role;
+            link._bTicketRequired = SW_TRUE;
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
+            _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
+            _manager.beginPlay();
+            _manager.update( GameSeconds{ 1.0f / 60.0f } );
+        }
+
+        void receive( int32 connectionID, const vector<uint8>& bytes )
+        {
+            SW_REQUIRE_FALSE( bytes.empty() );
+            if ( NetMessageRange::isRouterType( bytes[0] ) )
+                return; // 월드 시계 · 판 알림은 라우터가 `poll` 에서 스스로 읽는다 — 처리기의 것이 아니다
+            NetMessageContext context;
+            context._connectionID = connectionID;
+            SW_EXPECT_TRUE( _router.dispatch( _peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client, context, bytes.data(), static_cast<int32>( bytes.size() ) ) == NetHandleResult::Handled );
+        }
+
+        ~HubCardTestWorld()
+        {
+            _manager.endPlay();
+            _manager.getSubsystem<SceneNetContextSubsystem>().unlink();
+        }
+    };
+
+    /** @brief 서버 월드 하나와 클라이언트 월드 둘을 이은 판입니다. 클라이언트마다 탁자를 레지스트리로 찾는다(개발 명령 `hub.cards` 의 길). */
+    struct HubCardTwoClientFixture
+    {
+        HubCardTestWorld       _server;
+        HubCardTestWorld       _clientArray[2];
+        HubCardTableComponent* _tables[2];
+
+        HubCardTwoClientFixture()
+            : _server( NetPeerRole::Server )
+            , _clientArray{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
+            , _tables{ nullptr, nullptr }
+        {
+            for ( int32 index = 0; index < 2; ++index )
+            {
+                _server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnGame::canCreateRoom`)
+                _clientArray[index]._peers.connect( 0 );
+            }
+            for ( int32 index = 0; index < 2; ++index )
+            {
+                _tables[index] = HubCardTableComponent::findClientTable( _clientArray[index]._manager );
+                SW_REQUIRE_NOT_NULL( _tables[index] );
+                SW_EXPECT_TRUE( _tables[index] == _clientArray[index]._pTable );
+            }
+        }
+
+        void poll()
+        {
+            for ( int32 round = 0; round < 4; ++round )
+            {
+                for ( int32 index = 0; index < 2; ++index )
+                {
+                    const vector<FakeNetPeers::Sent> sentList = _clientArray[index]._peers.takeSent();
+                    for ( const FakeNetPeers::Sent& sent : sentList )
+                    {
+                        _server.receive( index, sent._bytes );
+                    }
+                }
+                _server._manager.update( GameSeconds{ 1.0f / 60.0f } );
+                const vector<FakeNetPeers::Sent> outList = _server._peers.takeSent();
+                for ( const FakeNetPeers::Sent& sent : outList )
+                {
+                    _clientArray[sent._connectionID].receive( 0, sent._bytes );
+                }
+                for ( HubCardTestWorld& client : _clientArray )
+                {
+                    client._manager.update( GameSeconds{ 1.0f / 60.0f } );
+                }
+            }
+        }
+
+        /** @brief 두 자리가 차례로 @p type 의 탁자에 앉습니다. */
+        void seatBoth( HubCardGameType type )
+        {
+            for ( HubCardTableComponent* pTable : _tables )
+            {
+                SW_REQUIRE_TRUE( pTable->requestSeat( type ) );
+                poll();
+            }
+        }
+
+        /** @brief 지금 내 차례인 탁자입니다. */
+        HubCardTableComponent& getMover() const { return _tables[0]->getMyTurnValue() != 0 ? *_tables[0] : *_tables[1]; }
+    };
 } // namespace
 
 /** @brief [HubCardTableTest] 방 번호 구간이 게임 종류를 정하고, 구간 밖 방은 만들 수 없다 */
@@ -330,115 +436,6 @@ SW_TEST_CASE( HubCardTableTest, ChosenActionFollowsTheOfferedChoices )
     SW_EXPECT_EQUAL( check, HubCardTurnPolicy::chooseAction( pokerView, false )._type );
     SW_EXPECT_EQUAL( static_cast<uint8>( PokerActionType::Fold ), HubCardTurnPolicy::chooseAction( pokerView, true )._type );
 }
-
-namespace
-{
-    /** @brief 카드 탁자 하나가 있는 월드입니다. */
-    struct HubCardTestWorld
-    {
-        FakeNetPeers           _peers;
-        NetMessageRouter       _router;
-        GameObjectManager      _manager;
-        HubCardTableComponent* _pTable;
-
-        explicit HubCardTestWorld( NetPeerRole role )
-            : _peers{ role }
-            , _router{}
-            , _manager{}
-            , _pTable{ nullptr }
-        {
-            SceneNetContext link;
-            link._pPeers          = &_peers;
-            link._pRouter         = &_router;
-            link._role            = role;
-            link._bTicketRequired = SW_TRUE;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
-            _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
-            _manager.beginPlay();
-            _manager.update( GameSeconds{ 1.0f / 60.0f } );
-        }
-
-        void receive( int32 connectionID, const vector<uint8>& bytes )
-        {
-            SW_REQUIRE_FALSE( bytes.empty() );
-            if ( NetMessageRange::isRouterType( bytes[0] ) )
-                return; // 월드 시계 · 판 알림은 라우터가 `poll` 에서 스스로 읽는다 — 처리기의 것이 아니다
-            NetMessageContext context;
-            context._connectionID = connectionID;
-            SW_EXPECT_TRUE( _router.dispatch( _peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client, context, bytes.data(), static_cast<int32>( bytes.size() ) ) == NetHandleResult::Handled );
-        }
-
-        ~HubCardTestWorld()
-        {
-            _manager.endPlay();
-            _manager.getSubsystem<SceneNetContextSubsystem>().unlink();
-        }
-    };
-
-    /** @brief 서버 월드 하나와 클라이언트 월드 둘을 이은 판입니다. 클라이언트마다 탁자를 레지스트리로 찾는다(개발 명령 `hub.cards` 의 길). */
-    struct HubCardTwoClientFixture
-    {
-        HubCardTestWorld       _server;
-        HubCardTestWorld       _clientArray[2];
-        HubCardTableComponent* _tables[2];
-
-        HubCardTwoClientFixture()
-            : _server( NetPeerRole::Server )
-            , _clientArray{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
-            , _tables{ nullptr, nullptr }
-        {
-            for ( int32 index = 0; index < 2; ++index )
-            {
-                _server._peers.connect( index, 1000u + static_cast<uint64>( index ) ); // 티켓을 받는 링크라 연결마다 계정이 있다 — 계정 없는 주체는 방을 만들지 못한다(`ITurnGame::canCreateRoom`)
-                _clientArray[index]._peers.connect( 0 );
-            }
-            for ( int32 index = 0; index < 2; ++index )
-            {
-                _tables[index] = HubCardTableComponent::findClientTable( _clientArray[index]._manager );
-                SW_REQUIRE_NOT_NULL( _tables[index] );
-                SW_EXPECT_TRUE( _tables[index] == _clientArray[index]._pTable );
-            }
-        }
-
-        void poll()
-        {
-            for ( int32 round = 0; round < 4; ++round )
-            {
-                for ( int32 index = 0; index < 2; ++index )
-                {
-                    const vector<FakeNetPeers::Sent> sentList = _clientArray[index]._peers.takeSent();
-                    for ( const FakeNetPeers::Sent& sent : sentList )
-                    {
-                        _server.receive( index, sent._bytes );
-                    }
-                }
-                _server._manager.update( GameSeconds{ 1.0f / 60.0f } );
-                const vector<FakeNetPeers::Sent> outList = _server._peers.takeSent();
-                for ( const FakeNetPeers::Sent& sent : outList )
-                {
-                    _clientArray[sent._connectionID].receive( 0, sent._bytes );
-                }
-                for ( HubCardTestWorld& client : _clientArray )
-                {
-                    client._manager.update( GameSeconds{ 1.0f / 60.0f } );
-                }
-            }
-        }
-
-        /** @brief 두 자리가 차례로 @p type 의 탁자에 앉습니다. */
-        void seatBoth( HubCardGameType type )
-        {
-            for ( HubCardTableComponent* pTable : _tables )
-            {
-                SW_REQUIRE_TRUE( pTable->requestSeat( type ) );
-                poll();
-            }
-        }
-
-        /** @brief 지금 내 차례인 탁자입니다. */
-        HubCardTableComponent& getMover() const { return _tables[0]->getMyTurnValue() != 0 ? *_tables[0] : *_tables[1]; }
-    };
-} // namespace
 
 /** @brief [HubCardTableTest] 두 클라이언트가 탁자를 레지스트리에서 찾아 앉고(hub.cards 의 길), 서버가 나눈 패로 번갈아 둔다 — 서버가 보낸 모습만으로 낼 패를 고르고 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )

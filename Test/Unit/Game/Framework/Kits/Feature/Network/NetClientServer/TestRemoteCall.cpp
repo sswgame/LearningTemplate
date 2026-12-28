@@ -26,11 +26,6 @@
 
 #include <limits>
 
-namespace
-{
-    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
-}
-
 namespace sw
 {
     /** @brief 열거형 인자의 왕복을 보는 열거형입니다. */
@@ -244,6 +239,8 @@ using namespace sw;
 
 namespace
 {
+    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
+
     constexpr uint32      kAvatarID           = 11;
     constexpr const utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
 

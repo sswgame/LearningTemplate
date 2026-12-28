@@ -50,6 +50,9 @@ namespace
         job._query = query;
         return job;
     }
+
+    /** @brief 상한 없이 넘깁니다(이 파일의 테스트 대부분은 묶음 하나). */
+    constexpr uint32 kAll = DoublingQueue::kNoLaunchLimit;
 } // namespace
 
 // 증표는 줄 · 내비게이션만 만든다 — 기다림(수확)을 건너뛰고 타일을 바꾸는 코드는 컴파일되지 않는다.
@@ -61,12 +64,6 @@ static_assert( std::is_constructible_v<sw::NavMeshWriteAccess, const DoublingQue
 // 표는 이동만 된다 — 같은 요청을 둘이 쥐거나 핸들 값을 들고 다니다 취소를 빠뜨리는 길이 없다(감사 S-9).
 static_assert( std::is_copy_constructible_v<DoublingQueue::Handle> == false && std::is_copy_assignable_v<DoublingQueue::Handle> == false, "a path request ticket is move-only" );
 static_assert( std::is_nothrow_move_constructible_v<DoublingQueue::Handle>, "tickets live in containers" );
-
-namespace
-{
-    /** @brief 상한 없이 넘깁니다(이 파일의 테스트 대부분은 묶음 하나). */
-    constexpr uint32 kAll = DoublingQueue::kNoLaunchLimit;
-} // namespace
 
 /**
  * @brief [PathRequestQueueTest] 결과는 넘기기(`launch`) 뒤가 아니라 수확(`complete`) 뒤에만 보인다 — 워커가 얼마나 빨랐는지와 상관없이 같은 자리에서 Ready 가 된다

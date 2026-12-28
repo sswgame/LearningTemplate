@@ -64,6 +64,97 @@ namespace sw
             static void* allocate( size_t size, size_t alignment, void* /*pPrivateData*/ ) { return Memory::allocateAligned( size, alignment ); }
             static void  free( void* pBlock, void* /*pPrivateData*/ ) { Memory::free( pBlock ); }
         };
+
+        struct D3D12RHIDeviceInternal
+        {
+            static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
+
+            static void appendShader( Hasher& inoutHasher, const D3D12_SHADER_BYTECODE& code )
+            {
+                inoutHasher.add( static_cast<uint64>( code.BytecodeLength ) ).add( static_cast<const uint8*>( code.pShaderBytecode ), code.BytecodeLength );
+            }
+
+            static void appendStencil( Hasher& inoutHasher, const D3D12_DEPTH_STENCILOP_DESC& face )
+            {
+                for ( const uint32 word : { static_cast<uint32>( face.StencilFailOp ), static_cast<uint32>( face.StencilDepthFailOp ), static_cast<uint32>( face.StencilPassOp ), static_cast<uint32>( face.StencilFunc ) } )
+                {
+                    inoutHasher.add( word );
+                }
+            }
+
+            /** @brief 그래픽스 파이프라인의 이름 해시입니다 — 포인터가 가리키는 내용과 값을 넣고 포인터는 넣지 않는다. 해시가 겹쳐도 라이브러리가 서술을 견줘 거절하므로(E_INVALIDARG) 다른 파이프라인이 나오지 않는다. */
+            static uint64 computeHash( const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash )
+            {
+                Hasher hasher;
+                hasher.add( rootSignatureHash );
+                for ( const D3D12_SHADER_BYTECODE* pCode : { &desc.VS, &desc.PS, &desc.DS, &desc.HS, &desc.GS } )
+                {
+                    appendShader( hasher, *pCode );
+                }
+                // 원소 수와 시맨틱 이름 길이를 넣어 이웃 원소와 경계가 섞이지 않게 한다("TEXCOORD" + "1…" 과 "TEXCOORD1" + "…" 이 갈린다).
+                hasher.add( static_cast<uint32>( desc.InputLayout.NumElements ) );
+                for ( UINT elementIndex = 0; elementIndex < desc.InputLayout.NumElements; ++elementIndex )
+                {
+                    const D3D12_INPUT_ELEMENT_DESC& element = desc.InputLayout.pInputElementDescs[elementIndex];
+                    hasher.add( string_view( element.SemanticName ), TextCase::Exact );
+                    for ( const uint32 word : { element.SemanticIndex, static_cast<uint32>( element.Format ), element.InputSlot, element.AlignedByteOffset,
+                                                static_cast<uint32>( element.InputSlotClass ), element.InstanceDataStepRate } )
+                    {
+                        hasher.add( word );
+                    }
+                }
+                // 블렌드 · 깊이 서술은 채움 바이트가 있어 칸마다 넣는다(채움이 다르면 같은 파이프라인이 다른 이름이 된다).
+                hasher.add( desc.BlendState.AlphaToCoverageEnable ).add( desc.BlendState.IndependentBlendEnable );
+                for ( const D3D12_RENDER_TARGET_BLEND_DESC& target : desc.BlendState.RenderTarget )
+                {
+                    for ( const uint32 word : { static_cast<uint32>( target.BlendEnable ), static_cast<uint32>( target.LogicOpEnable ), static_cast<uint32>( target.SrcBlend ), static_cast<uint32>( target.DestBlend ),
+                                                static_cast<uint32>( target.BlendOp ), static_cast<uint32>( target.SrcBlendAlpha ), static_cast<uint32>( target.DestBlendAlpha ), static_cast<uint32>( target.BlendOpAlpha ),
+                                                static_cast<uint32>( target.LogicOp ), static_cast<uint32>( target.RenderTargetWriteMask ) } )
+                    {
+                        hasher.add( word );
+                    }
+                }
+                const D3D12_DEPTH_STENCIL_DESC& depth = desc.DepthStencilState;
+                for ( const uint32 word : { static_cast<uint32>( depth.DepthEnable ), static_cast<uint32>( depth.DepthWriteMask ), static_cast<uint32>( depth.DepthFunc ), static_cast<uint32>( depth.StencilEnable ),
+                                            static_cast<uint32>( depth.StencilReadMask ), static_cast<uint32>( depth.StencilWriteMask ) } )
+                {
+                    hasher.add( word );
+                }
+                appendStencil( hasher, depth.FrontFace );
+                appendStencil( hasher, depth.BackFace );
+                // 래스터 서술은 4 바이트 칸만이라 채움이 없다.
+                hasher.add( reinterpret_cast<const uint8*>( &desc.RasterizerState ), sizeof( desc.RasterizerState ) );
+                hasher.add( desc.SampleMask ).add( desc.PrimitiveTopologyType ).add( desc.NumRenderTargets );
+                for ( const DXGI_FORMAT format : desc.RTVFormats )
+                {
+                    hasher.add( format );
+                }
+                return hasher.add( desc.DSVFormat ).add( desc.SampleDesc.Count ).add( desc.SampleDesc.Quality ).finish();
+            }
+
+            static void makeName( uint64 hash, utf16 ( &outName )[kNameLength] )
+            {
+                (void)swprintf_s( outName, L"%016llx", hash );
+            }
+
+            /**
+             * @brief 라이브러리에서 @p pName 으로 꺼내고(@p load), 없으면 새로 만들어(@p create) 라이브러리에 넣습니다. 그래픽스 · 컴퓨트가 같이 쓴다.
+             * @details 꺼내기만 락 안이다. 같은 이름을 다른 스레드가 먼저 넣었으면 StorePipeline 이 E_INVALIDARG 인데 같은 파이프라인이라 버린다.
+             */
+            template <class LoadFunction, class CreateFunction>
+            static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFunction&& load, CreateFunction&& create )
+            {
+                {
+                    ScopedLock<mutex> lock{ libraryMutex };
+                    if ( SUCCEEDED( load( pName, outPSO.GetAddressOf() ) ) )
+                        return S_OK;
+                }
+                const HRESULT hr = create( outPSO.ReleaseAndGetAddressOf() );
+                if ( SUCCEEDED( hr ) )
+                    (void)library.StorePipeline( pName, outPSO.Get() );
+                return hr;
+            }
+        };
     } // namespace
 
     D3D12RHIDevice::D3D12RHIDevice( uint32 deviceGeneration )
@@ -1129,100 +1220,6 @@ namespace sw
         }
         return filled;
     }
-
-    namespace
-    {
-        struct D3D12RHIDeviceInternal
-        {
-            static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
-
-            static void appendShader( Hasher& inoutHasher, const D3D12_SHADER_BYTECODE& code )
-            {
-                inoutHasher.add( static_cast<uint64>( code.BytecodeLength ) ).add( static_cast<const uint8*>( code.pShaderBytecode ), code.BytecodeLength );
-            }
-
-            static void appendStencil( Hasher& inoutHasher, const D3D12_DEPTH_STENCILOP_DESC& face )
-            {
-                for ( const uint32 word : { static_cast<uint32>( face.StencilFailOp ), static_cast<uint32>( face.StencilDepthFailOp ), static_cast<uint32>( face.StencilPassOp ), static_cast<uint32>( face.StencilFunc ) } )
-                {
-                    inoutHasher.add( word );
-                }
-            }
-
-            /** @brief 그래픽스 파이프라인의 이름 해시입니다 — 포인터가 가리키는 내용과 값을 넣고 포인터는 넣지 않는다. 해시가 겹쳐도 라이브러리가 서술을 견줘 거절하므로(E_INVALIDARG) 다른 파이프라인이 나오지 않는다. */
-            static uint64 computeHash( const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash )
-            {
-                Hasher hasher;
-                hasher.add( rootSignatureHash );
-                for ( const D3D12_SHADER_BYTECODE* pCode : { &desc.VS, &desc.PS, &desc.DS, &desc.HS, &desc.GS } )
-                {
-                    appendShader( hasher, *pCode );
-                }
-                // 원소 수와 시맨틱 이름 길이를 넣어 이웃 원소와 경계가 섞이지 않게 한다("TEXCOORD" + "1…" 과 "TEXCOORD1" + "…" 이 갈린다).
-                hasher.add( static_cast<uint32>( desc.InputLayout.NumElements ) );
-                for ( UINT elementIndex = 0; elementIndex < desc.InputLayout.NumElements; ++elementIndex )
-                {
-                    const D3D12_INPUT_ELEMENT_DESC& element = desc.InputLayout.pInputElementDescs[elementIndex];
-                    hasher.add( string_view( element.SemanticName ), TextCase::Exact );
-                    for ( const uint32 word : { element.SemanticIndex, static_cast<uint32>( element.Format ), element.InputSlot, element.AlignedByteOffset,
-                                                static_cast<uint32>( element.InputSlotClass ), element.InstanceDataStepRate } )
-                    {
-                        hasher.add( word );
-                    }
-                }
-                // 블렌드 · 깊이 서술은 채움 바이트가 있어 칸마다 넣는다(채움이 다르면 같은 파이프라인이 다른 이름이 된다).
-                hasher.add( desc.BlendState.AlphaToCoverageEnable ).add( desc.BlendState.IndependentBlendEnable );
-                for ( const D3D12_RENDER_TARGET_BLEND_DESC& target : desc.BlendState.RenderTarget )
-                {
-                    for ( const uint32 word : { static_cast<uint32>( target.BlendEnable ), static_cast<uint32>( target.LogicOpEnable ), static_cast<uint32>( target.SrcBlend ), static_cast<uint32>( target.DestBlend ),
-                                                static_cast<uint32>( target.BlendOp ), static_cast<uint32>( target.SrcBlendAlpha ), static_cast<uint32>( target.DestBlendAlpha ), static_cast<uint32>( target.BlendOpAlpha ),
-                                                static_cast<uint32>( target.LogicOp ), static_cast<uint32>( target.RenderTargetWriteMask ) } )
-                    {
-                        hasher.add( word );
-                    }
-                }
-                const D3D12_DEPTH_STENCIL_DESC& depth = desc.DepthStencilState;
-                for ( const uint32 word : { static_cast<uint32>( depth.DepthEnable ), static_cast<uint32>( depth.DepthWriteMask ), static_cast<uint32>( depth.DepthFunc ), static_cast<uint32>( depth.StencilEnable ),
-                                            static_cast<uint32>( depth.StencilReadMask ), static_cast<uint32>( depth.StencilWriteMask ) } )
-                {
-                    hasher.add( word );
-                }
-                appendStencil( hasher, depth.FrontFace );
-                appendStencil( hasher, depth.BackFace );
-                // 래스터 서술은 4 바이트 칸만이라 채움이 없다.
-                hasher.add( reinterpret_cast<const uint8*>( &desc.RasterizerState ), sizeof( desc.RasterizerState ) );
-                hasher.add( desc.SampleMask ).add( desc.PrimitiveTopologyType ).add( desc.NumRenderTargets );
-                for ( const DXGI_FORMAT format : desc.RTVFormats )
-                {
-                    hasher.add( format );
-                }
-                return hasher.add( desc.DSVFormat ).add( desc.SampleDesc.Count ).add( desc.SampleDesc.Quality ).finish();
-            }
-
-            static void makeName( uint64 hash, utf16 ( &outName )[kNameLength] )
-            {
-                (void)swprintf_s( outName, L"%016llx", hash );
-            }
-
-            /**
-             * @brief 라이브러리에서 @p pName 으로 꺼내고(@p load), 없으면 새로 만들어(@p create) 라이브러리에 넣습니다. 그래픽스 · 컴퓨트가 같이 쓴다.
-             * @details 꺼내기만 락 안이다. 같은 이름을 다른 스레드가 먼저 넣었으면 StorePipeline 이 E_INVALIDARG 인데 같은 파이프라인이라 버린다.
-             */
-            template <class LoadFunction, class CreateFunction>
-            static HRESULT loadOrCreate( ID3D12PipelineLibrary& library, mutex& libraryMutex, const utf16* pName, Microsoft::WRL::ComPtr<ID3D12PipelineState>& outPSO, LoadFunction&& load, CreateFunction&& create )
-            {
-                {
-                    ScopedLock<mutex> lock{ libraryMutex };
-                    if ( SUCCEEDED( load( pName, outPSO.GetAddressOf() ) ) )
-                        return S_OK;
-                }
-                const HRESULT hr = create( outPSO.ReleaseAndGetAddressOf() );
-                if ( SUCCEEDED( hr ) )
-                    (void)library.StorePipeline( pName, outPSO.Get() );
-                return hr;
-            }
-        };
-    } // namespace
 
     void D3D12RHIDevice::initializePipelineLibrary( IDXGIAdapter1& adapter, Duration saveInterval )
     {

@@ -128,6 +128,24 @@ namespace
         uint8                        _bEntered : 1;
         uint8                        _bOpen    : 1;
     };
+
+    /** @brief 받은 요청의 키 머리만 적는 창구입니다. */
+    class KeyRecordingHTTPClient final : public IHTTPClient
+    {
+    public:
+        string _apiKey{};
+        int32  _callCount{ 0 };
+
+        HTTPClientResponse send( const HTTPClientRequest& request ) override
+        {
+            ++_callCount;
+            const HTTPHeader* const pKey = HTTPHeader::find( request._headers, "X-Api-Key" );
+            _apiKey                      = pKey != nullptr ? pKey->_value : string{};
+            HTTPClientResponse response;
+            response.setStatusCode( HTTPConstant::kStatusOk );
+            return response;
+        }
+    };
 } // namespace
 
 /**
@@ -276,27 +294,6 @@ SW_TEST_CASE( TelemetrySubsystemTest, ClocksTakeRealTimeOnly )
     fixture._service.releaseUploader( uploader );
     fixture._service.shutdown();
 }
-
-namespace
-{
-    /** @brief 받은 요청의 키 머리만 적는 창구입니다. */
-    class KeyRecordingHTTPClient final : public IHTTPClient
-    {
-    public:
-        string _apiKey{};
-        int32  _callCount{ 0 };
-
-        HTTPClientResponse send( const HTTPClientRequest& request ) override
-        {
-            ++_callCount;
-            const HTTPHeader* const pKey = HTTPHeader::find( request._headers, "X-Api-Key" );
-            _apiKey                      = pKey != nullptr ? pKey->_value : string{};
-            HTTPClientResponse response;
-            response.setStatusCode( HTTPConstant::kStatusOk );
-            return response;
-        }
-    };
-} // namespace
 
 /**
  * @brief [TelemetrySubsystemTest] HTTP 업로더는 `SecretText` 로 받은 키를 머리에 싣고, 빈 키면 머리를 싣지 않는다.

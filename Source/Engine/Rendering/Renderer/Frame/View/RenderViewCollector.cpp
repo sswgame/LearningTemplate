@@ -35,16 +35,7 @@ namespace sw
     namespace
     {
         constexpr float32 kMaxMegapixelBudget = 4096.0f; ///< 픽셀 수(백만 배)가 uint32 에 들어가는 상한
-    } // namespace
 
-    /**
-     * @brief `-gv_renderViewMegapixelBudget=<n>`: 한 프레임에 그리는 렌더 텍스처 뷰들의 내부 해상도 픽셀 합의 상한(백만 픽셀, 0 = 제한 없음)입니다. 기본 2 는 1080p 한 장 남짓이다.
-     * @details 뷰 수 예산과 함께 건다. 가장 늦은 뷰 하나는 이 값보다 커도 그린다(`RenderViewScheduler`).
-     */
-    SW_GLOBAL_VARIABLE_RANGE( float32, gv_renderViewMegapixelBudget, 2.0f, "한 프레임에 그리는 렌더 텍스처 뷰의 픽셀 합 상한, 백만 픽셀 (0 = 제한 없음)", 0.0f, kMaxMegapixelBudget );
-
-    namespace
-    {
         struct RenderViewCollectorInternal
         {
             static constexpr float32 kFallbackAspectRatio = 16.0f / 9.0f; ///< 뷰 크기를 모를 때의 종횡비
@@ -169,6 +160,12 @@ namespace sw
             }
         };
     } // namespace
+
+    /**
+     * @brief `-gv_renderViewMegapixelBudget=<n>`: 한 프레임에 그리는 렌더 텍스처 뷰들의 내부 해상도 픽셀 합의 상한(백만 픽셀, 0 = 제한 없음)입니다. 기본 2 는 1080p 한 장 남짓이다.
+     * @details 뷰 수 예산과 함께 건다. 가장 늦은 뷰 하나는 이 값보다 커도 그린다(`RenderViewScheduler`).
+     */
+    SW_GLOBAL_VARIABLE_RANGE( float32, gv_renderViewMegapixelBudget, 2.0f, "한 프레임에 그리는 렌더 텍스처 뷰의 픽셀 합 상한, 백만 픽셀 (0 = 제한 없음)", 0.0f, kMaxMegapixelBudget );
 
     RenderViewSettings RenderViewCollector::makeMainSettings( CameraComponent* pMainCamera, float32 autoScale )
     {

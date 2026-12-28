@@ -326,6 +326,9 @@ namespace sw
                 echo( hOutput, units, static_cast<DWORD>( completeCount ) );
             }
         };
+
+        /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
+        constexpr uint32 kMaxEnvironmentReadAttempts = 4;
     } // namespace
 
     void Process::shutdown()
@@ -662,12 +665,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // Process — 환경 변수
     // ------------------------------------------------------------------------------
-
-    namespace
-    {
-        /** @brief 읽는 동안 다른 스레드가 값을 바꿔 길이가 달라지면 다시 읽는 횟수의 상한입니다. */
-        constexpr uint32 kMaxEnvironmentReadAttempts = 4;
-    } // namespace
 
     bool Process::tryReadEnvironment( string_view name, string& outValue )
     {

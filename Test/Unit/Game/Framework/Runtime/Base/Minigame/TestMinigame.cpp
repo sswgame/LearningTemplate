@@ -84,6 +84,34 @@ namespace
         outDefinition = catalog.getMinigames().front();
         return true;
     }
+
+    /** @brief 이름 · 들어가는 방식만 있는 정의입니다(스택은 맵 · 기능을 보지 않는다). */
+    MinigameDef makeMinigame( string_view name, MinigameEntry entry )
+    {
+        MinigameDef definition;
+        definition._name  = hashed_string( name );
+        definition._entry = entry;
+        return definition;
+    }
+
+    /** @brief 찍은 씬을 쥔 씬 전환 칸의 돌아올 자리입니다. @p bSaveSnapshot 이면 세이브에 실을 봉투도 찍었다. */
+    MinigameReturnPoint makeSuspendedScene( string_view scenePath, bool bSaveSnapshot )
+    {
+        MinigameSuspendedScene suspended;
+        suspended._scenePath = string( scenePath );
+        suspended._snapshot  = { 1, 2, 3 };
+        if ( bSaveSnapshot )
+            suspended._saveSnapshot = { 4, 5 };
+        return MinigameReturnPoint{ std::move( suspended ) };
+    }
+
+    /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameSubsystem::enter` 의 쌓기). */
+    void pushBlockingFrame( MinigameStack& stack, SaveBlockList& saveBlockList, string_view name, string_view scenePath )
+    {
+        MinigameDef definition = makeMinigame( name, MinigameEntry::SceneSwitch );
+        definition._bSaveAllowed      = false;
+        stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) }, saveBlockList );
+    }
 } // namespace
 
 /** @brief [MinigameTest] 정의 한 줄의 속성을 읽는다 — 목록은 쉼표로 가른다 */
@@ -261,37 +289,6 @@ SW_TEST_CASE( MinigameTest, RefusesCursorLayerBesideTheLayerThatBindsItsStick )
     definition._inputContexts.push_back( hashed_string( "Movement" ) );
     SW_EXPECT_FALSE( definition.validateInputLayers( inputMap, "x.minigames.xml" ) );
 }
-
-namespace
-{
-    /** @brief 이름 · 들어가는 방식만 있는 정의입니다(스택은 맵 · 기능을 보지 않는다). */
-    MinigameDef makeMinigame( string_view name, MinigameEntry entry )
-    {
-        MinigameDef definition;
-        definition._name  = hashed_string( name );
-        definition._entry = entry;
-        return definition;
-    }
-
-    /** @brief 찍은 씬을 쥔 씬 전환 칸의 돌아올 자리입니다. @p bSaveSnapshot 이면 세이브에 실을 봉투도 찍었다. */
-    MinigameReturnPoint makeSuspendedScene( string_view scenePath, bool bSaveSnapshot )
-    {
-        MinigameSuspendedScene suspended;
-        suspended._scenePath = string( scenePath );
-        suspended._snapshot  = { 1, 2, 3 };
-        if ( bSaveSnapshot )
-            suspended._saveSnapshot = { 4, 5 };
-        return MinigameReturnPoint{ std::move( suspended ) };
-    }
-
-    /** @brief 저장을 막는 정의의 씬 전환 칸을 쌓습니다(`MinigameSubsystem::enter` 의 쌓기). */
-    void pushBlockingFrame( MinigameStack& stack, SaveBlockList& saveBlockList, string_view name, string_view scenePath )
-    {
-        MinigameDef definition = makeMinigame( name, MinigameEntry::SceneSwitch );
-        definition._bSaveAllowed      = false;
-        stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) }, saveBlockList );
-    }
-} // namespace
 
 /** @brief [MinigameTest] 쌓기: 맨 위가 켜진 미니게임이고 그 아래가 덮인 미니게임이다. 꺼내면 위부터 나오고, 빈 스택에서 꺼내기는 거절된다 */
 SW_TEST_CASE( MinigameTest, StackPushesAndPopsFromTheTop )

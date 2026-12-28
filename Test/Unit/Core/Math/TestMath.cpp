@@ -934,6 +934,13 @@ namespace
         }
         return false;
     }
+
+    /** @brief 정수 격자 점입니다(`computeOrientation2D` 가 `_x` · `_y` 만 읽는다). */
+    struct GridPoint
+    {
+        int32 _x;
+        int32 _y;
+    };
 } // namespace
 
 /**
@@ -1318,16 +1325,6 @@ SW_TEST_CASE( MathTest, IntegerHelpersAtTheirEdges )
     SW_EXPECT_EQUAL( uint32{ 63 }, MathUtil::countTrailingZeros( uint64{ 1 } << 63 ) );
     SW_EXPECT_EQUAL( uint32{ 3 }, MathUtil::countTrailingZeros( uint64{ 0b101000 } ) );
 }
-
-namespace
-{
-    /** @brief 정수 격자 점입니다(`computeOrientation2D` 가 `_x` · `_y` 만 읽는다). */
-    struct GridPoint
-    {
-        int32 _x;
-        int32 _y;
-    };
-} // namespace
 
 /**
  * @brief [MathTest] computeOrientation2D 는 반시계면 양수 · 시계면 음수 · 한 줄이면 0, lerpAngle 은 ±180 도를 넘는 짧은 쪽으로 가고, lerpDelta 는 무게 0 에서 정확히 시작 값이다

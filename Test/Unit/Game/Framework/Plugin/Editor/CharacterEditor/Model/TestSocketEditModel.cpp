@@ -20,10 +20,7 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-} // namespace
 
-namespace
-{
     struct SocketEditModelTestUtil
     {
         /** @brief root → hand 뼈 배열입니다. hand 는 위로 1 m, y 축으로 90 도 돌아 있다. */

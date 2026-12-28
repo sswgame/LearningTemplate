@@ -1044,28 +1044,7 @@ namespace sw
                 return AdminResult::Ok;
             }
         };
-    } // namespace
 
-    ServiceStoreResult AdminStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
-    {
-        ServiceTransaction transaction;
-        transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
-        transaction.erase( ServiceSanctionStore::getOperatorTable(), AdminRoleKey{ accountID }.view() ); // 키 모양이 같다(`<계정 16진>`)
-        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
-        if ( committed != ServiceStoreResult::Ok )
-            return committed;
-        // 운영자가 낸 명령의 멱등 기록은 키에 그 계정이 든다. 감사 기록(지급의 증거)은 감사 보존이 따로 지운다
-        return ServiceIdempotency::deleteAccount( connection, accountID );
-    }
-
-    const ServiceRecordTable<AdminRoleRecord>& AdminStoreLogic::getRoleTable()
-    {
-        static const ServiceRecordTable<AdminRoleRecord> s_table{ "admin_role" };
-        return s_table;
-    }
-
-    namespace
-    {
         /** @brief 운영자 등급 가드입니다. 등급이 모자라면 NotFound(허락할 근거가 없다)입니다. */
         class AdminRoleGuard final : public IServiceWriteGuard
         {
@@ -1092,6 +1071,24 @@ namespace sw
             AdminRole _required;
         };
     } // namespace
+
+    ServiceStoreResult AdminStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    {
+        ServiceTransaction transaction;
+        transaction.erase( getRoleTable(), AdminRoleKey{ accountID }.view() );
+        transaction.erase( ServiceSanctionStore::getOperatorTable(), AdminRoleKey{ accountID }.view() ); // 키 모양이 같다(`<계정 16진>`)
+        const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+        if ( committed != ServiceStoreResult::Ok )
+            return committed;
+        // 운영자가 낸 명령의 멱등 기록은 키에 그 계정이 든다. 감사 기록(지급의 증거)은 감사 보존이 따로 지운다
+        return ServiceIdempotency::deleteAccount( connection, accountID );
+    }
+
+    const ServiceRecordTable<AdminRoleRecord>& AdminStoreLogic::getRoleTable()
+    {
+        static const ServiceRecordTable<AdminRoleRecord> s_table{ "admin_role" };
+        return s_table;
+    }
 
     shared_ptr<const IServiceWriteGuard> AdminStoreLogic::makeRoleGuard( AccountID adminID, AdminRole required )
     {

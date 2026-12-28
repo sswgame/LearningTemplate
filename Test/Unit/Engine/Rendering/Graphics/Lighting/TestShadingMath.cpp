@@ -92,6 +92,38 @@ namespace
             return average;
         }
     };
+
+    struct SphericalCapTestUtil
+    {
+        /** @brief z 축 캡(반각 @p radius1)과 xz 평면에서 @p distance 만큼 기운 캡(반각 @p radius2)이 겹친 넓이 / 2π 를 구 격자 적분으로 잽니다. */
+        [[nodiscard]] static float64 integrateOverlap( float64 radius1, float64 radius2, float64 distance )
+        {
+            constexpr int32 kSteps = 400;
+            const float64   axisX  = MathUtil::sin( distance );
+            const float64   axisZ  = MathUtil::cos( distance );
+            float64         sum    = 0.0;
+            for ( int32 thetaStep = 0; thetaStep < kSteps; ++thetaStep )
+            {
+                const float64 theta = ( thetaStep + 0.5 ) / kSteps * MathUtil::kPi;
+                if ( MathUtil::cos( theta ) < MathUtil::cos( radius1 ) )
+                    continue;
+                for ( int32 phiStep = 0; phiStep < kSteps; ++phiStep )
+                {
+                    const float64 phi = ( phiStep + 0.5 ) / kSteps * 2.0 * MathUtil::kPi;
+                    if ( MathUtil::sin( theta ) * MathUtil::cos( phi ) * axisX + MathUtil::cos( theta ) * axisZ >= MathUtil::cos( radius2 ) )
+                        sum += MathUtil::sin( theta );
+                }
+            }
+            return sum * ( MathUtil::kPi / kSteps ) * ( 2.0 * MathUtil::kPi / kSteps ) / ( 2.0 * MathUtil::kPi );
+        }
+    };
+
+    /** @brief 프로브 가시성 테스트의 계수 — Config/Engine/EngineConfig.json `_render._probeVisibility` 와 같은 값이다(셰이더는 쿠킹 define 으로 받는다). */
+    struct ProbeVisibilityTestUtil
+    {
+        static constexpr float32 kBackfaceFloor     = 0.2f;
+        static constexpr float32 kChebyshevExponent = 3.0f;
+    };
 } // namespace
 
 /** @brief [ShadingMathTest] GGX · 시엔(Charlie) 분포가 정규화되어 있다 — ∫ D cosθh dω = 1(엔진 단위 D·π 를 되돌려 잰다) */
@@ -169,34 +201,6 @@ SW_TEST_CASE( ShadingMathTest, SpecularOcclusionFollowsLagarde )
     SW_EXPECT_TRUE( ShadingMath::computeSpecularOcclusion( 1.0f, 0.5f, 0.002f ) > 0.5f );
     SW_EXPECT_TRUE( ShadingMath::computeSpecularOcclusion( 0.05f, 0.5f, 0.002f ) < ShadingMath::computeSpecularOcclusion( 1.0f, 0.5f, 0.002f ) );
 }
-
-namespace
-{
-    struct SphericalCapTestUtil
-    {
-        /** @brief z 축 캡(반각 @p radius1)과 xz 평면에서 @p distance 만큼 기운 캡(반각 @p radius2)이 겹친 넓이 / 2π 를 구 격자 적분으로 잽니다. */
-        [[nodiscard]] static float64 integrateOverlap( float64 radius1, float64 radius2, float64 distance )
-        {
-            constexpr int32 kSteps = 400;
-            const float64   axisX  = MathUtil::sin( distance );
-            const float64   axisZ  = MathUtil::cos( distance );
-            float64         sum    = 0.0;
-            for ( int32 thetaStep = 0; thetaStep < kSteps; ++thetaStep )
-            {
-                const float64 theta = ( thetaStep + 0.5 ) / kSteps * MathUtil::kPi;
-                if ( MathUtil::cos( theta ) < MathUtil::cos( radius1 ) )
-                    continue;
-                for ( int32 phiStep = 0; phiStep < kSteps; ++phiStep )
-                {
-                    const float64 phi = ( phiStep + 0.5 ) / kSteps * 2.0 * MathUtil::kPi;
-                    if ( MathUtil::sin( theta ) * MathUtil::cos( phi ) * axisX + MathUtil::cos( theta ) * axisZ >= MathUtil::cos( radius2 ) )
-                        sum += MathUtil::sin( theta );
-                }
-            }
-            return sum * ( MathUtil::kPi / kSteps ) * ( 2.0 * MathUtil::kPi / kSteps ) / ( 2.0 * MathUtil::kPi );
-        }
-    };
-} // namespace
 
 /** @brief [ShadingMathTest] 구면 캡 겹침(Oat · Sander 2007 근사) — 포함이면 작은 캡, 떨어지면 0, 그 사이는 격자 적분과 0.03 안이다 */
 SW_TEST_CASE( ShadingMathTest, SphericalCapOverlapMatchesIntegral )
@@ -361,16 +365,6 @@ SW_TEST_CASE( ShadingMathTest, PupilShapesAndDilation )
     SW_EXPECT_TRUE( ShadingMath::computePupilDistance( shadermath::kPupilShapeCephalopod, 0.3f, valleyY, 0.2f, 0.6f, 0.5f ) < 0.0f );
     SW_EXPECT_TRUE( ShadingMath::computePupilDistance( shadermath::kPupilShapeCephalopod, 0.3f, 0.6f, 0.2f, 0.6f, 0.5f ) > 0.0f );
 }
-
-namespace
-{
-    /** @brief 프로브 가시성 테스트의 계수 — Config/Engine/EngineConfig.json `_render._probeVisibility` 와 같은 값이다(셰이더는 쿠킹 define 으로 받는다). */
-    struct ProbeVisibilityTestUtil
-    {
-        static constexpr float32 kBackfaceFloor     = 0.2f;
-        static constexpr float32 kChebyshevExponent = 3.0f;
-    };
-} // namespace
 
 /**
  * @brief [ShadingMathTest] 벽 너머 프로브(프로브가 그 방향에서 0.5 m 앞의 벽을 보았는데 표면은 2 m 밖)의 가중은 0 에 가깝고, 벽 없이 보이는 프로브는 1 이다

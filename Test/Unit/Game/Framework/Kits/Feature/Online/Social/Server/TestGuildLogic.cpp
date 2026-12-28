@@ -298,6 +298,190 @@ namespace
 
         int64 getBalanceOf( AccountID accountID, string_view assetID = "cur.gold" ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }
     };
+
+    /** @brief 저장소에 @p ownerID 가 @p otherID 를 막은 관계 줄(`social_link` `<주인>/<상대>`)을 넣습니다. 친구 키트의 막기와 같은 줄이다. */
+    void putBlock( MemoryServiceDatabase& database, AccountID ownerID, AccountID otherID )
+    {
+        StringBuilder<constant::buffer::kMax64> key;
+        key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( ownerID ), ServiceKeyUtil::makeHex64( otherID ) );
+        SocialLinkStoreRecord record;
+        record._state = SocialLinkState::Blocked;
+        record._since = kNow;
+        ServiceTransaction transaction;
+        transaction.put( SocialLogic::getLinkTable(), key.view(), record );
+        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+    }
+
+    /** @brief @p table 의 키 중 `/` 로 나뉜 칸 하나가 계정 @p accountID(16진)와 같은 것의 수입니다(길드 id 와 계정 id 의 16진이 같아도 칸 위치로 가린다). */
+    int32 countAccountField( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID, int32 fieldIndex )
+    {
+        vector<ServiceRecord> records;
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
+        const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
+        constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
+        int32            count      = 0;
+        for ( const ServiceRecord& record : records )
+        {
+            const size_t offset = static_cast<size_t>( fieldIndex ) * ( kWidth + 1 );
+            count += record._key.size() >= offset + kWidth && record._key.compare( offset, kWidth, accountHex ) == 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
+     * @brief 저장소 앞(front)입니다. 일을 맡자마자 연결 @p connection 에서 돌리고, `pollCompletions` 가 완료를 부릅니다.
+     * @details 연결을 바꿔 끼울 수 있어 "읽기와 커밋 사이" 에 다른 서버의 일을 끼울 수 있다(메모리 저장소의 앞은 데이터베이스에 직접 붙는다).
+     */
+    class ConnectionServiceStore final : public ServiceStore
+    {
+    public:
+        explicit ConnectionServiceStore( IServiceStoreConnection& connection )
+            : _connection{ connection }
+        {
+        }
+
+        void submit( unique_ptr<ServiceStoreJob> job ) override
+        {
+            job->execute( _connection, _commitStats );
+            _doneList.push_back( std::move( job ) );
+        }
+        int32 pollCompletions() override
+        {
+            vector<unique_ptr<ServiceStoreJob>> doneList = std::move( _doneList );
+            _doneList.clear();
+            for ( const unique_ptr<ServiceStoreJob>& job : doneList )
+            {
+                job->complete();
+            }
+            return static_cast<int32>( doneList.size() );
+        }
+        int32 getPendingCount() const override { return static_cast<int32>( _doneList.size() ); }
+        void  shutdown() override {}
+
+    private:
+        IServiceStoreConnection&            _connection;
+        vector<unique_ptr<ServiceStoreJob>> _doneList{};
+    };
+
+    /** @brief 첫 커밋 바로 앞에 다른 서버(같은 데이터베이스에 붙은 @p otherServer)의 일 @p cut 을 한 번 끼워 넣는 연결입니다. */
+    template <typename TCut>
+    class InterleavingConnection final : public IServiceStoreConnection
+    {
+    public:
+        InterleavingConnection( GuildFixture& otherServer, TCut cut )
+            : _otherServer{ otherServer }
+            , _cut{ std::move( cut ) }
+        {
+        }
+
+        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
+        {
+            return _otherServer._database.readRecord( table, key, outRecord );
+        }
+
+    protected:
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        {
+            return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outRecords );
+        }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
+        {
+            if ( _cutCount == 0 )
+            {
+                ++_cutCount;
+                _cut();
+            }
+            return ServiceCommitRunner::commitOnce( _otherServer._database, transaction, pOutInfo );
+        }
+
+    private:
+        GuildFixture& _otherServer;
+        TCut          _cut;
+        int32         _cutCount{ 0 };
+    };
+
+    /** @brief 두 번째 길드 서비스(서버)가 @p connection 으로 요청 하나를 처리한 완료입니다. @p ledgerPolicy 는 첫 서버와 같은 것을 준다(같은 화폐 카탈로그). */
+    GuildCompletion runOnSecondServer( IServiceStoreConnection& connection, const GuildRequest& request, const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy() )
+    {
+        ConnectionServiceStore store( connection );
+        GuildLogic             service;
+        service.initialize( &store, test::SocialTestPolicy::makeGuild(), ledgerPolicy, &getGuildTestNameIndex() );
+        service.submit( request, 1 );
+        while ( store.pollCompletions() > 0 )
+        {
+        }
+        vector<GuildCompletion> completions;
+        service.takeCompletions( completions );
+        service.shutdown();
+        SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+        return completions.empty() ? GuildCompletion{} : std::move( completions[0] );
+    }
+
+    /** @brief 서비스 레코드를 저장소에 바로 씁니다 — API 로는 만들 수 없는 "상한 한 쪽보다 많은" 상태를 세운다(옛 데이터 · 다른 판 서버 · 불변식이 깨진 뒤). */
+    struct GuildRawRecord
+    {
+        static string makePairKey( uint64 first, uint64 second )
+        {
+            StringBuilder<constant::buffer::kMax64> key;
+            key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( first ), ServiceKeyUtil::makeHex64( second ) );
+            return key.toString();
+        }
+
+        static void commit( MemoryServiceDatabase& database, const ServiceTransaction& transaction ) { SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok ); }
+
+        static void putApplication( MemoryServiceDatabase& database, const string& key, UnixMilliseconds applied, UnixMilliseconds expires )
+        {
+            GuildApplicationStoreRecord record;
+            record._applied = applied;
+            record._expires = expires;
+            ServiceTransaction transaction;
+            transaction.put( GuildLogic::getApplicationTable(), key, record );
+            commit( database, transaction );
+        }
+
+        static void putGrant( MemoryServiceDatabase& database, const string& key, int64 remaining )
+        {
+            GuildGrantStoreRecord record;
+            record._remaining = remaining;
+            ServiceTransaction transaction;
+            transaction.put( GuildLogic::getGrantTable(), key, record );
+            commit( database, transaction );
+        }
+
+        static void putDepositor( MemoryServiceDatabase& database, const string& key, AccountID depositorID )
+        {
+            ServiceTransaction transaction;
+            transaction.put( GuildLogic::getDepositorTable(), key, depositorID );
+            commit( database, transaction );
+        }
+
+        /** @brief @p depositorID 가 @p granteeID 에게 준 허용 @p count 개(자산 `cur.g100` 부터)를 서비스를 거치지 않고 넣습니다. 그 허용들의 키 앞부분입니다. */
+        static string putGrants( MemoryServiceDatabase& database, uint64 guildID, AccountID depositorID, AccountID granteeID, int32 count )
+        {
+            StringBuilder<constant::buffer::kMax128> prefixBuilder;
+            prefixBuilder.appendFormat( "%#/%#/", makePairKey( guildID, depositorID ), ServiceKeyUtil::makeHex64( granteeID ) );
+            const string prefix( prefixBuilder.view() );
+            for ( int32 index = 0; index < count; ++index )
+            {
+                StringBuilder<constant::buffer::kMax128> keyBuilder;
+                keyBuilder.appendFormat( "%#cur.g%#", prefix, 100 + index );
+                putGrant( database, keyBuilder.toString(), 1 );
+            }
+            return prefix;
+        }
+
+        static int32 countPrefix( MemoryServiceDatabase& database, const hashed_string& table, const string& prefix )
+        {
+            int32                    count  = 0;
+            const ServiceStoreResult listed = ServiceRecordReader::visitAll( database, table, prefix, 64, [&]( const ServiceRecord& )
+            {
+                ++count;
+                return true;
+            } );
+            SW_EXPECT_TRUE( listed == ServiceStoreResult::Ok );
+            return count;
+        }
+    };
 } // namespace
 
 /** @brief [GuildLogicTest] 만들기: id 는 차례대로, 만든 사람이 길드장이고 Joined 이벤트가 난다. 이름은 대소문자를 무시하고 유일하며 한 계정은 한 길드에만 든다 */
@@ -436,22 +620,6 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::AlreadyInGuild );
 }
-
-namespace
-{
-    /** @brief 저장소에 @p ownerID 가 @p otherID 를 막은 관계 줄(`social_link` `<주인>/<상대>`)을 넣습니다. 친구 키트의 막기와 같은 줄이다. */
-    void putBlock( MemoryServiceDatabase& database, AccountID ownerID, AccountID otherID )
-    {
-        StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( ownerID ), ServiceKeyUtil::makeHex64( otherID ) );
-        SocialLinkStoreRecord record;
-        record._state = SocialLinkState::Blocked;
-        record._since = kNow;
-        ServiceTransaction transaction;
-        transaction.put( SocialLogic::getLinkTable(), key.view(), record );
-        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
-    }
-} // namespace
 
 /**
  * @brief [GuildLogicTest] 초대의 차단: 대상이 초대한 사람을 막았으면 쓰지도 알리지도 않고 Ok 로 답한다(막음을 드러내지 않는다). 초대한 사람이 막은 대상은 YouBlocked 다.
@@ -1051,25 +1219,6 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesGrantIdempotencyWithoutGuild 
     SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
 }
 
-namespace
-{
-    /** @brief @p table 의 키 중 `/` 로 나뉜 칸 하나가 계정 @p accountID(16진)와 같은 것의 수입니다(길드 id 와 계정 id 의 16진이 같아도 칸 위치로 가린다). */
-    int32 countAccountField( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID, int32 fieldIndex )
-    {
-        vector<ServiceRecord> records;
-        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
-        const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
-        constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
-        int32            count      = 0;
-        for ( const ServiceRecord& record : records )
-        {
-            const size_t offset = static_cast<size_t>( fieldIndex ) * ( kWidth + 1 );
-            count += record._key.size() >= offset + kWidth && record._key.compare( offset, kWidth, accountHex ) == 0 ? 1 : 0;
-        }
-        return count;
-    }
-} // namespace
-
 /**
  * @brief [GuildLogicTest] 계정 삭제(길드장) → 길드 키트에 그 계정의 레코드 0: 멤버십 · 맡긴 몫(소각) · 준 허용이 지워지고 길드장은 임원에게 넘어간다(감사 P0-7)
  * @details 변이: 길드장 넘기기를 빼면 길드에 길드장이 없고, 몫 소각을 빼면 맡김 잔액이 남아 진다.
@@ -1134,98 +1283,6 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), storages ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( storages.empty() );
 }
-
-namespace
-{
-    /**
-     * @brief 저장소 앞(front)입니다. 일을 맡자마자 연결 @p connection 에서 돌리고, `pollCompletions` 가 완료를 부릅니다.
-     * @details 연결을 바꿔 끼울 수 있어 "읽기와 커밋 사이" 에 다른 서버의 일을 끼울 수 있다(메모리 저장소의 앞은 데이터베이스에 직접 붙는다).
-     */
-    class ConnectionServiceStore final : public ServiceStore
-    {
-    public:
-        explicit ConnectionServiceStore( IServiceStoreConnection& connection )
-            : _connection{ connection }
-        {
-        }
-
-        void submit( unique_ptr<ServiceStoreJob> job ) override
-        {
-            job->execute( _connection, _commitStats );
-            _doneList.push_back( std::move( job ) );
-        }
-        int32 pollCompletions() override
-        {
-            vector<unique_ptr<ServiceStoreJob>> doneList = std::move( _doneList );
-            _doneList.clear();
-            for ( const unique_ptr<ServiceStoreJob>& job : doneList )
-            {
-                job->complete();
-            }
-            return static_cast<int32>( doneList.size() );
-        }
-        int32 getPendingCount() const override { return static_cast<int32>( _doneList.size() ); }
-        void  shutdown() override {}
-
-    private:
-        IServiceStoreConnection&            _connection;
-        vector<unique_ptr<ServiceStoreJob>> _doneList{};
-    };
-
-    /** @brief 첫 커밋 바로 앞에 다른 서버(같은 데이터베이스에 붙은 @p otherServer)의 일 @p cut 을 한 번 끼워 넣는 연결입니다. */
-    template <typename TCut>
-    class InterleavingConnection final : public IServiceStoreConnection
-    {
-    public:
-        InterleavingConnection( GuildFixture& otherServer, TCut cut )
-            : _otherServer{ otherServer }
-            , _cut{ std::move( cut ) }
-        {
-        }
-
-        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
-        {
-            return _otherServer._database.readRecord( table, key, outRecord );
-        }
-
-    protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
-        {
-            return ServiceStoreTestAccess::listRecords( _otherServer._database, table, query, outRecords );
-        }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
-        {
-            if ( _cutCount == 0 )
-            {
-                ++_cutCount;
-                _cut();
-            }
-            return ServiceCommitRunner::commitOnce( _otherServer._database, transaction, pOutInfo );
-        }
-
-    private:
-        GuildFixture& _otherServer;
-        TCut          _cut;
-        int32         _cutCount{ 0 };
-    };
-
-    /** @brief 두 번째 길드 서비스(서버)가 @p connection 으로 요청 하나를 처리한 완료입니다. @p ledgerPolicy 는 첫 서버와 같은 것을 준다(같은 화폐 카탈로그). */
-    GuildCompletion runOnSecondServer( IServiceStoreConnection& connection, const GuildRequest& request, const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy() )
-    {
-        ConnectionServiceStore store( connection );
-        GuildLogic             service;
-        service.initialize( &store, test::SocialTestPolicy::makeGuild(), ledgerPolicy, &getGuildTestNameIndex() );
-        service.submit( request, 1 );
-        while ( store.pollCompletions() > 0 )
-        {
-        }
-        vector<GuildCompletion> completions;
-        service.takeCompletions( completions );
-        service.shutdown();
-        SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
-        return completions.empty() ? GuildCompletion{} : std::move( completions[0] );
-    }
-} // namespace
 
 /** @brief [GuildLogicTest] 역할을 읽은 뒤 커밋 전에 멤버로 내려간 임원의 공지는 들어가지 않는다 — 멤버 역할 읽기가 커밋 조건이라 다시 읽고 NotAllowed 다(감사 "다음 할 일" 5 번) */
 SW_TEST_CASE( GuildLogicTest, DemotionBetweenReadAndCommitRefusesTheAnnouncement )
@@ -1400,75 +1457,6 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
     SW_EXPECT_TRUE( fixture.storages( kMember, GuildStorageCursor{ LedgerAssetID{}, kMaster } )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.storages( kOutside )._result == SocialResult::NotInGuild );
 }
-
-namespace
-{
-    /** @brief 서비스 레코드를 저장소에 바로 씁니다 — API 로는 만들 수 없는 "상한 한 쪽보다 많은" 상태를 세운다(옛 데이터 · 다른 판 서버 · 불변식이 깨진 뒤). */
-    struct GuildRawRecord
-    {
-        static string makePairKey( uint64 first, uint64 second )
-        {
-            StringBuilder<constant::buffer::kMax64> key;
-            key.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( first ), ServiceKeyUtil::makeHex64( second ) );
-            return key.toString();
-        }
-
-        static void commit( MemoryServiceDatabase& database, const ServiceTransaction& transaction ) { SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok ); }
-
-        static void putApplication( MemoryServiceDatabase& database, const string& key, UnixMilliseconds applied, UnixMilliseconds expires )
-        {
-            GuildApplicationStoreRecord record;
-            record._applied = applied;
-            record._expires = expires;
-            ServiceTransaction transaction;
-            transaction.put( GuildLogic::getApplicationTable(), key, record );
-            commit( database, transaction );
-        }
-
-        static void putGrant( MemoryServiceDatabase& database, const string& key, int64 remaining )
-        {
-            GuildGrantStoreRecord record;
-            record._remaining = remaining;
-            ServiceTransaction transaction;
-            transaction.put( GuildLogic::getGrantTable(), key, record );
-            commit( database, transaction );
-        }
-
-        static void putDepositor( MemoryServiceDatabase& database, const string& key, AccountID depositorID )
-        {
-            ServiceTransaction transaction;
-            transaction.put( GuildLogic::getDepositorTable(), key, depositorID );
-            commit( database, transaction );
-        }
-
-        /** @brief @p depositorID 가 @p granteeID 에게 준 허용 @p count 개(자산 `cur.g100` 부터)를 서비스를 거치지 않고 넣습니다. 그 허용들의 키 앞부분입니다. */
-        static string putGrants( MemoryServiceDatabase& database, uint64 guildID, AccountID depositorID, AccountID granteeID, int32 count )
-        {
-            StringBuilder<constant::buffer::kMax128> prefixBuilder;
-            prefixBuilder.appendFormat( "%#/%#/", makePairKey( guildID, depositorID ), ServiceKeyUtil::makeHex64( granteeID ) );
-            const string prefix( prefixBuilder.view() );
-            for ( int32 index = 0; index < count; ++index )
-            {
-                StringBuilder<constant::buffer::kMax128> keyBuilder;
-                keyBuilder.appendFormat( "%#cur.g%#", prefix, 100 + index );
-                putGrant( database, keyBuilder.toString(), 1 );
-            }
-            return prefix;
-        }
-
-        static int32 countPrefix( MemoryServiceDatabase& database, const hashed_string& table, const string& prefix )
-        {
-            int32                    count  = 0;
-            const ServiceStoreResult listed = ServiceRecordReader::visitAll( database, table, prefix, 64, [&]( const ServiceRecord& )
-            {
-                ++count;
-                return true;
-            } );
-            SW_EXPECT_TRUE( listed == ServiceStoreResult::Ok );
-            return count;
-        }
-    };
-} // namespace
 
 /**
  * @brief [GuildLogicTest] 죽은 신청 60 개가 키 앞을 채우고 살아 있는 신청이 50 개면, 새 신청은 PendingLimit 이고 목록은 살아 있는 50 개를 모두 보인다

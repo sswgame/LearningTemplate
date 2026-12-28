@@ -860,6 +860,41 @@ namespace sw
                 return readCurrentElementSoft( backend, pInstance, typeInfo, pOutOrphans, pOutVersion, context );
             }
         };
+
+        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
+        struct XMLRequiredSource
+        {
+            static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& bOutText )
+            {
+                outChild                     = element.findChild( prop._name.c_str() );
+                const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
+                bOutText                     = pAttribute != nullptr;
+                outText                      = bOutText ? string( pAttribute ) : string();
+                return bOutText || outChild.isValid();
+            }
+            static bool hasBody( const XMLNode& child ) { return child.isValid(); }
+            static bool isObject( const XMLNode& child ) { return child.isValid(); }
+            static void collectKeys( const XMLNode& child, vector<string>& outKeys )
+            {
+                for ( const XMLNode entry : child.children() )
+                {
+                    const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute );
+                    if ( pKey != nullptr )
+                        outKeys.emplace_back( pKey );
+                }
+            }
+            /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
+            template <typename TVisit>
+            static void forEachElement( const XMLNode& child, const PropertyInfo& /*prop*/, const TVisit& visit )
+            {
+                size_t elementIndex{ 0 };
+                for ( const XMLNode item : child.children() )
+                {
+                    const utf8* const pTagName = item.getName();
+                    visit( elementIndex++, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
+                }
+            }
+        };
     } // namespace
 
     string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
@@ -917,44 +952,6 @@ namespace sw
     {
         return XMLSerializerInternal::findNamedRoot( document, typeInfo._name.c_str() );
     }
-
-    namespace
-    {
-        /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
-        struct XMLRequiredSource
-        {
-            static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& bOutText )
-            {
-                outChild                     = element.findChild( prop._name.c_str() );
-                const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
-                bOutText                     = pAttribute != nullptr;
-                outText                      = bOutText ? string( pAttribute ) : string();
-                return bOutText || outChild.isValid();
-            }
-            static bool hasBody( const XMLNode& child ) { return child.isValid(); }
-            static bool isObject( const XMLNode& child ) { return child.isValid(); }
-            static void collectKeys( const XMLNode& child, vector<string>& outKeys )
-            {
-                for ( const XMLNode entry : child.children() )
-                {
-                    const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute );
-                    if ( pKey != nullptr )
-                        outKeys.emplace_back( pKey );
-                }
-            }
-            /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
-            template <typename TVisit>
-            static void forEachElement( const XMLNode& child, const PropertyInfo& /*prop*/, const TVisit& visit )
-            {
-                size_t elementIndex{ 0 };
-                for ( const XMLNode item : child.children() )
-                {
-                    const utf8* const pTagName = item.getName();
-                    visit( elementIndex++, item, StringUtil::isNullOrEmpty( pTagName ) ? nullptr : PropertyConstraints::findWrittenType( pTagName ) );
-                }
-            }
-        };
-    } // namespace
 
     void XMLSerializer::collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix )
     {

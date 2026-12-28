@@ -63,6 +63,114 @@ namespace
         s_loadCount  = 0;
         s_bLoadFails = false;
     }
+
+    /** @brief 강한 참조 표의 정책입니다(프리팹 캐시 자리). 로드 작업 형식은 표의 진행 중 칸만 쓰므로 공유 에셋 것을 빌린다. */
+    struct StrongFakePolicy
+    {
+        using ValueType                                = const FakeAsset;
+        using LoadOperation                            = sw::SharedAssetLoadOperation<FakeAsset>;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Strong;
+
+        static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
+    };
+
+    struct LingeringFakePolicy;
+
+    /** @brief 결과를 넣지 않는 로드입니다 — 진행 중 표에 키가 남아 테스트가 `finishLoad` 시점을 정한다. */
+    class PendingLoadOperation final : public sw::AssetLoadOperation
+    {
+    public:
+        explicit PendingLoadOperation( sw::string_view path )
+            : AssetLoadOperation{ "PendingLoad", path, sw::MemoryTag::Asset }
+            , _pAsset{}
+        {
+        }
+
+    protected:
+        [[nodiscard]] sw::expected<void> runLoad() override { return {}; }
+
+    private:
+        friend class sw::AssetLoadTable<LingeringFakePolicy>;
+
+        sw::shared_ptr<FakeAsset> _pAsset;
+    };
+
+    /** @brief 유예 참조 표의 정책입니다(메시 캐시 자리). */
+    struct LingeringFakePolicy
+    {
+        using ValueType                                = FakeAsset;
+        using LoadOperation                            = PendingLoadOperation;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Lingering;
+
+        static sw::string                           makeKey( sw::string_view path ) { return sw::string{ path }; }
+        static sw::shared_ptr<PendingLoadOperation> createOperation( sw::string_view path ) { return sw::make_shared<PendingLoadOperation>( path ); }
+        static void                                 joinLoading( PendingLoadOperation& /*operation*/ ) {}
+        static bool                                 acceptLive( FakeAsset& /*live*/ ) { return true; }
+    };
+
+    struct FakeLoadPolicy;
+    using FakeLoadTable = sw::AssetLoadTable<FakeLoadPolicy>;
+
+    FakeLoadTable* s_pFakeLoadTable       = nullptr;
+    int32          s_fakeLoadCount        = 0;
+    bool           s_bRequestWhileLoading = false;
+
+    /** @brief 표를 거쳐 읽는 가짜 로드입니다. `_bKeep` 은 메시의 CPU 정점 요청 자리다(읽는 동안 붙은 요청이 올린다). */
+    class FakeLoadOperation final : public sw::AssetLoadOperation
+    {
+    public:
+        FakeLoadOperation( sw::string_view path, bool bKeep )
+            : AssetLoadOperation{ "FakeLoad", path, sw::MemoryTag::Asset }
+            , _pAsset{}
+            , _bKeep{ bKeep ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+        const sw::shared_ptr<FakeAsset>& getAsset() const { return _pAsset; }
+        bool                             isKeep() const { return _bKeep != 0; }
+
+    protected:
+        [[nodiscard]] sw::expected<void> runLoad() override;
+
+    private:
+        friend class sw::AssetLoadTable<FakeLoadPolicy>;
+        friend struct FakeLoadPolicy;
+
+        sw::shared_ptr<FakeAsset> _pAsset;
+        uint8                     _bKeep : 1;
+    };
+
+    sw::shared_ptr<FakeLoadOperation> s_pJoined;
+
+    struct FakeLoadPolicy
+    {
+        using ValueType                                = FakeAsset;
+        using LoadOperation                            = FakeLoadOperation;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Weak;
+
+        static sw::string                        makeKey( sw::string_view path ) { return sw::string{ path }; }
+        static sw::shared_ptr<FakeLoadOperation> createOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
+        static void                              joinLoading( FakeLoadOperation& operation, bool bKeep )
+        {
+            if ( bKeep )
+                operation._bKeep = SW_TRUE;
+        }
+        static bool acceptLive( FakeAsset& /*live*/, bool bKeep ) { return bKeep == false; }
+    };
+
+    sw::expected<void> FakeLoadOperation::runLoad()
+    {
+        ++s_fakeLoadCount;
+        if ( s_bRequestWhileLoading )
+        {
+            s_bRequestWhileLoading = false;
+            s_pJoined              = s_pFakeLoadTable->request( getPath(), sw::TaskExecutionThread::CallingThread, sw::CacheStatsHandle{}, true );
+        }
+        sw::shared_ptr<FakeAsset> loaded = sw::make_shared<FakeAsset>();
+        loaded->_generation              = s_fakeLoadCount;
+        _pAsset                          = s_pFakeLoadTable->finishLoad( getPath(), std::move( loaded ), 0, s_pFakeLoadTable->getGeneration() );
+        return {};
+    }
 } // namespace
 
 /**
@@ -238,53 +346,6 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
     SW_EXPECT_EQUAL( 65, ref->_generation );
 }
 
-namespace
-{
-    /** @brief 강한 참조 표의 정책입니다(프리팹 캐시 자리). 로드 작업 형식은 표의 진행 중 칸만 쓰므로 공유 에셋 것을 빌린다. */
-    struct StrongFakePolicy
-    {
-        using ValueType                                = const FakeAsset;
-        using LoadOperation                            = sw::SharedAssetLoadOperation<FakeAsset>;
-        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Strong;
-
-        static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
-    };
-
-    struct LingeringFakePolicy;
-
-    /** @brief 결과를 넣지 않는 로드입니다 — 진행 중 표에 키가 남아 테스트가 `finishLoad` 시점을 정한다. */
-    class PendingLoadOperation final : public sw::AssetLoadOperation
-    {
-    public:
-        explicit PendingLoadOperation( sw::string_view path )
-            : AssetLoadOperation{ "PendingLoad", path, sw::MemoryTag::Asset }
-            , _pAsset{}
-        {
-        }
-
-    protected:
-        [[nodiscard]] sw::expected<void> runLoad() override { return {}; }
-
-    private:
-        friend class sw::AssetLoadTable<LingeringFakePolicy>;
-
-        sw::shared_ptr<FakeAsset> _pAsset;
-    };
-
-    /** @brief 유예 참조 표의 정책입니다(메시 캐시 자리). */
-    struct LingeringFakePolicy
-    {
-        using ValueType                                = FakeAsset;
-        using LoadOperation                            = PendingLoadOperation;
-        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Lingering;
-
-        static sw::string                           makeKey( sw::string_view path ) { return sw::string{ path }; }
-        static sw::shared_ptr<PendingLoadOperation> createOperation( sw::string_view path ) { return sw::make_shared<PendingLoadOperation>( path ); }
-        static void                                 joinLoading( PendingLoadOperation& /*operation*/ ) {}
-        static bool                                 acceptLive( FakeAsset& /*live*/ ) { return true; }
-    };
-} // namespace
-
 /**
  * @brief [AssetLoadTableTest] 유예 참조 표는 놓인 값을 `collectIdle` 의 N 번째 부름까지 남기고, 그 사이 다시 잡으면 셈을 처음부터 한다
  * @details 변이: 표가 쥐지 않으면 놓은 뒤 찾기가 비고, 다시 잡은 때 셈을 지우지 않으면 N 번보다 일찍 놓인다.
@@ -368,73 +429,6 @@ SW_TEST_CASE( AssetLoadTableTest, StrongTableHoldsUntilErasedAndDropsStaleLoads 
     SW_EXPECT_TRUE( table.finishLoad( "game/x/q.prefab", stale, 0, table.getGeneration() ).get() == stale.get() );
     SW_EXPECT_TRUE( table.findLive( "game/x/q.prefab" ).get() == stale.get() );
 }
-
-namespace
-{
-    struct FakeLoadPolicy;
-    using FakeLoadTable = sw::AssetLoadTable<FakeLoadPolicy>;
-
-    FakeLoadTable* s_pFakeLoadTable       = nullptr;
-    int32          s_fakeLoadCount        = 0;
-    bool           s_bRequestWhileLoading = false;
-
-    /** @brief 표를 거쳐 읽는 가짜 로드입니다. `_bKeep` 은 메시의 CPU 정점 요청 자리다(읽는 동안 붙은 요청이 올린다). */
-    class FakeLoadOperation final : public sw::AssetLoadOperation
-    {
-    public:
-        FakeLoadOperation( sw::string_view path, bool bKeep )
-            : AssetLoadOperation{ "FakeLoad", path, sw::MemoryTag::Asset }
-            , _pAsset{}
-            , _bKeep{ bKeep ? SW_TRUE : SW_FALSE }
-        {
-        }
-
-        const sw::shared_ptr<FakeAsset>& getAsset() const { return _pAsset; }
-        bool                             isKeep() const { return _bKeep != 0; }
-
-    protected:
-        [[nodiscard]] sw::expected<void> runLoad() override;
-
-    private:
-        friend class sw::AssetLoadTable<FakeLoadPolicy>;
-        friend struct FakeLoadPolicy;
-
-        sw::shared_ptr<FakeAsset> _pAsset;
-        uint8                     _bKeep : 1;
-    };
-
-    sw::shared_ptr<FakeLoadOperation> s_pJoined;
-
-    struct FakeLoadPolicy
-    {
-        using ValueType                                = FakeAsset;
-        using LoadOperation                            = FakeLoadOperation;
-        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Weak;
-
-        static sw::string                        makeKey( sw::string_view path ) { return sw::string{ path }; }
-        static sw::shared_ptr<FakeLoadOperation> createOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
-        static void                              joinLoading( FakeLoadOperation& operation, bool bKeep )
-        {
-            if ( bKeep )
-                operation._bKeep = SW_TRUE;
-        }
-        static bool acceptLive( FakeAsset& /*live*/, bool bKeep ) { return bKeep == false; }
-    };
-
-    sw::expected<void> FakeLoadOperation::runLoad()
-    {
-        ++s_fakeLoadCount;
-        if ( s_bRequestWhileLoading )
-        {
-            s_bRequestWhileLoading = false;
-            s_pJoined              = s_pFakeLoadTable->request( getPath(), sw::TaskExecutionThread::CallingThread, sw::CacheStatsHandle{}, true );
-        }
-        sw::shared_ptr<FakeAsset> loaded = sw::make_shared<FakeAsset>();
-        loaded->_generation              = s_fakeLoadCount;
-        _pAsset                          = s_pFakeLoadTable->finishLoad( getPath(), std::move( loaded ), 0, s_pFakeLoadTable->getGeneration() );
-        return {};
-    }
-} // namespace
 
 /**
  * @brief [AssetLoadTableTest] 읽는 중에 온 같은 경로 요청은 그 로드에 붙고(정책의 `joinLoading`), 표의 값은 정책이 받아 줄 때만 읽지 않고 준다(`acceptLive`). 빈 경로는 실패한 로드다

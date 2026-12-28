@@ -150,6 +150,24 @@ namespace
         SW_EXPECT_TRUE( fixture._clientRecorder.getWritableCount() >= 1 );
         fixture.shutdown();
     }
+
+    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
+    StreamConnectionHandle openDelayedLink( StreamFixture& fixture, const IClock& clock, Duration clientDelay, Duration serverDelay )
+    {
+        fixture._network = make_unique<LoopbackStreamNetwork>( 7u );
+        fixture._server  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), serverDelay, clock );
+        fixture._client  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), clientDelay, clock );
+        StreamTransportDesc settings;
+        settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
+        if ( fixture._server->initialize( &fixture._serverRecorder, settings ) == false || fixture._client->initialize( &fixture._clientRecorder, settings ) == false )
+            return StreamConnectionHandle{};
+        if ( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) == false )
+            return StreamConnectionHandle{};
+        const StreamConnectionHandle handle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
+        const bool                   bOpen  = fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } );
+        return bOpen ? handle : StreamConnectionHandle{};
+    }
 } // namespace
 
 SW_TEST_CASE( StreamTransportTest, LoopbackOpensSendsInOrderAndClosesGracefully )
@@ -535,27 +553,6 @@ SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._tags = "bench", ._
     SW_EXPECT_EQUAL( checksum, static_cast<uint64>( kRoundCount ) * static_cast<uint64>( StreamSendQueue::kChunkBytes ) );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
-
-namespace
-{
-    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
-    StreamConnectionHandle openDelayedLink( StreamFixture& fixture, const IClock& clock, Duration clientDelay, Duration serverDelay )
-    {
-        fixture._network = make_unique<LoopbackStreamNetwork>( 7u );
-        fixture._server  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), serverDelay, clock );
-        fixture._client  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), clientDelay, clock );
-        StreamTransportDesc settings;
-        settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
-        if ( fixture._server->initialize( &fixture._serverRecorder, settings ) == false || fixture._client->initialize( &fixture._clientRecorder, settings ) == false )
-            return StreamConnectionHandle{};
-        if ( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) == false )
-            return StreamConnectionHandle{};
-        const StreamConnectionHandle handle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
-        const bool                   bOpen  = fixture.runUntil( [&]()
-        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } );
-        return bOpen ? handle : StreamConnectionHandle{};
-    }
-} // namespace
 
 /** @brief [StreamTransportTest] 지연 장식자는 지연이 지나기 전에는 바이트도 닫기도 안쪽에 넘기지 않는다(시계를 밀지 않는다). */
 SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )

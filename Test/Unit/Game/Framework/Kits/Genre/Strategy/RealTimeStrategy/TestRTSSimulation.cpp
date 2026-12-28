@@ -323,6 +323,38 @@ namespace
             return sw::StateBytesTestUtil::readFrom( written, inoutWorld );
         }
     };
+
+    /** @brief 두 팀이 보급고 하나 · 해병 하나씩 갖고, 해병이 서로의 보급고를 맞대칭 자리에서 친다. 두 보급고가 같은 걸음에 무너진다. */
+    struct MutualDestruction
+    {
+        sw::optional<sw::RTSSimulation> _world;
+        sw::Wallet        _wallets[2];
+
+        bool setUp( const sw::RTSCatalog& catalog )
+        {
+            if ( sw::RTSSimulation::tryEmplace( _world, catalog, kMapSize, kMapSize ) == false )
+                return false;
+            for ( int32 player = 0; player < 2; ++player )
+            {
+                (void)_world->addPlayer( player, _wallets[player], sw::float3{} );
+            }
+            // 보급고 0 은 x 4..6, 보급고 1 은 x 20..22 를 덮는다. 해병은 겨누는 보급고 가장자리에서 같은 거리(2.5)에 선다.
+            const sw::RTSUnitID depot0  = _world->spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID depot1  = _world->spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
+            const sw::RTSUnitID marine0 = _world->spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
+            const sw::RTSUnitID marine1 = _world->spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
+            return _world->issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world->issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
+        }
+
+        /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
+        void runUntilOver()
+        {
+            for ( int32 step = 0; step < 4000 && _world->isMatchEnded() == false; ++step )
+            {
+                (void)_world->update( sw::GameSeconds{ 0.05f }, 1.0f );
+            }
+        }
+    };
 } // namespace
 
 /**
@@ -472,41 +504,6 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_NEAR( 40.0f, world.findUnit( unitID )->_hp, 1.0e-5f );
     SW_EXPECT_FALSE( world.getWinningTeam().has_value() );
 }
-
-namespace
-{
-    /** @brief 두 팀이 보급고 하나 · 해병 하나씩 갖고, 해병이 서로의 보급고를 맞대칭 자리에서 친다. 두 보급고가 같은 걸음에 무너진다. */
-    struct MutualDestruction
-    {
-        sw::optional<sw::RTSSimulation> _world;
-        sw::Wallet        _wallets[2];
-
-        bool setUp( const sw::RTSCatalog& catalog )
-        {
-            if ( sw::RTSSimulation::tryEmplace( _world, catalog, kMapSize, kMapSize ) == false )
-                return false;
-            for ( int32 player = 0; player < 2; ++player )
-            {
-                (void)_world->addPlayer( player, _wallets[player], sw::float3{} );
-            }
-            // 보급고 0 은 x 4..6, 보급고 1 은 x 20..22 를 덮는다. 해병은 겨누는 보급고 가장자리에서 같은 거리(2.5)에 선다.
-            const sw::RTSUnitID depot0  = _world->spawnUnit( kSupply, 0, sw::float3{ 4.5f, 0.0f, 4.5f } );
-            const sw::RTSUnitID depot1  = _world->spawnUnit( kSupply, 1, sw::float3{ 20.5f, 0.0f, 4.5f } );
-            const sw::RTSUnitID marine0 = _world->spawnUnit( kMarine, 0, sw::float3{ 17.5f, 0.0f, 5.0f } );
-            const sw::RTSUnitID marine1 = _world->spawnUnit( kMarine, 1, sw::float3{ 8.5f, 0.0f, 5.0f } );
-            return _world->issueAttack( marine0, depot1 ) == sw::RTSCommandResult::Ok && _world->issueAttack( marine1, depot0 ) == sw::RTSCommandResult::Ok;
-        }
-
-        /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
-        void runUntilOver()
-        {
-            for ( int32 step = 0; step < 4000 && _world->isMatchEnded() == false; ++step )
-            {
-                (void)_world->update( sw::GameSeconds{ 0.05f }, 1.0f );
-            }
-        }
-    };
-} // namespace
 
 /**
  * @brief [RTSSimulationTest] 결함: 마지막 두 팀이 같은 걸음에 함께 탈락하면 남은 팀이 0 이라 이긴 팀이 정해지지 않았고, 판이 끝나지 않았다. 이긴 팀 없이 끝난 판(무승부)이 되고, 같은 판을 돌린 두 월드(락스텝 두 프로세스)가 같은 바이트를 내며, 쓰고 읽어도 무승부다

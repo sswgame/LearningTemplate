@@ -28,6 +28,60 @@ namespace sw::editor
         constexpr BuildTarget kTargets[] = { BuildTarget::Client, BuildTarget::Server };
         /** @brief 백엔드 고르기의 맨 앞 칸("프리셋 기본값")입니다. 나머지 칸은 백엔드 기술자 표의 이름이다(`--rhi` · `SW_SHIPPING_RHI_BACKEND`). */
         constexpr const utf8* kPresetDefaultBackend = "(preset default)";
+
+        struct PackagingViewModelInternal
+        {
+            static constexpr string_view kPrefix     = "[package] ";
+            static constexpr string_view kStepWord   = "step ";
+            static constexpr string_view kDoneWord   = "done ";
+            static constexpr string_view kFailedWord = "FAILED ";
+
+            /** @brief `k/n <단계>` 를 읽습니다. */
+            [[nodiscard]] static bool parseStep( string_view body, PackagingProgress& inoutProgress )
+            {
+                uint64           stepIndex = 0;
+                uint64           stepCount = 0;
+                string_view      rest;
+                constexpr uint64 kMaxStep            = std::numeric_limits<uint32>::max();
+                const bool       bMalformedStepIndex = StringUtil::parseDecimalPrefix( body, stepIndex, rest, kMaxStep ) == false || rest.empty() || rest.front() != '/';
+                if ( bMalformedStepIndex )
+                    return false;
+                const bool bMalformedStepCount = StringUtil::parseDecimalPrefix( rest.substr( 1 ), stepCount, rest, kMaxStep ) == false || stepIndex == 0 || stepCount < stepIndex;
+                if ( bMalformedStepCount )
+                    return false;
+                inoutProgress._stepIndex = static_cast<uint32>( stepIndex );
+                inoutProgress._stepCount = static_cast<uint32>( stepCount );
+                inoutProgress._stepName  = string{ StringUtil::trim( rest ) };
+                inoutProgress._state     = PackagingState::Running;
+                return true;
+            }
+
+            /** @brief `<폴더> <바이트>` 를 읽습니다. 폴더에 공백이 있을 수 있어 바이트는 마지막 낱말이다. */
+            [[nodiscard]] static bool parseDone( string_view body, PackagingProgress& inoutProgress )
+            {
+                const size_t lastSpace = body.find_last_of( ' ' );
+                if ( lastSpace == string_view::npos )
+                    return false;
+                uint64 byteCount = 0;
+                if ( StringUtil::parseDecimalDigits( body.substr( lastSpace + 1 ), byteCount ) == false )
+                    return false;
+                inoutProgress._outputFolder = string{ body.substr( 0, lastSpace ) };
+                inoutProgress._byteCount    = byteCount;
+                inoutProgress._stepIndex    = inoutProgress._stepCount;
+                inoutProgress._state        = PackagingState::Succeeded;
+                return true;
+            }
+
+            /** @brief `<단계> <이유>` 를 읽습니다. */
+            [[nodiscard]] static bool parseFailed( string_view body, PackagingProgress& inoutProgress )
+            {
+                const size_t space      = body.find( ' ' );
+                inoutProgress._stepName = string{ body.substr( 0, space ) };
+                inoutProgress._failure  = space == string_view::npos ? string{} : string{ body.substr( space + 1 ) };
+                inoutProgress._state    = PackagingState::Failed;
+                return true;
+            }
+        };
     } // namespace
 
     PackagingViewModel::PackagingViewModel()
@@ -175,63 +229,6 @@ namespace sw::editor
     {
         return EditorAssetFileCommands::showInFileExplorer( _progress._outputFolder );
     }
-
-    namespace
-    {
-        struct PackagingViewModelInternal
-        {
-            static constexpr string_view kPrefix     = "[package] ";
-            static constexpr string_view kStepWord   = "step ";
-            static constexpr string_view kDoneWord   = "done ";
-            static constexpr string_view kFailedWord = "FAILED ";
-
-            /** @brief `k/n <단계>` 를 읽습니다. */
-            [[nodiscard]] static bool parseStep( string_view body, PackagingProgress& inoutProgress )
-            {
-                uint64           stepIndex = 0;
-                uint64           stepCount = 0;
-                string_view      rest;
-                constexpr uint64 kMaxStep            = std::numeric_limits<uint32>::max();
-                const bool       bMalformedStepIndex = StringUtil::parseDecimalPrefix( body, stepIndex, rest, kMaxStep ) == false || rest.empty() || rest.front() != '/';
-                if ( bMalformedStepIndex )
-                    return false;
-                const bool bMalformedStepCount = StringUtil::parseDecimalPrefix( rest.substr( 1 ), stepCount, rest, kMaxStep ) == false || stepIndex == 0 || stepCount < stepIndex;
-                if ( bMalformedStepCount )
-                    return false;
-                inoutProgress._stepIndex = static_cast<uint32>( stepIndex );
-                inoutProgress._stepCount = static_cast<uint32>( stepCount );
-                inoutProgress._stepName  = string{ StringUtil::trim( rest ) };
-                inoutProgress._state     = PackagingState::Running;
-                return true;
-            }
-
-            /** @brief `<폴더> <바이트>` 를 읽습니다. 폴더에 공백이 있을 수 있어 바이트는 마지막 낱말이다. */
-            [[nodiscard]] static bool parseDone( string_view body, PackagingProgress& inoutProgress )
-            {
-                const size_t lastSpace = body.find_last_of( ' ' );
-                if ( lastSpace == string_view::npos )
-                    return false;
-                uint64 byteCount = 0;
-                if ( StringUtil::parseDecimalDigits( body.substr( lastSpace + 1 ), byteCount ) == false )
-                    return false;
-                inoutProgress._outputFolder = string{ body.substr( 0, lastSpace ) };
-                inoutProgress._byteCount    = byteCount;
-                inoutProgress._stepIndex    = inoutProgress._stepCount;
-                inoutProgress._state        = PackagingState::Succeeded;
-                return true;
-            }
-
-            /** @brief `<단계> <이유>` 를 읽습니다. */
-            [[nodiscard]] static bool parseFailed( string_view body, PackagingProgress& inoutProgress )
-            {
-                const size_t space      = body.find( ' ' );
-                inoutProgress._stepName = string{ body.substr( 0, space ) };
-                inoutProgress._failure  = space == string_view::npos ? string{} : string{ body.substr( space + 1 ) };
-                inoutProgress._state    = PackagingState::Failed;
-                return true;
-            }
-        };
-    } // namespace
 
     float32 PackagingProgress::computeFraction() const
     {

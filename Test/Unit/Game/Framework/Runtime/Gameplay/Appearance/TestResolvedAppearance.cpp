@@ -97,6 +97,13 @@ namespace
         [[nodiscard]] bool                hasOwner( const utf8* pOwner ) const { return _resolved.hasOwner( hashed_string( pOwner ) ); }
         [[nodiscard]] uint32              countTrace( const utf8* pSource ) const { return _resolved.countTrace( hashed_string( pSource ) ); }
     };
+
+    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
+    class NoSocketSource final : public IAppearanceSocketSource
+    {
+    public:
+        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
+    };
 } // namespace
 
 // 몸 · 슬롯 순서로 나오고, 소켓 이름 공간은 주인을 앞에 붙인 출처로 남는다.
@@ -815,16 +822,6 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_REQUIRE_EQUAL( pLips->_swatches.size(), size_t{ 1 } ); // 이름과 색이 함께 빠진다
     SW_EXPECT_NEAR( pLips->_swatches[0]._x, 0.8f, MathUtil::kEpsilon );
 }
-
-namespace
-{
-    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
-    class NoSocketSource final : public IAppearanceSocketSource
-    {
-    public:
-        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
-    };
-} // namespace
 
 // 소켓 덮어쓰기의 부모 후보가 몸의 본 · 소켓에 하나도 없으면 몸 원점에 말없이 붙지 않고 소켓 표 오류다.
 SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )

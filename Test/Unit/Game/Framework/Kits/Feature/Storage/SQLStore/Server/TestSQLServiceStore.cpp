@@ -301,70 +301,7 @@ namespace
             inoutLines.push_back( lineBuilder.toString() );
         }
     };
-} // namespace
 
-// ---------------------------------------------------------------------------------------------------------------------
-// 메모리 구현과 같은 결과
-// ---------------------------------------------------------------------------------------------------------------------
-
-SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
-{
-    SW_EXPECT_LOG( "ServiceRecordReader.QueryOutOfLimit" ); // 시나리오의 "over cap" · "long cursor" 가 읽기 입구에서 거절되며 한 번 남긴다
-    MemoryServiceDatabase database;
-    MemoryServiceStore    memory{ &database };
-    vector<string>        memoryLines;
-    SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
-    { memoryLines = ServiceStoreParity::runScenario( connection ); } ) );
-
-    SQLiteStoreFixture fixture;
-    vector<string>     sqlLines;
-    SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
-    { sqlLines = ServiceStoreParity::runScenario( connection ); } ) );
-
-    SW_REQUIRE_EQUAL( memoryLines.size(), sqlLines.size() );
-    for ( size_t index = 0; index < memoryLines.size(); ++index )
-    {
-        SW_EXPECT_EQUAL( memoryLines[index], sqlLines[index] );
-    }
-}
-
-/** @brief 워커 둘이 같은 키의 "없어야 한다" 를 다투면 정확히 하나만 이긴다 — 멱등 기록이 기대는 약속이다. 지는 쪽은 Unavailable 이 아니라 Conflict 다. */
-SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout = Duration::fromSeconds( 60 ) )
-{
-    SQLiteStoreFixture         fixture;
-    constexpr int32            kJobCount = 16;
-    vector<ServiceStoreResult> resultList( kJobCount, ServiceStoreResult::Invalid );
-    int32                      completeCount  = 0;
-    int32                      cancelledCount = 0;
-    for ( ServiceStoreResult& result : resultList )
-    {
-        auto function = [&result]( IServiceStoreConnection& connection )
-        {
-            ServiceTransaction transaction;
-            ServiceStoreTestAccess::putBytes( transaction, kTable, "only", SQLServiceStoreTestUtil::makeBytes( "x" ), ServiceRecord::kAbsentVersion );
-            result = ServiceCommitRunner::commitOnce( connection, transaction );
-        };
-        fixture._store.submit( sw::make_unique<ServiceStoreTestJob<decltype( function )>>( std::move( function ), completeCount, cancelledCount ) );
-    }
-    (void)test::waitUntil( [&]()
-    {
-        (void)fixture._store.pollCompletions();
-        return completeCount >= kJobCount;
-    }, Duration::fromSeconds( 45 ) );
-    SW_REQUIRE_EQUAL( kJobCount, completeCount );
-    int32 okCount       = 0;
-    int32 conflictCount = 0;
-    for ( const ServiceStoreResult result : resultList )
-    {
-        okCount += result == ServiceStoreResult::Ok ? 1 : 0;
-        conflictCount += result == ServiceStoreResult::Conflict ? 1 : 0;
-    }
-    SW_EXPECT_EQUAL( 1, okCount );
-    SW_EXPECT_EQUAL( kJobCount - 1, conflictCount );
-}
-
-namespace
-{
     const hashed_string kRangeTable{ "rangeparity" };
 
     /** @brief 범위 조건(`requireRange`)의 약속을 글 줄로 적습니다. 메모리와 SQL 이 같은 줄을 내야 합니다. 저장소 일 안(읽기 집합 연결)에서 돈다. */
@@ -447,6 +384,66 @@ namespace
         }
     };
 } // namespace
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 메모리 구현과 같은 결과
+// ---------------------------------------------------------------------------------------------------------------------
+
+SW_TEST_CASE( ServiceStoreParityTest, SQLiteAnswersLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )
+{
+    SW_EXPECT_LOG( "ServiceRecordReader.QueryOutOfLimit" ); // 시나리오의 "over cap" · "long cursor" 가 읽기 입구에서 거절되며 한 번 남긴다
+    MemoryServiceDatabase database;
+    MemoryServiceStore    memory{ &database };
+    vector<string>        memoryLines;
+    SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
+    { memoryLines = ServiceStoreParity::runScenario( connection ); } ) );
+
+    SQLiteStoreFixture fixture;
+    vector<string>     sqlLines;
+    SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
+    { sqlLines = ServiceStoreParity::runScenario( connection ); } ) );
+
+    SW_REQUIRE_EQUAL( memoryLines.size(), sqlLines.size() );
+    for ( size_t index = 0; index < memoryLines.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( memoryLines[index], sqlLines[index] );
+    }
+}
+
+/** @brief 워커 둘이 같은 키의 "없어야 한다" 를 다투면 정확히 하나만 이긴다 — 멱등 기록이 기대는 약속이다. 지는 쪽은 Unavailable 이 아니라 Conflict 다. */
+SW_TEST_CASE( ServiceStoreParityTest, ConcurrentCreatesHaveOneWinner, ._timeout = Duration::fromSeconds( 60 ) )
+{
+    SQLiteStoreFixture         fixture;
+    constexpr int32            kJobCount = 16;
+    vector<ServiceStoreResult> resultList( kJobCount, ServiceStoreResult::Invalid );
+    int32                      completeCount  = 0;
+    int32                      cancelledCount = 0;
+    for ( ServiceStoreResult& result : resultList )
+    {
+        auto function = [&result]( IServiceStoreConnection& connection )
+        {
+            ServiceTransaction transaction;
+            ServiceStoreTestAccess::putBytes( transaction, kTable, "only", SQLServiceStoreTestUtil::makeBytes( "x" ), ServiceRecord::kAbsentVersion );
+            result = ServiceCommitRunner::commitOnce( connection, transaction );
+        };
+        fixture._store.submit( sw::make_unique<ServiceStoreTestJob<decltype( function )>>( std::move( function ), completeCount, cancelledCount ) );
+    }
+    (void)test::waitUntil( [&]()
+    {
+        (void)fixture._store.pollCompletions();
+        return completeCount >= kJobCount;
+    }, Duration::fromSeconds( 45 ) );
+    SW_REQUIRE_EQUAL( kJobCount, completeCount );
+    int32 okCount       = 0;
+    int32 conflictCount = 0;
+    for ( const ServiceStoreResult result : resultList )
+    {
+        okCount += result == ServiceStoreResult::Ok ? 1 : 0;
+        conflictCount += result == ServiceStoreResult::Conflict ? 1 : 0;
+    }
+    SW_EXPECT_EQUAL( 1, okCount );
+    SW_EXPECT_EQUAL( kJobCount - 1, conflictCount );
+}
 
 /** @brief 범위 조건: 목록을 읽은 뒤 범위에 끼어든 삽입 · 바뀐 레코드 · 지운 레코드는 커밋을 Conflict 로, 범위 밖 · 본 쪽 밖 · 이 트랜잭션의 쓰기는 통과시킨다 — 메모리와 SQLite 가 같다(감사 [5] 팬텀) */
 SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout = Duration::fromSeconds( 60 ) )

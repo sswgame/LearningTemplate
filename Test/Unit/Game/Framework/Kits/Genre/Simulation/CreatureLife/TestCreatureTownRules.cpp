@@ -87,6 +87,24 @@ namespace
             SW_REQUIRE_NOT_NULL( _town.findCreature( kSprout ) );
         }
     };
+
+    /** @brief 마을과 빌려 준 평판을 한 판으로 묶습니다. 평판은 마을 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
+    struct CreatureTownRun
+    {
+        CreatureTownRulesFriendship    _friendship{};
+        sw::ReputationState            _reputation{ _friendship._catalog };
+        sw::QuestLog                   _questLog{ sw::QuestCatalog::getEmpty() };
+        sw::WorldClock                 _clock{};
+        sw::ItemCatalog                _items{};
+        sw::Inventory                  _yieldBag{ _items, 0 };
+        sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( _reputation );
+            io.value( *_town );
+        }
+    };
 } // namespace
 
 /** @brief [CreatureTownRulesTest] 능력은 마을에 사는 생물이 아는 것만, 규칙에 맞는 마을 안 셀에만 쓰인다. 거절은 횟수를 쓰지 않는다. */
@@ -286,27 +304,6 @@ SW_TEST_CASE_F( CreatureTownRulesTest, PlacementCheckMatchesSetObject )
     SW_REQUIRE_TRUE( _town.setObject( 2, 2, "tree" ) );
     SW_EXPECT_TRUE( land.getOwnerName( 2, 2 ) == sw::hashed_string( "CreatureLife" ) );
 }
-
-namespace
-{
-    /** @brief 마을과 빌려 준 평판을 한 판으로 묶습니다. 평판은 마을 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
-    struct CreatureTownRun
-    {
-        CreatureTownRulesFriendship    _friendship{};
-        sw::ReputationState            _reputation{ _friendship._catalog };
-        sw::QuestLog                   _questLog{ sw::QuestCatalog::getEmpty() };
-        sw::WorldClock                 _clock{};
-        sw::ItemCatalog                _items{};
-        sw::Inventory                  _yieldBag{ _items, 0 };
-        sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
-
-        SW_DECLARE_STATE_IO_IN_PLACE()
-        {
-            io.value( _reputation );
-            io.value( *_town );
-        }
-    };
-} // namespace
 
 /** @brief [CreatureTownRulesTest] 결정성: 물건 놓기 · 방문 굴림 · 능력 · 집 · 대화 · 날 넘김을 걸음 번호로 돌린 마을은 같은 바이트를 내고, 중간에 쓰고 읽은 마을도 같게 이어 돈다 */
 SW_TEST_CASE_F( CreatureTownRulesTest, TownDeterminism )

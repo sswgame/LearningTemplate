@@ -47,6 +47,16 @@ namespace
         }
         return launchedCount;
     }
+
+    /** @brief 도착률 시나리오(초당 10 개, 끝 대기 0, 봇 풀 4, 길이 1 초) — 단계는 로그아웃 하나다(서버가 없는 주소라 연결도 못 연다). */
+    expected<LoadBotScenario> makeArrivalScenario( Duration rampUp )
+    {
+        expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+            R"({ "_load": { "_clients": 4, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStop": 0, "_steps": [ { "_action": "logout" } ] })" );
+        if ( scenario.has_value() )
+            scenario->_rampUp = rampUp;
+        return scenario;
+    }
 } // namespace
 
 /** @brief [LoadBotScheduleTest] 열린 루프: 응답이 기다림보다 오래 걸려도 다음 단계의 지연은 보내려던 시각부터 잰다 — 닫힌 루프는 그 시간을 지연에서 숨긴다(coordinated omission) */
@@ -242,19 +252,6 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalScheduleFollowsTheRate )
     SW_EXPECT_EQUAL( int64( 11 ), schedule.computeDueCount( Duration::fromSeconds( 1 ) ) );
     SW_EXPECT_EQUAL( int64( 20 ), schedule.computeDueCount( Duration::fromSeconds( 5 ) ) ); // 길이가 지나면 더 오지 않는다
 }
-
-namespace
-{
-    /** @brief 도착률 시나리오(초당 10 개, 끝 대기 0, 봇 풀 4, 길이 1 초) — 단계는 로그아웃 하나다(서버가 없는 주소라 연결도 못 연다). */
-    expected<LoadBotScenario> makeArrivalScenario( Duration rampUp )
-    {
-        expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
-            R"({ "_load": { "_clients": 4, "_rampUp": 0, "_duration": 1 }, "_pacing": "open", "_executor": "constant_arrival_rate", "_arrivalRatePerSecond": 10, "_gracefulStop": 0, "_steps": [ { "_action": "logout" } ] })" );
-        if ( scenario.has_value() )
-            scenario->_rampUp = rampUp;
-        return scenario;
-    }
-} // namespace
 
 /**
  * @brief [LoadBotScheduleTest] 도착률 실행기(가짜 시계): 응답과 무관하게 정한 속도로 봇을 띄우고, 풀(`_load._clients`)이 바닥나면 그 도착은 미루지 않고 버린 수로 센다

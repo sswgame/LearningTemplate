@@ -65,6 +65,13 @@ namespace sw::editor
                 outZ = index / ( countX * countY );
             }
         };
+
+        /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
+        template <int32 TResolution>
+        unique_ptr<MeshModifier> createLatticePreset()
+        {
+            return make_unique<LatticeModifier>( TResolution );
+        }
     } // namespace
 
     LatticeModifier::LatticeModifier( int32 resolution )
@@ -365,16 +372,6 @@ namespace sw::editor
         setScalar( _resolutionYParam, static_cast<float32>( _countY ) );
         setScalar( _resolutionZParam, static_cast<float32>( _countZ ) );
     }
-
-    namespace
-    {
-        /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
-        template <int32 TResolution>
-        unique_ptr<MeshModifier> createLatticePreset()
-        {
-            return make_unique<LatticeModifier>( TResolution );
-        }
-    } // namespace
 
     SW_GAME_MESH_MODIFIER( LatticeModifier, "lattice", "Lattice (Custom)", "Lattice", SW_MODIFIER_LATTICE );
     SW_GAME_MESH_MODIFIER_PRESET( LatticeFFD2, "ffd2", "FFD 2x2x2", "Lattice", &createLatticePreset<2>, SW_MODIFIER_FFD2 );

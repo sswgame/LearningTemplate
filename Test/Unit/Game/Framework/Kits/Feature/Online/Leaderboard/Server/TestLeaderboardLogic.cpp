@@ -243,6 +243,26 @@ namespace
 
         int32 countMail() const { return _database.countRecords( ServiceMailStore::getMailTable() ); }
     };
+
+    /** @brief @p table 의 레코드 중 키에 계정 @p accountID(16진)가 든 것의 수입니다. */
+    int32 countAccountKeys( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID )
+    {
+        vector<ServiceRecord> records;
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
+        const string accountHex = ServiceKeyUtil::makeHex64( accountID );
+        int32        count      = 0;
+        for ( const ServiceRecord& record : records )
+        {
+            // 계정은 키의 첫 칸(통계 · 업적)이거나 끝 칸(점수 · 결과 · 색인)이다 — 가운데 칸의 시즌 id 1 이 계정 1 과 같은 16 진이라 부분 찾기는 셌다
+            const string_view key        = record._key;
+            const size_t      firstSlash = key.find( '/' );
+            const size_t      lastSlash  = key.rfind( '/' );
+            const bool        bFirst     = firstSlash != string_view::npos && key.substr( 0, firstSlash ) == accountHex;
+            const bool        bLast      = lastSlash != string_view::npos && key.substr( lastSlash + 1 ) == accountHex;
+            count += bFirst || bLast ? 1 : 0;
+        }
+        return count;
+    }
 } // namespace
 
 /** @brief [LeaderboardLogicTest] TTL 규칙: 지난 기간 점수는 기간 끝(시즌은 정산 창 끝) 뒤에 지우고, 초기화 없는 보드의 점수는 남긴다(감사 O-9) */
@@ -1033,29 +1053,6 @@ SW_TEST_CASE( LeaderboardLogicTest, RetryableReplyReachesTheServiceAgain )
     fixture.expectFailureReachesService( LeaderboardMethod::SubmitScore::kID, OnlineError::kUnavailable, finished );
     fixture.expectFailureReachesService( LeaderboardMethod::SubmitScore::kID, OnlineError::kBusy, finished );
 }
-
-namespace
-{
-    /** @brief @p table 의 레코드 중 키에 계정 @p accountID(16진)가 든 것의 수입니다. */
-    int32 countAccountKeys( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID )
-    {
-        vector<ServiceRecord> records;
-        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
-        const string accountHex = ServiceKeyUtil::makeHex64( accountID );
-        int32        count      = 0;
-        for ( const ServiceRecord& record : records )
-        {
-            // 계정은 키의 첫 칸(통계 · 업적)이거나 끝 칸(점수 · 결과 · 색인)이다 — 가운데 칸의 시즌 id 1 이 계정 1 과 같은 16 진이라 부분 찾기는 셌다
-            const string_view key        = record._key;
-            const size_t      firstSlash = key.find( '/' );
-            const size_t      lastSlash  = key.rfind( '/' );
-            const bool        bFirst     = firstSlash != string_view::npos && key.substr( 0, firstSlash ) == accountHex;
-            const bool        bLast      = lastSlash != string_view::npos && key.substr( lastSlash + 1 ) == accountHex;
-            count += bFirst || bLast ? 1 : 0;
-        }
-        return count;
-    }
-} // namespace
 
 /**
  * @brief [LeaderboardLogicTest] 계정 삭제 → 리더보드 키트에 그 계정의 레코드 0: 통계 · 점수(일간 · 초기화 없음 · 시즌)와 만료 색인 · 시즌 결과가 지워지고 다른 계정은 남는다(감사 P0-7)

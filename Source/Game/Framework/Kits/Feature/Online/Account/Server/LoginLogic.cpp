@@ -25,51 +25,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct LoginLogicInternal
-        {
-            static constexpr utf8   kMinimumBuildKey[]          = "account.minimum_build.";
-            static constexpr utf8   kRecommendedBuildKey[]      = "account.recommended_build.";
-            static constexpr utf8   kStoreURLKey[]              = "account.store_url.";
-            static constexpr utf8   kRateKeyPrefix[]            = "login/rate/"; // `_attemptBurst` 를 옮긴 짧은 창. 긴 창(`login/attempt/`)과 셈이 섞이지 않게 접두를 가른다
-            static constexpr utf8   kAttemptKeyPrefix[]         = "login/attempt/";
-            static constexpr utf8   kPairKeyPrefix[]            = "login/pair/";
-            static constexpr utf8   kAddressKeyPrefix[]         = "login/address/";          // 비밀번호 로그인만 세는 주소 창. 가입 · 연동까지 세는 `login/attempt/` 와 셈을 가른다
-            static constexpr utf8   kAccountKeyPrefix[]         = "login/account/";          // 낯선 곳(그 이름으로 들어온 적 없는 주소)의 계정 창
-            static constexpr utf8   kFamiliarAccountKeyPrefix[] = "login/familiar-account/"; // 낯익은 곳의 계정 창. 낯선 곳의 실패가 채우지 못한다(Microsoft Entra 스마트 잠금)
-            static constexpr utf8   kFamiliarKeyPrefix[]        = "login/familiar/";         // 그 (이름, 주소) 로 로그인에 성공했다는 표지. `_familiarLocationLifetime` 동안 산다
-            static constexpr uint64 kAccountKeyAddress          = 0;                         ///< 계정 창 키는 주소를 섞지 않는다(이름 하나에 창 하나)
-            static constexpr utf8   kNonceKeyPrefix[]           = "login/nonce/";
-            static constexpr utf8   kLimitSaltLabel[]           = "sw-login-limit-salt-v1";
-
-            static constexpr const utf8* kDeletionReplayJobID          = "account.after_delete_replay";
-            static constexpr int32       kDeletionReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅마다 계정의 표를 지우므로 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
-            static constexpr Duration    kDeletionReplayInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
-
-            /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
-            struct SessionRefLess
-            {
-                bool operator()( const LoginSessionRef& left, const LoginSessionRef& right ) const { return left._accountID < right._accountID; }
-            };
-
-            static string makeNameKey( string_view displayName ) { return StringUtil::toLower( displayName ); }
-
-            /** @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 · 외부 연동의 재인증)이면 true 입니다. 읽기(문제) → 해시 → 커밋 세 단계이고, 가입 · 이름 연동은 새 솔트로 해시 → 커밋 두 단계다. */
-            static bool isVerifyOperation( LoginOperation operation )
-            {
-                return operation == LoginOperation::Login || operation == LoginOperation::RequestDeletion || operation == LoginOperation::LinkPlatform;
-            }
-
-            static string makeConfigKey( const utf8* pPrefix, string_view platform )
-            {
-                StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#%#", pPrefix, platform );
-                return key.toString();
-            }
-        };
-    } // namespace
-
     /** @brief 로그인 요청 하나의 입력입니다. 저장소 스레드가 읽는 값 복사이고, 돈 뒤 비밀(비밀번호 · 장치 비밀 · 외부 주체)을 지운다. */
     struct LoginCallInput
     {
@@ -145,6 +100,48 @@ namespace sw
 
     namespace
     {
+        struct LoginLogicInternal
+        {
+            static constexpr utf8   kMinimumBuildKey[]          = "account.minimum_build.";
+            static constexpr utf8   kRecommendedBuildKey[]      = "account.recommended_build.";
+            static constexpr utf8   kStoreURLKey[]              = "account.store_url.";
+            static constexpr utf8   kRateKeyPrefix[]            = "login/rate/"; // `_attemptBurst` 를 옮긴 짧은 창. 긴 창(`login/attempt/`)과 셈이 섞이지 않게 접두를 가른다
+            static constexpr utf8   kAttemptKeyPrefix[]         = "login/attempt/";
+            static constexpr utf8   kPairKeyPrefix[]            = "login/pair/";
+            static constexpr utf8   kAddressKeyPrefix[]         = "login/address/";          // 비밀번호 로그인만 세는 주소 창. 가입 · 연동까지 세는 `login/attempt/` 와 셈을 가른다
+            static constexpr utf8   kAccountKeyPrefix[]         = "login/account/";          // 낯선 곳(그 이름으로 들어온 적 없는 주소)의 계정 창
+            static constexpr utf8   kFamiliarAccountKeyPrefix[] = "login/familiar-account/"; // 낯익은 곳의 계정 창. 낯선 곳의 실패가 채우지 못한다(Microsoft Entra 스마트 잠금)
+            static constexpr utf8   kFamiliarKeyPrefix[]        = "login/familiar/";         // 그 (이름, 주소) 로 로그인에 성공했다는 표지. `_familiarLocationLifetime` 동안 산다
+            static constexpr uint64 kAccountKeyAddress          = 0;                         ///< 계정 창 키는 주소를 섞지 않는다(이름 하나에 창 하나)
+            static constexpr utf8   kNonceKeyPrefix[]           = "login/nonce/";
+            static constexpr utf8   kLimitSaltLabel[]           = "sw-login-limit-salt-v1";
+
+            static constexpr const utf8* kDeletionReplayJobID          = "account.after_delete_replay";
+            static constexpr int32       kDeletionReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅마다 계정의 표를 지우므로 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
+            static constexpr Duration    kDeletionReplayInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
+
+            /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
+            struct SessionRefLess
+            {
+                bool operator()( const LoginSessionRef& left, const LoginSessionRef& right ) const { return left._accountID < right._accountID; }
+            };
+
+            static string makeNameKey( string_view displayName ) { return StringUtil::toLower( displayName ); }
+
+            /** @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 · 외부 연동의 재인증)이면 true 입니다. 읽기(문제) → 해시 → 커밋 세 단계이고, 가입 · 이름 연동은 새 솔트로 해시 → 커밋 두 단계다. */
+            static bool isVerifyOperation( LoginOperation operation )
+            {
+                return operation == LoginOperation::Login || operation == LoginOperation::RequestDeletion || operation == LoginOperation::LinkPlatform;
+            }
+
+            static string makeConfigKey( const utf8* pPrefix, string_view platform )
+            {
+                StringBuilder<constant::buffer::kMax128> key;
+                key.appendFormat( "%#%#", pPrefix, platform );
+                return key.toString();
+            }
+        };
+
         /** @brief 로그인 요청 · 정리 일이 완료로 넘기는 값입니다. */
 
         struct LoginCallResult

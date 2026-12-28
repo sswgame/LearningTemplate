@@ -134,6 +134,59 @@ namespace
             room._direction = -room._direction;
         }
     };
+
+    /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
+    class SeatViewTestPolicy final : public ITurnGame
+    {
+    public:
+        bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
+        {
+            outView = { static_cast<uint8>( seat ), static_cast<uint8>( room._actions.size() ) };
+            return true;
+        }
+    };
+
+    /** @brief 행동 하나로 판이 끝나는 정책입니다. */
+    class OneActionPolicy final : public ITurnGame
+    {
+    public:
+        bool isRoomFinished( const TurnRoom& room ) const override { return room._actions.empty() == false; }
+    };
+
+    /** @brief 방 하나뿐인 서버입니다 — 되돌리지 않으면 다음 판을 열 수 없습니다. */
+    struct TurnRelayReleaseTest : TurnRelayTest
+    {
+        static constexpr Duration kSecond = Duration::fromSeconds( 1 );
+
+        OneActionPolicy _policy;
+
+        TurnRelayReleaseTest()
+            : TurnRelayTest{}
+            , _policy{}
+        {
+            TurnRelayDesc config;
+            config._seatCount     = 2;
+            config._maxRoomCount  = 1;
+            config._finishedRoom  = Duration::fromSeconds( 10 );
+            config._abandonedRoom = Duration::fromSeconds( 20 );
+            SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
+        }
+
+        /** @brief 두 사람이 앉아 첫 행동으로 판을 끝냅니다. */
+        void finishRoom()
+        {
+            startRoom();
+            (void)relay( 0 ).submitAction( makeAction( 1 ) );
+            poll();
+            SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bFinished == SW_TRUE );
+        }
+
+        [[nodiscard]] static TurnRejectReason takeLastReason( TurnRelayClient& client )
+        {
+            const vector<TurnRelayEvent> events = pollAll( client );
+            return events.empty() ? TurnRejectReason::NotYourTurn : events.back()._reason;
+        }
+    };
 } // namespace
 
 // 자리 수만큼 차면 시작하고, 각자 자리 · 토큰을 받는다. 토큰은 서로 다르고 시드가 같으면 같다.
@@ -702,20 +755,6 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
     SW_EXPECT_EQUAL( peers._sentList.size(), size_t{ 1 } );
 }
 
-namespace
-{
-    /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
-    class SeatViewTestPolicy final : public ITurnGame
-    {
-    public:
-        bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
-        {
-            outView = { static_cast<uint8>( seat ), static_cast<uint8>( room._actions.size() ) };
-            return true;
-        }
-    };
-} // namespace
-
 /** @brief [TurnRelayViewTest] 자리의 모습은 그 자리에만 간다 — 시작 때, 행동마다, 돌아왔을 때 가장 새 것 하나. 창이 차면 `update` 가 그때의 모습을 보낸다 */
 SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 {
@@ -749,51 +788,6 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
     fixture.relay( 0 ).join( 8 );
     SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
 }
-
-namespace
-{
-    /** @brief 행동 하나로 판이 끝나는 정책입니다. */
-    class OneActionPolicy final : public ITurnGame
-    {
-    public:
-        bool isRoomFinished( const TurnRoom& room ) const override { return room._actions.empty() == false; }
-    };
-
-    /** @brief 방 하나뿐인 서버입니다 — 되돌리지 않으면 다음 판을 열 수 없습니다. */
-    struct TurnRelayReleaseTest : TurnRelayTest
-    {
-        static constexpr Duration kSecond = Duration::fromSeconds( 1 );
-
-        OneActionPolicy _policy;
-
-        TurnRelayReleaseTest()
-            : TurnRelayTest{}
-            , _policy{}
-        {
-            TurnRelayDesc config;
-            config._seatCount     = 2;
-            config._maxRoomCount  = 1;
-            config._finishedRoom  = Duration::fromSeconds( 10 );
-            config._abandonedRoom = Duration::fromSeconds( 20 );
-            SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
-        }
-
-        /** @brief 두 사람이 앉아 첫 행동으로 판을 끝냅니다. */
-        void finishRoom()
-        {
-            startRoom();
-            (void)relay( 0 ).submitAction( makeAction( 1 ) );
-            poll();
-            SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bFinished == SW_TRUE );
-        }
-
-        [[nodiscard]] static TurnRejectReason takeLastReason( TurnRelayClient& client )
-        {
-            const vector<TurnRelayEvent> events = pollAll( client );
-            return events.empty() ? TurnRejectReason::NotYourTurn : events.back()._reason;
-        }
-    };
-} // namespace
 
 // 판이 끝나고 두 자리가 떠나면(떠남 메시지 · 끊김) 방을 되돌려 같은 번호로 새 판을 연다.
 SW_TEST_CASE_F( TurnRelayReleaseTest, FinishedRoomIsReusedAfterBothLeave )

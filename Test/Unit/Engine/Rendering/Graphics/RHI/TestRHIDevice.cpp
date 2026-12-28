@@ -61,6 +61,31 @@ namespace
     {
         return device._releaseSteps.size() + device._destroyedBuffers.size();
     }
+
+    /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
+    VulkanPhysicalDeviceCapabilities makeFloorProbe()
+    {
+        using Probe = VulkanPhysicalDeviceCapabilities;
+        Probe probe;
+        probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxPerStageDescriptorStorageBuffers        = Probe::kMinPerStageStorageBuffers;
+        probe._maxSetUniformBuffersDynamic                = Probe::kMinSetUniformBuffersDynamic;
+        probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic;
+        probe._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
+        probe._maxPushConstantsSize                       = Probe::kPushConstantBytes;
+        probe._maxColorAttachments                        = kMaxColorAttachments;
+        probe._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
+        probe._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
+        probe._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
+        probe._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
+        probe._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
+        probe._subgroupSupportedStages                    = Probe::kShaderStageCompute;
+        probe._subgroupSupportedOperations                = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
+        probe._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        probe._bMultiDrawIndirect                         = SW_TRUE;
+        return probe;
+    }
 } // namespace
 
 /**
@@ -723,34 +748,6 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
     SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, true ) < Rank::compute( Rank::kDiscreteGPU, true ) );
     SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, false ) < Rank::compute( Rank::kVirtualGPU, false ) );
 }
-
-namespace
-{
-    /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
-    VulkanPhysicalDeviceCapabilities makeFloorProbe()
-    {
-        using Probe = VulkanPhysicalDeviceCapabilities;
-        Probe probe;
-        probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxPerStageDescriptorStorageBuffers        = Probe::kMinPerStageStorageBuffers;
-        probe._maxSetUniformBuffersDynamic                = Probe::kMinSetUniformBuffersDynamic;
-        probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic;
-        probe._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
-        probe._maxPushConstantsSize                       = Probe::kPushConstantBytes;
-        probe._maxColorAttachments                        = kMaxColorAttachments;
-        probe._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
-        probe._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
-        probe._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
-        probe._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
-        probe._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
-        probe._subgroupSupportedStages                    = Probe::kShaderStageCompute;
-        probe._subgroupSupportedOperations                = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
-        probe._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
-        probe._bMultiDrawIndirect                         = SW_TRUE;
-        return probe;
-    }
-} // namespace
 
 /**
  * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다

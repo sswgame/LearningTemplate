@@ -155,6 +155,208 @@ namespace
         }
         return allKeys;
     }
+
+    /** @brief 잡 컨텍스트로 도는 병렬 시스템입니다 — 씬을 바꾸는 일은 틱 뒤 큐로만 낸다. */
+    class ParallelProbeSystem final : public ISceneParallelFrameSystem
+    {
+    public:
+        uint32 _runCount      = 0;
+        uint32 _deferredCount = 0;
+
+        explicit ParallelProbeSystem( bool bWritesStructure )
+            : _bWritesStructure{ bWritesStructure }
+        {
+        }
+
+        void runOnAnyThread( SceneJobContext& context ) override
+        {
+            ++_runCount;
+            uint32* pDeferredCount = &_deferredCount;
+            context.deferPostTick( SW_DELEGATE_LAMBDA( SceneJobContext::Callback, [pDeferredCount]()
+            { ++*pDeferredCount; } ) );
+        }
+
+        SceneFrameAccess getFrameAccess() const override
+        {
+            SceneFrameAccess access{};
+            if ( _bWritesStructure == SW_TRUE )
+                access._writes = { SceneDataType::Structure };
+            return access;
+        }
+
+    private:
+        uint8 _bWritesStructure : 1;
+    };
+
+    /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */
+    class RemovingMainSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        Component* _pTarget{ nullptr };
+        bool       _bDeferredDuringRun{ false };
+        bool       _bRemoved{ false };
+        bool       _bPendingAfterRemove{ false };
+
+        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
+        {
+            _bDeferredDuringRun = manager.isComponentDestroyDeferred();
+            if ( _pTarget == nullptr )
+                return;
+            _bRemoved            = _pTarget->getOwner().removeComponent( _pTarget );
+            _bPendingAfterRemove = _pTarget->isPendingDestroy();
+            _pTarget             = nullptr;
+        }
+
+        SceneFrameAccess getFrameAccess() const override
+        {
+            SceneFrameAccess access{};
+            access._writes = { SceneDataType::Structure };
+            return access;
+        }
+    };
+
+    /** @brief 고리 값이 이번 프레임에 사슬 순서대로 계산된 값과 같은지 봅니다(앞 고리보다 먼저 돈 고리는 지난 프레임 값을 읽어 어긋난다). 서브틱 · 주 틱 사슬이 함께 쓴다. */
+    template <typename TLink>
+    void expectChainOrder( const vector<TLink*>& links, float32 deltaTime )
+    {
+        float32 expected = static_cast<float32>( links[0]->_frame ) * 0.5f + links[0]->_gain + deltaTime;
+        SW_EXPECT_NEAR( expected, links[0]->_value, 1e-4f );
+        for ( size_t index = 1; index < links.size(); ++index )
+        {
+            expected = expected * 0.5f + links[index]->_gain + deltaTime;
+            SW_EXPECT_NEAR( expected, links[index]->_value, 1e-4f );
+        }
+    }
+
+    /**
+     * @brief 사슬 고리를 둔 씬입니다 — 머리(0) ← 1 ← 2 ← 3 ←(쓰기를 봄) 4 ← 5 ← 6 ← 7, 그리고 2 번 오브젝트의 둘째 고리(2b ← 3). 4 번만 `ReadsWrites` 이고 나머지는 순서만이다.
+     * @details 레벨 0 은 {1, 2, 3} 한 스테이지(간선 둘)와 같은 오브젝트라 칸이 갈린 {2b}, 레벨 1 은 {4..7} 한 스테이지(간선 셋, 적용 먼저)가 된다.
+     */
+    struct TickChainFixture
+    {
+        static constexpr uint32  kLinkCount       = 8;
+        static constexpr uint32  kReadsWritesLink = 4;
+        static constexpr float32 kDeltaTime       = 1.0f / 60.0f;
+
+        GameObjectManager                   _manager;
+        vector<TickModeChainTestComponent*> _linkList;
+        TickModeChainTestComponent*         _pSecond{ nullptr }; ///< 2 번 오브젝트의 둘째 고리(3 번을 기다린다)
+
+        TickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
+            : _manager{ services }
+        {
+            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                TickModeChainTestComponent* pLink = _manager.createGameObject( hashed_string( "Link" ) )->addComponent<TickModeChainTestComponent>();
+                pLink->_gain                      = 1.0f + static_cast<float32>( index ) * 0.25f;
+                pLink->_pPrevious                 = index > 0 ? _linkList[index - 1] : nullptr;
+                _linkList.push_back( pLink );
+            }
+            _pSecond             = _linkList[2]->getOwner().addComponent<TickModeChainTestComponent>();
+            _pSecond->_gain      = 7.0f;
+            _pSecond->_pPrevious = _linkList[3];
+            _manager.beginPlay();
+            // 선행 조건은 고리마다 서브틱 핸들이 생긴 뒤(beginPlay) 건다.
+            for ( uint32 index = 1; index < kLinkCount; ++index )
+            {
+                const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
+                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[index - 1]->_chainHandle, type ) );
+            }
+            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
+        }
+
+        void run( uint32 frameCount )
+        {
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                _manager.update( GameSeconds{ kDeltaTime } );
+            }
+        }
+
+        /** @brief 사슬 값과 둘째 고리(3 번 값을 읽는다)를 봅니다. */
+        void expectChainValues() const
+        {
+            expectChainOrder( _linkList, kDeltaTime );
+            SW_EXPECT_NEAR( _linkList[3]->_value * 0.5f + _pSecond->_gain + kDeltaTime, _pSecond->_value, 1e-4f );
+        }
+    };
+
+    constexpr float32 kMainChainDeltaTime = 1.0f / 60.0f;
+
+    /** @brief @p pComponent 의 주 틱 항목이 든 스테이지입니다. 스테이지에 없으면(기본 경로) nullptr 입니다. */
+    const TickStage* findMainTickStage( const TickRegistry& registry, const Component* pComponent )
+    {
+        for ( const TickStage& stage : registry.getStages() )
+        {
+            for ( const TickStageItem& entry : stage._itemList )
+            {
+                if ( entry._item._pComponent == pComponent && entry._item._subTickID == 0 )
+                    return &stage;
+            }
+        }
+        return nullptr;
+    }
+
+    /**
+     * @brief 주 틱 고리를 둔 씬입니다. 머리(0) ←(순서만) 1 ←(쓰기를 봄) 2 ←(순서만) 3 이고, 선행 조건은 모두 주 틱에 건다(`addTickPrerequisite`).
+     * @details 1 은 기본 경로의 머리를 기다려 레벨 0, 2 는 쓰기를 보는 간선이라 레벨 1, 3 은 순서만이라 2 와 같은 스테이지의 태스크 간선이 된다.
+     */
+    struct MainTickChainFixture
+    {
+        static constexpr uint32 kLinkCount       = 4;
+        static constexpr uint32 kReadsWritesLink = 2;
+
+        GameObjectManager                       _manager;
+        vector<TickModeMainChainTestComponent*> _linkList;
+
+        MainTickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
+            : _manager{ services }
+        {
+            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "MainLink" ) )->addComponent<TickModeMainChainTestComponent>();
+                pLink->_gain                          = 1.0f + static_cast<float32>( index ) * 0.25f;
+                pLink->_pPrevious                     = index > 0 ? _linkList[index - 1] : nullptr;
+                _linkList.push_back( pLink );
+            }
+            // 주 틱 핸들은 오브젝트에 붙자마자 있다 — 플레이 전에 건다.
+            for ( uint32 index = 1; index < kLinkCount; ++index )
+            {
+                const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
+                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( Component::kMainTickID, _linkList[index - 1]->getTickHandle(), type ) );
+            }
+            _manager.beginPlay();
+        }
+
+        void run( uint32 frameCount )
+        {
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                _manager.update( GameSeconds{ kMainChainDeltaTime } );
+            }
+        }
+
+        void expectChainValues() const { expectChainOrder( _linkList, kMainChainDeltaTime ); }
+    };
+
+    /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */
+    struct MainTickLeaderFixture
+    {
+        GameObjectManager                   _manager;
+        TickModeProtectedTickTestComponent* _pLeader{ nullptr };
+        TickModeMainChainTestComponent*     _pFollower{ nullptr };
+
+        MainTickLeaderFixture( const SceneEngineSubsystems& services, TickPrerequisiteType type )
+            : _manager{ services }
+        {
+            _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
+            _pFollower = _manager.createGameObject( hashed_string( "Follower" ) )->addComponent<TickModeMainChainTestComponent>();
+            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( Component::kMainTickID, _pLeader->getTickHandle(), type ) );
+            _manager.beginPlay();
+        }
+    };
 } // namespace
 
 /**
@@ -380,41 +582,6 @@ SW_TEST_CASE( TickModesTest, DeferredQueueMergesThreadBuffersByKey )
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
-namespace
-{
-    /** @brief 잡 컨텍스트로 도는 병렬 시스템입니다 — 씬을 바꾸는 일은 틱 뒤 큐로만 낸다. */
-    class ParallelProbeSystem final : public ISceneParallelFrameSystem
-    {
-    public:
-        uint32 _runCount      = 0;
-        uint32 _deferredCount = 0;
-
-        explicit ParallelProbeSystem( bool bWritesStructure )
-            : _bWritesStructure{ bWritesStructure }
-        {
-        }
-
-        void runOnAnyThread( SceneJobContext& context ) override
-        {
-            ++_runCount;
-            uint32* pDeferredCount = &_deferredCount;
-            context.deferPostTick( SW_DELEGATE_LAMBDA( SceneJobContext::Callback, [pDeferredCount]()
-            { ++*pDeferredCount; } ) );
-        }
-
-        SceneFrameAccess getFrameAccess() const override
-        {
-            SceneFrameAccess access{};
-            if ( _bWritesStructure == SW_TRUE )
-                access._writes = { SceneDataType::Structure };
-            return access;
-        }
-
-    private:
-        uint8 _bWritesStructure : 1;
-    };
-} // namespace
-
 /**
  * @brief [TickModesTest] 병렬 시스템은 잡 컨텍스트로 돌고 씬을 바꾸는 일은 틱 뒤 큐로 간다 — 구조를 쓴다고 선언한 병렬 시스템은 붙지 않는다
  */
@@ -474,36 +641,6 @@ SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames 
     SW_EXPECT_EQUAL( uint32{ 3 }, pSecond->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pThird->_runCount );
 }
-
-namespace
-{
-    /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */
-    class RemovingMainSystem final : public ISceneMainFrameSystem
-    {
-    public:
-        Component* _pTarget{ nullptr };
-        bool       _bDeferredDuringRun{ false };
-        bool       _bRemoved{ false };
-        bool       _bPendingAfterRemove{ false };
-
-        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
-        {
-            _bDeferredDuringRun = manager.isComponentDestroyDeferred();
-            if ( _pTarget == nullptr )
-                return;
-            _bRemoved            = _pTarget->getOwner().removeComponent( _pTarget );
-            _bPendingAfterRemove = _pTarget->isPendingDestroy();
-            _pTarget             = nullptr;
-        }
-
-        SceneFrameAccess getFrameAccess() const override
-        {
-            SceneFrameAccess access{};
-            access._writes = { SceneDataType::Structure };
-            return access;
-        }
-    };
-} // namespace
 
 /**
  * @brief [TickModesTest] 게임 스레드 프레임 시스템은 콜백 동결 안에서 돈다. 그 안의 컴포넌트 제거는 삭제 대기로 남고, 프레임이 끝나면 동결이 풀린다
@@ -618,76 +755,6 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
     }
 }
 
-namespace
-{
-    /** @brief 고리 값이 이번 프레임에 사슬 순서대로 계산된 값과 같은지 봅니다(앞 고리보다 먼저 돈 고리는 지난 프레임 값을 읽어 어긋난다). 서브틱 · 주 틱 사슬이 함께 쓴다. */
-    template <typename TLink>
-    void expectChainOrder( const vector<TLink*>& links, float32 deltaTime )
-    {
-        float32 expected = static_cast<float32>( links[0]->_frame ) * 0.5f + links[0]->_gain + deltaTime;
-        SW_EXPECT_NEAR( expected, links[0]->_value, 1e-4f );
-        for ( size_t index = 1; index < links.size(); ++index )
-        {
-            expected = expected * 0.5f + links[index]->_gain + deltaTime;
-            SW_EXPECT_NEAR( expected, links[index]->_value, 1e-4f );
-        }
-    }
-
-    /**
-     * @brief 사슬 고리를 둔 씬입니다 — 머리(0) ← 1 ← 2 ← 3 ←(쓰기를 봄) 4 ← 5 ← 6 ← 7, 그리고 2 번 오브젝트의 둘째 고리(2b ← 3). 4 번만 `ReadsWrites` 이고 나머지는 순서만이다.
-     * @details 레벨 0 은 {1, 2, 3} 한 스테이지(간선 둘)와 같은 오브젝트라 칸이 갈린 {2b}, 레벨 1 은 {4..7} 한 스테이지(간선 셋, 적용 먼저)가 된다.
-     */
-    struct TickChainFixture
-    {
-        static constexpr uint32  kLinkCount       = 8;
-        static constexpr uint32  kReadsWritesLink = 4;
-        static constexpr float32 kDeltaTime       = 1.0f / 60.0f;
-
-        GameObjectManager                   _manager;
-        vector<TickModeChainTestComponent*> _linkList;
-        TickModeChainTestComponent*         _pSecond{ nullptr }; ///< 2 번 오브젝트의 둘째 고리(3 번을 기다린다)
-
-        TickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
-            : _manager{ services }
-        {
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
-            for ( uint32 index = 0; index < kLinkCount; ++index )
-            {
-                TickModeChainTestComponent* pLink = _manager.createGameObject( hashed_string( "Link" ) )->addComponent<TickModeChainTestComponent>();
-                pLink->_gain                      = 1.0f + static_cast<float32>( index ) * 0.25f;
-                pLink->_pPrevious                 = index > 0 ? _linkList[index - 1] : nullptr;
-                _linkList.push_back( pLink );
-            }
-            _pSecond             = _linkList[2]->getOwner().addComponent<TickModeChainTestComponent>();
-            _pSecond->_gain      = 7.0f;
-            _pSecond->_pPrevious = _linkList[3];
-            _manager.beginPlay();
-            // 선행 조건은 고리마다 서브틱 핸들이 생긴 뒤(beginPlay) 건다.
-            for ( uint32 index = 1; index < kLinkCount; ++index )
-            {
-                const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[index - 1]->_chainHandle, type ) );
-            }
-            SW_EXPECT_TRUE( _pSecond->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, _linkList[3]->_chainHandle, TickPrerequisiteType::OrderOnly ) );
-        }
-
-        void run( uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                _manager.update( GameSeconds{ kDeltaTime } );
-            }
-        }
-
-        /** @brief 사슬 값과 둘째 고리(3 번 값을 읽는다)를 봅니다. */
-        void expectChainValues() const
-        {
-            expectChainOrder( _linkList, kDeltaTime );
-            SW_EXPECT_NEAR( _linkList[3]->_value * 0.5f + _pSecond->_gain + kDeltaTime, _pSecond->_value, 1e-4f );
-        }
-    };
-} // namespace
-
 /**
  * @brief [TickModesTest] 순서만 선행 조건은 같은 레벨 스테이지의 태스크 간선(`runAfter`)이 되고 쓰기를 보는 선행 조건만 레벨 장벽 · 적용을 넘는다 —
  *        순서는 사슬 그대로이고 일괄 길과 기준 길이 같은 값을 낸다
@@ -748,85 +815,6 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     }
     SW_EXPECT_EQUAL( TickChainFixture::kLinkCount - 2, maxLevel ); // 고리 1..7 이 레벨 0..6
 }
-
-namespace
-{
-    constexpr float32 kMainChainDeltaTime = 1.0f / 60.0f;
-
-    /** @brief @p pComponent 의 주 틱 항목이 든 스테이지입니다. 스테이지에 없으면(기본 경로) nullptr 입니다. */
-    const TickStage* findMainTickStage( const TickRegistry& registry, const Component* pComponent )
-    {
-        for ( const TickStage& stage : registry.getStages() )
-        {
-            for ( const TickStageItem& entry : stage._itemList )
-            {
-                if ( entry._item._pComponent == pComponent && entry._item._subTickID == 0 )
-                    return &stage;
-            }
-        }
-        return nullptr;
-    }
-
-    /**
-     * @brief 주 틱 고리를 둔 씬입니다. 머리(0) ←(순서만) 1 ←(쓰기를 봄) 2 ←(순서만) 3 이고, 선행 조건은 모두 주 틱에 건다(`addTickPrerequisite`).
-     * @details 1 은 기본 경로의 머리를 기다려 레벨 0, 2 는 쓰기를 보는 간선이라 레벨 1, 3 은 순서만이라 2 와 같은 스테이지의 태스크 간선이 된다.
-     */
-    struct MainTickChainFixture
-    {
-        static constexpr uint32 kLinkCount       = 4;
-        static constexpr uint32 kReadsWritesLink = 2;
-
-        GameObjectManager                       _manager;
-        vector<TickModeMainChainTestComponent*> _linkList;
-
-        MainTickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
-            : _manager{ services }
-        {
-            _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
-            for ( uint32 index = 0; index < kLinkCount; ++index )
-            {
-                TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "MainLink" ) )->addComponent<TickModeMainChainTestComponent>();
-                pLink->_gain                          = 1.0f + static_cast<float32>( index ) * 0.25f;
-                pLink->_pPrevious                     = index > 0 ? _linkList[index - 1] : nullptr;
-                _linkList.push_back( pLink );
-            }
-            // 주 틱 핸들은 오브젝트에 붙자마자 있다 — 플레이 전에 건다.
-            for ( uint32 index = 1; index < kLinkCount; ++index )
-            {
-                const TickPrerequisiteType type = index == kReadsWritesLink ? TickPrerequisiteType::ReadsWrites : TickPrerequisiteType::OrderOnly;
-                SW_EXPECT_TRUE( _linkList[index]->addTickPrerequisite( Component::kMainTickID, _linkList[index - 1]->getTickHandle(), type ) );
-            }
-            _manager.beginPlay();
-        }
-
-        void run( uint32 frameCount )
-        {
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                _manager.update( GameSeconds{ kMainChainDeltaTime } );
-            }
-        }
-
-        void expectChainValues() const { expectChainOrder( _linkList, kMainChainDeltaTime ); }
-    };
-
-    /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */
-    struct MainTickLeaderFixture
-    {
-        GameObjectManager                   _manager;
-        TickModeProtectedTickTestComponent* _pLeader{ nullptr };
-        TickModeMainChainTestComponent*     _pFollower{ nullptr };
-
-        MainTickLeaderFixture( const SceneEngineSubsystems& services, TickPrerequisiteType type )
-            : _manager{ services }
-        {
-            _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
-            _pFollower = _manager.createGameObject( hashed_string( "Follower" ) )->addComponent<TickModeMainChainTestComponent>();
-            SW_EXPECT_TRUE( _pFollower->addTickPrerequisite( Component::kMainTickID, _pLeader->getTickHandle(), type ) );
-            _manager.beginPlay();
-        }
-    };
-} // namespace
 
 /**
  * @brief [TickModesTest] 주 틱 선행 조건(`addTickPrerequisite`)도 서브틱과 같은 스테이지 규칙을 탄다 — 순서만은 같은 레벨의 태스크 간선, 쓰기를 보면 다음 레벨과

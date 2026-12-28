@@ -102,6 +102,26 @@ namespace
             return true;
         }
     };
+
+    /** @brief 파일 열기를 세는 관찰자입니다. 테스트는 한 스레드에서 단계마다 센 수를 견준다. */
+    struct FileOpenCounter final
+    {
+        static void ignoreDeviceRead( void* /*pUser*/, size_t /*byteCount*/ ) {}
+        static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
+
+        atomic<uint32>         _openCount{ 0 };
+        const FileReadListener _observer{ this, &ignoreDeviceRead, &countFileOpened };
+    };
+
+    /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
+    bool matchesFreshScan( const EditorAssetIndex& index, const AbsolutePath& root )
+    {
+        vector<string> indexedList;
+        index.collectDisplayPaths( indexedList );
+        vector<string> onDiskList;
+        EditorAssetIndexTestInternal::scan( root ).collectDisplayPaths( onDiskList );
+        return indexedList == onDiskList;
+    }
 } // namespace
 
 /**
@@ -402,29 +422,6 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     SW_EXPECT_TRUE( Internal::findReferrerIDs( changed, spriteID ).empty() );
     SW_EXPECT_TRUE( changed.findGUID( spriteID ) == optional<AssetGUID>{ second } );
 }
-
-namespace
-{
-    /** @brief 파일 열기를 세는 관찰자입니다. 테스트는 한 스레드에서 단계마다 센 수를 견준다. */
-    struct FileOpenCounter final
-    {
-        static void ignoreDeviceRead( void* /*pUser*/, size_t /*byteCount*/ ) {}
-        static void countFileOpened( void* pUser, const DiskPath& /*filePath*/, size_t /*byteCount*/ ) { static_cast<FileOpenCounter*>( pUser )->_openCount.fetch_add( 1, std::memory_order_relaxed ); }
-
-        atomic<uint32>         _openCount{ 0 };
-        const FileReadListener _observer{ this, &ignoreDeviceRead, &countFileOpened };
-    };
-
-    /** @brief 색인이 아는 파일의 표기 목록과 디스크를 새로 훑은 목록이 같으면 true 입니다. */
-    bool matchesFreshScan( const EditorAssetIndex& index, const AbsolutePath& root )
-    {
-        vector<string> indexedList;
-        index.collectDisplayPaths( indexedList );
-        vector<string> onDiskList;
-        EditorAssetIndexTestInternal::scan( root ).collectDisplayPaths( onDiskList );
-        return indexedList == onDiskList;
-    }
-} // namespace
 
 /**
  * @brief [EditorAssetIndexTest] 폴더를 옮긴 뒤 감시 창구가 낸 파일 사건(옛 자리 지움 · 새 자리 생김)만으로 색인이 디스크와 같고, 참조자는 새 자리를 가리킨다

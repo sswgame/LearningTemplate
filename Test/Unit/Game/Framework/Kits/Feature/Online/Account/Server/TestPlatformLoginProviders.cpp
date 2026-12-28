@@ -240,6 +240,56 @@ namespace
     };
 
     using TestUtil = PlatformLoginProviderTestUtil;
+
+    /** @brief 애플 제공자(교환 · 철회 주소는 가짜 서버)와 그 서버입니다. */
+    struct AppleFixture
+    {
+        ProviderHTTPFixture            _http{};
+        PlatformLoginProviderConfig    _settings{};
+        string                         _clientKeyPEM{}; ///< client secret 을 서명하는 .p8 자리의 ES256 키
+        NetPublicKey                   _clientKey{};
+        unique_ptr<AppleLoginProvider> _pProvider{};
+
+        AppleFixture()
+        {
+            SW_EXPECT_TRUE( _http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPEM, _clientKey ) );
+            PlatformLoginProviderConfig& settings = _settings;
+            settings                              = TestUtil::makeOIDCSettings( _http );
+            settings._name                        = "apple";
+            settings._type                        = PlatformLoginProviderType::AppleSignIn;
+            settings._clientIDs                = { "com.example.game", "com.example.web" };
+            settings._teamID                      = "TEAM123";
+            settings._signingKeyID                = "KEY456";
+            StringBuilder<constant::buffer::kMax128> tokenURL;
+            tokenURL.appendFormat( "%#/auth/token", _http._baseURL );
+            StringBuilder<constant::buffer::kMax128> revokeURL;
+            revokeURL.appendFormat( "%#/auth/revoke", _http._baseURL );
+            settings._tokenURL  = SecureURL::parseFromConfig( tokenURL.view() ).value();
+            settings._revokeURL = SecureURL::parseFromConfig( revokeURL.view() ).value();
+            _pProvider          = make_unique<AppleLoginProvider>( settings, SecretText( _clientKeyPEM ), &_http._security, &_http._client, &_http._appleClient );
+        }
+
+        string makeIDToken( string_view nonce = {} )
+        {
+            TokenClaims claims;
+            claims._audience = "com.example.game";
+            claims._nonce    = string( nonce );
+            return TestUtil::makeIDToken( _http, claims );
+        }
+
+        PlatformLoginRevocation revoke( string_view linkSecret )
+        {
+            const uint64 revocationID = _pProvider->submitRevocation( linkSecret, kNow );
+            _http.poll( *_pProvider );
+            vector<PlatformLoginRevocation> revocations;
+            (void)_pProvider->pollRevocations( revocations );
+            SW_EXPECT_EQUAL( size_t( 1 ), revocations.size() );
+            if ( revocations.empty() )
+                return PlatformLoginRevocation{};
+            SW_EXPECT_EQUAL( revocationID, revocations[0]._revocationID );
+            return revocations[0];
+        }
+    };
 } // namespace
 
 /** @brief [OIDCLoginProviderTest] 처음 확인에서 JWKS 를 한 번 받아 서명 키를 찾고, 주체 · 표시 이름을 돌려준다. 다음 토큰은 캐시로 확인한다 */
@@ -515,59 +565,6 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsN
     SW_EXPECT_FALSE( verification.isVerified() );
     SW_EXPECT_TRUE( fixture._requests.empty() );
 }
-
-namespace
-{
-    /** @brief 애플 제공자(교환 · 철회 주소는 가짜 서버)와 그 서버입니다. */
-    struct AppleFixture
-    {
-        ProviderHTTPFixture            _http{};
-        PlatformLoginProviderConfig    _settings{};
-        string                         _clientKeyPEM{}; ///< client secret 을 서명하는 .p8 자리의 ES256 키
-        NetPublicKey                   _clientKey{};
-        unique_ptr<AppleLoginProvider> _pProvider{};
-
-        AppleFixture()
-        {
-            SW_EXPECT_TRUE( _http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _clientKeyPEM, _clientKey ) );
-            PlatformLoginProviderConfig& settings = _settings;
-            settings                              = TestUtil::makeOIDCSettings( _http );
-            settings._name                        = "apple";
-            settings._type                        = PlatformLoginProviderType::AppleSignIn;
-            settings._clientIDs                = { "com.example.game", "com.example.web" };
-            settings._teamID                      = "TEAM123";
-            settings._signingKeyID                = "KEY456";
-            StringBuilder<constant::buffer::kMax128> tokenURL;
-            tokenURL.appendFormat( "%#/auth/token", _http._baseURL );
-            StringBuilder<constant::buffer::kMax128> revokeURL;
-            revokeURL.appendFormat( "%#/auth/revoke", _http._baseURL );
-            settings._tokenURL  = SecureURL::parseFromConfig( tokenURL.view() ).value();
-            settings._revokeURL = SecureURL::parseFromConfig( revokeURL.view() ).value();
-            _pProvider          = make_unique<AppleLoginProvider>( settings, SecretText( _clientKeyPEM ), &_http._security, &_http._client, &_http._appleClient );
-        }
-
-        string makeIDToken( string_view nonce = {} )
-        {
-            TokenClaims claims;
-            claims._audience = "com.example.game";
-            claims._nonce    = string( nonce );
-            return TestUtil::makeIDToken( _http, claims );
-        }
-
-        PlatformLoginRevocation revoke( string_view linkSecret )
-        {
-            const uint64 revocationID = _pProvider->submitRevocation( linkSecret, kNow );
-            _http.poll( *_pProvider );
-            vector<PlatformLoginRevocation> revocations;
-            (void)_pProvider->pollRevocations( revocations );
-            SW_EXPECT_EQUAL( size_t( 1 ), revocations.size() );
-            if ( revocations.empty() )
-                return PlatformLoginRevocation{};
-            SW_EXPECT_EQUAL( revocationID, revocations[0]._revocationID );
-            return revocations[0];
-        }
-    };
-} // namespace
 
 /** @brief [AppleLoginProviderTest] 공식 주소와 audience 가 애플 문서의 글과 같다(경로 한 글자도 틀리면 운영에서만 실패한다) */
 SW_TEST_CASE( AppleLoginProviderTest, OfficialEndpointsMatchTheDocumentation )

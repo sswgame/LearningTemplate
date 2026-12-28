@@ -206,6 +206,160 @@ namespace
 
         static bool isSameBits( const float3& lhs, const float3& rhs ) { return Memory::compare( &lhs, &rhs, sizeof( float3 ) ) == 0; }
     };
+
+    /** @brief 걷는 에이전트 둘의 키를 뜨고, 같은 이름의 에이전트 둘을 세운 되돌릴 씬을 마련합니다(되돌리기 전). */
+    struct NavRestorePair
+    {
+        NavRestoreWorld               _recorded;
+        NavRestoreWorld               _restored;
+        vector<uint8>                 _bytes;
+        unordered_map<uint64, uint64> _objectIDMap;
+
+        bool prepare()
+        {
+            const utf8* names[2] = { "Walker0", "Walker1" };
+            if ( _recorded.prepare() == false || _restored.prepare() == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                const float32 z = agentIndex == 0 ? -1.0f : 1.0f;
+                if ( _recorded.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
+                    return false;
+            }
+            _recorded.getObjects().beginPlay();
+            _recorded.step();
+            for ( NavMeshAgentComponent* pAgent : _recorded._agents )
+            {
+                pAgent->setDestination( float3{ 6.0f, 0.5f, 0.0f } );
+            }
+            for ( uint32 tick = 0; tick < 10; ++tick )
+            {
+                _recorded.step();
+            }
+            if ( _recorded.getNavigation().writeSimulationState( _bytes ) == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                NavMeshAgentComponent* pAgent = _restored.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
+                if ( pAgent == nullptr )
+                    return false;
+                _objectIDMap.emplace( _recorded._agents[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );
+            }
+            _restored.getObjects().beginPlay();
+            return true;
+        }
+
+        bool restore( const vector<uint8>& bytes ) { return _restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ _objectIDMap } ); }
+    };
+
+    /** @brief 키를 뜨기 직전, 다음 내비게이션 갱신 앞에 일어난 일입니다. */
+    enum class NavKeyPending : uint8
+    {
+        Warp,         ///< 키를 뜨는 쪽이 `warp` 를 걸었다
+        Destination,  ///< 새 목적지를 걸었다
+        Push,         ///< 바깥이 오브젝트를 밀었다
+        Teleport,     ///< 바깥이 오브젝트를 순간이동했다
+        RestoredWarp, ///< 뜬 쪽은 아무 일 없고, 되돌릴 쪽이 입히기 전에 `warp` 를 걸었다(키가 덮는다)
+    };
+
+    struct NavKeyPendingTestUtil
+    {
+        static void apply( NavMeshAgentComponent& agent, NavKeyPending pending )
+        {
+            SceneComponent* pScene = agent.getOwner().getPrimarySceneComponent();
+            const float3    moved  = pScene->getWorldPosition() + float3{ 0.0f, 0.0f, 0.3f };
+            const float3    aside{ -6.0f, 0.5f, 4.0f };
+            switch ( pending )
+            {
+                case NavKeyPending::Warp:
+                case NavKeyPending::RestoredWarp:
+                {
+                    agent.warp( aside );
+                    break;
+                }
+                case NavKeyPending::Destination:
+                {
+                    agent.setDestination( aside );
+                    break;
+                }
+                case NavKeyPending::Push:
+                {
+                    pScene->setWorldPosition( moved );
+                    break;
+                }
+                case NavKeyPending::Teleport:
+                {
+                    pScene->teleportTo( moved );
+                    break;
+                }
+            }
+        }
+    };
+
+    /**
+     * @brief 기둥 숲(`PillarFieldSource`)을 x = 12.3 의 벽으로 막은 내비메시와 에이전트 하나의 군중입니다. 타일을 갱신 사이에 직접 다시 끼운다.
+     * @details 목적지는 벽 너머라 탐색이 벽 앞까지 모두 펼친 뒤 부분 경로로 끝난다. 타일 경계(원점 -16, 9.6 m)는 x = 12.8 이라 벽 앞과 목적지는 서로 다른 타일이다.
+     */
+    struct BlockedPathWorld
+    {
+        const float3          _start{ -14.0f, 0.5f, -14.0f };
+        const float3          _goal{ 14.0f, 0.5f, 14.0f };
+        unique_ptr<INavMesh>  _pNavMesh;
+        vector<NavTileData>   _tiles;
+        unique_ptr<INavCrowd> _pCrowd; ///< 내비메시보다 먼저 놓는다
+        NavCrowdAgentID       _agentID{};
+        float3                _pathEnd{}; ///< 부분 경로가 끝나는 벽 앞
+
+        bool prepare( uint32 pathSearchIterationsPerUpdate )
+        {
+            const NavMeshSettings  settings  = NavRestoreWorld::makeSettings( pathSearchIterationsPerUpdate, NavObstacleMode::RebakeTiles, NavMeshSettings{}._maxConcurrentTileBakeCount );
+            const NavAgentTypeDef& agentType = settings._agentTypes[0];
+            NavMeshGeometry        geometry;
+            PillarFieldSource{ nullptr }.collectNavGeometry( geometry, 0 );
+            if ( geometry.addBox( float3{ 0.2f, 2.0f, 16.0f }, float4x4::makeTranslation( float3{ 12.3f, 2.0f, 0.0f } ), 0 ) == false )
+                return false;
+            _pNavMesh = NavMeshBackend::createNavMesh();
+            if ( _pNavMesh->initialize( agentType, settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false || NavMeshAsset::bakeAllTiles( *_pNavMesh, geometry ) == false )
+                return false;
+            _pNavMesh->collectTiles( _tiles );
+            const NavQueryFilter filter = settings.makeDefaultFilter();
+            NavPath              path;
+            if ( _pNavMesh->findPath( _start, _goal, float3{ 1.0f, 2.0f, 1.0f }, filter, path ) != NavPathStatus::Partial )
+                return false;
+            _pathEnd = path._pointList.back();
+            _pCrowd  = _pNavMesh->createCrowd( agentType._maxCrowdAgentCount, 1.0f );
+            if ( _pCrowd == nullptr )
+                return false;
+            _pCrowd->setQueryFilter( filter );
+            _agentID = _pCrowd->addAgent( _start, NavCrowdAgentParams{}, NavCrowdAgentID{} );
+            return _agentID != NavCrowdAgentID{} && _pCrowd->requestMoveTarget( _agentID, _goal );
+        }
+
+        int2 findTileAt( const float3& position ) const
+        {
+            const NavTileGrid& grid = _pNavMesh->getTileGrid();
+            return int2{ static_cast<int32>( ( position._x - grid._origin._x ) / grid._tileWorldSize ), static_cast<int32>( ( position._z - grid._origin._z ) / grid._tileWorldSize ) };
+        }
+
+        /** @brief @p position 의 타일을 같은 바이트로 다시 끼웁니다 — 모양은 그대로이고 폴리곤 참조만 바뀐다. */
+        bool replaceTileAt( const float3& position )
+        {
+            const int2 at = findTileAt( position );
+            for ( const NavTileData& tile : _tiles )
+            {
+                if ( tile._tileX == at._x && tile._tileZ == at._y )
+                    return _pNavMesh->replaceTile( tile );
+            }
+            return false;
+        }
+
+        NavCrowdAgentState getAgentState() const
+        {
+            NavCrowdAgentState state{};
+            SW_EXPECT_TRUE( _pCrowd->tryGetAgentState( _agentID, state ) );
+            return state;
+        }
+    };
 } // namespace
 
 /**
@@ -293,54 +447,6 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
     }
 }
 
-namespace
-{
-    /** @brief 걷는 에이전트 둘의 키를 뜨고, 같은 이름의 에이전트 둘을 세운 되돌릴 씬을 마련합니다(되돌리기 전). */
-    struct NavRestorePair
-    {
-        NavRestoreWorld               _recorded;
-        NavRestoreWorld               _restored;
-        vector<uint8>                 _bytes;
-        unordered_map<uint64, uint64> _objectIDMap;
-
-        bool prepare()
-        {
-            const utf8* names[2] = { "Walker0", "Walker1" };
-            if ( _recorded.prepare() == false || _restored.prepare() == false )
-                return false;
-            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
-            {
-                const float32 z = agentIndex == 0 ? -1.0f : 1.0f;
-                if ( _recorded.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
-                    return false;
-            }
-            _recorded.getObjects().beginPlay();
-            _recorded.step();
-            for ( NavMeshAgentComponent* pAgent : _recorded._agents )
-            {
-                pAgent->setDestination( float3{ 6.0f, 0.5f, 0.0f } );
-            }
-            for ( uint32 tick = 0; tick < 10; ++tick )
-            {
-                _recorded.step();
-            }
-            if ( _recorded.getNavigation().writeSimulationState( _bytes ) == false )
-                return false;
-            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
-            {
-                NavMeshAgentComponent* pAgent = _restored.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
-                if ( pAgent == nullptr )
-                    return false;
-                _objectIDMap.emplace( _recorded._agents[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );
-            }
-            _restored.getObjects().beginPlay();
-            return true;
-        }
-
-        bool restore( const vector<uint8>& bytes ) { return _restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ _objectIDMap } ); }
-    };
-} // namespace
-
 /** @brief [NavSimulationStateTest] 결함: 상태 바이트에 판 표지가 없어 칸이 바뀐 옛 키를 길이로만 걸렀다 — 판이 다른 키는 읽지 않고 거절한다 */
 SW_TEST_CASE( NavSimulationStateTest, StateOfAnotherVersionIsRefused )
 {
@@ -393,53 +499,6 @@ SW_TEST_CASE( NavSimulationStateTest, DestinationSetAfterRestoreIsRequested )
         SW_EXPECT_TRUE( pAgent->getDesiredVelocity()._x < 0.0f );
     }
 }
-
-namespace
-{
-    /** @brief 키를 뜨기 직전, 다음 내비게이션 갱신 앞에 일어난 일입니다. */
-    enum class NavKeyPending : uint8
-    {
-        Warp,         ///< 키를 뜨는 쪽이 `warp` 를 걸었다
-        Destination,  ///< 새 목적지를 걸었다
-        Push,         ///< 바깥이 오브젝트를 밀었다
-        Teleport,     ///< 바깥이 오브젝트를 순간이동했다
-        RestoredWarp, ///< 뜬 쪽은 아무 일 없고, 되돌릴 쪽이 입히기 전에 `warp` 를 걸었다(키가 덮는다)
-    };
-
-    struct NavKeyPendingTestUtil
-    {
-        static void apply( NavMeshAgentComponent& agent, NavKeyPending pending )
-        {
-            SceneComponent* pScene = agent.getOwner().getPrimarySceneComponent();
-            const float3    moved  = pScene->getWorldPosition() + float3{ 0.0f, 0.0f, 0.3f };
-            const float3    aside{ -6.0f, 0.5f, 4.0f };
-            switch ( pending )
-            {
-                case NavKeyPending::Warp:
-                case NavKeyPending::RestoredWarp:
-                {
-                    agent.warp( aside );
-                    break;
-                }
-                case NavKeyPending::Destination:
-                {
-                    agent.setDestination( aside );
-                    break;
-                }
-                case NavKeyPending::Push:
-                {
-                    pScene->setWorldPosition( moved );
-                    break;
-                }
-                case NavKeyPending::Teleport:
-                {
-                    pScene->teleportTo( moved );
-                    break;
-                }
-            }
-        }
-    };
-} // namespace
 
 /**
  * @brief [NavSimulationStateTest] 결함: 다음 갱신을 기다리는 순간이동 · 목적지 요청 · 바깥 이동이 키에 실리지 않아 기록 쪽만 했다
@@ -1100,74 +1159,6 @@ SW_TEST_CASE( NavSimulationStateTest, PathQueueBudgetAdvancesBesideAvoidanceChun
         SW_EXPECT_TRUE( starvedPending > 0 );
     }
 }
-
-namespace
-{
-    /**
-     * @brief 기둥 숲(`PillarFieldSource`)을 x = 12.3 의 벽으로 막은 내비메시와 에이전트 하나의 군중입니다. 타일을 갱신 사이에 직접 다시 끼운다.
-     * @details 목적지는 벽 너머라 탐색이 벽 앞까지 모두 펼친 뒤 부분 경로로 끝난다. 타일 경계(원점 -16, 9.6 m)는 x = 12.8 이라 벽 앞과 목적지는 서로 다른 타일이다.
-     */
-    struct BlockedPathWorld
-    {
-        const float3          _start{ -14.0f, 0.5f, -14.0f };
-        const float3          _goal{ 14.0f, 0.5f, 14.0f };
-        unique_ptr<INavMesh>  _pNavMesh;
-        vector<NavTileData>   _tiles;
-        unique_ptr<INavCrowd> _pCrowd; ///< 내비메시보다 먼저 놓는다
-        NavCrowdAgentID       _agentID{};
-        float3                _pathEnd{}; ///< 부분 경로가 끝나는 벽 앞
-
-        bool prepare( uint32 pathSearchIterationsPerUpdate )
-        {
-            const NavMeshSettings  settings  = NavRestoreWorld::makeSettings( pathSearchIterationsPerUpdate, NavObstacleMode::RebakeTiles, NavMeshSettings{}._maxConcurrentTileBakeCount );
-            const NavAgentTypeDef& agentType = settings._agentTypes[0];
-            NavMeshGeometry        geometry;
-            PillarFieldSource{ nullptr }.collectNavGeometry( geometry, 0 );
-            if ( geometry.addBox( float3{ 0.2f, 2.0f, 16.0f }, float4x4::makeTranslation( float3{ 12.3f, 2.0f, 0.0f } ), 0 ) == false )
-                return false;
-            _pNavMesh = NavMeshBackend::createNavMesh();
-            if ( _pNavMesh->initialize( agentType, settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false || NavMeshAsset::bakeAllTiles( *_pNavMesh, geometry ) == false )
-                return false;
-            _pNavMesh->collectTiles( _tiles );
-            const NavQueryFilter filter = settings.makeDefaultFilter();
-            NavPath              path;
-            if ( _pNavMesh->findPath( _start, _goal, float3{ 1.0f, 2.0f, 1.0f }, filter, path ) != NavPathStatus::Partial )
-                return false;
-            _pathEnd = path._pointList.back();
-            _pCrowd  = _pNavMesh->createCrowd( agentType._maxCrowdAgentCount, 1.0f );
-            if ( _pCrowd == nullptr )
-                return false;
-            _pCrowd->setQueryFilter( filter );
-            _agentID = _pCrowd->addAgent( _start, NavCrowdAgentParams{}, NavCrowdAgentID{} );
-            return _agentID != NavCrowdAgentID{} && _pCrowd->requestMoveTarget( _agentID, _goal );
-        }
-
-        int2 findTileAt( const float3& position ) const
-        {
-            const NavTileGrid& grid = _pNavMesh->getTileGrid();
-            return int2{ static_cast<int32>( ( position._x - grid._origin._x ) / grid._tileWorldSize ), static_cast<int32>( ( position._z - grid._origin._z ) / grid._tileWorldSize ) };
-        }
-
-        /** @brief @p position 의 타일을 같은 바이트로 다시 끼웁니다 — 모양은 그대로이고 폴리곤 참조만 바뀐다. */
-        bool replaceTileAt( const float3& position )
-        {
-            const int2 at = findTileAt( position );
-            for ( const NavTileData& tile : _tiles )
-            {
-                if ( tile._tileX == at._x && tile._tileZ == at._y )
-                    return _pNavMesh->replaceTile( tile );
-            }
-            return false;
-        }
-
-        NavCrowdAgentState getAgentState() const
-        {
-            NavCrowdAgentState state{};
-            SW_EXPECT_TRUE( _pCrowd->tryGetAgentState( _agentID, state ) );
-            return state;
-        }
-    };
-} // namespace
 
 /**
  * @brief [NavSimulationStateTest] 결함: 갱신 끝의 예산이 마친 탐색 결과가 다음 갱신의 수확까지 줄에 남아, 그 사이 부분 경로의 끝 타일을 다시 끼우면 옛 폴리곤 참조로 `Failed` 가 되었다

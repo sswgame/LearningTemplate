@@ -1452,6 +1452,32 @@ namespace
 
     template <typename... Args>
     constexpr bool kCanFormatstringInternal = StringTestInternal<void, sw::fixed_string<8>, Args...>::value;
+
+    enum class SignedCode : int32
+    {
+        Negative = -1,
+        Positive = 3
+    };
+
+    /** @brief 받은 로그 줄 수만 세는 백엔드입니다 — 넘침을 실패로 돌려주는 연산이 경고를 남기지 않는지 본다. */
+    class CountingLogBackend final : public sw::ILogBackend
+    {
+    public:
+        uint32     _writeCount{ 0 };
+        sw::string _folderPath;
+        void       initialize() override {}
+        void       shutdown() override {}
+
+        void writeEvent( const sw::LogEvent& /*event*/ ) override { ++_writeCount; }
+
+        sw::Subscription registerLogWrittenListener( const sw::LogWrittenDelegate& listener ) override
+        {
+            (void)listener;
+            return sw::Subscription{}; // 줄을 모으기만 하는 백엔드라 리스너를 받지 않는다
+        }
+        sw::string_view getLogFolderPath() override { return _folderPath; }
+        sw::string      getLogFilePath() override { return sw::string{}; }
+    };
 } // namespace
 
 /**
@@ -1718,35 +1744,6 @@ SW_TEST_CASE( StringTest, UTF8ToUTF16ReplacesInvalidBytesWithoutSwallowing )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( hangul.size() ) );
     SW_EXPECT_TRUE( hangul[0] == 0xAC00 && hangul[1] == L'/' );
 }
-
-namespace
-{
-    enum class SignedCode : int32
-    {
-        Negative = -1,
-        Positive = 3
-    };
-
-    /** @brief 받은 로그 줄 수만 세는 백엔드입니다 — 넘침을 실패로 돌려주는 연산이 경고를 남기지 않는지 본다. */
-    class CountingLogBackend final : public sw::ILogBackend
-    {
-    public:
-        uint32     _writeCount{ 0 };
-        sw::string _folderPath;
-        void       initialize() override {}
-        void       shutdown() override {}
-
-        void writeEvent( const sw::LogEvent& /*event*/ ) override { ++_writeCount; }
-
-        sw::Subscription registerLogWrittenListener( const sw::LogWrittenDelegate& listener ) override
-        {
-            (void)listener;
-            return sw::Subscription{}; // 줄을 모으기만 하는 백엔드라 리스너를 받지 않는다
-        }
-        sw::string_view getLogFolderPath() override { return _folderPath; }
-        sw::string      getLogFilePath() override { return sw::string{}; }
-    };
-} // namespace
 
 /**
  * @brief [StringTest] 0 채움은 부호 뒤에 붙고, 부호 있는 열거형은 음수로 찍히고, 버퍼 끝에서는 UTF-8 글자 경계에서 자른다.

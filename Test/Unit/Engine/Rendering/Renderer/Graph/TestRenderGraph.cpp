@@ -40,6 +40,97 @@ namespace
         graph.addPass( hashed_string( "B" ), { hashed_string( "OutA" ) }, { hashed_string( "OutB" ) }, makeCountingPass( countB ) );
         graph.addPass( hashed_string( "C" ), {}, { hashed_string( "OutC" ) }, makeCountingPass( countC ) );
     }
+
+    /**
+     * @brief 프레임 그래프 모양의 큐 시험 그래프입니다. 실행 순서는 Depth, Light, Anim, Occl, Probe, Cull 이다(레벨 0: Depth · Light · Anim, 1: Occl · Probe, 2: Cull).
+     * @details Light · Occl · Probe 가 AsyncCompute 다. Probe 는 Light 를 읽고(둘 다 컴퓨트 큐), Cull(그래픽스)은 Occl 을 읽는다. Light · Probe 의 결과는 그래프 안의 그래픽스 패스가 읽지 않는다.
+     */
+    void addQueueGraph( RenderGraph& graph, atomic<int32>& callCount )
+    {
+        graph.addPass( hashed_string( "Depth" ), {}, { hashed_string( "DepthHistory" ) }, makeCountingPass( callCount ) );
+        graph.addPass( hashed_string( "Light" ), {}, { hashed_string( "LightGrid" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) }, makeCountingPass( callCount ) );
+        graph.addPass( hashed_string( "Occl" ), { hashed_string( "DepthHistory" ) }, { hashed_string( "OcclusionTiles" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Probe" ), { hashed_string( "LightGrid" ) }, { hashed_string( "ProbeIrradiance" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Cull" ), { hashed_string( "InstanceBuffer" ), hashed_string( "OcclusionTiles" ) }, { hashed_string( "CullResults" ) }, makeCountingPass( callCount ) );
+    }
+
+    /** @brief 고른 실행 계획의 패스마다의 큐를 실행 차례로 모읍니다. */
+    vector<RHIQueueType> collectPlannedQueues( const RenderGraph& graph )
+    {
+        vector<RHIQueueType> queues;
+        graph.forEachActivePlanPass( [&queues]( const RenderGraphNode&, const vector<RenderGraphResourceAccess>&, RHIQueueType queue )
+        { queues.push_back( queue ); } );
+        return queues;
+    }
+
+    /** @brief 큐 사건의 종류를 차례로 이은 글입니다(G 그래픽스 제출 · F 비동기 제출 · J 대기). */
+    string joinQueueTypes( const test::FakeRHIDevice& device )
+    {
+        string types;
+        for ( const auto& queueEvent : device._queueEvents )
+        {
+            types.push_back( queueEvent._type );
+        }
+        return types;
+    }
+
+    /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
+    RenderGraphPassExecuteFunction makePendingProbe( const RenderGraph& producer, bool& bOutPending )
+    {
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &bOutPending]( const RenderGraphPassContext& )
+        {
+            bOutPending = producer.hasPendingAsync();
+        } );
+    }
+
+    /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */
+    void collectIssuedBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outBarriers )
+    {
+        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outBarriers]( const RenderGraphLevelContext& levelContext )
+        {
+            if ( levelContext._pBarriers == nullptr )
+                return;
+            for ( const RenderGraphBarrier& barrier : *levelContext._pBarriers )
+            {
+                outBarriers.push_back( barrier );
+            }
+        } ) );
+    }
+
+    /** @brief @p resource 의 배리어만 고릅니다. */
+    vector<RenderGraphBarrier> findBarriersFor( const vector<RenderGraphBarrier>& barriers, hashed_string resource )
+    {
+        vector<RenderGraphBarrier> foundList;
+        for ( const RenderGraphBarrier& barrier : barriers )
+        {
+            if ( barrier._resource == resource )
+                foundList.push_back( barrier );
+        }
+        return foundList;
+    }
+
+    /** @brief 그래프 @p graph 의 레벨 콜백이 받은 전이를 @p outBarriers 에 모읍니다. */
+    void collectBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outBarriers )
+    {
+        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outBarriers]( const RenderGraphLevelContext& levelContext )
+        {
+            if ( levelContext._pBarriers == nullptr )
+                return;
+            outBarriers.insert( outBarriers.end(), levelContext._pBarriers->begin(), levelContext._pBarriers->end() );
+        } ) );
+    }
+
+    /** @brief @p barriers 에서 자원 @p resource 를 접근 @p access 로 옮기는 전이가 있으면 true 입니다. */
+    bool hasBarrier( const vector<RenderGraphBarrier>& barriers, hashed_string resource, RenderGraphAccess access )
+    {
+        for ( const RenderGraphBarrier& barrier : barriers )
+        {
+            if ( barrier._resource == resource && barrier._access == access )
+                return true;
+        }
+        return false;
+    }
 } // namespace
 
 /**
@@ -451,32 +542,6 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
     SW_EXPECT_TRUE( graph.getResourceType( history ) == RenderGraphResourceType::Transient );
 }
 
-namespace
-{
-    /**
-     * @brief 프레임 그래프 모양의 큐 시험 그래프입니다. 실행 순서는 Depth, Light, Anim, Occl, Probe, Cull 이다(레벨 0: Depth · Light · Anim, 1: Occl · Probe, 2: Cull).
-     * @details Light · Occl · Probe 가 AsyncCompute 다. Probe 는 Light 를 읽고(둘 다 컴퓨트 큐), Cull(그래픽스)은 Occl 을 읽는다. Light · Probe 의 결과는 그래프 안의 그래픽스 패스가 읽지 않는다.
-     */
-    void addQueueGraph( RenderGraph& graph, atomic<int32>& callCount )
-    {
-        graph.addPass( hashed_string( "Depth" ), {}, { hashed_string( "DepthHistory" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Light" ), {}, { hashed_string( "LightGrid" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Occl" ), { hashed_string( "DepthHistory" ) }, { hashed_string( "OcclusionTiles" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Probe" ), { hashed_string( "LightGrid" ) }, { hashed_string( "ProbeIrradiance" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
-        graph.addPass( hashed_string( "Cull" ), { hashed_string( "InstanceBuffer" ), hashed_string( "OcclusionTiles" ) }, { hashed_string( "CullResults" ) }, makeCountingPass( callCount ) );
-    }
-
-    /** @brief 고른 실행 계획의 패스마다의 큐를 실행 차례로 모읍니다. */
-    vector<RHIQueueType> collectPlannedQueues( const RenderGraph& graph )
-    {
-        vector<RHIQueueType> queues;
-        graph.forEachActivePlanPass( [&queues]( const RenderGraphNode&, const vector<RenderGraphResourceAccess>&, RHIQueueType queue )
-        { queues.push_back( queue ); } );
-        return queues;
-    }
-} // namespace
-
 /**
  * @brief [RenderGraphTest] 비동기 큐 계획 — 그래프 안의 뒤 그래픽스 패스와 자원을 나누지 않는 비동기 패스만 컴퓨트 큐에 남고, 나누는 패스는 그래픽스 큐로 내려간다
  * @details 변이: 내리지 않으면 Occl 이 컴퓨트 큐에 남아 그래프 끝에서 포크한 묶음보다 Cull 이 먼저 돌며 아직 쓰지 않은 타일을 읽는다.
@@ -720,29 +785,6 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
     SW_EXPECT_EQUAL( 1, joinCount );
 }
 
-namespace
-{
-    /** @brief 큐 사건의 종류를 차례로 이은 글입니다(G 그래픽스 제출 · F 비동기 제출 · J 대기). */
-    string joinQueueTypes( const test::FakeRHIDevice& device )
-    {
-        string types;
-        for ( const auto& queueEvent : device._queueEvents )
-        {
-            types.push_back( queueEvent._type );
-        }
-        return types;
-    }
-
-    /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
-    RenderGraphPassExecuteFunction makePendingProbe( const RenderGraph& producer, bool& bOutPending )
-    {
-        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &bOutPending]( const RenderGraphPassContext& )
-        {
-            bOutPending = producer.hasPendingAsync();
-        } );
-    }
-} // namespace
-
 /**
  * @brief [RenderGraphTest] 끝 조인을 미루면 그래프는 기다리지 않고, 다음 그래프의 겹침을 허락하지 않은 첫 패스 앞에서 조인한다. 들인 자원의 되돌림 전이도 조인 뒤에 나간다
  * @details 변이: 조인이 그래프 끝에 남으면 J 가 `executeOnQueues` 안에 있고, 되돌림 전이를 미루지 않으면 컴퓨트가 쓰는 버퍼를 그래픽스가 옮긴다.
@@ -883,35 +925,6 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
     SW_EXPECT_FALSE( graph.hasPendingAsync() );
 }
-
-namespace
-{
-    /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */
-    void collectIssuedBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outBarriers )
-    {
-        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outBarriers]( const RenderGraphLevelContext& levelContext )
-        {
-            if ( levelContext._pBarriers == nullptr )
-                return;
-            for ( const RenderGraphBarrier& barrier : *levelContext._pBarriers )
-            {
-                outBarriers.push_back( barrier );
-            }
-        } ) );
-    }
-
-    /** @brief @p resource 의 배리어만 고릅니다. */
-    vector<RenderGraphBarrier> findBarriersFor( const vector<RenderGraphBarrier>& barriers, hashed_string resource )
-    {
-        vector<RenderGraphBarrier> foundList;
-        for ( const RenderGraphBarrier& barrier : barriers )
-        {
-            if ( barrier._resource == resource )
-                foundList.push_back( barrier );
-        }
-        return foundList;
-    }
-} // namespace
 
 /**
  * @brief [RenderGraphTest] 접근 핸들 — UAV 로 쓴 버퍼를 다음 레벨 둘이 SRV 로 읽으면 전이는 UAV 하나 · SRV 하나뿐이고(같은 레벨 읽기 여럿은 한 번), 간접 인자는 따로 옮긴다.
@@ -1282,31 +1295,6 @@ SW_TEST_CASE( RenderGraphTest, InPassRoundTripWriteSitsBetweenWriters )
     SW_EXPECT_TRUE( levels[2][0] == hashed_string( "Decal" ) );
     SW_EXPECT_TRUE( levels[3][0] == hashed_string( "GBuffer" ) );
 }
-
-namespace
-{
-    /** @brief 그래프 @p graph 의 레벨 콜백이 받은 전이를 @p outBarriers 에 모읍니다. */
-    void collectBarriers( RenderGraph& graph, vector<RenderGraphBarrier>& outBarriers )
-    {
-        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( [&outBarriers]( const RenderGraphLevelContext& levelContext )
-        {
-            if ( levelContext._pBarriers == nullptr )
-                return;
-            outBarriers.insert( outBarriers.end(), levelContext._pBarriers->begin(), levelContext._pBarriers->end() );
-        } ) );
-    }
-
-    /** @brief @p barriers 에서 자원 @p resource 를 접근 @p access 로 옮기는 전이가 있으면 true 입니다. */
-    bool hasBarrier( const vector<RenderGraphBarrier>& barriers, hashed_string resource, RenderGraphAccess access )
-    {
-        for ( const RenderGraphBarrier& barrier : barriers )
-        {
-            if ( barrier._resource == resource && barrier._access == access )
-                return true;
-        }
-        return false;
-    }
-} // namespace
 
 /**
  * @brief [RenderGraphTest] 몸통이 돌지 않은 선언(HZB UAV · 깊이 사본 렌더 타깃)이 남긴 끝 상태를 다음 프레임의 소비자는 믿지 않고 다시 옮긴다(들이지 않은 그래프 — 등록 조건이 빠진 자원)

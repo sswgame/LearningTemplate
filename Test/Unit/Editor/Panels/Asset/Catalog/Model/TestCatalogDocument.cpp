@@ -43,10 +43,7 @@ namespace
             return nullopt;
         }
     };
-} // namespace
 
-namespace
-{
     struct CatalogTestUtil
     {
         /** @brief 규칙 표(`data_catalog_inheritance.xml`)가 `Item` 의 열쇠를 `id` 로 선언한 카탈로그입니다. `Other` 는 선언이 없다. */
@@ -113,6 +110,80 @@ namespace
         }
     };
     using Util = CatalogTestUtil;
+
+    struct CatalogInheritanceTestUtil : CatalogRowTestUtil
+    {
+        static constexpr const utf8* kItems = "<ItemCatalog>\n"
+                                              "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
+                                              "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
+                                              "\t<Item id=\"c\" _base=\"common/definitions/catalogs/common.items.xml#far\"/>\n"
+                                              "</ItemCatalog>\n";
+
+        /** @brief 항목 상속의 다른 파일 부모(`common/definitions/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
+        static void addFarCatalog( test::MapDataInheritanceSource& source )
+        {
+            source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
+        }
+    };
+
+    struct CatalogChildTestUtil : CatalogRowTestUtil
+    {
+        static constexpr const utf8* kVisuals = "<ItemVisualCatalog>\n"
+                                                "\t<ItemVisual id=\"a\">\n"
+                                                "\t\t<Part name=\"Shell\" mesh=\"m\" material=\"x\">\n"
+                                                "\t\t\t<Variant name=\"v1\" mesh=\"n\"/>\n"
+                                                "\t\t</Part>\n"
+                                                "\t\t<Part name=\"Trim\" mesh=\"t\"/>\n"
+                                                "\t</ItemVisual>\n"
+                                                "\t<ItemVisual id=\"b\" _base=\"a\"/>\n"
+                                                "</ItemVisualCatalog>\n";
+        static constexpr const utf8* kItems   = "<ItemCatalog>\n"
+                                                "\t<Item id=\"a\" name=\"A\">\n"
+                                                "\t\t<Stats armor=\"3\"/>\n"
+                                                "\t\t<Requires tag=\"x\"/>\n"
+                                                "\t\t<Requires tag=\"y\"/>\n"
+                                                "\t</Item>\n"
+                                                "\t<Item id=\"b\" _base=\"a\"/>\n"
+                                                "</ItemCatalog>\n";
+
+        static const CatalogChildSection* findSection( const vector<CatalogChildSection>& sections, string_view title )
+        {
+            return VectorUtil::findIf( sections, [title]( const CatalogChildSection& section )
+            { return string_view( section._title ) == title; } );
+        }
+
+        static const CatalogChildCell* findCell( const CatalogChildNode& node, string_view column )
+        {
+            return VectorUtil::findIf( node._cellList, [column]( const CatalogChildCell& cell )
+            { return string_view( cell._column ) == column; } );
+        }
+
+        static CatalogChildPath part( string_view name )
+        {
+            return CatalogChildPath{
+                CatalogChildStep{ "Part", "name", string( name ), 0 }
+            };
+        }
+
+        static bool contains( const CatalogDocument& document, string_view text ) { return string_view( document.getText() ).find( text ) != string_view::npos; }
+
+        /** @brief 표 @p title 의 열쇠를 합친 순서로 잇습니다(뺀 원소 제외). */
+        static string joinKeys( const CatalogDocument& document, int32 row, string_view title )
+        {
+            vector<CatalogChildSection> sections;
+            document.collectChildSections( row, sections );
+            const CatalogChildSection*               pSection = findSection( sections, title );
+            StringBuilder<constant::buffer::kMax256> keys;
+            if ( pSection == nullptr )
+                return string{};
+            for ( const CatalogChildNode& node : pSection->_nodes )
+            {
+                if ( node._bRemoved == false )
+                    keys.appendFormat( "%#,", node._path.back()._key );
+            }
+            return keys.toString();
+        }
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 파싱
@@ -971,24 +1042,6 @@ SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSays
     SW_EXPECT_TRUE( session.getWarnings().empty() );
 }
 
-namespace
-{
-    struct CatalogInheritanceTestUtil : CatalogRowTestUtil
-    {
-        static constexpr const utf8* kItems = "<ItemCatalog>\n"
-                                              "\t<Item id=\"a\" name=\"A\" category=\"Armor\"/>\n"
-                                              "\t<Item id=\"b\" _base=\"a\" name=\"B\"/>\n"
-                                              "\t<Item id=\"c\" _base=\"common/definitions/catalogs/common.items.xml#far\"/>\n"
-                                              "</ItemCatalog>\n";
-
-        /** @brief 항목 상속의 다른 파일 부모(`common/definitions/catalogs/common.items.xml` 의 `far`)를 @p source 에 올립니다. */
-        static void addFarCatalog( test::MapDataInheritanceSource& source )
-        {
-            source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" category="Armor" slot="Head" /></ItemCatalog>)" );
-        }
-    };
-} // namespace
-
 /** @brief [CatalogDocumentTest] 항목 상속 - 물려받은 값이 보이고(같은 파일 · 다른 파일), 표의 열이 되며, 원문은 적은 칸만 든다 */
 SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
 {
@@ -1072,68 +1125,6 @@ SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
     SW_REQUIRE_TRUE( notListed.load( "<Items><Item id=\"a\"/></Items>" ) );
     SW_EXPECT_FALSE( notListed.canCreateVariant( notListed.getParsed().getRowIndices()[0] ) );
 }
-
-namespace
-{
-    struct CatalogChildTestUtil : CatalogRowTestUtil
-    {
-        static constexpr const utf8* kVisuals = "<ItemVisualCatalog>\n"
-                                                "\t<ItemVisual id=\"a\">\n"
-                                                "\t\t<Part name=\"Shell\" mesh=\"m\" material=\"x\">\n"
-                                                "\t\t\t<Variant name=\"v1\" mesh=\"n\"/>\n"
-                                                "\t\t</Part>\n"
-                                                "\t\t<Part name=\"Trim\" mesh=\"t\"/>\n"
-                                                "\t</ItemVisual>\n"
-                                                "\t<ItemVisual id=\"b\" _base=\"a\"/>\n"
-                                                "</ItemVisualCatalog>\n";
-        static constexpr const utf8* kItems   = "<ItemCatalog>\n"
-                                                "\t<Item id=\"a\" name=\"A\">\n"
-                                                "\t\t<Stats armor=\"3\"/>\n"
-                                                "\t\t<Requires tag=\"x\"/>\n"
-                                                "\t\t<Requires tag=\"y\"/>\n"
-                                                "\t</Item>\n"
-                                                "\t<Item id=\"b\" _base=\"a\"/>\n"
-                                                "</ItemCatalog>\n";
-
-        static const CatalogChildSection* findSection( const vector<CatalogChildSection>& sections, string_view title )
-        {
-            return VectorUtil::findIf( sections, [title]( const CatalogChildSection& section )
-            { return string_view( section._title ) == title; } );
-        }
-
-        static const CatalogChildCell* findCell( const CatalogChildNode& node, string_view column )
-        {
-            return VectorUtil::findIf( node._cellList, [column]( const CatalogChildCell& cell )
-            { return string_view( cell._column ) == column; } );
-        }
-
-        static CatalogChildPath part( string_view name )
-        {
-            return CatalogChildPath{
-                CatalogChildStep{ "Part", "name", string( name ), 0 }
-            };
-        }
-
-        static bool contains( const CatalogDocument& document, string_view text ) { return string_view( document.getText() ).find( text ) != string_view::npos; }
-
-        /** @brief 표 @p title 의 열쇠를 합친 순서로 잇습니다(뺀 원소 제외). */
-        static string joinKeys( const CatalogDocument& document, int32 row, string_view title )
-        {
-            vector<CatalogChildSection> sections;
-            document.collectChildSections( row, sections );
-            const CatalogChildSection*               pSection = findSection( sections, title );
-            StringBuilder<constant::buffer::kMax256> keys;
-            if ( pSection == nullptr )
-                return string{};
-            for ( const CatalogChildNode& node : pSection->_nodes )
-            {
-                if ( node._bRemoved == false )
-                    keys.appendFormat( "%#,", node._path.back()._key );
-            }
-            return keys.toString();
-        }
-    };
-} // namespace
 
 /** @brief [CatalogDocumentTest] 자식 원소를 규칙대로 펼친다 - 적지 않은 원소도 물려받은 값으로 줄이 서고, 중첩 칸은 자기 표가 되며, 원문은 그대로다 */
 SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )

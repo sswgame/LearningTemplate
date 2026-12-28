@@ -23,10 +23,7 @@ namespace
     {
         return test::ReflectedFieldRead::readReference<RemoteCallStats>( test::ReflectedFieldRead::readReference<RemoteCallServer>( server, "_remoteCalls" ), "_stats" );
     }
-} // namespace
 
-namespace
-{
     constexpr uint32 kNearCreatureID = HubSimulation::kPlacementIDBase + 0;
     constexpr uint32 kSideCreatureID = HubSimulation::kPlacementIDBase + 1;
 

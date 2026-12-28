@@ -180,6 +180,170 @@ namespace
             outResult._clientState        = pair.getClient( 0 ).getConnectionState( 0 );
         }
     };
+
+    /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
+    struct BodyCountingHandler
+    {
+        using Message = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>;
+
+        int32 _receivedCount{ 0 };
+
+        NetHandleResult receive( Message, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
+        {
+            ++_receivedCount;
+            return NetHandleResult::Handled;
+        }
+    };
+
+    using HeldTestMessage = NetHeldMessageDesc<NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>, 1000>;
+
+    /** @brief 열쇠가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
+    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
+    {
+    public:
+        struct Entry
+        {
+            uint64 _key{ 0 };
+            uint64 _number{ 0 };
+        };
+
+        vector<uint64> _readyKeys{};
+        vector<Entry>  _handledList{};
+        vector<uint64> _failedKeys{};
+
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
+
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& body )
+        {
+            for ( const uint64 ready : _readyKeys )
+            {
+                if ( ready != body._key )
+                    continue;
+                _handledList.push_back( Entry{ body._key, body._number } );
+                return NetHandleResult::Handled;
+            }
+            return NetHandleResult::NotReady;
+        }
+
+        void onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override
+        {
+            (void)connectionID;
+            (void)type;
+            (void)reason;
+            _failedKeys.push_back( key );
+        }
+    };
+
+    /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
+    struct HoldTestClock
+    {
+        static MonotonicNanoseconds& getNow()
+        {
+            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
+            return s_now;
+        }
+        static MonotonicNanoseconds readNow() { return getNow(); }
+    };
+
+    /** @brief 서버 · 클라이언트 라우터 짝입니다. */
+    struct HoldTestFixture
+    {
+        test::LoopbackCluster _pair{ 83u };
+        NetMessageRouter      _serverRouter{};
+        NetMessageRouter      _clientRouter{};
+
+        HoldTestFixture()
+        {
+            HoldTestClock::getNow() = MonotonicNanoseconds{};
+            NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
+            SW_REQUIRE_TRUE( _pair.getServer().listen() );
+            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+            _serverRouter.setClock( &HoldTestClock::readNow );
+            _clientRouter.setClock( &HoldTestClock::readNow );
+            pollAll();
+        }
+
+        void pollAll()
+        {
+            for ( int32 round = 0; round < 12; ++round )
+            {
+                _pair.run( 0.05 );
+                (void)_serverRouter.poll( _pair.getServer() );
+                (void)_clientRouter.poll( _pair.getClient( 0 ) );
+            }
+        }
+
+        void send( uint64 key, uint64 number )
+        {
+            NetMessageWriter writer;
+            SW_REQUIRE_TRUE( ( writer.writeMessage<NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>( NetNumberBody{ number, key } ) ) );
+            SW_REQUIRE_TRUE( writer.send( _pair.getServer(), NetSendTarget::connection( 0 ) ) );
+        }
+    };
+
+    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
+    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
+    {
+    public:
+        NetMessageRouter* _pRouter{ nullptr };
+        int32             _receivedCount{ 0 };
+        bool              _bReady{ false };
+
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
+
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
+        {
+            if ( _bReady == false )
+                return NetHandleResult::NotReady;
+            ++_receivedCount;
+            _pRouter->closeSession();
+            return NetHandleResult::Handled;
+        }
+    };
+
+    /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
+    struct WorldTestMessage
+    {
+        using Order = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>;
+        using Pose  = NetLimitedMessageDesc<NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelType::Unreliable>, 1024>;
+        using Table = NetWorldMessageTable<NetMessageRange::kGame, Order, Pose>;
+    };
+
+    class WorldTestHandler final : public NetTableHandler<WorldTestHandler, WorldTestMessage::Table, WorldTestMessage::Order, WorldTestMessage::Pose>
+    {
+    public:
+        vector<uint64> _numbers{};
+        vector<int32>  _enteredList{};
+        vector<int32>  _leftList{};
+        uint32         _openedCount{ 0 };
+
+        void            onPeerEnteredWorld( int32 connectionID ) override { _enteredList.push_back( connectionID ); }
+        void            onPeerLeftWorld( int32 connectionID ) override { _leftList.push_back( connectionID ); }
+        void            onWorldOpened( uint32 ) override { ++_openedCount; }
+        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& /*context*/, const NetNumberBody& body )
+        {
+            _numbers.push_back( body._number );
+            return NetHandleResult::Handled;
+        }
+        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, const NetNumberBody& body )
+        {
+            return receive( WorldTestMessage::Order{}, context, body );
+        }
+    };
+
+    struct WorldTestUtil
+    {
+        static constexpr uint64 kFirstScene  = 11;
+        static constexpr uint64 kSecondScene = 22;
+
+        /** @brief 같은 월드의 상대 모두에게 보내고 보낸 수를 돌려줍니다. */
+        template <typename TMessage>
+        static int32 send( INetPeers& peers, uint64 number )
+        {
+            NetMessageWriter writer;
+            return writer.writeMessage<WorldTestMessage::Table, TMessage>( NetNumberBody{ number } ) ? writer.send( peers, NetSendTarget::peers() ) : 0;
+        }
+    };
 } // namespace
 
 SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhandled )
@@ -716,23 +880,6 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     SW_EXPECT_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
 }
 
-namespace
-{
-    /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
-    struct BodyCountingHandler
-    {
-        using Message = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>;
-
-        int32 _receivedCount{ 0 };
-
-        NetHandleResult receive( Message, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
-        {
-            ++_receivedCount;
-            return NetHandleResult::Handled;
-        }
-    };
-} // namespace
-
 /**
  * @brief [NetMessageRouterTest] 잘린 본문 · 남는 바이트가 있는 본문은 처리기를 부르지 않고 깨진 메시지가 된다
  */
@@ -818,95 +965,6 @@ SW_TEST_CASE( NetMessageRouterTest, TableMessagesTakeTheirChannelFromTheDescript
     SW_EXPECT_EQUAL( 2, receivedCount );
 }
 
-namespace
-{
-    using HeldTestMessage = NetHeldMessageDesc<NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>, 1000>;
-
-    /** @brief 열쇠가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
-    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
-    {
-    public:
-        struct Entry
-        {
-            uint64 _key{ 0 };
-            uint64 _number{ 0 };
-        };
-
-        vector<uint64> _readyKeys{};
-        vector<Entry>  _handledList{};
-        vector<uint64> _failedKeys{};
-
-        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
-
-        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& body )
-        {
-            for ( const uint64 ready : _readyKeys )
-            {
-                if ( ready != body._key )
-                    continue;
-                _handledList.push_back( Entry{ body._key, body._number } );
-                return NetHandleResult::Handled;
-            }
-            return NetHandleResult::NotReady;
-        }
-
-        void onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override
-        {
-            (void)connectionID;
-            (void)type;
-            (void)reason;
-            _failedKeys.push_back( key );
-        }
-    };
-
-    /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
-    struct HoldTestClock
-    {
-        static MonotonicNanoseconds& getNow()
-        {
-            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
-            return s_now;
-        }
-        static MonotonicNanoseconds readNow() { return getNow(); }
-    };
-
-    /** @brief 서버 · 클라이언트 라우터 짝입니다. */
-    struct HoldTestFixture
-    {
-        test::LoopbackCluster _pair{ 83u };
-        NetMessageRouter      _serverRouter{};
-        NetMessageRouter      _clientRouter{};
-
-        HoldTestFixture()
-        {
-            HoldTestClock::getNow() = MonotonicNanoseconds{};
-            NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
-            SW_REQUIRE_TRUE( _pair.getServer().listen() );
-            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-            _serverRouter.setClock( &HoldTestClock::readNow );
-            _clientRouter.setClock( &HoldTestClock::readNow );
-            pollAll();
-        }
-
-        void pollAll()
-        {
-            for ( int32 round = 0; round < 12; ++round )
-            {
-                _pair.run( 0.05 );
-                (void)_serverRouter.poll( _pair.getServer() );
-                (void)_clientRouter.poll( _pair.getClient( 0 ) );
-            }
-        }
-
-        void send( uint64 key, uint64 number )
-        {
-            NetMessageWriter writer;
-            SW_REQUIRE_TRUE( ( writer.writeMessage<NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>( NetNumberBody{ number, key } ) ) );
-            SW_REQUIRE_TRUE( writer.send( _pair.getServer(), NetSendTarget::connection( 0 ) ) );
-        }
-    };
-} // namespace
-
 /** @brief [NetMessageRouterTest] 대상보다 먼저 온 메시지는 보류됐다가 대상이 서면 순서대로 실행되고, 다른 대상의 메시지는 기다리지 않는다 */
 SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady )
 {
@@ -985,29 +1043,6 @@ SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
     SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( fixture._clientRouter ).get() );
 }
 
-namespace
-{
-    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
-    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
-    {
-    public:
-        NetMessageRouter* _pRouter{ nullptr };
-        int32             _receivedCount{ 0 };
-        bool              _bReady{ false };
-
-        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
-
-        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
-        {
-            if ( _bReady == false )
-                return NetHandleResult::NotReady;
-            ++_receivedCount;
-            _pRouter->closeSession();
-            return NetHandleResult::Handled;
-        }
-    };
-} // namespace
-
 /**
  * @brief [NetMessageRouterTest] 처리기가 보류 메시지를 받다가 세션을 닫으면 남은 보류는 버려진다 — 다시 세워져 다음 세션의 처리기에 닿지 않는다(감사 M)
  * @details 떼어 둔 보류 줄을 도는 중에 세션이 닫히면 남은 메시지는 처리기가 없어 "아직" 으로 다시 세워졌고, 다음 세션의 처리기가 서면 그 메시지를 받았다.
@@ -1035,53 +1070,6 @@ SW_TEST_CASE( NetMessageRouterTest, HeldMessagesOfAClosedSessionDoNotReachTheNex
     fixture.pollAll();
     SW_EXPECT_TRUE( next._handledList.empty() );
 }
-
-namespace
-{
-    /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
-    struct WorldTestMessage
-    {
-        using Order = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>;
-        using Pose  = NetLimitedMessageDesc<NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelType::Unreliable>, 1024>;
-        using Table = NetWorldMessageTable<NetMessageRange::kGame, Order, Pose>;
-    };
-
-    class WorldTestHandler final : public NetTableHandler<WorldTestHandler, WorldTestMessage::Table, WorldTestMessage::Order, WorldTestMessage::Pose>
-    {
-    public:
-        vector<uint64> _numbers{};
-        vector<int32>  _enteredList{};
-        vector<int32>  _leftList{};
-        uint32         _openedCount{ 0 };
-
-        void            onPeerEnteredWorld( int32 connectionID ) override { _enteredList.push_back( connectionID ); }
-        void            onPeerLeftWorld( int32 connectionID ) override { _leftList.push_back( connectionID ); }
-        void            onWorldOpened( uint32 ) override { ++_openedCount; }
-        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& /*context*/, const NetNumberBody& body )
-        {
-            _numbers.push_back( body._number );
-            return NetHandleResult::Handled;
-        }
-        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, const NetNumberBody& body )
-        {
-            return receive( WorldTestMessage::Order{}, context, body );
-        }
-    };
-
-    struct WorldTestUtil
-    {
-        static constexpr uint64 kFirstScene  = 11;
-        static constexpr uint64 kSecondScene = 22;
-
-        /** @brief 같은 월드의 상대 모두에게 보내고 보낸 수를 돌려줍니다. */
-        template <typename TMessage>
-        static int32 send( INetPeers& peers, uint64 number )
-        {
-            NetMessageWriter writer;
-            return writer.writeMessage<WorldTestMessage::Table, TMessage>( NetNumberBody{ number } ) ? writer.send( peers, NetSendTarget::peers() ) : 0;
-        }
-    };
-} // namespace
 
 /**
  * @brief [NetMessageRouterTest] 월드 범위 메시지는 같은 씬을 세운 클라이언트에만 나간다 — 서버가 새 씬을 먼저 열면 클라이언트가 들어올 때까지 보내지 않고, 들어오면 처리기가 한 번 안다

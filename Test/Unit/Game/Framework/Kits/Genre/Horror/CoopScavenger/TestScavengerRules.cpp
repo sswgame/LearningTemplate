@@ -297,6 +297,27 @@ namespace
             return settings;
         }
     };
+
+    /** @brief 원정과 빌려 준 지갑 · 시계 · 날씨 · 플래그 · 창고를 한 판으로 묶습니다. 지갑 · 시계는 원정 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
+    struct ScavengerDeterminismRun
+    {
+        sw::Wallet                            _wallet{};
+        sw::WorldClock                        _clock{};
+        sw::WeatherState                      _weather{};
+        sw::GameFlags                         _flags{};
+        sw::ItemCatalog                       _items{};
+        sw::Inventory                         _storage{ _items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
+        sw::optional<sw::ScavengerExpedition> _expedition{};
+
+        /** @brief 원정과 지갑을 함께 싣습니다 — 벌금 · 매입이 지갑을 바꾸고, 벌금은 지갑 잔액에서 계산한다. 원정은 setup 이 연 뒤에만 싣는다. */
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( _wallet );
+            io.value( _clock );
+            io.validate( _expedition.has_value() );
+            io.value( *_expedition );
+        }
+    };
 } // namespace
 
 /**
@@ -1292,30 +1313,6 @@ SW_TEST_CASE( ScavengerCatalogTest, DuplicateBuyRateFailsTheLoad )
     SW_EXPECT_TRUE( catalog.getScraps().empty() );
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( kScavengerKeepXML, "ScavengerTest" ) );
 }
-
-namespace
-{
-    /** @brief 원정과 빌려 준 지갑 · 시계 · 날씨 · 플래그 · 창고를 한 판으로 묶습니다. 지갑 · 시계는 원정 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
-    struct ScavengerDeterminismRun
-    {
-        sw::Wallet                            _wallet{};
-        sw::WorldClock                        _clock{};
-        sw::WeatherState                      _weather{};
-        sw::GameFlags                         _flags{};
-        sw::ItemCatalog                       _items{};
-        sw::Inventory                         _storage{ _items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
-        sw::optional<sw::ScavengerExpedition> _expedition{};
-
-        /** @brief 원정과 지갑을 함께 싣습니다 — 벌금 · 매입이 지갑을 바꾸고, 벌금은 지갑 잔액에서 계산한다. 원정은 setup 이 연 뒤에만 싣는다. */
-        SW_DECLARE_STATE_IO_IN_PLACE()
-        {
-            io.value( _wallet );
-            io.value( _clock );
-            io.validate( _expedition.has_value() );
-            io.value( *_expedition );
-        }
-    };
-} // namespace
 
 /**
  * @brief [ScavengerExpeditionTest] 결정성: 같은 입력이면 시설 생성(시드 난수) · 줍기 · 죽음 · 시신 · 자정 이륙 · 벌금이 같은 바이트를 내고, 중간 저장에서 이어도 같다

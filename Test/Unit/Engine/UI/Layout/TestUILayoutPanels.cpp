@@ -26,6 +26,18 @@ namespace
 {
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kOutOfRangeCellCountField = "_outOfRangeCellCount";
+
+    /** @brief 알림을 세는 위젯입니다. */
+    class RevisionProbeWidget final : public Widget
+    {
+    public:
+        uint32 _textCount{ 0 };
+        uint32 _glyphCount{ 0 };
+
+    public:
+        void onTextRevisionChanged() override { ++_textCount; }
+        void onInputGlyphsChanged() override { ++_glyphCount; }
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 상자
@@ -663,21 +675,6 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
     SW_EXPECT_EQUAL( 10.0f, cell.getGeometry()._size._x );
     SW_EXPECT_EQUAL( 10.0f, cell.getGeometry()._size._y );
 }
-
-namespace
-{
-    /** @brief 알림을 세는 위젯입니다. */
-    class RevisionProbeWidget final : public Widget
-    {
-    public:
-        uint32 _textCount{ 0 };
-        uint32 _glyphCount{ 0 };
-
-    public:
-        void onTextRevisionChanged() override { ++_textCount; }
-        void onInputGlyphsChanged() override { ++_glyphCount; }
-    };
-} // namespace
 
 /** @brief [UILayoutPassTest] 텍스트 버전 · 글리프 번호가 바뀐 컨텍스트로 도는 트리는 화면 스택 밖(World 위젯 · 미리보기)이어도 제 위젯에 알린다 */
 SW_TEST_CASE( UILayoutPassTest, TreesAnnounceRevisionChanges )

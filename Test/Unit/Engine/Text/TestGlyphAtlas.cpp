@@ -27,6 +27,59 @@ namespace
             return bSamePage && bOverlapX && bOverlapY;
         }
     };
+
+    /** @brief 한 페이지(64²)에 글리프 16 개(14² + 여백 = 16²)가 꼭 차는 캐시 장치입니다 — 비우기 · 압축 길을 글리프 단위로 본다. 프레임은 캐시 시계(`beginFrame`)로 센다. */
+    struct GlyphRetainFixture
+    {
+        static constexpr uint32               kGlyphSize        = 14;
+        static constexpr uint32               kGlyphsPerPage    = 16;
+        static constexpr uint32               kRetainFrameCount = 2;
+        static constexpr sw::GlyphAtlasLayout kLayout{ 64, 1, kRetainFrameCount };
+
+        sw::test::FakeFontRasterizer _rasterizer;
+        sw::FontFaceID               _face;
+        sw::GlyphCache               _cache;
+
+        GlyphRetainFixture()
+            : _rasterizer{}
+            , _face{ _rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" ) }
+            , _cache{ _rasterizer, sw::GlyphFieldType::Sdf, kLayout }
+        {
+            _rasterizer.setSDFSize( kGlyphSize );
+        }
+
+        /** @brief 캐시 시계를 @p frame 까지 올립니다(프레임마다 `beginFrame` — 압축은 여기서 돈다). */
+        void advanceTo( uint64 frame )
+        {
+            while ( _cache.getFrameIndex() < frame )
+            {
+                _cache.beginFrame();
+            }
+        }
+
+        /** @brief 지금 프레임에 글리프를 찾습니다. */
+        sw::GlyphLookup find( uint32 glyphIndex ) { return _cache.getOrCreateGlyph( _face, glyphIndex, _cache.getFrameIndex() ); }
+
+        /** @brief 지금 프레임에 찾아 사각형을, 없으면(미룸 · 실패) 빈 사각형을 돌려줍니다. */
+        sw::GlyphAtlasRect findRect( uint32 glyphIndex )
+        {
+            const sw::CachedGlyph* pGlyph = find( glyphIndex )._pGlyph;
+            return pGlyph != nullptr ? pGlyph->_rect : sw::GlyphAtlasRect{};
+        }
+
+        /** @brief 사각형 자리의 아틀라스 바이트가 모두 가짜 래스터 값(128)인지 봅니다(옮긴 바이트가 새 자리에 있는지). */
+        bool hasRasterBytes( const sw::GlyphAtlasRect& rect ) const
+        {
+            sw::vector<uint8> pageBytes( static_cast<size_t>( rect._width ) * rect._height );
+            _cache.getAtlas().read( rect, pageBytes.data() );
+            for ( const uint8 value : pageBytes )
+            {
+                if ( value != 128 )
+                    return false;
+            }
+            return true;
+        }
+    };
 } // namespace
 
 /** @brief [GlyphAtlasTest] 같은 순서로 넣으면 같은 자리 — 패킹은 결정적이고 서로 겹치지 않으며 페이지 안에 있다 */
@@ -327,62 +380,6 @@ SW_TEST_CASE( GlyphAtlasTest, CatalogRejectsMissingAtlasLayout )
     catalog._glyphRetainFrameCount  = 0;
     SW_EXPECT_FALSE( sw::ValidationContext::validateAndReport( catalog, "test" ) );
 }
-
-namespace
-{
-    /** @brief 한 페이지(64²)에 글리프 16 개(14² + 여백 = 16²)가 꼭 차는 캐시 장치입니다 — 비우기 · 압축 길을 글리프 단위로 본다. 프레임은 캐시 시계(`beginFrame`)로 센다. */
-    struct GlyphRetainFixture
-    {
-        static constexpr uint32               kGlyphSize        = 14;
-        static constexpr uint32               kGlyphsPerPage    = 16;
-        static constexpr uint32               kRetainFrameCount = 2;
-        static constexpr sw::GlyphAtlasLayout kLayout{ 64, 1, kRetainFrameCount };
-
-        sw::test::FakeFontRasterizer _rasterizer;
-        sw::FontFaceID               _face;
-        sw::GlyphCache               _cache;
-
-        GlyphRetainFixture()
-            : _rasterizer{}
-            , _face{ _rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" ) }
-            , _cache{ _rasterizer, sw::GlyphFieldType::Sdf, kLayout }
-        {
-            _rasterizer.setSDFSize( kGlyphSize );
-        }
-
-        /** @brief 캐시 시계를 @p frame 까지 올립니다(프레임마다 `beginFrame` — 압축은 여기서 돈다). */
-        void advanceTo( uint64 frame )
-        {
-            while ( _cache.getFrameIndex() < frame )
-            {
-                _cache.beginFrame();
-            }
-        }
-
-        /** @brief 지금 프레임에 글리프를 찾습니다. */
-        sw::GlyphLookup find( uint32 glyphIndex ) { return _cache.getOrCreateGlyph( _face, glyphIndex, _cache.getFrameIndex() ); }
-
-        /** @brief 지금 프레임에 찾아 사각형을, 없으면(미룸 · 실패) 빈 사각형을 돌려줍니다. */
-        sw::GlyphAtlasRect findRect( uint32 glyphIndex )
-        {
-            const sw::CachedGlyph* pGlyph = find( glyphIndex )._pGlyph;
-            return pGlyph != nullptr ? pGlyph->_rect : sw::GlyphAtlasRect{};
-        }
-
-        /** @brief 사각형 자리의 아틀라스 바이트가 모두 가짜 래스터 값(128)인지 봅니다(옮긴 바이트가 새 자리에 있는지). */
-        bool hasRasterBytes( const sw::GlyphAtlasRect& rect ) const
-        {
-            sw::vector<uint8> pageBytes( static_cast<size_t>( rect._width ) * rect._height );
-            _cache.getAtlas().read( rect, pageBytes.data() );
-            for ( const uint8 value : pageBytes )
-            {
-                if ( value != 128 )
-                    return false;
-            }
-            return true;
-        }
-    };
-} // namespace
 
 /**
  * @brief [GlyphAtlasTest] 아틀라스가 차면 새 글리프를 미루고 다음 프레임 첫머리에 압축한다 — 오래된 글리프만 버리고 최근 글리프는 바이트를 옮겨 살리며(다시 래스터화하지 않는다),

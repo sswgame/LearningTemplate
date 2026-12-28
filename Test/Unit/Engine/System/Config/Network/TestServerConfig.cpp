@@ -17,6 +17,24 @@ namespace
 {
     constexpr const utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
                                                "_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128)";
+
+    /** @brief 칸 하나는 범위 안이지만 서버가 열 수 없는 설정 — 기동 때만 지던 규칙이다. */
+    struct InvalidServerConfig
+    {
+        const utf8* _pJSON; ///< 정책 칸 뒤에 붙일 JSON 칸
+        const utf8* _pExpectedID;
+    };
+
+    const InvalidServerConfig kInvalidServerConfigs[] = {
+        {                           R"("_listenAddress": "game.example")",     "ServerConfig.ListenAddressInvalid"},
+        {                               R"("_listenAddress": "10.0.0.5")", "ServerConfig.ListenAddressNotBindable"},
+        {R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")", "ServerConfig.AdminListenAddressPublic"},
+        {                   R"("_gamePort": 0, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
+        {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
+        {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.ShardLayoutInvalid"},
+        {                                   R"("_bGamePortReuse": true)",      "ServerConfig.ShardLayoutInvalid"},
+        {         R"("_gameStreamTrustedProxies": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
+    };
 } // namespace
 
 /**
@@ -129,27 +147,6 @@ SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
     SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Hub.json" ) );
     SW_EXPECT_EQUAL( 128, manager.getConfig<sw::ServerConfig>()->_maxGameConnectionsPerShard );
 }
-
-namespace
-{
-    /** @brief 칸 하나는 범위 안이지만 서버가 열 수 없는 설정 — 기동 때만 지던 규칙이다. */
-    struct InvalidServerConfig
-    {
-        const utf8* _pJSON; ///< 정책 칸 뒤에 붙일 JSON 칸
-        const utf8* _pExpectedID;
-    };
-
-    const InvalidServerConfig kInvalidServerConfigs[] = {
-        {                           R"("_listenAddress": "game.example")",     "ServerConfig.ListenAddressInvalid"},
-        {                               R"("_listenAddress": "10.0.0.5")", "ServerConfig.ListenAddressNotBindable"},
-        {R"("_adminServicePort": 7781, "_adminListenAddress": "0.0.0.0")", "ServerConfig.AdminListenAddressPublic"},
-        {                   R"("_gamePort": 0, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
-        {               R"("_gamePort": 65534, "_gamePortShardCount": 4)",      "ServerConfig.ShardLayoutInvalid"},
-        {                                    R"("_gameStreamPort": 7778)",      "ServerConfig.ShardLayoutInvalid"},
-        {                                   R"("_bGamePortReuse": true)",      "ServerConfig.ShardLayoutInvalid"},
-        {         R"("_gameStreamTrustedProxies": [ "proxy.example" ])",      "ServerConfig.TrustedProxyInvalid"},
-    };
-} // namespace
 
 /**
  * @brief [ServerConfigTest] 서버가 열 수 없는 설정은 읽기가 거절한다 — `--check-config` 가 "ok" 라 한 설정이 기동(`makeServerParams`)에서 지지 않는다

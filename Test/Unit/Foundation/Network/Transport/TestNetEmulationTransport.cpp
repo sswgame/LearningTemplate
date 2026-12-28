@@ -35,10 +35,7 @@ using namespace sw;
 namespace
 {
     constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
-} // namespace
 
-namespace
-{
     /** @brief 완벽한 루프백 위에 흉내를 씌운 보내는 쪽 · 받는 쪽입니다. */
     struct NetEmulationTestLink
     {

@@ -675,6 +675,80 @@ namespace
             return sw::TaskValue{ subject._score };
         }
     };
+
+    /** @brief 회차마다 다른 이름의 시험 타입 · 열거형을 만든다 — `--test-repeat` 로 같은 프로세스에서 다시 돌아도 처음처럼(Shipping 은 해제가 없다). */
+    struct TwinNameFactory
+    {
+        sw::string _suffix;
+
+        sw::TypeInfo makeType( const utf8* pNamespace ) const
+        {
+            sw::TypeInfo                                    info;
+            sw::fixed_string<sw::constant::buffer::kMax128> name;
+            formatTruncated( name, "TwinType%#", _suffix );
+            info._name = sw::hashed_string( name.c_str() );
+            formatTruncated( name, "%#::TwinType%#", pNamespace, _suffix );
+            info._fullyQualifiedName = sw::hashed_string( name.c_str() );
+            info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
+            return info;
+        }
+
+        sw::EnumInfo makeEnum( const utf8* pNamespace ) const
+        {
+            sw::EnumInfo                                    info;
+            sw::fixed_string<sw::constant::buffer::kMax128> name;
+            formatTruncated( name, "TwinEnum%#", _suffix );
+            info._name = sw::hashed_string( name.c_str() );
+            formatTruncated( name, "%#::TwinEnum%#", pNamespace, _suffix );
+            info._fullyQualifiedName = sw::hashed_string( name.c_str() );
+            info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
+            info._size               = 1;
+            return info;
+        }
+    };
+
+    TwinNameFactory makeTwinNameFactory()
+    {
+        static int32 s_runIndex = 0;
+        return TwinNameFactory{ sw::to_string( ++s_runIndex ) };
+    }
+
+    // 대소문자 무시 FNV-1a 32 비트가 같은 이름 쌍이다(생일 탐색으로 찾았다). 바이너리 태그는 타입 · 필드를 이 해시로 싣는다.
+    constexpr const utf8* kHashTwinA = "ui.key1022789";
+    constexpr const utf8* kHashTwinB = "ui.key1239192";
+
+    /** @brief 이름 @p pFullyQualifiedName 의 빈 클래스를 시험 모듈 @p pModuleName 으로 올립니다. */
+    void registerEmptyTestClass( const utf8* pShortName, const utf8* pFullyQualifiedName, const utf8* pModuleName )
+    {
+        sw::TypeInfo info;
+        info._name               = sw::hashed_string( pShortName );
+        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
+        info._size               = 1;
+        info._moduleName         = sw::hashed_string( pModuleName );
+        sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
+    }
+
+    /** @brief 재등록 테스트의 타입 — 프로퍼티 @p propertyCount 개, 첫 프로퍼티는 세이브 대상(판정 비트가 켜진다). */
+    sw::TypeInfo makeReloadProbeType( const uint32 propertyCount )
+    {
+        sw::TypeInfo info;
+        info._name                          = sw::hashed_string( "ReregisterProbe" );
+        info._fullyQualifiedName            = sw::hashed_string( "swtest::ReregisterProbe" );
+        info._moduleName                    = sw::hashed_string( "TestReregister" );
+        info._size                          = 16;
+        static const utf8* const kNames[] = { "_a", "_b", "_c" };
+        for ( uint32 index = 0; index < propertyCount; ++index )
+        {
+            info._propertyList.push_back( sw::PropertyInfo{ sw::hashed_string( kNames[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
+        }
+        info._propertyList[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::kSaveGame;
+        return info;
+    }
+
+    struct alignas( 32 ) Aligned32Sample
+    {
+        float32 _valueArray[8];
+    };
 } // namespace
 
 /**
@@ -2054,46 +2128,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     registry.unregisterTypesByModule( "TestStableBase" );
 }
 
-namespace
-{
-    /** @brief 회차마다 다른 이름의 시험 타입 · 열거형을 만든다 — `--test-repeat` 로 같은 프로세스에서 다시 돌아도 처음처럼(Shipping 은 해제가 없다). */
-    struct TwinNameFactory
-    {
-        sw::string _suffix;
-
-        sw::TypeInfo makeType( const utf8* pNamespace ) const
-        {
-            sw::TypeInfo                                    info;
-            sw::fixed_string<sw::constant::buffer::kMax128> name;
-            formatTruncated( name, "TwinType%#", _suffix );
-            info._name = sw::hashed_string( name.c_str() );
-            formatTruncated( name, "%#::TwinType%#", pNamespace, _suffix );
-            info._fullyQualifiedName = sw::hashed_string( name.c_str() );
-            info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
-            return info;
-        }
-
-        sw::EnumInfo makeEnum( const utf8* pNamespace ) const
-        {
-            sw::EnumInfo                                    info;
-            sw::fixed_string<sw::constant::buffer::kMax128> name;
-            formatTruncated( name, "TwinEnum%#", _suffix );
-            info._name = sw::hashed_string( name.c_str() );
-            formatTruncated( name, "%#::TwinEnum%#", pNamespace, _suffix );
-            info._fullyQualifiedName = sw::hashed_string( name.c_str() );
-            info._moduleName         = sw::hashed_string( "TestShortNameCollision" );
-            info._size               = 1;
-            return info;
-        }
-    };
-
-    TwinNameFactory makeTwinNameFactory()
-    {
-        static int32 s_runIndex = 0;
-        return TwinNameFactory{ sw::to_string( ++s_runIndex ) };
-    }
-} // namespace
-
 /**
  * @brief [ReflectionTypeRegistryTest] 같은 타입 · enum 의 재등록(핫 리로드)은 조용하다
  * @details 알리면 이 케이스가 적지 않은 경고로 실패한다 — 짝인 `ShortNameCollisionIsReported` 가 다른 FQN 의 충돌을 본다.
@@ -2168,13 +2202,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, NamespaceMoveAfterTheOldModuleUnloadsT
     formatTruncated( twinName, "swtest::right::TwinEnum%#", factory._suffix );
     SW_EXPECT_TRUE( pEnumByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 }
-
-namespace
-{
-    // 대소문자 무시 FNV-1a 32 비트가 같은 이름 쌍이다(생일 탐색으로 찾았다). 바이너리 태그는 타입 · 필드를 이 해시로 싣는다.
-    constexpr const utf8* kHashTwinA = "ui.key1022789";
-    constexpr const utf8* kHashTwinB = "ui.key1239192";
-} // namespace
 
 /**
  * @brief [ReflectionTypeRegistryTest] 32 비트 이름 해시가 같은 두 타입 이름은 등록이 오류를 남기고 해시 표에는 먼저 든 이름만 둔다(타입 찾기는 둘 다 된다)
@@ -2345,20 +2372,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnregisteringAModuleErasesOnlyItsWireN
     SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( kHashTwinA ) ) == sw::hashed_string( kHashTwinA ) );
 }
 
-namespace
-{
-    /** @brief 이름 @p pFullyQualifiedName 의 빈 클래스를 시험 모듈 @p pModuleName 으로 올립니다. */
-    void registerEmptyTestClass( const utf8* pShortName, const utf8* pFullyQualifiedName, const utf8* pModuleName )
-    {
-        sw::TypeInfo info;
-        info._name               = sw::hashed_string( pShortName );
-        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
-        info._size               = 1;
-        info._moduleName         = sw::hashed_string( pModuleName );
-        sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
-    }
-} // namespace
-
 /**
  * @brief [ReflectionTypeRegistryTest] 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다 — 같은 타입으로 다시 거는 것(핫 리로드)은 받는다
  * @details 예전에는 조용히 덮어, 그 옛 이름으로 저장된 씬 · 세이브가 다른 타입으로 풀렸다.
@@ -2454,26 +2467,6 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     SW_EXPECT_EQUAL( 0u, brokenCount ); // 다시 짓는 동안에도 목록이 비거나 반쯤 차지 않았다
 }
 
-namespace
-{
-    /** @brief 재등록 테스트의 타입 — 프로퍼티 @p propertyCount 개, 첫 프로퍼티는 세이브 대상(판정 비트가 켜진다). */
-    sw::TypeInfo makeReloadProbeType( const uint32 propertyCount )
-    {
-        sw::TypeInfo info;
-        info._name                          = sw::hashed_string( "ReregisterProbe" );
-        info._fullyQualifiedName            = sw::hashed_string( "swtest::ReregisterProbe" );
-        info._moduleName                    = sw::hashed_string( "TestReregister" );
-        info._size                          = 16;
-        static const utf8* const kNames[] = { "_a", "_b", "_c" };
-        for ( uint32 index = 0; index < propertyCount; ++index )
-        {
-            info._propertyList.push_back( sw::PropertyInfo{ sw::hashed_string( kNames[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
-        }
-        info._propertyList[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::kSaveGame;
-        return info;
-    }
-} // namespace
-
 /**
  * @brief [ReflectionTypeRegistryTest] 같은 FQN 의 재등록은 새 `TypeInfo` 로 판을 바꾸고, 옛 것은 죽은 채 내용 그대로 남는다
  * @details 예전에는 옛 객체에 `operator=` 로 덮어써, 잠금 없이 든 포인터로 목록을 읽던 스레드가 반쯤 옮겨진 벡터를 봤다. 판정 비트는 발행 전에(잠금 안) 구해 둔다.
@@ -2563,14 +2556,6 @@ SW_TEST_CASE( ReflectionTypeInfoTest, BitFieldResolveFailsWhenSetterTouchesTwoBi
     SW_EXPECT_EQUAL( uint8{ 0x4 }, oneBit.getBitMask() );
     SW_EXPECT_EQUAL( size_t{ 1 }, oneBit.getOffset() );
 }
-
-namespace
-{
-    struct alignas( 32 ) Aligned32Sample
-    {
-        float32 _valueArray[8];
-    };
-} // namespace
 
 /**
  * @brief [ReflectionTypeInfoTest] 서술자 · 타입 정보가 C++ 정렬을 싣는다 — `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(`max_align_t` 로 잡으면 AVX 멤버가 어긋난 주소에 지어진다)

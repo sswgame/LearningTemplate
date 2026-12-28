@@ -359,6 +359,122 @@ namespace
             SW_REQUIRE_TRUE( _serverB._queue.isAuthority( "duel" ) == false );
         }
     };
+
+    /** @brief 서버 한 대 + 실제 파티 서비스입니다. */
+    struct PartyQueueWorld
+    {
+        SoloWorld       _world;
+        PartyLobbyLogic _party;
+
+        explicit PartyQueueWorld( int32 teamSize )
+            : _world{}
+            , _party{}
+        {
+            SW_EXPECT_TRUE( _party.initialize( &_world._server._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            MatchQueueDependencies dependencies = _world._server.makeDependencies();
+            dependencies._pPartyLobby           = &_party;
+            SW_EXPECT_TRUE( _world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", teamSize ) } ) );
+        }
+
+        ~PartyQueueWorld() { _party.shutdown(); }
+
+        void poll() { _world._server.poll( kNow ); }
+
+        /** @brief 파티 하나를 만듭니다. 파티 id 입니다. */
+        uint64 makeParty( AccountID leaderID, AccountID memberID )
+        {
+            _party.createParty( leaderID, 1 );
+            poll();
+            vector<PartyLobbyCompletion> completions;
+            _party.takeCompletions( completions );
+            SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+            const uint64 partyID = completions.empty() ? 0 : completions[0]._party._partyID;
+            _party.inviteToParty( leaderID, memberID, kNow, 2 );
+            poll();
+            _party.acceptPartyInvite( memberID, partyID, 3 );
+            poll();
+            completions.clear();
+            _party.takeCompletions( completions );
+            for ( const PartyLobbyCompletion& completion : completions )
+            {
+                SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
+            }
+            return partyID;
+        }
+
+        MatchQueueCompletion joinAndWait( AccountID accountID )
+        {
+            _world._server._queue.joinQueue( accountID, "duel", "kr", kNow, 7 );
+            poll();
+            return _world._server.takeCompletion();
+        }
+    };
+
+    struct MatchSanctionSink
+    {
+        MatchmakingServiceResult _result{ MatchmakingResult::Ok };
+        uint64                   _checkTag{ 0 };
+
+        void onRead( uint64 checkTag, MatchmakingServiceResult result )
+        {
+            _checkTag = checkTag;
+            _result   = result;
+        }
+    };
+
+    /** @brief 서버 둘 + 서버마다 실제 파티 서비스입니다(캐시는 같이 쓴다). A 가 권한입니다. */
+    struct PartyPairWorld
+    {
+        PairWorld       _pair;
+        PartyLobbyLogic _partyA;
+        PartyLobbyLogic _partyB;
+
+        PartyPairWorld()
+            : _pair{}
+            , _partyA{}
+            , _partyB{}
+        {
+            SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            const vector<MatchModeDef> modes{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
+            MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
+            dependenciesA._pPartyLobby               = &_partyA;
+            SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, modes ) );
+            MatchQueueDependencies dependenciesB = _pair._serverB.makeDependencies();
+            dependenciesB._pPartyLobby           = &_partyB;
+            SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, modes ) );
+            _pair._serverA.update( kNow );
+            _pair.updateBoth( kNow );
+            SW_EXPECT_TRUE( _pair._serverA._queue.isAuthority( "duel" ) );
+        }
+
+        ~PartyPairWorld()
+        {
+            _partyA.shutdown();
+            _partyB.shutdown();
+        }
+
+        /** @brief A 에서 파티 하나를 만듭니다. */
+        void makePartyOnA( AccountID leaderID, AccountID memberID )
+        {
+            _partyA.createParty( leaderID, 1 );
+            _pair._serverA.poll( kNow );
+            vector<PartyLobbyCompletion> completions;
+            _partyA.takeCompletions( completions );
+            SW_REQUIRE_EQUAL( size_t( 1 ), completions.size() );
+            const uint64 partyID = completions[0]._party._partyID;
+            _partyA.inviteToParty( leaderID, memberID, kNow, 2 );
+            _pair._serverA.poll( kNow );
+            _partyA.acceptPartyInvite( memberID, partyID, 3 );
+            _pair._serverA.poll( kNow );
+            completions.clear();
+            _partyA.takeCompletions( completions );
+            for ( const PartyLobbyCompletion& completion : completions )
+            {
+                SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
+            }
+        }
+    };
 } // namespace
 
 /** @brief [MatchQueueLogicTest] 시작: 실력 모드에 통계 창이 없으면 false, id 규칙이 틀린 모드는 빼고 나머지만 등록한다 */
@@ -1192,59 +1308,6 @@ SW_TEST_CASE( MatchQueueLogicTest, RestartedServerDoesNotReuseMatchIDs )
     SW_EXPECT_TRUE( firstLobbyID != secondLobbyID );
 }
 
-namespace
-{
-    /** @brief 서버 한 대 + 실제 파티 서비스입니다. */
-    struct PartyQueueWorld
-    {
-        SoloWorld       _world;
-        PartyLobbyLogic _party;
-
-        explicit PartyQueueWorld( int32 teamSize )
-            : _world{}
-            , _party{}
-        {
-            SW_EXPECT_TRUE( _party.initialize( &_world._server._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            MatchQueueDependencies dependencies = _world._server.makeDependencies();
-            dependencies._pPartyLobby           = &_party;
-            SW_EXPECT_TRUE( _world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", teamSize ) } ) );
-        }
-
-        ~PartyQueueWorld() { _party.shutdown(); }
-
-        void poll() { _world._server.poll( kNow ); }
-
-        /** @brief 파티 하나를 만듭니다. 파티 id 입니다. */
-        uint64 makeParty( AccountID leaderID, AccountID memberID )
-        {
-            _party.createParty( leaderID, 1 );
-            poll();
-            vector<PartyLobbyCompletion> completions;
-            _party.takeCompletions( completions );
-            SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
-            const uint64 partyID = completions.empty() ? 0 : completions[0]._party._partyID;
-            _party.inviteToParty( leaderID, memberID, kNow, 2 );
-            poll();
-            _party.acceptPartyInvite( memberID, partyID, 3 );
-            poll();
-            completions.clear();
-            _party.takeCompletions( completions );
-            for ( const PartyLobbyCompletion& completion : completions )
-            {
-                SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
-            }
-            return partyID;
-        }
-
-        MatchQueueCompletion joinAndWait( AccountID accountID )
-        {
-            _world._server._queue.joinQueue( accountID, "duel", "kr", kNow, 7 );
-            poll();
-            return _world._server.takeCompletion();
-        }
-    };
-} // namespace
-
 /** @brief [MatchQueueLogicTest] 파티: 파티장이 서면 파티 전체의 티켓이고 파티원은 NotPartyLeader, 파티원이 떠나면 티켓이 함께 끝나며 모두에게 Cancelled 가 간다 */
 SW_TEST_CASE( MatchQueueLogicTest, PartyLeaderQueuesWholeParty )
 {
@@ -1277,21 +1340,6 @@ SW_TEST_CASE( MatchQueueLogicTest, BannedPartyMemberBlocksLeader )
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::MatchBanned );
     SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
 }
-
-namespace
-{
-    struct MatchSanctionSink
-    {
-        MatchmakingServiceResult _result{ MatchmakingResult::Ok };
-        uint64                   _checkTag{ 0 };
-
-        void onRead( uint64 checkTag, MatchmakingServiceResult result )
-        {
-            _checkTag = checkTag;
-            _result   = result;
-        }
-    };
-} // namespace
 
 /** @brief [MatchQueueLogicTest] 저장소 확인: 살아 있는 매칭 제한은 MatchBanned, 지난 것은 Ok, 저장소가 없으면 Unavailable(통과시키지 않는다) */
 SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
@@ -1404,63 +1452,6 @@ SW_TEST_CASE( MatchQueueLogicTest, LeavingDuringPartyLookupLeavesNoTicket )
     SW_EXPECT_TRUE( party._world._server.takeCompletion()._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
 }
-
-namespace
-{
-    /** @brief 서버 둘 + 서버마다 실제 파티 서비스입니다(캐시는 같이 쓴다). A 가 권한입니다. */
-    struct PartyPairWorld
-    {
-        PairWorld       _pair;
-        PartyLobbyLogic _partyA;
-        PartyLobbyLogic _partyB;
-
-        PartyPairWorld()
-            : _pair{}
-            , _partyA{}
-            , _partyB{}
-        {
-            SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            const vector<MatchModeDef> modes{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
-            MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
-            dependenciesA._pPartyLobby               = &_partyA;
-            SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, modes ) );
-            MatchQueueDependencies dependenciesB = _pair._serverB.makeDependencies();
-            dependenciesB._pPartyLobby           = &_partyB;
-            SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, modes ) );
-            _pair._serverA.update( kNow );
-            _pair.updateBoth( kNow );
-            SW_EXPECT_TRUE( _pair._serverA._queue.isAuthority( "duel" ) );
-        }
-
-        ~PartyPairWorld()
-        {
-            _partyA.shutdown();
-            _partyB.shutdown();
-        }
-
-        /** @brief A 에서 파티 하나를 만듭니다. */
-        void makePartyOnA( AccountID leaderID, AccountID memberID )
-        {
-            _partyA.createParty( leaderID, 1 );
-            _pair._serverA.poll( kNow );
-            vector<PartyLobbyCompletion> completions;
-            _partyA.takeCompletions( completions );
-            SW_REQUIRE_EQUAL( size_t( 1 ), completions.size() );
-            const uint64 partyID = completions[0]._party._partyID;
-            _partyA.inviteToParty( leaderID, memberID, kNow, 2 );
-            _pair._serverA.poll( kNow );
-            _partyA.acceptPartyInvite( memberID, partyID, 3 );
-            _pair._serverA.poll( kNow );
-            completions.clear();
-            _partyA.takeCompletions( completions );
-            for ( const PartyLobbyCompletion& completion : completions )
-            {
-                SW_EXPECT_TRUE( completion._result == MatchmakingResult::Ok );
-            }
-        }
-    };
-} // namespace
 
 /** @brief [MatchQueueLogicTest] 티켓을 낸 서버가 죽어도 파티가 "줄 섬" 에 갇히지 않는다(감사 O-7): A 에서 파티 티켓 → A 가 멎음 → B 로 붙은 파티장이 빠지면 파티 기록의 티켓을 풀고 다시 설 수 있다 */
 SW_TEST_CASE( MatchQueueLogicTest, LeaveReleasesTicketOfDeadServer )

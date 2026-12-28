@@ -26,6 +26,15 @@ namespace
         inoutState ^= inoutState << 5;
         return inoutState;
     }
+
+    /** @brief `readEnum` 테스트용 열거형 — 등록 열거자는 셋이다. */
+    enum class BitStreamTestType : uint8
+    {
+        First = 0,
+        Second,
+        Third,
+        Count
+    };
 } // namespace
 
 SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow )
@@ -514,18 +523,6 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
         SW_EXPECT_TRUE( reader.getBitsRemaining() < 8 );
     }
 }
-
-namespace
-{
-    /** @brief `readEnum` 테스트용 열거형 — 등록 열거자는 셋이다. */
-    enum class BitStreamTestType : uint8
-    {
-        First = 0,
-        Second,
-        Third,
-        Count
-    };
-} // namespace
 
 /**
  * @brief [BitStreamTest] 손 본문 읽기 도우미 — 등록 밖 열거자 · 상한 넘는 개수 · 남는 비트는 false 이고 넘침으로 표시한다

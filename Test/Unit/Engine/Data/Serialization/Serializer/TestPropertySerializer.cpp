@@ -88,6 +88,27 @@ namespace
         orphan._text        = "1";
         return orphan;
     }
+
+    /** @brief 스크래치 파괴가 형식의 파괴 함수를 몇 번 불렀는지 셉니다(`SchemaMigrateTest.ScratchLifetimeIsPaired`). */
+    struct XScratchDestroyCounter
+    {
+        static inline int32 s_count = 0;
+
+        static void destroy( void* pInstance )
+        {
+            ++s_count;
+            std::destroy_at( static_cast<SerializerSample*>( pInstance ) );
+        }
+    };
+
+    template <typename TName, typename = void>
+    struct XCanReportAs : std::false_type
+    {
+    };
+    template <typename TName>
+    struct XCanReportAs<TName, std::void_t<decltype( SerializeReadParams().reportAs( std::declval<TName>() ) )>> : std::true_type
+    {
+    };
 } // namespace
 
 /** @brief [ValueSerializerTest] 값 하나를 글로 쓰고 다시 읽으면 같은 값이고, 읽지 못하는 글은 값을 그대로 둔다 */
@@ -623,21 +644,6 @@ SW_TEST_CASE( SchemaMigrateTest, ScratchInstanceStartsDefaultAndIsDestroyed )
     SchemaReadUtil::destroyScratchInstance( pScratch, getSampleType() );
 }
 
-namespace
-{
-    /** @brief 스크래치 파괴가 형식의 파괴 함수를 몇 번 불렀는지 셉니다(`SchemaMigrateTest.ScratchLifetimeIsPaired`). */
-    struct XScratchDestroyCounter
-    {
-        static inline int32 s_count = 0;
-
-        static void destroy( void* pInstance )
-        {
-            ++s_count;
-            std::destroy_at( static_cast<SerializerSample*>( pInstance ) );
-        }
-    };
-} // namespace
-
 /**
  * @brief [SchemaMigrateTest] 스크래치는 생성자와 파괴 함수가 짝으로 있을 때만 생성자로 세우고 파괴 함수로 부순다. 하나라도 없으면 둘 다 칸 단위다
  * @details 생성자만 있고 파괴 함수가 없는 형식을 생성자로 세운 뒤 칸 단위로 부수면 반사 밖 멤버가 파괴되지 않는다.
@@ -661,18 +667,6 @@ SW_TEST_CASE( SchemaMigrateTest, ScratchLifetimeIsPaired )
     SchemaReadUtil::destroyScratchInstance( pScratch, unpaired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 }
-
-namespace
-{
-    template <typename TName, typename = void>
-    struct XCanReportAs : std::false_type
-    {
-    };
-    template <typename TName>
-    struct XCanReportAs<TName, std::void_t<decltype( SerializeReadParams().reportAs( std::declval<TName>() ) )>> : std::true_type
-    {
-    };
-} // namespace
 
 /** @brief [SchemaMigrateTest] 읽기 출처 이름은 살아 있는 글만 받는다 — 옵션이 글자 주소만 들어 임시 문자열은 컴파일되지 않는다(`soft` · `withUnknown` 과 같다) */
 SW_TEST_CASE( SchemaMigrateTest, ReportAsRejectsTemporaryStrings )

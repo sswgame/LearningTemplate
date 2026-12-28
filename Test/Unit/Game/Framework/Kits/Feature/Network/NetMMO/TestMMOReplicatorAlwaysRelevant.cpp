@@ -72,6 +72,25 @@ namespace
             }
         }
     };
+
+    MMOEnterBody makeMMOEnterForTest( uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
+    {
+        MMONetObjectEnterEntry entry;
+        entry._update._netObjectID = netObjectID;
+        entry._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
+        MMOEnterBody body;
+        body._tick = 7;
+        body._netObjects.push_back( entry );
+        return body;
+    }
+
+    /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 종류 바이트부터 씁니다. */
+    void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
+    {
+        writer.writeBits( NetMMOMessage::kEnter, 8 );
+        writer.writeBits( 0, 8 ); // 월드 세대
+        SW_EXPECT_TRUE( NetMMOMessage::Enter::writeBody( makeMMOEnterForTest( netObjectID, wireTypeID ), writer ) );
+    }
 } // namespace
 
 SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedWithoutScanningTheWorld )
@@ -218,28 +237,6 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
     SW_EXPECT_EQUAL( 1, enterCount );
     SW_EXPECT_EQUAL( 1, updateCount );
 }
-
-namespace
-{
-    MMOEnterBody makeMMOEnterForTest( uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
-    {
-        MMONetObjectEnterEntry entry;
-        entry._update._netObjectID = netObjectID;
-        entry._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
-        MMOEnterBody body;
-        body._tick = 7;
-        body._netObjects.push_back( entry );
-        return body;
-    }
-
-    /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 종류 바이트부터 씁니다. */
-    void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
-    {
-        writer.writeBits( NetMMOMessage::kEnter, 8 );
-        writer.writeBits( 0, 8 ); // 월드 세대
-        SW_EXPECT_TRUE( NetMMOMessage::Enter::writeBody( makeMMOEnterForTest( netObjectID, wireTypeID ), writer ) );
-    }
-} // namespace
 
 /** @brief [MMOReplicatorTest] 세 본문이 상태 상한까지 그대로 돌아오고, 잘린 바이트 · 남는 바이트 · 상한 넘는 목록 · 범위 밖 자리를 거절한다 */
 SW_TEST_CASE( MMOReplicatorTest, BodiesAreStrict )

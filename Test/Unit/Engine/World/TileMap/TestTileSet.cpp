@@ -39,6 +39,38 @@ namespace
         const sw::TileVisual* pVisual = tileSet.resolveVisual( brushIndices, width, height, x, y );
         return ( pVisual != nullptr ) ? pVisual->computeCellAt( sw::Duration::fromSeconds( seconds ) ) : sw::nullopt;
     }
+
+    /** @brief 틀린 타일셋 한 줄과 그 읽기가 남길 로그 id 입니다. */
+    struct BadTileSet
+    {
+        const utf8* _pXML;
+        const utf8* _pExpectedID;
+    };
+
+    const BadTileSet kBadTileSets[] = {
+        {                                                        "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"4\"/></TileSet>",        "TileSet.Invalid"}, // 아틀라스 밖 칸
+        {                           "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\"/><Tile name=\"a\" cell=\"1\"/></TileSet>",        "TileSet.Invalid"}, // 같은 이름 둘
+        {                                          "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\" color=\"red\"/></TileSet>", "XMLFields.UnknownField"}, // 모르는 속성
+        {                                                      "<TileSet columns=\"2\" rows=\"2\"><Sprite name=\"a\" cell=\"0\"/></TileSet>",     "Xml.UnknownElement"}, // 모르는 요소
+        {         "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"oo\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 아홉 글자가 아닌 패턴
+        {"<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"... .z. ...\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 모르는 패턴 글자
+        {                                                    "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"/></TileSet>",        "TileSet.Invalid"}, // 규칙 없는 규칙 타일
+        {                                                    "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" frames=\"0 1\"/></TileSet>",        "TileSet.Invalid"}, // fps 없는 애니메이션
+        {                                                                   "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\"/></TileSet>",        "TileSet.Invalid"}, // 모습 없음
+    };
+
+    /** @brief 틀린 타일 레이어 한 줄과, 본문 칸 읽기가 덧붙여 남기는 로그 id 입니다(없으면 nullptr). */
+    struct BadTileLayer
+    {
+        const utf8* _pXML;
+        const utf8* _pValueLogID;
+    };
+
+    const BadTileLayer kBadTileLayers[] = {
+        {  "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1</cells></tileLayer></TileMap>",                     nullptr}, // 칸 수가 맞지 않다
+        {"<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1 2</cells></tileLayer></TileMap>",                     nullptr}, // 팔레트 밖 번호
+        {                        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette/><cells>0 a</cells></tileLayer></TileMap>", "XMLFields.ValueUnreadable"}, // 숫자가 아니다
+    };
 } // namespace
 
 /**
@@ -146,41 +178,6 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
     SW_EXPECT_FALSE( reread.mapTileCells( tileSet, brushIndices ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( brushIndices[0] ) );
 }
-
-namespace
-{
-    /** @brief 틀린 타일셋 한 줄과 그 읽기가 남길 로그 id 입니다. */
-    struct BadTileSet
-    {
-        const utf8* _pXML;
-        const utf8* _pExpectedID;
-    };
-
-    const BadTileSet kBadTileSets[] = {
-        {                                                        "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"4\"/></TileSet>",        "TileSet.Invalid"}, // 아틀라스 밖 칸
-        {                           "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\"/><Tile name=\"a\" cell=\"1\"/></TileSet>",        "TileSet.Invalid"}, // 같은 이름 둘
-        {                                          "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\" color=\"red\"/></TileSet>", "XMLFields.UnknownField"}, // 모르는 속성
-        {                                                      "<TileSet columns=\"2\" rows=\"2\"><Sprite name=\"a\" cell=\"0\"/></TileSet>",     "Xml.UnknownElement"}, // 모르는 요소
-        {         "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"oo\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 아홉 글자가 아닌 패턴
-        {"<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"><Rule pattern=\"... .z. ...\" cell=\"1\"/></RuleTile></TileSet>",        "TileSet.Invalid"}, // 모르는 패턴 글자
-        {                                                    "<TileSet columns=\"2\" rows=\"2\"><RuleTile name=\"a\" cell=\"0\"/></TileSet>",        "TileSet.Invalid"}, // 규칙 없는 규칙 타일
-        {                                                    "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" frames=\"0 1\"/></TileSet>",        "TileSet.Invalid"}, // fps 없는 애니메이션
-        {                                                                   "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\"/></TileSet>",        "TileSet.Invalid"}, // 모습 없음
-    };
-
-    /** @brief 틀린 타일 레이어 한 줄과, 본문 칸 읽기가 덧붙여 남기는 로그 id 입니다(없으면 nullptr). */
-    struct BadTileLayer
-    {
-        const utf8* _pXML;
-        const utf8* _pValueLogID;
-    };
-
-    const BadTileLayer kBadTileLayers[] = {
-        {  "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1</cells></tileLayer></TileMap>",                     nullptr}, // 칸 수가 맞지 않다
-        {"<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1 2</cells></tileLayer></TileMap>",                     nullptr}, // 팔레트 밖 번호
-        {                        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette/><cells>0 a</cells></tileLayer></TileMap>", "XMLFields.ValueUnreadable"}, // 숫자가 아니다
-    };
-} // namespace
 
 /**
  * @brief [TileSetTest] 틀린 타일셋은 읽기 오류다 — 모르는 요소 · 속성, 같은 이름 둘, 아틀라스 밖 칸, 아홉 글자가 아닌 패턴, 규칙 없는 규칙 타일, fps 없는 애니메이션

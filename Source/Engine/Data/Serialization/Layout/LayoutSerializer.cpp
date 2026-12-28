@@ -114,196 +114,7 @@ namespace sw
                 return name;
             }
         };
-    } // namespace
 
-    LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFullyQualifiedName )
-        : _pFieldName{ pFieldName }
-        , _fullyQualifiedName{ pTypeFullyQualifiedName }
-        , _cache{}
-    {
-    }
-
-    bool LayoutFieldCodec::isRangeEncodable( const int64 minValue, const int64 maxValue ) noexcept
-    {
-        // 폭은 64 비트까지 받는다. 시간 길이 칸은 int64 나노초라 몇 초 범위만 돼도 32 비트를 넘는다(60 초는 36 비트).
-        return minValue <= maxValue;
-    }
-
-    void LayoutFieldCodec::writeRangedOffset( BitWriter& writer, const uint64 offset, const int64 minValue, const int64 maxValue )
-    {
-        writer.writeBits64( offset, BitMath::computeBitsRequired( minValue, maxValue ) );
-    }
-
-    uint64 LayoutFieldCodec::readRangedOffset( BitReader& reader, const int64 minValue, const int64 maxValue )
-    {
-        return reader.readBits64( BitMath::computeBitsRequired( minValue, maxValue ) );
-    }
-
-    bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )
-    {
-        const float64 widened  = static_cast<float64>( value );
-        const bool    bInRange = minValue <= widened && widened <= maxValue;
-        if ( MathUtil::isFinite( value ) == false || bInRange == false )
-            return false;
-        writer.writeFloat( value );
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readBoundedFloat32( BitReader& reader, const float64 minValue, const float64 maxValue, float32& outValue )
-    {
-        // 한쪽 경계만 적은 칸은 다른 쪽이 무한대라 범위 비교가 무한대를 통과시킨다 — 유한 검사를 따로 한다.
-        const float32 value    = reader.readFloatBits();
-        const float64 widened  = static_cast<float64>( value );
-        const bool    bInRange = minValue <= widened && widened <= maxValue;
-        if ( MathUtil::isFinite( value ) == false || bInRange == false )
-            return LayoutReadResult::OutOfRange;
-        outValue = value;
-        return LayoutReadResult::Ok;
-    }
-
-    bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
-    {
-        const bool bInRange = minValue <= value && value <= maxValue;
-        if ( MathUtil::isFinite( value ) == false || bInRange == false )
-            return false;
-        writer.writeBits64( BitUtil::doubleToBits( value ), BitMath::kUint64Bits );
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
-    {
-        const float64 value    = BitUtil::bitsToDouble( reader.readBits64( BitMath::kUint64Bits ) );
-        const bool    bInRange = minValue <= value && value <= maxValue;
-        if ( MathUtil::isFinite( value ) == false || bInRange == false )
-            return LayoutReadResult::OutOfRange;
-        outValue = value;
-        return LayoutReadResult::Ok;
-    }
-
-    bool LayoutFieldCodec::tryComputeQuantizedIndexCount( const float32 minValue, const float32 maxValue, const float32 step, uint32& outIndexCount )
-    {
-        if ( LayoutSerializerInternal::isQuantizedRangeValid( minValue, maxValue, step ) == false )
-            return false;
-        // 칸 수가 32 비트를 넘으면 정수 변환이 넘칩니다. 실수 양자화는 이 코덱 하나다.
-        // 유한한 범위 밖 값은 경계로 자릅니다(`Step` 실수는 경계로 자른다). 범위는 선언의 `Min` · `Max` 라
-        // 스키마 해시에 들어가고, 자른 값도 같은 해시의 받는 쪽이 같은 뜻으로 읽습니다.
-        // 정수로 바꿀 바로 그 float32 값을 봅니다. float64 로 따로 셈하면 2^32 바로 아래 값이 검사를 지난 뒤 float32 에서 2^32 가 되고, 그 변환은 x64 와 ARM64 가 다릅니다.
-        // 견주는 상수도 float32 로는 2^32 이고, NaN 도 거절하려고 `<` 의 반대로 적습니다.
-        const float32 indexCount = ( maxValue - minValue ) / step;
-        if ( ( indexCount < static_cast<float32>( std::numeric_limits<uint32>::max() ) ) == false )
-            return false;
-        outIndexCount = MathUtil::roundToInt<uint32>( indexCount );
-        return true;
-    }
-
-    bool LayoutFieldCodec::writeQuantizedFloat32( BitWriter& writer, const float32 value, const float32 minValue, const float32 maxValue, const float32 step )
-    {
-        uint32 indexCount = 0;
-        if ( MathUtil::isFinite( value ) == false || tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
-            return false;
-        writer.writeBits( LayoutSerializerInternal::computeQuantizedIndex( value, minValue, maxValue, step, indexCount ), BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readQuantizedFloat32( BitReader& reader, const float32 minValue, const float32 maxValue, const float32 step, float32& outValue )
-    {
-        uint32 indexCount = 0;
-        if ( tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
-            return LayoutReadResult::OutOfRange;
-        const uint32 index = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
-        if ( index > indexCount )
-            return LayoutReadResult::OutOfRange;
-        outValue = LayoutSerializerInternal::computeQuantizedValue( index, minValue, maxValue, step );
-        return LayoutReadResult::Ok;
-    }
-
-    bool LayoutFieldCodec::isBitEqual( const float32 a, const float32 b ) noexcept
-    {
-        return BitUtil::floatToBits( a ) == BitUtil::floatToBits( b );
-    }
-
-    bool LayoutFieldCodec::isBitEqual( const float64 a, const float64 b ) noexcept
-    {
-        return BitUtil::doubleToBits( a ) == BitUtil::doubleToBits( b );
-    }
-
-    bool LayoutFieldCodec::writeCount( BitWriter& writer, const size_t count, const uint32 maxCount )
-    {
-        if ( count > static_cast<size_t>( maxCount ) )
-            return false;
-        writer.writeBits( static_cast<uint32>( count ), BitMath::computeBitsRequired( 0, static_cast<int64>( maxCount ) ) );
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readCount( BitReader& reader, const uint32 maxCount, const uint32 minElementBits, uint32& outCount )
-    {
-        const uint32 count = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( maxCount ) ) );
-        if ( count > maxCount )
-            return LayoutReadResult::OutOfRange;
-        const bool bFits = minElementBits == 0 || ReadLimits::canHoldCount( count, minElementBits, static_cast<uint64>( reader.getBitsRemaining() ) );
-        if ( bFits == false )
-            return LayoutReadResult::Truncated;
-        outCount = count;
-        return LayoutReadResult::Ok;
-    }
-
-    bool LayoutFieldCodec::writeString( BitWriter& writer, const string& value, const uint32 maxCount )
-    {
-        if ( writeCount( writer, value.size(), maxCount ) == false )
-            return false;
-        for ( const utf8 character : value )
-        {
-            writer.writeBits( static_cast<uint8>( character ), 8 );
-        }
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readString( BitReader& reader, const uint32 maxCount, string& outValue )
-    {
-        constexpr uint32       kCharacterBits = 8;
-        uint32                 count          = 0;
-        const LayoutReadResult result         = readCount( reader, maxCount, kCharacterBits, count );
-        if ( result != LayoutReadResult::Ok )
-            return result;
-        outValue.resize( count );
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            outValue[index] = static_cast<utf8>( reader.readBits( 8 ) );
-        }
-        // 글자 필드의 입구이다. 잘린 읽기는 뒤의 넘침 검사가 Truncated 로 돌려주므로 여기서 내용을 판정하지 않는다.
-        // 받은 글은 저장되어 다른 사람의 화면 · 로그로 나간다. 깨진 UTF-8 · NUL 을 키트마다 막지 않고 여기서 한 번 막는다(바이너리는 `vector<uint8>` 로 나른다).
-        const bool bTextOk = reader.hasFailed() || ( StringUtil::isValidUTF8( string_view( outValue ) ) && outValue.find( '\0' ) == string::npos );
-        return bTextOk ? LayoutReadResult::Ok : LayoutReadResult::InvalidText;
-    }
-
-    bool LayoutFieldCodec::writeBitset( BitWriter& writer, const DynamicBitset& value, const uint32 maxCount )
-    {
-        if ( writeCount( writer, value.size(), maxCount ) == false )
-            return false;
-        for ( uint32 bitIndex = 0; bitIndex < value.size(); ++bitIndex )
-        {
-            writer.writeBool( value.test( bitIndex ) );
-        }
-        return true;
-    }
-
-    LayoutReadResult LayoutFieldCodec::readBitset( BitReader& reader, const uint32 maxCount, DynamicBitset& outValue )
-    {
-        uint32                 count  = 0;
-        const LayoutReadResult result = readCount( reader, maxCount, 1, count ); // 비트 하나가 1 비트다
-        if ( result != LayoutReadResult::Ok )
-            return result;
-        DynamicBitset value( count );
-        for ( uint32 bitIndex = 0; bitIndex < count; ++bitIndex )
-        {
-            value.set( bitIndex, reader.readBool() );
-        }
-        outValue = std::move( value );
-        return LayoutReadResult::Ok;
-    }
-
-    namespace
-    {
         /** @brief 범위 이름이 볼 수 있는 객체 하나입니다. 최상위가 깊이 0 이고, 펼친 중첩 타입(`Inline`)마다 하나씩 쌓입니다. 호출 스택에만 삽니다. */
         struct ScopedLayout
         {
@@ -999,6 +810,192 @@ namespace sw
             }
         };
     } // namespace
+
+    LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFullyQualifiedName )
+        : _pFieldName{ pFieldName }
+        , _fullyQualifiedName{ pTypeFullyQualifiedName }
+        , _cache{}
+    {
+    }
+
+    bool LayoutFieldCodec::isRangeEncodable( const int64 minValue, const int64 maxValue ) noexcept
+    {
+        // 폭은 64 비트까지 받는다. 시간 길이 칸은 int64 나노초라 몇 초 범위만 돼도 32 비트를 넘는다(60 초는 36 비트).
+        return minValue <= maxValue;
+    }
+
+    void LayoutFieldCodec::writeRangedOffset( BitWriter& writer, const uint64 offset, const int64 minValue, const int64 maxValue )
+    {
+        writer.writeBits64( offset, BitMath::computeBitsRequired( minValue, maxValue ) );
+    }
+
+    uint64 LayoutFieldCodec::readRangedOffset( BitReader& reader, const int64 minValue, const int64 maxValue )
+    {
+        return reader.readBits64( BitMath::computeBitsRequired( minValue, maxValue ) );
+    }
+
+    bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )
+    {
+        const float64 widened  = static_cast<float64>( value );
+        const bool    bInRange = minValue <= widened && widened <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
+            return false;
+        writer.writeFloat( value );
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readBoundedFloat32( BitReader& reader, const float64 minValue, const float64 maxValue, float32& outValue )
+    {
+        // 한쪽 경계만 적은 칸은 다른 쪽이 무한대라 범위 비교가 무한대를 통과시킨다 — 유한 검사를 따로 한다.
+        const float32 value    = reader.readFloatBits();
+        const float64 widened  = static_cast<float64>( value );
+        const bool    bInRange = minValue <= widened && widened <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
+            return LayoutReadResult::OutOfRange;
+        outValue = value;
+        return LayoutReadResult::Ok;
+    }
+
+    bool LayoutFieldCodec::writeBoundedFloat64( BitWriter& writer, const float64 value, const float64 minValue, const float64 maxValue )
+    {
+        const bool bInRange = minValue <= value && value <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
+            return false;
+        writer.writeBits64( BitUtil::doubleToBits( value ), BitMath::kUint64Bits );
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
+    {
+        const float64 value    = BitUtil::bitsToDouble( reader.readBits64( BitMath::kUint64Bits ) );
+        const bool    bInRange = minValue <= value && value <= maxValue;
+        if ( MathUtil::isFinite( value ) == false || bInRange == false )
+            return LayoutReadResult::OutOfRange;
+        outValue = value;
+        return LayoutReadResult::Ok;
+    }
+
+    bool LayoutFieldCodec::tryComputeQuantizedIndexCount( const float32 minValue, const float32 maxValue, const float32 step, uint32& outIndexCount )
+    {
+        if ( LayoutSerializerInternal::isQuantizedRangeValid( minValue, maxValue, step ) == false )
+            return false;
+        // 칸 수가 32 비트를 넘으면 정수 변환이 넘칩니다. 실수 양자화는 이 코덱 하나다.
+        // 유한한 범위 밖 값은 경계로 자릅니다(`Step` 실수는 경계로 자른다). 범위는 선언의 `Min` · `Max` 라
+        // 스키마 해시에 들어가고, 자른 값도 같은 해시의 받는 쪽이 같은 뜻으로 읽습니다.
+        // 정수로 바꿀 바로 그 float32 값을 봅니다. float64 로 따로 셈하면 2^32 바로 아래 값이 검사를 지난 뒤 float32 에서 2^32 가 되고, 그 변환은 x64 와 ARM64 가 다릅니다.
+        // 견주는 상수도 float32 로는 2^32 이고, NaN 도 거절하려고 `<` 의 반대로 적습니다.
+        const float32 indexCount = ( maxValue - minValue ) / step;
+        if ( ( indexCount < static_cast<float32>( std::numeric_limits<uint32>::max() ) ) == false )
+            return false;
+        outIndexCount = MathUtil::roundToInt<uint32>( indexCount );
+        return true;
+    }
+
+    bool LayoutFieldCodec::writeQuantizedFloat32( BitWriter& writer, const float32 value, const float32 minValue, const float32 maxValue, const float32 step )
+    {
+        uint32 indexCount = 0;
+        if ( MathUtil::isFinite( value ) == false || tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+            return false;
+        writer.writeBits( LayoutSerializerInternal::computeQuantizedIndex( value, minValue, maxValue, step, indexCount ), BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readQuantizedFloat32( BitReader& reader, const float32 minValue, const float32 maxValue, const float32 step, float32& outValue )
+    {
+        uint32 indexCount = 0;
+        if ( tryComputeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
+            return LayoutReadResult::OutOfRange;
+        const uint32 index = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
+        if ( index > indexCount )
+            return LayoutReadResult::OutOfRange;
+        outValue = LayoutSerializerInternal::computeQuantizedValue( index, minValue, maxValue, step );
+        return LayoutReadResult::Ok;
+    }
+
+    bool LayoutFieldCodec::isBitEqual( const float32 a, const float32 b ) noexcept
+    {
+        return BitUtil::floatToBits( a ) == BitUtil::floatToBits( b );
+    }
+
+    bool LayoutFieldCodec::isBitEqual( const float64 a, const float64 b ) noexcept
+    {
+        return BitUtil::doubleToBits( a ) == BitUtil::doubleToBits( b );
+    }
+
+    bool LayoutFieldCodec::writeCount( BitWriter& writer, const size_t count, const uint32 maxCount )
+    {
+        if ( count > static_cast<size_t>( maxCount ) )
+            return false;
+        writer.writeBits( static_cast<uint32>( count ), BitMath::computeBitsRequired( 0, static_cast<int64>( maxCount ) ) );
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readCount( BitReader& reader, const uint32 maxCount, const uint32 minElementBits, uint32& outCount )
+    {
+        const uint32 count = reader.readBits( BitMath::computeBitsRequired( 0, static_cast<int64>( maxCount ) ) );
+        if ( count > maxCount )
+            return LayoutReadResult::OutOfRange;
+        const bool bFits = minElementBits == 0 || ReadLimits::canHoldCount( count, minElementBits, static_cast<uint64>( reader.getBitsRemaining() ) );
+        if ( bFits == false )
+            return LayoutReadResult::Truncated;
+        outCount = count;
+        return LayoutReadResult::Ok;
+    }
+
+    bool LayoutFieldCodec::writeString( BitWriter& writer, const string& value, const uint32 maxCount )
+    {
+        if ( writeCount( writer, value.size(), maxCount ) == false )
+            return false;
+        for ( const utf8 character : value )
+        {
+            writer.writeBits( static_cast<uint8>( character ), 8 );
+        }
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readString( BitReader& reader, const uint32 maxCount, string& outValue )
+    {
+        constexpr uint32       kCharacterBits = 8;
+        uint32                 count          = 0;
+        const LayoutReadResult result         = readCount( reader, maxCount, kCharacterBits, count );
+        if ( result != LayoutReadResult::Ok )
+            return result;
+        outValue.resize( count );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            outValue[index] = static_cast<utf8>( reader.readBits( 8 ) );
+        }
+        // 글자 필드의 입구이다. 잘린 읽기는 뒤의 넘침 검사가 Truncated 로 돌려주므로 여기서 내용을 판정하지 않는다.
+        // 받은 글은 저장되어 다른 사람의 화면 · 로그로 나간다. 깨진 UTF-8 · NUL 을 키트마다 막지 않고 여기서 한 번 막는다(바이너리는 `vector<uint8>` 로 나른다).
+        const bool bTextOk = reader.hasFailed() || ( StringUtil::isValidUTF8( string_view( outValue ) ) && outValue.find( '\0' ) == string::npos );
+        return bTextOk ? LayoutReadResult::Ok : LayoutReadResult::InvalidText;
+    }
+
+    bool LayoutFieldCodec::writeBitset( BitWriter& writer, const DynamicBitset& value, const uint32 maxCount )
+    {
+        if ( writeCount( writer, value.size(), maxCount ) == false )
+            return false;
+        for ( uint32 bitIndex = 0; bitIndex < value.size(); ++bitIndex )
+        {
+            writer.writeBool( value.test( bitIndex ) );
+        }
+        return true;
+    }
+
+    LayoutReadResult LayoutFieldCodec::readBitset( BitReader& reader, const uint32 maxCount, DynamicBitset& outValue )
+    {
+        uint32                 count  = 0;
+        const LayoutReadResult result = readCount( reader, maxCount, 1, count ); // 비트 하나가 1 비트다
+        if ( result != LayoutReadResult::Ok )
+            return result;
+        DynamicBitset value( count );
+        for ( uint32 bitIndex = 0; bitIndex < count; ++bitIndex )
+        {
+            value.set( bitIndex, reader.readBool() );
+        }
+        outValue = std::move( value );
+        return LayoutReadResult::Ok;
+    }
 
     expected<const LayoutSchema*> LayoutSerializer::findSchema( const TypeInfo& type )
     {

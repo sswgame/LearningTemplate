@@ -93,6 +93,27 @@ namespace
             return pInfo != nullptr ? sw::TimeZoneInfo::computeOffsetMinutes( unixSeconds, *pInfo ) : -9999;
         }
     };
+
+    /** @brief 모든 키를 같은 해시로 보내는 위조 해시입니다(충돌을 일부러 만든다). */
+    uint64 craftSameKeyHash( sw::string_view )
+    {
+        return 0x1234u;
+    }
+
+    /** @brief 부모 하나와 자식 하나(적은 칸만 덮는다)를 든 표입니다. */
+    constexpr const utf8* kInheritanceTableXML = R"XML(<CultureTable formatVersion="0">
+  <numberingSystems><numberingSystem id="latn" digits="0123456789" /></numberingSystems>
+  <currencies><currency code="EUR" symbol="€" digits="2" /></currencies>
+  <CultureInfo _code="xx" _numberingSystem="latn" _nativeName="Root" _decimalSeparator="," _groupSeparator="." _percentPattern="# %" _currencyCode="EUR" _currencyPattern="# ¤">
+    <_pluralRules><entry key="one">i = 1 and v = 0 @integer 1</entry><entry key="other">@integer 0, 2~16, 100, 1000, 10000, 100000, 1000000, … @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</entry></_pluralRules>
+    <_datePatterns _short="dd.MM.yy" _medium="dd.MM.y" _long="d. MMMM y" />
+    <_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
+    <_monthNames><item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item><item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item></_monthNames>
+  </CultureInfo>
+  <CultureInfo _code="xx_yy" _base="xx" _decimalSeparator=".">
+    <_monthNames><item>M1</item><item>M2</item><item>M3</item><item>M4</item><item>M5</item><item>M6</item><item>M7</item><item>M8</item><item>M9</item><item>M10</item><item>M11</item><item>M12</item></_monthNames>
+  </CultureInfo>
+</CultureTable>)XML";
 } // namespace
 
 /**
@@ -736,15 +757,6 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     SW_EXPECT_EQUAL( size_t( 1 ), sw::LocalizationManagerTestAccess::countCookedTables( runtime ) ); // 사슬에서 빠진 ko 는 내렸다
 }
 
-namespace
-{
-    /** @brief 모든 키를 같은 해시로 보내는 위조 해시입니다(충돌을 일부러 만든다). */
-    uint64 craftSameKeyHash( sw::string_view )
-    {
-        return 0x1234u;
-    }
-} // namespace
-
 /**
  * @brief [LocalizationKeyIndexTest] 같은 해시에 다른 키가 오면 오류이고 먼저 든 키를 지킨다 — 대소문자만 다른 철자는 같은 키다
  */
@@ -799,24 +811,6 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
     SW_EXPECT_FALSE( manager.loadLanguageFromDetachedText( "en", xml ) );
     SW_EXPECT_NULL( manager.findString( sw::hashed_string( "ui.other" ) ) );
 }
-
-namespace
-{
-    /** @brief 부모 하나와 자식 하나(적은 칸만 덮는다)를 든 표입니다. */
-    constexpr const utf8* kInheritanceTableXML = R"XML(<CultureTable formatVersion="0">
-  <numberingSystems><numberingSystem id="latn" digits="0123456789" /></numberingSystems>
-  <currencies><currency code="EUR" symbol="€" digits="2" /></currencies>
-  <CultureInfo _code="xx" _numberingSystem="latn" _nativeName="Root" _decimalSeparator="," _groupSeparator="." _percentPattern="# %" _currencyCode="EUR" _currencyPattern="# ¤">
-    <_pluralRules><entry key="one">i = 1 and v = 0 @integer 1</entry><entry key="other">@integer 0, 2~16, 100, 1000, 10000, 100000, 1000000, … @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</entry></_pluralRules>
-    <_datePatterns _short="dd.MM.yy" _medium="dd.MM.y" _long="d. MMMM y" />
-    <_timePatterns _short="HH:mm" _medium="HH:mm:ss" />
-    <_monthNames><item>Jan</item><item>Feb</item><item>Mar</item><item>Apr</item><item>May</item><item>Jun</item><item>Jul</item><item>Aug</item><item>Sep</item><item>Oct</item><item>Nov</item><item>Dec</item></_monthNames>
-  </CultureInfo>
-  <CultureInfo _code="xx_yy" _base="xx" _decimalSeparator=".">
-    <_monthNames><item>M1</item><item>M2</item><item>M3</item><item>M4</item><item>M5</item><item>M6</item><item>M7</item><item>M8</item><item>M9</item><item>M10</item><item>M11</item><item>M12</item></_monthNames>
-  </CultureInfo>
-</CultureTable>)XML";
-} // namespace
 
 /**
  * @brief [CultureInfoTest] 자식 문화권은 자기가 적은 칸만 덮는다 — 적지 않은 속성 · 패턴 · 복수형 규칙은 부모 것이다

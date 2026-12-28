@@ -121,6 +121,55 @@ namespace
             return _tag == other._tag && _wide == other._wide && _tail == other._tail;
         }
     };
+
+    /** @brief 이동 · 복사 대입 · 생성 수를 셉니다(범위 삽입이 꼬리를 한 번만 미는지 본다). */
+    struct MoveCountedValue
+    {
+        static int32 s_moveCount;
+
+        int32 _value = 0;
+
+        MoveCountedValue( int32 value = 0 )
+            : _value{ value }
+        {
+        }
+        MoveCountedValue( const MoveCountedValue& other ) = default;
+        MoveCountedValue( MoveCountedValue&& other ) noexcept
+            : _value{ other._value }
+        {
+            ++s_moveCount;
+        }
+        MoveCountedValue& operator=( const MoveCountedValue& other ) = default;
+        MoveCountedValue& operator=( MoveCountedValue&& other ) noexcept
+        {
+            _value = other._value;
+            ++s_moveCount;
+            return *this;
+        }
+    };
+
+    int32 MoveCountedValue::s_moveCount = 0;
+
+    /** @brief 한 번만 읽을 수 있는 입력 반복자입니다(개수를 미리 알 수 없는 범위). */
+    struct SingleReadIterator
+    {
+        using iterator_category = std::input_iterator_tag;
+        using value_type        = int32;
+        using difference_type   = std::ptrdiff_t;
+        using pointer           = const int32*;
+        using reference         = const int32&;
+
+        const int32* _pCurrent = nullptr;
+
+        reference           operator*() const { return *_pCurrent; }
+        SingleReadIterator& operator++()
+        {
+            ++_pCurrent;
+            return *this;
+        }
+        bool operator==( const SingleReadIterator& other ) const { return _pCurrent == other._pCurrent; }
+        bool operator!=( const SingleReadIterator& other ) const { return _pCurrent != other._pCurrent; }
+    };
 } // namespace
 /**
  * @brief [VectorTest] small_vector가 인라인 저장소와 힙 저장소 사이를 안전하게 이동한다.
@@ -804,58 +853,6 @@ SW_TEST_CASE( VectorTest, ResizeForOverwriteKeepsExistingValues )
     SW_EXPECT_EQUAL( bytes.capacity(), capacity );
     SW_EXPECT_EQUAL( bytes[1], uint8{ 11 } );
 }
-
-namespace
-{
-    /** @brief 이동 · 복사 대입 · 생성 수를 셉니다(범위 삽입이 꼬리를 한 번만 미는지 본다). */
-    struct MoveCountedValue
-    {
-        static int32 s_moveCount;
-
-        int32 _value = 0;
-
-        MoveCountedValue( int32 value = 0 )
-            : _value{ value }
-        {
-        }
-        MoveCountedValue( const MoveCountedValue& other ) = default;
-        MoveCountedValue( MoveCountedValue&& other ) noexcept
-            : _value{ other._value }
-        {
-            ++s_moveCount;
-        }
-        MoveCountedValue& operator=( const MoveCountedValue& other ) = default;
-        MoveCountedValue& operator=( MoveCountedValue&& other ) noexcept
-        {
-            _value = other._value;
-            ++s_moveCount;
-            return *this;
-        }
-    };
-
-    int32 MoveCountedValue::s_moveCount = 0;
-
-    /** @brief 한 번만 읽을 수 있는 입력 반복자입니다(개수를 미리 알 수 없는 범위). */
-    struct SingleReadIterator
-    {
-        using iterator_category = std::input_iterator_tag;
-        using value_type        = int32;
-        using difference_type   = std::ptrdiff_t;
-        using pointer           = const int32*;
-        using reference         = const int32&;
-
-        const int32* _pCurrent = nullptr;
-
-        reference           operator*() const { return *_pCurrent; }
-        SingleReadIterator& operator++()
-        {
-            ++_pCurrent;
-            return *this;
-        }
-        bool operator==( const SingleReadIterator& other ) const { return _pCurrent == other._pCurrent; }
-        bool operator!=( const SingleReadIterator& other ) const { return _pCurrent != other._pCurrent; }
-    };
-} // namespace
 
 /**
  * @brief [VectorTest] 범위 삽입은 꼬리를 한 번만 민다(감사 C-9)

@@ -70,6 +70,21 @@ namespace sw
         string _displayName{};
     };
 
+    /** @brief 점수(또는 통계) 하나를 버전 조건으로 쓰는 일의 입력입니다. 저장소 스레드가 읽는 값 복사입니다(`LeaderboardLogic::submitWrite` 가 받으므로 이름 있는 이름공간에 둔다). */
+    struct LeaderboardWriteInput
+    {
+        const ServiceRecordTable<LeaderboardValueRecord>* _pTable{ nullptr };
+        string                                            _key{};
+        string                                            _displayName{};
+        int64                                             _value{ 0 };
+        UnixMilliseconds                                  _now{ 0 };
+        LeaderboardScoreUpdateMode                        _update{ LeaderboardScoreUpdateMode::Best };
+        LeaderboardSortOrder                              _order{ LeaderboardSortOrder::Descending };
+        NetIdempotencyKey                                 _idempotencyKey{};               ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
+        AccountID                                         _accountID{ kInvalidAccountID }; ///< 쓰는 계정. 멱등 기록의 주인이다(탈퇴 정리가 계정으로 지운다)
+        optional<UnixMilliseconds>                        _expiryBase{};                   ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
+    };
+
     namespace
     {
         /** @brief 점수(`lb_score`) 키 `<보드>/<기간 16진>/<계정 16진>` 입니다. 기간 id 는 기간 시작 시각(시즌 보드는 시즌 id)이다. */
@@ -414,25 +429,7 @@ namespace sw
             vector<LeaderboardDef> _boards;
             Type                   _type;
         };
-    } // namespace
 
-    /** @brief 점수(또는 통계) 하나를 버전 조건으로 쓰는 일의 입력입니다. 저장소 스레드가 읽는 값 복사입니다(`LeaderboardLogic::submitWrite` 가 받으므로 이름 있는 이름공간에 둔다). */
-    struct LeaderboardWriteInput
-    {
-        const ServiceRecordTable<LeaderboardValueRecord>* _pTable{ nullptr };
-        string                                            _key{};
-        string                                            _displayName{};
-        int64                                             _value{ 0 };
-        UnixMilliseconds                                  _now{ 0 };
-        LeaderboardScoreUpdateMode                        _update{ LeaderboardScoreUpdateMode::Best };
-        LeaderboardSortOrder                              _order{ LeaderboardSortOrder::Descending };
-        NetIdempotencyKey                                 _idempotencyKey{};               ///< Sum · Latest 쓰기의 멱등 기록 키. 비면(서버 안의 파생 쓰기) 기록하지 않는다
-        AccountID                                         _accountID{ kInvalidAccountID }; ///< 쓰는 계정. 멱등 기록의 주인이다(탈퇴 정리가 계정으로 지운다)
-        optional<UnixMilliseconds>                        _expiryBase{};                   ///< 있으면 레코드를 처음 만들 때 이 시각의 TTL 색인 줄(`lb_score_expiry`)을 함께 넣는다
-    };
-
-    namespace
-    {
         /** @brief 쓰기 일이 완료로 넘기는 값입니다. */
         struct LeaderboardWriteResult
         {

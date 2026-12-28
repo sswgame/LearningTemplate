@@ -23,6 +23,38 @@ namespace
     }
 
     using SPIRVBuilder = test::SPIRVTestBuilder;
+
+    /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
+    SPIRVBuilder makeStoreModule( SPIRVExecutionModel executionModel, SPIRVStorageClass storageClass, bool bBufferBlock )
+    {
+        enum : uint32
+        {
+            kUint = 1,
+            kStruct,
+            kArray,
+            kPointer,
+            kElementPointer,
+            kVariable,
+            kChain,
+            kZero,
+            kEntry
+        };
+        SPIRVBuilder module;
+        module.add( SPIRVOp::Capability, { 1u } ); // Shader — 장치 기능이 없다
+        module.add( SPIRVOp::EntryPoint, { word( executionModel ), kEntry } );
+        if ( bBufferBlock )
+            module.add( SPIRVOp::Decorate, { kStruct, word( SPIRVDecoration::BufferBlock ) } );
+        module.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
+        module.add( SPIRVOp::TypeStruct, { kStruct, kUint } );
+        module.add( SPIRVOp::TypeRuntimeArray, { kArray, kStruct } );
+        module.add( SPIRVOp::TypePointer, { kPointer, word( storageClass ), bBufferBlock ? kArray : kStruct } );
+        module.add( SPIRVOp::TypePointer, { kElementPointer, word( storageClass ), kUint } );
+        module.add( SPIRVOp::Constant, { kUint, kZero, 0u } );
+        module.add( SPIRVOp::Variable, { kPointer, kVariable, word( storageClass ) } );
+        module.add( SPIRVOp::AccessChain, { kElementPointer, kChain, kVariable, kZero } );
+        module.add( SPIRVOp::Store, { kChain, kZero } );
+        return module;
+    }
 } // namespace
 
 /**
@@ -209,41 +241,6 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsWrappedPushConstantBlockEnd )
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_EQUAL( 12u, reflected->findRootConstantBytes() );
 }
-
-namespace
-{
-    /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
-    SPIRVBuilder makeStoreModule( SPIRVExecutionModel executionModel, SPIRVStorageClass storageClass, bool bBufferBlock )
-    {
-        enum : uint32
-        {
-            kUint = 1,
-            kStruct,
-            kArray,
-            kPointer,
-            kElementPointer,
-            kVariable,
-            kChain,
-            kZero,
-            kEntry
-        };
-        SPIRVBuilder module;
-        module.add( SPIRVOp::Capability, { 1u } ); // Shader — 장치 기능이 없다
-        module.add( SPIRVOp::EntryPoint, { word( executionModel ), kEntry } );
-        if ( bBufferBlock )
-            module.add( SPIRVOp::Decorate, { kStruct, word( SPIRVDecoration::BufferBlock ) } );
-        module.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
-        module.add( SPIRVOp::TypeStruct, { kStruct, kUint } );
-        module.add( SPIRVOp::TypeRuntimeArray, { kArray, kStruct } );
-        module.add( SPIRVOp::TypePointer, { kPointer, word( storageClass ), bBufferBlock ? kArray : kStruct } );
-        module.add( SPIRVOp::TypePointer, { kElementPointer, word( storageClass ), kUint } );
-        module.add( SPIRVOp::Constant, { kUint, kZero, 0u } );
-        module.add( SPIRVOp::Variable, { kPointer, kVariable, word( storageClass ) } );
-        module.add( SPIRVOp::AccessChain, { kElementPointer, kChain, kVariable, kZero } );
-        module.add( SPIRVOp::Store, { kChain, kZero } );
-        return module;
-    }
-} // namespace
 
 /**
  * @brief [ShaderReflectionSPIRVTest] OpCapability 는 Vulkan 장치 기능 비트로 옮기고, 장치 기능이 없는 capability(Shader)는 비트가 없다. 모듈이 아니면 0 이다

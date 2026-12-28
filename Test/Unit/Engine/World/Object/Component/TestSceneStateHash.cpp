@@ -45,57 +45,9 @@ namespace
         pRoot->setLocalPosition( position );
         return pRoot;
     }
-} // namespace
-
-/**
- * @brief [SceneStateHashTest] 실수는 -0.0 과 +0.0 을 같게, NaN 은 페이로드와 무관하게 같게 접는다
- */
-SW_TEST_CASE( SceneStateHashTest, BuilderNormalizesSignedZeroAndNan )
-{
-    Hasher positiveZero;
-    positiveZero.add( 0.0f );
-    Hasher negativeZero;
-    negativeZero.add( -0.0f );
-    SW_EXPECT_EQUAL( positiveZero.finish(), negativeZero.finish() );
-
-    Hasher quietNan;
-    quietNan.add( std::numeric_limits<float32>::quiet_NaN() );
-    Hasher payloadNan;
-    payloadNan.add( BitUtil::bitsToFloat( 0xFFC12345u ) );
-    SW_EXPECT_EQUAL( quietNan.finish(), payloadNan.finish() );
-
-    Hasher one;
-    one.add( 1.0f );
-    SW_EXPECT_TRUE( one.finish() != positiveZero.finish() );
-}
-
-/**
- * @brief [SceneStateHashTest] 값 하나를 접는 길(`Hasher::addValue`)은 float32 · float64 모두 -0.0 · NaN 을 맞추고, 보통 실수는 비트 그대로 접는다
- * @details 컴포넌트 밖 시뮬레이션(AI 감독 · 일정 · 파괴)도 이 길로 접으므로 비트째 접던 자리에도 같은 규칙이 걸린다.
- */
-SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
-{
-    const auto foldOne = []( auto value )
-    {
-        Hasher builder;
-        builder.add( value );
-        return builder.finish();
-    };
-    SW_EXPECT_EQUAL( foldOne( 0.0f ), foldOne( -0.0f ) );
-    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float32>::quiet_NaN() ), foldOne( BitUtil::bitsToFloat( 0xFFC12345u ) ) );
-    SW_EXPECT_EQUAL( foldOne( 0.0 ), foldOne( -0.0 ) );
-    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float64>::quiet_NaN() ), foldOne( BitUtil::bitsToDouble( 0xFFF0000000012345ull ) ) );
-    SW_EXPECT_TRUE( foldOne( 1.0 ) != foldOne( 0.0 ) );
-
-    // 보통 실수는 비트를 바꾸지 않는다 — 바이트로 접던 옛 해시와 같은 값이라 -0 · NaN 이 없는 기록은 그대로 맞는다
-    const float32 value = 1.5f;
-    SW_EXPECT_EQUAL( foldOne( value ), Hash::compute( reinterpret_cast<const uint8*>( &value ), sizeof( value ) ) );
-}
 
 // 바이트 길(바이트열 `add`)은 바이트 배열만 받는다. `builder.add( &floatValue, sizeof( floatValue ) )` 는 const float* 가 const uint8* 로 바뀌지 않아
 // 컴파일 오류다. 실수는 정규화하는 값 `add` 로만 들어간다. `add` 는 오버로드라 멤버 주소 대신 호출식으로 본다.
-namespace
-{
     template <typename TPointer, typename = void>
     struct HasherTakesBytes : std::false_type
     {
@@ -104,168 +56,7 @@ namespace
     struct HasherTakesBytes<TPointer, std::void_t<decltype( std::declval<Hasher&>().add( std::declval<TPointer>(), size_t{ 0 } ) )>> : std::true_type
     {
     };
-} // namespace
-static_assert( HasherTakesBytes<const uint8*>::value, "바이트 배열은 받는다" );
-static_assert( HasherTakesBytes<const float32*>::value == false, "실수 주소는 바이트 길로 못 들어간다" );
-static_assert( HasherTakesBytes<const float3*>::value == false, "실수가 든 구조체 주소도 못 들어간다" );
-static_assert( HasherTakesBytes<const void*>::value == false, "형식을 지운 주소도 못 들어간다" );
 
-/**
- * @brief [SceneStateHashTest] 이름은 소문자로 맞춘 글자로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
- */
-SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
-{
-    const auto foldName = []( const utf8* pText )
-    {
-        Hasher builder;
-        builder.add( hashed_string( pText ) );
-        return builder.finish();
-    };
-    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
-    SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
-    Hasher fromText;
-    fromText.add( string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
-    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.finish() );
-    Hasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
-    lowerBytes.add( static_cast<uint32>( 13 ) );
-    lowerBytes.add( reinterpret_cast<const uint8*>( "statehashhero" ), 13 );
-    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), lowerBytes.finish() );
-}
-
-/**
- * @brief [SceneStateHashTest] 위치만이 아니라 회전도 해시를 바꾼다 — 되돌리면 같은 값이다
- */
-SW_TEST_CASE( SceneStateHashTest, RotationChangesTheHash )
-{
-    GameObjectManager manager;
-    SceneComponent*   pRoot   = addStateHashTestObject( manager, "Turret", float3{ 1.0f, 0.0f, 2.0f } );
-    const uint64      initial = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
-    pRoot->setLocalRotation( float3{ 0.0f, 0.5f, 0.0f } );
-    SW_EXPECT_TRUE( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) != initial );
-    pRoot->setLocalRotation( float3{ 0.0f, 0.0f, 0.0f } );
-    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
-    pRoot->setLocalPosition( float3{ 1.0f, -0.0f, 2.0f } );
-    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
-}
-
-/**
- * @brief [SceneStateHashTest] 회전한 부모 아래에서 월드 행렬을 그대로 다시 써도(`setWorldTransform`) 로컬 배율의 비트와 해시가 그대로다. 월드 배율은 계층 배율 곱 그대로 읽힌다
- * @details 행렬을 풀어 얻은 축 길이는 회전하면 몇 ulp 흔들린다. 그 값을 로컬 배율에 되쓰면 카메라 lookAt, 부모 아래 물리 자세 쓰기마다 배율이 끌려가 상태 해시가 갈린다.
- *          회전 셋 가운데 하나라도 축 길이가 흔들리면 고치기 전 코드에서 진다.
- */
-SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
-{
-    GameObjectManager manager;
-    SceneComponent*   pParent = addStateHashTestObject( manager, "Rig", float3{ 1.0f, 2.0f, 3.0f } );
-    SceneComponent*   pChild  = addStateHashTestObject( manager, "Lens", float3{ 0.5f, 0.0f, -1.0f } );
-    SW_REQUIRE_NOT_NULL( pParent );
-    SW_REQUIRE_NOT_NULL( pChild );
-    SW_REQUIRE_TRUE( pChild->attachToComponent( pParent ) );
-    pParent->setLocalScale( float3{ 1.5f, 1.5f, 1.5f } );
-    const float3 childPosition{ 0.5f, 0.0f, -1.0f };
-    const float3 childScale{ 2.0f, 1.0f, 0.5f };
-    const float3 exactWorld{ 3.0f, 1.5f, 0.75f };
-    const auto   isSameBits = []( const float3& lhs, const float3& rhs ) // float3 의 == 는 허용치 비교라 성분을 그대로 견준다
-    { return lhs._x == rhs._x && lhs._y == rhs._y && lhs._z == rhs._z; };
-    const float3 rotations[] = {
-        float3{ 0.3f,  0.7f, 1.1f},
-        float3{-2.0f,  0.4f, 2.9f},
-        float3{ 1.3f, -0.9f, 0.2f}
-    };
-    for ( const float3& euler : rotations )
-    {
-        const float3 childRotation{ euler._z, euler._x, euler._y };
-        pParent->setLocalRotation( euler );
-        pChild->setLocalPosition( childPosition );
-        pChild->setLocalRotation( childRotation );
-        pChild->setLocalScale( childScale );
-        const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
-
-        SW_EXPECT_TRUE( isSameBits( pChild->getWorldScale(), exactWorld ) );
-        float3     position{};
-        quaternion rotation{};
-        float3     scale{};
-        SW_REQUIRE_TRUE( pChild->decomposeWorldMatrix( position, rotation, scale ) );
-        SW_EXPECT_TRUE( isSameBits( scale, exactWorld ) );
-
-        pChild->setWorldTransform( pChild->getWorldMatrix() );
-        SW_EXPECT_TRUE( isSameBits( pChild->getLocalScale(), childScale ) );
-        // 위치 · 회전은 행렬 왕복이라 ulp 가 달라질 수 있어 되돌리고 배율이 든 해시만 본다
-        pChild->setLocalPosition( childPosition );
-        pChild->setLocalRotation( childRotation );
-        SW_EXPECT_EQUAL( before, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
-    }
-}
-
-/**
- * @brief [SceneStateHashTest] NaN 위치의 오브젝트가 있어도 만든 순서와 무관하게 같은 해시다(이름은 만들 때 유일해지므로 정렬은 이름으로 정해지고 실수 비교가 끼지 않는다)
- */
-SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )
-{
-#if defined( SW_DO_CHECKS )
-    SW_EXPECT_LOG( "SceneComponent.NonFiniteTransform" ); // NaN 위치를 넣는 것이 이 테스트다 — 트랜스폼 입구의 NaN 진단이 이름("CrateB")과 함께 알린다
-#endif
-    const float32     nan = std::numeric_limits<float32>::quiet_NaN();
-    GameObjectManager first;
-    addStateHashTestObject( first, "CrateA", float3{ 1.0f, 0.0f, 0.0f } );
-    addStateHashTestObject( first, "CrateB", float3{ nan, 0.0f, 0.0f } );
-    GameObjectManager second;
-    addStateHashTestObject( second, "CrateB", float3{ nan, 0.0f, 0.0f } );
-    addStateHashTestObject( second, "CrateA", float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), first ), GameObjectHash::compute( SceneIterationTestAccess::getKey(), second ) );
-}
-
-/**
- * @brief [SceneStateHashTest] 실행 중에 세운 파생 오브젝트(`GameObject::setTransient`)는 상태가 아니다 — 움직여도 해시가 그대로다
- * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.shooter_3d.shooter_3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
- */
-SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
-{
-    GameObjectManager manager;
-    (void)addStateHashTestObject( manager, "Player", float3{ 0.0f, 0.0f, 0.0f } );
-    SceneComponent* pPart = addStateHashTestObject( manager, "Helmet", float3{ 0.0f, 1.8f, 0.0f } );
-    SW_REQUIRE_NOT_NULL( pPart );
-    pPart->getOwner().setTransient( true );
-    const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
-    pPart->setWorldPosition( float3{ 0.3f, 1.7f, 0.1f } );
-    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
-    vector<GameObjectHash> objects;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, objects );
-    SW_REQUIRE_EQUAL( objects.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_TRUE( objects[0]._name == "Player" );
-}
-
-/**
- * @brief [SceneStateHashTest] 틱마다 같은 목록에 다시 모아도(리플레이 기록 · 해시 이력) 새 목록에 모은 것과 같다. 오브젝트가 줄면 남은 칸을 버린다.
- * @details 음성 대조: 있는 칸에 덮어쓰고 끝을 자르지 않으면 빠진 오브젝트가 목록 끝에 남아 해시가 갈린다.
- */
-SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
-{
-    GameObjectManager manager;
-    (void)addStateHashTestObject( manager, "ReplayPlayerPawnWithALongName", float3{ 0.0f, 0.0f, 0.0f } );
-    SceneComponent* pDoor = addStateHashTestObject( manager, "ReplayDoorObjectWithALongName", float3{ 1.0f, 0.0f, 0.0f } );
-    (void)addStateHashTestObject( manager, "ReplayCrateObjectWithALongName", float3{ 2.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_NOT_NULL( pDoor );
-    vector<GameObjectHash> reusedList;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, reusedList.size() );
-
-    pDoor->getOwner().setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
-    vector<GameObjectHash> freshList;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, freshList );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, reusedList.size() );
-    SW_REQUIRE_EQUAL( freshList.size(), reusedList.size() );
-    for ( size_t index = 0; index < freshList.size(); ++index )
-    {
-        SW_EXPECT_TRUE( reusedList[index]._name == freshList[index]._name );
-        SW_EXPECT_EQUAL( freshList[index]._hash, reusedList[index]._hash );
-    }
-    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), GameObjectHash::fold( reusedList ) );
-}
-
-namespace
-{
     bool changeLeafValue( const TypeRegistry& registry, const PropertyInfo& prop, const hashed_string& typeName, void* pValue );
 
     /**
@@ -426,7 +217,229 @@ namespace
         component.hashCombineState( builder );
         return builder.finish();
     }
+
+    /** @brief State 역할 줄이면 그 형식의 기본값 하나를 `changeStateValue` 로 바꿔 봅니다. State 가 아닌 줄은 형식을 건드리지 않는다(압축 타입은 이름만 선언돼 있다). */
+    template <typename T, bool bState>
+    bool canChangeStateRow( const TypeRegistry& registry, const hashed_string& typeName )
+    {
+        if constexpr ( bState )
+        {
+            T                  value{};
+            const PropertyInfo prop( hashed_string( "_value" ), typeName, 0 );
+            return changeStateValue( registry, prop, &value, typeName, &value );
+        }
+        else
+        {
+            (void)registry;
+            (void)typeName;
+            return true;
+        }
+    }
 } // namespace
+
+/**
+ * @brief [SceneStateHashTest] 실수는 -0.0 과 +0.0 을 같게, NaN 은 페이로드와 무관하게 같게 접는다
+ */
+SW_TEST_CASE( SceneStateHashTest, BuilderNormalizesSignedZeroAndNan )
+{
+    Hasher positiveZero;
+    positiveZero.add( 0.0f );
+    Hasher negativeZero;
+    negativeZero.add( -0.0f );
+    SW_EXPECT_EQUAL( positiveZero.finish(), negativeZero.finish() );
+
+    Hasher quietNan;
+    quietNan.add( std::numeric_limits<float32>::quiet_NaN() );
+    Hasher payloadNan;
+    payloadNan.add( BitUtil::bitsToFloat( 0xFFC12345u ) );
+    SW_EXPECT_EQUAL( quietNan.finish(), payloadNan.finish() );
+
+    Hasher one;
+    one.add( 1.0f );
+    SW_EXPECT_TRUE( one.finish() != positiveZero.finish() );
+}
+
+/**
+ * @brief [SceneStateHashTest] 값 하나를 접는 길(`Hasher::addValue`)은 float32 · float64 모두 -0.0 · NaN 을 맞추고, 보통 실수는 비트 그대로 접는다
+ * @details 컴포넌트 밖 시뮬레이션(AI 감독 · 일정 · 파괴)도 이 길로 접으므로 비트째 접던 자리에도 같은 규칙이 걸린다.
+ */
+SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
+{
+    const auto foldOne = []( auto value )
+    {
+        Hasher builder;
+        builder.add( value );
+        return builder.finish();
+    };
+    SW_EXPECT_EQUAL( foldOne( 0.0f ), foldOne( -0.0f ) );
+    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float32>::quiet_NaN() ), foldOne( BitUtil::bitsToFloat( 0xFFC12345u ) ) );
+    SW_EXPECT_EQUAL( foldOne( 0.0 ), foldOne( -0.0 ) );
+    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float64>::quiet_NaN() ), foldOne( BitUtil::bitsToDouble( 0xFFF0000000012345ull ) ) );
+    SW_EXPECT_TRUE( foldOne( 1.0 ) != foldOne( 0.0 ) );
+
+    // 보통 실수는 비트를 바꾸지 않는다 — 바이트로 접던 옛 해시와 같은 값이라 -0 · NaN 이 없는 기록은 그대로 맞는다
+    const float32 value = 1.5f;
+    SW_EXPECT_EQUAL( foldOne( value ), Hash::compute( reinterpret_cast<const uint8*>( &value ), sizeof( value ) ) );
+}
+
+static_assert( HasherTakesBytes<const uint8*>::value, "바이트 배열은 받는다" );
+static_assert( HasherTakesBytes<const float32*>::value == false, "실수 주소는 바이트 길로 못 들어간다" );
+static_assert( HasherTakesBytes<const float3*>::value == false, "실수가 든 구조체 주소도 못 들어간다" );
+static_assert( HasherTakesBytes<const void*>::value == false, "형식을 지운 주소도 못 들어간다" );
+
+/**
+ * @brief [SceneStateHashTest] 이름은 소문자로 맞춘 글자로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
+ */
+SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
+{
+    const auto foldName = []( const utf8* pText )
+    {
+        Hasher builder;
+        builder.add( hashed_string( pText ) );
+        return builder.finish();
+    };
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
+    SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
+    Hasher fromText;
+    fromText.add( string_view( "STATEHASHHERO" ), TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`GameObjectHash::compute`)
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.finish() );
+    Hasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
+    lowerBytes.add( static_cast<uint32>( 13 ) );
+    lowerBytes.add( reinterpret_cast<const uint8*>( "statehashhero" ), 13 );
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), lowerBytes.finish() );
+}
+
+/**
+ * @brief [SceneStateHashTest] 위치만이 아니라 회전도 해시를 바꾼다 — 되돌리면 같은 값이다
+ */
+SW_TEST_CASE( SceneStateHashTest, RotationChangesTheHash )
+{
+    GameObjectManager manager;
+    SceneComponent*   pRoot   = addStateHashTestObject( manager, "Turret", float3{ 1.0f, 0.0f, 2.0f } );
+    const uint64      initial = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+    pRoot->setLocalRotation( float3{ 0.0f, 0.5f, 0.0f } );
+    SW_EXPECT_TRUE( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) != initial );
+    pRoot->setLocalRotation( float3{ 0.0f, 0.0f, 0.0f } );
+    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+    pRoot->setLocalPosition( float3{ 1.0f, -0.0f, 2.0f } );
+    SW_EXPECT_EQUAL( initial, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+}
+
+/**
+ * @brief [SceneStateHashTest] 회전한 부모 아래에서 월드 행렬을 그대로 다시 써도(`setWorldTransform`) 로컬 배율의 비트와 해시가 그대로다. 월드 배율은 계층 배율 곱 그대로 읽힌다
+ * @details 행렬을 풀어 얻은 축 길이는 회전하면 몇 ulp 흔들린다. 그 값을 로컬 배율에 되쓰면 카메라 lookAt, 부모 아래 물리 자세 쓰기마다 배율이 끌려가 상태 해시가 갈린다.
+ *          회전 셋 가운데 하나라도 축 길이가 흔들리면 고치기 전 코드에서 진다.
+ */
+SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
+{
+    GameObjectManager manager;
+    SceneComponent*   pParent = addStateHashTestObject( manager, "Rig", float3{ 1.0f, 2.0f, 3.0f } );
+    SceneComponent*   pChild  = addStateHashTestObject( manager, "Lens", float3{ 0.5f, 0.0f, -1.0f } );
+    SW_REQUIRE_NOT_NULL( pParent );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_REQUIRE_TRUE( pChild->attachToComponent( pParent ) );
+    pParent->setLocalScale( float3{ 1.5f, 1.5f, 1.5f } );
+    const float3 childPosition{ 0.5f, 0.0f, -1.0f };
+    const float3 childScale{ 2.0f, 1.0f, 0.5f };
+    const float3 exactWorld{ 3.0f, 1.5f, 0.75f };
+    const auto   isSameBits = []( const float3& lhs, const float3& rhs ) // float3 의 == 는 허용치 비교라 성분을 그대로 견준다
+    { return lhs._x == rhs._x && lhs._y == rhs._y && lhs._z == rhs._z; };
+    const float3 rotations[] = {
+        float3{ 0.3f,  0.7f, 1.1f},
+        float3{-2.0f,  0.4f, 2.9f},
+        float3{ 1.3f, -0.9f, 0.2f}
+    };
+    for ( const float3& euler : rotations )
+    {
+        const float3 childRotation{ euler._z, euler._x, euler._y };
+        pParent->setLocalRotation( euler );
+        pChild->setLocalPosition( childPosition );
+        pChild->setLocalRotation( childRotation );
+        pChild->setLocalScale( childScale );
+        const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+
+        SW_EXPECT_TRUE( isSameBits( pChild->getWorldScale(), exactWorld ) );
+        float3     position{};
+        quaternion rotation{};
+        float3     scale{};
+        SW_REQUIRE_TRUE( pChild->decomposeWorldMatrix( position, rotation, scale ) );
+        SW_EXPECT_TRUE( isSameBits( scale, exactWorld ) );
+
+        pChild->setWorldTransform( pChild->getWorldMatrix() );
+        SW_EXPECT_TRUE( isSameBits( pChild->getLocalScale(), childScale ) );
+        // 위치 · 회전은 행렬 왕복이라 ulp 가 달라질 수 있어 되돌리고 배율이 든 해시만 본다
+        pChild->setLocalPosition( childPosition );
+        pChild->setLocalRotation( childRotation );
+        SW_EXPECT_EQUAL( before, GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+    }
+}
+
+/**
+ * @brief [SceneStateHashTest] NaN 위치의 오브젝트가 있어도 만든 순서와 무관하게 같은 해시다(이름은 만들 때 유일해지므로 정렬은 이름으로 정해지고 실수 비교가 끼지 않는다)
+ */
+SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )
+{
+#if defined( SW_DO_CHECKS )
+    SW_EXPECT_LOG( "SceneComponent.NonFiniteTransform" ); // NaN 위치를 넣는 것이 이 테스트다 — 트랜스폼 입구의 NaN 진단이 이름("CrateB")과 함께 알린다
+#endif
+    const float32     nan = std::numeric_limits<float32>::quiet_NaN();
+    GameObjectManager first;
+    addStateHashTestObject( first, "CrateA", float3{ 1.0f, 0.0f, 0.0f } );
+    addStateHashTestObject( first, "CrateB", float3{ nan, 0.0f, 0.0f } );
+    GameObjectManager second;
+    addStateHashTestObject( second, "CrateB", float3{ nan, 0.0f, 0.0f } );
+    addStateHashTestObject( second, "CrateA", float3{ 1.0f, 0.0f, 0.0f } );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), first ), GameObjectHash::compute( SceneIterationTestAccess::getKey(), second ) );
+}
+
+/**
+ * @brief [SceneStateHashTest] 실행 중에 세운 파생 오브젝트(`GameObject::setTransient`)는 상태가 아니다 — 움직여도 해시가 그대로다
+ * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.shooter_3d.shooter_3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
+ */
+SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
+{
+    GameObjectManager manager;
+    (void)addStateHashTestObject( manager, "Player", float3{ 0.0f, 0.0f, 0.0f } );
+    SceneComponent* pPart = addStateHashTestObject( manager, "Helmet", float3{ 0.0f, 1.8f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pPart );
+    pPart->getOwner().setTransient( true );
+    const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+    pPart->setWorldPosition( float3{ 0.3f, 1.7f, 0.1f } );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
+    vector<GameObjectHash> objects;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, objects );
+    SW_REQUIRE_EQUAL( objects.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_TRUE( objects[0]._name == "Player" );
+}
+
+/**
+ * @brief [SceneStateHashTest] 틱마다 같은 목록에 다시 모아도(리플레이 기록 · 해시 이력) 새 목록에 모은 것과 같다. 오브젝트가 줄면 남은 칸을 버린다.
+ * @details 음성 대조: 있는 칸에 덮어쓰고 끝을 자르지 않으면 빠진 오브젝트가 목록 끝에 남아 해시가 갈린다.
+ */
+SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
+{
+    GameObjectManager manager;
+    (void)addStateHashTestObject( manager, "ReplayPlayerPawnWithALongName", float3{ 0.0f, 0.0f, 0.0f } );
+    SceneComponent* pDoor = addStateHashTestObject( manager, "ReplayDoorObjectWithALongName", float3{ 1.0f, 0.0f, 0.0f } );
+    (void)addStateHashTestObject( manager, "ReplayCrateObjectWithALongName", float3{ 2.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_NOT_NULL( pDoor );
+    vector<GameObjectHash> reusedList;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, reusedList.size() );
+
+    pDoor->getOwner().setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
+    vector<GameObjectHash> freshList;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, freshList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, reusedList.size() );
+    SW_REQUIRE_EQUAL( freshList.size(), reusedList.size() );
+    for ( size_t index = 0; index < freshList.size(); ++index )
+    {
+        SW_EXPECT_TRUE( reusedList[index]._name == freshList[index]._name );
+        SW_EXPECT_EQUAL( freshList[index]._hash, reusedList[index]._hash );
+    }
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), GameObjectHash::fold( reusedList ) );
+}
 
 /**
  * @brief [StateHashTest] 상태 칸(`RuntimeState`)을 가진 모든 컴포넌트 타입의 모든 상태 칸이 하나씩 바뀔 때마다 해시가 바뀐다 — 새 칸이 해시에서 빠질 수 없다
@@ -532,27 +545,6 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
     SW_EXPECT_TRUE( missing != recordedEmpty );
     SW_EXPECT_TRUE( missing != foldComponentState( *pReplayed ) );
 }
-
-namespace
-{
-    /** @brief State 역할 줄이면 그 형식의 기본값 하나를 `changeStateValue` 로 바꿔 봅니다. State 가 아닌 줄은 형식을 건드리지 않는다(압축 타입은 이름만 선언돼 있다). */
-    template <typename T, bool bState>
-    bool canChangeStateRow( const TypeRegistry& registry, const hashed_string& typeName )
-    {
-        if constexpr ( bState )
-        {
-            T                  value{};
-            const PropertyInfo prop( hashed_string( "_value" ), typeName, 0 );
-            return changeStateValue( registry, prop, &value, typeName, &value );
-        }
-        else
-        {
-            (void)registry;
-            (void)typeName;
-            return true;
-        }
-    }
-} // namespace
 
 /**
  * @brief [StateHashTest] 표의 State 역할 줄마다 값을 바꾸는 길이 있다 — 상태 칸에 쓸 수 있는 내장 형식이 늘면 테스트의 값 바꾸기도 표에서 따라온다

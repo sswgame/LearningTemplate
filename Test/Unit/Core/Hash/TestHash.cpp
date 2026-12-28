@@ -26,6 +26,50 @@ namespace
         bool   operator==( const HashedKey& other ) const { return _a == other._a && _b == other._b; }
         uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _a, _b ); }
     };
+
+    template <typename Void, typename... TArgs>
+    struct CanCompute : std::false_type
+    {
+    };
+    template <typename... TArgs>
+    struct CanCompute<std::void_t<decltype( Hash::compute( std::declval<TArgs>()... ) )>, TArgs...> : std::true_type
+    {
+    };
+    /** @brief `Hash::compute( TArgs… )` 가 컴파일되는지입니다. */
+    template <typename... TArgs>
+    constexpr bool kCanCompute = CanCompute<void, TArgs...>::value;
+
+    // 한 번에 세는 입구만 열려 있고, 앞 결과를 씨앗으로 넘기는 꼴은 컴파일되지 않는다(여러 칸은 Hasher 로만 잇는다).
+    static_assert( kCanCompute<uint32> && kCanCompute<uint32, uint64> == false, "정수 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<const uint8*, size_t> && kCanCompute<const uint8*, size_t, uint64> == false, "바이트열 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<const char*, size_t, TextCase> && kCanCompute<const char*, size_t, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<string_view, TextCase> && kCanCompute<string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+
+    struct PaddedKey
+    {
+        uint8  _tag;
+        uint32 _value;
+    };
+    // 같은 값이 다른 바이트일 수 있는 형식은 바이트열 FNV 에 넘기지 못한다(칸마다 Hasher::add). CRC32 는 깨짐 검사라 받는다.
+    static_assert( kCanCompute<const float32*, size_t> == false && kCanCompute<const float3*, size_t> == false, "실수 · 실수 성분 구조체는 -0 · NaN 비트가 해시를 가른다" );
+    static_assert( kCanCompute<const float4*, size_t> == false && kCanCompute<const quaternion*, size_t> == false, "실수 성분 표지(ComponentType)를 둔 형식도 같다" );
+    static_assert( kCanCompute<const int2*, size_t>, "정수 성분 벡터는 같은 값이 같은 바이트라 받는다" );
+    static_assert( kCanCompute<const PaddedKey*, size_t> == false, "패딩 바이트가 해시를 가른다" );
+    static_assert( kCanCompute<const uint8* const*, size_t> == false, "포인터 값은 프로세스마다 다르다" );
+    static_assert( Hash::kHasUniqueBytes<uint32> && Hash::kHasUniqueBytes<HashAlgorithm>, "정수 · 열거는 바이트 그대로 받는다" );
+
+    /** @brief 형식 키가 함수 포인터 템플릿 인자를 가르는지 보는 함수 둘입니다(되돌리기 처리기 열쇠 `UndoStepFunction` 의 꼴). */
+    struct TypeKeyFunctions
+    {
+        static void first() {}
+        static void second() {}
+    };
+    template <auto TFunction>
+    struct KeyedByFunction
+    {
+    };
+    // 상수식이라 서비스 등록 줄(`SW_ENGINE_SUBSYSTEM`)이 정적 초기화 없이 쓴다.
+    static_assert( Hash::computeTypeKey<int32>() != Hash::computeTypeKey<float32>(), "크기가 같은 다른 형식은 키가 다르다" );
 } // namespace
 
 // splitmix64 · boost 결합 · FNV 는 파일마다 복사돼 있던 식이다. 모은 함수가 옛 식과 같은 값을 내야 네트워크 비교 · 결정적 시뮬레이션이 그대로다.
@@ -91,53 +135,6 @@ SW_TEST_CASE( HashTest, PersistentChainMatchesFNVKnownValue )
     static_assert( kCompileTimeChain == 0xE0BFACD7F3DF5D68ull, "정수 add 는 상수식에서 FNV-1a 64 와 같은 값이다" );
     SW_EXPECT_EQUAL( uint64{ 0xE0BFACD7F3DF5D68ull }, Hasher{}.add( uint64{ 42 } ).add( uint32{ 7 } ).finish() );
 }
-
-namespace
-{
-    template <typename Void, typename... TArgs>
-    struct CanCompute : std::false_type
-    {
-    };
-    template <typename... TArgs>
-    struct CanCompute<std::void_t<decltype( Hash::compute( std::declval<TArgs>()... ) )>, TArgs...> : std::true_type
-    {
-    };
-    /** @brief `Hash::compute( TArgs… )` 가 컴파일되는지입니다. */
-    template <typename... TArgs>
-    constexpr bool kCanCompute = CanCompute<void, TArgs...>::value;
-
-    // 한 번에 세는 입구만 열려 있고, 앞 결과를 씨앗으로 넘기는 꼴은 컴파일되지 않는다(여러 칸은 Hasher 로만 잇는다).
-    static_assert( kCanCompute<uint32> && kCanCompute<uint32, uint64> == false, "정수 해시에 씨앗을 넘길 수 없다" );
-    static_assert( kCanCompute<const uint8*, size_t> && kCanCompute<const uint8*, size_t, uint64> == false, "바이트열 해시에 씨앗을 넘길 수 없다" );
-    static_assert( kCanCompute<const char*, size_t, TextCase> && kCanCompute<const char*, size_t, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
-    static_assert( kCanCompute<string_view, TextCase> && kCanCompute<string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
-
-    struct PaddedKey
-    {
-        uint8  _tag;
-        uint32 _value;
-    };
-    // 같은 값이 다른 바이트일 수 있는 형식은 바이트열 FNV 에 넘기지 못한다(칸마다 Hasher::add). CRC32 는 깨짐 검사라 받는다.
-    static_assert( kCanCompute<const float32*, size_t> == false && kCanCompute<const float3*, size_t> == false, "실수 · 실수 성분 구조체는 -0 · NaN 비트가 해시를 가른다" );
-    static_assert( kCanCompute<const float4*, size_t> == false && kCanCompute<const quaternion*, size_t> == false, "실수 성분 표지(ComponentType)를 둔 형식도 같다" );
-    static_assert( kCanCompute<const int2*, size_t>, "정수 성분 벡터는 같은 값이 같은 바이트라 받는다" );
-    static_assert( kCanCompute<const PaddedKey*, size_t> == false, "패딩 바이트가 해시를 가른다" );
-    static_assert( kCanCompute<const uint8* const*, size_t> == false, "포인터 값은 프로세스마다 다르다" );
-    static_assert( Hash::kHasUniqueBytes<uint32> && Hash::kHasUniqueBytes<HashAlgorithm>, "정수 · 열거는 바이트 그대로 받는다" );
-
-    /** @brief 형식 키가 함수 포인터 템플릿 인자를 가르는지 보는 함수 둘입니다(되돌리기 처리기 열쇠 `UndoStepFunction` 의 꼴). */
-    struct TypeKeyFunctions
-    {
-        static void first() {}
-        static void second() {}
-    };
-    template <auto TFunction>
-    struct KeyedByFunction
-    {
-    };
-    // 상수식이라 서비스 등록 줄(`SW_ENGINE_SUBSYSTEM`)이 정적 초기화 없이 쓴다.
-    static_assert( Hash::computeTypeKey<int32>() != Hash::computeTypeKey<float32>(), "크기가 같은 다른 형식은 키가 다르다" );
-} // namespace
 
 /**
  * @brief [HashTest] 칸 경계가 섞이지 않는다. 글을 이어 접으면 {"AB","C"} 와 {"A","BC"} 가 갈린다

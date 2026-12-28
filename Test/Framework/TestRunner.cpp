@@ -494,10 +494,7 @@ namespace sw::test
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
             static void runIsolated( const TestCaseRegistration& testCase, Duration timeout );
         };
-    } // namespace
 
-    namespace
-    {
         /**
          * @brief 케이스를 올리고 그 등록을 소유하는 구독을 돌려줍니다. 겹친 이름은 등록자가 올리는 중이라 두 자리(먼저 오른 케이스의 등록자 자리와 이 등록자 자리)를
          *        찍고 정적 등록 거절로 센다. 시작 단계(`run`)가 로드 오류로 멈춘다.

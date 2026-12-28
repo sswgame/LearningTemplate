@@ -738,6 +738,34 @@ namespace sw
                 return DevCommandFailure::make( savedRead.error() );
             return ProfilerTraceFile::saveRecentFrames( *pProfiler, frameCount, path, ProfilerTraceFile::getProcessName() );
         }
+
+        /** @brief 모은 사건을 머리말과 함께 @p path 에 씁니다. */
+        [[nodiscard]] DevCommandResult writeTraceFile( const AbsolutePath& path, const vector<ProfilerTimelineThread>& threads, const vector<uint64>& frameBegins,
+                                                       const vector<string>& slotNames, const ProfilerTraceMeta& meta )
+        {
+            // 네트워크 흐름은 저장하는 사건의 시간 구간만 담는다(흐름 링은 프로세스 하나 — `NetFlowLog::collect`).
+            ProfilerTraceMeta     metaWithFlow = meta;
+            const TraceEventRange range        = computeEventRange( threads );
+            if ( range._beginNanos <= range._endNanos )
+                NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._flows );
+            if ( FileUtil::writeFile( path, ProfilerTraceFile::makeTraceJSON( threads, frameBegins, slotNames, metaWithFlow ) ).has_value() == false )
+                return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
+            return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), threads.size(), range._eventCount, frameBegins.size(), metaWithFlow._flows.size() );
+        }
+
+        /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
+        [[nodiscard]] DevCommandResult saveRecentFramesWithMeta( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta )
+        {
+            const ProfilerTimeline&        timeline = profiler.getTimeline();
+            vector<ProfilerTimelineThread> threads;
+            uint64                         beginNanos{ 0 };
+            uint64                         endNanos{ 0 };
+            if ( timeline.collectRecentFrames( frameCount, threads, beginNanos, endNanos ) == false )
+                return DevCommandFailure::make( "no recorded frames - turn the timeline recording on first (profiler panel Timeline tab)" );
+            vector<uint64> frameBegins;
+            timeline.collectFrameBegins( beginNanos, endNanos, frameBegins );
+            return writeTraceFile( path, threads, frameBegins, collectSlotNames( profiler ), meta );
+        }
     } // namespace
 
     const utf8* ProfilerTraceFile::getProcessName()
@@ -844,37 +872,6 @@ namespace sw
         }
         return latest;
     }
-
-    namespace
-    {
-        /** @brief 모은 사건을 머리말과 함께 @p path 에 씁니다. */
-        [[nodiscard]] DevCommandResult writeTraceFile( const AbsolutePath& path, const vector<ProfilerTimelineThread>& threads, const vector<uint64>& frameBegins,
-                                                       const vector<string>& slotNames, const ProfilerTraceMeta& meta )
-        {
-            // 네트워크 흐름은 저장하는 사건의 시간 구간만 담는다(흐름 링은 프로세스 하나 — `NetFlowLog::collect`).
-            ProfilerTraceMeta     metaWithFlow = meta;
-            const TraceEventRange range        = computeEventRange( threads );
-            if ( range._beginNanos <= range._endNanos )
-                NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._flows );
-            if ( FileUtil::writeFile( path, ProfilerTraceFile::makeTraceJSON( threads, frameBegins, slotNames, metaWithFlow ) ).has_value() == false )
-                return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
-            return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), threads.size(), range._eventCount, frameBegins.size(), metaWithFlow._flows.size() );
-        }
-
-        /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
-        [[nodiscard]] DevCommandResult saveRecentFramesWithMeta( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path, const ProfilerTraceMeta& meta )
-        {
-            const ProfilerTimeline&        timeline = profiler.getTimeline();
-            vector<ProfilerTimelineThread> threads;
-            uint64                         beginNanos{ 0 };
-            uint64                         endNanos{ 0 };
-            if ( timeline.collectRecentFrames( frameCount, threads, beginNanos, endNanos ) == false )
-                return DevCommandFailure::make( "no recorded frames - turn the timeline recording on first (profiler panel Timeline tab)" );
-            vector<uint64> frameBegins;
-            timeline.collectFrameBegins( beginNanos, endNanos, frameBegins );
-            return writeTraceFile( path, threads, frameBegins, collectSlotNames( profiler ), meta );
-        }
-    } // namespace
 
     DevCommandResult ProfilerTraceFile::startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path, string_view processName, uint32 budget )
     {

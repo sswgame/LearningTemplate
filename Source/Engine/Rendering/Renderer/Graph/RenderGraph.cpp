@@ -60,194 +60,6 @@ namespace sw
             node._execute( passContext );
         }
 
-    } // namespace
-
-    /**
-     * @brief `executeParallel` 이 기록하는 레벨의 패스와 그것을 기록할 리스트입니다(몸통이 묶인 노드만). 리스트는 노드가 가지고 있는 것을 빌립니다(소유하지 않습니다).
-     * @details 태스크는 이 엔트리의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
-     *          주의: `TaskArgs::make` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
-     *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
-     *          엔트리 목록은 태스크를 넣기 전에 모두 채우므로 기록 중에 옮겨지지 않는다.
-     */
-    struct ParallelPassEntry
-    {
-        RenderGraphNode*                         _pNode{ nullptr };
-        IRHICommandList*                         _pPassCommandList{ nullptr };
-        const vector<RenderGraphResourceAccess>* _pAccesses{ nullptr }; ///< 이번 계획의 접근
-        /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
-        bool                             _bAlreadyBegun{ false };
-        RHIClosedCommandList             _closed{};                            ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
-        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr };           ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
-        optional<Duration>*              _pRecordCost{ nullptr };              ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
-        ClockReference                   _clock{ ClockReference::realTime() }; ///< 기록 시간을 재는 시계
-
-        /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
-        void recordBody( IRHICommandList& cmdList ) const
-        {
-            const MonotonicNanoseconds start = _clock.now();
-            recordPassBody( *_pNode, *_pAccesses, &cmdList, _pfnPassBarrier );
-            *_pRecordCost = _clock.now() - start;
-        }
-
-        /** @brief 병렬 레벨의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). */
-        void record()
-        {
-            // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
-            if ( _bAlreadyBegun == false )
-                _pPassCommandList->beginCommandList();
-            recordBody( *_pPassCommandList );
-            _closed = _pPassCommandList->closeCommandList();
-        }
-    };
-
-    struct RenderGraph::ParallelScratch
-    {
-        vector<ParallelPassEntry> _passEntries;
-        /// @brief 노드 인덱스에서 그 패스가 프레임마다 다시 여는 커맨드 리스트를 찾는 목록입니다. 처음 쓸 때 만들고 그 뒤로 다시 씁니다.
-        vector<unique_ptr<IRHICommandList>> _nodeCommandLists;
-        /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
-        vector<optional<Duration>> _nodeRecordCosts;
-        ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
-        /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
-        unique_ptr<IRHICommandList> _pReturnCommandList;
-        /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
-        IRHIDevice* _pCommandListDevice{ nullptr };
-
-        /**
-         * @brief 모은 레벨(`_passEntries`)을 병렬로 기록할 값이 있는지입니다 — 줄어드는 시간(비용 합 − 가장 긴 패스)이 병렬의 고정 비용보다 커야 합니다.
-         * @details 패스 하나는 나눌 것이 없고, 아직 재지 않은 패스가 있는 레벨은 병렬이다. 판정이 어느 쪽이든 레벨 순서 · 배리어 · 패스 차례는 같아 GPU 순서는 그대로다.
-         */
-        bool isWorthRecordingInParallel() const
-        {
-            if ( _passEntries.size() < 2 )
-                return false;
-            Duration total   = Duration::zero();
-            Duration longest = Duration::zero();
-            for ( const ParallelPassEntry& entry : _passEntries )
-            {
-                const optional<Duration>& cost = *entry._pRecordCost;
-                if ( cost.has_value() == false )
-                    return true;
-                total = total + *cost;
-                if ( *cost > longest )
-                    longest = *cost;
-            }
-            // 패스마다 리스트 하나에 더해, 둘러싼 이어 기록 리스트가 레벨 앞뒤 둘로 갈린다(그래프 양 끝에서는 한두 개 넉넉히 센다).
-            const int64 extraListCount = static_cast<int64>( _passEntries.size() + 1 );
-            return total - longest > kParallelDispatchCost + kParallelListCost * extraListCount;
-        }
-    };
-
-    struct RenderGraph::QueueState
-    {
-        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다. `executeOnQueues` 가 낸 묶음의 신호이거나 남겨 둔 신호(`joinPendingAsync`)다.
-        vector<RHIQueueSyncPoint> _joinPoints;
-        /// @brief 조인하지 않고 남긴 묶음의 신호 · 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
-        vector<RHIQueueSyncPoint>         _pendingPoints;
-        vector<RenderGraphResourceAccess> _pendingAccesses;
-        vector<RenderGraphBarrier>        _pendingBarriers;
-        /// @brief 열린 리스트 없이 조인할 때(`joinPendingAsync( nullptr )`) 쓰는 리스트와 마지막 큐 실행의 디바이스입니다.
-        unique_ptr<IRHICommandList> _pJoinCommandList;
-        IRHIDevice*                 _pDevice{ nullptr };
-
-        void clearPending()
-        {
-            _pendingPoints.clear();
-            _pendingAccesses.clear();
-            _pendingBarriers.clear();
-        }
-    };
-
-    struct RenderGraph::BufferPool
-    {
-        /// @brief 이만큼 이어서 쓰이지 않은 칸은 놓는다(`allocateBuffers` 횟수 — 첨부 풀의 쉰 프레임과 같은 뜻).
-        static constexpr uint32 kIdleRunsBeforeRelease = 120;
-
-        struct Request
-        {
-            hashed_string         _name;
-            RenderGraphBufferDesc _desc;
-            uint32                _firstLevel;
-            uint32                _lastLevel;
-        };
-        struct Slot
-        {
-            RHIStructuredBuffer _buffer;
-            RHIBufferUsage      _usage;
-            uint32              _elementSize;
-            uint32              _lastLevel; ///< 이번 실행에서 이 칸을 쓴 마지막 레벨(쓰지 않았으면 무효)
-            uint32              _idleRuns;
-        };
-
-        vector<Request> _requests;
-        vector<Slot>    _slots;
-        IRHIDevice*     _pDevice{ nullptr }; ///< 칸을 만든 디바이스
-
-        /** @brief 레벨 구간이 겹치지 않는 같은 모양의 칸입니다 — 이미 충분히 큰 가장 작은 칸, 없으면 이번 실행이 아직 쓰지 않아 키울 수 있는 칸, 그것도 없으면 새 칸. */
-        Slot& acquireSlot( const Request& request )
-        {
-            Slot* pReuse = nullptr;
-            for ( Slot& slot : _slots )
-            {
-                const bool bUnused        = slot._lastLevel == constant::invalid_index::kUint32;
-                const bool bFree          = bUnused || slot._lastLevel < request._firstLevel;
-                const bool bFits          = slot._buffer._capacityElements >= request._desc._elementCount;
-                const bool bSameShape     = slot._usage == request._desc._usage && slot._elementSize == request._desc._elementSize;
-                const bool bTooSmallInUse = bFits == false && bUnused == false;
-                const bool bCandidate     = bSameShape && bFree && bTooSmallInUse == false;
-                if ( bCandidate == false )
-                    continue;
-                const bool bBetter = pReuse == nullptr || ( bFits && ( pReuse->_buffer._capacityElements < request._desc._elementCount || slot._buffer._capacityElements < pReuse->_buffer._capacityElements ) );
-                if ( bBetter )
-                    pReuse = &slot;
-            }
-            if ( pReuse == nullptr )
-            {
-                _slots.push_back( Slot{ RHIStructuredBuffer{}, request._desc._usage, request._desc._elementSize, constant::invalid_index::kUint32, 0 } );
-                pReuse = &_slots.back();
-            }
-            pReuse->_lastLevel = request._lastLevel;
-            pReuse->_idleRuns  = 0;
-            return *pReuse;
-        }
-
-        /** @brief 칸을 모두 놓습니다(칸을 만든 디바이스로). 요청 목록과 디바이스는 그대로다. */
-        void releaseSlots()
-        {
-            for ( Slot& slot : _slots )
-            {
-                slot._buffer.release( _pDevice );
-            }
-            _slots.clear();
-        }
-    };
-
-    RenderGraph::RenderGraph()
-        : _pParallelScratch{ make_unique<ParallelScratch>() }
-        , _pBufferPool{ make_unique<BufferPool>() }
-        , _pQueueState{ make_unique<QueueState>() }
-    {
-    }
-
-    RenderGraph::~RenderGraph() = default;
-
-    void RenderGraph::releaseDeviceResources()
-    {
-        _pParallelScratch->_nodeCommandLists.clear();
-        _pParallelScratch->_nodeRecordCosts.clear(); // `clear()` 가 여기를 지난다 — 다음 그래프의 노드 번호는 다른 패스다
-        _pParallelScratch->_pReturnCommandList.reset();
-        _pParallelScratch->_passEntries.clear();
-        _pParallelScratch->_pCommandListDevice = nullptr;
-        _pBufferPool->releaseSlots();
-        _pBufferPool->_requests.clear();
-        _pBufferPool->_pDevice = nullptr;
-        _pQueueState->clearPending();
-        _pQueueState->_pJoinCommandList.reset();
-        _pQueueState->_pDevice = nullptr;
-    }
-
-    namespace
-    {
         /** @brief 접근 목록 둘이 순서를 요구하는지입니다 — 같은 자원이고 둘 다 같은 읽기가 아니면(다른 읽기는 전이가 필요하다). */
         bool hasAccessHazard( const vector<RenderGraphResourceAccess>& earlierList, const vector<RenderGraphResourceAccess>& laterList )
         {
@@ -480,6 +292,190 @@ namespace sw
             }
         };
     } // namespace
+
+    /**
+     * @brief `executeParallel` 이 기록하는 레벨의 패스와 그것을 기록할 리스트입니다(몸통이 묶인 노드만). 리스트는 노드가 가지고 있는 것을 빌립니다(소유하지 않습니다).
+     * @details 태스크는 이 엔트리의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
+     *          주의: `TaskArgs::make` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
+     *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
+     *          엔트리 목록은 태스크를 넣기 전에 모두 채우므로 기록 중에 옮겨지지 않는다.
+     */
+    struct ParallelPassEntry
+    {
+        RenderGraphNode*                         _pNode{ nullptr };
+        IRHICommandList*                         _pPassCommandList{ nullptr };
+        const vector<RenderGraphResourceAccess>* _pAccesses{ nullptr }; ///< 이번 계획의 접근
+        /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
+        bool                             _bAlreadyBegun{ false };
+        RHIClosedCommandList             _closed{};                            ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr };           ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
+        optional<Duration>*              _pRecordCost{ nullptr };              ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
+        ClockReference                   _clock{ ClockReference::realTime() }; ///< 기록 시간을 재는 시계
+
+        /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
+        void recordBody( IRHICommandList& cmdList ) const
+        {
+            const MonotonicNanoseconds start = _clock.now();
+            recordPassBody( *_pNode, *_pAccesses, &cmdList, _pfnPassBarrier );
+            *_pRecordCost = _clock.now() - start;
+        }
+
+        /** @brief 병렬 레벨의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). */
+        void record()
+        {
+            // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
+            if ( _bAlreadyBegun == false )
+                _pPassCommandList->beginCommandList();
+            recordBody( *_pPassCommandList );
+            _closed = _pPassCommandList->closeCommandList();
+        }
+    };
+
+    struct RenderGraph::ParallelScratch
+    {
+        vector<ParallelPassEntry> _passEntries;
+        /// @brief 노드 인덱스에서 그 패스가 프레임마다 다시 여는 커맨드 리스트를 찾는 목록입니다. 처음 쓸 때 만들고 그 뒤로 다시 씁니다.
+        vector<unique_ptr<IRHICommandList>> _nodeCommandLists;
+        /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
+        vector<optional<Duration>> _nodeRecordCosts;
+        ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
+        /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
+        unique_ptr<IRHICommandList> _pReturnCommandList;
+        /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
+        IRHIDevice* _pCommandListDevice{ nullptr };
+
+        /**
+         * @brief 모은 레벨(`_passEntries`)을 병렬로 기록할 값이 있는지입니다 — 줄어드는 시간(비용 합 − 가장 긴 패스)이 병렬의 고정 비용보다 커야 합니다.
+         * @details 패스 하나는 나눌 것이 없고, 아직 재지 않은 패스가 있는 레벨은 병렬이다. 판정이 어느 쪽이든 레벨 순서 · 배리어 · 패스 차례는 같아 GPU 순서는 그대로다.
+         */
+        bool isWorthRecordingInParallel() const
+        {
+            if ( _passEntries.size() < 2 )
+                return false;
+            Duration total   = Duration::zero();
+            Duration longest = Duration::zero();
+            for ( const ParallelPassEntry& entry : _passEntries )
+            {
+                const optional<Duration>& cost = *entry._pRecordCost;
+                if ( cost.has_value() == false )
+                    return true;
+                total = total + *cost;
+                if ( *cost > longest )
+                    longest = *cost;
+            }
+            // 패스마다 리스트 하나에 더해, 둘러싼 이어 기록 리스트가 레벨 앞뒤 둘로 갈린다(그래프 양 끝에서는 한두 개 넉넉히 센다).
+            const int64 extraListCount = static_cast<int64>( _passEntries.size() + 1 );
+            return total - longest > kParallelDispatchCost + kParallelListCost * extraListCount;
+        }
+    };
+
+    struct RenderGraph::QueueState
+    {
+        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다. `executeOnQueues` 가 낸 묶음의 신호이거나 남겨 둔 신호(`joinPendingAsync`)다.
+        vector<RHIQueueSyncPoint> _joinPoints;
+        /// @brief 조인하지 않고 남긴 묶음의 신호 · 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
+        vector<RHIQueueSyncPoint>         _pendingPoints;
+        vector<RenderGraphResourceAccess> _pendingAccesses;
+        vector<RenderGraphBarrier>        _pendingBarriers;
+        /// @brief 열린 리스트 없이 조인할 때(`joinPendingAsync( nullptr )`) 쓰는 리스트와 마지막 큐 실행의 디바이스입니다.
+        unique_ptr<IRHICommandList> _pJoinCommandList;
+        IRHIDevice*                 _pDevice{ nullptr };
+
+        void clearPending()
+        {
+            _pendingPoints.clear();
+            _pendingAccesses.clear();
+            _pendingBarriers.clear();
+        }
+    };
+
+    struct RenderGraph::BufferPool
+    {
+        /// @brief 이만큼 이어서 쓰이지 않은 칸은 놓는다(`allocateBuffers` 횟수 — 첨부 풀의 쉰 프레임과 같은 뜻).
+        static constexpr uint32 kIdleRunsBeforeRelease = 120;
+
+        struct Request
+        {
+            hashed_string         _name;
+            RenderGraphBufferDesc _desc;
+            uint32                _firstLevel;
+            uint32                _lastLevel;
+        };
+        struct Slot
+        {
+            RHIStructuredBuffer _buffer;
+            RHIBufferUsage      _usage;
+            uint32              _elementSize;
+            uint32              _lastLevel; ///< 이번 실행에서 이 칸을 쓴 마지막 레벨(쓰지 않았으면 무효)
+            uint32              _idleRuns;
+        };
+
+        vector<Request> _requests;
+        vector<Slot>    _slots;
+        IRHIDevice*     _pDevice{ nullptr }; ///< 칸을 만든 디바이스
+
+        /** @brief 레벨 구간이 겹치지 않는 같은 모양의 칸입니다 — 이미 충분히 큰 가장 작은 칸, 없으면 이번 실행이 아직 쓰지 않아 키울 수 있는 칸, 그것도 없으면 새 칸. */
+        Slot& acquireSlot( const Request& request )
+        {
+            Slot* pReuse = nullptr;
+            for ( Slot& slot : _slots )
+            {
+                const bool bUnused        = slot._lastLevel == constant::invalid_index::kUint32;
+                const bool bFree          = bUnused || slot._lastLevel < request._firstLevel;
+                const bool bFits          = slot._buffer._capacityElements >= request._desc._elementCount;
+                const bool bSameShape     = slot._usage == request._desc._usage && slot._elementSize == request._desc._elementSize;
+                const bool bTooSmallInUse = bFits == false && bUnused == false;
+                const bool bCandidate     = bSameShape && bFree && bTooSmallInUse == false;
+                if ( bCandidate == false )
+                    continue;
+                const bool bBetter = pReuse == nullptr || ( bFits && ( pReuse->_buffer._capacityElements < request._desc._elementCount || slot._buffer._capacityElements < pReuse->_buffer._capacityElements ) );
+                if ( bBetter )
+                    pReuse = &slot;
+            }
+            if ( pReuse == nullptr )
+            {
+                _slots.push_back( Slot{ RHIStructuredBuffer{}, request._desc._usage, request._desc._elementSize, constant::invalid_index::kUint32, 0 } );
+                pReuse = &_slots.back();
+            }
+            pReuse->_lastLevel = request._lastLevel;
+            pReuse->_idleRuns  = 0;
+            return *pReuse;
+        }
+
+        /** @brief 칸을 모두 놓습니다(칸을 만든 디바이스로). 요청 목록과 디바이스는 그대로다. */
+        void releaseSlots()
+        {
+            for ( Slot& slot : _slots )
+            {
+                slot._buffer.release( _pDevice );
+            }
+            _slots.clear();
+        }
+    };
+
+    RenderGraph::RenderGraph()
+        : _pParallelScratch{ make_unique<ParallelScratch>() }
+        , _pBufferPool{ make_unique<BufferPool>() }
+        , _pQueueState{ make_unique<QueueState>() }
+    {
+    }
+
+    RenderGraph::~RenderGraph() = default;
+
+    void RenderGraph::releaseDeviceResources()
+    {
+        _pParallelScratch->_nodeCommandLists.clear();
+        _pParallelScratch->_nodeRecordCosts.clear(); // `clear()` 가 여기를 지난다 — 다음 그래프의 노드 번호는 다른 패스다
+        _pParallelScratch->_pReturnCommandList.reset();
+        _pParallelScratch->_passEntries.clear();
+        _pParallelScratch->_pCommandListDevice = nullptr;
+        _pBufferPool->releaseSlots();
+        _pBufferPool->_requests.clear();
+        _pBufferPool->_pDevice = nullptr;
+        _pQueueState->clearPending();
+        _pQueueState->_pJoinCommandList.reset();
+        _pQueueState->_pDevice = nullptr;
+    }
 
     optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
     {

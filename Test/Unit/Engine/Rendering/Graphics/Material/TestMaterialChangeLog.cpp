@@ -80,6 +80,22 @@ namespace
             return static_cast<const CompletionTestOwner*>( pOwner )->_bDone ? MaterialPendingLoadTracker::PollResult::Complete : MaterialPendingLoadTracker::PollResult::Pending;
         }
     };
+
+    /** @brief 묻는 중에 지켜보기 자신을 부르는 주인입니다. 콜백이 잠금 안에서 돌면 같은 스레드가 그 잠금을 다시 잡아 멈춘다. */
+    struct NestedWatchOwner
+    {
+        MaterialPendingLoadTracker* _pWatch{ nullptr };
+        CompletionTestOwner*     _pLateOwner{ nullptr };
+        uint32                   _seenWatchCount{ 0 };
+
+        static MaterialPendingLoadTracker::PollResult poll( void* pOwner )
+        {
+            NestedWatchOwner* const pSelf = static_cast<NestedWatchOwner*>( pOwner );
+            pSelf->_seenWatchCount                = pSelf->_pWatch->getTrackedCount();
+            pSelf->_pWatch->track( pSelf->_pLateOwner, &CompletionTestOwner::poll );
+            return MaterialPendingLoadTracker::PollResult::Complete;
+        }
+    };
 } // namespace
 
 /**
@@ -118,25 +134,6 @@ SW_TEST_CASE( MaterialChangeLogTest, CompletedLoadRecordsItsOwnerOnce )
     SW_EXPECT_EQUAL( afterComplete, log.getGeneration() );
     SW_EXPECT_EQUAL( 0u, watch.getTrackedCount() );
 }
-
-namespace
-{
-    /** @brief 묻는 중에 지켜보기 자신을 부르는 주인입니다. 콜백이 잠금 안에서 돌면 같은 스레드가 그 잠금을 다시 잡아 멈춘다. */
-    struct NestedWatchOwner
-    {
-        MaterialPendingLoadTracker* _pWatch{ nullptr };
-        CompletionTestOwner*     _pLateOwner{ nullptr };
-        uint32                   _seenWatchCount{ 0 };
-
-        static MaterialPendingLoadTracker::PollResult poll( void* pOwner )
-        {
-            NestedWatchOwner* const pSelf = static_cast<NestedWatchOwner*>( pOwner );
-            pSelf->_seenWatchCount                = pSelf->_pWatch->getTrackedCount();
-            pSelf->_pWatch->track( pSelf->_pLateOwner, &CompletionTestOwner::poll );
-            return MaterialPendingLoadTracker::PollResult::Complete;
-        }
-    };
-} // namespace
 
 /**
  * @brief [MaterialChangeLogTest] 묻기 콜백은 지켜보기의 잠금 밖에서 돈다. 콜백이 지켜보기를 다시 불러도 멈추지 않고, 그 사이 더한 주인은 다음 묻기에 실린다

@@ -618,40 +618,7 @@ namespace sw
                 return FieldReadResult::FieldFailed;
             }
         };
-    } // namespace
 
-    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
-    {
-        JSONDocument         doc;
-        const expected<void> built = JSONSerializerInternal::writeJSONDocument( doc, pInstance, typeInfo, params, context );
-        if ( built.has_value() == false )
-            return unexpected( built.error() );
-        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( params ) );
-    }
-
-    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params,
-                                               const SerializeContext& context )
-    {
-        if ( params.hasVersionHeader() )
-        {
-            // 절차는 세 형식이 공통이다(`SchemaReadUtil::runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
-            return SchemaReadUtil::runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
-                                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
-                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& orphans, uint32& outVersion )
-            {
-                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &orphans, &outVersion, context );
-            } ) );
-        }
-        if ( params.getStrictness() == ReadStrictness::Soft )
-            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, params.getOrphanOutput(), nullptr, context ), 0 };
-        JSONDocument           document;
-        const StrictReadResult read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
-                                                                   : StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
-        return { read.reportResult( params.getSourceName() ), 0 };
-    }
-
-    namespace
-    {
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
         struct JSONRequiredSource
         {
@@ -696,6 +663,36 @@ namespace sw
             }
         };
     } // namespace
+
+    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
+    {
+        JSONDocument         doc;
+        const expected<void> built = JSONSerializerInternal::writeJSONDocument( doc, pInstance, typeInfo, params, context );
+        if ( built.has_value() == false )
+            return unexpected( built.error() );
+        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( params ) );
+    }
+
+    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params,
+                                               const SerializeContext& context )
+    {
+        if ( params.hasVersionHeader() )
+        {
+            // 절차는 세 형식이 공통이다(`SchemaReadUtil::runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
+            return SchemaReadUtil::runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
+                                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
+                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& orphans, uint32& outVersion )
+            {
+                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &orphans, &outVersion, context );
+            } ) );
+        }
+        if ( params.getStrictness() == ReadStrictness::Soft )
+            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, params.getOrphanOutput(), nullptr, context ), 0 };
+        JSONDocument           document;
+        const StrictReadResult read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                                   : StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        return { read.reportResult( params.getSourceName() ), 0 };
+    }
 
     void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix )
     {

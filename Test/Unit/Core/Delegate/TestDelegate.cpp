@@ -195,6 +195,15 @@ namespace
     static_assert( std::is_destructible_v<CountingSubscriptionSourceImpl> == false );
     static_assert( std::is_destructible_v<sw::MulticastDelegate<void()>> && std::is_nothrow_move_constructible_v<sw::MulticastDelegate<void()>> );
     static_assert( std::is_destructible_v<sw::SubscriptionList<>> );
+
+    /** @brief 약한 참조의 대상입니다(화면이 빌리는 모델 자리). */
+    struct WeakRefTarget
+    {
+        int32             _value{ 7 };
+        sw::WeakRefSource _weakRefSource;
+
+        sw::WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+    };
 } // namespace
 
 struct DummyListener
@@ -1301,18 +1310,6 @@ SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow",
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SubscriptionSource destroyed without closeSubscriptions" ), child.getOutputTail() );
 }
-
-namespace
-{
-    /** @brief 약한 참조의 대상입니다(화면이 빌리는 모델 자리). */
-    struct WeakRefTarget
-    {
-        int32             _value{ 7 };
-        sw::WeakRefSource _weakRefSource;
-
-        sw::WeakRefSource& getWeakRefSource() { return _weakRefSource; }
-    };
-} // namespace
 
 /**
  * @brief [DelegateTest] 약한 참조는 대상이 사라지면 비고, 참조가 먼저 사라져도 대상은 그대로다

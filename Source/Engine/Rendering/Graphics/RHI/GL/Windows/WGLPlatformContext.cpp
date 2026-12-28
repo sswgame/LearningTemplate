@@ -23,6 +23,13 @@ namespace sw
         constexpr int32 kWGLContextCoreProfileBit = 0x0001; ///< WGL_CONTEXT_CORE_PROFILE_BIT_ARB
         constexpr int32 kWGLContextDebugBit       = 0x0001; ///< WGL_CONTEXT_DEBUG_BIT_ARB — KHR_debug 메시지를 드라이버가 만들 의무가 생기는 비트(비-Shipping 전용)
         using PFNWGLCREATECONTEXTATTRIBSARBPROC   = HGLRC( WINAPI* )( HDC hDC, HGLRC hShareContext, const int32* pAttribList );
+
+        /** @brief 다른 창의 표면입니다. 해제는 만들 때 읽은 창으로 합니다. */
+        struct WGLWindowSurface
+        {
+            HWND _hWnd{ nullptr };
+            HDC  _hDC{ nullptr };
+        };
     } // namespace
 
     WGLPlatformContext::WGLPlatformContext()
@@ -206,16 +213,6 @@ namespace sw
         // DC 를 바꾸는 길은 `OpenGLRHIDevice::bindSwapChain` 하나이고 부르는 쪽이 스왑 직전에 메인 창을 걸어 두었다 — 여기서 다시 `wglMakeCurrent` 하지 않는다.
         SwapBuffers( static_cast<HDC>( _pDeviceContext ) );
     }
-
-    namespace
-    {
-        /** @brief 다른 창의 표면입니다. 해제는 만들 때 읽은 창으로 합니다. */
-        struct WGLWindowSurface
-        {
-            HWND _hWnd{ nullptr };
-            HDC  _hDC{ nullptr };
-        };
-    } // namespace
 
     void* WGLPlatformContext::createWindowSurface( const RHISwapChainDesc& desc )
     {

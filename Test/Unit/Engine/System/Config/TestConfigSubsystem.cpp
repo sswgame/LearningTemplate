@@ -62,6 +62,38 @@ namespace
         document.getRoot().get( "_render" ).set( "_shadowLocalCullSlotLimit" ).setUint( limit );
         return document.dump().value_or( string() ); // 못 쓰면 빈 글 - 부르는 쪽의 읽기가 실패한다
     }
+
+    /** @brief 틀린 설정 한 줄 — 온전한 바탕 층 사본의 맨 위에 넣을 키와 값, 그리고 나와야 할 로그 id 입니다. */
+    struct InvalidEngineConfigKey
+    {
+        const utf8* _pKey;
+        float64     _value;
+        const utf8* _pExpectedID;
+    };
+
+    const InvalidEngineConfigKey kInvalidEngineConfigKeys[] = {
+        {"_maxFrameDeltaTme", 0.2,     "Serialization.OrphanValue"}, // 모르는 키
+        {  "_fixedDeltaTime", 0.0, "Serialization.ValueOutOfRange"}, // Min 밖
+    };
+
+    /** @brief 섹션 칸 하나를 바꾼 설정 — 칸 하나는 범위 안이지만 짝 칸과 어긋난다. 바탕 층 값은 주석에 적었다. */
+    struct CrossFieldEngineConfigCase
+    {
+        const utf8* _pSection;
+        const utf8* _pKey;
+        float64     _value;
+        const utf8* _pExpectedID;
+    };
+
+    const CrossFieldEngineConfigCase kCrossFieldEngineConfigCases[] = {
+        { "_audio",              "_reopenMaxDelay", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
+        {"_render",         "_taaMinHistoryWeight",  0.95,       "RenderSettings.TAAMinHistoryAboveMax"}, // 기록 비율 0.9
+        {"_render",     "_autoExposureHighPercent",   5.0,    "RenderSettings.AutoExposurePercentOrder"}, // 하한 10 %
+        {"_render", "_autoExposureHistogramLogMax", -12.0,  "RenderSettings.AutoExposureHistogramOrder"}, // 아래 끝 -10
+        { "_input",     "_uiStickReleaseMagnitude",   0.5, "InputSettings.StickReleaseNotBelowNavigate"}, // 누름 0.5
+        { "_input",       "_triggerPressThreshold",  0.05, "InputSettings.TriggerPressNotAboveDeadzone"}, // 데드존 0.05
+        { "_input",               "_navRepeatRate",   0.5,      "InputSettings.NavRepeatRateAboveDelay"}, // 지연 0.4 s
+    };
 } // namespace
 
 /**
@@ -222,22 +254,6 @@ SW_TEST_CASE( ConfigManagerTest, BakedSectionReadsAloneAndMissingSectionFails )
     SW_EXPECT_FALSE( BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSerach" ).has_value() );
 }
 
-namespace
-{
-    /** @brief 틀린 설정 한 줄 — 온전한 바탕 층 사본의 맨 위에 넣을 키와 값, 그리고 나와야 할 로그 id 입니다. */
-    struct InvalidEngineConfigKey
-    {
-        const utf8* _pKey;
-        float64     _value;
-        const utf8* _pExpectedID;
-    };
-
-    const InvalidEngineConfigKey kInvalidEngineConfigKeys[] = {
-        {"_maxFrameDeltaTme", 0.2,     "Serialization.OrphanValue"}, // 모르는 키
-        {  "_fixedDeltaTime", 0.0, "Serialization.ValueOutOfRange"}, // Min 밖
-    };
-} // namespace
-
 /**
  * @brief [ConfigManagerTest] 틀린 설정 파일은 기본값으로 떨어지지 않고 nullptr — 모르는 키 · 범위 밖 값을 이름으로 알린다
  * @details 베이크한 사본으로 조용히 떨어지면 고친 값이 무시된 것을 아무도 모른다. 파일이 없을 때도 같다(`MissingRequiredFileFails`).
@@ -285,28 +301,6 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
 }
-
-namespace
-{
-    /** @brief 섹션 칸 하나를 바꾼 설정 — 칸 하나는 범위 안이지만 짝 칸과 어긋난다. 바탕 층 값은 주석에 적었다. */
-    struct CrossFieldEngineConfigCase
-    {
-        const utf8* _pSection;
-        const utf8* _pKey;
-        float64     _value;
-        const utf8* _pExpectedID;
-    };
-
-    const CrossFieldEngineConfigCase kCrossFieldEngineConfigCases[] = {
-        { "_audio",              "_reopenMaxDelay", 500.0,          "AudioSettings.ReopenMaxBelowFirst"}, // 첫 간격 1000 ms
-        {"_render",         "_taaMinHistoryWeight",  0.95,       "RenderSettings.TAAMinHistoryAboveMax"}, // 기록 비율 0.9
-        {"_render",     "_autoExposureHighPercent",   5.0,    "RenderSettings.AutoExposurePercentOrder"}, // 하한 10 %
-        {"_render", "_autoExposureHistogramLogMax", -12.0,  "RenderSettings.AutoExposureHistogramOrder"}, // 아래 끝 -10
-        { "_input",     "_uiStickReleaseMagnitude",   0.5, "InputSettings.StickReleaseNotBelowNavigate"}, // 누름 0.5
-        { "_input",       "_triggerPressThreshold",  0.05, "InputSettings.TriggerPressNotAboveDeadzone"}, // 데드존 0.05
-        { "_input",               "_navRepeatRate",   0.5,      "InputSettings.NavRepeatRateAboveDelay"}, // 지연 0.4 s
-    };
-} // namespace
 
 /**
  * @brief [ConfigManagerTest] 짝 칸의 순서가 어긋난 엔진 설정은 읽기가 진다(오디오 백오프 · TAA · 자동 노출 · 입력 문턱)

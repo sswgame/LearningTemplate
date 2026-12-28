@@ -61,6 +61,16 @@ namespace
 
         void update() { _manager.update( GameSeconds{ 1.0f / 60.0f } ); }
     };
+
+    constexpr const utf8* kOccupantField = "_occupant";
+
+    /** @brief 탑승자 쪽 역색인에 적힌 탈것 수입니다. 색인이 없거나 항목이 없으면 0 입니다. */
+    size_t countIndexedVehicles( const GameObjectManager& manager, const GameObjectHandle& rider )
+    {
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
+        return pSources != nullptr ? pSources->size() : 0;
+    }
 } // namespace
 
 SW_TEST_CASE( VehicleSeatTest, DriverTakesTheVehicleAndGivesItBack )
@@ -393,19 +403,6 @@ SW_TEST_CASE( VehicleSeatTest, SeatFreesWhenTheRiderIsGone )
     fixture._pController->possess( *pNextPawn );
     SW_EXPECT_TRUE( VehicleSeatComponent::mount( *pNextPawn, *fixture._pSeat ) == MountResult::Mounted );
 }
-
-namespace
-{
-    constexpr const utf8* kOccupantField = "_occupant";
-
-    /** @brief 탑승자 쪽 역색인에 적힌 탈것 수입니다. 색인이 없거나 항목이 없으면 0 입니다. */
-    size_t countIndexedVehicles( const GameObjectManager& manager, const GameObjectHandle& rider )
-    {
-        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pSources = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
-        return pSources != nullptr ? pSources->size() : 0;
-    }
-} // namespace
 
 /** @brief [VehicleSeatTest] 탑승자 찾기 색인이 타기 · 내리기 · 다른 좌석으로 옮겨 타기를 따라간다 — 한 탑승자는 늘 좌석 하나에만 적힌다 */
 SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsMountDismountAndSeatSwap )

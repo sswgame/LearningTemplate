@@ -23,10 +23,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kSentUpdateCountField = "_sentUpdateCount"; ///< `MMOReplicator` 의 `PROPERTY( Transient )` 칸
-}
 
-namespace
-{
     struct MMOReplicatorParallelTestInternal
     {
         static constexpr int32 kClientCount = 24;
@@ -105,7 +102,7 @@ namespace
             return hashes;
         }
     };
-} // namespace
+}
 
 SW_TEST_CASE( MMOReplicatorParallelTest, MMOReplicatorSendsTheSameViewsOnWorkerThreads )
 {

@@ -51,6 +51,205 @@ namespace sw
                 return ContentPackManifest::makeEntryID( packRoot, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
             }
         };
+
+        /**
+         * @class ContentPackTypeSource
+         * @brief 콘텐츠 팩들의 매니페스트로 지은 표 하나(GUID → 종류 · 팩 · 소유, 폴더 줄)로 `IAssetTypeSource` 를 답합니다.
+         * @details 표는 팩을 붙이고 뗄 때(`invalidate`) 더러워지고, 다음 판정이 한 번 다시 짓는다. 붙인 디스크 도메인(테스트 픽스처 · 도구)이 바뀌어도 다시 짓는다.
+         *          판정은 에셋 참조를 풀 때마다 불리고 작업 스레드에서도 불리므로 표는 잠금 아래 둔다. 매니페스트 감시는 게임 스레드의 `invalidate` 만 건다.
+         */
+        class ContentPackTypeSource final : public IAssetTypeSource
+        {
+        public:
+            ContentPackTypeSource()
+                : _mutex{}
+                , _guidMap{}
+                , _folders{}
+                , _builtDiskDomainGeneration{ 0 }
+                , _addedPackRoots{}
+                , _packListMap{}
+                , _packListEpoch{ 0 }
+                , _packListDiskDomainGeneration{ 0 }
+                , _bDirty{ SW_TRUE }
+                , _watches{}
+            {
+            }
+
+            /**
+             * @brief 게임 팩 @p gamePackRoot 의 팩 목록입니다. 처음 물을 때 읽어 들고 있다가, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때 · 디스크 도메인이 바뀔 때) 버린다.
+             * @details 미니게임 정의 · 종류를 풀 때마다 매니페스트 수십 개를 다시 읽지 않는다. 읽기는 잠금 밖에서 하고, 그 사이 버려졌으면 담지 않는다(낡은 목록을 남기지 않는다).
+             *          목록은 바뀌지 않는 공유 판이라 잠금 안에서는 참조 수만 올린다. 버린 뒤에도 쥔 쪽의 판은 살아 있다.
+             */
+            expected<shared_ptr<const ContentPackList>> findPackList( string_view gamePackRoot ) const
+            {
+                const uint64 generation = engine::getSubsystem<AssetPaths>().getDiskDomainGeneration();
+                const string key        = StringUtil::toLower( PathRules::trimTrailingSlashes( gamePackRoot ) );
+                uint64       epoch      = 0;
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    if ( generation != _packListDiskDomainGeneration )
+                        clearPackListsLocked( generation );
+                    const auto found = _packListMap.find( key );
+                    if ( found != _packListMap.end() )
+                        return found->second;
+                    epoch = _packListEpoch;
+                }
+                expected<ContentPackList> list = ContentPackList::load( gamePackRoot );
+                if ( list.has_value() == false )
+                    return unexpected( list.error() );
+                shared_ptr<const ContentPackList> pList = sw::make_shared<ContentPackList>( std::move( *list ) );
+                ScopedLock<mutex>                 lock{ _mutex };
+                if ( epoch == _packListEpoch )
+                    _packListMap.insert_or_assign( key, pList );
+                return pList;
+            }
+
+            bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const override
+            {
+                // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
+                const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
+                const uint64              generation = assetPaths.getDiskDomainGeneration();
+                const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
+                ScopedLock<mutex>         lock{ _mutex };
+                if ( _bDirty || generation != _builtDiskDomainGeneration )
+                {
+                    vector<string> diskDomains;
+                    assetPaths.collectMountedDiskDomains( diskDomains );
+                    rebuildLocked( diskDomains, generation );
+                }
+                if ( guid.has_value() )
+                {
+                    const auto found = _guidMap.find( *guid );
+                    if ( found != _guidMap.end() )
+                    {
+                        outDeclaration = found->second;
+                        return true;
+                    }
+                }
+                for ( const pair<string, AssetTypeDeclaration>& folder : _folders )
+                {
+                    if ( PathUtil::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
+                    {
+                        outDeclaration = folder.second;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            expected<string> resolveType( string_view packRoot, string_view type, string_view owner ) const override { return ContentPackManifest::resolveType( packRoot, type, owner ); }
+
+            void invalidate() override
+            {
+                vector<string> packRoots;
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    _bDirty   = SW_TRUE;
+                    packRoots = _addedPackRoots;
+                    clearPackListsLocked( _packListDiskDomainGeneration );
+                }
+                // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
+                _watches.clear();
+                IDirectoryWatcher* const pWatch = engine::findSubsystem<IDirectoryWatcher>();
+                vector<string>           contentPacks;
+                if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( contentPacks ) == false )
+                    return;
+                packRoots.insert( packRoots.end(), contentPacks.begin(), contentPacks.end() );
+                for ( const string& packRoot : packRoots )
+                {
+                    Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ContentPackTypeSource::markDirty, this ) );
+                    if ( watch.isActive() )
+                        _watches.push_back( std::move( watch ) );
+                }
+            }
+
+            void addPackRoot( string_view packRoot ) override
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                VectorUtil::addUnique( _addedPackRoots, packRoot );
+                _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
+            }
+
+            void removePackRoot( string_view packRoot ) override
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                (void)VectorUtil::removeIf( _addedPackRoots, [packRoot]( const string& added )
+                { return added == packRoot; } );
+                _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
+            }
+
+        private:
+            void markDirty()
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                _bDirty = SW_TRUE;
+                clearPackListsLocked( _packListDiskDomainGeneration );
+            }
+
+            /** @brief 들고 있던 팩 목록을 버리고 세대를 올립니다(잠금 안). @p diskDomainGeneration 은 그 뒤 목록이 기대는 디스크 도메인 세대다. */
+            void clearPackListsLocked( uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
+            {
+                _packListMap.clear();
+                ++_packListEpoch;
+                _packListDiskDomainGeneration = diskDomainGeneration;
+            }
+
+            /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
+            void rebuildLocked( const vector<string>& diskDomains, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
+            {
+                _guidMap.clear();
+                _folders.clear();
+                vector<string> packRoots;
+                if ( ContentPackManifest::collectContentPackRoots( packRoots ) == false )
+                    SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared kinds are unknown" );
+                packRoots.insert( packRoots.end(), diskDomains.begin(), diskDomains.end() );
+                packRoots.insert( packRoots.end(), _addedPackRoots.begin(), _addedPackRoots.end() );
+                for ( const string& packRoot : packRoots )
+                {
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
+                    if ( manifest.has_value() == false )
+                    {
+                        if ( manifest.error().type() != ErrorType::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(붙인 디스크 도메인)
+                            SW_LOG_ERROR_ID( "ContentPackTypeSource.ManifestInvalid", "%#", manifest.error() );
+                        continue;
+                    }
+                    for ( const ContentPackEntry& entry : manifest->getEntries() )
+                    {
+                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._type };
+                        if ( entry._guid.has_value() == false )
+                        {
+                            _folders.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            continue;
+                        }
+                        // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
+                        const optional<string> assetID = AssetIndex::resolve( *entry._guid );
+                        if ( assetID.has_value() && ContentPackManifest::isInPack( packRoot, *assetID ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (kind '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
+                            continue;
+                        }
+                        if ( _guidMap.emplace( *entry._guid, std::move( declaration ) ).second == false )
+                            SW_LOG_ERROR_ID( "ContentPackTypeSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
+                    }
+                }
+                _builtDiskDomainGeneration = diskDomainGeneration;
+                _bDirty                    = SW_FALSE;
+            }
+
+        private:
+            mutable mutex                                                                 _mutex;
+            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _guidMap               SW_GUARDED_BY( _mutex );
+            mutable vector<pair<string, AssetTypeDeclaration>> _folders                   SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
+            vector<string> _addedPackRoots                                                SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
+            mutable unordered_map<string, shared_ptr<const ContentPackList>> _packListMap SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
+            mutable uint64 _packListEpoch                                                 SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
+            mutable uint64 _packListDiskDomainGeneration                                  SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`
+            mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
+            vector<Subscription>                                                          _watches; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
+        };
     } // namespace
 
     /** @brief 매니페스트도 에셋 종류다. 쿠킹하지 않고 팩에 그대로 담는다. */
@@ -401,208 +600,6 @@ namespace sw
         }
         return true;
     }
-
-    namespace
-    {
-        /**
-         * @class ContentPackTypeSource
-         * @brief 콘텐츠 팩들의 매니페스트로 지은 표 하나(GUID → 종류 · 팩 · 소유, 폴더 줄)로 `IAssetTypeSource` 를 답합니다.
-         * @details 표는 팩을 붙이고 뗄 때(`invalidate`) 더러워지고, 다음 판정이 한 번 다시 짓는다. 붙인 디스크 도메인(테스트 픽스처 · 도구)이 바뀌어도 다시 짓는다.
-         *          판정은 에셋 참조를 풀 때마다 불리고 작업 스레드에서도 불리므로 표는 잠금 아래 둔다. 매니페스트 감시는 게임 스레드의 `invalidate` 만 건다.
-         */
-        class ContentPackTypeSource final : public IAssetTypeSource
-        {
-        public:
-            ContentPackTypeSource()
-                : _mutex{}
-                , _guidMap{}
-                , _folders{}
-                , _builtDiskDomainGeneration{ 0 }
-                , _addedPackRoots{}
-                , _packListMap{}
-                , _packListEpoch{ 0 }
-                , _packListDiskDomainGeneration{ 0 }
-                , _bDirty{ SW_TRUE }
-                , _watches{}
-            {
-            }
-
-            /**
-             * @brief 게임 팩 @p gamePackRoot 의 팩 목록입니다. 처음 물을 때 읽어 들고 있다가, 종류 표와 같은 때(팩을 붙이고 뗄 때 · 매니페스트를 고칠 때 · 디스크 도메인이 바뀔 때) 버린다.
-             * @details 미니게임 정의 · 종류를 풀 때마다 매니페스트 수십 개를 다시 읽지 않는다. 읽기는 잠금 밖에서 하고, 그 사이 버려졌으면 담지 않는다(낡은 목록을 남기지 않는다).
-             *          목록은 바뀌지 않는 공유 판이라 잠금 안에서는 참조 수만 올린다. 버린 뒤에도 쥔 쪽의 판은 살아 있다.
-             */
-            expected<shared_ptr<const ContentPackList>> findPackList( string_view gamePackRoot ) const
-            {
-                const uint64 generation = engine::getSubsystem<AssetPaths>().getDiskDomainGeneration();
-                const string key        = StringUtil::toLower( PathRules::trimTrailingSlashes( gamePackRoot ) );
-                uint64       epoch      = 0;
-                {
-                    ScopedLock<mutex> lock{ _mutex };
-                    if ( generation != _packListDiskDomainGeneration )
-                        clearPackListsLocked( generation );
-                    const auto found = _packListMap.find( key );
-                    if ( found != _packListMap.end() )
-                        return found->second;
-                    epoch = _packListEpoch;
-                }
-                expected<ContentPackList> list = ContentPackList::load( gamePackRoot );
-                if ( list.has_value() == false )
-                    return unexpected( list.error() );
-                shared_ptr<const ContentPackList> pList = sw::make_shared<ContentPackList>( std::move( *list ) );
-                ScopedLock<mutex>                 lock{ _mutex };
-                if ( epoch == _packListEpoch )
-                    _packListMap.insert_or_assign( key, pList );
-                return pList;
-            }
-
-            bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const override
-            {
-                // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
-                const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
-                const uint64              generation = assetPaths.getDiskDomainGeneration();
-                const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
-                ScopedLock<mutex>         lock{ _mutex };
-                if ( _bDirty || generation != _builtDiskDomainGeneration )
-                {
-                    vector<string> diskDomains;
-                    assetPaths.collectMountedDiskDomains( diskDomains );
-                    rebuildLocked( diskDomains, generation );
-                }
-                if ( guid.has_value() )
-                {
-                    const auto found = _guidMap.find( *guid );
-                    if ( found != _guidMap.end() )
-                    {
-                        outDeclaration = found->second;
-                        return true;
-                    }
-                }
-                for ( const pair<string, AssetTypeDeclaration>& folder : _folders )
-                {
-                    if ( PathUtil::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
-                    {
-                        outDeclaration = folder.second;
-                        return true;
-                    }
-                }
-                return false;
-            }
-
-            expected<string> resolveType( string_view packRoot, string_view type, string_view owner ) const override { return ContentPackManifest::resolveType( packRoot, type, owner ); }
-
-            void invalidate() override
-            {
-                vector<string> packRoots;
-                {
-                    ScopedLock<mutex> lock{ _mutex };
-                    _bDirty   = SW_TRUE;
-                    packRoots = _addedPackRoots;
-                    clearPackListsLocked( _packListDiskDomainGeneration );
-                }
-                // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
-                _watches.clear();
-                IDirectoryWatcher* const pWatch = engine::findSubsystem<IDirectoryWatcher>();
-                vector<string>           contentPacks;
-                if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( contentPacks ) == false )
-                    return;
-                packRoots.insert( packRoots.end(), contentPacks.begin(), contentPacks.end() );
-                for ( const string& packRoot : packRoots )
-                {
-                    Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ContentPackTypeSource::markDirty, this ) );
-                    if ( watch.isActive() )
-                        _watches.push_back( std::move( watch ) );
-                }
-            }
-
-            void addPackRoot( string_view packRoot ) override
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                VectorUtil::addUnique( _addedPackRoots, packRoot );
-                _bDirty = SW_TRUE;
-                clearPackListsLocked( _packListDiskDomainGeneration );
-            }
-
-            void removePackRoot( string_view packRoot ) override
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                (void)VectorUtil::removeIf( _addedPackRoots, [packRoot]( const string& added )
-                { return added == packRoot; } );
-                _bDirty = SW_TRUE;
-                clearPackListsLocked( _packListDiskDomainGeneration );
-            }
-
-        private:
-            void markDirty()
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                _bDirty = SW_TRUE;
-                clearPackListsLocked( _packListDiskDomainGeneration );
-            }
-
-            /** @brief 들고 있던 팩 목록을 버리고 세대를 올립니다(잠금 안). @p diskDomainGeneration 은 그 뒤 목록이 기대는 디스크 도메인 세대다. */
-            void clearPackListsLocked( uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
-            {
-                _packListMap.clear();
-                ++_packListEpoch;
-                _packListDiskDomainGeneration = diskDomainGeneration;
-            }
-
-            /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
-            void rebuildLocked( const vector<string>& diskDomains, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
-            {
-                _guidMap.clear();
-                _folders.clear();
-                vector<string> packRoots;
-                if ( ContentPackManifest::collectContentPackRoots( packRoots ) == false )
-                    SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared kinds are unknown" );
-                packRoots.insert( packRoots.end(), diskDomains.begin(), diskDomains.end() );
-                packRoots.insert( packRoots.end(), _addedPackRoots.begin(), _addedPackRoots.end() );
-                for ( const string& packRoot : packRoots )
-                {
-                    const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
-                    if ( manifest.has_value() == false )
-                    {
-                        if ( manifest.error().type() != ErrorType::NotFound ) // 매니페스트가 없는 팩은 선언한 데이터가 없다(붙인 디스크 도메인)
-                            SW_LOG_ERROR_ID( "ContentPackTypeSource.ManifestInvalid", "%#", manifest.error() );
-                        continue;
-                    }
-                    for ( const ContentPackEntry& entry : manifest->getEntries() )
-                    {
-                        AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._type };
-                        if ( entry._guid.has_value() == false )
-                        {
-                            _folders.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
-                            continue;
-                        }
-                        // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
-                        const optional<string> assetID = AssetIndex::resolve( *entry._guid );
-                        if ( assetID.has_value() && ContentPackManifest::isInPack( packRoot, *assetID ) == false )
-                        {
-                            SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (kind '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
-                            continue;
-                        }
-                        if ( _guidMap.emplace( *entry._guid, std::move( declaration ) ).second == false )
-                            SW_LOG_ERROR_ID( "ContentPackTypeSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
-                    }
-                }
-                _builtDiskDomainGeneration = diskDomainGeneration;
-                _bDirty                    = SW_FALSE;
-            }
-
-        private:
-            mutable mutex                                                                 _mutex;
-            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _guidMap               SW_GUARDED_BY( _mutex );
-            mutable vector<pair<string, AssetTypeDeclaration>> _folders                   SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
-            mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
-            vector<string> _addedPackRoots                                                SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
-            mutable unordered_map<string, shared_ptr<const ContentPackList>> _packListMap SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
-            mutable uint64 _packListEpoch                                                 SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
-            mutable uint64 _packListDiskDomainGeneration                                  SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`
-            mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
-            vector<Subscription>                                                          _watches; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
-        };
-    } // namespace
 
     /**
      * @class ContentPackTypeSourceSubsystem

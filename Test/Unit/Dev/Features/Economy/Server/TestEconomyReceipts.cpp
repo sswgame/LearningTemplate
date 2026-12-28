@@ -579,6 +579,90 @@ namespace
             SW_EXPECT_TRUE( data._database.commit( transaction ) == ServiceStoreResult::Ok );
         }
     };
+
+    /** @brief 현금으로 산 장비 `blade` 를 다루는 묶음입니다. */
+    struct EquipmentReceiptFixture : ReceiptFixture
+    {
+        EconomyRedeemReply redeemBlade( int64 quantity, uint64 randomRoll )
+        {
+            EconomyRedeemInput input;
+            input._receipt._storeName     = "fake";
+            input._receipt._transactionID = "tx1";
+            input._receipt._status        = ReceiptStatus::Valid;
+            input._accountID              = kBuyer;
+            input._now                    = kNow;
+            input._pItemCatalog           = &_items;
+            input._randomRoll             = randomRoll;
+            input._bRandomReady           = SW_TRUE;
+            input._receipt._itemList.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
+            return redeemInput( _database, input );
+        }
+
+        /** @brief @p holder 가 지금 가진 장비 개체입니다. */
+        vector<LedgerAssetID> listOwnedItems( const LedgerHolder& holder )
+        {
+            vector<LedgerBalance> balances;
+            SW_EXPECT_TRUE( LedgerStore::listBalances( _database, holder, balances ) == ServiceStoreResult::Ok );
+            vector<LedgerAssetID> blades;
+            for ( const LedgerBalance& balance : balances )
+            {
+                if ( balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 )
+                    blades.push_back( balance._assetID );
+            }
+            return blades;
+        }
+
+        /** @brief 구매자의 개체 @p assetID 를 @p to 로 옮깁니다. 창고로 보낼 때만 @p bOwnerStorage 를 켠다(귀속 장비). */
+        LedgerResult moveBlade( const LedgerAssetID& assetID, const LedgerHolder& to, string_view journalKey, bool bOwnerStorage )
+        {
+            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+            request._journalKey           = string( journalKey );
+            request._reason               = "test.move";
+            request._bOwnerStorage        = bOwnerStorage ? SW_TRUE : SW_FALSE;
+            request.addPosting( LedgerHolder::makeAccount( kBuyer ), to, assetID, 1 );
+            LedgerTransferResult moved;
+            return LedgerStore::executeTransfer( _database, request, moved );
+        }
+    };
+
+    /** @brief 답을 미루는 스토어입니다. `answerAll` 전까지 결과를 내지 않습니다(스토어 서버가 느린 자리). */
+    class HoldingReceiptValidator final : public IReceiptValidator
+    {
+    public:
+        const utf8*             getStoreName() const override { return "hold"; }
+        const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
+        void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds ) override { _heldList.push_back( request ); }
+        void                    update( UnixMilliseconds ) override {}
+        void                    pollCompletions( vector<ReceiptValidationResult>& outResults ) override
+        {
+            for ( const ReceiptValidationRequest& request : _answeredList )
+            {
+                ReceiptValidationResult& result = outResults.emplace_back();
+                result._ticket                  = request._ticket;
+                result._accountID               = request._accountID;
+                result._status                  = ReceiptStatus::Retry;
+            }
+            _answeredList.clear();
+        }
+        void pollRefunds( vector<ReceiptRefundNotification>& ) override {}
+        void shutdown() override { answerAll(); } // 실제 제공자(`StoreReceiptValidator::shutdown`)처럼 날아가던 검증을 Retry 로 끝낸다
+        void answerAll()
+        {
+            _answeredList.insert( _answeredList.end(), _heldList.begin(), _heldList.end() );
+            _heldList.clear();
+        }
+
+    private:
+        ReceiptBuyerRule                 _buyerRule{};
+        vector<ReceiptValidationRequest> _heldList{};
+        vector<ReceiptValidationRequest> _answeredList{};
+    };
+
+    /** @brief 계정 @p accountID 의 영수증 지급 거절 감사 줄(`economy.redeem.denied`) 수입니다. */
+    int32 countRedeemDeniedOf( MemoryServiceDatabase& database, AccountID accountID )
+    {
+        return test::ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeAccountInstigator( accountID ), "economy.redeem.denied" );
+    }
 } // namespace
 
 /** @brief [EconomyReceiptsTest] 지급: 카탈로그의 지급대로 받고, 같은 거래를 다시 내면 재생으로 한 번만 받으며, 다른 계정은 AlreadyRedeemed 다 */
@@ -1056,54 +1140,6 @@ SW_TEST_CASE( EconomyReceiptsTest, PartialRefundRevokesOnlyItsUnits )
     SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
-
-namespace
-{
-    /** @brief 현금으로 산 장비 `blade` 를 다루는 묶음입니다. */
-    struct EquipmentReceiptFixture : ReceiptFixture
-    {
-        EconomyRedeemReply redeemBlade( int64 quantity, uint64 randomRoll )
-        {
-            EconomyRedeemInput input;
-            input._receipt._storeName     = "fake";
-            input._receipt._transactionID = "tx1";
-            input._receipt._status        = ReceiptStatus::Valid;
-            input._accountID              = kBuyer;
-            input._now                    = kNow;
-            input._pItemCatalog           = &_items;
-            input._randomRoll             = randomRoll;
-            input._bRandomReady           = SW_TRUE;
-            input._receipt._itemList.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
-            return redeemInput( _database, input );
-        }
-
-        /** @brief @p holder 가 지금 가진 장비 개체입니다. */
-        vector<LedgerAssetID> listOwnedItems( const LedgerHolder& holder )
-        {
-            vector<LedgerBalance> balances;
-            SW_EXPECT_TRUE( LedgerStore::listBalances( _database, holder, balances ) == ServiceStoreResult::Ok );
-            vector<LedgerAssetID> blades;
-            for ( const LedgerBalance& balance : balances )
-            {
-                if ( balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 )
-                    blades.push_back( balance._assetID );
-            }
-            return blades;
-        }
-
-        /** @brief 구매자의 개체 @p assetID 를 @p to 로 옮깁니다. 창고로 보낼 때만 @p bOwnerStorage 를 켠다(귀속 장비). */
-        LedgerResult moveBlade( const LedgerAssetID& assetID, const LedgerHolder& to, string_view journalKey, bool bOwnerStorage )
-        {
-            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
-            request._journalKey           = string( journalKey );
-            request._reason               = "test.move";
-            request._bOwnerStorage        = bOwnerStorage ? SW_TRUE : SW_FALSE;
-            request.addPosting( LedgerHolder::makeAccount( kBuyer ), to, assetID, 1 );
-            LedgerTransferResult moved;
-            return LedgerStore::executeTransfer( _database, request, moved );
-        }
-    };
-} // namespace
 
 /**
  * @brief [EconomyReceiptsTest] 현금으로 산 장비는 귀속 개체로 한 번 들어온다. 같은 영수증을 다른 난수로 다시 내도 둘째 개체가 생기지 않고 남에게 넘길 수 없다
@@ -1771,42 +1807,6 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     SW_EXPECT_FALSE( service.initialize( store, settings ) );
 }
 
-namespace
-{
-    /** @brief 답을 미루는 스토어입니다. `answerAll` 전까지 결과를 내지 않습니다(스토어 서버가 느린 자리). */
-    class HoldingReceiptValidator final : public IReceiptValidator
-    {
-    public:
-        const utf8*             getStoreName() const override { return "hold"; }
-        const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
-        void                    submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds ) override { _heldList.push_back( request ); }
-        void                    update( UnixMilliseconds ) override {}
-        void                    pollCompletions( vector<ReceiptValidationResult>& outResults ) override
-        {
-            for ( const ReceiptValidationRequest& request : _answeredList )
-            {
-                ReceiptValidationResult& result = outResults.emplace_back();
-                result._ticket                  = request._ticket;
-                result._accountID               = request._accountID;
-                result._status                  = ReceiptStatus::Retry;
-            }
-            _answeredList.clear();
-        }
-        void pollRefunds( vector<ReceiptRefundNotification>& ) override {}
-        void shutdown() override { answerAll(); } // 실제 제공자(`StoreReceiptValidator::shutdown`)처럼 날아가던 검증을 Retry 로 끝낸다
-        void answerAll()
-        {
-            _answeredList.insert( _answeredList.end(), _heldList.begin(), _heldList.end() );
-            _heldList.clear();
-        }
-
-    private:
-        ReceiptBuyerRule                 _buyerRule{};
-        vector<ReceiptValidationRequest> _heldList{};
-        vector<ReceiptValidationRequest> _answeredList{};
-    };
-} // namespace
-
 /** @brief [EconomyReceiptsTest] 한 계정이 검증을 쌓으면 계정 상한에서 Busy 이고 다른 계정은 받는다. 답이 오면 자리가 풀린다. 상한이 없으면 한 계정이 스토어 호출 한도를 다 먹는다 */
 SW_TEST_CASE( EconomyReceiptsTest, ValidationFloodIsBusyPerAccount )
 {
@@ -1872,15 +1872,6 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._replies.size() );
     SW_EXPECT_TRUE( EconomyReplySink::toResult( sink._replies[0] ) == EconomyResult::ReceiptPending );
 }
-
-namespace
-{
-    /** @brief 계정 @p accountID 의 영수증 지급 거절 감사 줄(`economy.redeem.denied`) 수입니다. */
-    int32 countRedeemDeniedOf( MemoryServiceDatabase& database, AccountID accountID )
-    {
-        return test::ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeAccountInstigator( accountID ), "economy.redeem.denied" );
-    }
-} // namespace
 
 /**
  * @brief [EconomyReceiptsTest] 영수증 지급 요청은 계정마다 창 한도까지만 레지스트리로 간다. 넘은 요청은 kRateLimited 이고 스토어 검증을 부르지 않으며(그 거래를 다른 계정이 지급받는다), 다른 계정은 제 창을 쓴다. 캐시가 세지 못하면 kUnavailable 이다

@@ -166,6 +166,34 @@ namespace
 
         int64 getBalanceOf( AccountID accountID, string_view assetID ) { return test::LedgerTestUtil::readAccountBalance( _database, accountID, assetID ); }
     };
+
+    constexpr string_view kSocketedBlade  = "item.blade_rune-0000000000000001";
+    constexpr string_view kBoundBlade = "item.blade_master-0000000000000002";
+
+    /** @brief 장비 개체 하나를 발행하는 요청을 원장에 넣습니다. @p pState 가 nullptr 이면 상태 없이 발행합니다. */
+    LedgerResult mintEquipment( TradeWorld& world, AccountID accountID, string_view assetID, const LedgerItemState* pState, string_view journalKey, bool* pOutReplayed = nullptr )
+    {
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
+        const LedgerAssetID   asset   = LedgerAssetID::parseOrEmpty( assetID );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), asset, 1 );
+        if ( pState != nullptr )
+            request._mintItems.push_back( LedgerItem{ asset, *pState } );
+        request._journalKey = string( journalKey );
+        request._reason     = "test.mint";
+        LedgerTransferResult result;
+        const LedgerResult   moved = LedgerStore::executeTransfer( world._database, request, result );
+        if ( pOutReplayed != nullptr )
+            *pOutReplayed = result._bReplayed == SW_TRUE;
+        return moved;
+    }
+
+    LedgerItemState makeSocketedState()
+    {
+        LedgerItemState state;
+        state._enhanceLevel = 2;
+        state._socketedList = { LedgerAssetID::parseOrEmpty( "item.gem_nova" ), LedgerAssetID::parseOrEmpty( "item.gem_ward" ) };
+        return state;
+    }
 } // namespace
 
 /** @brief [TradeLogicTest] 초대: 자신 · 0 은 Invalid, 이미 거래 중이면 AlreadyTrading · PeerBusy 이고, 거절하면 다시 초대할 수 있다 */
@@ -598,37 +626,6 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     restarted._service.update( kNow + TradeConstant::kExpiryRetry );
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
 }
-
-namespace
-{
-    constexpr string_view kSocketedBlade  = "item.blade_rune-0000000000000001";
-    constexpr string_view kBoundBlade = "item.blade_master-0000000000000002";
-
-    /** @brief 장비 개체 하나를 발행하는 요청을 원장에 넣습니다. @p pState 가 nullptr 이면 상태 없이 발행합니다. */
-    LedgerResult mintEquipment( TradeWorld& world, AccountID accountID, string_view assetID, const LedgerItemState* pState, string_view journalKey, bool* pOutReplayed = nullptr )
-    {
-        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
-        const LedgerAssetID   asset   = LedgerAssetID::parseOrEmpty( assetID );
-        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), asset, 1 );
-        if ( pState != nullptr )
-            request._mintItems.push_back( LedgerItem{ asset, *pState } );
-        request._journalKey = string( journalKey );
-        request._reason     = "test.mint";
-        LedgerTransferResult result;
-        const LedgerResult   moved = LedgerStore::executeTransfer( world._database, request, result );
-        if ( pOutReplayed != nullptr )
-            *pOutReplayed = result._bReplayed == SW_TRUE;
-        return moved;
-    }
-
-    LedgerItemState makeSocketedState()
-    {
-        LedgerItemState state;
-        state._enhanceLevel = 2;
-        state._socketedList = { LedgerAssetID::parseOrEmpty( "item.gem_nova" ), LedgerAssetID::parseOrEmpty( "item.gem_ward" ) };
-        return state;
-    }
-} // namespace
 
 /** @brief [TradeLogicTest] 장비 개체: 거래 창에 서버의 상태가 실리고, 정산 뒤 개체와 상태가 그대로 상대에게 간다 */
 SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )

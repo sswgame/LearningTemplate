@@ -247,6 +247,55 @@ namespace
             }
         }
     };
+
+    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
+  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
+  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
+  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
+  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
+</ItemCatalog>)";
+
+    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
+  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
+  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
+</RecipeCatalog>)";
+
+    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
+  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
+  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
+  <Action id="apple"><Change need="hunger" amount="4"/></Action>
+</NeedCatalog>)";
+
+    struct VoxelSurvivalFixture
+    {
+        ItemCatalog   _items;
+        RecipeCatalog _recipes;
+        NeedCatalog   _needs;
+        VoxelSurvivalState _survival;
+
+        VoxelSurvivalFixture()
+        {
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
+            _survival.initialize( _items, _recipes, _needs );
+        }
+    };
+
+    struct VoxelRailCartTestUtil
+    {
+        static VoxelRailCartRules makeRules()
+        {
+            VoxelRailCartRules rules;
+            rules._maxSpeed          = 8.0f;
+            rules._pushAcceleration  = 4.0f;
+            rules._friction          = 0.5f;
+            rules._slopeAcceleration = 3.0f;
+            return rules;
+        }
+
+        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
+    };
 } // namespace
 
 // ---- 카탈로그 ----
@@ -912,43 +961,6 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
 
 // ---- 가방 · 도구 · 제작 ----
 
-namespace
-{
-    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
-  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
-  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
-  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
-  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
-</ItemCatalog>)";
-
-    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
-  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
-  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
-</RecipeCatalog>)";
-
-    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
-  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
-  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
-  <Action id="apple"><Change need="hunger" amount="4"/></Action>
-</NeedCatalog>)";
-
-    struct VoxelSurvivalFixture
-    {
-        ItemCatalog   _items;
-        RecipeCatalog _recipes;
-        NeedCatalog   _needs;
-        VoxelSurvivalState _survival;
-
-        VoxelSurvivalFixture()
-        {
-            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
-            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
-            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
-            _survival.initialize( _items, _recipes, _needs );
-        }
-    };
-} // namespace
-
 /** @brief [VoxelSurvivalTest] 아이템 표의 능력치 이름은 아이템과 강화 단계 모두 본다 */
 SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
 {
@@ -1410,24 +1422,6 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_EXPECT_EQUAL( 0, mobs.getCount() );
     SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() );
 }
-
-namespace
-{
-    struct VoxelRailCartTestUtil
-    {
-        static VoxelRailCartRules makeRules()
-        {
-            VoxelRailCartRules rules;
-            rules._maxSpeed          = 8.0f;
-            rules._pushAcceleration  = 4.0f;
-            rules._friction          = 0.5f;
-            rules._slopeAcceleration = 3.0f;
-            return rules;
-        }
-
-        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
-    };
-} // namespace
 
 SW_TEST_CASE( VoxelRailCartTest, FollowsStraightTurnAndSlopesToTheDeadEnd )
 {

@@ -42,6 +42,25 @@ namespace
     {
         return sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( pName ) );
     }
+
+    using sw::test::ScopedTestModule;
+
+    /** @brief @p pFullyQualifiedName 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
+    sw::EnumInfo makeTestEnum( const utf8* pFullyQualifiedName, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> enumerators )
+    {
+        sw::EnumInfo info;
+        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
+        info._name               = info._fullyQualifiedName;
+        info._moduleName         = sw::hashed_string( pModuleName );
+        info._size               = 1;
+        for ( const auto& [pName, value] : enumerators )
+        {
+            const sw::hashed_string name( pName );
+            info._nameToValue.insert_or_assign( name, value );
+            info._valueToName.try_emplace( value, name );
+        }
+        return info;
+    }
 } // namespace
 
 /**
@@ -187,28 +206,6 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NarrowEnumValuesMatchTheirNamesInMemory )
     expectRoundTrip( "sw::TestSignedNarrowEnum", sw::TestSignedNarrowEnum::Negative, "Negative" );
     expectRoundTrip( "sw::TestSignedNarrowEnum", sw::TestSignedNarrowEnum::Positive, "Positive" );
 }
-
-namespace
-{
-    using sw::test::ScopedTestModule;
-
-    /** @brief @p pFullyQualifiedName 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFullyQualifiedName, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> enumerators )
-    {
-        sw::EnumInfo info;
-        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
-        info._name               = info._fullyQualifiedName;
-        info._moduleName         = sw::hashed_string( pModuleName );
-        info._size               = 1;
-        for ( const auto& [pName, value] : enumerators )
-        {
-            const sw::hashed_string name( pName );
-            info._nameToValue.insert_or_assign( name, value );
-            info._valueToName.try_emplace( value, name );
-        }
-        return info;
-    }
-} // namespace
 
 /**
  * @brief [ReflectionEnumInfoTest] 텍스트를 enum 으로 읽을 때 모르는 이름은 실패다 — 조용히 0 이 되지 않는다

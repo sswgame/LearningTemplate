@@ -69,6 +69,51 @@ namespace
     {
         static constexpr const utf8* kLayout = "lb.settle.%s.%h";
     };
+
+    /** @brief 원장 잔액 키(`ledger_balance`)와 같은 모양이다. 두 칸 모두 바깥에서 온 글이다. */
+    struct TestTwoTextKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%s/%s";
+    };
+    /** @brief 감사 줄 키(`service_audit`)와 같은 모양이다. */
+    struct TestPathKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%p/%t/%x";
+    };
+
+    // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널, 관계 개수, 푸시 기기).
+    struct TestAccountPairKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%x/%x";
+    };
+    struct TestAccountNameKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%x/%s";
+    };
+    struct TestAchievementMailKeyLayout
+    {
+        static constexpr const utf8* kLayout = "ach.%x.%s";
+    };
+    struct TestTTLIndexKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%t/%s";
+    };
+    struct TestMailItemKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%x/%t.%x";
+    };
+    struct TestBusChannelShape
+    {
+        static constexpr const utf8* kLayout = "bus:%s";
+    };
+    struct TestCountKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%x";
+    };
+    struct TestDeviceKeyLayout
+    {
+        static constexpr const utf8* kLayout = "%x/%s.%x";
+    };
 } // namespace
 
 /** @brief [ServiceKeyUtilTest] 강형 키는 모양 글대로 칸을 붙이고(접두 · 구분 · 꼬리 글자 그대로), 시각의 음수는 0 이다 */
@@ -97,20 +142,6 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
     static_assert( ServiceKeyLayout::hasBoundedText<uint64, string_view>( "%x/%s" ) == false, "a trailing text part takes any value" );
     static_assert( ServiceKeyLayout::hasBoundedText<string_view, uint64>( "%p/%x" ) == false, "a path part takes any value" );
 }
-
-namespace
-{
-    /** @brief 원장 잔액 키(`ledger_balance`)와 같은 모양이다. 두 칸 모두 바깥에서 온 글이다. */
-    struct TestTwoTextKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%s/%s";
-    };
-    /** @brief 감사 줄 키(`service_audit`)와 같은 모양이다. */
-    struct TestPathKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%p/%t/%x";
-    };
-} // namespace
 
 /** @brief [ServiceKeyUtilTest] 바깥 글을 받는 글 칸은 구분 글자를 담으면 키 · 접두를 만들지 않아 다른 주인의 키와 겹치지 않고, 경로 칸은 구분 글자를 담아도 끝에서 세어 읽는다 */
 SW_TEST_CASE( ServiceKeyUtilTest, BoundedTextRefusesItsSeparatorAndPathPartsCountFromTheEnd )
@@ -222,43 +253,6 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     SW_REQUIRE_TRUE( jobMade.has_value() );
     SW_EXPECT_EQUAL( job, jobMade->view() );
 }
-
-namespace
-{
-    // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널, 관계 개수, 푸시 기기).
-    struct TestAccountPairKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%x";
-    };
-    struct TestAccountNameKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%s";
-    };
-    struct TestAchievementMailKeyLayout
-    {
-        static constexpr const utf8* kLayout = "ach.%x.%s";
-    };
-    struct TestTTLIndexKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%t/%s";
-    };
-    struct TestMailItemKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%t.%x";
-    };
-    struct TestBusChannelShape
-    {
-        static constexpr const utf8* kLayout = "bus:%s";
-    };
-    struct TestCountKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x";
-    };
-    struct TestDeviceKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%s.%x";
-    };
-} // namespace
 
 /** @brief [ServiceKeyUtilTest] 손 자르기로 읽던 표(친구 · 순위표 통계 · 업적 · 로그인 연동 · TTL 색인 · 우편 · 버스 채널)의 저장 키 표본을 모양으로 읽어 다시 만들면 같은 바이트다 */
 SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )

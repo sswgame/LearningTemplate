@@ -35,6 +35,21 @@ namespace
             return false;
         }
     };
+
+    /** @brief `FileUtil::exists` 를 @p T 로 부를 수 있으면 true — 문자열 판은 private 이라 바깥에서는 부를 수 없다(접근 검사도 치환 실패다). */
+    template <typename T, typename = void>
+    struct CanCallExists : std::false_type
+    {
+    };
+    template <typename T>
+    struct CanCallExists<T, std::void_t<decltype( FileUtil::exists( std::declval<T>() ) )>> : std::true_type
+    {
+    };
+    static_assert( CanCallExists<const AbsolutePath&>::value, "disk I/O takes AbsolutePath" );
+    static_assert( CanCallExists<string>::value == false && CanCallExists<string_view>::value == false && CanCallExists<const utf8*>::value == false,
+                   "disk I/O does not take strings - lift them with FileUtil::toDiskPath" );
+    static_assert( std::is_convertible_v<string, AbsolutePath> == false && std::is_convertible_v<string_view, AbsolutePath> == false,
+                   "a string never becomes a disk path implicitly" );
 } // namespace
 
 SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
@@ -188,24 +203,6 @@ SW_TEST_CASE( FileSystemTest, RelativePathsDoNotReachTheOS )
     SW_EXPECT_LOG( "File.RelativePath" );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( "Config/Engine/EngineConfig.json" ) ) ); // 작업 폴더가 저장소 루트여도 없다
 }
-
-namespace
-{
-    /** @brief `FileUtil::exists` 를 @p T 로 부를 수 있으면 true — 문자열 판은 private 이라 바깥에서는 부를 수 없다(접근 검사도 치환 실패다). */
-    template <typename T, typename = void>
-    struct CanCallExists : std::false_type
-    {
-    };
-    template <typename T>
-    struct CanCallExists<T, std::void_t<decltype( FileUtil::exists( std::declval<T>() ) )>> : std::true_type
-    {
-    };
-    static_assert( CanCallExists<const AbsolutePath&>::value, "disk I/O takes AbsolutePath" );
-    static_assert( CanCallExists<string>::value == false && CanCallExists<string_view>::value == false && CanCallExists<const utf8*>::value == false,
-                   "disk I/O does not take strings - lift them with FileUtil::toDiskPath" );
-    static_assert( std::is_convertible_v<string, AbsolutePath> == false && std::is_convertible_v<string_view, AbsolutePath> == false,
-                   "a string never becomes a disk path implicitly" );
-} // namespace
 
 /**
  * @brief 문자열 → 디스크 경로의 명시적 입구(`FileUtil::toDiskPath`): 엄격한 절대 경로는 구분자를 `/` 로 맞추고, 빈 글은 오류 없이 빈 경로이며 그 경로의 I/O 는 실패한다.

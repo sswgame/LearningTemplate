@@ -31,6 +31,26 @@ namespace
         { log.beginFrame(); } };
         frameThread.join();
     }
+
+    /** @brief 가짜 팩토리 텍스처(64x64 RGBA8, 밉 하나) 전체를 채우는 업로드입니다. @p bytes 가 바이트를 쥔다. */
+    RHITextureUploadDesc makeWholeUpload( const vector<uint8>& bytes )
+    {
+        RHITextureUploadDesc upload{};
+        upload._pData     = bytes.data();
+        upload._sizeBytes = static_cast<uint32>( bytes.size() );
+        upload._mipLevels = 1;
+        return upload;
+    }
+    /** @brief 가짜 팩토리 텍스처의 왼쪽 위 2x2 구간 업로드입니다. */
+    RHITextureRegionUploadDesc makeRegionUpload( const vector<uint8>& bytes )
+    {
+        RHITextureRegionUploadDesc region{};
+        region._pData     = bytes.data();
+        region._sizeBytes = static_cast<uint32>( bytes.size() );
+        region._width     = 2;
+        region._height    = 2;
+        return region;
+    }
 } // namespace
 
 /**
@@ -325,29 +345,6 @@ SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsR
     (void)device.submitTextureReadback( kRecorded, 0, 0, layout ); // 프레임 끝 뒤다
     SW_EXPECT_EQUAL( 2u, device._textureReadbackCount );
 }
-
-namespace
-{
-    /** @brief 가짜 팩토리 텍스처(64x64 RGBA8, 밉 하나) 전체를 채우는 업로드입니다. @p bytes 가 바이트를 쥔다. */
-    RHITextureUploadDesc makeWholeUpload( const vector<uint8>& bytes )
-    {
-        RHITextureUploadDesc upload{};
-        upload._pData     = bytes.data();
-        upload._sizeBytes = static_cast<uint32>( bytes.size() );
-        upload._mipLevels = 1;
-        return upload;
-    }
-    /** @brief 가짜 팩토리 텍스처의 왼쪽 위 2x2 구간 업로드입니다. */
-    RHITextureRegionUploadDesc makeRegionUpload( const vector<uint8>& bytes )
-    {
-        RHITextureRegionUploadDesc region{};
-        region._pData     = bytes.data();
-        region._sizeBytes = static_cast<uint32>( bytes.size() );
-        region._width     = 2;
-        region._height    = 2;
-        return region;
-    }
-} // namespace
 
 /**
  * @brief [RHITextureUploadRouteTest] 렌더 그래프를 기록하는 스레드는 내용이 있는 텍스처를 다시 쓰지 못한다(배포 구성도). 첫 내용은 받는다
