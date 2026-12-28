@@ -1,9 +1,9 @@
 /**
  * @file FighterCatalog.h
- * @brief 철권 같은 3D 격투의 캐릭터 데이터입니다. 기반 `MoveCatalog` 의 프레임 데이터에 커맨드(철권 표기), 시작 자세, 조건, 스트링, 콤보 성질을 붙입니다.
+ * @brief 철권 같은 3D 격투의 캐릭터 데이터입니다. 기술 한 줄이 프레임 데이터(`MoveFrameData`)와 커맨드(철권 표기), 시작 자세, 조건, 게이지 비용, 스타일, 콤보 성질을 다 가집니다.
  *        체력, 걷기, 몸 크기, 횡이동, 점프 수치도 여기에 둡니다.
  * @details 정의 구조체는 리플렉션 스키마다 — 기본값은 초기값, 범위는 `PROPERTY( Min · Max )`, 필수는 `Required` 이고 `XMLFields::readProperties` 가 읽는다.
- *          커맨드 표기 · 자세 목록 · 프레임 데이터처럼 칸 하나로 담지 않는 값은 손으로 읽는다.
+ *          커맨드 표기 · 자세 목록 · 판정 상자처럼 칸 하나로 담지 않는 값은 손으로 읽는다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -16,12 +16,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Input/InputCommandBuffer.h"
 
@@ -42,14 +42,18 @@ namespace sw
         Stance,   ///< 캐릭터 고유 자세(`FighterMove::_stance` 로 이름을 정한다)
     };
 
-    /** @brief 캐릭터의 기술 하나입니다. 프레임 데이터, 기술을 내는 방법, 맞았을 때의 콤보 성질을 담습니다. */
+    /**
+     * @brief 캐릭터의 기술 하나입니다. 프레임 데이터(물려받은 칸)에 기술을 내는 방법과 맞았을 때의 콤보 성질을 더합니다.
+     * @details 한 줄(`<Move>`)이 기술의 전부다 — EX 기술은 `command` · `meterCost` · `group="EX"` · `weapon` 을 적은 한 줄이고, 그 묶음을 여는 캔슬 창(`<Cancel groups="EX">`)은 고치지 않는다.
+     */
     REFLECT()
-    struct FighterMove
+    struct FighterMove : public MoveFrameData
     {
         REFLECT_BODY();
 
-        MoveFrameData _frame{};   ///< 기반 프레임 데이터(`_frame._id` 가 이 기술의 id, 속성 `id` · `frames`)
-        InputCommand  _command{}; ///< 커맨드(우선도 포함, 속성 `command` · `priority` · `maxGap`)
+        InputCommand _command{}; ///< 커맨드(우선도 포함, 속성 `command` · `priority` · `maxGap`)
+        PROPERTY()
+        hashed_string _weapon{}; ///< 이 장비(같은 캐릭터의 `<Weapon id>`)를 들었을 때만 나간다. 비면 늘 나간다
         PROPERTY()
         hashed_string _stance{}; ///< `Stance` 자세에서만 쓰는 자세 이름
         PROPERTY()
@@ -61,13 +65,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32  _projectileFrames{ 0 }; ///< 투사체의 수명(프레임). 투사체 기술이면 1 이상이다
         uint16 _breakButtons{ 0 };     ///< 잡기 기술에서 이 버튼을 풀기 창 안에 누르면 풀린다(`_breakButtonsNotation` 에서 만든다)
-        // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_frame` · `_breakButtons` 로 옮긴다.
-        PROPERTY( Required, Name = "id" )
-        hashed_string _moveID{};
+        // 아래 칸은 데이터 속성이다. 읽기가 `_command` · `_breakButtons` 로 옮긴다.
         PROPERTY( Name = "command" )
         string _commandNotation{};
-        PROPERTY( Name = "frames" )
-        hashed_string _framesID{}; ///< 기반 프레임 데이터 id. 비면 기술 id 다
         PROPERTY( Name = "priority", Min = 0 )
         int32 _commandPriority{ InputCommand{}._priority };
         PROPERTY( Name = "maxGap", Min = 1 )
@@ -105,6 +105,26 @@ namespace sw
         bool isProjectile() const { return _projectileSpeed > 0.0f; }
     };
 
+    /**
+     * @brief 캐릭터가 드는 장비나 시작 스타일 하나(`<Weapon>`)입니다. 어느 기술이 이 장비의 것인지는 기술 줄의 `weapon` 이 정합니다.
+     * @details `switchMove` 는 이 장비로 바꾸는 진입 기술이라 다른 장비를 들었고 전환 쿨다운이 끝났을 때 나간다. 지금 기술의 캔슬 창이 진입 기술로 이어지면 전환으로 캔슬한다.
+     *          `switchMove` 가 없으면 시작 스타일이다 — 대전 앞에서 하나를 골라 끝까지 든다(`FighterDef::isStyleFighter`). 한 캐릭터에 두 종류를 섞지 않는다.
+     */
+    REFLECT()
+    struct SW_KIT_API FighterWeaponDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY()
+        string _name{}; ///< 화면에 보이는 이름(스타일 고르기). 비면 id 를 보인다
+        PROPERTY()
+        hashed_string _switchMove{};
+        PROPERTY( Name = "switchCooldown", Min = 0 )
+        int32 _switchCooldownFrames{ 0 }; ///< 이 장비로 바꾼 뒤 다시 바꾸지 못하는 프레임 수
+    };
+
     /** @brief 캐릭터 하나입니다. 길이 단위는 게임이 정합니다(테스트는 미터를 씁니다). */
     REFLECT()
     struct SW_KIT_API FighterDef
@@ -125,14 +145,8 @@ namespace sw
          * @brief 평면 2D 캐릭터입니다(카탈로그 루트의 `planar`). 횡이동이 없어 두 몸이 x 축 위에만 서고, 위 방향(7 · 8 · 9)이 뒤 · 제자리 · 앞 점프입니다.
          * @details 세 이동 커맨드(`sidestep` · `sidestepDown` · `jump`)를 받지 않는다. 평면 여부가 다른 두 캐릭터로는 대전을 열지 못한다(`FightingMatch::initialize`).
          */
-        bool _bPlanar{ false };
-        /**
-         * @brief 바꿔 드는 장비(`<Weapon combo="…"/>`)입니다. 기술 카탈로그의 콤보를 복사해 오며, 첫 장비로 라운드를 시작합니다.
-         * @details 콤보의 `moves` 는 그 장비를 들었을 때만 나가고(어느 장비에도 없는 기술은 늘 나간다), `switchMove` 는 그 장비로 바꾸는 진입 기술이라
-         *          다른 장비를 들었고 전환 쿨다운(`switchCooldown`)이 끝났을 때 나갑니다. 지금 기술의 캔슬 창에 진입 기술이 있으면 전환으로 캔슬합니다.
-         *          `switchMove` 가 없는 콤보는 시작 스타일입니다 — 대전 앞에서 하나를 골라 끝까지 듭니다(`isStyleFighter`). 한 캐릭터에 두 종류를 섞지 않습니다.
-         */
-        vector<MoveComboDef> _weapons{};
+        bool                     _bPlanar{ false };
+        vector<FighterWeaponDef> _weapons{}; ///< 장비나 시작 스타일(`<Weapon>`). 첫 것을 들고 라운드를 시작한다
         // 이동 커맨드의 표기입니다. 읽기가 `InputCommand` 로 옮긴다.
         PROPERTY( Name = "sidestep" )
         string _sidestepUpNotation{};
@@ -181,8 +195,8 @@ namespace sw
         [[nodiscard]] optional<int32> findWeaponEnteredBy( const hashed_string& moveID ) const;
         /** @brief 장비 줄이 시작 스타일인지 반환합니다(`_weapons`). */
         bool isStyleFighter() const { return _weapons.empty() == false && _weapons.front()._switchMove.empty(); }
-        /** @brief 장비 @p weaponIndex 를 들고 기술 @p moveID 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
-        [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const hashed_string& moveID, bool bSwitchReady ) const;
+        /** @brief 장비 @p weaponIndex 를 들고 기술 @p move 를 낼 수 있는지 반환합니다. 진입 기술은 다른 장비를 들고 @p bSwitchReady 일 때만 냅니다. */
+        [[nodiscard]] bool allowsWeaponMove( int32 weaponIndex, const FighterMove& move, bool bSwitchReady ) const;
     };
 
     /** @brief 대전 무대 하나입니다(`<Stage>`). 무대 투표(`FightingMatchSetup`)가 고른 무대가 대전 규칙의 크기 · 시작 거리를 덮습니다. */
@@ -201,17 +215,7 @@ namespace sw
         float32 _startDistance{ 2.5f }; ///< 라운드 시작 때 두 캐릭터 사이 거리
     };
 
-    /** @brief 캐릭터의 장비 줄(`<Weapon combo>`)의 칸입니다. 기술 카탈로그의 콤보 하나를 장비로 든다. */
-    REFLECT()
-    struct SW_KIT_API FighterWeaponParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _combo{}; ///< 기술 카탈로그의 `<Combo>` id
-    };
-
-    /** @brief 카탈로그 루트(`<FighterCatalog buttons moves>`)의 칸입니다. */
+    /** @brief 카탈로그 루트(`<FighterCatalog buttons planar>`)의 칸입니다. */
     REFLECT()
     struct SW_KIT_API FighterCatalogRootParams
     {
@@ -220,33 +224,35 @@ namespace sw
         PROPERTY()
         string _buttons{}; ///< 커맨드 글의 버튼 이름(쉼표로 가른다). 적지 않으면 기본 이름
         PROPERTY()
-        AssetRef<MoveCatalog> _moves; ///< 기반 기술 카탈로그 — 파일로 읽는 카탈로그는 필수다(`loadFileRoot`)
-        PROPERTY()
         bool _bPlanar{ false }; ///< 이 카탈로그의 캐릭터는 평면 2D 다(`FighterDef::_bPlanar`). 기본은 횡이동이 있는 3D
     };
 
     /**
      * @class FighterCatalog
      * @brief 다음 형식의 XML 을 읽는 캐릭터 카탈로그입니다.
-     *        `<FighterCatalog buttons="1,2,3,4" moves="guid:…"><Fighter id="kaz" name="Kaz" health="170" walkSpeed="0.03" hurtRadius="0.35" pushRadius="0.3"
-     *        standHeight="1.8" crouchHeight="1.1" sidestepAngle="40" sidestepFrames="16" sidestep="u" sidestepDown="d,n" jump="u/f"
-     *        jumpFrames="40" jumpHeight="1" jumpDistance="0.8">
-     *        <Move id="jab" command="1" priority="0" maxGap="10" from="Standing,Crouching" stance="" enterStance="" stringOnly="false" tracking="false"
-     *        screw="false" bound="false" groundHit="false" nearWall="false" rageArt="false" heatBurst="false" breakButtons="1" pushback="0.1"/>
-     *        <Weapon combo="fists"/></Fighter><Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/></FighterCatalog>`     * @details 기술의 프레임 데이터는 기반 `MoveCatalog` 에서 같은 id 로 복사해 온다(`frames="다른id"` 로 다른 id 를 지정할 수 있다).
-     *          파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<FighterCatalog>::load`) — 경로만으로 나눠 주므로 기반은 루트의 `moves`(기술 카탈로그 경로)가 정하고,
-     *          로더가 그 카탈로그를 공유 캐시에서 받는다(호출하는 쪽이 문맥을 넘기지 않는다). 테스트 · 에디터 미리 보기는 `loadFromDetachedText` 에 기반을 넘긴다.
-     *          파일의 기술(`frames`, 없으면 자기 id)이 `moves` 의 기술 카탈로그에 있는지는 참조 표(`data_catalog_references.xml` 의 `FighterCatalog` 줄 — `file="moves"`)가 보고,
-     *          없으면 카탈로그 읽기와 팩 쿠킹이 실패한다. 표가 볼 파일이 없는 글 읽기(넘긴 기술 카탈로그)도 아래처럼 실패한다.
-     *          프레임 데이터가 없거나 커맨드 · 자세 · 풀기 버튼을 읽지 못한 기술, 틀린 칸 · 횡이동 · 점프 커맨드, 겹친 id 는 오류이고 카탈로그 전체가 실패한다.
+     * @code
+     *     <FighterCatalog buttons="1,2,3,4">
+     *       <Fighter id="kaz" name="Kaz" health="170" walkSpeed="0.03" sidestep="u" sidestepDown="d,n" jump="u/f">
+     *         <Move id="jab" group="Normal" command="1" meterGain="8" startup="10" active="2" recovery="14" damage="14" hitstun="20" blockstun="12" height="High">
+     *           <Hitbox x="0.6" y="1.4" w="1.4" h="0.5"/><Cancel groups="Normal,EX" onHit="true"/></Move>
+     *         <Move id="jab_ex" group="EX" command="1+2" priority="1" meterCost="40" weapon="gale" startup="8" active="2" recovery="18" damage="24"><Hitbox .../></Move>
+     *         <Weapon id="gale" name="Gale Form"/>
+     *       </Fighter>
+     *       <Fighter id="jin" _base="kaz" name="Jin" health="150"/>
+     *       <Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/>
+     *     </FighterCatalog>
+     * @endcode
+     * @details 기술의 프레임 칸 · `<Hitbox>` · `<Cancel>` 은 `MoveCatalog` 의 `<Move>` 와 같은 읽기(`MoveFrameData::readChildren`)를 쓴다. 여러 캐릭터가 같은 기술을 쓰면 카탈로그 상속(`_base`)으로 받는다
+     *          (기술 · 장비는 `id` 로 합친다, `data_catalog_inheritance.xml`). 캔슬 창의 `moves` · `groups`, 기술의 `weapon`, 장비의 `switchMove` 가 같은 캐릭터에 있는지는 참조 표가 본다.
+     *          커맨드 · 자세 · 풀기 버튼을 읽지 못한 기술, 틀린 칸 · 횡이동 · 점프 커맨드, 겹친 id 는 오류이고 카탈로그 전체가 실패한다.
      *          `stance` 가 있으면 시작 자세는 `Stance` 다. `breakButtons` 는 커맨드 표기("1" 또는 "1+2")로 쓴다.
      *          루트에 `planar="true"` 를 적으면 평면 2D 카탈로그다 — 캐릭터는 `sidestep` · `sidestepDown` · `jump` 를 적지 않는다(적으면 오류).
      *          기본은 꺼진 칸: 캐릭터의 `airJumps` · `airDashes`(+ `airDash` 커맨드 · `airDashFrames` · `airDashDistance`), 기술의 `shield` · `projectileSpeed` · `projectileFrames` · `meterCost` · `meterGain`.
      *          투사체 기술은 판정 상자가 하나 이상이고 발생이 2 프레임 이상이며 잡기가 아니어야 한다.
      */
-    class SW_KIT_API FighterCatalog : public GameCatalog<FighterDef>
+    class SW_KIT_API FighterCatalog : public GameCatalog<FighterDef, XMLCatalog<FighterCatalog>>
     {
-        friend struct AssetTypeLoader;
+        friend class XMLCatalog<FighterCatalog>;
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.fighters.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
@@ -254,7 +260,6 @@ namespace sw
 
         FighterCatalog();
 
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, const MoveCatalog& moveCatalog, string_view sourceName = {} );
         /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
         [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
         /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
@@ -263,11 +268,8 @@ namespace sw
         const FighterStageDef* findStage( const hashed_string& id ) const;
 
     private:
-        /** @brief 에셋 경로의 카탈로그를 읽습니다. 루트의 `moves` 가 가리키는 기술 카탈로그를 공유 캐시에서 받아 기반으로 씁니다. 종류의 로더(공유 캐시)만 부른다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 파일 루트 읽기입니다 — `moves` 의 기술 카탈로그를 받아 `loadRoot` 에 넘깁니다. 없거나 읽지 못하면 오류이고 실패입니다. */
-        XMLElementReadResult loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context );
+        static constexpr const utf8* kXMLRootName = "FighterCatalog"; ///< 루트 원소(`XMLCatalog`)
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
         vector<FighterStageDef> _stages{};

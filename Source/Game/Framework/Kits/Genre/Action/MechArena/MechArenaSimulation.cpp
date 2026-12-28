@@ -1370,7 +1370,7 @@ namespace sw
             const MoveComboDef*  pCombo             = _pMoveCatalog->findCombo( slot._combo.key() );
             const bool           bHasNext           = pCombo != nullptr && nextStage < static_cast<int32>( pCombo->_moves.size() );
             const MoveFrameData* pNext              = bHasNext ? _pMoveCatalog->find( pCombo->_moves[static_cast<size_t>( nextStage )] ) : nullptr;
-            const bool           bCanCancelIntoNext = pilot._bMeleeQueued == SW_TRUE && pNext != nullptr && pilot._melee.canCancelInto( pNext->_id );
+            const bool           bCanCancelIntoNext = pilot._bMeleeQueued == SW_TRUE && pNext != nullptr && pilot._melee.canCancelInto( *pNext );
             if ( bCanCancelIntoNext )
             {
                 // 캔슬 창이 열려서 다음 단이 이 프레임에 나간다.

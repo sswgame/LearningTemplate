@@ -226,7 +226,7 @@
        시나리오 automation/ruin_trial 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="ruintrial" map="guid:4b8e2d6a1f3c45979ad0b5c8e71f2604" entry="SceneSwitch" portalSlot="61" saveAllowed="false" features="RuinTrial" inputContexts="Movement,RuinTrial"/>
   <!-- 고철 원정 미니게임(탑다운 익스트랙션 — 기지에서 가방을 꾸려 고철장으로 나서고, 탈출구로 빠져나와야 주운 것이 보관함에 남는다) — ExtractionRaid 키트.
-       규칙 · 탄의 관통 등급 · 방어구 등급 · 봇 · 기지와 탈출구(*.extractionraid.xml)는 게임 기능 ExtractionRaid 가 미니게임 범위에 걸고, 아이템(definitions/scrap_run/scrap_run.items.xml)은 맵의 디렉터가 씬 참조로 받는다.
+       규칙 · 봇 · 기지와 탈출구(*.extractionraid.xml)는 게임 기능 ExtractionRaid 가 미니게임 범위에 걸고, 아이템(definitions/scrap_run/scrap_run.items.xml)은 맵의 디렉터가 씬 참조로 받는다.
        맵의 Raid 오브젝트에 ExtractionRaidGameModeComponent → ExtractionRaidViewComponent(Game_Client_ExtractionRaid) → HUDControllerComponent 가 그 순서로 붙는다. 기지는 같은 맵의 안전 구역이다.
        판 안에서는 저장하지 않는다. 보관함만 진행 파일로 남고, 기지를 나설 때와 정산이 끝날 때에만 쓴다 — 쓰러지거나 시간이 다하면 꺼내 든 가방을 잃는다.
        입력은 걷기 공통 레이어와 ScrapRun 레이어(input/scrap_run/scrap_run.input.xml)만 켠다. 시나리오 automation/scrap_run/scrap_run_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->

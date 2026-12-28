@@ -29,6 +29,7 @@
 namespace sw
 {
     class StateIO;
+    class ValidationContext;
     class XMLNode;
 
     /** @brief 공격 높이입니다. 철권의 상단, 중단, 하단, 잡기에 해당합니다. */
@@ -71,7 +72,12 @@ namespace sw
         HitboxShape _shape{ HitboxShape::Box };
     };
 
-    /** @brief 캔슬 창 하나입니다. 이 프레임 구간에 이어 낼 수 있는 기술을 담습니다. */
+    struct MoveFrameData;
+
+    /**
+     * @brief 캔슬 창 하나입니다. 이 프레임 구간에 이어 낼 수 있는 기술을 이름이나 묶음으로 담습니다(둘 중 하나는 적는다).
+     * @details 묶음으로 적으면 그 묶음의 기술을 더할 때 창을 고치지 않는다(스트리트 파이터의 "필살기 캔슬 가능"). 기술에 없는 묶음 이름은 참조 표(`data_catalog_references.xml`)가 오류로 알린다.
+     */
     REFLECT()
     struct SW_GAME_API MoveCancelWindow
     {
@@ -79,6 +85,8 @@ namespace sw
 
         PROPERTY( Name = "moves" )
         vector<hashed_string> _moveIDs{};
+        PROPERTY( Name = "groups" )
+        vector<hashed_string> _groups{}; ///< 이어 낼 수 있는 기술 묶음(`MoveFrameData::_group`)
         PROPERTY( Name = "from", Min = 0 )
         int32 _fromFrame{ 0 };
         PROPERTY( Name = "to", Min = "_fromFrame" )
@@ -87,6 +95,9 @@ namespace sw
         uint8 _bOnHitOnly : 1; ///< 맞거나 막혔을 때만 캔슬할 수 있다. 헛치면 캔슬할 수 없다(철권과 스트리트 파이터의 일반기 캔슬)
 
         MoveCancelWindow();
+
+        /** @brief 이 창이 기술 @p move 로 이어지는지 반환합니다. 프레임 구간과 닿음은 보지 않습니다. */
+        bool canCancelInto( const MoveFrameData& move ) const;
     };
 
     /** @brief 기술 하나의 프레임 데이터입니다. 프레임 수는 모두 정수, 피해는 게임이 정한 단위입니다. */
@@ -98,7 +109,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        string                   _name{};
+        string _name{};
+        PROPERTY()
+        hashed_string            _group{}; ///< 캔슬 창이 함께 가리키는 기술 묶음(보통기 · 필살기 · EX, 이름은 데이터가 정한다). 비면 묶음으로는 이어지지 않는다
         vector<MoveHitbox>       _hitboxes;
         vector<MoveCancelWindow> _cancels;
         PROPERTY()
@@ -140,12 +153,13 @@ namespace sw
         int32 getTotalFrames() const { return _startup - 1 + _active + _recovery; }
         /** @brief 마지막 지속 프레임 번호입니다. */
         int32 getLastActiveFrame() const { return _startup + _active - 1; }
+        /** @brief 칸을 다 읽은 기술 원소 @p node 의 `<Hitbox>` · `<Cancel>` 을 읽고, 적지 않은 이름을 id 로 채웁니다. 기술에 칸을 더한 파생(`FighterMove`)도 이것으로 읽습니다. */
+        [[nodiscard]] bool readChildren( const XMLNode& node, ValidationContext& context );
     };
 
     /**
      * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
      * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
-     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_weapons`).
      */
     REFLECT()
     struct SW_GAME_API MoveComboDef
@@ -154,8 +168,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
-        string _name{}; ///< 화면에 보이는 이름(대전의 스타일 고르기). 비면 id 를 보인다
         PROPERTY( Name = "moves" )
         vector<hashed_string> _moves{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
         PROPERTY( Name = "buffer", Min = 0 )
@@ -170,9 +182,9 @@ namespace sw
      * @class MoveCatalog
      * @brief 기술의 프레임 데이터와 콤보 표(`<MoveCatalog>`)를 읽습니다.
      * @code
-     *     <MoveCatalog><Move id=".." startSound=".." hitSound=".." blockSound=".." startup="10" active="2" recovery="15" damage="12" chip="2" hitstun="20" blockstun="12" hitstop="8"
+     *     <MoveCatalog><Move id=".." group="Normal" startSound=".." hitSound=".." blockSound=".." startup="10" active="2" recovery="15" damage="12" chip="2" hitstun="20" blockstun="12" hitstop="8"
      *         height="Mid" launcher="false" knockdown="false" wallSplat="false" unblockable="false">
-     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move>
+     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" groups="EX" onHit="true"/></Move>
      *         <Combo id="sword" moves="a,b" buffer="8" switchMove="a" switchCooldown="30"/></MoveCatalog>
      * @endcode
      */
@@ -268,8 +280,8 @@ namespace sw
         const HitStopClock& getHitStop() const { return _hitStop; }
         /** @brief 지금 프레임에 켜진 히트박스를 @p outHitboxes 에 채우고(먼저 비웁니다) 그 개수를 반환합니다. */
         uint32 collectActiveHitboxes( vector<MoveHitbox>& outHitboxes ) const;
-        /** @brief 지금 프레임에 @p moveID 로 캔슬할 수 있으면 true 입니다. */
-        bool canCancelInto( const hashed_string& moveID ) const;
+        /** @brief 지금 프레임에 @p move 로 캔슬할 수 있으면 true 입니다. */
+        bool canCancelInto( const MoveFrameData& move ) const;
         /**
          * @brief 지금 프레임에 닿았다고 보고 계산한 프레임 이득입니다.
          * @details 이득은 (막혔으면 blockstun, 아니면 hitstun) - (남은 지속 프레임 + 후딜)이며,

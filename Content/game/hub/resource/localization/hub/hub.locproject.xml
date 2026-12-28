@@ -178,10 +178,10 @@
 				<item>Stage</item>
 			</elements>
 		</rule>
-		<!-- 대전의 시작 스타일 이름(`MoveComboDef::_name`) -->
-		<rule files=".moves.xml" attribute="name" type="Text" context="Style name">
+		<!-- 대전의 시작 스타일 이름(`FighterWeaponDef::_name`) -->
+		<rule files=".fighters.xml" attribute="name" type="Text" context="Style name">
 			<elements>
-				<item>Combo</item>
+				<item>Weapon</item>
 			</elements>
 		</rule>
 		<rule files=".friendship.xml" attribute="name" type="Text" context="Friendship tier name">

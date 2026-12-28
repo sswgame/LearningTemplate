@@ -252,6 +252,13 @@
 			<Field name="_timePatterns"/>
 		</Entry>
 	</Catalog>
+	<!-- 여러 격투 캐릭터가 같은 기술 · 장비를 쓴다. 기술의 판정 상자 · 캔슬 창은 적으면 통째로 바뀐다. -->
+	<Catalog root="FighterCatalog">
+		<Entry name="Fighter" key="id">
+			<Field name="Move" key="id"/>
+			<Field name="Weapon" key="id"/>
+		</Entry>
+	</Catalog>
 	<Catalog root="VoxelBlockCatalog">
 		<Entry name="Block" key="id"/>
 	</Catalog>

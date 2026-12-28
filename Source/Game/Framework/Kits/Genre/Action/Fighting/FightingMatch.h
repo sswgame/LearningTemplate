@@ -150,7 +150,7 @@ namespace sw
         TimeOut,
         RoundEnd,       ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
         MatchEnd,       ///< `_value` 는 이긴 쪽
-        WeaponSwitched, ///< `_value` 는 새 장비 인덱스, `_moveID` 는 장비 콤보 id
+        WeaponSwitched, ///< `_value` 는 새 장비 인덱스, `_moveID` 는 장비 id
         Count,
     };
 
@@ -362,7 +362,7 @@ namespace sw
         void setFighterPosition( int32 player, float32 x, float32 z );
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
-        /** @brief 대전 앞에서 고른 시작 스타일(장비 콤보 id)을 듭니다. 스타일 캐릭터가 아니거나 그 스타일이 없으면 false 이고 그대로입니다. */
+        /** @brief 대전 앞에서 고른 시작 스타일(장비 id)을 듭니다. 스타일 캐릭터가 아니거나 그 스타일이 없으면 false 이고 그대로입니다. */
         [[nodiscard]] bool selectStyle( int32 player, const hashed_string& styleID );
 
         const FighterInstance& getFighter( int32 player ) const { return _fighters[player]; }

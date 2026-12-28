@@ -26,9 +26,52 @@ namespace sw
     {
     }
 
+    bool MoveFrameData::readChildren( const XMLNode& node, ValidationContext& context )
+    {
+        const utf8* const pID = _id.c_str();
+        if ( _name.empty() )
+            _name = pID;
+        const int32 lastFrame = getTotalFrames();
+        const bool  bHitboxes = GameDataXML::readChildrenInto( node, "Hitbox", _hitboxes, [&]( const XMLNode& child, MoveHitbox& outHitbox )
+        {
+            // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값). readProperties 는 적지 않은 칸을 0 으로 되돌리므로 덮어쓰기로 읽는다.
+            outHitbox._fromFrame = _startup;
+            outHitbox._toFrame   = getLastActiveFrame();
+            if ( XMLFields::overlayProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
+                return false;
+            if ( outHitbox._fromFrame > lastFrame )
+            {
+                context.addError( "FrameData.MoveHitboxOutsideFrames", "move '%#' has a hitbox outside its frames", pID );
+                return false;
+            }
+            return true;
+        } );
+        const bool  bCancels  = GameDataXML::readChildrenInto( node, "Cancel", _cancels, [&]( const XMLNode& child, MoveCancelWindow& outWindow )
+        {
+            // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
+            outWindow._fromFrame = getLastActiveFrame() + 1;
+            outWindow._toFrame   = lastFrame;
+            if ( XMLFields::overlayProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
+                return false;
+            const bool bNamesNothing = outWindow._moveIDs.empty() && outWindow._groups.empty();
+            if ( bNamesNothing || outWindow._toFrame < outWindow._fromFrame )
+            {
+                context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
+                return false;
+            }
+            return true;
+        } );
+        return bHitboxes && bCancels;
+    }
+
     MoveCancelWindow::MoveCancelWindow()
         : _bOnHitOnly{ SW_FALSE }
     {
+    }
+
+    bool MoveCancelWindow::canCancelInto( const MoveFrameData& move ) const
+    {
+        return VectorUtil::contains( _moveIDs, move._id ) || ( move._group.empty() == false && VectorUtil::contains( _groups, move._group ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -74,51 +117,14 @@ namespace sw
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
-
         // 적지 않은 칸은 MoveFrameData 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
-        PropertyReadResult<MoveFrameData> moveRead = XMLFields::readProperties<MoveFrameData>( node, context );
-        MoveFrameData&                    move     = moveRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
-        bool                              bValid   = moveRead._bValid;
+        auto [move, bValid] = XMLFields::readProperties<MoveFrameData>( node, context );
         if ( move._id.empty() )
             return false;
-        const utf8* const pID = move._id.c_str();
-        if ( move._name.empty() )
-            move._name = pID;
-        const int32 lastFrame = move.getTotalFrames();
-
-        bValid = GameDataXML::readChildrenInto( node, "Hitbox", move._hitboxes, [&]( const XMLNode& child, MoveHitbox& outHitbox )
-        {
-            // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값). readProperties 는 적지 않은 칸을 0 으로 되돌리므로 덮어쓰기로 읽는다.
-            outHitbox._fromFrame = move._startup;
-            outHitbox._toFrame   = move.getLastActiveFrame();
-            if ( XMLFields::overlayProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
-                return false;
-            if ( outHitbox._fromFrame > lastFrame )
-            {
-                context.addError( "FrameData.MoveHitboxOutsideFrames", "move '%#' has a hitbox outside its frames", pID );
-                return false;
-            }
-            return true;
-        } ) && bValid;
-
-        bValid = GameDataXML::readChildrenInto( node, "Cancel", move._cancels, [&]( const XMLNode& child, MoveCancelWindow& outWindow )
-        {
-            // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
-            outWindow._fromFrame = move.getLastActiveFrame() + 1;
-            outWindow._toFrame   = lastFrame;
-            if ( XMLFields::overlayProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
-                return false;
-            if ( outWindow._moveIDs.empty() || outWindow._toFrame < outWindow._fromFrame )
-            {
-                context.addError( "FrameData.MoveEmptyCancelWindow", "move '%#' has an empty cancel window", pID );
-                return false;
-            }
-            return true;
-        } ) && bValid;
-
+        bValid = move.readChildren( node, context ) && bValid;
         if ( bValid == false )
         {
-            context.addError( "FrameData.MoveInvalidFieldsSkipped", "move '%#' has invalid fields - skipped", pID );
+            context.addError( "FrameData.MoveInvalidFieldsSkipped", "move '%#' has invalid fields - skipped", move._id.c_str() );
             return false;
         }
         return GameDataXML::addUnique( move, context, *this );
@@ -223,7 +229,7 @@ namespace sw
         return static_cast<uint32>( outHitboxes.size() );
     }
 
-    bool MoveTimeline::canCancelInto( const hashed_string& moveID ) const
+    bool MoveTimeline::canCancelInto( const MoveFrameData& move ) const
     {
         if ( _bPlaying == SW_FALSE )
             return false;
@@ -233,7 +239,7 @@ namespace sw
                 continue;
             if ( window._bOnHitOnly == SW_TRUE && _bContact == SW_FALSE )
                 continue;
-            if ( VectorUtil::contains( window._moveIDs, moveID ) )
+            if ( window.canCancelInto( move ) )
                 return true;
         }
         return false;

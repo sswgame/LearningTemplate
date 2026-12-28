@@ -1887,7 +1887,7 @@
 		</entry>
 		<entry key="Gale Form" source="Gale Form" context="Style name">
 			<origins>
-				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
+				<item>game/definitions/moon_duel/moon_duel.fighters.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gallery" source="Gallery" context="Area name">
@@ -3137,7 +3137,7 @@
 		</entry>
 		<entry key="Kiln Form" source="Kiln Form" context="Style name">
 			<origins>
-				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
+				<item>game/definitions/moon_duel/moon_duel.fighters.xml</item>
 			</origins>
 		</entry>
 		<entry key="Kindled Start" source="Kindled Start" context="JRPG name">
@@ -4023,7 +4023,7 @@
 		</entry>
 		<entry key="Quarry Form" source="Quarry Form" context="Style name">
 			<origins>
-				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
+				<item>game/definitions/moon_duel/moon_duel.fighters.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quiet the Keeper" source="Quiet the Keeper" context="Quest name">
@@ -5468,7 +5468,7 @@
 		</entry>
 		<entry key="Thorn Form" source="Thorn Form" context="Style name">
 			<origins>
-				<item>game/definitions/moon_duel/moon_duel.moves.xml</item>
+				<item>game/definitions/moon_duel/moon_duel.fighters.xml</item>
 			</origins>
 		</entry>
 		<entry key="Thorn Run" source="Thorn Run" context="Area name">

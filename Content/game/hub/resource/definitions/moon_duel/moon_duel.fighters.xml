@@ -1,41 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  달빛 결투 미니게임(maps/moon_duel)의 캐릭터 둘 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 definitions/moon_duel/moon_duel.moves.xml.
+  달빛 결투 미니게임(maps/moon_duel)의 캐릭터 둘 — 게임 기능 Fighting 이 미니게임 범위에 건다. 기술 한 줄이 커맨드 · 게이지 · 프레임 데이터(60 Hz, 단위 m)를 다 갖는다.
   평면 2D 카탈로그(planar)다: 횡이동이 없고 위 방향이 점프(7 뒤 · 8 제자리 · 9 앞)라 sidestep · sidestepDown · jump 를 적지 않는다.
   버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
   둘 다 공중에서 한 번 더 뛰고(airJumps) 앞을 두 번 넣어 공중 대시 한 번(airDash)을 쓴다. 뒤+H 는 투사체(한 발씩), 공중의 L 은 내려찍기다.
   파워 게이지(판의 _rules _meterMax)는 기본기 · 투사체 · 잡기가 채우고(meterGain) EX 는 40, 필살기(H+S)는 가득 찬 게이지를 쓴다(meterCost).
-  잡기는 L+S 이고 당한 쪽이 L+S 로 푼다. 대전 앞에서 스타일(Weapon) 하나를 고른다 — 스타일마다 EX 하나(투사체 EX 또는 강공격 EX)가 다르다.
+  캔슬은 기술 묶음(group)으로 잇는다: 기본기(Normal) 셋은 맞거나 막히면 서로와 EX · 필살기(Super)로 이어진다. 순서는 자유이고, 판의 연쇄 제한(_rules 의 _bChainMoveOnce)이 한 연쇄에 같은 기술을 한 번으로 묶는다.
+  EX 를 더할 때는 group="EX" 인 기술 한 줄만 적는다. 공중 EX(dive_ex · drop_ex)는 지상 기본기에서 이어지지 않게 묶음을 비운다.
+  실드(veil · bulwark)는 판정 상자가 없다 — 지속 프레임에 받아내면 기본기로 캔슬해 반격한다. 투사체는 첫 판정 상자가 첫 지속 프레임에 몸을 떠나 날아간다.
+  잡기는 L+S 이고 판의 풀기 창(_throwBreakFrames 20) 동안 당한 쪽이 L+S 로 푼다. 대전 앞에서 스타일(Weapon) 하나를 고른다 — weapon 을 적은 기술은 그 스타일에서만 나간다.
+  소리는 game/audio/hub/hub.audioevents.xml 의 격투 이벤트를 같이 쓴다(실드는 막힌 쪽 기술의 blockSound 가 난다).
 -->
-<FighterCatalog moves="guid:d84a84ac03954b6fbc2a25adf337dae3" buttons="L,M,H,S" planar="true">
+<FighterCatalog buttons="L,M,H,S" planar="true">
 	<Fighter id="selka" name="Selka" health="100" walkSpeed="0.042" jumpFrames="36" jumpHeight="1.1" jumpDistance="1" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="10" airDashDistance="1.4">
-		<Move id="flick" command="L" from="Standing,Crouching" meterGain="8"/>
-		<Move id="sweep" command="M" from="Standing,Crouching" meterGain="12"/>
-		<Move id="arc" command="H" from="Standing,Crouching" meterGain="18"/>
-		<Move id="veil" command="S" from="Standing,Crouching,Airborne" shield="true"/>
-		<Move id="shard" command="b+H" projectileSpeed="0.09" projectileFrames="70" meterGain="10"/>
-		<Move id="dive" command="L" from="Airborne" meterGain="8"/>
-		<Move id="selka_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12"/>
-		<Move id="shard_ex" command="b+M+H" priority="2" projectileSpeed="0.14" projectileFrames="60" meterCost="40"/>
-		<Move id="arc_ex" command="M+H" priority="1" from="Standing,Crouching" meterCost="40"/>
-		<Move id="dive_ex" command="L+M" priority="1" from="Airborne" meterCost="40"/>
-		<Move id="selka_moonfall" command="H+S" priority="2" from="Standing,Crouching" meterCost="100"/>
-		<Weapon combo="selka_gale"/>
-		<Weapon combo="selka_thorn"/>
+		<Move id="flick" group="Normal" command="L" from="Standing,Crouching" meterGain="8" startSound="FightingStraight" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="6" active="2" recovery="9" damage="7" chip="1" hitstun="15" blockstun="10" hitstop="3" height="High"><Hitbox x="0.6" y="1.3" w="1.3" h="0.5"/><Cancel groups="Normal,EX,Super" from="8" to="16" onHit="true"/></Move>
+		<Move id="sweep" group="Normal" command="M" from="Standing,Crouching" meterGain="12" startSound="FightingLow" hitSound="FightingLowHit" blockSound="FightingLightBlocked" startup="9" active="3" recovery="13" damage="10" chip="2" hitstun="18" blockstun="12" hitstop="4" height="Low"><Hitbox x="0.6" y="0.4" w="1.4" h="0.7"/><Cancel groups="Normal,EX,Super" from="12" to="22" onHit="true"/></Move>
+		<Move id="arc" group="Normal" command="H" from="Standing,Crouching" meterGain="18" startSound="FightingHook" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="13" active="3" recovery="19" damage="16" chip="3" hitstun="22" blockstun="14" hitstop="6" height="Mid"><Hitbox x="0.6" y="0.9" w="1.5" h="1.4"/><Cancel groups="Normal,EX,Super" from="16" to="28" onHit="true"/></Move>
+		<Move id="veil" command="S" from="Standing,Crouching,Airborne" shield="true" startSound="FightingSidestep" startup="3" active="12" recovery="13" height="Mid"><Cancel groups="Normal" from="3" to="27" onHit="true"/></Move>
+		<Move id="shard" command="b+H" projectileSpeed="0.09" projectileFrames="70" meterGain="10" startSound="FightingSpecial" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="14" active="2" recovery="20" damage="9" chip="2" hitstun="16" blockstun="12" hitstop="4" height="Mid"><Hitbox x="0.7" y="1.1" w="0.5" h="0.5"/></Move>
+		<Move id="dive" command="L" from="Airborne" meterGain="8" startSound="FightingStraight" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="6" active="6" recovery="6" damage="9" chip="1" hitstun="16" blockstun="10" hitstop="4" height="Mid"><Hitbox x="0.5" y="0.5" w="1.2" h="1.2"/></Move>
+		<Move id="selka_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12" startSound="FightingSidestep" hitSound="FightingHookHit" startup="5" active="2" recovery="30" damage="18" hitstop="4" height="Throw"><Hitbox x="0.5" y="1.0" w="0.9" h="1.2"/></Move>
+		<Move id="shard_ex" group="EX" weapon="selka_gale" command="b+M+H" priority="2" projectileSpeed="0.14" projectileFrames="60" meterCost="40" startSound="FightingSpecial" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="10" active="2" recovery="18" damage="16" chip="4" hitstun="22" blockstun="16" hitstop="6" height="Mid"><Hitbox x="0.7" y="1.1" w="0.7" h="0.7"/></Move>
+		<Move id="arc_ex" group="EX" weapon="selka_thorn" command="M+H" priority="1" from="Standing,Crouching" meterCost="40" startSound="FightingUppercut" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="10" active="4" recovery="22" damage="24" chip="5" hitstun="26" blockstun="16" hitstop="7" height="Mid" launcher="true"><Hitbox x="0.6" y="0.9" w="1.8" h="1.6"/></Move>
+		<Move id="dive_ex" command="L+M" priority="1" from="Airborne" meterCost="40" startSound="FightingHook" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="6" active="8" recovery="8" damage="16" chip="3" hitstun="22" blockstun="14" hitstop="6" height="Mid"><Hitbox x="0.5" y="0.5" w="1.5" h="1.4"/></Move>
+		<Move id="selka_moonfall" group="Super" command="H+S" priority="2" from="Standing,Crouching" meterCost="100" startSound="FightingSpecial" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="8" active="4" recovery="30" damage="40" chip="8" hitstun="30" blockstun="18" hitstop="10" height="Mid" knockdown="true"><Hitbox x="0.7" y="1.0" w="2.0" h="1.8"/></Move>
+		<Weapon id="selka_gale" name="Gale Form"/>
+		<Weapon id="selka_thorn" name="Thorn Form"/>
 	</Fighter>
 	<Fighter id="bram" name="Bram" health="130" walkSpeed="0.03" hurtRadius="0.4" pushRadius="0.34" jumpFrames="44" jumpHeight="0.9" jumpDistance="0.8" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="12" airDashDistance="1.1">
-		<Move id="cuff" command="L" from="Standing,Crouching" meterGain="8"/>
-		<Move id="stamp" command="M" from="Standing,Crouching" meterGain="12"/>
-		<Move id="maul" command="H" from="Standing,Crouching" meterGain="18"/>
-		<Move id="bulwark" command="S" from="Standing,Crouching,Airborne" shield="true"/>
-		<Move id="ember" command="b+H" projectileSpeed="0.06" projectileFrames="90" meterGain="10"/>
-		<Move id="drop" command="L" from="Airborne" meterGain="8"/>
-		<Move id="bram_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12"/>
-		<Move id="ember_ex" command="b+M+H" priority="2" projectileSpeed="0.09" projectileFrames="80" meterCost="40"/>
-		<Move id="maul_ex" command="M+H" priority="1" from="Standing,Crouching" meterCost="40"/>
-		<Move id="drop_ex" command="L+M" priority="1" from="Airborne" meterCost="40"/>
-		<Move id="bram_quake" command="H+S" priority="2" from="Standing,Crouching" meterCost="100"/>
-		<Weapon combo="bram_kiln"/>
-		<Weapon combo="bram_quarry"/>
+		<Move id="cuff" group="Normal" command="L" from="Standing,Crouching" meterGain="8" startSound="FightingStraight" hitSound="FightingStraightHit" blockSound="FightingLightBlocked" startup="8" active="2" recovery="11" damage="9" chip="1" hitstun="17" blockstun="11" hitstop="4" height="High"><Hitbox x="0.6" y="1.3" w="1.3" h="0.5"/><Cancel groups="Normal,EX,Super" from="10" to="20" onHit="true"/></Move>
+		<Move id="stamp" group="Normal" command="M" from="Standing,Crouching" meterGain="12" startSound="FightingLow" hitSound="FightingLowHit" blockSound="FightingLightBlocked" startup="11" active="3" recovery="15" damage="13" chip="2" hitstun="20" blockstun="13" hitstop="5" height="Low"><Hitbox x="0.6" y="0.4" w="1.4" h="0.7"/><Cancel groups="Normal,EX,Super" from="14" to="26" onHit="true"/></Move>
+		<Move id="maul" group="Normal" command="H" from="Standing,Crouching" meterGain="18" startSound="FightingUppercut" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="16" active="3" recovery="22" damage="22" chip="4" hitstun="26" blockstun="15" hitstop="7" height="Mid"><Hitbox x="0.6" y="0.9" w="1.6" h="1.4"/><Cancel groups="Normal,EX,Super" from="19" to="32" onHit="true"/></Move>
+		<Move id="bulwark" command="S" from="Standing,Crouching,Airborne" shield="true" startSound="FightingSidestep" startup="4" active="16" recovery="14" height="Mid"><Cancel groups="Normal" from="4" to="33" onHit="true"/></Move>
+		<Move id="ember" command="b+H" projectileSpeed="0.06" projectileFrames="90" meterGain="10" startSound="FightingSpecial" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="18" active="2" recovery="22" damage="13" chip="3" hitstun="20" blockstun="14" hitstop="5" height="Mid"><Hitbox x="0.7" y="1.0" w="0.6" h="0.6"/></Move>
+		<Move id="drop" command="L" from="Airborne" meterGain="8" startSound="FightingHook" hitSound="FightingHookHit" blockSound="FightingHeavyBlocked" startup="8" active="6" recovery="8" damage="12" chip="2" hitstun="18" blockstun="11" hitstop="5" height="Mid"><Hitbox x="0.5" y="0.5" w="1.3" h="1.3"/></Move>
+		<Move id="bram_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12" startSound="FightingSidestep" hitSound="FightingUppercutHit" startup="6" active="2" recovery="32" damage="24" hitstop="5" height="Throw"><Hitbox x="0.5" y="1.0" w="1.0" h="1.2"/></Move>
+		<Move id="ember_ex" group="EX" weapon="bram_kiln" command="b+M+H" priority="2" projectileSpeed="0.09" projectileFrames="80" meterCost="40" startSound="FightingSpecial" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="14" active="2" recovery="20" damage="22" chip="5" hitstun="24" blockstun="17" hitstop="7" height="Mid"><Hitbox x="0.7" y="1.0" w="0.8" h="0.8"/></Move>
+		<Move id="maul_ex" group="EX" weapon="bram_quarry" command="M+H" priority="1" from="Standing,Crouching" meterCost="40" startSound="FightingUppercut" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="13" active="4" recovery="24" damage="30" chip="6" hitstun="28" blockstun="17" hitstop="8" height="Mid" knockdown="true"><Hitbox x="0.6" y="0.9" w="1.9" h="1.6"/></Move>
+		<Move id="drop_ex" command="L+M" priority="1" from="Airborne" meterCost="40" startSound="FightingHook" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="8" active="8" recovery="10" damage="20" chip="4" hitstun="24" blockstun="15" hitstop="7" height="Mid"><Hitbox x="0.5" y="0.5" w="1.6" h="1.5"/></Move>
+		<Move id="bram_quake" group="Super" command="H+S" priority="2" from="Standing,Crouching" meterCost="100" startSound="FightingSpecial" hitSound="FightingUppercutHit" blockSound="FightingHeavyBlocked" startup="12" active="4" recovery="34" damage="46" chip="9" hitstun="32" blockstun="19" hitstop="11" height="Mid" knockdown="true"><Hitbox x="0.7" y="1.0" w="2.2" h="1.8"/></Move>
+		<Weapon id="bram_kiln" name="Kiln Form"/>
+		<Weapon id="bram_quarry" name="Quarry Form"/>
 	</Fighter>
 </FighterCatalog>

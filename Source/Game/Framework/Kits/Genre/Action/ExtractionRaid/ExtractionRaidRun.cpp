@@ -9,6 +9,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/VisionConeComponent.h"
 
@@ -87,12 +88,6 @@ namespace sw
             return nullopt;
         for ( const ExtractionRaidBotDef& def : catalog.getBots() )
         {
-            // 참조 표(`data_catalog_references.xml`)가 카탈로그를 읽을 때 본다. 그 줄이 빠져도 걸음이 널을 따라가지 않게 여기서도 멈춘다.
-            if ( catalog.findAmmo( def._ammo.key() ) == nullptr )
-            {
-                SW_LOG_ERROR_ID( "ExtractionRaid.UnknownBotAmmo", "[ExtractionRaid] 봇 '%#' 의 탄 '%#' 이 <Ammo> 에 없어 판을 열지 않습니다", def._id.c_str(), def._ammo.c_str() );
-                return nullopt;
-            }
             ExtractionRaidBotState bot;
             if ( bot._body._health.initialize( HealthRules::fromMaxHealth( def._health ) ) == false )
                 return nullopt;
@@ -172,14 +167,14 @@ namespace sw
     bool ExtractionRaidRun::isInBase() const
     {
         const ExtractionRaidBaseDef& base = _pCatalog->getBase();
-        return float2::getDistanceSquared( _position, float2{ base._x, base._z } ) <= base._radius * base._radius;
+        return float2::isWithinDistance( _position, float2{ base._x, base._z }, base._radius );
     }
 
     bool ExtractionRaidRun::isInExit() const
     {
         for ( const ExtractionRaidExitDef& exit : _pCatalog->getExits() )
         {
-            if ( float2::getDistanceSquared( _position, float2{ exit._x, exit._z } ) <= exit._radius * exit._radius )
+            if ( float2::isWithinDistance( _position, float2{ exit._x, exit._z }, exit._radius ) )
                 return true;
         }
         return false;
@@ -223,20 +218,20 @@ namespace sw
         int32 tier = 0;
         for ( const EquipmentSlot& worn : _stash.getEquipment().getSlots() )
         {
-            const bool                    bWorn  = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
-            const ExtractionRaidArmorDef* pArmor = bWorn ? _pCatalog->findArmor( worn._item._itemID ) : nullptr;
+            const bool                         bWorn  = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
+            const ExtractionRaidArmorFragment* pArmor = bWorn ? getItems().findFragment<ExtractionRaidArmorFragment>( worn._item._itemID ) : nullptr;
             if ( pArmor != nullptr )
                 tier = MathUtil::max( tier, pArmor->_tier );
         }
         return tier;
     }
 
-    const ExtractionRaidWeaponDef* ExtractionRaidRun::findWornWeapon() const
+    const ExtractionRaidWeaponFragment* ExtractionRaidRun::findWornWeapon() const
     {
         for ( const EquipmentSlot& worn : _stash.getEquipment().getSlots() )
         {
-            const bool                           bWorn   = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
-            const ExtractionRaidWeaponDef* const pWeapon = bWorn ? _pCatalog->findWeapon( worn._item._itemID ) : nullptr;
+            const bool                                bWorn   = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
+            const ExtractionRaidWeaponFragment* const pWeapon = bWorn ? getItems().findFragment<ExtractionRaidWeaponFragment>( worn._item._itemID ) : nullptr;
             if ( pWeapon != nullptr )
                 return pWeapon;
         }
@@ -245,7 +240,7 @@ namespace sw
 
     int32 ExtractionRaidRun::computeWeaponTier() const
     {
-        const ExtractionRaidWeaponDef* const pWeapon = findWornWeapon();
+        const ExtractionRaidWeaponFragment* const pWeapon = findWornWeapon();
         return pWeapon != nullptr ? pWeapon->_tier : 0;
     }
 
@@ -256,8 +251,8 @@ namespace sw
         optional<int32>  best;
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
-            const InventorySlot&          piece  = bag.getSlot( slot );
-            const ExtractionRaidArmorDef* pArmor = piece.isEmpty() ? nullptr : _pCatalog->findArmor( piece._itemID );
+            const InventorySlot&               piece  = bag.getSlot( slot );
+            const ExtractionRaidArmorFragment* pArmor = piece.isEmpty() ? nullptr : getItems().findFragment<ExtractionRaidArmorFragment>( piece._itemID );
             if ( pArmor != nullptr && pArmor->_tier > bestTier )
             {
                 bestTier = pArmor->_tier;
@@ -269,8 +264,8 @@ namespace sw
         bestTier = computeWeaponTier();
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
-            const InventorySlot&           piece   = bag.getSlot( slot );
-            const ExtractionRaidWeaponDef* pWeapon = piece.isEmpty() ? nullptr : _pCatalog->findWeapon( piece._itemID );
+            const InventorySlot&                piece   = bag.getSlot( slot );
+            const ExtractionRaidWeaponFragment* pWeapon = piece.isEmpty() ? nullptr : getItems().findFragment<ExtractionRaidWeaponFragment>( piece._itemID );
             if ( pWeapon != nullptr && pWeapon->_tier > bestTier )
             {
                 bestTier = pWeapon->_tier;
@@ -286,20 +281,25 @@ namespace sw
         return better.has_value() ? _stash.equip( *better ) : _stash.unequip();
     }
 
-    const ExtractionRaidAmmoDef* ExtractionRaidRun::findLoadedAmmo() const
+    const ItemDef* ExtractionRaidRun::findLoadedAmmo() const
     {
-        const Inventory&             bag   = _stash.getBag();
-        const ExtractionRaidAmmoDef* pBest = nullptr;
+        const Inventory&                  bag       = _stash.getBag();
+        const ItemDef*                    pBestItem = nullptr;
+        const ExtractionRaidAmmoFragment* pBest     = nullptr;
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
-            const InventorySlot&         piece = bag.getSlot( slot );
-            const ExtractionRaidAmmoDef* pAmmo = piece.isEmpty() ? nullptr : _pCatalog->findAmmo( piece._itemID );
+            const InventorySlot&                    piece = bag.getSlot( slot );
+            const ItemDef* const                    pItem = piece.isEmpty() ? nullptr : getItems().find( piece._itemID );
+            const ExtractionRaidAmmoFragment* const pAmmo = pItem != nullptr ? pItem->findFragment<ExtractionRaidAmmoFragment>() : nullptr;
             if ( pAmmo == nullptr )
                 continue;
             if ( pBest == nullptr || pAmmo->_penetration > pBest->_penetration )
-                pBest = pAmmo;
+            {
+                pBestItem = pItem;
+                pBest     = pAmmo;
+            }
         }
-        return pBest;
+        return pBestItem;
     }
 
     void ExtractionRaidRun::moveCursor()
@@ -418,10 +418,10 @@ namespace sw
 
     optional<size_t> ExtractionRaidRun::findTarget() const
     {
-        const ExtractionRaidWeaponDef* const pWeapon             = findWornWeapon();
-        const float32                        range               = pWeapon != nullptr ? pWeapon->_fireRange : _pCatalog->getRules()._fireRange;
-        float32                              bestDistanceSquared = range * range;
-        optional<size_t>                     best;
+        const ExtractionRaidWeaponFragment* const pWeapon             = findWornWeapon();
+        const float32                             range               = pWeapon != nullptr ? pWeapon->_fireRange : _pCatalog->getRules()._fireRange;
+        float32                                   bestDistanceSquared = range * range;
+        optional<size_t>                          best;
         for ( size_t index = 0; index < _bots.size(); ++index )
         {
             const ExtractionRaidBotState& bot             = _bots[index];
@@ -438,23 +438,24 @@ namespace sw
 
     bool ExtractionRaidRun::tryFire()
     {
-        const ExtractionRaidAmmoDef* pAmmo  = findLoadedAmmo();
-        const optional<size_t>       target = findTarget();
-        const bool                   bReady = _fire.isActive() == false && pAmmo != nullptr;
+        const ItemDef* const   pItem  = findLoadedAmmo();
+        const optional<size_t> target = findTarget();
+        const bool             bReady = _fire.isActive() == false && pItem != nullptr;
         // 보이지 않는 것은 겨눌 수 없다 — 등 뒤의 봇에는 탄을 쓰지 않는다.
         if ( bReady == false || target.has_value() == false )
             return false;
-        if ( _stash.consume( pAmmo->_id.key(), 1 ) == false )
+        if ( _stash.consume( pItem->_id, 1 ) == false )
             return false;
-        const ExtractionRaidRules&           rules   = _pCatalog->getRules();
-        const ExtractionRaidWeaponDef* const pWeapon = findWornWeapon();
+        const ExtractionRaidAmmoFragment&         ammo    = *pItem->findFragment<ExtractionRaidAmmoFragment>();
+        const ExtractionRaidRules&                rules   = _pCatalog->getRules();
+        const ExtractionRaidWeaponFragment* const pWeapon = findWornWeapon();
         _fire.start( pWeapon != nullptr ? pWeapon->_fireInterval : rules._fireInterval );
         ++_shotCount;
         ExtractionRaidBotState& bot = _bots[*target];
-        const ExtractionRaidHit hit = pAmmo->computeHit( rules, _pCatalog->getBots()[*target]._armorTier );
+        const ExtractionRaidHit hit = ammo.computeHit( rules, _pCatalog->getBots()[*target]._armorTier );
         if ( hit._bBlocked )
             ++_blockedCount;
-        bot._body.takeHit( rules, hit, _random.nextChance( pAmmo->_bleedChance ) );
+        bot._body.takeHit( rules, hit, _random.nextChance( ammo._bleedChance ) );
         bot._body._health.discardEvents();
         bot._bAlerted = true;
         if ( bot._body._health.isAlive() == false ) // 겨눈 것은 산 봇뿐이라 이번에 쓰러졌다
@@ -468,7 +469,7 @@ namespace sw
         for ( size_t index = 0; index < _crateLeftList.size(); ++index )
         {
             const ExtractionRaidCrateDef& crate    = _pCatalog->getCrateDefs()[index];
-            const bool                    bInReach = float2::getDistanceSquared( _position, float2{ crate._x, crate._z } ) <= reach * reach;
+            const bool                    bInReach = float2::isWithinDistance( _position, float2{ crate._x, crate._z }, reach );
             if ( bInReach && _crateLeftList[index] > 0 )
             {
                 const int32 taken = _stash.loot( crate._item.key(), _crateLeftList[index] );
@@ -479,7 +480,7 @@ namespace sw
         for ( size_t index = 0; index < _bots.size(); ++index )
         {
             ExtractionRaidBotState& bot      = _bots[index];
-            const bool              bInReach = float2::getDistanceSquared( _position, bot._position ) <= reach * reach;
+            const bool              bInReach = float2::isWithinDistance( _position, bot._position, reach );
             const bool              bCorpse  = bot._body._health.isAlive() == false && bot._lootLeft > 0;
             if ( bInReach && bCorpse )
             {
@@ -491,26 +492,27 @@ namespace sw
         return false;
     }
 
-    const ExtractionRaidHealDef* ExtractionRaidRun::findCarriedHeal() const
+    const ItemDef* ExtractionRaidRun::findCarriedHeal() const
     {
         const Inventory& bag = _stash.getBag();
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
-            const InventorySlot&         piece = bag.getSlot( slot );
-            const ExtractionRaidHealDef* pHeal = piece.isEmpty() ? nullptr : _pCatalog->findHeal( piece._itemID );
-            if ( pHeal != nullptr )
-                return pHeal;
+            const InventorySlot& piece = bag.getSlot( slot );
+            const ItemDef* const pItem = piece.isEmpty() ? nullptr : getItems().find( piece._itemID );
+            if ( pItem != nullptr && pItem->findFragment<ExtractionRaidHealFragment>() != nullptr )
+                return pItem;
         }
         return nullptr;
     }
 
     bool ExtractionRaidRun::tryHeal()
     {
-        const ExtractionRaidHealDef* pHeal = findCarriedHeal();
-        if ( pHeal == nullptr || _stash.consume( pHeal->_id.key(), 1 ) == false )
+        const ItemDef* const pItem = findCarriedHeal();
+        if ( pItem == nullptr || _stash.consume( pItem->_id, 1 ) == false )
             return false;
-        (void)_player._health.heal( pHeal->_amount );
-        if ( pHeal->_bStopsBleed )
+        const ExtractionRaidHealFragment& heal = *pItem->findFragment<ExtractionRaidHealFragment>();
+        (void)_player._health.heal( heal._amount );
+        if ( heal._bStopsBleed )
             _player.stopBleed();
         return true;
     }
@@ -539,7 +541,7 @@ namespace sw
             if ( bot._bAlerted == false )
                 continue;
             bot._facing = ( _position - bot._position ).normalizedOr( bot._facing, MathUtil::kEpsilon );
-            if ( float2::getDistanceSquared( bot._position, _position ) > def._fireRange * def._fireRange )
+            if ( float2::isWithinDistance( bot._position, _position, def._fireRange ) == false )
             {
                 bot._position = float2::moveToward( bot._position, _position, def._speed * frameTime.count() );
                 continue;
@@ -549,7 +551,7 @@ namespace sw
             bot._fire.start( def._fireInterval );
             if ( _random.nextChance( def._accuracy ) == false )
                 continue;
-            const ExtractionRaidAmmoDef& ammo = *_pCatalog->findAmmo( def._ammo.key() ); // 있는지는 `make` 가 보았다
+            const ExtractionRaidAmmoFragment& ammo = *getItems().findFragment<ExtractionRaidAmmoFragment>( def._ammo.key() ); // 있는지는 `validateItems` 가 보았다
             _player.takeHit( rules, ammo.computeHit( rules, computeArmorTier() ), _random.nextChance( ammo._bleedChance ) );
         }
     }
@@ -597,10 +599,12 @@ namespace sw
         const InventorySlot* const pPiece = _stash.getVaultTab().findFilledSlot( stashSlot );
         if ( pPiece == nullptr )
             return false;
-        const hashed_string& itemID  = pPiece->_itemID;
-        const bool           bGear   = _pCatalog->findArmor( itemID ) != nullptr || _pCatalog->findWeapon( itemID ) != nullptr;
-        const bool           bUsable = bGear || _pCatalog->findAmmo( itemID ) != nullptr || _pCatalog->findHeal( itemID ) != nullptr;
-        return bUsable && _stash.getBag().hasRoomFor( itemID, pPiece->_count );
+        const ItemDef* const pItem = getItems().find( pPiece->_itemID );
+        if ( pItem == nullptr )
+            return false;
+        const bool bGear   = pItem->findFragment<ExtractionRaidArmorFragment>() != nullptr || pItem->findFragment<ExtractionRaidWeaponFragment>() != nullptr;
+        const bool bUsable = bGear || pItem->findFragment<ExtractionRaidAmmoFragment>() != nullptr || pItem->findFragment<ExtractionRaidHealFragment>() != nullptr;
+        return bUsable && _stash.getBag().hasRoomFor( pItem->_id, pPiece->_count );
     }
 
     float2 ExtractionRaidRun::findWaypoint( const float2& goal ) const
@@ -679,7 +683,8 @@ namespace sw
         }
         else
         {
-            const ExtractionRaidHealDef* const pHeal = findCarriedHeal();
+            const ItemDef* const                    pItem = findCarriedHeal();
+            const ExtractionRaidHealFragment* const pHeal = pItem != nullptr ? pItem->findFragment<ExtractionRaidHealFragment>() : nullptr;
             if ( pHeal != nullptr )
             {
                 // 피를 멎게 할 수 있으면 바로, 체력은 치료량이 다 들어갈 만큼 깎였을 때 쓴다(넘치게 쓰지 않는다).

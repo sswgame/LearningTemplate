@@ -31,6 +31,11 @@ namespace sw
         }
     } // namespace
 
+    SW_GAME_ITEM_FRAGMENT( ExtractionRaidAmmo, ExtractionRaidAmmoFragment );
+    SW_GAME_ITEM_FRAGMENT( ExtractionRaidArmor, ExtractionRaidArmorFragment );
+    SW_GAME_ITEM_FRAGMENT( ExtractionRaidWeapon, ExtractionRaidWeaponFragment );
+    SW_GAME_ITEM_FRAGMENT( ExtractionRaidHeal, ExtractionRaidHealFragment );
+
     string ExtractionRaidRules::makeGearLayout() const
     {
         string layout{ _armorSlot.view() };
@@ -91,9 +96,9 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         bool bValid = true;
-        if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )
+        if ( _exitCatalog.isEmpty() )
         {
-            context.addError( "ExtractionRaidCatalog.Incomplete", "<Ammo> 와 <Exit> 가 하나 이상 있어야 합니다(쏠 탄이나 나갈 곳이 없는 판은 끝나지 않습니다)" );
+            context.addError( "ExtractionRaidCatalog.Incomplete", "<Exit> 가 하나 이상 있어야 합니다(나갈 곳이 없는 판은 끝나지 않습니다)" );
             bValid = false;
         }
         bValid = validateOutsideWall( context, "Base", "", _base._x, _base._z ) && bValid;
@@ -114,45 +119,31 @@ namespace sw
 
     bool ExtractionRaidCatalog::validateItems( const ItemCatalog& items ) const
     {
-        bool bValid = true;
-        for ( const ExtractionRaidAmmoDef& ammo : _ammoCatalog.getAll() )
-        {
-            bValid = validateItem( items, "Ammo", ammo._id.key(), ammo._id.key() ) && bValid;
-        }
-        // 방어구는 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 방어구는 주워도 쓸 수 없어 읽을 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
+        // 방어구 · 총은 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 것은 주워도 쓸 수 없어 판을 열 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
         const string    layout = _rules.makeGearLayout();
         const Equipment equipment{ items, layout, nullptr, nullptr };
-        for ( const ExtractionRaidArmorDef& armor : _armorCatalog.getAll() )
+        bool            bValid   = true;
+        bool            bHasAmmo = false;
+        for ( const ItemDef& item : items.getAll() )
         {
-            if ( validateItem( items, "Armor", armor._id.key(), armor._id.key() ) == false )
+            bHasAmmo = bHasAmmo || item.findFragment<ExtractionRaidAmmoFragment>() != nullptr;
+            if ( item.findFragment<ExtractionRaidArmorFragment>() != nullptr && equipment.canEquip( _rules._armorSlot, item._id ) == false )
             {
-                bValid = false;
-                continue;
-            }
-            if ( equipment.canEquip( _rules._armorSlot, armor._id.key() ) == false )
-            {
-                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: <Armor> '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", armor._id.c_str(),
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: 방어구 '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", item._id.c_str(),
                                  _rules._armorSlot.c_str() );
                 bValid = false;
             }
-        }
-        for ( const ExtractionRaidWeaponDef& weapon : _weaponCatalog.getAll() )
-        {
-            if ( validateItem( items, "Weapon", weapon._id.key(), weapon._id.key() ) == false )
+            if ( item.findFragment<ExtractionRaidWeaponFragment>() != nullptr && equipment.canEquip( _rules._weaponSlot, item._id ) == false )
             {
-                bValid = false;
-                continue;
-            }
-            if ( equipment.canEquip( _rules._weaponSlot, weapon._id.key() ) == false )
-            {
-                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.WeaponNotWearable", "ExtractionRaidCatalog: <Weapon> '%#' 를 장비 칸 '%#'(<Rules weaponSlot>)에 낄 수 없습니다 - 칸이 있어야 하고 아이템의 slot 이 그 칸의 종류여야 합니다",
-                                 weapon._id.c_str(), _rules._weaponSlot.c_str() );
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.WeaponNotWearable", "ExtractionRaidCatalog: 총 '%#' 를 장비 칸 '%#'(<Rules weaponSlot>)에 낄 수 없습니다 - 칸이 있어야 하고 아이템의 slot 이 그 칸의 종류여야 합니다",
+                                 item._id.c_str(), _rules._weaponSlot.c_str() );
                 bValid = false;
             }
         }
-        for ( const ExtractionRaidHealDef& heal : _healCatalog.getAll() )
+        if ( bHasAmmo == false )
         {
-            bValid = validateItem( items, "Heal", heal._id.key(), heal._id.key() ) && bValid;
+            SW_LOG_ERROR_ID( "ExtractionRaidCatalog.NoAmmo", "ExtractionRaidCatalog: 아이템 카탈로그에 탄(<%#>)이 하나도 없습니다", ExtractionRaidAmmoFragment::kFragmentName );
+            bValid = false;
         }
         for ( const ExtractionRaidSupplyDef& supply : _supplies )
         {
@@ -164,6 +155,11 @@ namespace sw
         }
         for ( const ExtractionRaidBotDef& bot : _botCatalog.getAll() )
         {
+            if ( items.findFragment<ExtractionRaidAmmoFragment>( bot._ammo.key() ) == nullptr )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.UnknownBotAmmo", "ExtractionRaidCatalog: <Bot> '%#' 의 탄 '%#' 이 탄(<%#>)인 아이템이 아닙니다", bot._id.c_str(), bot._ammo.c_str(), ExtractionRaidAmmoFragment::kFragmentName );
+                bValid = false;
+            }
             if ( bot._loot.empty() == false )
                 bValid = validateItem( items, "Bot", bot._id, bot._loot.key() ) && bValid;
         }
