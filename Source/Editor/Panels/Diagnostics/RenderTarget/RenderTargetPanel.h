@@ -86,6 +86,10 @@ namespace sw::editor
         void inspectHoveredPixel( const float2& imageMin, const float2& imageSize );
 
     private:
+        static constexpr float32         kMipColumns  = 16.0f;                                    ///< 밉 슬라이더 폭(글자 칸 수)
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+
+    private:
         RenderTargetViewModel                   _viewModel;
         RenderTargetViewState                   _viewState; ///< 프레임마다 `gather` 가 채운다
         RenderTargetInspectedPixel              _probe;     ///< 툴팁 픽셀 읽기 버퍼(풀어낸 값 목록을 다시 쓴다)
