@@ -61,38 +61,48 @@ namespace sw
         ~CinematicActionDemoComponent() override;
 
         /** @brief 손의 무기를 @p targetName 쪽으로 던집니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.throw", Tooltip = "Throw the returning weapon toward an object" ) bool throwAt( const hashed_string& targetName );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.throw", Tooltip = "Throw the returning weapon toward an object" )
+        bool throwAt( const hashed_string& targetName );
         /** @brief 무기를 불러들입니다. 돌아오는 중 손에 닿기 직전이면 완벽한 받기입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.recall", Tooltip = "Recall the returning weapon" ) bool recallWeapon();
+        [[nodiscard]] FUNCTION( DevCommand = "cine.recall", Tooltip = "Recall the returning weapon" )
+        bool recallWeapon();
         /** @brief 분노 게이지가 가득이면 분노합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.rage", Tooltip = "Start the rage when the gauge is full" ) bool startRage();
+        [[nodiscard]] FUNCTION( DevCommand = "cine.rage", Tooltip = "Start the rage when the gauge is full" )
+        bool startRage();
         /** @brief 비틀거리거나 빈사인 적 @p enemyName 을 처형합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.finish", Tooltip = "Finish a staggered or low-health enemy" ) bool finish( const hashed_string& enemyName );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.finish", Tooltip = "Finish a staggered or low-health enemy" )
+        bool finish( const hashed_string& enemyName );
         /** @brief 듣기 모드 버튼입니다. 0 이 아니면 누른 것입니다. */
         FUNCTION( DevCommand = "cine.listen", Tooltip = "Hold (1) or release (0) listen mode" )
         void listen( float32 held ) { _bListenHeld = held != 0.0f ? SW_TRUE : SW_FALSE; }
         /** @brief 동행이 적 @p enemyName 을 비틀거리게 합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.assist", Tooltip = "Companion staggers an enemy" ) bool assist( const hashed_string& enemyName );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.assist", Tooltip = "Companion staggers an enemy" )
+        bool assist( const hashed_string& enemyName );
         /** @brief 동행이 레버로 가서 퍼즐을 풉니다. */
         FUNCTION( DevCommand = "cine.puzzle", Tooltip = "Send the companion to the puzzle lever" )
         void solvePuzzle() { _bPuzzleOrdered = SW_TRUE; }
         /** @brief 장치를 갈아 끼웁니다(`jet` · `arm`). */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.equip", Tooltip = "Swap the gadget: jet or arm" ) bool equip( const hashed_string& gadgetName );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.equip", Tooltip = "Swap the gadget: jet or arm" )
+        bool equip( const hashed_string& gadgetName );
         /** @brief 분사 버튼입니다. 0 이 아니면 누른 것입니다. */
         FUNCTION( DevCommand = "cine.jet", Tooltip = "Hold (1) or release (0) the jet" )
         void holdJet( float32 held ) { _bJetHeld = held != 0.0f ? SW_TRUE : SW_FALSE; }
         /** @brief 늘어나는 팔로 적을 칩니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.punch", Tooltip = "Punch an enemy with the extending arm" ) bool punch( const hashed_string& enemyName );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.punch", Tooltip = "Punch an enemy with the extending arm" )
+        bool punch( const hashed_string& enemyName );
         /** @brief 그 자리에서 만듭니다(현장 제작). */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.craft", Tooltip = "Craft a field recipe from the player's bag" ) bool craftField( const hashed_string& recipeID );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.craft", Tooltip = "Craft a field recipe from the player's bag" )
+        bool craftField( const hashed_string& recipeID );
         /** @brief 작업대 곁에서 무기 개조를 시작합니다. 손질하는 시간이 지나면 끝납니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.mod", Tooltip = "Start a weapon modification at the workbench" ) bool modifyWeapon( const hashed_string& recipeID );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.mod", Tooltip = "Start a weapon modification at the workbench" )
+        bool modifyWeapon( const hashed_string& recipeID );
 
         /** @brief 플레이어 동의와 연령 제한이 모두 마이크를 허용하는지입니다. */
         FUNCTION( Watch = "Cine.MicrophoneAllowed", Tooltip = "Consent setting and age rating both allow the microphone" )
         bool canUseMicrophone() const;
         /** @brief 마이크를 켜고(1) 끕니다(0). 허용되지 않거나 장치가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cine.mic", Tooltip = "Open (1) or close (0) the microphone for breath input" ) bool useMicrophone( float32 on );
+        [[nodiscard]] FUNCTION( DevCommand = "cine.mic", Tooltip = "Open (1) or close (0) the microphone for breath input" )
+        bool useMicrophone( float32 on );
         /** @brief 마이크 대신 쓸 입김 세기입니다. 0 이면 마이크를 읽습니다(장치 없는 시나리오가 씁니다). */
         FUNCTION( DevCommand = "cine.breath", Tooltip = "Feed a breath level instead of the microphone; 0 reads the microphone" )
         void feedBreath( float32 level ) { _fedBreath = level; }

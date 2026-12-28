@@ -254,7 +254,8 @@ namespace sw
         /** @brief 어트리뷰트가 있으면 true 입니다. */
         bool hasAttribute( const hashed_string& name ) const;
         /** @brief current 값입니다. 이 컴포넌트에 없는 어트리뷰트면 비어 있습니다 — 부르는 쪽이 없음을 정한다(0 을 지어내지 않는다). */
-        [[nodiscard]] FUNCTION( Watch = "Ability.Attribute", Tooltip = "Current value of the attribute named key on the target's ability system" ) optional<float32> getAttributeValue( const hashed_string& name ) const;
+        [[nodiscard]] FUNCTION( Watch = "Ability.Attribute", Tooltip = "Current value of the attribute named key on the target's ability system" )
+        optional<float32> getAttributeValue( const hashed_string& name ) const;
         /** @brief base 값입니다. 없는 어트리뷰트면 비어 있습니다. */
         [[nodiscard]] optional<float32> getAttributeBaseValue( const hashed_string& name ) const;
         /**

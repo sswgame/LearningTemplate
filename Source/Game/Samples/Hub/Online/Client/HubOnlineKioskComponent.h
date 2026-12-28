@@ -44,13 +44,17 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 화면을 열고 우편 목록 · 창고를 새로 청합니다. 온라인 세션이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool openPanel();
         /** @brief 화면의 @p row 번째 줄 단추와 같은 길입니다. 머리 줄 · 없는 줄이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool pickRow( int32 row );
         /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 줄 차례가 데이터에 따라 달라지는 길드 창을 시나리오가 누릅니다. 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickAction( const string& action, int32 nth );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸에 @p text 를 넣습니다(초대할 이름 · 공지). 화면이나 글 칸이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool typeText( const string& text );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool typeText( const string& text );
 
         FUNCTION( Watch = "Hub.OnlinePanelOpen", Tooltip = "Whether the online counter screen is open" )
         bool isPanelOpen() const { return _screen.find() != nullptr; }

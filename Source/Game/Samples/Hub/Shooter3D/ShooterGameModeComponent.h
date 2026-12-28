@@ -261,7 +261,8 @@ namespace sw
          * @param type 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
          * @return 네트 클라이언트의 월드이거나 모르는 종류면 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" ) bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
+        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" )
+        bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
         void logStatus() const override;

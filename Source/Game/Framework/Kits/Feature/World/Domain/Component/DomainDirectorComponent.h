@@ -51,9 +51,11 @@ namespace sw
         /** @brief 영역 @p serial 과 그 자손을 자식부터 닫습니다(게임 스레드 · 틱 밖). */
         void closeDomain( uint32 serial );
 
-        [[nodiscard]] FUNCTION( DevCommand = "domain.declare", Tooltip = "Let an object declare a domain of the director's catalog" ) bool declareByName( const hashed_string& casterName, const hashed_string& domainID );
+        [[nodiscard]] FUNCTION( DevCommand = "domain.declare", Tooltip = "Let an object declare a domain of the director's catalog" )
+        bool declareByName( const hashed_string& casterName, const hashed_string& domainID );
         /** @brief @p casterName 이 연 가장 깊은 영역을 닫습니다. 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "domain.close", Tooltip = "Close the deepest domain an object has declared" ) bool closeByName( const hashed_string& casterName );
+        [[nodiscard]] FUNCTION( DevCommand = "domain.close", Tooltip = "Close the deepest domain an object has declared" )
+        bool closeByName( const hashed_string& casterName );
 
         /** @brief 참가자가 든 영역 수입니다(여는 중은 빼고). */
         FUNCTION( Watch = "Domain.OpenCount", Tooltip = "Domains of the director that participants are in" )

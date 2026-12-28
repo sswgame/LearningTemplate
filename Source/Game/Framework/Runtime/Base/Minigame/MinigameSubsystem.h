@@ -110,7 +110,8 @@ namespace sw
          * @brief 맨 위 미니게임을 @p name 으로 바꿉니다 — 돌아올 자리는 그대로다(마리오 파티식 연속). 칸이 없으면 `enter` 와 같다.
          * @return 맨 위나 새 것이 `SubLevel` 이면(얹은 씬이 바뀌는 교체는 나간 뒤 들어간다) 알리고 false 입니다. 나머지 거절은 `enter` 와 같고, 지면 앞 미니게임을 다시 켠다(원자적).
          */
-        [[nodiscard]] FUNCTION( DevCommand = "minigame.switch", Tooltip = "Replace the top scene-switch minigame and keep its scene to return to" ) bool switchTo( string_view name );
+        [[nodiscard]] FUNCTION( DevCommand = "minigame.switch", Tooltip = "Replace the top scene-switch minigame and keep its scene to return to" )
+        bool switchTo( string_view name );
         /**
          * @brief 맨 위 미니게임을 끄고 그 돌아올 자리로 갑니다 — 하위 레벨이면 빼고, 씬 전환이면 찍은 씬을 열어 복원하며, 돌아올 씬이 없으면 입구 씬으로 간다.
          *        덮였던 미니게임은 씬 복원 전에 다시 켜고, 결과(@p resultName)는 복원 뒤에 `onFinished` 로 넘긴다.

@@ -39,7 +39,8 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 창구 @p type 의 화면을 이 창구가 선 곳(`_place`)으로 엽니다. 시연 컴포넌트가 없거나 시작 전이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel( const hashed_string& type );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool openPanel( const hashed_string& type );
 
         FUNCTION( Watch = "Commerce.PanelOpen", Tooltip = "Whether a commerce panel screen is open" )
         bool isPanelOpen() const { return _screen.find() != nullptr; }

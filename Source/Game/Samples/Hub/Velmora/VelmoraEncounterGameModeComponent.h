@@ -89,7 +89,8 @@ namespace sw
         FUNCTION( Watch = "Velmora.Targeting", Tooltip = "AdventureTargetingState name of the Velmora player's lock-on" )
         AdventureTargetingState getTargetingState() const { return _targeting.getState(); }
         /** @brief 가방의 무기를 @p amount 만큼 닳립니다. 닳릴 무기가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "velmora.wear", Tooltip = "Wear the player's weapon down by this durability; fails while bare-handed" ) bool wearWeapon( float32 amount );
+        [[nodiscard]] FUNCTION( DevCommand = "velmora.wear", Tooltip = "Wear the player's weapon down by this durability; fails while bare-handed" )
+        bool wearWeapon( float32 amount );
 
     protected:
         [[nodiscard]] bool startGame() override;

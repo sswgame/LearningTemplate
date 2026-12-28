@@ -40,33 +40,44 @@ namespace sw
         // ---- 주기 진행 ----
         FUNCTION( DevCommand = "rpg.day", Tooltip = "Advance the daily reset to a day number" )
         void advanceDay( int32 day ) { _live.advanceDay( _liveRules, day ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.spend", Tooltip = "Spend one of a daily or weekly allowance" ) bool spend( const hashed_string& id ) { return _live.trySpend( _liveRules, id, 1 ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.spend", Tooltip = "Spend one of a daily or weekly allowance" )
+        bool spend( const hashed_string& id ) { return _live.trySpend( _liveRules, id, 1 ); }
         FUNCTION( DevCommand = "rpg.stat", Tooltip = "Add to a mission stat" )
         void addStat( const hashed_string& stat, int32 amount ) { _live.addStat( _liveRules, stat, amount ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.claim", Tooltip = "Claim a finished mission" ) bool claim( const hashed_string& id ) { return _live.tryClaim( _liveRules, id ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.attend", Tooltip = "Check in for today" ) bool claimDailyCheckIn() { return _live.tryClaimDailyCheckIn( _liveRules ).has_value(); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.claim", Tooltip = "Claim a finished mission" )
+        bool claim( const hashed_string& id ) { return _live.tryClaim( _liveRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.attend", Tooltip = "Check in for today" )
+        bool claimDailyCheckIn() { return _live.tryClaimDailyCheckIn( _liveRules ).has_value(); }
         FUNCTION( DevCommand = "rpg.idle", Tooltip = "Claim the idle reward at a unix time in seconds" )
         void claimIdleReward( int32 unixSeconds ) { _idleTotal += _live.claimIdle( _liveRules, unixSeconds ); }
 
         // ---- 챕터 · 직업 · 패시브 ----
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.hero", Tooltip = "Switch the played character" ) bool switchHero( const hashed_string& id ) { return _story.switchTo( _storyRules, id ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.chapter", Tooltip = "Finish the played character's next chapter" ) bool finishChapter() { return _story.completeChapter( _storyRules ).has_value(); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.chat", Tooltip = "Play the next party chat of the whole party" ) bool playChat();
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.job", Tooltip = "Set the main job" ) bool setMainJob( const hashed_string& id ) { return _job.setMainJob( _jobRules, id ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.subjob", Tooltip = "Set the sub job" ) bool setSecondaryJob( const hashed_string& id ) { return _job.setSecondaryJob( _jobRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.hero", Tooltip = "Switch the played character" )
+        bool switchHero( const hashed_string& id ) { return _story.switchTo( _storyRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.chapter", Tooltip = "Finish the played character's next chapter" )
+        bool finishChapter() { return _story.completeChapter( _storyRules ).has_value(); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.chat", Tooltip = "Play the next party chat of the whole party" )
+        bool playChat();
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.job", Tooltip = "Set the main job" )
+        bool setMainJob( const hashed_string& id ) { return _job.setMainJob( _jobRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.subjob", Tooltip = "Set the sub job" )
+        bool setSecondaryJob( const hashed_string& id ) { return _job.setSecondaryJob( _jobRules, id ); }
         FUNCTION( DevCommand = "rpg.joblevel", Tooltip = "Add levels to the main job" )
         void addJobLevel( int32 levels ) { _job.addLevel( levels ); }
         FUNCTION( DevCommand = "rpg.battle", Tooltip = "Finish a battle with the worn gear passives" )
         void finishBattle() { _passive.finishBattle( _passiveRules, _wornPassiveList ); }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.equip", Tooltip = "Equip a learned passive within the cost budget" ) bool equipPassive( const hashed_string& id ) { return _passive.equip( _passiveRules, id ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.equip", Tooltip = "Equip a learned passive within the cost budget" )
+        bool equipPassive( const hashed_string& id ) { return _passive.equip( _passiveRules, id ); }
 
         // ---- 뽑기 · 부옵션 · 속성 · 분대 ----
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.draw", Tooltip = "Draw once from the banner (server roll in an online game)" ) bool draw() { return _draw.draw( _banner ).has_value(); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.draw", Tooltip = "Draw once from the banner (server roll in an online game)" )
+        bool draw() { return _draw.draw( _banner ).has_value(); }
         FUNCTION( DevCommand = "rpg.reroll", Tooltip = "Reroll the gear options, keeping the first locked ones" )
         void reroll( int32 lockedCount ) { ItemOptionDef::reroll( _optionDefs, _optionCount, lockedCount, _optionRandom, _optionList ); }
         FUNCTION( DevCommand = "rpg.element", Tooltip = "Hit the target with an element; reports the reaction" )
         void hitElement( const hashed_string& element ) { _lastReaction = _pChart->applyElement( _aura, element )._reaction; }
-        [[nodiscard]] FUNCTION( DevCommand = "rpg.burst", Tooltip = "Use a squad burst stage (1, 2, 3 in order)" ) bool burst( int32 stage ) { return _burst.tryBurst( stage, _fullBurstDuration ); }
+        [[nodiscard]] FUNCTION( DevCommand = "rpg.burst", Tooltip = "Use a squad burst stage (1, 2, 3 in order)" )
+        bool burst( int32 stage ) { return _burst.tryBurst( stage, _fullBurstDuration ); }
         FUNCTION( DevCommand = "rpg.fire", Tooltip = "1 leaves cover and fires, 0 takes cover" )
         void setFiring( int32 firing ) { _cover._bFiring = firing != 0; }
         FUNCTION( DevCommand = "rpg.damage", Tooltip = "Damage the squad member or the cover in front" )

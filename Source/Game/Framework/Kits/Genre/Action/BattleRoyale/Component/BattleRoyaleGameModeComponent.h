@@ -121,12 +121,18 @@ namespace sw
         [[nodiscard]] bool submitPlayerInput( const BattleRoyaleCommand& command );
 
         // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
-        [[nodiscard]] FUNCTION( DevCommand = "br.give", Tooltip = "Give an item to the player inventory or weapon" ) bool giveItem( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( DevCommand = "br.place", Tooltip = "Move a landed person to a map position" ) bool placePerson( int32 person, float32 x, float32 y );
-        [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" ) bool hurtPerson( int32 victim, int32 attacker, float32 damage );
-        [[nodiscard]] FUNCTION( DevCommand = "br.bomb", Tooltip = "Start a bombing zone at a map position" ) bool startBombing( float32 x, float32 y );
-        [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" ) bool parkVehicle( int32 vehicle, float32 x, float32 y );
-        [[nodiscard]] FUNCTION( DevCommand = "br.view_policy", Tooltip = "Change the view the match allows: 0 any, 1 first person only, 2 third person only" ) bool setViewPolicy( int32 policy );
+        [[nodiscard]] FUNCTION( DevCommand = "br.give", Tooltip = "Give an item to the player inventory or weapon" )
+        bool giveItem( const hashed_string& itemID, int32 count );
+        [[nodiscard]] FUNCTION( DevCommand = "br.place", Tooltip = "Move a landed person to a map position" )
+        bool placePerson( int32 person, float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" )
+        bool hurtPerson( int32 victim, int32 attacker, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "br.bomb", Tooltip = "Start a bombing zone at a map position" )
+        bool startBombing( float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" )
+        bool parkVehicle( int32 vehicle, float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "br.view_policy", Tooltip = "Change the view the match allows: 0 any, 1 first person only, 2 third person only" )
+        bool setViewPolicy( int32 policy );
 
         FUNCTION( Watch = "BattleRoyale.PlayerHealth", Tooltip = "Player health ratio, 0 to 1 (0 while downed)" )
         optional<float32> findPlayerHealth() const;

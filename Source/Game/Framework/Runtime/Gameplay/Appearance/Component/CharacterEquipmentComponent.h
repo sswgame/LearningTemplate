@@ -70,7 +70,8 @@ namespace sw
         void setCharacterSpec( const ExpandedAppearance& spec );
 
         /** @brief 장비 칸을 벗겨 가방에 넣습니다(함께 벗겨진 것도, 명령 `unequipItem` 을 낸다). 재생 중이거나 자리가 없거나 거부되면 그대로 두고 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Equipment", Exec ) bool unequipToBag( const hashed_string& slot );
+        [[nodiscard]] FUNCTION( Category = "Equipment", Exec )
+        bool unequipToBag( const hashed_string& slot );
         /**
          * @brief 세이브에서 읽은 아이템 인스턴스의 꾸미기 값을 그 아이템 스키마의 지금 판으로 올립니다 — 세이브 · 판 올림 길의 입구다(`setEquippedValue` 의 모르는 매개변수 거절을 거치지 않는다).
          * @details 지금 판에 뜻이 없는 값은 그 값만 빼고 오류 로그를 남긴다(나머지는 읽는다). 더 새 판(다운그레이드)이면 알리고 false 다 — 부르는 쪽은 읽기를 거절하고 세이브는 그대로다.
@@ -94,69 +95,86 @@ namespace sw
         //   게임 규칙의 거절(빈 칸 · 가진 것보다 많은 수량 · 조건 · 돈)은 함수 몸이 서버의 가방 · 장비로 판정해 결과 값으로 돌려준다. 로컬 호출은 검증 짝 없이 몸의 판정만 거친다.
         // - `giveItem` · `pickUpItem` 은 `Server` 가 아니다: 주기는 서버 · 개발 명령만 하고(클라이언트가 부르면 아이템을 만들어 낸다), 줍기는 거리 판정을 상호작용(`PickupComponent`)이 한다.
         /** @brief 가방 칸 @p fromSlot 의 것을 칸 @p toSlot 으로 옮깁니다. 같은 아이템이면 합치고(넘치면 남김) 다르면 바꿉니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> moveItem( int32 fromSlot, int32 toSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> moveItem( int32 fromSlot, int32 toSlot );
         FUNCTION()
         bool validateMoveItem( int32 fromSlot, int32 toSlot ) const;
         /** @brief 가방 칸 @p fromSlot 에서 @p count 개를 떼어 빈 칸에 둡니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> splitItem( int32 fromSlot, int32 count );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> splitItem( int32 fromSlot, int32 count );
         FUNCTION()
         bool validateSplitItem( int32 fromSlot, int32 count ) const;
         /** @brief 가방 칸 @p fromSlot 에서 @p count 개를 꺼내 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓습니다. 세우지 못한 조각은 가방에 돌려줍니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> dropItem( int32 fromSlot, int32 count );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> dropItem( int32 fromSlot, int32 count );
         FUNCTION()
         bool validateDropItem( int32 fromSlot, int32 count ) const;
         /** @brief 가방 칸 @p fromSlot 의 아이템을 장비 칸 @p equipSlot 에 낍니다(비우면 받는 칸을 고른다). 연령 규칙이 꺼진 아이템은 `Refused` 입니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> equipItem( int32 fromSlot, string_view equipSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> equipItem( int32 fromSlot, string_view equipSlot );
         FUNCTION()
         bool validateEquipItem( int32 fromSlot, string_view equipSlot ) const;
         /** @brief 장비 칸 @p equipSlot 을 벗겨 가방에 넣습니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> unequipItem( string_view equipSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> unequipItem( string_view equipSlot );
         FUNCTION()
         bool validateUnequipItem( string_view equipSlot ) const;
         /** @brief 가방 칸 @p fromSlot 의 아이템 하나를 쓰고 그 쓰임(`ItemDef::_useEffect`)을 겁니다. 걸 이펙트가 없으면 소비하지 않고 `Refused` 입니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> useItem( int32 fromSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> useItem( int32 fromSlot );
         FUNCTION()
         bool validateUseItem( int32 fromSlot ) const;
         /** @brief 가방을 정렬하고 겹칠 수 있는 것을 합칩니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable ) optional<InventoryCommandResult> sortItems();
+        [[nodiscard]] FUNCTION( Server, Reliable )
+        optional<InventoryCommandResult> sortItems();
         /** @brief 새 아이템 @p itemID 를 @p count 개 가방에 넣습니다(개발 명령 · 보상). */
-        [[nodiscard]] FUNCTION() optional<InventoryCommandResult> giveItem( string_view itemID, int32 count );
+        [[nodiscard]] FUNCTION()
+        optional<InventoryCommandResult> giveItem( string_view itemID, int32 count );
         /**
          * @brief 장비 칸 @p equipSlot 에 낀 인스턴스의 꾸미기 값 하나를 바꿉니다(염색). 값은 매개변수 @p parameter 의 고른 항목 @p option 과 수(슬라이더는 @p red, 색은 넷)입니다.
          * @details 값을 그 아이템 스키마로 올린 뒤 넣는다(`CustomizationSchemaDef::applyValue`). 칸이 비었으면 `EmptySlot`, 스키마가 없거나 모르는 값이면 `Refused` 다.
          */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> dyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue,
-                                                                                                       float32 alpha );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> dyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue,
+                                                  float32 alpha );
         FUNCTION()
         bool validateDyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue, float32 alpha ) const;
         /** @brief 이 캐릭터의 오브젝트 관리자에서 이름이 @p pickupName 인 `PickupComponent` 를 통째로 줍습니다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 입니다. */
-        [[nodiscard]] FUNCTION() optional<InventoryCommandResult> pickUpItem( string_view pickupName );
+        [[nodiscard]] FUNCTION()
+        optional<InventoryCommandResult> pickUpItem( string_view pickupName );
         /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 번에 끼웁니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket );
         FUNCTION()
         bool validateSocketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket ) const;
         /** @brief 대상의 어빌리티 칸 @p socket 번의 것을 빼 가방에 넣습니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket );
         FUNCTION()
         bool validateUnsocketItem( string_view equipSlot, int32 targetSlot, int32 socket ) const;
         /** @brief 대상을 한 단계 강화합니다. 굴림은 서버 난수이고 돈은 지갑에서 냅니다 — 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. 굴림의 결과는 `getLastEnhance` 입니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> enhanceItem( string_view equipSlot, int32 targetSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> enhanceItem( string_view equipSlot, int32 targetSlot );
         FUNCTION()
         bool validateEnhanceItem( string_view equipSlot, int32 targetSlot ) const;
         /** @brief 가방 칸 @p fromSlot 의 아이템 하나를 분해합니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> disassembleItem( int32 fromSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> disassembleItem( int32 fromSlot );
         FUNCTION()
         bool validateDisassembleItem( int32 fromSlot ) const;
         /** @brief 대상을 아이템 @p formID 로 진화시킵니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> evolveItem( string_view equipSlot, int32 targetSlot, string_view formID );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> evolveItem( string_view equipSlot, int32 targetSlot, string_view formID );
         FUNCTION()
         bool validateEvolveItem( string_view equipSlot, int32 targetSlot, string_view formID ) const;
         /** @brief 대상을 진화 앞 아이템으로 되돌립니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> devolveItem( string_view equipSlot, int32 targetSlot );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> devolveItem( string_view equipSlot, int32 targetSlot );
         FUNCTION()
         bool validateDevolveItem( string_view equipSlot, int32 targetSlot ) const;
         /** @brief 대상의 부옵션을 앞의 @p lockedCount 줄만 두고 다시 굴립니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
-        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> rerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate )
+        optional<InventoryCommandResult> rerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount );
         FUNCTION()
         bool validateRerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount ) const;
 

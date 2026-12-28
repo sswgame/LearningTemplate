@@ -64,9 +64,11 @@ namespace sw
         /** @brief 락스텝 와이어(`TrampolineArena::writeInput`)로 쓴 @p player 의 입력을 받습니다. 사람의 입력(`submitPlayerInput`)도 이 길로 들어온다. 입력을 받지 않는 때이거나 바이트가 깨졌거나 남으면 false 입니다(버리고 경고를 남긴다). */
         [[nodiscard]] bool submitEncodedInput( int32 player, const vector<uint8>& bytes );
         /** @brief 개발 명령: 아이템 효과를 줍니다(`TrampolineArena::giveItem`). 라운드를 겨루는 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "party.giveitem", Tooltip = "Give a party item to a player (0 is the local player)" ) bool givePlayerItem( int32 player, const hashed_string& itemID );
+        [[nodiscard]] FUNCTION( DevCommand = "party.giveitem", Tooltip = "Give a party item to a player (0 is the local player)" )
+        bool givePlayerItem( int32 player, const hashed_string& itemID );
         /** @brief 개발 명령: 사람을 그 자리의 공중에 멈춰 둡니다(`TrampolineArena::placePlayer`). 라운드를 겨루는 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "party.place", Tooltip = "Put a player still in the air: player, x, y, z (m, arena centre is the origin)" ) bool placePlayerAt( int32 player, float32 x, float32 y, float32 z );
+        [[nodiscard]] FUNCTION( DevCommand = "party.place", Tooltip = "Put a player still in the air: player, x, y, z (m, arena centre is the origin)" )
+        bool placePlayerAt( int32 player, float32 x, float32 y, float32 z );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */

@@ -54,11 +54,16 @@ namespace sw
         /** @brief 금화를 더해 저장합니다(시나리오 · 확인용). */
         FUNCTION( DevCommand = "survivors.grant_gold", Tooltip = "Add gold to the account progress" )
         void grantGold( int32 amount );
-        [[nodiscard]] FUNCTION( DevCommand = "survivors.seed", Tooltip = "Reopen the preparation with another run seed (picks the branching map)" ) bool devSetSeed( int32 seed );
-        [[nodiscard]] FUNCTION( DevCommand = "survivors.take", Tooltip = "Take an upgrade a number of times without a level up" ) bool devTake( const hashed_string& upgradeID, int32 rankCount );
-        [[nodiscard]] FUNCTION( DevCommand = "survivors.end_segment", Tooltip = "Fill the time of the current segment" ) bool devEndSegment();
-        [[nodiscard]] FUNCTION( DevCommand = "survivors.hurt", Tooltip = "Take health from the player" ) bool devHurt( float32 damage );
-        [[nodiscard]] FUNCTION( DevCommand = "survivors.spawn", Tooltip = "Put a ring of enemies around the player at a distance (m)" ) bool devSpawn( int32 count, float32 distance );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.seed", Tooltip = "Reopen the preparation with another run seed (picks the branching map)" )
+        bool devSetSeed( int32 seed );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.take", Tooltip = "Take an upgrade a number of times without a level up" )
+        bool devTake( const hashed_string& upgradeID, int32 rankCount );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.end_segment", Tooltip = "Fill the time of the current segment" )
+        bool devEndSegment();
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.hurt", Tooltip = "Take health from the player" )
+        bool devHurt( float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.spawn", Tooltip = "Put a ring of enemies around the player at a distance (m)" )
+        bool devSpawn( int32 count, float32 distance );
 
         // ---- 읽기 ----
         bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }

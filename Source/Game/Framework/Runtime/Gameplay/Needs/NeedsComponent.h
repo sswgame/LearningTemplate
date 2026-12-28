@@ -52,7 +52,8 @@ namespace sw
         /** @brief 행동 하나를 합니다(먹기 · 잠 · 목욕). 표가 없거나 없는 행동이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyAction( const hashed_string& actionID, float32 age = 0.0f );
         /** @brief 수치 하나를 비율 @p ratio 로 바로 둡니다(시나리오 · 확인용). 표가 없거나 없는 수치면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "needs.set", Tooltip = "Set a need (hunger, weight...) of an object to a ratio of its maximum" ) bool setNeedRatio( const hashed_string& needID, float32 ratio );
+        [[nodiscard]] FUNCTION( DevCommand = "needs.set", Tooltip = "Set a need (hunger, weight...) of an object to a ratio of its maximum" )
+        bool setNeedRatio( const hashed_string& needID, float32 ratio );
 
         const NeedSet& getNeeds() const { return _needs; }
         /** @brief 수치 하나의 비율(0..1)입니다. 표가 없거나 표에 없는 수치면 1(멀쩡함)입니다. */
