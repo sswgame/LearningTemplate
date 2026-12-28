@@ -134,8 +134,6 @@ namespace sw
 
             /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
             static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
-            /** @brief 웨이브 연산이 없는 형식(`ShaderTargetFormatInfo::_bNoWaveOperations`)에 컴파일러가 늘 넣는 능력 매크로입니다(값은 1). 셰이더는 API 이름 대신 이 매크로로 가른다. */
-            static constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
 
             /** @brief 켜는 매크로 @p pMacro 의 `NAME=1` 글입니다. DXC 인자와 FXC 명령줄 인자가 같은 상수에서 짓는다. */
             static string makeEnabledDefine( const utf8* pMacro )
@@ -176,7 +174,7 @@ namespace sw
             /** @brief FXC 가 요청 define 말고 늘 받는 능력 매크로(값 1)입니다. 컴파일(`runFxc`)과 명령줄 인자(`makeCommandLineArguments`)가 이 한 목록을 쓴다. */
             static vector<const utf8*> makeFxcEngineMacros( ShaderStage stage )
             {
-                vector<const utf8*> macros{ kFxcBackendMacro, kNoWaveOperationsMacro }; // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
+                vector<const utf8*> macros{ kFxcBackendMacro, shaderslot::kNoWaveOperationsMacro }; // FXC 를 쓰는 DX11 행은 `_bNoWaveOperations` 다
                 if ( stage == ShaderStage::Compute )
                     macros.push_back( kComputeStageMacro );
                 return macros;
@@ -529,7 +527,7 @@ namespace sw
                 if ( ShaderTargetFormatTable::find( desc._targetFormat )->_bNoWaveOperations != 0 )
                 {
                     // 요청 define 의 같은 이름은 makeRequestDefines 가 뺀다.
-                    static const wstring s_noWaveOperations = StringUtil::utf8ToUTF16( makeEnabledDefine( kNoWaveOperationsMacro ).c_str() );
+                    static const wstring s_noWaveOperations = StringUtil::utf8ToUTF16( makeEnabledDefine( shaderslot::kNoWaveOperationsMacro ).c_str() );
                     argumentList.push_back( L"-D" );
                     argumentList.push_back( s_noWaveOperations.c_str() );
                 }
@@ -714,7 +712,7 @@ namespace sw
         requestDefines.reserve( desc._defines.size() );
         for ( const ShaderMacroDefine& def : desc._defines )
         {
-            const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == ShaderBackendRunResultInternal::kNoWaveOperationsMacro;
+            const bool bFixedNoWaveDefine = bNoWaveIsFixed && def._name == shaderslot::kNoWaveOperationsMacro;
             if ( def._name.empty() || bFixedNoWaveDefine )
                 continue;
             requestDefines.push_back( def );

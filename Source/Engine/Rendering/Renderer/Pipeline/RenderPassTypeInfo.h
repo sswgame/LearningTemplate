@@ -76,12 +76,6 @@ namespace sw
     /** @brief 톤맵 없는 후처리 체인(2D · 툰)이 선형 장면 색을 표시 신호로 부호화만 하게 하는 퍼뮤테이션 이름입니다. 이 체인도 보기 모드의 화면 버퍼를 합성한다(`RenderGraphPassDesc::supportsScreenBufferView`). */
     inline constexpr const utf8* kPostDisplayEncodeDefine = "SW_POST_DISPLAY_ENCODE";
 
-    /**
-     * @brief 웨이브 연산이 없는 장치(`RHICapabilities::_bWaveOperations` 거짓)의 변형 define 입니다(gpu_cull.hlsl). `UsesWaveOperations` 패스에만 붙는다.
-     * @details 값까지 컴파일러가 DX11(FXC 매크로) · WebGPU(DXC 인자)에 늘 넣는 `SW_NO_WAVE_OPS=1`(`ShaderBackendRunResult`)과 같은 글이라 두 정의가 겹쳐도 같은 매크로다.
-     */
-    inline constexpr const utf8* kNoWaveOperationsDefine = "SW_NO_WAVE_OPS=1";
-
     /** @brief 디퍼드 조명 타일 분류의 종류 수 · 타일 한 변(px)입니다 — 셰이더와 같은 표(deferred_tile_class.hlsli)의 값입니다. */
     inline constexpr uint32 kDeferredTileClassCount = SW_DEFERRED_TILE_CLASS_COUNT;
     inline constexpr uint32 kDeferredTileSize       = SW_DEFERRED_TILE_SIZE;
@@ -111,7 +105,7 @@ namespace sw
         AppliesViewMode               = 1u << 7, ///< 뷰 모드(Unlit, Wireframe)를 받는다.
         GenericFullscreen             = 1u << 8, ///< 선언한 입력을 역할로 바인딩하고 첫 출력에 풀스크린 삼각형 하나를 그린다.
         /**
-         * @brief 셰이더가 웨이브 연산을 쓰는 컴퓨트 패스다(gpu_cull.hlsl 의 가시 목록 · 가린 목록 쓰기). 장치에 웨이브 능력이 없으면 `kNoWaveOperationsDefine` 변형으로 만든다.
+         * @brief 셰이더가 웨이브 연산을 쓰는 컴퓨트 패스다(gpu_cull.hlsl 의 가시 목록 · 가린 목록 쓰기). 장치에 웨이브 능력이 없으면 `shaderslot::kNoWaveOperationsMacro` 변형으로 만든다.
          * @details 쿠커는 두 변형을 모두 굽고 런타임은 장치 능력으로 하나를 고른다(`RenderPassTypeInfo::appendWaveOperationDefine`). 언리얼 Nanite · 인스턴스 컬링의 웨이브 퍼뮤테이션과 같은 자리다.
          */
         UsesWaveOperations = 1u << 9,
@@ -420,7 +414,7 @@ namespace sw
         SW_API static bool isDiagnosticRequested( const hashed_string& type );
 
         /**
-         * @brief 웨이브 연산을 쓰는 패스(`UsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `kNoWaveOperationsDefine` 을 더합니다.
+         * @brief 웨이브 연산을 쓰는 패스(`UsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `shaderslot::kNoWaveOperationsMacro` 를 더합니다.
          * @details 런타임 PSO 생성은 장치 능력으로, 쿠커는 참 · 거짓 둘 다로 부른다 — 장치 능력은 쿠킹 때 모르므로 두 변형을 모두 굽는다.
          */
         SW_API static void appendWaveOperationDefine( const hashed_string& type, bool bWaveOperations, vector<string>& inoutDefines );

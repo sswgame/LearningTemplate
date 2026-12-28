@@ -1171,8 +1171,7 @@ namespace sw
             const MaterialRenderSnapshot* pData = entry._binding._data.get();
             if ( pData == nullptr || pData->_bytes.empty() )
                 continue;
-            const uint32 entryStride = ( pData->_elementStride != 0 ) ? pData->_elementStride : static_cast<uint32>( pData->_bytes.size() );
-            stride                   = MathUtil::max( stride, entryStride );
+            stride = MathUtil::max( stride, pData->getBufferElementStride() );
         }
         return stride;
     }

@@ -37,6 +37,14 @@ namespace sw
             const uint64 defineHash = ShaderCooker::computePermutationHash( MaterialPermutation::makeShaderDefines( permutation._defines ) );
             return Hash::compute<HashAlgorithm::Local>( Hash::compute( permutation._shaderPath, TextCase::Exact ), defineHash, permutation._renderStateOverride.computeHash() );
         }
+
+        /** @brief 경로 · define · 렌더 상태를 채운 @p inoutPermutation 에 등장 디더 define 과 PSO 해시를 마저 적습니다. 쿠커도 디더를 머티리얼 define 끝에 붙인다(`ShaderCookRequest`). */
+        void finishShaderPermutation( bool bAppearanceDither, GPUShaderPermutation& inoutPermutation )
+        {
+            if ( bAppearanceDither )
+                inoutPermutation._defines.push_back( string( kAppearanceDitherDefine ) );
+            inoutPermutation._psoHash = computePSOHash( inoutPermutation );
+        }
     } // namespace
 
     uint64 GPUMaterialRegistry::computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither )
@@ -54,9 +62,7 @@ namespace sw
         permutation._shaderPath          = entry._shaderPath;
         permutation._defines             = entry._defines;
         permutation._renderStateOverride = entry._renderStateOverride;
-        if ( bAppearanceDither )
-            permutation._defines.push_back( string( kAppearanceDitherDefine ) ); // 머티리얼에서 만드는 길(아래)과 같은 자리에 붙인다
-        permutation._psoHash = computePSOHash( permutation );
+        finishShaderPermutation( bAppearanceDither, permutation );
         return permutation;
     }
 
@@ -66,9 +72,7 @@ namespace sw
         permutation._shaderPath          = material.getShaderPath();
         permutation._defines             = ( pInstance != nullptr ) ? pInstance->getCachedShaderDefines() : material.getCachedShaderDefines();
         permutation._renderStateOverride = material.getRenderStateOverride(); // 인스턴스는 렌더 상태를 덮지 않는다(`MaterialInstance` 설명)
-        if ( bAppearanceDither )
-            permutation._defines.push_back( string( kAppearanceDitherDefine ) ); // 쿠커도 머티리얼 define 끝에 붙인다(`ShaderCookRequest`)
-        permutation._psoHash = computePSOHash( permutation );
+        finishShaderPermutation( bAppearanceDither, permutation );
         return permutation;
     }
 

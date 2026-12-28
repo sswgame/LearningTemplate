@@ -40,6 +40,9 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         hashed_string _debugName; ///< 렌더 통계의 머티리얼 이름(검사를 켠 구성만)
 #endif
+
+        /** @brief 이 사본을 구조 버퍼에 올릴 때의 원소 stride 입니다. 리플렉션 stride 가 없는 레거시 MaterialCB 는 바이트 크기입니다. */
+        uint32 getBufferElementStride() const { return _elementStride != 0 ? _elementStride : static_cast<uint32>( _bytes.size() ); }
     };
 
     /**

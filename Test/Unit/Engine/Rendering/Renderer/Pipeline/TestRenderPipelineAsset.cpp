@@ -1586,7 +1586,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
  */
 SW_TEST_CASE( RenderPipelineAssetTest, WaveOperationVariantFollowsDeviceCapability )
 {
-    const string   noWave{ kNoWaveOperationsDefine };
+    const string   noWave{ shaderslot::kNoWaveOperationsMacro };
     vector<string> defines;
     RenderPassTypeInfo::appendWaveOperationDefine( "GPUCull", true, defines );
     SW_EXPECT_TRUE( defines.empty() );
