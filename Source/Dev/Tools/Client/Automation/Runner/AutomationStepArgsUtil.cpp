@@ -157,55 +157,11 @@ namespace sw
 
     bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched )
     {
-        switch ( info._type )
-        {
-            case GlobalVariableType::Boolean:
-            {
-                bool bValue = false;
-                if ( StringUtil::tryParseBool( expected, bValue ) == false )
-                    return false;
-                bOutMatched = info.getValue<bool>() == bValue;
-                return true;
-            }
-            case GlobalVariableType::Int32:
-            {
-                int32 value = 0;
-                if ( StringUtil::parseInt( expected, value ) == false )
-                    return false;
-                bOutMatched = info.getValue<int32>() == value;
-                return true;
-            }
-            case GlobalVariableType::Enum:
-            {
-                // 열거자 이름으로 견준다 — 명령줄(`-gv_x=`)은 이름만 받으므로 `<Launch>` 가 숫자를 받던 길은 기동이 거절하고, 이름은 여기서 읽지 못해 둘이 엇갈렸다.
-                // 이름은 이 변수를 등록한 매니저의 파서가 바꾼다(`setValueFromString` 의 Enum 행과 같은 읽기).
-                const optional<int64> value = info.tryParseEnumValue( expected );
-                if ( value.has_value() == false )
-                    return false;
-                bOutMatched = info.getEnumValue() == *value;
-                return true;
-            }
-            case GlobalVariableType::Float:
-            {
-                float32 value = 0.0f;
-                if ( StringUtil::parseFloat( expected, value ) == false )
-                    return false;
-                bOutMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
-                return true;
-            }
-            case GlobalVariableType::String:
-            case GlobalVariableType::DiskPath:
-            {
-                bOutMatched = string_view{ info.getValueAsString() } == expected;
-                return true;
-            }
-            case GlobalVariableType::Secret: // 값을 글로 견줄 수 없다(늘 가린 글이다) — 읽지 못한 기대값으로 알린다
-            case GlobalVariableType::Count:
-            {
-                break;
-            }
-        }
-        return false;
+        const optional<bool> matched = info.matchesText( expected, tolerance );
+        if ( matched.has_value() == false )
+            return false; // 읽지 못한 기대값으로 알린다
+        bOutMatched = *matched;
+        return true;
     }
 
     string AutomationStepArgsUtil::makeValueText( const AutomationWatchValue& value )

@@ -175,45 +175,31 @@ namespace sw
                 outValue.setText( "unknown global variable" );
                 return false;
             }
-            switch ( pInfo->_type )
+            const optional<float64> number = pInfo->getNumberValue();
+            if ( number.has_value() )
             {
-                case GlobalVariableType::Int32:
-                {
-                    outValue.setNumber( pInfo->getValue<int32>() );
-                    return true;
-                }
-                case GlobalVariableType::Float:
-                {
-                    outValue.setNumber( pInfo->getValue<float32>() );
-                    return true;
-                }
-                case GlobalVariableType::Enum:
-                {
-                    // 열거자 이름으로 낸다 — 값을 넣는 쪽(`<Variable>` · 명령줄)도 이름만 받는다. Core 의 `getValueAsString` 은 리플렉션을 몰라 숫자다.
-                    const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
-                    if ( pEnum == nullptr )
-                    {
-                        outValue.setText( "the enum of this variable is not reflected" );
-                        return false;
-                    }
-                    outValue.setText( pEnum->toString( pInfo->getEnumValue() ) );
-                    return true;
-                }
-                case GlobalVariableType::Boolean:
-                case GlobalVariableType::String:
-                case GlobalVariableType::DiskPath:
-                {
-                    outValue.setText( pInfo->getValueAsString() );
-                    return true;
-                }
-                case GlobalVariableType::Secret:
-                case GlobalVariableType::Count:
-                {
-                    break;
-                }
+                outValue.setNumber( *number );
+                return true;
             }
-            outValue.setText( "a secret variable has no readable value" );
-            return false;
+            if ( pInfo->_type == GlobalVariableType::Secret )
+            {
+                outValue.setText( "a secret variable has no readable value" );
+                return false;
+            }
+            if ( pInfo->_type == GlobalVariableType::Enum )
+            {
+                // 열거자 이름으로 낸다 — 값을 넣는 쪽(`<Variable>` · 명령줄)도 이름만 받는다. Core 의 `getValueAsString` 은 리플렉션을 몰라 숫자다.
+                const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
+                if ( pEnum == nullptr )
+                {
+                    outValue.setText( "the enum of this variable is not reflected" );
+                    return false;
+                }
+                outValue.setText( pEnum->toString( pInfo->getEnumValue() ) );
+                return true;
+            }
+            outValue.setText( pInfo->getValueAsString() );
+            return true;
         }
 
         /** @brief 감시 값 이름과 그 감시 값이 꼭 받아야 하는 `target` · `key` 를 봅니다. */

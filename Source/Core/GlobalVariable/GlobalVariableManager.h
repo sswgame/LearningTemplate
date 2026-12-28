@@ -562,6 +562,15 @@ namespace sw
         string getDefaultValueAsString() const;
         /** @brief 지금 값이 기본값과 같으면 true 입니다(편집기가 "기본으로" 단추를 바뀐 칸에만 보인다). 처리 표의 형식별 비교라 글을 짓지 않는다. */
         [[nodiscard]] bool isAtDefault() const;
+        /** @brief 지금 값이 바뀌었는지 보는 해시입니다. 비밀 값은 가린 글의 해시라 바뀜을 보지 않는다. */
+        [[nodiscard]] uint64 computeValueHash() const;
+        /**
+         * @brief 지금 값이 글 @p expected 와 같으면 true 입니다. 수 · bool 은 읽어서 견주고(실수는 @p tolerance 안), enum 은 열거자 이름으로, 글 형식은 글로 견줍니다.
+         * @return @p expected 를 이 형식으로 읽지 못하거나 견줄 수 없는 값(비밀)이면 비었습니다.
+         */
+        [[nodiscard]] optional<bool> matchesText( string_view expected, float32 tolerance ) const;
+        /** @brief 수 변수(Int32 · Float)의 지금 값입니다. 그 밖의 형식은 비었습니다. */
+        [[nodiscard]] optional<float64> getNumberValue() const;
         /**
          * @brief 타입을 표시 · 프리셋용 이름으로 반환합니다(`Bool` · `Int32` · `Float` · `String`). enum 변수는 enum 타입 이름입니다.
          * @details 에디터 패널과 프리셋 저장이 같은 이름을 쓰도록 여기 한 곳에서 정합니다. 변수(`_enumType`)나 처리 테이블이 쥔 글을 가리키니 변수가 살아 있는 동안만 쓴다 — 변수 줄이 프레임마다 부르므로 사본을 짓지 않는다.

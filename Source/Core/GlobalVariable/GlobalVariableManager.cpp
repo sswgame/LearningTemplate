@@ -7,6 +7,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -151,6 +153,12 @@ namespace sw
              * @return 오류 쪽은 지금 읽을 수 없어 나중에 다시 적용할 글입니다(enum 이름은 파서가 걸린 뒤에 읽는다).
              */
             expected<bool, string> ( *_readCommandLineArgument )( const CommandLine& commandLine, GlobalVariableInfo& info );
+            /** @brief 지금 값의 해시입니다(`GlobalVariableInfo::computeValueHash`). */
+            uint64 ( *_computeValueHash )( const GlobalVariableInfo& info );
+            /** @brief 지금 값이 글 @p expected 와 같은지입니다(`GlobalVariableInfo::matchesText`). */
+            optional<bool> ( *_matchesText )( const GlobalVariableInfo& info, string_view expected, float32 tolerance );
+            /** @brief 수 변수의 지금 값입니다. 수가 아닌 타입은 비었습니다. */
+            optional<float64> ( *_getNumberValue )( const GlobalVariableInfo& info );
         };
 
         /** @brief bool · int32 · float32 처럼 변수에 그대로 저장하는 타입의 처리입니다. */
@@ -218,6 +226,47 @@ namespace sw
                 GlobalVariableManagerInternal::storeBits<T>( info._pData, value );
                 return true;
             }
+
+            static uint64 computeValueHash( const GlobalVariableInfo& info )
+            {
+                const T value = GlobalVariableManagerInternal::getStorage<T>( info._pData ).loadBits();
+                if constexpr ( std::is_same_v<T, float32> )
+                    return Hash::compute<HashAlgorithm::Local>( value );
+                else
+                    return static_cast<uint64>( static_cast<int64>( value ) );
+            }
+
+            static optional<bool> matchesText( const GlobalVariableInfo& info, string_view expected, float32 tolerance )
+            {
+                const T current = GlobalVariableManagerInternal::getStorage<T>( info._pData ).loadBits();
+                T       value{};
+                if constexpr ( std::is_same_v<T, bool> )
+                {
+                    if ( StringUtil::tryParseBool( expected, value ) == false )
+                        return nullopt;
+                    return current == value;
+                }
+                else if constexpr ( std::is_same_v<T, int32> )
+                {
+                    if ( StringUtil::parseInt( expected, value ) == false )
+                        return nullopt;
+                    return current == value;
+                }
+                else
+                {
+                    if ( StringUtil::parseFloat( expected, value ) == false )
+                        return nullopt;
+                    return MathUtil::abs( current - value ) <= tolerance;
+                }
+            }
+
+            static optional<float64> getNumberValue( const GlobalVariableInfo& info )
+            {
+                if constexpr ( std::is_same_v<T, bool> )
+                    return nullopt;
+                else
+                    return static_cast<float64>( GlobalVariableManagerInternal::getStorage<T>( info._pData ).loadBits() );
+            }
         };
 
         /** @brief 글 변수(`GlobalString`)의 처리입니다. 잠금은 변수가 가진다(`get` · `set`) — 읽는 쪽 코드도 같은 잠금으로만 읽는다. */
@@ -264,6 +313,15 @@ namespace sw
                 StringUtil::wipeSecret( value ); // 명령줄에서 꺼낸 사본이다 — 비밀 변수(`GlobalVariableSecretOps`)도 이 길을 쓴다
                 return true;
             }
+
+            static uint64 computeValueHash( const GlobalVariableInfo& info ) { return Hash::compute<HashAlgorithm::Local>( formatValue( info ) ); }
+
+            static optional<bool> matchesText( const GlobalVariableInfo& info, string_view expected, float32 /*tolerance*/ )
+            {
+                return static_cast<const GlobalString*>( info._pData )->equals( expected );
+            }
+
+            static optional<float64> getNumberValue( const GlobalVariableInfo& ) { return nullopt; }
         };
 
         /**
@@ -312,6 +370,9 @@ namespace sw
                 const string_view visible = static_cast<const GlobalSecret*>( info._pData )->isEmpty() ? string_view{} : GlobalSecret::kMask;
                 return visible == getDefaultText( info );
             }
+
+            static uint64         computeValueHash( const GlobalVariableInfo& info ) { return Hash::compute<HashAlgorithm::Local>( formatValue( info ) ); } // 가린 글이라 바뀜을 보지 않는다
+            static optional<bool> matchesText( const GlobalVariableInfo&, string_view, float32 ) { return nullopt; }                                        // 값을 글로 견줄 수 없다
         };
 
         /**
@@ -373,6 +434,20 @@ namespace sw
                     return true;
                 return unexpected( std::move( text ) );
             }
+
+            static uint64 computeValueHash( const GlobalVariableInfo& info ) { return static_cast<uint64>( GlobalVariableManagerInternal::readEnumValue( info._pData, info._typeSize ) ); }
+
+            static optional<bool> matchesText( const GlobalVariableInfo& info, string_view expected, float32 /*tolerance*/ )
+            {
+                // 열거자 이름으로 견준다 — 명령줄(`-gv_x=`)은 이름만 받으므로 `<Launch>` 가 숫자를 받던 길은 기동이 거절하고, 이름은 여기서 읽지 못해 둘이 엇갈렸다.
+                // 이름은 이 변수를 등록한 매니저의 파서가 바꾼다(`setValueFromString` 의 Enum 행과 같은 읽기).
+                const optional<int64> value = info.tryParseEnumValue( expected );
+                if ( value.has_value() == false )
+                    return nullopt;
+                return GlobalVariableManagerInternal::readEnumValue( info._pData, info._typeSize ) == *value;
+            }
+
+            static optional<float64> getNumberValue( const GlobalVariableInfo& ) { return nullopt; }
         };
 
         /** @brief 처리 구조체(`Ops`) 하나를 테이블 행으로 만듭니다. */
@@ -380,7 +455,8 @@ namespace sw
         constexpr EnumTableRow<GlobalVariableType, GlobalVariableTypeOps> makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
         {
             return {
-                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::isAtDefault, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument }
+                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::isAtDefault, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument,
+                                            &Ops::computeValueHash, &Ops::matchesText, &Ops::getNumberValue }
             };
         }
 
@@ -468,6 +544,25 @@ namespace sw
         if ( _pData == nullptr )
             return true; // 둘 다 빈 글이다(`getValueAsString` · `getDefaultValueAsString` 의 빈 변수 값)
         return GlobalVariableTypeTable::getRow( _type )._isAtDefault( *this );
+    }
+
+    uint64 GlobalVariableInfo::computeValueHash() const
+    {
+        return _pData == nullptr ? 0 : GlobalVariableTypeTable::getRow( _type )._computeValueHash( *this );
+    }
+
+    optional<bool> GlobalVariableInfo::matchesText( string_view expected, float32 tolerance ) const
+    {
+        if ( _pData == nullptr )
+            return nullopt;
+        return GlobalVariableTypeTable::getRow( _type )._matchesText( *this, expected, tolerance );
+    }
+
+    optional<float64> GlobalVariableInfo::getNumberValue() const
+    {
+        if ( _pData == nullptr )
+            return nullopt;
+        return GlobalVariableTypeTable::getRow( _type )._getNumberValue( *this );
     }
 
     string GlobalVariableInfo::getDefaultValueAsString() const
