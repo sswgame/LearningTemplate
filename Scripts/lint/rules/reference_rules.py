@@ -1594,9 +1594,12 @@ class KillOrderPart(RulePart):
             except (OSError, ValueError, KeyError):
                 cached_map = {}
             problem_list, result_map = _evaluate_incremental(row_list, cached_map, lambda misses: open_functions(misses).fact_map, path_list)
-            if result_map != cached_map:
+            # 열쇠가 내용이라 다른 작업 폴더의 판정을 남긴다 — 이 트리 것만 쓰면 서로 지워 본문을 다시 읽는다.
+            # shortcut: 한 판 안에서 지난 내용의 판정은 지우지 않는다(사실 줄과 같다). 파일이 커져 느려지면 지운다.
+            merged_map = {**cached_map, **result_map}
+            if merged_map != cached_map:
                 result_path.parent.mkdir(parents=True, exist_ok=True)
-                write_json(result_path, {"version": version, "results": result_map})
+                write_json(result_path, {"version": version, "results": merged_map})
         return problem_list
 
     def self_check(self) -> None:

@@ -700,6 +700,24 @@ class FactsStore:
             fact_map.update(self._query(run, {}))
         return fact_map
 
+    def read_wanted(self, row_list: Sequence[tuple[str, str]]) -> dict[str, Any]:
+        """
+        `read` 인데 부른 쪽이 달라고 한 줄(`open_facts` 의 `want`)이다 — 읽기 한도 검사(`lint.find_read_bound_problems`)는 이것만 센다. 색인을 트리에 맞추는
+        읽기의 수는 저장의 상태(식은 색인 · 다른 프로세스의 쓰기 · 지운 트리 줄)를 따라 같은 코드 · 같은 트리에서도 달라진다.
+        """
+        return self.read(row_list)
+
+    def _query_snapshot(self, run: Callable[[sqlite3.Connection], Any], missing: Any) -> Any:
+        """`_query` 인데 @p run 의 문장들이 한 판을 본다 — 그 사이 다른 프로세스가 지운 줄을 상한 저장으로 보지 않는다."""
+        def run_in_snapshot(connection: sqlite3.Connection) -> Any:
+            connection.execute("BEGIN")
+            try:
+                return run(connection)
+            finally:
+                connection.execute("ROLLBACK")
+
+        return self._query(run_in_snapshot, missing)
+
     def read_tree(self, name: str) -> _Tree | None:
         """작업 폴더 @p name 의 트리 줄. 없거나 상했으면 가장 최근에 쓴 다른 작업 폴더의 줄(새 워크트리의 시작점), 그것도 없으면 None."""
         def run(connection: sqlite3.Connection) -> _Tree | None:
@@ -712,7 +730,7 @@ class FactsStore:
                     continue
             return None
 
-        return self._query(run, None)
+        return self._query_snapshot(run, None)
 
     @staticmethod
     def _select_counts(connection: sqlite3.Connection, tree_id: int, tokens: Iterable[str]) -> dict[str, int]:
@@ -728,14 +746,10 @@ class FactsStore:
 
     def _read_at(self, tree: _Tree, run: Callable[[sqlite3.Connection], Any]) -> Any:
         """@p tree 줄을 읽은 때 그대로인 저장에서 @p run 의 답. 그 뒤 줄이 바뀌었거나(다른 프로세스) 읽지 못하면 None."""
-        def run_in_snapshot(connection: sqlite3.Connection) -> Any:
-            connection.execute("BEGIN")   # 줄의 때와 요약을 한 판으로 읽는다
-            try:
-                return run(connection) if connection.execute("SELECT stamp FROM tree WHERE id = ?", (tree.id,)).fetchone() == (tree.stamp,) else None
-            finally:
-                connection.execute("ROLLBACK")
+        def run_if_unchanged(connection: sqlite3.Connection) -> Any:
+            return run(connection) if connection.execute("SELECT stamp FROM tree WHERE id = ?", (tree.id,)).fetchone() == (tree.stamp,) else None
 
-        return self._query(run_in_snapshot, None)
+        return self._query_snapshot(run_if_unchanged, None)
 
     def read_counts(self, tree: _Tree, tokens: Iterable[str]) -> dict[str, int] | None:
         """@p tree 줄의 요약에서 @p tokens 의 수(없는 토큰은 빠지거나 0). 읽지 못하면 None."""
@@ -811,6 +825,8 @@ class FactsStore:
         """
         self.unsaved_map.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in row_map.items())
         if not self.unsaved_map and change is None:
+            with contextlib.suppress(OSError):
+                os.utime(self.path)   # 읽기만 하는 판도 쓰는 판이다 — 다른 워크트리의 새 판이 낡았다고 지우지 않게(`_remove_stale_versions`)
             return True
         trees: list[_Tree] = []
 
@@ -966,7 +982,8 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
         base = base or _Tree()
         needed_list = [path for path, key in current_map.items() if path in want_set or base.key_map.get(path) != key]
         old_map = {path: key for path, key in base.key_map.items() if current_map.get(path) != key} if contribute is not None else {}
-        fact_map = store.read([(path, current_map[path]) for path in needed_list])
+        fact_map = store.read_wanted([(path, current_map[path]) for path in needed_list if path in want_set])
+        fact_map.update(store.read([(path, current_map[path]) for path in needed_list if path not in want_set]))
         old_fact_map = store.read(list(old_map.items()))
     extracted_map = _extract_missing(current_map, needed_list, fact_map, extract, read_texts, in_processes and is_new_version)
 
@@ -989,8 +1006,7 @@ def open_facts(project_root: Path, name: str, version_files: Sequence[str], rela
 
     def write() -> _Tree | None:
         """사실 · 요약의 차이 · 트리 줄을 쓴 뒤의 이 트리 줄(바뀐 것이 없으면 견준 줄). 다른 프로세스가 쓰는 중이라 건너뛰었으면 None."""
-        # 견준 줄이 남의 것이면 트리가 같아도 제 줄을 쓴다. 쓰지 않으면 시작점("가장 최근에 쓴 다른 줄")이 다른 워크트리의 다음 쓰기로 바뀌어, 데운 뒤에도 차이를 다시 읽는다
-        # (갓 합친 main 의 `lint --all` 이 lint-shape 의 사실 78 줄로 졌다, 2026-12-28).
+        # 견준 줄이 남의 것이면 트리가 같아도 제 줄을 쓴다. 쓰지 않으면 시작점("가장 최근에 쓴 다른 줄")이 다른 워크트리의 다음 쓰기로 바뀌어, 데운 뒤에도 차이를 다시 읽는다.
         needs_write = current_map != base.key_map or summary is not None or not base.is_own
         change = _TreeChange(_get_tree_folder(project_root), base, current_map, change_map, summary) if needs_write else None
         if not store.write({(path, current_map[path]): fact for path, fact in extracted_map.items()}, wait_for_lock=is_new_version, change=change):

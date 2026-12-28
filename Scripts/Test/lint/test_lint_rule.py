@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import contextlib
 import json
-import sqlite3
 import sys
 import tempfile
 import unittest
@@ -24,7 +23,7 @@ from common.config_file import ConfigError, require_table_head  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.repo_index import (CACHE_FOLDER, FACTS_FILE, FactsStore, LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, open_facts,  # noqa: E402
+from common.repo_index import (FactsStore, LintScope, clear_read_cache, get_dirty_files, get_working_tree_key, open_facts,  # noqa: E402
                                read_checkout_changes)
 from lint import lint, lint_rule  # noqa: E402
 from lint.lint import find_read_bound_problems, format_rule_times, list_blob_reads, read_hook_budget_seconds  # noqa: E402
@@ -226,7 +225,7 @@ class RuleTimesTest(unittest.TestCase):
 
 # ------------------------------------------------------------------------------
 # 커밋 훅 읽기 한도(`lint.find_read_bound_problems`)가 세는 git 블롭 읽기 — `cat-file --batch` 표준 입력의 `<판>:<경로>` 줄과 `show <판>:<경로>`.
-# 판정을 기억하는 규칙(`LintRule.remember`)의 읽기와 사실 저장(`repo_index.FactsStore`)에서 읽은 줄도 센다.
+# 판정을 기억하는 규칙(`LintRule.remember`)의 읽기와 판정이 사실 저장(`repo_index.FactsStore`)에 달라고 한 줄도 센다.
 # ------------------------------------------------------------------------------
 class OutsideReadRule(LintRule):
     """기억하는 판정 안에서 스테이지 밖 파일을 읽는다."""
@@ -283,7 +282,7 @@ class BlobReadsTest(unittest.TestCase):
         self.assertIn("docs/other.md", problem_list[0])
 
     def test_facts_rows_are_bounded(self) -> None:
-        """사실 저장은 `open` 을 거치지 않으니 읽은 줄을 센다. 스테이지 파일(이나 그 짝) 하나까지다."""
+        """사실 저장은 `open` 을 거치지 않으니 달라고 한 줄을 센다. 스테이지 파일(이나 그 짝) 하나까지다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_fixture_git(root, "init", "-q")
@@ -297,31 +296,31 @@ class BlobReadsTest(unittest.TestCase):
                 self.assertEqual(len(problem_list), count, problem_list)
         self.assertIn("2 줄", problem_list[0])
 
-    def test_warm_up_waits_for_another_writer(self) -> None:
-        """데우기의 쓰기가 다른 프로세스의 쓰기에 밀려 건너뛰면 탐침이 같은 차이의 사실 줄을 다시 읽어 한도에 걸린다. 줄을 서서 쓴다."""
+    def test_catch_up_reads_are_not_counted(self) -> None:
+        """
+        새 워크트리의 식은 색인 — 저장에는 메인 폴더의 트리 줄뿐이고, 다른 프로세스가 쓰는 중이라 데우기의 쓰기가 남지 않는다. 탐침마다 그 줄과의 차이를 읽지만
+        판정이 달라고 한 줄이 아니라 세지 않는다. 세면 저장의 상태에 따라 한 번 지고 다음 실행에 통과한다.
+        """
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            run_fixture_git(root, "init", "-q")
+            main, tree = Path(folder) / "main", Path(folder) / "tree"
+            main.mkdir()
+            run_fixture_git(main, "init", "-q")
             file_list = ("Source/a.h", "docs/other.md", "docs/more.md")
             for name in file_list:
-                write_fixture_file(root / name, "1\n")
-            rule = FactsFoldRule(root)
-            rule.file_list = file_list[:1]
-            rule.evaluate(LintScope(file_list[:1], (), False), {})   # 앞선 실행이 남긴 트리 줄
-            rule.file_list = file_list                              # 그 뒤 파일 둘이 늘었다
-            facts_path, = (root / CACHE_FOLDER / rule.id).glob(f"*/{FACTS_FILE}")
-            original_run_write = FactsStore._run_write
-            with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as writer:
-                writer.execute("BEGIN IMMEDIATE")
-
-                def run_write(store: FactsStore, run: Any, *, wait_for_lock: bool) -> bool:
-                    if wait_for_lock and writer.in_transaction:
-                        writer.execute("ROLLBACK")   # 줄을 선 쓰기 앞에서 다른 프로세스의 쓰기가 끝난다
-                    return original_run_write(store, run, wait_for_lock=wait_for_lock)
-
-                with mock.patch.object(FactsStore, "_run_write", run_write), mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), \
-                        mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
-                    problem_list = find_read_bound_problems(root)
+                write_fixture_file(main / name, "1\n")
+            run_fixture_git(main, "add", "-A")
+            run_fixture_git(main, "commit", "-q", "-m", "t")
+            run_fixture_git(main, "worktree", "add", "-q", str(tree))
+            for name in file_list[1:]:
+                write_fixture_file(tree / name, "2\n")
+            for root in (main, tree):
+                rule = FactsFoldRule(root)
+                rule.file_list = file_list
+                if root == main:
+                    rule.evaluate(LintScope(file_list, (), False), {})   # 메인 폴더가 남긴 트리 줄
+            with mock.patch.object(FactsStore, "_run_write", return_value=False), mock.patch.object(lint, "find_rules", return_value={rule.id: rule}), \
+                    mock.patch.object(lint, "list_probe_files", return_value=["Source/a.h"]):
+                problem_list = find_read_bound_problems(tree)
         self.assertEqual(problem_list, [])
 
 
