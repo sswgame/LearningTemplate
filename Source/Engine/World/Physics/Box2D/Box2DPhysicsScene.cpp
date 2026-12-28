@@ -989,6 +989,8 @@ namespace sw
         // 무버 캐릭터는 바디가 아니라 상태의 자리가 원본이다. 속 바디는 위에서 옮겼다.
         _characters.forEach( [&delta]( CharacterRecord& record )
         { record._state._position += delta; } );
+        // 월드에 묶인 관절의 B 는 지면 바디다. 옮기지 않으면 관절이 바디를 옛 자리로 끌어당긴다.
+        b2Body_SetTransform( _groundBodyID, b2Add( b2Body_GetPosition( _groundBodyID ), offset ), b2Rot_identity );
     }
 
     void Box2DPhysicsScene::moveKinematic( PhysicsBodyHandle body, const float2& targetPosition, const float32& targetRotation, float32 deltaTime )

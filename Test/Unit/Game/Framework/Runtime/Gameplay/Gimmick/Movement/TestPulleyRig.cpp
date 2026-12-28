@@ -175,4 +175,34 @@ SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
     SW_EXPECT_NEAR( 0.25f, pLinks->getInstances().front()._position._x, 0.02f );
 }
 
+/** @brief [PulleyRigTest] XY 평면 밖(눕힌 XZ) 궤도의 링크는 +X 가 접선, +Z 가 옆 축을 따른다 — 예전에는 Z 회전만 줘서 눕힌 궤도의 링크가 돌지 않았다 */
+SW_TEST_CASE( PulleyRigTest, ChainTrackLinksFollowAnyPlane )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Track" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SplineComponent* pSpline = pObject->addComponent<SplineComponent>();
+    SW_REQUIRE_NOT_NULL( pSpline );
+    const vector<float3> points{
+        float3{ 0.0f, 0.0f, 0.0f },
+        float3{ 0.0f, 0.0f, 4.0f }
+    };
+    pSpline->setControlPoints( points, SplineType::Linear, false );
+    InstancedMeshComponent* pLinks = pObject->addComponent<InstancedMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pLinks );
+    pLinks->setInstances( "Cube", "guid:0e23c2ee4018be638b51655cf03239d2", hashed_string{}, {} );
+    Component* pChain = manager.addComponentByName( pObject, hashed_string( "ChainTrackComponent" ) );
+    SW_REQUIRE_NOT_NULL( pChain );
+    *pChain->getTypeInfo()->requireCodeProperty( hashed_string( "_sideAxis" ) ).getValuePointer<float3>( static_cast<void*>( pChain ) ) = float3{ 0.0f, 1.0f, 0.0f };
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+
+    SW_REQUIRE_TRUE( pLinks->getInstances().empty() == false );
+    const quaternion rotation = quaternion::makeFromYawPitchRoll( pLinks->getInstances().front()._rotation );
+    const float3     along    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, rotation );
+    const float3     side     = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, rotation );
+    SW_EXPECT_NEAR( 1.0f, along._z, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.0f, side._y, 1.0e-3f );
+}
+
 SW_TEST_FILE_END()
