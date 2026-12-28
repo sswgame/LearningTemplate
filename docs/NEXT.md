@@ -5,8 +5,7 @@
 ## 000. 차례
 
 - 남은 갈래를 모두 합친다 → `w-integ` 를 빌드 · 검증 · push 한다 → 이 문서가 빌 때까지 잇는다(사용자 지시 2026-12-28). 그 뒤의 차례: 테스트 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
-- GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`. 1 차(묶음 01 ~ 10)는 아래 한 줄만 남았고 push 뒤 새 작업자가 맡는다(판정과 함정은 `reports/w-layer2.md` · `w-layer3.md`).
-  - 08 편집 모델의 이름 상수 110 개(칸 79 · 원소 31, 17 파일 + ModSupport 3)를 런타임 칸에서 얻게 한다: 멤버 포인터 → `PropertyInfo` 조회(정적 초기화 순서 때문에 게으른 함수) 하나를 더하고 철자는 `XMLFields::getAttributeName` 으로 낸다. 런타임 칸 하나와 짝인 48 개부터 바꾸고, 여러 정의가 같은 철자를 쓰는 27 개는 쓰는 곳마다 어느 정의의 칸인지 적는다. 짝을 못 찾은 것 4(Leaderboard 의 `startMs` · `endMs`, CameraPreset 의 `offset` · `yaw`). 원소 이름 31 은 2 절 확장 지점 줄의 카탈로그 칸 줄 뒤다. 짝 표는 `reports/w-layer3-name-pairs.txt`(정규식으로 낸 것이라 컴파일로 다시 본다).
+- GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`. 1 차(묶음 01 ~ 10)는 끝났다(판정과 함정은 `reports/w-layer2.md` · `w-layer3.md`).
 - 성능 작업(부하 측정 · load 예산 초과 119 건 · 0 절)은 사용자가 성능 최적화를 지시할 때만 한다. 묶음 검증의 load 단계 · 주기 검증의 부하 · `load-budget fill` 도 그때만 돈다(사용자 결정 2026-12-28).
 
 ## 00. 진행 중인 물결
@@ -19,7 +18,7 @@
 - 하위 레벨(`SceneSubLevelSubsystem`)의 기하를 주 씬의 내비에 반영한다.
 - 쿠킹 실행에서 세이브가 다른 레이어 구성을 얹으면 쿠킹본 내비가 거절되는 것을 타일별 입력 해시로 가른다.
 - `WaylandTextPainter` 가 글리프 크기를 검사하게 하고, Detour 되돌리기 길에 단위 테스트를 둔다.
-- 커밋 남긴 일 가운데 `w-left6` 이 하지 못한 17 건(4 · 27 · 28 · 33 · 39 · 40 · 45 · 47 · 54 · 55 · 58 · 61 · 73 · 74 · 76 · 79 · 88)과 장비 · 실행이 필요한 4 건(49 · 50 · 59 · 80)을 고친다(`reports/w-left6.md`, push 뒤 새 작업자).
+- 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 
 ## 00-1. 병합 대기 갈래
 
@@ -47,7 +46,7 @@
 - 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
-- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록과 건별 까닭은 `reports/w-extpoints5.md` 「남긴 것」): 같은 모듈이 열거와 표를 따로 적은 39 곳(대부분 딸린 값이 구조체 · 함수 포인터 — 종류를 줄 주소로 드는 구조 변경이 자리마다 필요하다) · 다른 주인의 열거에 값을 주는 손 표 24 곳(위층이 아래층 결과를 옮기는 9 · 다른 모듈의 열거에 제 값 · 위젯 · 글을 주는 13 · 셰이더 컴파일러의 백엔드 줄 2) · CSS 커서 이름(`CursorShape`)과 `ImageUse` · 카탈로그 칸 줄 150(39 형식 — 생성기가 `PROPERTY( Element = … )` 에서 줄을 낸다. 형식 하나로 먼저 돌려 본다. 설계는 보고 3 번) · `Test/` 의 손 표 3 곳. RHI 백엔드 · 플랫폼 OS · 서드파티 라이브러리 값 대응(ImGui 커서 · Box2D · Jolt)은 예외다(CommonStructures).
+- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록과 건별 까닭은 `reports/w-extpoints5.md` 「남긴 것」): 같은 모듈이 열거와 표를 따로 적은 39 곳(대부분 딸린 값이 구조체 · 함수 포인터 — 종류를 줄 주소로 드는 구조 변경이 자리마다 필요하다) · 다른 주인의 열거에 값을 주는 손 표 24 곳(위층이 아래층 결과를 옮기는 9 · 다른 모듈의 열거에 제 값 · 위젯 · 글을 주는 13 · 셰이더 컴파일러의 백엔드 줄 2) · CSS 커서 이름(`CursorShape`)과 `ImageUse` · 카탈로그 칸 줄 150(39 형식 — 생성기가 `PROPERTY( Element = … )` 에서 줄을 낸다. 형식 하나로 먼저 돌려 본다. 설계는 보고 3 번. 그 칸이 생기면 Game 편집 모델의 원소 이름 상수 33 개도 칸에서 얻는다 — 지금은 런타임 쪽이 `loadRoot` 안의 글자라 얻을 칸이 없다, `reports/w-names.md`) · `Test/` 의 손 표 3 곳. RHI 백엔드 · 플랫폼 OS · 서드파티 라이브러리 값 대응(ImGui 커서 · Box2D · Jolt)은 예외다(CommonStructures).
 - 우리 열거에 값을 더할 때 고쳐야 하는 switch · `== 열거자` 분기를 표 한 줄로 모은다(전수 `reports/w-switch-census.tsv`, 판정 `reports/w-switch2-verdicts.tsv`. push 뒤 새 작업자 여럿이 맡는다). Source 473 곳 가운데 Engine · Core 의 switch 309 · `==` 82 는 모두 판정했고 남은 몫은 아래다. 외부 API 94 곳은 예외다.
   - Engine · Core 의 미수정 열거 14 개(switch 40 · `==` 4): `BindingType` 6 · `ReflectBuiltinType` 7 · `UserSettingType` 4 · `InputDeviceType` 3 · `RawInputEventType` 3 · `ReflectBuiltinLayout` 3 · `LayoutFieldType` 3 · `AssetIdentityType` 3 · `AssetComposeContext::ParentRule` 2 · `ComputeShaderParameterType` 2 · `ContainerElementCategory` 2 · `LightGridProducer` 2 · `SurfaceStampShape` 2 · `UserSettingTargetType` 2(자리와 걸림돌은 `reports/w-switch2.md` 「남긴 것」 1 의 표).
   - "분기가 옳다" 로 둔 54 곳을 다시 본다(이중 디스패치 19 · 상태 · 결과 35 — `PropertyFieldCategory` 6 · `SerializeFormat` 6 포함).
@@ -75,6 +74,7 @@
   - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
   - 틱 뒤 큐의 순서 키를 병렬 프레임 시스템(`FrameSystemParallelJob::runRange` 가 시스템마다)과 틱 본문의 중첩 `parallelFor` 에서도 채운다(지금은 넣은 순서다. 닿는 병렬 프레임 시스템 0 곳, 중첩 `parallelFor` 는 찾지 않았다).
   - Main 모드 칸의 순서(`TickRegistry::removeEntry` 가 끝 칸을 빈 자리로 옮긴다)를 오브젝트 id 순으로 맞출지 정한다.
+- 런타임 칸 이름을 글자로 다시 적은 남은 곳을 `SW_PROPERTY_NAME_TEXT` · `XMLFields::getFieldAttributeName` 으로 옮긴다(`reports/w-names.md` 남긴 것): 런타임의 멤버 이름 상수 24(`SceneCellSplitter.h` 16 · `UIDocumentAsset.cpp` 3 · `AudioEventPresetText.cpp` 3 · `MaterialGraphCompileResult.cpp` · `LoadBotScenario.cpp`) · 창의 이름표 13(AreaGraphPanel 5 · QuestFlowPanel 5 · ScheduleCatalogPanel 3) · CharacterEditor 의 `BodyData` 속성 글자(수를 세지 않았다).
 - 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
   - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
@@ -117,10 +117,9 @@
 - 2 단계 가림을 쓰는데 뒤 단계 패스가 없는 파이프라인(`forward_pipeline.xml`)에서 `FramePassRecorder::registerViewGraphResources` 가 뒤 단계를 기록했다고 적는 것(`_bLatePhaseRan` · `Render.OcclusionLatePhase`)을 고친다(`occlusion_two_phase` 로 확인).
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
-  - 게임 인스턴스가 설 때마다 다시 읽는 남은 2 곳을 없앤다: gamesettings(로더를 읽기와 입력 맵 묶음 검사로 가르면 `acquireRetained` 한 줄이 된다) · 로딩 팁(팁 파일을 적은 게임에서만 읽는다 — 허브는 0 파일). 오디오는 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`)이 단계마다 남는다.
-  - 씬을 켤 때마다 도는 내비메시 굽기 146 ~ 235 ms 를 줄인다.
-  - 혼자 도는 항목(`RUN_SERIAL`)의 남은 8 곳을 줄인다.
-  - `Render` 등록으로 남은 감시 값 115 곳 가운데 CPU 가 세는 값을 `DrawnFrame` 으로 옮긴다(`VFX.ParticlesInBox` 는 묶음 표가 `VFX` 를 이름으로 세는 것과 함께 본다).
+  - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
+  - 프로세스마다 한 번씩 도는 내비메시 굽기(146 ~ 235 ms)를 줄인다. 구운 타일 캐시(`NavMeshBakeCacheSubsystem`)는 항목을 비우지 않는다: 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한을 두고, 캐시 통계에 항목 수를 올린다.
+  - 혼자 도는 항목(`RUN_SERIAL`)의 남은 4 곳을 줄인다: `close_window`(전경 · 커서) · `play_reload`(빌드 트리의 모듈을 다시 짓는다) · `device_lost` · `device_recreate`(`RemoveDevice` 가 다른 프로세스에 닿지 않는다는 근거를 공식 문서에서 찾지 못했다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
 - OpenGL 시작 멈춤의 원인을 멈춘 자식의 스택으로 가린다(프로그램 읽기 · 재컴파일 안내는 아니다).
@@ -212,6 +211,8 @@
 - 장부 고침(`w-left10`)의 남은 확인: 인벤토리 상태 바이트의 칸 차례가 바뀐 옛 세이브(판 0 그대로 — 검증 · 개발 기계의 옛 세이브 · 진행 파일을 지운다), LaneBattle HUD 를 눈으로 본다.
 - 병렬 틱의 파괴 금지(`w-destroyview`)를 본다: `TickModesTest.*` · `GimmickTest.*` · `TestTickInterval.cpp` · `TestObjectLifetime.cpp` · `TestGimmickSpawnerReplayKey.cpp` 의 묶음, 시나리오에서 새 단언(`병렬 틱(…)에서 … 을 파괴했다`)이 걸리지 않는지, 페이드 아웃 · 데미지 숫자의 골든(삭제 표시가 같은 프레임의 적용 단계에서 선다).
 - 지역 id 판정(`w-localid`)을 본다: `ObjectStateSerializerTest.*` · `ObjectStateHierarchyTest.*` · `PrefabSpawnTemplateTest.*`, 배포 쿠킹이 `SceneCooker.SceneCookEntitiesUnresolved` 로 서지 않는지(서면 그 씬에 원래 빠진 프리팹이 있던 것이다).
+- 검증 시간 줄이기(`w-speed`)를 본다: `AutomationPerBackendTest.DrawnFrameRegistrationOverridesTheNameGroup` · `SceneNavigationBakeTest.SameSceneInputReusesBakedTiles` · `GameSettingsTest.PackSettingsAreReadOnceAndCopied` · `GameFlowTest.TipsAssetIsReadOnceUntilTheFileChanges`, `_overlap` 에 적은 넷과 `capturewindowminimized` 가 다른 항목과 겹쳐 통과하는지, 백엔드가 넷에서 하나로 준 셋(render_quality · time_clocks · anim_local_shadow), 줄어든 시간(추정: 체인 약 14 초 · 풀린 항목 합 약 39 초).
+- 남은 일 고침(`w-left13`)과 편집 모델 이름(`w-names`)을 본다: `AutomationSessionTest.PresentIsSkippedOnlyWhenNothingWatches` · `AbilityEffectTest.MissingBackingAttributeIsWarnedAndSkipped` · `StringTest.ToStringCopiesTheWholeContent` · 에셋 신원 공유 사례, 편집 모델 단위 테스트 전부(칸 이름이 틀리면 원문 편집을 런타임 로더가 거절해 진다), 시나리오에서 새 경고 `AbilitySystemComponent.EffectBackingAttributeMissing` 이 나는지.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
