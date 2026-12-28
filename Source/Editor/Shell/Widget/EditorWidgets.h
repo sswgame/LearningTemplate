@@ -136,6 +136,7 @@ namespace sw::editor
         RowStateIcon, ///< 목록 행 안의 `StateIcon`(눈 · 자물쇠). 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색이라 바뀐 행만 드러난다
         Small,        ///< 행 끝 작은 단추(`ImGui::SmallButton`). 앞 항목과 같은 줄에 들어가면 붙인다(되돌리기 ↺)
         Arrow,        ///< 화살표 정사각 단추(`ImGui::ArrowButton`). `_pID` 가 id 이고 방향은 `_arrowDir`(`EditorButtonDesc::arrow` 로 만든다)
+        Count,
     };
 
     /**
