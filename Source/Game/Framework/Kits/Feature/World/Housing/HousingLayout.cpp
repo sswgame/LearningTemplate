@@ -702,7 +702,6 @@ namespace sw
             return result;
         static_cast<void>( _placementIDAllocator.allocate() );
         Edit edit;
-        edit._type      = EditType::Place;
         edit._after     = placement;
         edit._amount    = check._cost;
         edit._materials = materials;
@@ -730,7 +729,6 @@ namespace sw
         if ( result != HousingPlaceResult::Ok )
             return result;
         Edit edit;
-        edit._type      = EditType::Remove;
         edit._before    = removed;
         edit._amount    = refund;
         edit._materials = std::move( materialRefund );
@@ -757,11 +755,11 @@ namespace sw
         const HousingPlaceResult result = tryRelocate( placementID, check._transform );
         if ( result != HousingPlaceResult::Ok )
             return result;
-        Edit edit;
-        edit._type             = EditType::Move;
+        Edit             edit;
+        HousingPlacement moved = before;
+        moved._transform       = check._transform;
         edit._before           = before;
-        edit._after            = before;
-        edit._after._transform = check._transform;
+        edit._after            = moved;
         recordEdit( edit );
         return HousingPlaceResult::Ok;
     }
@@ -770,20 +768,8 @@ namespace sw
     {
         if ( canUndo() == false )
             return HousingPlaceResult::NothingToUndo;
-        const Edit&        edit   = _edits[_editCursor - 1];
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        switch ( edit._type )
-        {
-            case EditType::Place:
-                result = tryRemove( edit._after._placementID, edit._amount, edit._materials );
-                break;
-            case EditType::Remove:
-                result = tryInsert( edit._before, edit._amount, edit._materials );
-                break;
-            case EditType::Move:
-                result = tryRelocate( edit._before._placementID, edit._before._transform );
-                break;
-        }
+        const Edit&              edit   = _edits[_editCursor - 1];
+        const HousingPlaceResult result = applyEdit( edit._after, edit._before, edit._amount, edit._materials );
         if ( result == HousingPlaceResult::Ok )
             --_editCursor;
         return result;
@@ -793,23 +779,20 @@ namespace sw
     {
         if ( canRedo() == false )
             return HousingPlaceResult::NothingToRedo;
-        const Edit&        edit   = _edits[_editCursor];
-        HousingPlaceResult result = HousingPlaceResult::Ok;
-        switch ( edit._type )
-        {
-            case EditType::Place:
-                result = tryInsert( edit._after, edit._amount, edit._materials );
-                break;
-            case EditType::Remove:
-                result = tryRemove( edit._before._placementID, edit._amount, edit._materials );
-                break;
-            case EditType::Move:
-                result = tryRelocate( edit._after._placementID, edit._after._transform );
-                break;
-        }
+        const Edit&              edit   = _edits[_editCursor];
+        const HousingPlaceResult result = applyEdit( edit._before, edit._after, edit._amount, edit._materials );
         if ( result == HousingPlaceResult::Ok )
             ++_editCursor;
         return result;
+    }
+
+    HousingPlaceResult HousingLayout::applyEdit( const optional<HousingPlacement>& from, const optional<HousingPlacement>& to, int64 amount, const ItemStackList& materials )
+    {
+        if ( from.has_value() == false )
+            return tryInsert( *to, amount, materials );
+        if ( to.has_value() == false )
+            return tryRemove( from->_placementID, amount, materials );
+        return tryRelocate( to->_placementID, to->_transform );
     }
 
     // ------------------------------------------------------------------------------
@@ -921,25 +904,10 @@ namespace sw
         if ( bRedo ? canRedo() == false : canUndo() == false )
             return;
         const Edit& edit = _edits[bRedo ? _editCursor : _editCursor - 1];
-        switch ( edit._type )
-        {
-            case EditType::Place:
-            {
-                outTargets.push_back( edit._after._transform );
-                break;
-            }
-            case EditType::Remove:
-            {
-                outTargets.push_back( edit._before._transform );
-                break;
-            }
-            case EditType::Move:
-            {
-                outTargets.push_back( edit._before._transform );
-                outTargets.push_back( edit._after._transform );
-                break;
-            }
-        }
+        if ( edit._before.has_value() )
+            outTargets.push_back( edit._before->_transform );
+        if ( edit._after.has_value() )
+            outTargets.push_back( edit._after->_transform );
     }
 
     void HousingLayout::serializeState( StateIO& io )
