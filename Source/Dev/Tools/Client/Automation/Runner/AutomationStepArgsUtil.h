@@ -31,19 +31,19 @@ namespace sw
     {
         /**
          * @brief 감시 값 단계(`Expect` · `WaitUntil`)의 비교 종류입니다. 속성 이름은 `kWatchRuleAttributes` 의 같은 순번이다.
-         * @details 수 비교(목록의 실패 글 머리가 있는 줄)는 `NumberComparison` 이 그대로 쓴다. 검사(`validateWatchComparison`)와 실행(`AutomationEvaluator::compareWatch`)이 이 종류로 갈라
-         *          비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST`(`AutomationRunnerParams.h`) 한 줄과 두 `switch` 의 갈래다(빠뜨리면 `-Werror=switch` 가 멈춘다). 값을 든 칸도 그 목록이 낸다.
+         * @details 수 비교(목록의 실패 글 머리가 있는 줄)는 `NumberComparison` 이 그대로 쓴다. 비교를 더하면 `SW_AUTOMATION_WATCH_RULE_LIST`(`AutomationRunnerParams.h`) 한 줄이다 — 값을 든 칸, 수
+         *          판정, 검사 · 실행 함수를 그 줄이 낸다.
          */
         ENUM()
         enum class WatchRule : uint8
         {
-#define SW_AUTOMATION_WATCH_RULE_ENUMERATOR( id, name, Type, bText, numberRule, propertyArguments ) id,
+#define SW_AUTOMATION_WATCH_RULE_ENUMERATOR( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) id,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ENUMERATOR )
 #undef SW_AUTOMATION_WATCH_RULE_ENUMERATOR
         };
         /** @brief 비교 속성 이름입니다(`WatchRule` 차례). 오류 글이 쓴다 — 값은 `AutomationExpectParams` 의 칸에서 읽는다. */
         static constexpr const utf8* kWatchRuleAttributes[] = {
-#define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, name, Type, bText, numberRule, propertyArguments ) #name,
+#define SW_AUTOMATION_WATCH_RULE_ATTRIBUTE( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) #name,
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_ATTRIBUTE )
 #undef SW_AUTOMATION_WATCH_RULE_ATTRIBUTE
         };

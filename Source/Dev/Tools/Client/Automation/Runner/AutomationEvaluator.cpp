@@ -55,6 +55,27 @@ namespace sw
 {
     namespace
     {
+        /** @brief 비교 하나를 판정하는 입력입니다. */
+        struct AutomationWatchCheck
+        {
+            const AutomationExpectParams& _params;
+            const AutomationWatchValue&   _value;
+            const AutomationTextStore&    _stored;
+            const string&                 _operand;   ///< 비교 칸에 적힌 글
+            const string&                 _valueText; ///< 감시 값 글(수 비교는 글을 지을 때만 있다)
+            const string&                 _subject;   ///< 실패 · 확인 글의 머리
+            bool                          _bBuild{ false };
+        };
+
+        /** @brief 실행 함수(`compare*`)가 낸 판정입니다. 글은 `_bBuild` 일 때만 짓는다. */
+        struct AutomationWatchResult
+        {
+            string _message{}; ///< 채우면 그대로 낸다
+            string _rule{};    ///< 채우면 부른 쪽이 `<대상> <_rule>, got <값>` 을 짓는다
+            bool   _bEvaluated{ false };
+            bool   _bMatched{ false };
+        };
+
         struct AutomationEvaluatorInternal
         {
             /** @brief 줄 차이 글에 싣는 줄의 상한입니다. 넘는 줄은 수로만 센다. */
@@ -92,6 +113,166 @@ namespace sw
                     text.appendFormat( ": %#", lines.view() );
                 return text.toString();
             }
+
+            /** @brief 서식 글을 짓습니다. 서식 인자 평가도 `_bBuild` 안에 두고 부른다. */
+            template <typename... Args>
+            static string formatText( const utf8* pFormat, const Args&... args )
+            {
+                StringBuilder<constant::buffer::kMax256> builder;
+                builder.appendFormat( pFormat, args... );
+                return builder.toString();
+            }
+
+            /** @brief `sameAs` · `differsFrom` 의 공통 부분입니다. */
+            static AutomationWatchResult compareStored( const AutomationWatchCheck& check, bool bSameAs )
+            {
+                AutomationWatchResult result{};
+                // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
+                const string& name    = check._operand;
+                const string* pStored = check._stored.find( name );
+                if ( pStored == nullptr )
+                {
+                    if ( check._bBuild )
+                        result._message = formatText( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", check._subject, name, name );
+                    return result;
+                }
+                bool bSame = check._valueText == *pStored;
+                // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
+                if ( check._params._tolerance.has_value() )
+                {
+                    const float32 tolerance  = *check._params._tolerance;
+                    float32       remembered = 0.0f;
+                    if ( check._value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                    {
+                        if ( check._bBuild )
+                            result._message = formatText( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", check._subject, name, *pStored, check._valueText );
+                        return result;
+                    }
+                    bSame = MathUtil::abs( check._value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                }
+                result._bMatched = bSameAs ? bSame : bSame == false;
+                if ( check._bBuild == false )
+                {
+                    result._bEvaluated = true;
+                    return result;
+                }
+                const utf8* pRule = bSameAs ? " same as " : " differs from ";
+                if ( isMultiLine( check._valueText ) || isMultiLine( *pStored ) )
+                    result._message = formatText( "%#%#%#, %#", check._subject, pRule, name, bSame ? string( "the text is the same" ) : describeLineDifference( *pStored, check._valueText ) );
+                else
+                    result._message = formatText( "%#%#%# ('%#'), got %#", check._subject, pRule, name, *pStored, check._valueText );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareSameAs( const AutomationWatchCheck& check ) { return compareStored( check, true ); }
+            static AutomationWatchResult compareDiffersFrom( const AutomationWatchCheck& check ) { return compareStored( check, false ); }
+
+            static AutomationWatchResult compareNegated( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult result{};
+                // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
+                const string& name       = check._operand;
+                const string* pStored    = check._stored.find( name );
+                float32       remembered = 0.0f;
+                if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
+                {
+                    if ( check._bBuild )
+                        result._message = formatText( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", check._subject, name, name );
+                    return result;
+                }
+                const float32 tolerance = check._params._tolerance.value_or( MathUtil::kLooseEpsilon );
+                result._bMatched        = MathUtil::abs( check._value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
+                if ( check._bBuild )
+                    result._message = formatText( "%# opposite of %# ('%#'), got %#", check._subject, name, *pStored, check._valueText );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareIncreaseBy( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult result{};
+                // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
+                const string* const pIncreaseFrom = check._params._increaseFrom.has_value() ? &*check._params._increaseFrom : nullptr;
+                if ( pIncreaseFrom == nullptr )
+                {
+                    if ( check._bBuild )
+                        result._message = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
+                    return result;
+                }
+                const string*        pStored       = check._stored.find( *pIncreaseFrom );
+                const expected<bool> increaseMatch = AutomationStepArgsUtil::matchesIncrease( check._params, check._value._number, pStored );
+                if ( increaseMatch.has_value() == false )
+                {
+                    if ( check._bBuild )
+                        result._message = formatText( "%# (increaseFrom '%#'): %#", check._subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
+                    return result;
+                }
+                result._bMatched = *increaseMatch;
+                if ( check._bBuild )
+                    result._message = formatText( "%# increase by %# from %# ('%#'), got %#", check._subject, check._operand, *pIncreaseFrom, *pStored, check._valueText );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareIs( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult result{};
+                result._bMatched = check._valueText == check._operand;
+                if ( check._bBuild )
+                    result._rule = formatText( "is '%#'", check._operand );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareIsAsset( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult result{};
+                // 경로 칸(`DataPath`)이라 GUID 를 지금 경로로 푼 글이 `_operand` 다.
+                result._bMatched = check._valueText == check._operand;
+                if ( check._bBuild )
+                    result._rule = formatText( "is asset '%#'", check._operand );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareChoices( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult result{};
+                // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
+                for ( const string_view choice : StringUtil::split( check._operand, ",", StringUtil::kSplitTrimDropEmpty ) )
+                {
+                    result._bMatched = result._bMatched || string_view{ check._valueText } == choice;
+                }
+                if ( check._bBuild )
+                    result._rule = formatText( "is one of '%#'", check._operand );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            static AutomationWatchResult compareNumber( const AutomationWatchCheck& check )
+            {
+                AutomationWatchResult                                    result{};
+                const expected<AutomationStepArgsUtil::NumberComparison> number = AutomationStepArgsUtil::parseNumberComparison( check._params, MathUtil::kLooseEpsilon );
+                if ( number.has_value() == false )
+                {
+                    if ( check._bBuild )
+                        result._message = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    return result;
+                }
+                result._bMatched = AutomationStepArgsUtil::matchesNumber( *number, check._value._number );
+                if ( check._bBuild )
+                    AutomationStepArgsUtil::writeNumberRule( *number, result._rule );
+                result._bEvaluated = true;
+                return result;
+            }
+
+            /** @brief 비교별 실행 함수입니다(`WatchRule` 차례 — 열거자와 같은 목록에서 나온다). */
+            static constexpr AutomationWatchResult ( *kWatchComparers[] )( const AutomationWatchCheck& ) = {
+#define SW_AUTOMATION_WATCH_RULE_COMPARE( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) comparer,
+                SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_COMPARE )
+#undef SW_AUTOMATION_WATCH_RULE_COMPARE
+            };
         };
     } // namespace
 
@@ -183,7 +364,6 @@ namespace sw
         bOutMatched = false;
         if ( readWatchValue( context, params._watch, params._target, params._key, text, value, outMessage ) == false )
             return false;
-        using Rule                                           = Internal::WatchRule;
         const bool                                bBuild     = text == AutomationWatchText::Build;
         const expected<Internal::WatchComparison> comparison = Internal::findWatchComparison( params );
         if ( comparison.has_value() == false )
@@ -193,163 +373,24 @@ namespace sw
             return false;
         }
         // 수 비교는 값 글이 글 짓기에만 든다. 글 비교는 값 글로 견준다.
-        const bool                               bNeedsValueText = bBuild || Internal::isTextComparison( comparison->_rule );
-        const string                             valueText       = bNeedsValueText ? Internal::makeValueText( value ) : string{};
-        const string                             subject         = bBuild ? outMessage : string{};
-        const string&                            operand         = *comparison->_pOperand;
-        bool                                     bOk             = true;
-        string                                   rule;
-        StringBuilder<constant::buffer::kMax256> builder;
-        // 서식 글을 outMessage 로 낸다. `Skip` 에서는 부르지 않는다(서식 인자 평가도 `bBuild` 안에 둔다).
-        const auto report = [&]( const utf8* pFormat, const auto&... args )
-        {
-            builder.appendFormat( pFormat, args... );
-            outMessage = builder.toString();
-        };
-        // 글 비교 규칙의 설명(`is '…'`)을 `rule` 에 짓는다.
-        const auto setRule = [&rule]( const utf8* pFormat, const string& operandText )
-        {
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( pFormat, operandText );
-            rule = ruleText.toString();
-        };
+        const bool   bNeedsValueText = bBuild || Internal::isTextComparison( comparison->_rule );
+        const string valueText       = bNeedsValueText ? Internal::makeValueText( value ) : string{};
+        const string subject         = bBuild ? outMessage : string{};
         if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             if ( bBuild )
-                report( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
+                outMessage = AutomationEvaluatorInternal::formatText( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
             return false;
         }
-        switch ( comparison->_rule )
-        {
-            case Rule::SameAs:
-            case Rule::DiffersFrom:
-            {
-                // 기억한 값과는 글 그대로 비교한다 — 64 비트 해시 같은 값이 수 비교(float32)에서 뭉개지지 않는다.
-                const bool    bSameAs = comparison->_rule == Rule::SameAs;
-                const string& name    = operand;
-                const string* pStored = _stored.find( name );
-                if ( pStored == nullptr )
-                {
-                    if ( bBuild )
-                        report( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
-                    return false;
-                }
-                bool bSame = valueText == *pStored;
-                // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
-                if ( params._tolerance.has_value() )
-                {
-                    const float32 tolerance  = *params._tolerance;
-                    float32       remembered = 0.0f;
-                    if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
-                    {
-                        if ( bBuild )
-                            report( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
-                        return false;
-                    }
-                    bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-                }
-                bOk         = bSameAs ? bSame : bSame == false;
-                bOutMatched = bOk;
-                if ( bBuild == false )
-                    return true;
-                const utf8* pRule = bSameAs ? " same as " : " differs from ";
-                if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
-                    report( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
-                else
-                    report( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
-                return true;
-            }
-            case Rule::OppositeOf:
-            {
-                // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
-                const string* const pOppositeOf = &operand;
-                const string*       pStored     = _stored.find( *pOppositeOf );
-                float32             remembered  = 0.0f;
-                if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
-                {
-                    if ( bBuild )
-                        report( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
-                    return false;
-                }
-                const float32 tolerance = params._tolerance.value_or( MathUtil::kLooseEpsilon );
-                bOk                     = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-                bOutMatched             = bOk;
-                if ( bBuild )
-                    report( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
-                return true;
-            }
-            case Rule::IncreaseBy:
-            {
-                // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
-                const string* const pIncreaseFrom = params._increaseFrom.has_value() ? &*params._increaseFrom : nullptr;
-                if ( pIncreaseFrom == nullptr )
-                {
-                    if ( bBuild )
-                        outMessage = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
-                    return false;
-                }
-                const string*        pStored       = _stored.find( *pIncreaseFrom );
-                const expected<bool> increaseMatch = Internal::matchesIncrease( params, value._number, pStored );
-                if ( increaseMatch.has_value() == false )
-                {
-                    if ( bBuild )
-                        report( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
-                    return false;
-                }
-                bOk         = *increaseMatch;
-                bOutMatched = bOk;
-                if ( bBuild )
-                    report( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
-                return true;
-            }
-            case Rule::Is:
-            {
-                bOk = valueText == operand;
-                if ( bBuild )
-                    setRule( "is '%#'", operand );
-                break;
-            }
-            case Rule::IsAsset:
-            {
-                // 경로 칸(`DataPath`)이라 GUID 를 지금 경로로 푼 글이 `operand` 다.
-                bOk = valueText == operand;
-                if ( bBuild )
-                    setRule( "is asset '%#'", operand );
-                break;
-            }
-            case Rule::IsOneOf:
-            {
-                // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
-                bOk = false;
-                for ( const string_view choice : StringUtil::split( operand, ",", StringUtil::kSplitTrimDropEmpty ) )
-                {
-                    bOk = bOk || string_view{ valueText } == choice;
-                }
-                if ( bBuild )
-                    setRule( "is one of '%#'", operand );
-                break;
-            }
-            case Rule::Equals:
-            case Rule::Near:
-            case Rule::AtLeast:
-            case Rule::AtMost:
-            {
-                const expected<Internal::NumberComparison> number = Internal::parseNumberComparison( params, MathUtil::kLooseEpsilon );
-                if ( number.has_value() == false )
-                {
-                    if ( bBuild )
-                        outMessage = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                    return false;
-                }
-                bOk = Internal::matchesNumber( *number, value._number );
-                if ( bBuild )
-                    Internal::writeNumberRule( *number, rule );
-                break;
-            }
-        }
-        bOutMatched = bOk;
-        if ( bBuild )
-            report( "%# %#, got %#", subject, rule, valueText );
+        const AutomationWatchCheck  check{ params, value, _stored, *comparison->_pOperand, valueText, subject, bBuild };
+        const AutomationWatchResult result = AutomationEvaluatorInternal::kWatchComparers[static_cast<size_t>( comparison->_rule )]( check );
+        if ( result._message.empty() == false )
+            outMessage = result._message;
+        if ( result._bEvaluated == false )
+            return false;
+        bOutMatched = result._bMatched;
+        if ( bBuild && result._rule.empty() == false )
+            outMessage = AutomationEvaluatorInternal::formatText( "%# %#, got %#", subject, result._rule, valueText );
         return true;
     }
 

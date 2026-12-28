@@ -24,18 +24,43 @@ namespace sw
             /** @brief 적은 경로 칸(`isAsset`)의 글입니다. 적지 않았으면 nullptr 입니다. */
             static const string* findOperand( const DataPath& operand ) { return operand.isSet() ? &operand.get() : nullptr; }
 
-            // 아래 두 표는 `WatchRule` 차례다 — 열거자와 같은 목록에서 나온다.
+            /** @brief 적은 수를 float32 로 반올림한 값과 같은지입니다. float32 칸을 넓혀 낸 값은 적은 수와 끝자리가 다르다(1.2f = 1.2000000476…). */
+            static bool isRoundedEqual( float64 value, float64 expected ) { return value == static_cast<float64>( static_cast<float32>( expected ) ); }
+            static bool matchesEquals( const AutomationStepArgsUtil::NumberComparison& comparison, float64 value )
+            {
+                return value == comparison._expected || isRoundedEqual( value, comparison._expected );
+            }
+            static bool matchesNear( const AutomationStepArgsUtil::NumberComparison& comparison, float64 value )
+            {
+                return MathUtil::abs( value - comparison._expected ) <= static_cast<float64>( comparison._tolerance );
+            }
+            static bool matchesAtLeast( const AutomationStepArgsUtil::NumberComparison& comparison, float64 value )
+            {
+                return value >= comparison._expected || isRoundedEqual( value, comparison._expected );
+            }
+            static bool matchesAtMost( const AutomationStepArgsUtil::NumberComparison& comparison, float64 value )
+            {
+                return value <= comparison._expected || isRoundedEqual( value, comparison._expected );
+            }
+
+            // 아래 표들은 `WatchRule` 차례다 — 열거자와 같은 목록에서 나온다.
             /** @brief 값을 글 그대로 견주는 비교인지입니다. */
             static constexpr bool kTextComparisons[] = {
-#define SW_AUTOMATION_WATCH_RULE_TEXT( id, name, Type, bText, numberRule, propertyArguments ) bText,
+#define SW_AUTOMATION_WATCH_RULE_TEXT( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) bText,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_TEXT )
 #undef SW_AUTOMATION_WATCH_RULE_TEXT
             };
             /** @brief 수 비교(`NumberComparison`)의 실패 글 머리입니다. 수 비교가 아닌 종류는 nullptr 이다. */
             static constexpr const utf8* kNumberRulePrefixes[] = {
-#define SW_AUTOMATION_WATCH_RULE_NUMBER( id, name, Type, bText, numberRule, propertyArguments ) numberRule,
+#define SW_AUTOMATION_WATCH_RULE_NUMBER( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) numberRule,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_NUMBER )
 #undef SW_AUTOMATION_WATCH_RULE_NUMBER
+            };
+            /** @brief 수 비교의 맞음 판정입니다. 수 비교가 아닌 종류는 nullptr 이다. */
+            static constexpr bool ( *kNumberMatchers[] )( const AutomationStepArgsUtil::NumberComparison&, float64 ) = {
+#define SW_AUTOMATION_WATCH_RULE_MATCH( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) numberMatch,
+                SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_MATCH )
+#undef SW_AUTOMATION_WATCH_RULE_MATCH
             };
         };
     } // namespace
@@ -56,7 +81,7 @@ namespace sw
         using Internal = AutomationStepArgsUtilInternal;
         // `WatchRule` 차례 — 열거자와 같은 목록에서 나온다
         const string* const operands[] = {
-#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, name, Type, bText, numberRule, propertyArguments ) Internal::findOperand( params._##name ),
+#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) Internal::findOperand( params._##name ),
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_OPERAND )
 #undef SW_AUTOMATION_WATCH_RULE_OPERAND
         };
@@ -105,22 +130,8 @@ namespace sw
 
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value )
     {
-        const float64 expected = comparison._expected;
-        // float32 칸을 넓혀 낸 값은 적은 수와 끝자리가 다르다(1.2f = 1.2000000476…). 적은 수를 float32 로 반올림한 값과 같으면 같다.
-        const bool bSameAsFloat32 = value == static_cast<float64>( static_cast<float32>( expected ) );
-        switch ( comparison._rule )
-        {
-            case WatchRule::Equals:
-                return value == expected || bSameAsFloat32;
-            case WatchRule::Near:
-                return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
-            case WatchRule::AtLeast:
-                return value >= expected || bSameAsFloat32;
-            case WatchRule::AtMost:
-                return value <= expected || bSameAsFloat32;
-            default:
-                return false; // 수 비교가 아니다(parseNumberComparison 이 걸러 여기 오지 않는다)
-        }
+        const auto pMatch = AutomationStepArgsUtilInternal::kNumberMatchers[static_cast<size_t>( comparison._rule )];
+        return pMatch != nullptr && pMatch( comparison, value ); // nullptr 은 수 비교가 아니다(parseNumberComparison 이 거른다)
     }
 
     AutomationStepArgsUtil::WaitTimeoutParams AutomationStepArgsUtil::resolveWaitTimeout( const AutomationWaitUntilParams& params )

@@ -231,6 +231,48 @@ namespace sw
             return slash != string_view::npos && text.find( ' ' ) == string_view::npos && text.find( '.', slash ) != string_view::npos;
         }
 
+        /** @brief 글 비교 셋의 공통 검사입니다. 글에는 허용 폭이 없다. */
+        static expected<void> validateText( const AutomationExpectParams& params, const AutomationStepArgsUtil::WatchComparison& )
+        {
+            if ( params._tolerance.has_value() )
+                return unexpected( Error{ ErrorType::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
+            return {};
+        }
+
+        static expected<void> validateIs( const AutomationExpectParams& params, const AutomationStepArgsUtil::WatchComparison& comparison )
+        {
+            // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
+            if ( isAssetPathText( *comparison._pOperand ) )
+                return unexpected( Error{ ErrorType::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *comparison._pOperand } );
+            return validateText( params, comparison );
+        }
+
+        /** @brief 기억한 값과의 비교입니다. 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다). */
+        static expected<void> validateStored( const AutomationExpectParams&, const AutomationStepArgsUtil::WatchComparison& ) { return {}; }
+
+        static expected<void> validateIncreaseBy( const AutomationExpectParams&, const AutomationStepArgsUtil::WatchComparison& comparison )
+        {
+            float32 increase = 0.0f; // 기억한 수는 실행 때 본다
+            if ( StringUtil::parseFloat( string_view{ *comparison._pOperand }, increase ) == false )
+                return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy needs a number", *comparison._pOperand } );
+            return {};
+        }
+
+        static expected<void> validateNumber( const AutomationExpectParams& params, const AutomationStepArgsUtil::WatchComparison& )
+        {
+            const expected<AutomationStepArgsUtil::NumberComparison> number = AutomationStepArgsUtil::parseNumberComparison( params, MathUtil::kLooseEpsilon );
+            if ( number.has_value() == false )
+                return unexpected( number.error() );
+            return {};
+        }
+
+        /** @brief 비교별 검사 함수입니다(`WatchRule` 차례 — 열거자와 같은 목록에서 나온다). */
+        static constexpr expected<void> ( *kWatchValidators[] )( const AutomationExpectParams&, const AutomationStepArgsUtil::WatchComparison& ) = {
+#define SW_AUTOMATION_WATCH_RULE_VALIDATE( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) validator,
+            SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_VALIDATE )
+#undef SW_AUTOMATION_WATCH_RULE_VALIDATE
+        };
+
         /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 공통 부분입니다. 감시 값이 있고 비교가 정확히 하나이며 수 비교는 수로 읽혀야 합니다(`is` 는 글 비교). */
         static expected<void> validateWatchComparison( const AutomationExpectParams& params )
         {
@@ -244,44 +286,7 @@ namespace sw
             // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
             if ( ( found->_rule == Rule::IncreaseBy ) != params._increaseFrom.has_value() )
                 return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
-            switch ( found->_rule )
-            {
-                case Rule::Is:
-                case Rule::IsAsset:
-                case Rule::IsOneOf:
-                {
-                    // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
-                    if ( found->_rule == Rule::Is && isAssetPathText( *found->_pOperand ) )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *found->_pOperand } );
-                    if ( params._tolerance.has_value() )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
-                    return {};
-                }
-                case Rule::SameAs:
-                case Rule::DiffersFrom:
-                case Rule::OppositeOf:
-                {
-                    return {}; // 기억한 값은 실행 때 본다(sameAs · differsFrom 은 tolerance 가 있으면 수로 견준다)
-                }
-                case Rule::IncreaseBy:
-                {
-                    float32 increase = 0.0f; // 기억한 수는 실행 때 본다
-                    if ( StringUtil::parseFloat( string_view{ *found->_pOperand }, increase ) == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy needs a number", *found->_pOperand } );
-                    return {};
-                }
-                case Rule::Equals:
-                case Rule::Near:
-                case Rule::AtLeast:
-                case Rule::AtMost:
-                {
-                    const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( params, MathUtil::kLooseEpsilon );
-                    if ( comparison.has_value() == false )
-                        return unexpected( comparison.error() );
-                    return {};
-                }
-            }
-            return {};
+            return kWatchValidators[static_cast<size_t>( found->_rule )]( params, *found );
         }
 
         static expected<void> validateExpect( const AutomationStep& step )

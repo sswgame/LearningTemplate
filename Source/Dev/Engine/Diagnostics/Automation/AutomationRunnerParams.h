@@ -19,23 +19,24 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // 감시 값 비교(`Expect` · `WaitUntil`)의 목록이다. 비교 종류(`AutomationStepArgsUtil::WatchRule`)와 그 값을 든 `AutomationExpectParams` 의 칸이 여기서 나온다 — 비교를 더하면 여기 한 줄이고,
-// 그 비교가 하는 일은 검사(`validateWatchComparison`) · 실행(`AutomationEvaluator::compareWatch`, 수 비교면 `matchesNumber`)의 갈래에 적는다.
-// 칸은 종류, 속성 이름(칸은 `_<속성 이름>` 이다), 칸의 형식, 값을 글 그대로 견주는지(`isTextComparison`), 수 비교(`NumberComparison`)의 실패 글 머리(수 비교가 아니면 nullptr), 칸의 `PROPERTY` 인자다.
+// 그 비교가 하는 일은 줄이 가리키는 함수다(이미 있는 함수를 다시 쓰면 줄만 더한다).
+// 칸은 종류, 속성 이름(칸은 `_<속성 이름>` 이다), 칸의 형식, 값을 글 그대로 견주는지(`isTextComparison`), 수 비교(`NumberComparison`)의 실패 글 머리와 맞음 판정(`matchesNumber` — 수 비교가 아니면 둘 다
+// nullptr), 검사 함수(`AutomationRunnerSteps.cpp` 의 `validate*`), 실행 함수(`AutomationEvaluator.cpp` 의 `compare*`), 칸의 `PROPERTY` 인자다.
 // 수 비교 칸도 글이다 — 실패 글에 적힌 그대로 싣고 float64 로 읽는다(float32 로 읽으면 `equals="0.1"` 이 0.1 과 같지 않다).
 // `isAsset` 은 경로 칸이라 참조 검사 · 에셋 옮기기가 따라간다(`is` 에 경로 글을 적으면 옮길 때 낡는다).
 // clang-format off
-#define SW_AUTOMATION_WATCH_RULE_LIST( X )                                                                                                                                                         \
-    X( Equals,      equals,      optional<string>, false, "==",    () )                                                                                                                             \
-    X( Near,        near,        optional<string>, false, "near",  () )                                                                                                                             \
-    X( AtLeast,     atLeast,     optional<string>, false, ">=",    () )                                                                                                                             \
-    X( AtMost,      atMost,      optional<string>, false, "<=",    () )                                                                                                                             \
-    X( Is,          is,          optional<string>, true,  nullptr, () )                                                                                                                             \
-    X( IsAsset,     isAsset,     DataPath,         true,  nullptr, ( Tooltip = "Asset (guid:...) the text value must name - the document of UI.ActiveScreen, the scene of Scene.ActivePath" ) )    \
-    X( IsOneOf,     isOneOf,     optional<string>, true,  nullptr, ( Tooltip = "Comma-separated texts; the value must be one of them - an enum watch that may settle on any of several enumerators" ) ) \
-    X( SameAs,      sameAs,      optional<string>, true,  nullptr, () )                                                                                                                             \
-    X( DiffersFrom, differsFrom, optional<string>, true,  nullptr, () )                                                                                                                             \
-    X( OppositeOf,  oppositeOf,  optional<string>, false, nullptr, ( Tooltip = "Remembered number this value must be the negation of (within tolerance) - a mirrored bone's X against the other side's" ) ) \
-    X( IncreaseBy,  increaseBy,  optional<string>, false, nullptr, () )
+#define SW_AUTOMATION_WATCH_RULE_LIST( X )                                                                                                                                                                                                                          \
+    X( Equals,      equals,      optional<string>, false, "==",    matchesEquals,  validateNumber,     compareNumber,      () )                                                                                                                                     \
+    X( Near,        near,        optional<string>, false, "near",  matchesNear,    validateNumber,     compareNumber,      () )                                                                                                                                     \
+    X( AtLeast,     atLeast,     optional<string>, false, ">=",    matchesAtLeast, validateNumber,     compareNumber,      () )                                                                                                                                     \
+    X( AtMost,      atMost,      optional<string>, false, "<=",    matchesAtMost,  validateNumber,     compareNumber,      () )                                                                                                                                     \
+    X( Is,          is,          optional<string>, true,  nullptr, nullptr,        validateIs,         compareIs,          () )                                                                                                                                     \
+    X( IsAsset,     isAsset,     DataPath,         true,  nullptr, nullptr,        validateText,       compareIsAsset,     ( Tooltip = "Asset (guid:...) the text value must name - the document of UI.ActiveScreen, the scene of Scene.ActivePath" ) )             \
+    X( IsOneOf,     isOneOf,     optional<string>, true,  nullptr, nullptr,        validateText,       compareChoices,     ( Tooltip = "Comma-separated texts; the value must be one of them - an enum watch that may settle on any of several enumerators" ) )     \
+    X( SameAs,      sameAs,      optional<string>, true,  nullptr, nullptr,        validateStored,     compareSameAs,      () )                                                                                                                                     \
+    X( DiffersFrom, differsFrom, optional<string>, true,  nullptr, nullptr,        validateStored,     compareDiffersFrom, () )                                                                                                                                     \
+    X( OppositeOf,  oppositeOf,  optional<string>, false, nullptr, nullptr,        validateStored,     compareNegated,     ( Tooltip = "Remembered number this value must be the negation of (within tolerance) - a mirrored bone's X against the other side's" ) ) \
+    X( IncreaseBy,  increaseBy,  optional<string>, false, nullptr, nullptr,        validateIncreaseBy, compareIncreaseBy,  () )
 // clang-format on
 
 namespace sw
@@ -168,7 +169,7 @@ namespace sw
         // `serialized_rename.py` 의 `_expand_member_macros` 가 편다.
         // 괄호가 인자(`propertyArguments`)에 든 `PROPERTY` 라 포맷터가 문장 매크로로 읽어 이름과 인자를 두 줄로 가른다 — 이 정의만 포맷을 끈다.
         // clang-format off
-#define SW_AUTOMATION_WATCH_RULE_FIELD( id, name, Type, bText, numberRule, propertyArguments ) \
+#define SW_AUTOMATION_WATCH_RULE_FIELD( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) \
     PROPERTY propertyArguments                                                                 \
         Type _##name{};
         // clang-format on
