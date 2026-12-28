@@ -19,8 +19,8 @@ SW_TEST_CASE( TelemetrySchemaTest, ReadsThroughSchemas )
     SW_EXPECT_EQUAL( uint32{ 8 }, schema.getSettings()._batchEvents );
     SW_EXPECT_EQUAL( uint64{ 4096 }, schema.getSettings()._maxTotalBytes );
     const sw::TelemetryEventDef* pEvent = schema.findEvent( sw::hashed_string( "match.end" ) );
-    SW_REQUIRE_TRUE( pEvent != nullptr && pEvent->_fields.size() == 1 );
-    SW_EXPECT_TRUE( pEvent->_fields[0]._type == sw::TelemetryFieldType::Int && pEvent->_fields[0]._bRequired );
+    SW_REQUIRE_TRUE( pEvent != nullptr && pEvent->_params.size() == 1 );
+    SW_EXPECT_TRUE( pEvent->_params[0]._type == sw::TelemetryFieldType::Int && pEvent->_params[0]._bRequired );
 
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );

@@ -812,14 +812,14 @@ namespace sw::editor
                     const utf8* _pProperty;
                     float32     _value;
                 };
-                const JiggleField fields[] = {
+                const JiggleField rows[] = {
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,    _stiffness ),          params._stiffness},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,      _damping ),            params._damping},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _gravityScale ),       params._gravityScale},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams,     _maxSwing ), params._maxSwing.degrees()},
                     {SW_PROPERTY_NAME_TEXT( RigJiggleGroupParams, _impulseScale ),       params._impulseScale}
                 };
-                for ( const JiggleField& field : fields )
+                for ( const JiggleField& field : rows )
                 {
                     const PropertyGridNumericRange range     = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
                     const string                   attribute = Internal::getDataAttribute<RigJiggleGroupParams>( field._pProperty );
@@ -907,12 +907,12 @@ namespace sw::editor
                     float32     _value;
                     float32     _speed;
                 };
-                const FluidField fields[] = {
+                const FluidField rows[] = {
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef, _ratePerSecond ), row._ratePerSecond,   Internal::kDragSpeed},
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef,         _speed ),         row._speed, Internal::kUVDragSpeed},
                     {SW_PROPERTY_NAME_TEXT( BodyFluidDef,        _radius ),        row._radius, Internal::kUVDragSpeed}
                 };
-                for ( const FluidField& field : fields )
+                for ( const FluidField& field : rows )
                 {
                     const PropertyGridNumericRange range     = Internal::getDataRange<BodyFluidDef>( field._pProperty );
                     const string                   attribute = Internal::getDataAttribute<BodyFluidDef>( field._pProperty );
@@ -1342,7 +1342,7 @@ namespace sw::editor
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
                     {
-                        for ( const CustomizationOptionDef& option : param._options )
+                        for ( const CustomizationOptionDef& option : param._choices )
                         {
                             if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다

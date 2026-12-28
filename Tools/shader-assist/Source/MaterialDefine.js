@@ -57,7 +57,7 @@ function overlayItemsInternal(itemMap, list, readKey, filePath, problems) {
         const merged = inherited === undefined ? { attributeMap: new Map(), optionList: [] } : { attributeMap: new Map(inherited.attributeMap), optionList: inherited.optionList };
         merged.attributeMap.set('', { value: key, path: filePath, line: item.line });
         overlayAttributesInternal(merged.attributeMap, item, filePath);
-        const options = item.children.find(({ name }) => name === '_options');
+        const options = item.children.find(({ name }) => name === '_choices');
         if (options !== undefined)
             merged.optionList = options.children.map((option) => ({ value: option.text, path: filePath, line: option.line }));
         itemMap.set(key, merged);

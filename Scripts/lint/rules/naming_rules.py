@@ -492,8 +492,8 @@ class NameTable:
         problem_list: list[str] = []
         for concept, entry in self.concepts.items():
             for synonym in entry["synonyms"]:
-                if synonym.lower() not in term_set and synonym not in self.banned_phrases and synonym.lower() not in self.scoped and synonym.lower() not in self.banned_verbs and synonym not in self.suffix_rules:
-                    problem_list.append(f"{CONFIG_PATH}: _concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned · _suffixRules 의 하나에 올린다")
+                if synonym.lower() not in term_set and synonym not in self.banned_phrases and synonym.lower() not in self.scoped and synonym.lower() not in self.banned_verbs:
+                    problem_list.append(f"{CONFIG_PATH}: _concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다")
         return problem_list
 
     def find_scope_problems(self) -> list[str]:
@@ -842,7 +842,7 @@ class NamingWordsRule(LintRule):
         assert _compare_rows([Row("term", "tierA", "n.py: x", "n.py", "Tier")], Baseline("t.json", {"_comment": "t", "_files": {"o.py": {"term:Tier": 1}}}), ["n.py"], {"n.py": "o.py"}) == ([], [])   # 옮긴 파일은 옛 기준선을 잇는다
 
         concept_table = dict(table, _concepts={"Result": {"word": "Result", "synonyms": ["Verdict"]}, "GUID": {"word": "GUID", "synonyms": ["UUID"]}})
-        assert NameTable(concept_table).find_concept_problems() == [f"{CONFIG_PATH}: _concepts 'GUID' 의 동의어 'UUID' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned · _suffixRules 의 하나에 올린다"]
+        assert NameTable(concept_table).find_concept_problems() == [f"{CONFIG_PATH}: _concepts 'GUID' 의 동의어 'UUID' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다"]
 
         acronyms = {"ID", "JSON", "UV", "PSO", "UI"}
         assert _find_bad_words("AssetId", acronyms) == ["Id"]

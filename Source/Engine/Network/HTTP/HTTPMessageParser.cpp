@@ -410,7 +410,7 @@ namespace sw
             }
             _target = string( head._target );
         }
-        for ( const HTTP1Field& field : head._fields )
+        for ( const HTTP1Field& field : head._headers )
         {
             HTTPHeader& header = _headers.emplace_back();
             header._name       = string( field._name );

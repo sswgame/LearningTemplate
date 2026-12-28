@@ -90,7 +90,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, FailedReloadKeepsThePreviousRules )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( params.load( root ) );
     // 빈 칸 이름은 모든 이름 없는 속성을 경로로 본다 — 표째 거절한다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "owners": [ { "owner": "Engine", "fields": [ "mesh", "" ] } ] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetReferenceFields::kGeneratedFile ), string_view{ R"({ "owners": [ { "owner": "Engine", "properties": [ "mesh", "" ] } ] })" } ).has_value() );
     SW_EXPECT_LOG( "AssetReferenceFields.GeneratedInvalid" );
     SW_EXPECT_FALSE( params.load( root ) );
     SW_EXPECT_TRUE( params.isField( "_materialPath" ) );
@@ -459,7 +459,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
 /** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
 SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
 {
-    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "owners": [ { "owner": "sw::Mesh", "fields": [ "_path" ], "writeTargetFields": [ "_out" ] } ] })" );
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "owners": [ { "owner": "sw::Mesh", "properties": [ "_path" ], "writeTargetProperties": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

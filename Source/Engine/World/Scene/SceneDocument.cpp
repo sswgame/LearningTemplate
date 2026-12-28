@@ -74,8 +74,8 @@ namespace sw
                 schema._keptAttributes.emplace_back( "formatVersion" );
                 DataInheritanceSchema settings = DataInheritanceSchema::makeFromType( *SceneSettings::StaticType() );
                 settings._name                 = SceneSettings::kElementName;
-                schema._fields.push_back( std::move( settings ) );
-                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
+                schema._children.push_back( std::move( settings ) );
+                schema._children.push_back( DataInheritanceSchema::makeKeyedList( kGameObjectNodes, "id" ) );
                 return schema;
             }
 

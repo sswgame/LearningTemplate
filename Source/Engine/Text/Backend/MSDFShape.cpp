@@ -486,7 +486,7 @@ namespace sw
                 return false;
             }
 
-            static void correctArtifacts( vector<float32>& inoutFields, uint32 width, uint32 height )
+            static void correctArtifacts( vector<float32>& inoutDistances, uint32 width, uint32 height )
             {
                 static constexpr int32 kNeighbors[4][2] = {
                     { 1, 0},
@@ -512,7 +512,7 @@ namespace sw
                                 if ( bColumnOut || bRowOut )
                                     continue;
                                 const size_t other = static_cast<size_t>( nextRow ) * width + static_cast<uint32>( nextColumn );
-                                if ( hasInterpolationArtifact( &inoutFields[index * 4], &inoutFields[other * 4] ) )
+                                if ( hasInterpolationArtifact( &inoutDistances[index * 4], &inoutDistances[other * 4] ) )
                                 {
                                     markedList[index] = 1;
                                     markedList[other] = 1;
@@ -528,7 +528,7 @@ namespace sw
                     {
                         if ( markedList[index] == 0 )
                             continue;
-                        float32*      pTexel = &inoutFields[index * 4];
+                        float32*      pTexel = &inoutDistances[index * 4];
                         const float32 median = getMedian( pTexel[0], pTexel[1], pTexel[2] );
                         pTexel[0] = pTexel[1] = pTexel[2] = median;
                         markedList[index]                 = 0;

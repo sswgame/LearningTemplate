@@ -405,7 +405,7 @@ namespace sw
         if ( bIndex )
         {
             outSourceType    = ReflectBuiltinType::Number;
-            binding._options = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
+            binding._choices = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
         }
         return {};
     }
@@ -438,30 +438,30 @@ namespace sw
         if ( traits._bChoices == false )
             return UIBindingValue::makeText( text );
 
-        vector<UserSettingOption> options;
-        pSettings->collectChoices( binding._sourceField, options );
-        const UserSettingOption* const pOption = UserSettingOption::find( options, text );
+        vector<UserSettingOption> choices;
+        pSettings->collectChoices( binding._sourceField, choices );
+        const UserSettingOption* const pOption = UserSettingOption::find( choices, text );
         if ( binding._target._type != ReflectBuiltinType::Number )
             return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
         // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
         // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
-        const bool bTextOptions = binding._options.isValid() &&
-                                  binding._options.getLeafProperty().resolveElementTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
-        if ( bTextOptions )
+        const bool bTextChoices = binding._choices.isValid() &&
+                                  binding._choices.getLeafProperty().resolveElementTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
+        if ( bTextChoices )
         {
-            vector<string>* pList = binding._options.getLeafProperty().getValuePointer<vector<string>>( binding._options.findLeafOwner( &widget ) );
+            vector<string>* pList = binding._choices.getLeafProperty().getValuePointer<vector<string>>( binding._choices.findLeafOwner( &widget ) );
             vector<string>  texts;
-            for ( const UserSettingOption& option : options )
+            for ( const UserSettingOption& option : choices )
             {
                 texts.push_back( UIBindingManagerInternal::getOptionText( option ) );
             }
             if ( pList != nullptr && *pList != texts )
             {
                 *pList = std::move( texts );
-                widget.notifyPropertyWritten( binding._options.getRootProperty() );
+                widget.notifyPropertyWritten( binding._choices.getRootProperty() );
             }
         }
-        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - options.data() ) : constant::invalid_index::kUint32;
+        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - choices.data() ) : constant::invalid_index::kUint32;
         return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
     }
 
@@ -487,11 +487,11 @@ namespace sw
         }
         else if ( traits._bChoices && value._type == ReflectBuiltinType::Number )
         {
-            vector<UserSettingOption> options;
-            _pSettings->collectChoices( binding._sourceField, options );
+            vector<UserSettingOption> choices;
+            _pSettings->collectChoices( binding._sourceField, choices );
             const float64 index = value.toNumber();
-            if ( 0.0 <= index && index < static_cast<float64>( options.size() ) )
-                (void)_pSettings->setPendingValue( binding._sourceField, options[static_cast<uint32>( index )]._value );
+            if ( 0.0 <= index && index < static_cast<float64>( choices.size() ) )
+                (void)_pSettings->setPendingValue( binding._sourceField, choices[static_cast<uint32>( index )]._value );
         }
         else
         {

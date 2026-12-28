@@ -675,11 +675,11 @@ namespace sw
             PathRules::forEachAncestorFolder( assetID, [this]( string_view folder )
             { _existingFolderSet.insert( string( folder ) ); } );
         }
-        for ( const string& field : rules._unfollowedFields )
+        for ( const string& field : rules._unfollowedProperties )
         {
             _unfollowedFieldSet.insert( field );
         }
-        for ( const PackEntryIDField& idField : rules._entryIDFields )
+        for ( const PackEntryIDField& idField : rules._entryIDProperties )
         {
             _idFieldTypeMap[idField._field].push_back( &idField );
         }

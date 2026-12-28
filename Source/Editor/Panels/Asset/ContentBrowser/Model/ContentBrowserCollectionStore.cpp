@@ -255,7 +255,7 @@ namespace sw::editor
         { return search._bShared == bShared; } );
         VectorUtil::removeIf( _collections, [bShared]( const ContentBrowserCollection& collection )
         { return collection.isShared() == bShared; } );
-        vector<string_view> fields;
+        vector<string_view> columns;
         bool                bAllKnown = true;
         for ( string_view line : StringUtil::split( text, "\n" ) )
         {
@@ -263,20 +263,20 @@ namespace sw::editor
                 line = line.substr( 0, line.size() - 1 );
             if ( line.empty() )
                 continue;
-            fields                     = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
-            const bool bSearchLine     = fields.size() == 4 && fields[0] == "search" && fields[1].empty() == false;
-            const bool bCollectionLine = fields.size() == 3 && fields[0] == "collection" && fields[1].empty() == false;
+            columns                    = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
+            const bool bSearchLine     = columns.size() == 4 && columns[0] == "search" && columns[1].empty() == false;
+            const bool bCollectionLine = columns.size() == 3 && columns[0] == "collection" && columns[1].empty() == false;
             if ( bSearchLine )
             {
-                (void)saveSearch( ContentBrowserSavedSearch{ string( fields[1] ), string( fields[2] ), string( fields[3] ), bShared } );
+                (void)saveSearch( ContentBrowserSavedSearch{ string( columns[1] ), string( columns[2] ), string( columns[3] ), bShared } );
                 continue;
             }
             if ( bCollectionLine )
             {
-                if ( findCollection( fields[1], bShared ) == nullptr )
-                    (void)createCollection( fields[1], bShared );
-                if ( fields[2].empty() == false )
-                    (void)addToCollection( fields[1], bShared, fields[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
+                if ( findCollection( columns[1], bShared ) == nullptr )
+                    (void)createCollection( columns[1], bShared );
+                if ( columns[2].empty() == false )
+                    (void)addToCollection( columns[1], bShared, columns[2] ); // 옛 경로 줄은 여기서 GUID 가 된다
                 continue;
             }
             bAllKnown = false;

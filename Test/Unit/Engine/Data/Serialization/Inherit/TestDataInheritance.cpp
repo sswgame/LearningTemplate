@@ -38,8 +38,8 @@ namespace
             DataInheritanceSchema schema{ "Doc" };
             DataInheritanceSchema pass{ "_passes" };
             pass._keyAttribute = "_name";
-            schema._fields.push_back( std::move( pass ) );
-            schema._fields.emplace_back( "_inner" );
+            schema._children.push_back( std::move( pass ) );
+            schema._children.emplace_back( "_inner" );
             return schema;
         }
 
@@ -258,7 +258,7 @@ SW_TEST_CASE( DataInheritanceTest, IdentityChangeUnderSameKeyIsACollision )
     DataInheritanceSchema pass{ "_passes" };
     pass._keyAttribute          = "_name";
     pass._identityAttributes = { "_cull" };
-    schema._fields.push_back( std::move( pass ) );
+    schema._children.push_back( std::move( pass ) );
     test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
@@ -405,7 +405,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
 {
     static constexpr const utf8* kTextBase = R"(<Doc><_tags><item>t1</item><item>t2</item></_tags></Doc>)";
     DataInheritanceSchema        schema{ "Doc" };
-    schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "_tags", DataInheritanceSchema::kTextKey ) );
+    schema._children.push_back( DataInheritanceSchema::makeKeyedList( "_tags", DataInheritanceSchema::kTextKey ) );
     const auto joinTags = []( const string& text )
     {
         XMLDocument doc;
@@ -533,7 +533,7 @@ SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHas
 SW_TEST_CASE( DataInheritanceTest, RuleNamesIgnoreCase )
 {
     DataInheritanceSchema schema{ "Doc" };
-    schema._fields.push_back( DataInheritanceSchema{ "inner" } );
+    schema._children.push_back( DataInheritanceSchema{ "inner" } );
     SW_EXPECT_TRUE( schema.findField( "inner" ) != nullptr );
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     SW_EXPECT_TRUE( schema.findField( "Inner" ) != nullptr );

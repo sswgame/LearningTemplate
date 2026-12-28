@@ -49,10 +49,10 @@ namespace sw
                 {
                     inoutSlot._socketedList.push_back( SocketedItem{ hashed_string( socketed.getName() ), 0 } ); // 원장의 아이템은 id 와 수량뿐이라 품질이 없다(`TradeClient::makeLegs` 가 품질 묶음을 거절한다)
                 }
-                inoutSlot._options.clear();
-                for ( const LedgerItemOption& option : state._options )
+                inoutSlot._rolls.clear();
+                for ( const LedgerItemOption& option : state._rolls )
                 {
-                    inoutSlot._options.push_back( RolledOption{ hashed_string( option._id ), option._value } );
+                    inoutSlot._rolls.push_back( RolledOption{ hashed_string( option._id ), option._value } );
                 }
                 inoutSlot._evolution._pastForms.clear();
                 for ( const LedgerAssetID& pastForm : state._pastForms )

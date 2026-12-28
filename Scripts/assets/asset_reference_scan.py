@@ -118,11 +118,11 @@ def load_config(project_root: Path) -> FieldConfig:
     field_set: set[str] = set()
     write_target_set: set[str] = set()
     for owner in require_value(generated, "owners", list, generated_path):
-        field_set.update(require_value(owner, "fields", list, generated_path))
+        field_set.update(require_value(owner, "properties", list, generated_path))
         # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `_make_row`).
-        write_targets = owner.get("writeTargetFields", [])
+        write_targets = owner.get("writeTargetProperties", [])
         if not isinstance(write_targets, list):
-            raise ValueError(f"{generated_path}: writeTargetFields 는 배열이어야 한다: {write_targets!r}")
+            raise ValueError(f"{generated_path}: writeTargetProperties 는 배열이어야 한다: {write_targets!r}")
         write_target_set.update(write_targets)
     rules = load_rules(project_root)
     config_patterns = tuple(ConfigPattern(require_value(entry, PatternField._filePattern, str, config_path), require_value(entry, PatternField._keyPath, str, config_path),

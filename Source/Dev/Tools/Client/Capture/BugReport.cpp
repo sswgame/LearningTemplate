@@ -77,7 +77,7 @@ namespace sw
                 string BugReport::* _pMember{ nullptr };
                 bool                _bEnvironment{ false }; ///< 재생 전에 기록과 지금을 견주는 칸
             };
-            static constexpr TextField kTextFields[] = {
+            static constexpr TextField kTextRows[] = {
                 {      kKeyNote,               &BugReport::_note, false},
                 {     kKeyScene,          &BugReport::_scenePath, false},
                 {       kKeyRHI,         &BugReport::_rhiBackend,  true},
@@ -237,7 +237,7 @@ namespace sw
     {
         using Internal = BugReportInternal;
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( const Internal::TextField& field : Internal::kTextFields )
+        for ( const Internal::TextField& field : Internal::kTextRows )
         {
             // info.txt 는 한 줄에 칸 하나다. 메모 칸(여러 줄 입력)의 줄 바꿈을 그대로 쓰면 둘째 줄부터 잃고, `scene = …` 같은 줄은 다른 칸을 덮는다.
             string value = this->*field._pMember;
@@ -265,7 +265,7 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( line, key, value ) == false )
                 return;
-            for ( const BugReportInternal::TextField& field : BugReportInternal::kTextFields )
+            for ( const BugReportInternal::TextField& field : BugReportInternal::kTextRows )
             {
                 if ( key == field._pKey )
                 {
@@ -343,7 +343,7 @@ namespace sw
     vector<string> BugReport::findEnvironmentMismatches( const BugReport& recorded, const BugReport& current )
     {
         vector<string> lines;
-        for ( const BugReportInternal::TextField& field : BugReportInternal::kTextFields )
+        for ( const BugReportInternal::TextField& field : BugReportInternal::kTextRows )
         {
             const string& recordedValue = recorded.*field._pMember;
             const string& currentValue  = current.*field._pMember;

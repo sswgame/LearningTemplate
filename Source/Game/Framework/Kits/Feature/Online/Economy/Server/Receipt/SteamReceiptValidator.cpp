@@ -179,21 +179,21 @@ namespace sw
             if ( text[Internal::kTimeSeparatorIndices[index]] != Internal::kTimeSeparators[index] )
                 return false;
         }
-        int64 fields[Internal::kTimeFieldCount]{};
+        int64 times[Internal::kTimeFieldCount]{};
         for ( int32 index = 0; index < Internal::kTimeFieldCount; ++index )
         {
             const string_view field = text.substr( Internal::kTimeFieldStarts[index], Internal::kTimeFieldSizes[index] );
-            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, fields[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
+            if ( isNumericID( field ) == false || StringUtil::parseInt64( field, times[index] ) == false ) // 부호 · 공백을 받아 주는 `parseInt64` 앞에서 거른다
                 return false;
         }
-        const bool bDateRangeOk = 1 <= fields[1] && fields[1] <= Internal::kMaxMonth && 1 <= fields[2] && fields[2] <= Internal::kMaxDay;
-        const bool bTimeRangeOk = fields[3] <= Internal::kMaxHour && fields[4] <= Internal::kMaxMinute && fields[5] <= Internal::kMaxSecond;
+        const bool bDateRangeOk = 1 <= times[1] && times[1] <= Internal::kMaxMonth && 1 <= times[2] && times[2] <= Internal::kMaxDay;
+        const bool bTimeRangeOk = times[3] <= Internal::kMaxHour && times[4] <= Internal::kMaxMinute && times[5] <= Internal::kMaxSecond;
         if ( bDateRangeOk == false || bTimeRangeOk == false )
             return false;
-        const CalendarDate date{ fields[0], static_cast<int32>( fields[1] ), static_cast<int32>( fields[2] ) };
+        const CalendarDate date{ times[0], static_cast<int32>( times[1] ), static_cast<int32>( times[2] ) };
         if ( date.isValid() == false )
             return false; // 그 달에 없는 날(02-31)이 다음 달로 넘어가 다른 시각이 되지 않게 한다
-        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + fields[3] * constant::time::kSecondsPerHour + fields[4] * constant::time::kSecondsPerMinute + fields[5] ) * constant::time::kMillisecondsPerSecond };
+        outTime = UnixMilliseconds{ ( date.toUnixDays() * constant::time::kSecondsPerDay + times[3] * constant::time::kSecondsPerHour + times[4] * constant::time::kSecondsPerMinute + times[5] ) * constant::time::kMillisecondsPerSecond };
         return true;
     }
 

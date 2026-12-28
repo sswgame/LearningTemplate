@@ -234,7 +234,7 @@ namespace sw
         const auto isGrantAllowed = []( const ItemDef& item, const LedgerAssetID& assetID )
         {
             bool bShape = item._optionCount <= LedgerItemState::kMaxOptionLines && item._maxDurability <= LedgerItemState::kMaxDurability;
-            for ( const ItemOptionDef& option : item._options )
+            for ( const ItemOptionDef& option : item._choices )
             {
                 bShape = bShape && string_view( option._id.c_str() ).size() <= static_cast<size_t>( LedgerItemOption::kMaxIDSize );
             }

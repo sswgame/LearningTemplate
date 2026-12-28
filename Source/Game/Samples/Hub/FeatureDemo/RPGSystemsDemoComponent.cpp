@@ -45,7 +45,7 @@ namespace sw
 
     int32 RPGSystemsDemoComponent::getOptionValue( const hashed_string& id ) const
     {
-        const RolledOption* const pOption = VectorUtil::findBy<&RolledOption::_id>( _options, id );
+        const RolledOption* const pOption = VectorUtil::findBy<&RolledOption::_id>( _rolls, id );
         return pOption != nullptr ? pOption->_value : 0;
     }
 

@@ -2294,20 +2294,20 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RemovedFieldNameReuseIsReported )
     clean._properties       = {
         sw::PropertyInfo{ sw::hashed_string( "_current" ), sw::hashed_string( "int32" ), 0 }
     };
-    clean._removedFields = { sw::hashed_string( "_gone" ) };
+    clean._removedProperties = { sw::hashed_string( "_gone" ) };
     registry.registerClass( clean ); // 겹치지 않으면 조용하다
 
     sw::TypeInfo reused          = clean;
     reused._name                 = sw::hashed_string( "RemovedFieldReused" );
     reused._fullyQualifiedName   = sw::hashed_string( "swtest::RemovedFieldReused" );
-    reused._removedFields     = { sw::hashed_string( "_current" ) }; // 같은 철자를 다시 쓴다
+    reused._removedProperties     = { sw::hashed_string( "_current" ) }; // 같은 철자를 다시 쓴다
     sw::TypeInfo hashTwin        = clean;
     hashTwin._name               = sw::hashed_string( "RemovedFieldHashTwin" );
     hashTwin._fullyQualifiedName = sw::hashed_string( "swtest::RemovedFieldHashTwin" );
     hashTwin._properties       = {
         sw::PropertyInfo{ sw::hashed_string( "fd.key361848" ), sw::hashed_string( "int32" ), 0 }
     };
-    hashTwin._removedFields = { sw::hashed_string( "fd.key1029844" ) }; // 해시가 같다
+    hashTwin._removedProperties = { sw::hashed_string( "fd.key1029844" ) }; // 해시가 같다
     SW_EXPECT_LOG( "Reflection.FieldNameHashClash" );
     registry.registerClass( reused );
     registry.registerClass( hashTwin );

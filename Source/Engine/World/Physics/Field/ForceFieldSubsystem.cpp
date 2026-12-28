@@ -50,7 +50,7 @@ namespace sw
     struct ForceFieldSubsystem::SimulationState
     {
         float32                           _windTime{ 0.0f };
-        vector<shadermath::VFXForceField> _fields;
+        vector<shadermath::VFXForceField> _forces;
         vector<Impulse>                   _impulses;
 
         SW_DECLARE_STATE_IO();
@@ -59,7 +59,7 @@ namespace sw
     void ForceFieldSubsystem::SimulationState::serializeState( StateIO& io )
     {
         io.value( _windTime );
-        io.list( _fields, &ForceFieldSubsystemInternal::serializeField );
+        io.list( _forces, &ForceFieldSubsystemInternal::serializeField );
         io.list( _impulses, []( StateIO& entryIO, Impulse& impulse )
         {
             // 이번 프레임의 몫(`_share`)은 다음 `update` 가 다시 센다.
@@ -72,7 +72,7 @@ namespace sw
 
     ForceFieldSubsystem::ForceFieldSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
-        , _fields{}
+        , _forces{}
         , _impulses{}
         , _wind{}
         , _windTime{ 0.0f }
@@ -101,7 +101,7 @@ namespace sw
             _impulses.insert( _impulses.end(), _pendingImpulses.begin(), _pendingImpulses.end() );
             _pendingImpulses.clear();
             if ( _bPublishedDirty )
-                flattenPublished( _fields );
+                flattenPublished( _forces );
             _bPublishedDirty = _bFieldRestored == SW_TRUE;
             _bFieldRestored  = SW_FALSE;
         }
@@ -116,7 +116,7 @@ namespace sw
 
     void ForceFieldSubsystem::onSceneCleared()
     {
-        _fields.clear();
+        _forces.clear();
         _impulses.clear();
         _bHasWind       = SW_FALSE;
         _bFieldRestored = SW_FALSE;
@@ -129,7 +129,7 @@ namespace sw
 
     void ForceFieldSubsystem::onWorldOriginShifted( const float3& delta )
     {
-        for ( shadermath::VFXForceField& field : _fields )
+        for ( shadermath::VFXForceField& field : _forces )
         {
             field._center = field._center + delta;
         }
@@ -138,9 +138,9 @@ namespace sw
             impulse._field._center = impulse._field._center + delta;
         }
         ScopedLock<SpinLock> lock{ _lock };
-        for ( auto& [ownerID, ownerFields] : _publishedMap )
+        for ( auto& [ownerID, ownerForces] : _publishedMap )
         {
-            for ( shadermath::VFXForceField& field : ownerFields )
+            for ( shadermath::VFXForceField& field : ownerForces )
             {
                 field._center = field._center + delta;
             }
@@ -160,9 +160,9 @@ namespace sw
             ScopedLock<SpinLock> lock{ _lock };
             state._impulses.insert( state._impulses.end(), _pendingImpulses.begin(), _pendingImpulses.end() );
             if ( _bPublishedDirty )
-                flattenPublished( state._fields );
+                flattenPublished( state._forces );
             else
-                state._fields = _fields;
+                state._forces = _forces;
         }
         return StateIO::writeBytes( state, outBytes );
     }
@@ -178,7 +178,7 @@ namespace sw
             return false;
         }
         _windTime       = state._windTime;
-        _fields         = std::move( state._fields );
+        _forces         = std::move( state._forces );
         _impulses       = std::move( state._impulses );
         _bFieldRestored = SW_TRUE;
         ScopedLock<SpinLock> lock{ _lock };
@@ -187,24 +187,24 @@ namespace sw
         return true;
     }
 
-    void ForceFieldSubsystem::flattenPublished( vector<shadermath::VFXForceField>& outFields ) const
+    void ForceFieldSubsystem::flattenPublished( vector<shadermath::VFXForceField>& outForces ) const
     {
-        outFields.clear();
-        for ( const auto& [ownerID, ownerFields] : _publishedMap )
+        outForces.clear();
+        for ( const auto& [ownerID, ownerForces] : _publishedMap )
         {
-            outFields.insert( outFields.end(), ownerFields.begin(), ownerFields.end() );
+            outForces.insert( outForces.end(), ownerForces.begin(), ownerForces.end() );
         }
     }
 
-    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> fields )
+    void ForceFieldSubsystem::publishFieldList( uint64 ownerID, vector<shadermath::VFXForceField> forces )
     {
         ScopedLock<SpinLock> lock{ _lock };
-        if ( fields.empty() )
+        if ( forces.empty() )
         {
             _bPublishedDirty = _publishedMap.erase( ownerID ) > 0 || _bPublishedDirty;
             return;
         }
-        _publishedMap[ownerID].swap( fields ); // 옛 목록은 인자가 받아 잠금을 놓은 뒤에 내려간다(인자는 지역 변수보다 늦게 사라진다)
+        _publishedMap[ownerID].swap( forces ); // 옛 목록은 인자가 받아 잠금을 놓은 뒤에 내려간다(인자는 지역 변수보다 늦게 사라진다)
         _bPublishedDirty = true;
     }
 
@@ -231,28 +231,28 @@ namespace sw
     ForceFieldSubsystem::NearestSourceList ForceFieldSubsystem::findNearest( const float3& position ) const
     {
         // 모두 담기면 거리를 재지 않는다(거리 0 으로 넣어 게시한 순서 그대로 둔다).
-        const bool        bMeasure = _impulses.size() + _fields.size() > SW_VFX_MAX_FORCE_FIELD;
+        const bool        bMeasure = _impulses.size() + _forces.size() > SW_VFX_MAX_FORCE_FIELD;
         NearestSourceList nearest;
         for ( const Impulse& impulse : _impulses )
         {
             nearest.offer( bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( impulse._field, position ) : 0.0f, Source{ &impulse._field, impulse._share } );
         }
-        for ( const shadermath::VFXForceField& field : _fields )
+        for ( const shadermath::VFXForceField& field : _forces )
         {
             nearest.offer( bMeasure ? ForceFieldSubsystemInternal::computeBoxDistance( field, position ) : 0.0f, Source{ &field, 1.0f } );
         }
         return nearest;
     }
 
-    void ForceFieldSubsystem::collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outFields ) const
+    void ForceFieldSubsystem::collectFieldList( const float3& position, vector<shadermath::VFXForceField>& outForces ) const
     {
-        outFields.clear();
+        outForces.clear();
         const NearestSourceList nearest = findNearest( position );
         for ( uint32 index = 0; index < nearest.size(); ++index )
         {
             const Source& source = nearest[index];
-            outFields.push_back( *source._pField );
-            outFields.back()._strength = outFields.back()._strength * source._share;
+            outForces.push_back( *source._pField );
+            outForces.back()._strength = outForces.back()._strength * source._share;
         }
     }
 
@@ -273,7 +273,7 @@ namespace sw
     float32 ForceFieldSubsystem::computeGravityScale( const float3& position ) const
     {
         PhysicsFieldSample sample{};
-        for ( const shadermath::VFXForceField& field : _fields )
+        for ( const shadermath::VFXForceField& field : _forces )
         {
             if ( shadermath::VFXModuleMath::computeFieldDepth( field, position ) < 0.0f )
                 continue;
@@ -309,9 +309,9 @@ namespace sw
     {
         ScopedLock<SpinLock> lock{ _lock };
         size_t               count = 0;
-        for ( const auto& [ownerID, ownerFields] : _publishedMap )
+        for ( const auto& [ownerID, ownerForces] : _publishedMap )
         {
-            count += ownerFields.size();
+            count += ownerForces.size();
         }
         return static_cast<uint32>( count );
     }

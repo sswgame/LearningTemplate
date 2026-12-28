@@ -400,10 +400,10 @@ namespace sw
             static constexpr string_view kMaskChannels   = "RGBA";
 
             /** @brief 셰이딩 모델 Hair 의 머티리얼 칸을 덧붙입니다(이름 · 범위는 hair.material 의 같은 뜻 칸과 같다). */
-            static void appendHairProperties( vector<MaterialGraphField>& inoutFields )
+            static void appendHairProperties( vector<MaterialGraphField>& inoutProperties )
             {
                 static constexpr float32 kHairShiftLimit = 0.2f; ///< 큐티클 기울기 칸의 범위(± 라디안, hair.material `_shift` 와 같다)
-                const auto               add             = [&inoutFields]( const utf8* pName, const utf8* pDefault, float32 minValue, float32 maxValue )
+                const auto               add             = [&inoutProperties]( const utf8* pName, const utf8* pDefault, float32 minValue, float32 maxValue )
                 {
                     MaterialGraphField field;
                     field._name         = pName;
@@ -412,7 +412,7 @@ namespace sw
                     field._defaultValue = pDefault;
                     field._min          = minValue;
                     field._max          = maxValue;
-                    inoutFields.push_back( std::move( field ) );
+                    inoutProperties.push_back( std::move( field ) );
                 };
                 add( "_hairShift", "0.035", -kHairShiftLimit, kHairShiftLimit );
                 add( "_hairScatter", "0.5", 0.0f, 1.0f );
@@ -422,7 +422,7 @@ namespace sw
             /** @brief 컴파일 한 번의 상태와 단계입니다. */
             struct Session
             {
-                vector<MaterialGraphField> _fields;
+                vector<MaterialGraphField> _properties;
                 vector<MaterialGraphIssue> _issues;
                 vector<string>             _graphStacks;     ///< 펼치는 중인 하위 그래프(순환 검사)
                 string                     _body;            ///< `evaluateMaterialGraph` 의 본문
@@ -631,7 +631,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
                     nameBuilder.appendFormat( "%#%#", _parameterPrefix, localName );
                     string name = nameBuilder.toString();
-                    for ( const MaterialGraphField& field : _fields )
+                    for ( const MaterialGraphField& field : _properties )
                     {
                         if ( field._name != name )
                             continue;
@@ -654,7 +654,7 @@ namespace sw
                         (void)StringUtil::parseFloat( readSettingText( nodeType, node, "Max" ), field._max ); // 위와 같다
                     if ( nodeType.findSetting( "SRGB" ) != nullptr )
                         field._bSRGB = readSettingText( nodeType, node, "SRGB" ) != "0";
-                    _fields.push_back( std::move( field ) );
+                    _properties.push_back( std::move( field ) );
                     return name;
                 }
 
@@ -1109,12 +1109,12 @@ namespace sw
                 /** @brief 머티리얼 칸 하나를 더합니다. 같은 이름의 칸이 이미 있으면 문제를 남기고 false 입니다(층 칸은 노드 이름으로 정해져 겹치면 데이터의 잘못이다). */
                 [[nodiscard]] bool addLayerField( MaterialGraphField field, const MaterialGraphNodeDef& node, string_view scope )
                 {
-                    if ( VectorUtil::findBy<&MaterialGraphField::_name>( _fields, field._name ) != nullptr )
+                    if ( VectorUtil::findBy<&MaterialGraphField::_name>( _properties, field._name ) != nullptr )
                     {
                         reportFormat( scope, node._name, "ParameterConflict", "layer field '%#' is already a field of the material", field._name );
                         return false;
                     }
-                    _fields.push_back( std::move( field ) );
+                    _properties.push_back( std::move( field ) );
                     return true;
                 }
 
@@ -1398,16 +1398,16 @@ namespace sw
                 }
 
                 /** @brief 칸 @p fields 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidator::validateStructuredElementLayouts`). */
-                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& fields )
+                [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphField>& properties )
                 {
                     string text;
-                    for ( const MaterialGraphField& field : fields )
+                    for ( const MaterialGraphField& field : properties )
                     {
                         if ( field._hlslType == "float4" )
                             text.append( "    float4 " ).append( field._name ).append( ";\n" );
                     }
                     uint32 scalarCount = 0;
-                    for ( const MaterialGraphField& field : fields )
+                    for ( const MaterialGraphField& field : properties )
                     {
                         if ( field._hlslType == "float4" )
                             continue;
@@ -1436,7 +1436,7 @@ namespace sw
         cutoff._hlslType     = "float";
         cutoff._propertyType = MaterialPropertyType::Range;
         cutoff._defaultValue = "0.5";
-        session._fields.push_back( std::move( cutoff ) );
+        session._properties.push_back( std::move( cutoff ) );
 
         session._bPostProcess = isPostProcessGraph( graph );
         vector<MaterialGraphCompileResultInternal::NamedValue> unusedList;
@@ -1445,14 +1445,14 @@ namespace sw
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && varyings.empty() == false )
             session.reportFormat( {}, {}, "DomainMismatch", "a vertex-stage input (context._user.%#) needs a surface graph - a PostProcessOutput graph has no vertex stage", varyings.front()->_name );
-        outResult._issues = std::move( session._issues );
-        outResult._fields = std::move( session._fields );
+        outResult._issues     = std::move( session._issues );
+        outResult._properties = std::move( session._properties );
         if ( bEmitted == false || outResult._issues.empty() == false )
             return false;
         // 셰이딩 모델 Hair 의 칸(hair_shading.hlsli 의 큐티클 이동 · 다중 산란, 가닥 축) — 그래프 핀이 아니라 머티리얼 칸이라 다른 그래프의 생성물이 바뀌지 않는다.
         const MaterialGraphCompileResultInternal::ShadingModelEntry& shadingModel = *session._pShadingModel;
         if ( shadingModel._id == ShadingModelID::Hair )
-            MaterialGraphCompileResultInternal::appendHairProperties( outResult._fields );
+            MaterialGraphCompileResultInternal::appendHairProperties( outResult._properties );
 
         string& hlsl = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
@@ -1468,7 +1468,7 @@ namespace sw
             StringBuilder<>::appendFormatTo( hlsl, "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ),
                                              static_cast<uint32>( shadingModel._coatID ) );
         }
-        hlsl.append( "#include \"lighting/lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._fields ) ).append( "}\nSW_MATERIAL_END\n\n" );
+        hlsl.append( "#include \"lighting/lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._properties ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
         const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
         if ( session._bEmissive && bSkeletonEmissiveHook )
@@ -1554,7 +1554,7 @@ namespace sw
             pSurfaceModel = "Emissive";
         text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetIndex::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
-        for ( const MaterialGraphField& field : result._fields )
+        for ( const MaterialGraphField& field : result._properties )
         {
             text.append( "\t\t<item name=\"" ).append( field._name ).append( "\" type=\"" ).append( MaterialPacking::typeToString( field._propertyType ) ).append( "\"" );
             if ( field._defaultValue.empty() == false )
@@ -1578,7 +1578,7 @@ namespace sw
         }
         text.append( "\t</_properties>\n\t<_permutations quality=\"High\" shaderLOD=\"300\" usage=\"StaticMesh\">\n\t\t<_alwaysDefines>\n\t\t\t<item>MATERIAL_DOMAIN_SURFACE</item>\n" );
         // 자체 발광은 디퍼드로도 그린다 — G버퍼 패스가 장면 색에 미리 적는다(G버퍼 명세 판 3). 머리카락(Hair)의 포워드 전용은 표면 모델이 낸다(G버퍼 사용자 칸 뜻을 정하지 않았다).
-        text.append( "\t\t</_alwaysDefines>\n\t\t<_multiCompiles>\n\t\t\t<item name=\"FogMode\" selected=\"FOG_OFF\">\n\t\t\t\t<_options>\n\t\t\t\t\t<item>FOG_OFF</item>\n\t\t\t\t\t<item>FOG_LINEAR</item>\n\t\t\t\t\t<item>FOG_EXP</item>\n\t\t\t\t</_options>\n\t\t\t</item>\n\t\t</_multiCompiles>\n" );
+        text.append( "\t\t</_alwaysDefines>\n\t\t<_multiCompiles>\n\t\t\t<item name=\"FogMode\" selected=\"FOG_OFF\">\n\t\t\t\t<_choices>\n\t\t\t\t\t<item>FOG_OFF</item>\n\t\t\t\t\t<item>FOG_LINEAR</item>\n\t\t\t\t\t<item>FOG_EXP</item>\n\t\t\t\t</_choices>\n\t\t\t</item>\n\t\t</_multiCompiles>\n" );
         text.append( "\t</_permutations>\n</MaterialDef>\n" );
         return text;
     }

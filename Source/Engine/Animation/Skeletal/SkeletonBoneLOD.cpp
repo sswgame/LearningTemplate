@@ -304,7 +304,7 @@ namespace sw
     DataInheritanceSchema SkeletonBoneLOD::makeInheritanceSchema()
     {
         DataInheritanceSchema schema{ "SkeletonBoneLOD" };
-        schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
+        schema._children.push_back( DataInheritanceSchema::makeKeyedList( "coreBones", "name" ) );
         return schema; // `levels` 는 규칙에 없어 자식이 적으면 통째로 바뀐다(단계 표는 한 벌로 맞춘다)
     }
 

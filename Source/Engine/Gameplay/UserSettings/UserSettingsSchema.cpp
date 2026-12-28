@@ -94,14 +94,14 @@ namespace sw
 
             [[nodiscard]] static UserSettingSetResult normalizeChoice( const UserSettingDef& def, string_view value, string& outValue )
             {
-                if ( def._options.empty() || def._optionProvider.empty() == false )
+                if ( def._choices.empty() || def._optionProvider.empty() == false )
                 {
                     // 선택지를 공급자에서 받는 열거형은 여기서 형식만 본다(빈 텍스트는 "자동"). 공급자와 고정 선택지를 함께 적은 설정의 고정 선택지는
                     // 공급자가 비었을 때의 대체 목록이라, 공급자가 주는 값(모니터 해상도)을 막지 않는다.
                     outValue = string( value );
                     return UserSettingSetResult::Accepted;
                 }
-                const UserSettingOption* const pOption = UserSettingOption::find( def._options, value );
+                const UserSettingOption* const pOption = UserSettingOption::find( def._choices, value );
                 if ( pOption == nullptr )
                     return UserSettingSetResult::Rejected;
                 outValue = pOption->_value;
@@ -208,7 +208,7 @@ namespace sw
                 bool              bOk          = true;
                 const utf8* const pID          = def._id.c_str();
                 const bool        bHasProvider = def._optionProvider.empty() == false;
-                if ( bHasProvider == false && def._options.empty() )
+                if ( bHasProvider == false && def._choices.empty() )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.EnumSettingNeitherOption", "enum setting '%#' has neither <Option> children nor optionsFrom", pID );
                     bOk = false;
@@ -218,13 +218,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingNamesUnknownOption", "setting '%#' names an unknown option provider '%#'", pID, def._optionProvider.c_str() );
                     bOk = false;
                 }
-                for ( size_t optionIndex = 0; optionIndex < def._options.size(); ++optionIndex )
+                for ( size_t optionIndex = 0; optionIndex < def._choices.size(); ++optionIndex )
                 {
-                    for ( size_t otherIndex = optionIndex + 1; otherIndex < def._options.size(); ++otherIndex )
+                    for ( size_t otherIndex = optionIndex + 1; otherIndex < def._choices.size(); ++otherIndex )
                     {
-                        if ( StringUtil::equals( def._options[optionIndex]._value, def._options[otherIndex]._value ) )
+                        if ( StringUtil::equals( def._choices[optionIndex]._value, def._choices[otherIndex]._value ) )
                         {
-                            SW_LOG_ERROR_ID( "UserSettingsSchema.SettingListsOptionTwice", "setting '%#' lists option '%#' twice", pID, def._options[optionIndex]._value );
+                            SW_LOG_ERROR_ID( "UserSettingsSchema.SettingListsOptionTwice", "setting '%#' lists option '%#' twice", pID, def._choices[optionIndex]._value );
                             bOk = false;
                         }
                     }
@@ -254,7 +254,7 @@ namespace sw
                 if ( def._type == UserSettingType::Enum && pVariable->_type == GlobalVariableType::Float )
                 {
                     // 실수 변수는 선택지 순번으로 채울 수 없다 — 모든 선택지가 수인 targetValue 를 가져야 한다(순번으로 떨어지는 길이 없다).
-                    for ( const UserSettingOption& option : def._options )
+                    for ( const UserSettingOption& option : def._choices )
                     {
                         float32 parsed{ 0.0f };
                         if ( StringUtil::parseFloat( option._targetValue, parsed ) == false )
@@ -282,7 +282,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "UserSettingsSchema.SettingHandlerDoesNot", "setting '%#': handler '%#' does not accept the default '%#'", pID, def._targetName.c_str(), def._defaultValue );
                     bOk = false;
                 }
-                for ( const UserSettingOption& option : def._options )
+                for ( const UserSettingOption& option : def._choices )
                 {
                     if ( registry.canAcceptValue( def._targetName, option._value ) == false )
                     {
@@ -316,12 +316,12 @@ namespace sw
                     return pVariable->setValueFromString( params._value );
 
                 // 선택지 설정은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
-                const UserSettingOption* const pOption = UserSettingOption::find( def._options, params._value );
+                const UserSettingOption* const pOption = UserSettingOption::find( def._choices, params._value );
                 if ( pVariable->isTextType() || pOption == nullptr )
                     return pVariable->setValueFromString( params._value );
                 if ( pOption->_targetValue.empty() == false )
                     return pVariable->setValueFromString( pOption->_targetValue );
-                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._options.data() ) );
+                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._choices.data() ) );
             }
 
             [[nodiscard]] static bool applyHandlerTarget( const UserSettingTargetApplyParams& params )
@@ -414,7 +414,7 @@ namespace sw
                     bOk = false;
                 }
                 // 선택지 하나하나(custom 제외)가 프리셋 하나다. 프리셋이 없는 선택지를 고르면 묶인 설정이 아무것도 바뀌지 않는다.
-                for ( const UserSettingOption& option : pGroupSetting->_options )
+                for ( const UserSettingOption& option : pGroupSetting->_choices )
                 {
                     if ( StringUtil::equals( option._value, group._customValue ) )
                         continue;
@@ -507,9 +507,9 @@ namespace sw
         return _platforms.empty() || VectorUtil::contains( _platforms, platform );
     }
 
-    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& options, string_view value )
+    const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& choices, string_view value )
     {
-        return VectorUtil::findIf( options, [value]( const UserSettingOption& option )
+        return VectorUtil::findIf( choices, [value]( const UserSettingOption& option )
         { return StringUtil::equals( option._value, value ); } );
     }
 

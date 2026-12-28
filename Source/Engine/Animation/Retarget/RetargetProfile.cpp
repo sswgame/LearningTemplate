@@ -32,11 +32,11 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ "RetargetProfile" };
-                schema._fields.emplace_back( "root" );
-                schema._fields.emplace_back( "pelvis" );
-                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
-                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
-                schema._fields.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
+                schema._children.emplace_back( "root" );
+                schema._children.emplace_back( "pelvis" );
+                schema._children.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
+                schema._children.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
+                schema._children.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
                 return schema;
             }
         };

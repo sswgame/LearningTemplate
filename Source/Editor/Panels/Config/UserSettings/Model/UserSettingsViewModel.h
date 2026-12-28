@@ -107,6 +107,6 @@ namespace sw::editor
     private:
         string                        _status;  ///< 마지막 명령의 실패 한 줄(성공하면 빈다)
         vector<const UserSettingDef*> _defs;    ///< gather 가 범주마다 다시 쓰는 저장 공간
-        vector<UserSettingOption>     _options; ///< gather 가 열거형마다 다시 쓰는 저장 공간
+        vector<UserSettingOption>     _choices; ///< gather 가 열거형마다 다시 쓰는 저장 공간
     };
 } // namespace sw::editor

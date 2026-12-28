@@ -50,7 +50,7 @@ test('a child overrides, removes and replaces what the parent declares', () => {
     const index = makeIndex({
         parent: '<MaterialDef surfaceModel="Toon" alphaMode="Mask">\n<_permutations quality="Low" usage="StaticMesh|PostProcess">\n<_alwaysDefines>\n<item>KEEP=2</item>\n<item>GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n'
             + '<item name="Edge" keyword="EDGE_ON" keywordOff="EDGE_OFF" bEnabled="0" bShaderFeature="0"/>\n<item name="Swap" keyword="SWAP_OLD" bEnabled="1"/>\n</_staticSwitches>\n'
-            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_options><item>FOG_A</item><item>FOG_B</item></_options></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
+            + '<_multiCompiles>\n<item name="Fog" selected="FOG_A"><_choices><item>FOG_A</item><item>FOG_B</item></_choices></item>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_map" type="Texture2D"/>\n'
             + '<item name="_wet" type="Bool" shaderKeyword="WET" defaultValue="false"/>\n</_properties>\n</MaterialDef>',
         child: '<MaterialDef _base="parent" alphaMode="Opaque">\n<_permutations>\n<_alwaysDefines>\n<item _op="Remove">GONE</item>\n</_alwaysDefines>\n<_staticSwitches>\n<item name="Edge" bEnabled="true"/>\n'
             + '<item name="Swap" _op="Replace" keyword="SWAP_NEW"/>\n</_staticSwitches>\n<_multiCompiles>\n<item name="Fog" selected="FOG_B"/>\n</_multiCompiles>\n</_permutations>\n<_properties>\n<item name="_wet" defaultValue="on"/>\n</_properties>\n</MaterialDef>',

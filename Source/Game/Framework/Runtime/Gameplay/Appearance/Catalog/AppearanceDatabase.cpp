@@ -431,7 +431,7 @@ namespace sw
         {
             for ( const CustomizationParamDef& param : schema._parameters )
             {
-                collect( param._options, &CustomizationOptionDef::_name );
+                collect( param._choices, &CustomizationOptionDef::_name );
                 reportHashClashes( "options", names );
             }
         }
@@ -530,7 +530,7 @@ namespace sw
                 // 고르기가 추가하는 외형의 주인은 매개변수 이름이다. 슬롯 이름과 겹치면 규칙 대상과 소켓 접두어가 둘 다 가리키게 되어 모호해진다.
                 if ( _content._slotCatalog.hasSlot( param._name ) )
                     _content._loadIssues.addError( "Appearance.ParameterNameIsSlot", "schema '%#' parameter '%#' has the name of a slot - owner names must be unique", schema._id.c_str(), param._name.c_str() );
-                for ( const CustomizationOptionDef& option : param._options )
+                for ( const CustomizationOptionDef& option : param._choices )
                 {
                     if ( option._visual.empty() == false && _content._visuals.findVisual( option._visual ) == nullptr )
                         _content._loadIssues.addError( "Appearance.VisualUnknown", "schema '%#' option '%#.%#' names unknown visual '%#'", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._visual.c_str() );
@@ -606,7 +606,7 @@ namespace sw
         {
             for ( const hashed_string& tag : *pList )
             {
-                const bool bListed = ContainerUtil::containsIf( pOwner->_options, [this, &tag]( const CustomizationOptionDef& option )
+                const bool bListed = ContainerUtil::containsIf( pOwner->_choices, [this, &tag]( const CustomizationOptionDef& option )
                 {
                     const ItemVisualDef* pVisual = _content._visuals.findVisual( option._visual );
                     return pVisual != nullptr && pVisual->hasSectionTag( tag );
@@ -686,7 +686,7 @@ namespace sw
                 const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
                 if ( CustomizationValueTypeInfo::find( pParam->_type )._isPresetValueFit( value ) == false )
                     _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_type ) );
-                for ( const hashed_string& option : value._options )
+                for ( const hashed_string& option : value._choices )
                 {
                     if ( bOptionType && pParam->findOption( option ) == nullptr )
                         _content._loadIssues.addError( "Appearance.OptionUnknown", "%# value '%#' names unknown option '%#'", where, value._parameter.c_str(), option.c_str() );

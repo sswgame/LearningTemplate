@@ -33,7 +33,7 @@ namespace sw
     /** @brief 프리셋의 꾸미기 값 하나입니다. 고정 값이거나 범위, 후보 목록입니다. 종류는 스키마가 정합니다. */
     struct CharacterAppearanceValueDef
     {
-        vector<hashed_string> _options{}; ///< 고르기와 부착의 후보(하나면 고정)
+        vector<hashed_string> _choices{}; ///< 고르기와 부착의 후보(하나면 고정)
         vector<float4>        _colors{};  ///< 색 후보(하나면 고정)
         hashed_string         _parameter{};
         float32               _min{ 0.0f }; ///< 슬라이더 값. [min, max] 에서 뽑으며, 같으면 고정이다

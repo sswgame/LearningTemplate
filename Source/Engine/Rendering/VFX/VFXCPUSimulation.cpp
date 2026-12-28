@@ -182,7 +182,7 @@ namespace sw
     void VFXCPUSimulation::applyForceEnvironment( Particle& particle, float32 stepSeconds ) const
     {
         const VFXForceDef& force      = getDef()._force;
-        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._fields.size() ) );
+        const uint32       fieldCount = force.computeFieldCount( static_cast<uint32>( _environment._forces.size() ) );
         // GPU 와 같이, 받을 것이 없으면 행렬 왕복도 하지 않는다.
         if ( force._windResponse <= 0.0f && fieldCount == 0u )
             return;
@@ -192,7 +192,7 @@ namespace sw
         velocity              = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
         for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
-            velocity = shadermath::VFXModuleMath::applyField( _environment._fields[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
+            velocity = shadermath::VFXModuleMath::applyField( _environment._forces[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
         }
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }

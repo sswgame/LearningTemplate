@@ -112,7 +112,7 @@ namespace sw
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
-        constexpr NetEmulationTransportInternal::ConditionField kConditionFields[] = {
+        constexpr NetEmulationTransportInternal::ConditionField kConditionRows[] = {
             {         "latency", &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_latency>, &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_latency>},
             {          "jitter",  &NetEmulationTransportInternal::readDurationField<&NetEmulationConditions::_jitter>,  &NetEmulationTransportInternal::writeDurationField<&NetEmulationConditions::_jitter>},
             {     "lossPercent",      &NetEmulationTransportInternal::readPercent<&NetEmulationConditions::_lossRate>,      &NetEmulationTransportInternal::writePercent<&NetEmulationConditions::_lossRate>},
@@ -122,7 +122,7 @@ namespace sw
         };
 
         /** @brief 보고 줄의 칸 표입니다. `makeLine` 이 이 차례로 쓴다. */
-        constexpr NetEmulationTransportInternal::ReportField kReportFields[] = {
+        constexpr NetEmulationTransportInternal::ReportField kReportRows[] = {
             {"connections",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_connectionCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_connectionCount>},
             {       "sent",     &DebugReplyLine::appendNumberField<&NetEmulationReport::_sentPacketCount>,     &DebugReplyLine::parseNumberField<&NetEmulationReport::_sentPacketCount>},
             {    "dropped",  &DebugReplyLine::appendNumberField<&NetEmulationReport::_droppedPacketCount>,  &DebugReplyLine::parseNumberField<&NetEmulationReport::_droppedPacketCount>},
@@ -133,7 +133,7 @@ namespace sw
 
         const NetEmulationTransportInternal::ConditionField* NetEmulationTransportInternal::findConditionField( string_view key )
         {
-            return VectorUtil::findBy<&ConditionField::_key>( kConditionFields, key );
+            return VectorUtil::findBy<&ConditionField::_key>( kConditionRows, key );
         }
     } // namespace
 
@@ -164,9 +164,9 @@ namespace sw
                 // 받는 키는 표의 것이다 — 고칠 사람이 볼 수 있게 대상에 함께 적는다.
                 StringBuilder<constant::buffer::kMax256> detail;
                 detail.appendFormat( "%# (", key );
-                for ( const Internal::ConditionField& field : kConditionFields )
+                for ( const Internal::ConditionField& field : kConditionRows )
                 {
-                    detail.appendFormat( &field == &kConditionFields[0] ? "%#" : ", %#", field._key );
+                    detail.appendFormat( &field == &kConditionRows[0] ? "%#" : ", %#", field._key );
                 }
                 detail.append( ")" );
                 failure.emplace( ErrorType::InvalidArgument, "unknown key", detail.view() );
@@ -187,7 +187,7 @@ namespace sw
     string NetEmulationConditions::makeOverrideText() const
     {
         string text;
-        for ( const NetEmulationTransportInternal::ConditionField& field : kConditionFields )
+        for ( const NetEmulationTransportInternal::ConditionField& field : kConditionRows )
         {
             NetEmulationTransportInternal::appendValue( text, field._key, field._pRead( *this ) );
         }
@@ -197,13 +197,13 @@ namespace sw
     string NetEmulationReport::makeLine() const
     {
         string text{ kLinePrefix };
-        DebugReplyLine::appendKeyValues( text, kReportFields, *this );
+        DebugReplyLine::appendKeyValues( text, kReportRows, *this );
         return DebugReplyLine::makeFixed( std::move( text ) );
     }
 
     bool NetEmulationReport::tryParseLine( string_view line, NetEmulationReport& outReport )
     {
-        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kReportFields, outReport );
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kReportRows, outReport );
     }
 
     NetEmulationTransport::NetEmulationTransport( INetTransport* pInner, uint32 seed )

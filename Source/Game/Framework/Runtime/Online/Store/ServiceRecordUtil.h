@@ -85,7 +85,7 @@ namespace sw
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
             {
                 bWritten = bInRange && bValid &&
-                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._fields ) );
+                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._values ) );
             }
             else
             {
@@ -120,7 +120,7 @@ namespace sw
             if ( bOtherVersion && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
                 pBytes = &upgraded.reveal();
             T decoded;
-            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._fields ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
+            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._values ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
             {
                 outRecord = std::move( decoded );
                 return true;

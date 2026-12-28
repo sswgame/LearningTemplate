@@ -231,7 +231,7 @@ namespace sw
     DataCatalogReferenceRules::DataCatalogReferenceRules()
         : _rules{}
         , _keyTargets{}
-        , _keyFields{}
+        , _keyRows{}
         , _keyStructs{}
         , _keyElements{}
         , _keyDerivedList{}
@@ -336,7 +336,7 @@ namespace sw
             DataCatalogKeyField made;
             if ( Internal::readRow( row, issues, made ) == false )
                 return false;
-            return addRow( row, issues, _rules._keyFields, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
+            return addRow( row, issues, _rules._keyRows, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
@@ -426,7 +426,7 @@ namespace sw
         TableReader       reader{ *this, XMLSourceText::make( doc ) };
         XMLElementReadResult::readChildren( reader, doc.getRoot(), issues, kRows, reader._source ).relayTo( issues );
         // 칸 줄의 종류는 표에 있어야 한다 — 없으면 쿠커가 그 칸을 어느 카탈로그와 대조할지 모른다.
-        for ( const DataCatalogKeyField& field : _keyFields )
+        for ( const DataCatalogKeyField& field : _keyRows )
         {
             if ( findKeyTarget( field._tag ) == nullptr )
             {
@@ -506,7 +506,7 @@ namespace sw
 
     const DataCatalogKeyField* DataCatalogReferenceRules::findKeyField( string_view owner, string_view field ) const
     {
-        return VectorUtil::findIf( _keyFields, [owner, field]( const DataCatalogKeyField& row )
+        return VectorUtil::findIf( _keyRows, [owner, field]( const DataCatalogKeyField& row )
         { return row._owner == owner && row._field == field; } );
     }
 
@@ -730,7 +730,7 @@ namespace sw
     {
         using Internal           = DataCatalogReferenceRulesInternal;
         const size_t ownerOffset = node.getSourceOffset().value_or( string_view::npos );
-        for ( const DataCatalogKeyField& field : _keyFields )
+        for ( const DataCatalogKeyField& field : _keyRows )
         {
             if ( field._owner != typeName )
                 continue;

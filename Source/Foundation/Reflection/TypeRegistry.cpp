@@ -719,7 +719,7 @@ namespace sw
             // 옛 값이 새 필드로 읽힌다 — 같은 철자도 충돌이다(언리얼 CoreRedirects 의 지운 프로퍼티와 같은 자리). 형식 판을 올리지 않고 이 틈을 닫는다.
             for ( const TypeInfo* pDeclaring : pType->getTypeChain() )
             {
-                for ( const hashed_string& removed : pDeclaring->_removedFields )
+                for ( const hashed_string& removed : pDeclaring->_removedProperties )
                 {
                     const bool bCheckRemoved = removed.empty() == false && clash.empty();
                     if ( bCheckRemoved && index.find( removed.getHash() ) != nullptr )

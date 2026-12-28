@@ -325,7 +325,7 @@ namespace sw
                     DataInheritanceSchema field{ def._name };
                     field._keyAttribute = std::move( def._key );
                     bValid              = readSchemaProperties( element, kFieldElement, field, false ) && bValid;
-                    outValue._fields.push_back( std::move( field ) );
+                    outValue._children.push_back( std::move( field ) );
                 }
                 return bValid;
             }

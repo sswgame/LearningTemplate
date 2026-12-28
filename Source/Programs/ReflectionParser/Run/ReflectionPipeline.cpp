@@ -915,7 +915,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%#\t%#\t%#", name, target, use );
-                    manifest._assetFields.push_back( textBuilder.toString() );
+                    manifest._assetProperties.push_back( textBuilder.toString() );
                 }
             }
         }
@@ -1025,7 +1025,7 @@ namespace sw
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& inputs ) const
     {
         vector<string> lines;
-        if ( ReflectionPipelineInternal::collectManifestLines( inputs, &GeneratedManifest::_assetFields, sw::config::kFileAssetReferenceFieldList, lines ) == false )
+        if ( ReflectionPipelineInternal::collectManifestLines( inputs, &GeneratedManifest::_assetProperties, sw::config::kFileAssetReferenceFieldList, lines ) == false )
             return false;
         VectorUtil::sortUnique( lines );
         return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ), lines );

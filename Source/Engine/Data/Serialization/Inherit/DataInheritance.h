@@ -79,8 +79,8 @@ namespace sw
     /**
      * @struct DataInheritanceSchema
      * @brief 형식 하나를 합치는 규칙입니다. 리플렉션 형식은 `makeFromType` 이 PROPERTY 에서 만들고, 손으로 읽는 XML 형식은 같은 구조를 값으로 적습니다.
-     * @details 노드 하나가 원소 하나입니다. `_fields` 에 없는 자식 원소는 통째로 바뀝니다(열쇠 없는 목록 · 글 값).
-     *          `_keyAttribute` 가 있으면 이 원소의 자식들이 그 속성을 열쇠로 하는 목록이고, `_fields` 는 목록 원소 안쪽의 칸입니다.
+     * @details 노드 하나가 원소 하나입니다. `_children` 에 없는 자식 원소는 통째로 바뀝니다(열쇠 없는 목록 · 글 값).
+     *          `_keyAttribute` 가 있으면 이 원소의 자식들이 그 속성을 열쇠로 하는 목록이고, `_children` 은 목록 원소 안쪽의 칸입니다.
      *          글만 담는 목록(`<item>MATERIAL_X</item>`)은 열쇠가 `kTextKey` 입니다 — 원소의 글이 이름이라 글 하나를 더하고(`<item>새 글</item>`) 지웁니다(`<item _op="Remove">글</item>`).
      */
     struct SW_API DataInheritanceSchema
@@ -97,7 +97,7 @@ namespace sw
          *          차이 저장은 정체가 바뀐 원소를 그 모양(`Replace`)으로 적는다. 언리얼 · Godot 의 상속은 이름이 같으면 덮어쓰기다(기억에 의존) — 여기는 열쇠가 숫자 id 라 우연히 겹친다.
          */
         vector<string>                _identityAttributes;
-        vector<DataInheritanceSchema> _fields; ///< 안으로 들어가 합치는 자식 원소
+        vector<DataInheritanceSchema> _children; ///< 안으로 들어가 합치는 자식 원소
         /**
          * @brief 저장이 "부모에 있는데 자식에게 없는 칸" 을 빈 값(`attr=""`)이나 빈 원소로 적어 지웁니다. 기본은 켜짐입니다.
          * @details `SkipIfEmpty` 칸은 빈 값을 쓰지 않아 없음이 곧 비었음이다. 값 없는 깃발을 빈 글로 읽지 못하는 손 형식(머티리얼)은 끈다 — 그때 부모의 값은 자식이 지울 수 없다.

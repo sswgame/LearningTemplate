@@ -156,7 +156,7 @@ namespace sw
         bool _bShaderFeature{ true };
     };
 
-    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 감싼 자식 목록 `<_options><item>…</item></_options>` 이다.
+    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 감싼 자식 목록 `<_choices><item>…</item></_choices>` 이다.
     REFLECT()
     struct SW_API MaterialMultiCompile
     {
@@ -166,8 +166,8 @@ namespace sw
         string _name{};
         PROPERTY()
         string _selected{};
-        PROPERTY( ChildElement, ExternalKey = "_options" )
-        vector<string> _options{};
+        PROPERTY( ChildElement, ExternalKey = "_choices" )
+        vector<string> _choices{};
     };
 
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */

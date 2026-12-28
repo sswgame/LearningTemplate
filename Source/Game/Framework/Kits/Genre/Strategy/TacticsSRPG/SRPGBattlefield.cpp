@@ -988,9 +988,9 @@ namespace sw
 
     bool SRPGBattlefield::upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID )
     {
-        vector<hashed_string> options;
-        collectDevelopChoices( unitIndex, options );
-        if ( VectorUtil::contains( options, targetUnitID ) == false )
+        vector<hashed_string> choices;
+        collectDevelopChoices( unitIndex, choices );
+        if ( VectorUtil::contains( choices, targetUnitID ) == false )
             return false;
         SRPGUnit& unit = _units[static_cast<size_t>( unitIndex )];
         ++_revision;

@@ -634,7 +634,7 @@ namespace sw
                     const bool bTextList = bSequence && pFieldType == nullptr;
                     if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )
                     {
-                        outValue._fields.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
+                        outValue._children.push_back( DataInheritanceSchema::makeKeyedList( prop._name.c_str(), DataInheritanceSchema::kTextKey ) );
                         continue;
                     }
                     if ( pFieldType == nullptr || VectorUtil::contains( inoutStacks, pFieldType ) )
@@ -646,7 +646,7 @@ namespace sw
                     if ( pKey != nullptr )
                         field._keyAttribute = pKey->_name.c_str();
                     fill( *pFieldType, field, inoutStacks );
-                    outValue._fields.push_back( std::move( field ) );
+                    outValue._children.push_back( std::move( field ) );
                 }
                 inoutStacks.pop_back();
             }
@@ -681,7 +681,7 @@ namespace sw
         , _keyAttribute{}
         , _keptAttributes{}
         , _identityAttributes{}
-        , _fields{}
+        , _children{}
         , _bEmptyClears{ SW_TRUE }
         , _bSelfNested{ SW_FALSE }
         , _reserved{ 0 }
@@ -725,7 +725,7 @@ namespace sw
 
     const DataInheritanceSchema* DataInheritanceSchema::findField( string_view name ) const
     {
-        for ( const DataInheritanceSchema& field : _fields )
+        for ( const DataInheritanceSchema& field : _children )
         {
             if ( hashed_string::matchesWrittenName( name, field._name ) )
                 return &field;

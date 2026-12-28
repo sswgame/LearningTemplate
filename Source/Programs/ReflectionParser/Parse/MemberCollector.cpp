@@ -26,7 +26,7 @@ namespace sw
         : _pType{ &type }
         , _pSession{ &session }
         , _methodSignatures{}
-        , _fields{}
+        , _members{}
         , _bSkipConstructors{ SW_FALSE }
         , _bBodyFound{ SW_FALSE }
         , _bHasError{ SW_FALSE }
@@ -612,7 +612,7 @@ namespace sw
             }
         }
         const StateDeclaration declaration = field._declaration;
-        _fields.push_back( std::move( field ) );
+        _members.push_back( std::move( field ) );
         return declaration;
     }
 
@@ -1131,12 +1131,12 @@ namespace sw
     {
         const auto isStateDeclaration = []( const CollectedField& field )
         { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
-        if ( ContainerUtil::containsIf( _fields, isStateDeclaration ) == false )
+        if ( ContainerUtil::containsIf( _members, isStateDeclaration ) == false )
             return;
         vector<string> baseFieldNames;
         MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
         const ParserSession& session = *_pSession;
-        for ( const CollectedField& field : _fields )
+        for ( const CollectedField& field : _members )
         {
             if ( isStateDeclaration( field ) == false )
                 continue;
@@ -1163,7 +1163,7 @@ namespace sw
 
     MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& baseFieldNames ) const
     {
-        const bool bNameTaken = VectorUtil::contains( baseFieldNames, field._name ) || VectorUtil::contains( _pType->_removedFields, field._name );
+        const bool bNameTaken = VectorUtil::contains( baseFieldNames, field._name ) || VectorUtil::contains( _pType->_removedProperties, field._name );
         if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
             return DevPropertyCategory::None;
         const ParserSession& session   = *_pSession;
@@ -1197,7 +1197,7 @@ namespace sw
         if ( bStateType == false )
             MemberCollectorInternal::collectBaseFieldNames( recordCursor, baseFieldNames );
         bool bValid = true;
-        for ( const CollectedField& field : _fields )
+        for ( const CollectedField& field : _members )
         {
             const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
             const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
@@ -1244,11 +1244,11 @@ namespace sw
         if ( _pType->_bInterface == SW_TRUE )
         {
             // 상태가 붙으면 인터페이스가 아니다(`I` 붙은 상태 베이스가 다시 생기지 않게) — 생성 코드의 `static_assert` 보다 먼저 고칠 자리를 말한다.
-            if ( _fields.empty() == false )
+            if ( _members.empty() == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasState", _pType->_site,
                                         "REFLECT( Interface ) '%#' has a data member '%#' - an interface is pure virtual functions only; move the state to the implementing component.",
-                                        _pType->_fullyQualifiedName, _fields.front()._name );
+                                        _pType->_fullyQualifiedName, _members.front()._name );
                 bValid = false;
             }
             if ( _pType->_baseCount != 0 )
@@ -1280,7 +1280,7 @@ namespace sw
                 }
             }
             const CollectedField* pField = nullptr;
-            for ( const CollectedField& field : _fields )
+            for ( const CollectedField& field : _members )
             {
                 if ( field._name == entry._portMember )
                     pField = &field;

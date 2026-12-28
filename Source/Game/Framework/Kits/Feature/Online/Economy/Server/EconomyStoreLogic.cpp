@@ -716,15 +716,15 @@ namespace sw
         if ( instanceID.has_value() == false )
             return nullopt;
         DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( seed ), static_cast<uint32>( seed >> 32 ) ) };
-        vector<RolledOption>  options;
-        ItemOptionDef::reroll( def._options, def._optionCount, 0, random, options );
+        vector<RolledOption>  rolls;
+        ItemOptionDef::reroll( def._choices, def._optionCount, 0, random, rolls );
         LedgerItem item{ *instanceID, {} };
         item._state._bBound       = def._bBound ? SW_TRUE : SW_FALSE;
         item._state._durability   = def._maxDurability;
         item._state._transferLeft = def._transferLimit;
-        for ( const RolledOption& option : options )
+        for ( const RolledOption& option : rolls )
         {
-            item._state._options.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
+            item._state._rolls.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
         }
         return item;
     }

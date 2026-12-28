@@ -225,14 +225,14 @@ namespace sw
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pSlot = bag.findFilledSlot( slot );
-            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_options.empty();
+            const bool                 bFree = pSlot != nullptr && pSlot->_itemID == item && pSlot->_rolls.empty();
             if ( bFree == false )
                 continue;
             InventorySlot updated = *pSlot;
             RolledOption  option;
             option._id    = pEnchantment->_statID;
             option._value = MathUtil::max( 1, static_cast<int32>( static_cast<float32>( pEnchantment->_value ) * pGem->_scale ) );
-            updated._options.push_back( option );
+            updated._rolls.push_back( option );
             ScopedRollback<Inventory> rollback{ bag };
             const bool                bSpent = bag.consumeItem( gem, 1 );
             if ( bSpent == false || bag.setSlotInstance( slot, updated ) == false )

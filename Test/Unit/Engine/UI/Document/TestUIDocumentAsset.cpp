@@ -151,9 +151,9 @@ SW_TEST_CASE( UIDocumentTest, ParsesEverything )
 /** @brief [UIDocumentTest] 문서에 적은 항목 · 고른 인덱스가 콤보 · 넘김 상자의 보이는 글이 되고, 항목 밖의 인덱스는 세터처럼 없음이 된다 */
 SW_TEST_CASE( UIDocumentTest, SelectedOptionShowsItsText )
 {
-    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_options><item>Low</item><item>High</item></_options></ComboBoxWidget>"
-                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_options><item>Near</item><item>Far</item></_options></RotatorWidget>"
-                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_options><item>Low</item></_options></ComboBoxWidget>" );
+    UIDocumentWidgets     document( "<ComboBoxWidget _name=\"Combo\" _selectedIndex=\"1\"><_choices><item>Low</item><item>High</item></_choices></ComboBoxWidget>"
+                                        "<RotatorWidget _name=\"Rotator\" _selectedIndex=\"0\"><_choices><item>Near</item><item>Far</item></_choices></RotatorWidget>"
+                                        "<ComboBoxWidget _name=\"OutOfRange\" _selectedIndex=\"5\"><_choices><item>Low</item></_choices></ComboBoxWidget>" );
     const ComboBoxWidget* pCombo      = document.find<ComboBoxWidget>( "Combo" );
     const RotatorWidget*  pRotator    = document.find<RotatorWidget>( "Rotator" );
     const ComboBoxWidget* pOutOfRange = document.find<ComboBoxWidget>( "OutOfRange" );

@@ -15,11 +15,11 @@
 		</_alwaysDefines>
 		<_multiCompiles>
 			<item name="FogMode" selected="FOG_OFF">
-				<_options>
+				<_choices>
 					<item>FOG_OFF</item>
 					<item>FOG_LINEAR</item>
 					<item>FOG_EXP</item>
-				</_options>
+				</_choices>
 			</item>
 		</_multiCompiles>
 	</_permutations>

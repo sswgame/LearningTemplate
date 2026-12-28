@@ -46,13 +46,13 @@ namespace sw
 
         vector<string> choices;
         director.describeRogueChoices( choices );
-        string* const fields[] = { &_choice1, &_choice2, &_choice3 };
-        for ( size_t index = 0; index < SW_COUNT_OF( fields ); ++index )
+        string* const choiceTexts[] = { &_choice1, &_choice2, &_choice3 };
+        for ( size_t index = 0; index < SW_COUNT_OF( choiceTexts ); ++index )
         {
             string line;
             if ( index < choices.size() )
                 line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", choices[index] ).str();
-            (void)set( *fields[index], string_view{ line } );
+            (void)set( *choiceTexts[index], string_view{ line } );
         }
     }
 

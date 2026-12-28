@@ -69,7 +69,7 @@ namespace sw
     struct SW_DEV_TOOLS_API MaterialGraphCompileResult
     {
         string                     _hlsl;
-        vector<MaterialGraphField> _fields;
+        vector<MaterialGraphField> _properties;
         vector<MaterialGraphIssue> _issues;
         uint32                     _contentHash{ 0 }; ///< `_hlsl` 의 해시 — 셰이더 파일 이름에 든다. 새 내용은 새 경로라 옛 PSO · 리플렉션이 섞이지 않는다
         bool                       _bEmissive{ false };

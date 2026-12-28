@@ -129,7 +129,7 @@ namespace sw
         }
         for ( uint32 index = 0; index < desc._removedFieldCount; ++index )
         {
-            _removedFields.push_back( hashed_string( desc._ppRemovedField[index] ) );
+            _removedProperties.push_back( hashed_string( desc._ppRemovedField[index] ) );
         }
         _properties.reserve( desc._propertyCount );
         for ( uint32 index = 0; index < desc._propertyCount; ++index )
@@ -223,7 +223,7 @@ namespace sw
         , _properties{}
         , _methods{}
         , _events{}
-        , _removedFields{}
+        , _removedProperties{}
         , _devProperties{}
         , _devMethods{}
         , _ownInterfaces{}
@@ -347,7 +347,7 @@ namespace sw
         _properties               = std::forward<TSource>( source )._properties;
         _methods                  = std::forward<TSource>( source )._methods;
         _events                   = std::forward<TSource>( source )._events;
-        _removedFields            = std::forward<TSource>( source )._removedFields;
+        _removedProperties        = std::forward<TSource>( source )._removedProperties;
         _devProperties            = std::forward<TSource>( source )._devProperties;
         _devMethods               = std::forward<TSource>( source )._devMethods;
         _ownInterfaces            = other._ownInterfaces;

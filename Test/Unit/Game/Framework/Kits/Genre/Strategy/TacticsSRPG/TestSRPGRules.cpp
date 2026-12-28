@@ -945,20 +945,20 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
 {
     open();
     const int32                   gm = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
-    sw::vector<sw::hashed_string> options;
-    _field->collectDevelopChoices( gm, options );
-    SW_EXPECT_TRUE( options.empty() ); // 레벨 1
+    sw::vector<sw::hashed_string> choices;
+    _field->collectDevelopChoices( gm, choices );
+    SW_EXPECT_TRUE( choices.empty() ); // 레벨 1
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
 
     _field->addXP( gm, 10 );
     SW_EXPECT_EQUAL( 2, unit( gm )._unitLevel.getLevel() );
-    _field->collectDevelopChoices( gm, options );
-    SW_REQUIRE_EQUAL( size_t( 1 ), options.size() );
+    _field->collectDevelopChoices( gm, choices );
+    SW_REQUIRE_EQUAL( size_t( 1 ), choices.size() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "striker" ) ); // 분기가 아니다
 
     unit( gm )._bAlive = SW_FALSE;
-    _field->collectDevelopChoices( gm, options );
-    SW_EXPECT_TRUE( options.empty() );
+    _field->collectDevelopChoices( gm, choices );
+    SW_EXPECT_TRUE( choices.empty() );
     SW_EXPECT_FALSE( _field->upgradeUnit( gm, "gundam" ) );
     unit( gm )._bAlive = SW_TRUE;
 

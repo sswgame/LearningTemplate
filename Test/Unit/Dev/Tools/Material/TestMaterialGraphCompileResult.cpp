@@ -143,7 +143,7 @@ namespace
 
         [[nodiscard]] static const MaterialGraphField* findField( const MaterialGraphCompileResult& result, string_view name )
         {
-            for ( const MaterialGraphField& field : result._fields )
+            for ( const MaterialGraphField& field : result._properties )
             {
                 if ( field._name == name )
                     return &field;
@@ -779,7 +779,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     MaterialGraphCompileResult result;
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
     bool bFound = false;
-    for ( const MaterialGraphField& field : result._fields )
+    for ( const MaterialGraphField& field : result._properties )
     {
         if ( field._name != "_tint" )
             continue;

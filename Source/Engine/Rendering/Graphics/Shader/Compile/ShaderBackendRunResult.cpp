@@ -353,7 +353,7 @@ namespace sw
 
                 void appendTo( vector<LPCWSTR>& argumentList ) const
                 {
-                    static constexpr LPCWSTR kShiftOptions[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
+                    static constexpr LPCWSTR kShiftArguments[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
                     argumentList.push_back( L"-spirv" );
                     argumentList.push_back( _targetEnv.c_str() );
                     argumentList.push_back( L"-fvk-use-dx-position-w" );
@@ -367,7 +367,7 @@ namespace sw
                     {
                         if ( _shifts[index].empty() )
                             continue;
-                        argumentList.push_back( kShiftOptions[index] );
+                        argumentList.push_back( kShiftArguments[index] );
                         argumentList.push_back( _shifts[index].c_str() );
                         argumentList.push_back( L"0" );
                     }

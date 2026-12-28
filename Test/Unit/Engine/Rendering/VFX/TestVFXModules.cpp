@@ -225,7 +225,7 @@ SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
     field._axis         = float3{ 0.0f, 1.0f, 0.0f };
     field._strength     = float3{ 6.0f, 6.0f, 6.0f };
     field._gravityScale = 1.0f;
-    environment._fields.push_back( field );
+    environment._forces.push_back( field );
 
     const auto run = [&environment]( const VFXEmitterDef& emitter, const float4x4& simulationToWorld )
     {

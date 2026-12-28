@@ -49,7 +49,7 @@ namespace sw
         };
 
         /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
-        constexpr auto kSequenceItemFields = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
+        constexpr auto kSequenceItemRows = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
             {SequenceItemField::Binding,                    { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _binding ), nullptr }},
             { SequenceItemField::Prefab,                { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _spawnPrefab ), nullptr }},
             { SequenceItemField::Preset, { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _preset ), &SequenceTrackItem::_preset }},
@@ -477,7 +477,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        string SequenceTrackItem::* const pText = kSequenceItemFields[field]._pText;
+        string SequenceTrackItem::* const pText = kSequenceItemRows[field]._pText;
         return pText != nullptr ? this->*pText : string{};
     }
 
@@ -485,7 +485,7 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        string SequenceTrackItem::* const pText = kSequenceItemFields[field]._pText;
+        string SequenceTrackItem::* const pText = kSequenceItemRows[field]._pText;
         if ( pText == nullptr )
             return false;
         this->*pText = text;
@@ -494,7 +494,7 @@ namespace sw
 
     const utf8* SequenceTrackItem::getFieldPropertyName( SequenceItemField field )
     {
-        return kSequenceItemFields[field]._pPropertyName;
+        return kSequenceItemRows[field]._pPropertyName;
     }
 
     string SequenceAsset::toXML() const

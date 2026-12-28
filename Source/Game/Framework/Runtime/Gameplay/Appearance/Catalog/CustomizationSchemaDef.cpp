@@ -227,7 +227,7 @@ namespace sw
             static bool readOptionValue( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue )
             {
                 const uint32 optionHash = reader.readUint32();
-                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_options )
+                outValue._option        = pParam != nullptr ? CustomizationSchemaDef::findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_choices )
                                                             : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                 return reader.hasFailed() == false;
             }
@@ -235,14 +235,14 @@ namespace sw
             static void snapOption( const CustomizationParamDef&, CustomizationValue& ) {} // 항목 이름은 격자가 없다
             static void pickOption( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues )
             {
-                if ( value._options.empty() == false )
+                if ( value._choices.empty() == false )
                 {
                     inoutValues.setOption( value._parameter,
-                                           value._options[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._options.size() ) )] );
+                                           value._choices[CharacterAppearanceCatalog::pickIndex( seed, value._parameter.getHash(), static_cast<uint32>( value._choices.size() ) )] );
                 }
             }
-            static void storeOption( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._options.push_back( value._option ); }
-            static bool hasPresetOption( const CharacterAppearanceValueDef& value ) { return value._options.empty() == false; }
+            static void storeOption( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef ) { outValueDef._choices.push_back( value._option ); }
+            static bool hasPresetOption( const CharacterAppearanceValueDef& value ) { return value._choices.empty() == false; }
 
             static void readDrive( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
@@ -299,7 +299,7 @@ namespace sw
                 else if ( prefab.empty() == false && sprite.empty() == false )
                     context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", source._path, schemaID.c_str(), option._name.c_str() );
                 else
-                    inoutParam._options.push_back( option );
+                    inoutParam._choices.push_back( option );
             }
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
@@ -307,7 +307,7 @@ namespace sw
                 const CustomizationConditionParams params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
                 CustomizationConditionDef          condition;
                 condition._parameter = params._parameter;
-                condition._options   = params._options;
+                condition._choices   = params._choices;
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
                 if ( pTarget == nullptr )
@@ -334,13 +334,13 @@ namespace sw
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on non-slider '%#' cannot have min/max", source._path, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
                     return;
                 }
-                else if ( CustomizationParamDef::isOptionType( pTarget->_type ) == false || condition._options.empty() )
+                else if ( CustomizationParamDef::isOptionType( pTarget->_type ) == false || condition._choices.empty() )
                 {
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", source._path, schema._id.c_str(), inoutParam._name.c_str(),
                                       condition._parameter.c_str() );
                     return;
                 }
-                for ( const hashed_string& option : condition._options )
+                for ( const hashed_string& option : condition._choices )
                 {
                     if ( pTarget->findOption( option ) == nullptr )
                     {
@@ -407,13 +407,13 @@ namespace sw
                     XMLElementReadResult::readChildren( reader, node, context, kDriveElements, source ).relayTo( context );
                 if ( bOptionType )
                 {
-                    if ( param._options.empty() )
+                    if ( param._choices.empty() )
                     {
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                     }
                     else if ( param._defaultOption.empty() )
                     {
-                        param._defaultOption = param._options.front()._name;
+                        param._defaultOption = param._choices.front()._name;
                     }
                     else if ( param.findOption( param._defaultOption ) == nullptr )
                     {
@@ -647,7 +647,7 @@ namespace sw
 
     const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
     {
-        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _options, option );
+        return VectorUtil::findBy<&CustomizationOptionDef::_name>( _choices, option );
     }
 
     CustomizationValue CustomizationParamDef::makeDefaultValue() const
@@ -923,7 +923,7 @@ namespace sw
                 if ( bInRange == false )
                     return false;
             }
-            else if ( VectorUtil::contains( condition._options, pValue->_option ) == false )
+            else if ( VectorUtil::contains( condition._choices, pValue->_option ) == false )
             {
                 return false;
             }

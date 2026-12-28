@@ -205,8 +205,8 @@ SW_TEST_CASE( UserSettingsHandlerRegistryTest, CallbackMayReleaseItsOwnEntry )
         Subscription second;
         first  = registry.registerOptionProvider( firstName, makeSelfReleasingProvider( { &first, 5, &seen } ) );
         second = registry.registerOptionProvider( secondName, makeSelfReleasingProvider( { &second, 6, &seen } ) );
-        vector<UserSettingOption> options;
-        SW_EXPECT_TRUE( registry.collectChoices( firstName, options ) );
+        vector<UserSettingOption> choices;
+        SW_EXPECT_TRUE( registry.collectChoices( firstName, choices ) );
         SW_EXPECT_EQUAL( int32( 5 ), seen );
         SW_EXPECT_FALSE( registry.hasOptionProvider( firstName ) );
         SW_EXPECT_TRUE( registry.hasOptionProvider( secondName ) );

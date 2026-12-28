@@ -497,21 +497,21 @@ SW_TEST_CASE( ZoneTest, PhysicsFieldPublishesForceFieldSamples )
 
     shadermath::VFXForceField volume{};
     volume._halfExtents = float3{ 2.0f, 2.0f, 2.0f };
-    vector<shadermath::VFXForceField> fields;
+    vector<shadermath::VFXForceField> forces;
     for ( const ZoneCompiledBehavior& module : compiled.getModules() )
     {
-        module._pProcessor->appendForceField( module, volume, fields );
+        module._pProcessor->appendForceField( module, volume, forces );
     }
-    SW_REQUIRE_TRUE( fields.size() == 2 );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_UNIFORM ), fields[0]._direction );
-    SW_EXPECT_NEAR( 1.0f, fields[0]._axis._y, 1.0e-6f );
-    SW_EXPECT_NEAR( 3.0f, fields[0]._strength._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, fields[0]._gravityScale, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.8f, fields[0]._drag, 1.0e-6f );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_SWIRL ), fields[1]._direction );
-    SW_EXPECT_NEAR( 6.0f, fields[1]._strength._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 9.0f, fields[1]._strength._y, 1.0e-6f );
-    SW_EXPECT_NEAR( 12.0f, fields[1]._strength._z, 1.0e-6f );
+    SW_REQUIRE_TRUE( forces.size() == 2 );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_UNIFORM ), forces[0]._direction );
+    SW_EXPECT_NEAR( 1.0f, forces[0]._axis._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, forces[0]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, forces[0]._gravityScale, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.8f, forces[0]._drag, 1.0e-6f );
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_VFX_FIELD_DIRECTION_SWIRL ), forces[1]._direction );
+    SW_EXPECT_NEAR( 6.0f, forces[1]._strength._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 9.0f, forces[1]._strength._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 12.0f, forces[1]._strength._z, 1.0e-6f );
 }
 
 /** @brief [ZoneTest] 경우 목록은 처음 맞는 하나만 하고, 수치 칸의 식은 대상 속성을 읽는다(저항 0.25 → 20 × 0.75 = 15) */

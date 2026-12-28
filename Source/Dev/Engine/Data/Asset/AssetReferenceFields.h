@@ -171,10 +171,10 @@ namespace sw
         PROPERTY()
         string _owner; ///< 칸을 선언한 모듈
         PROPERTY( Required )
-        vector<string> _fields;
-        /** @brief 쓰는 자리 칸(`PROPERTY( WriteTarget )`)입니다. 경로 칸이라 `_fields` 에도 든다. 없는 주인은 적지 않는다(생성기 `make_row`). */
+        vector<string> _properties;
+        /** @brief 쓰는 자리 칸(`PROPERTY( WriteTarget )`)입니다. 경로 칸이라 `_properties` 에도 든다. 없는 주인은 적지 않는다(생성기 `make_row`). */
         PROPERTY()
-        vector<string> _writeTargetFields;
+        vector<string> _writeTargetProperties;
     };
 
     /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
@@ -244,7 +244,7 @@ namespace sw
          * @return 폴더를 훑지 못하면 오류를 남기고 비어 있습니다.
          */
         [[nodiscard]] optional<vector<string>> collectConfigFiles( const AbsolutePath& projectRoot ) const;
-        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `writeTargetFields` · `PROPERTY( WriteTarget )`). 옮기기는 고치지만 있는지는 보지 않는다(언리얼 출력 폴더 `FDirectoryPath` 가 참조가 아닌 것과 같다). */
+        /** @brief @p field 가 쓰는 자리 칸이면 true 입니다(생성 표 `writeTargetProperties` · `PROPERTY( WriteTarget )`). 옮기기는 고치지만 있는지는 보지 않는다(언리얼 출력 폴더 `FDirectoryPath` 가 참조가 아닌 것과 같다). */
         bool isWriteTarget( string_view field ) const;
         /**
          * @brief 설정 파일 하나(@p projectRelativePath, 글 @p text)의 패턴 칸 가운데 @p assets 에 맞는 에셋이 없는 것입니다(`_bMayMatchNothing` 칸은 빼고, 글 순서).
@@ -302,6 +302,6 @@ namespace sw
         vector<string>                      _tagAttributes;
         vector<string>                      _configFiles;
         vector<AssetReferenceConfigPattern> _configPatterns;
-        vector<string>                      _writeTargetFields;
+        vector<string>                      _writeTargetProperties;
     };
 } // namespace sw

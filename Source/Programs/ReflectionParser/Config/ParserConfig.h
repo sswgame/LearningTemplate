@@ -50,7 +50,7 @@ namespace sw
          * @return 절대 경로가 아니거나, 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
-        [[nodiscard]] bool load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptions );
+        [[nodiscard]] bool load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetFlags );
 
         /**
          * @brief 기본 인자에 포함 경로와 강제 include 를 붙여 최종 clang 인자를 만듭니다.
@@ -63,7 +63,7 @@ namespace sw
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
-        [[nodiscard]] bool readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptions );
+        [[nodiscard]] bool readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetFlags );
         /**
          * @brief 링크한 libclang 의 내장 헤더 자리(빌드가 구운 `SW_LIBCLANG_RESOURCE_DIR`)를 `-resource-dir` 로 기본 인자에 더합니다. 그 include 폴더가 없으면 false.
          * @details libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨 자기 위치로 내장 헤더를 찾지 못한다(CIndex.cpp 의 `clang_parseTranslationUnit_Impl`).
@@ -103,7 +103,7 @@ namespace sw
         vector<AbsolutePath> _inputFiles;          ///< --input (여러 번)
         vector<string>       _includePaths;        ///< --include (여러 번)
         vector<string>       _targetArguments;     ///< --target-arg (여러 번): 빌드 대상을 그리는 clang 인자(타깃 매크로 `-D` · `--target=` · `--sysroot=` · `-isystem`). CMake 가 대상 빌드의 값으로 넘긴다 — 파서가 자기(호스트) 빌드로 추측하지 않는다(교차 빌드)
-        vector<string>       _targetOptions;       ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
+        vector<string>       _targetFlags;         ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
         AbsolutePath         _outputDir;           ///< --output: 컴파일되는 생성 파일(.cpp · .inl · .h)
         AbsolutePath         _intermediateDir;     ///< --intermediate: 빌드 도구만 읽는 것(스탬프 · 목록 · 실행 표식)
         AbsolutePath         _configPath;          ///< --config: 커밋된 ParserConfig.json 의 절대 경로

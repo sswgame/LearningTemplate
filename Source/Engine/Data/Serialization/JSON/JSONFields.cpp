@@ -125,21 +125,21 @@ namespace sw
                 const TypeInfo* const                  pElementType = pSequence != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
                 if ( pElementType == nullptr || pElementType->getProperties().size() < 2 )
                     return;
-                const PropertyListView fields       = pElementType->getProperties();
-                const bool             bRaw         = fields[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
+                const PropertyListView properties   = pElementType->getProperties();
+                const bool             bRaw         = properties[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
                 const void* const      pContainer   = prop.getRawPointer( pInstance );
                 const size_t           elementCount = pSequence->getSize( pContainer );
                 for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                 {
                     const ObjectAddress element{ pSequence->getElementConst( pContainer, elementIndex ) };
-                    const string        name = PropertySerializer::formatPropertyText( fields[0], element, context );
+                    const string        name = PropertySerializer::formatPropertyText( properties[0], element, context );
                     if ( bRaw == false )
                     {
-                        object.set( name ).setString( PropertySerializer::formatPropertyText( fields[1], element, context ) );
+                        object.set( name ).setString( PropertySerializer::formatPropertyText( properties[1], element, context ) );
                         continue;
                     }
                     // 원문 칸은 글 처리기를 거치지 않는다(읽기 `XMLFields::appendExtraAttribute` 와 같다).
-                    const string& rawText = *static_cast<const string*>( fields[1].getRawPointer( element.get() ) );
+                    const string& rawText = *static_cast<const string*>( properties[1].getRawPointer( element.get() ) );
                     if ( object.set( name ).assignRawText( rawText ) == false )
                         SW_LOG_ERROR_ID( "JSONFields.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 null 로 썼다", name );
                 }

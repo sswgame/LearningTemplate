@@ -630,8 +630,8 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     LedgerItemState state;
     SW_REQUIRE_TRUE( LedgerStore::readItem( fixture.database, pInstance->_assetID, state ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 2 ), state._transferLeft );
-    SW_REQUIRE_EQUAL( size_t( 1 ), state._options.size() );
-    SW_EXPECT_EQUAL( int32( 7 ), state._options[0]._value );
+    SW_REQUIRE_EQUAL( size_t( 1 ), state._rolls.size() );
+    SW_EXPECT_EQUAL( int32( 7 ), state._rolls[0]._value );
 
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     input._randomRoll           = 0x5678; // 재시도는 새 난수를 뽑는다

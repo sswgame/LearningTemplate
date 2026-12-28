@@ -196,7 +196,7 @@ namespace sw
         desc._staticSwitches = params._staticSwitches;
         for ( const MaterialMultiCompile& multiCompile : params._multiCompiles )
         {
-            if ( multiCompile._selected.empty() == false || multiCompile._options.empty() == false )
+            if ( multiCompile._selected.empty() == false || multiCompile._choices.empty() == false )
                 desc._multiCompiles.push_back( multiCompile );
         }
         return desc;
@@ -229,7 +229,7 @@ namespace sw
             {
                 const XMLNode item = list.appendChild( kXMLItemTag );
                 XMLFields::writeEveryAttribute( item, multiCompile );
-                MaterialXMLInternal::appendStringListItems( item, multiCompile, multiCompile._options );
+                MaterialXMLInternal::appendStringListItems( item, multiCompile, multiCompile._choices );
             }
         }
     }
@@ -248,20 +248,20 @@ namespace sw
         DataInheritanceSchema properties{ XMLFields::getFieldAttributeName( rootShape, rootShape._properties ) };
         properties._keyAttribute = XMLFields::getFieldAttributeName( propertyShape, propertyShape._name );
         properties._bEmptyClears = SW_FALSE;
-        schema._fields.push_back( std::move( properties ) );
+        schema._children.push_back( std::move( properties ) );
         const MaterialPermutationParams& permutationShape = rootShape._permutations;
         DataInheritanceSchema            permutations{ XMLFields::getFieldAttributeName( rootShape, permutationShape ) };
         permutations._bEmptyClears = SW_FALSE;
-        permutations._fields.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._alwaysDefines ), DataInheritanceSchema::kTextKey ) );
-        permutations._fields.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._staticSwitches ),
-                                                                              XMLFields::getFieldAttributeName( switchShape, switchShape._name ) ) );
-        permutations._fields.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._multiCompiles ),
-                                                                              XMLFields::getFieldAttributeName( multiCompileShape, multiCompileShape._name ) ) );
-        for ( DataInheritanceSchema& list : permutations._fields )
+        permutations._children.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._alwaysDefines ), DataInheritanceSchema::kTextKey ) );
+        permutations._children.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._staticSwitches ),
+                                                                                XMLFields::getFieldAttributeName( switchShape, switchShape._name ) ) );
+        permutations._children.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._multiCompiles ),
+                                                                                XMLFields::getFieldAttributeName( multiCompileShape, multiCompileShape._name ) ) );
+        for ( DataInheritanceSchema& list : permutations._children )
         {
             list._bEmptyClears = SW_FALSE;
         }
-        schema._fields.push_back( std::move( permutations ) );
+        schema._children.push_back( std::move( permutations ) );
         return schema;
     }
 

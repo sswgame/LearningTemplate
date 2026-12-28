@@ -73,18 +73,18 @@ namespace sw
         result._storeName                  = request._storeName;
         result._ticket                     = request._ticket;
         result._accountID                  = request._accountID;
-        const vector<string_view> fields   = StringUtil::split( request._payload, "|" );
-        const bool                bSplit   = fields.size() == FakeReceiptValidatorInternal::kFieldCount;
-        const bool                bShapeOk = bSplit && fields[0] == "fake" && fields[1].empty() == false && fields[2].empty() == false;
+        const vector<string_view> columns  = StringUtil::split( request._payload, "|" );
+        const bool                bSplit   = columns.size() == FakeReceiptValidatorInternal::kFieldCount;
+        const bool                bShapeOk = bSplit && columns[0] == "fake" && columns[1].empty() == false && columns[2].empty() == false;
         if ( bShapeOk == false )
         {
             result._status      = ReceiptStatus::Invalid;
             result._failureText = "fake receipt must be fake|product|transaction|status";
             return;
         }
-        result._items.push_back( ReceiptLineItem{ string( fields[1] ), 1 } );
-        result._transactionID = string( fields[2] );
-        result._status        = FakeReceiptValidatorInternal::parseStatus( fields[3], result._bSandbox );
+        result._items.push_back( ReceiptLineItem{ string( columns[1] ), 1 } );
+        result._transactionID = string( columns[2] );
+        result._status        = FakeReceiptValidatorInternal::parseStatus( columns[3], result._bSandbox );
     }
 
     void FakeReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outResults )

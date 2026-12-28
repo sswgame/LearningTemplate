@@ -78,7 +78,7 @@ namespace sw
                 {
                     lines.push_back( makeStatLine( stat ) );
                 }
-                for ( const RolledOption& option : slot._options )
+                for ( const RolledOption& option : slot._rolls )
                 {
                     lines.push_back( makeStatLine( StatValue{ option._id, static_cast<float32>( option._value ) } ) );
                 }
@@ -396,7 +396,7 @@ namespace sw
         const ItemDef* const pDef = pCharacter->requireBag().getCatalog().find( item._itemID );
         if ( pDef == nullptr || pDef->_optionCount <= 0 )
             return 0;
-        return _lockChoice % ( MathUtil::min( static_cast<int32>( item._options.size() ), pDef->_optionCount - 1 ) + 1 );
+        return _lockChoice % ( MathUtil::min( static_cast<int32>( item._rolls.size() ), pDef->_optionCount - 1 ) + 1 );
     }
 
     hashed_string InventoryScreen::findChosenForm() const

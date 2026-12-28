@@ -112,7 +112,7 @@ namespace sw
     bool HTTP1MessageHead::parse( string_view head, HTTPMessageType type, HTTP1MessageHead& outValue )
     {
         using Internal = HTTP1MessageHeadInternal;
-        outValue._fields.clear();
+        outValue._headers.clear();
         outValue._method        = {};
         outValue._target        = {};
         outValue._contentLength = 0;
@@ -167,7 +167,7 @@ namespace sw
                     return Internal::reject( outValue, "malformed Host" );
                 bHost = true;
             }
-            outValue._fields.push_back( HTTP1Field{ name, value } );
+            outValue._headers.push_back( HTTP1Field{ name, value } );
         }
         if ( bChunked && contentLength.has_value() )
             return Internal::reject( outValue, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다
@@ -246,7 +246,7 @@ namespace sw
 
     const HTTP1Field* HTTP1MessageHead::findField( string_view name ) const
     {
-        for ( const HTTP1Field& field : _fields )
+        for ( const HTTP1Field& field : _headers )
         {
             if ( StringUtil::equals( field._name, name, TextCase::IgnoreCase ) )
                 return &field;

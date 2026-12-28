@@ -133,15 +133,15 @@ namespace sw
 #undef SW_REGISTER_ARGUMENT
 
         // 층이 선언한 인자는 정적 초기화 순서로 올라오므로 철자순으로 찍는다.
-        vector<const ArgumentRecord*> options;
+        vector<const ArgumentRecord*> arguments;
         for ( const ArgumentRecord& argument : _arguments )
         {
             if ( argument._pSpelling != nullptr )
-                options.push_back( &argument );
+                arguments.push_back( &argument );
         }
-        VectorUtil::sort( options, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
+        VectorUtil::sort( arguments, []( const ArgumentRecord* pLeft, const ArgumentRecord* pRight )
         { return string_view{ pLeft->_pSpelling } < string_view{ pRight->_pSpelling }; } );
-        for ( const ArgumentRecord* pOption : options )
+        for ( const ArgumentRecord* pOption : arguments )
         {
             appendUsageLine( text, { string_view{ pOption->_pSpelling } }, *pOption );
         }

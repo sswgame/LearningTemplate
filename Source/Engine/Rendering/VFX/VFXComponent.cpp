@@ -208,7 +208,7 @@ namespace sw
                 {
                     const ForceFieldSubsystem& forceField = context.getManager().getSubsystem<ForceFieldSubsystem>();
                     const float3               position   = getWorldPosition();
-                    forceField.collectFieldList( position, _forceEnvironment._fields );
+                    forceField.collectFieldList( position, _forceEnvironment._forces );
                     _forceEnvironment._windVelocity = forceField.computeWindVelocity( position );
                     bEnvironmentRead                = true;
                 }

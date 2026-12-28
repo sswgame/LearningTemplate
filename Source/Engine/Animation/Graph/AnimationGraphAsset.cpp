@@ -110,13 +110,13 @@ namespace sw
             {
                 DataInheritanceSchema schema{ "AnimationGraphAsset" };
                 schema._bEmptyClears = SW_FALSE;
-                schema._fields.push_back( makeKeyedList( "parameters", "name" ) );
-                schema._fields.push_back( makeKeyedList( "nodes", "name" ) );
-                schema._fields.push_back( makeKeyedList( "links", "id" ) );
-                schema._fields.back()._identityAttributes = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
-                schema._fields.push_back( makeKeyedList( "bone_masks", "name" ) );
-                schema._fields.push_back( makeKeyedList( "layers", "name" ) );
-                schema._fields.push_back( makeKeyedList( "comments", "id" ) );
+                schema._children.push_back( makeKeyedList( "parameters", "name" ) );
+                schema._children.push_back( makeKeyedList( "nodes", "name" ) );
+                schema._children.push_back( makeKeyedList( "links", "id" ) );
+                schema._children.back()._identityAttributes = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
+                schema._children.push_back( makeKeyedList( "bone_masks", "name" ) );
+                schema._children.push_back( makeKeyedList( "layers", "name" ) );
+                schema._children.push_back( makeKeyedList( "comments", "id" ) );
                 return schema;
             }
         };

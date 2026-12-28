@@ -80,7 +80,7 @@ namespace sw::editor
             /** @brief 칸 이름을 모읍니다. 규칙의 칸이 먼저라 원소가 없어도 구역이 선다. */
             static void collectNames( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, vector<string>& outNames )
             {
-                for ( const DataInheritanceSchema& field : schema._fields )
+                for ( const DataInheritanceSchema& field : schema._children )
                 {
                     outNames.push_back( field._name );
                 }
@@ -177,7 +177,7 @@ namespace sw::editor
                     }
                     target._nodes.push_back( std::move( node ) );
                 }
-                if ( field._fields.empty() )
+                if ( field._children.empty() )
                     return;
                 for ( const Row& row : rows )
                 {

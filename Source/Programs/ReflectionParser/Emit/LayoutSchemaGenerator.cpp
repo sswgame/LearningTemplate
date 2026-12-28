@@ -70,7 +70,7 @@ namespace sw
             }
 
             /**
-             * @brief 서술자 표 · 의존 표를 @p pTablePrefix 이름(`s_layoutFields` · `s_layoutDependencies` 꼴)으로 쓰고, 스키마 생성자의 (표, 개수) · (의존 표, 개수) 인자 글을 돌려줍니다.
+             * @brief 서술자 표 · 의존 표를 @p pTablePrefix 이름(`s_layoutProperties` · `s_layoutDependencies` 꼴)으로 쓰고, 스키마 생성자의 (표, 개수) · (의존 표, 개수) 인자 글을 돌려줍니다.
              * @param emittedEnums 이 등록 함수 안에서 이미 낸 열거자 값 표입니다(같은 이름을 두 번 정의하지 않는다).
              */
             static pair<string, string> emitTables( CodeEmit& emit, const LayoutSchemaTables& tables, const string& tablePrefix, vector<string>& emittedEnums )

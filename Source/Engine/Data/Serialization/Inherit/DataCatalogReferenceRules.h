@@ -254,7 +254,7 @@ namespace sw
         /** @brief 항목 종류 줄입니다(표 순서). */
         const vector<DataCatalogKeyTarget>& getKeyTargets() const { return _keyTargets; }
         /** @brief 카탈로그 키 칸 줄입니다(표 순서). */
-        const vector<DataCatalogKeyField>& getFieldRows() const { return _keyFields; }
+        const vector<DataCatalogKeyField>& getFieldRows() const { return _keyRows; }
         /** @brief 항목 종류 @p tag 의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyTarget* findKeyTarget( string_view tag ) const;
         /** @brief 형식 @p owner 의 칸 @p field 줄입니다. 없으면 nullptr 입니다. */
@@ -301,7 +301,7 @@ namespace sw
     private:
         vector<DataCatalogReferenceRule> _rules;          ///< 표의 줄(루트 · 줄 순서)
         vector<DataCatalogKeyTarget>     _keyTargets;     ///< 항목 종류 줄
-        vector<DataCatalogKeyField>      _keyFields;      ///< 카탈로그 키 칸 줄
+        vector<DataCatalogKeyField>      _keyRows;        ///< 카탈로그 키 칸 줄
         vector<DataCatalogKeyStruct>     _keyStructs;     ///< 구조체 칸 줄
         vector<DataCatalogKeyElement>    _keyElements;    ///< 정의 형식 ↔ 카탈로그 원소 줄
         vector<DataCatalogKeyDerived>    _keyDerivedList; ///< 물려받은 형식 줄

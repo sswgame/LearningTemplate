@@ -240,7 +240,7 @@ namespace sw
         PROPERTY( Name = "transferLimit", Min = -1 )
         int32                      _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
         vector<EvolutionDef>       _evolutions{};                      ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
-        vector<ItemOptionDef>      _options{};                         ///< 부옵션 후보(`<Option id weight min max/>`)
+        vector<ItemOptionDef>      _choices{};                         ///< 부옵션 후보(`<Option id weight min max/>`)
         ItemStackList              _salvage{};                         ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
         vector<ItemFragmentSlot>   _fragments{};                       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
         vector<ItemOpaqueFragment> _opaqueFragments{};                 ///< 키트가 올라오지 않아 읽지 못한 조각의 원문

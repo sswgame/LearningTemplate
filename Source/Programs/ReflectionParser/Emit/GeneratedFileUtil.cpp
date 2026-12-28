@@ -110,7 +110,7 @@ namespace sw
                     }
                     else if ( takeKeyedRest( line, kManifestAssetFieldKey, rest ) )
                     {
-                        outRecord._assetFields.emplace_back( rest );
+                        outRecord._assetProperties.emplace_back( rest );
                     }
                     else if ( takeKeyedRest( line, kManifestFlagEnumKey, rest ) )
                     {
@@ -204,7 +204,7 @@ namespace sw
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestLayoutSchemaKey, schemaLine );
         }
-        for ( const string& assetField : _assetFields )
+        for ( const string& assetField : _assetProperties )
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestAssetFieldKey, assetField );
         }
@@ -254,7 +254,7 @@ namespace sw
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hasher.addEach( params._includePaths, TextCase::Exact ).addEach( params._targetOptions, TextCase::Exact ).addEach( params._targetArguments, TextCase::Exact );
+        hasher.addEach( params._includePaths, TextCase::Exact ).addEach( params._targetFlags, TextCase::Exact ).addEach( params._targetArguments, TextCase::Exact );
         return hasher.finish();
     }
 

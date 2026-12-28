@@ -279,7 +279,7 @@ namespace sw
     void CaptureFieldComponent::publishForceField( GameObjectManager& manager )
     {
         using Internal = CaptureFieldComponentInternal;
-        vector<shadermath::VFXForceField> fields;
+        vector<shadermath::VFXForceField> forces;
         float3                            center{};
         float3                            aim{};
         const bool                        bHasField = _seats.empty() == false && _radius > 0.0f;
@@ -293,7 +293,7 @@ namespace sw
             field._direction    = SW_VFX_FIELD_DIRECTION_SWIRL;
             field._drag         = Internal::kFieldDrag;
             field._flow         = float3{ _orbitSpeed, _orbitSpeed, _orbitSpeed };
-            fields.push_back( field );
+            forces.push_back( field );
             // 도는 원을 유지하는 구심 가속(v² / r)
             const float32 pull  = _orbitSpeed * _orbitSpeed / _radius;
             field._direction    = SW_VFX_FIELD_DIRECTION_TO_CENTER;
@@ -301,10 +301,10 @@ namespace sw
             field._flow         = float3{};
             field._gravityScale = 1.0f;
             field._strength     = float3{ pull, pull, pull };
-            fields.push_back( field );
+            forces.push_back( field );
         }
-        _publishedFieldCount = static_cast<int32>( fields.size() );
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, std::move( fields ) );
+        _publishedFieldCount = static_cast<int32>( forces.size() );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, std::move( forces ) );
         updateDistortion( manager, center, _publishedFieldCount > 0 );
     }
 

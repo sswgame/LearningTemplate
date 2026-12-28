@@ -53,7 +53,7 @@ REGISTER_ANNOTATION_FIELD( Reflect, Interface, _bInterface, Manual )
 // 직렬화 · 핫 리로드용 옛 타입 이름. 여러 개면 Alias="OldA, OldB"
 REGISTER_ANNOTATION_FIELD_FN( Reflect, Alias, _aliases, appendAlias, Manual )
 // 지운 필드 이름: RemovedField="_oldA, _oldB". 세이브는 필드를 이름의 32 비트 해시로 싣는다 — 새 필드가 지운 이름 · 그 해시를 다시 쓰면 등록이 오류로 멈춘다(언리얼 CoreRedirects 의 지운 프로퍼티 기록)
-REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedField, _removedFields, appendRemovedField, Manual )
+REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedField, _removedProperties, appendRemovedField, Manual )
 // 지운 타입 이름: RemovedType="sw::OldThing". 보통 뒤를 이은 타입에 적는다. 새 타입 · enum 이 그 이름 · 해시를 다시 쓰면 등록이 오류로 멈춘다
 REGISTER_ANNOTATION_FIELD_FN( Reflect, RemovedType, _removedTypes, appendRemovedType, Manual )
 // 에디터 데이터 검증은 키가 아니다 — 개발 모듈이 DataValidator 목록에 올린다(Validate 를 적으면 파서가 그 길을 안내하며 멈춘다)

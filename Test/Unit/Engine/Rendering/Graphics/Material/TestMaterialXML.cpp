@@ -200,7 +200,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="1" bShaderFeature="0"/>
 		</_staticSwitches>
 		<_multiCompiles>
-			<item name="FogMode" selected="FOG_OFF"><_options><item>FOG_OFF</item><item>FOG_EXP</item></_options></item>
+			<item name="FogMode" selected="FOG_OFF"><_choices><item>FOG_OFF</item><item>FOG_EXP</item></_choices></item>
 		</_multiCompiles>
 	</_permutations>
 </MaterialDef>
@@ -242,7 +242,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
         SW_EXPECT_TRUE( permutations._staticSwitches[0]._bShaderFeature == 0 );
         SW_REQUIRE_EQUAL( size_t{ 1 }, permutations._multiCompiles.size() );
         SW_EXPECT_EQUAL( sw::string( "FOG_EXP" ), permutations._multiCompiles[0]._selected );
-        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._multiCompiles[0]._options.size() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, permutations._multiCompiles[0]._choices.size() );
     };
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "permchild.material" ) ) );

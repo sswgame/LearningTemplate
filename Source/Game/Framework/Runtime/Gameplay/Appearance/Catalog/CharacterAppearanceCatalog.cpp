@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "option" )
-        vector<hashed_string> _options{}; ///< 후보(`option="a,b"`)
+        vector<hashed_string> _choices{}; ///< 후보(`option="a,b"`)
         PROPERTY( Name = "color" )
         vector<float4> _colors{}; ///< 후보(`color="r g b a; r g b a"`)
         PROPERTY( Required )
@@ -105,14 +105,14 @@ namespace sw
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
                 value._parameter = params._name;
-                value._options   = params._options;
+                value._choices   = params._choices;
                 value._colors    = params._colors;
                 // 고정값이면 min = max = value 이다. 구간은 두 끝을 함께 적고, 고정값과 섞지 않는다.
                 value._min                   = params._min.value_or( params._value.value_or( 0.0f ) );
                 value._max                   = params._max.value_or( params._value.value_or( 0.0f ) );
                 const bool  bRangeGiven      = params._min.has_value() || params._max.has_value();
                 const bool  bRangeIncomplete = params._min.has_value() != params._max.has_value();
-                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._options.empty() ? 0 : 1 ) + ( value._colors.empty() ? 0 : 1 );
+                const int32 shapeCount       = ( params._value.has_value() ? 1 : 0 ) + ( bRangeGiven ? 1 : 0 ) + ( value._choices.empty() ? 0 : 1 ) + ( value._colors.empty() ? 0 : 1 );
                 value._bHasNumber            = params._value.has_value() || bRangeGiven ? SW_TRUE : SW_FALSE;
                 const bool bBadRange         = bRangeIncomplete || value._max < value._min;
                 if ( shapeCount != 1 || bBadRange )
@@ -307,9 +307,9 @@ namespace sw
                     node.setAttribute( "min", value._min );
                     node.setAttribute( "max", value._max );
                 }
-                else if ( value._options.empty() == false )
+                else if ( value._choices.empty() == false )
                 {
-                    appendNameList( node, "option", value._options );
+                    appendNameList( node, "option", value._choices );
                 }
                 else
                 {

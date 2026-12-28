@@ -43,7 +43,7 @@ namespace sw
         , _userFilePath{}
         , _confirm{}
         , _bStartupApplied{ SW_FALSE }
-        , _startupSchemaFields{}
+        , _startupSchemaPaths{}
         , _scenarioBaselines{}
     {
     }
@@ -436,29 +436,29 @@ namespace sw
         return value;
     }
 
-    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outOptions ) const
+    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outChoices ) const
     {
-        outOptions.clear();
+        outChoices.clear();
         const UserSettingDef* pDef = findSetting( settingID );
         if ( pDef == nullptr )
             return;
-        collectChoicesOf( *pDef, outOptions );
+        collectChoicesOf( *pDef, outChoices );
     }
 
-    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outOptions ) const
+    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outChoices ) const
     {
-        outOptions.clear();
+        outChoices.clear();
         if ( def._optionProvider.empty() )
         {
-            outOptions = def._options;
+            outChoices = def._choices;
             return;
         }
-        (void)_registry.collectChoices( def._optionProvider, outOptions ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
-        if ( def._options.empty() )
+        (void)_registry.collectChoices( def._optionProvider, outChoices ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
+        if ( def._choices.empty() )
             return;
-        if ( outOptions.empty() )
+        if ( outChoices.empty() )
         {
-            outOptions = def._options;
+            outChoices = def._choices;
             return;
         }
         const optional<uint32> settingFound = findIndex( def._id );
@@ -468,12 +468,12 @@ namespace sw
         const string* values[]     = { &_states[settingIndex]._defaultValue, &getEffectiveValue( settingIndex ) };
         for ( const string* pValue : values )
         {
-            const bool bListed = pValue->empty() || UserSettingOption::find( outOptions, *pValue ) != nullptr;
+            const bool bListed = pValue->empty() || UserSettingOption::find( outChoices, *pValue ) != nullptr;
             if ( bListed == false )
             {
                 UserSettingOption option;
                 option._value = *pValue;
-                outOptions.push_back( option );
+                outChoices.push_back( option );
             }
         }
     }
@@ -517,12 +517,12 @@ namespace sw
         const bool bCheckProviderOption = def._type == UserSettingType::Enum && def._optionProvider.empty() == false && outNormalized.empty() == false;
         if ( bCheckProviderOption )
         {
-            vector<UserSettingOption> options;
-            collectChoicesOf( def, options );
-            const UserSettingOption* const pOption = UserSettingOption::find( options, outNormalized );
+            vector<UserSettingOption> choices;
+            collectChoicesOf( def, choices );
+            const UserSettingOption* const pOption = UserSettingOption::find( choices, outNormalized );
             if ( pOption != nullptr )
                 outNormalized = pOption->_value;
-            else if ( options.empty() == false )
+            else if ( choices.empty() == false )
                 return UserSettingSetResult::Rejected;
         }
         if ( def._type == UserSettingType::KeyBinding )
@@ -1116,7 +1116,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "UserSettings.GameUserSettingsSchema", "Game user settings schema '%#' is not loaded", packSettings._userSettingsSchema.c_str() );
         }
         const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaFields )
+        for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaPaths )
         {
             const DataPath& schemaPath = defaultAssets.*pSchemaField;
             if ( loadSchema( AssetID{ schemaPath.get() } ) == false )

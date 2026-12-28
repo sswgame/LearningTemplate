@@ -103,7 +103,7 @@ namespace sw
         for ( const MaterialMultiCompile& multiCompile : desc._permutations._multiCompiles )
         {
             check( multiCompile._selected );
-            for ( const string& option : multiCompile._options )
+            for ( const string& option : multiCompile._choices )
             {
                 check( option );
             }

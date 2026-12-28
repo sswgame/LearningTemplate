@@ -133,15 +133,15 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
     vector<string> tierList = tiers.getRoot().getMemberNames();
-    vector<string> options;
-    for ( const UserSettingOption& option : pSetting->_options )
+    vector<string> choices;
+    for ( const UserSettingOption& option : pSetting->_choices )
     {
         SW_EXPECT_TRUE_MSG( option._targetValue.empty(), option._value.c_str() ); // 글 변수에는 선택지 이름이 그대로 간다
-        options.push_back( option._value );
+        choices.push_back( option._value );
     }
     VectorUtil::sort( tierList );
-    VectorUtil::sort( options );
-    SW_EXPECT_TRUE( tierList == options );
+    VectorUtil::sort( choices );
+    SW_EXPECT_TRUE( tierList == choices );
     SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
 
     bool bFoundGroup = false;

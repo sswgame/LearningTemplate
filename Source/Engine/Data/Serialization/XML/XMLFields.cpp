@@ -379,12 +379,12 @@ namespace sw
                         text.append( formatListElement( prop, pElement, context ) );
                         continue;
                     }
-                    const PropertyListView fields = pElementType->getProperties();
-                    for ( size_t fieldIndex = 0; fieldIndex < fields.size(); ++fieldIndex )
+                    const PropertyListView properties = pElementType->getProperties();
+                    for ( size_t fieldIndex = 0; fieldIndex < properties.size(); ++fieldIndex )
                     {
                         if ( fieldIndex != 0 )
                             text.push_back( ':' );
-                        text.append( PropertySerializer::formatPropertyText( fields[fieldIndex], ObjectAddress{ pElement }, context ) );
+                        text.append( PropertySerializer::formatPropertyText( properties[fieldIndex], ObjectAddress{ pElement }, context ) );
                     }
                 }
                 return text;
@@ -482,14 +482,14 @@ namespace sw
                 if ( pElementType == nullptr )
                     return;
                 const ISequenceContainerWrapper& sequence     = *prop.findFlatSequence();
-                const PropertyListView           fields       = pElementType->getProperties();
+                const PropertyListView           properties   = pElementType->getProperties();
                 const void* const                pContainer   = prop.getRawPointer( pInstance );
                 const size_t                     elementCount = sequence.getSize( pContainer );
                 for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                 {
                     const ObjectAddress element{ sequence.getElementConst( pContainer, elementIndex ) };
-                    const string        name = PropertySerializer::formatPropertyText( fields[0], element, context );
-                    const string        text = PropertySerializer::formatPropertyText( fields[1], element, context );
+                    const string        name = PropertySerializer::formatPropertyText( properties[0], element, context );
+                    const string        text = PropertySerializer::formatPropertyText( properties[1], element, context );
                     node.setAttribute( name.c_str(), string_view{ text } );
                 }
             }
@@ -543,13 +543,13 @@ namespace sw
             pSequence->clear( pContainer );
         const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
         {
-            const PropertyListView fields = pElementType->getProperties();
-            if ( PropertySerializer::applyPropertyText( fields[0], MutableObjectAddress{ pElement }, name, context ) == false )
+            const PropertyListView properties = pElementType->getProperties();
+            if ( PropertySerializer::applyPropertyText( properties[0], MutableObjectAddress{ pElement }, name, context ) == false )
                 return false;
-            if ( fields[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false )
-                return PropertySerializer::applyPropertyText( fields[1], MutableObjectAddress{ pElement }, value, context );
+            if ( properties[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) == false )
+                return PropertySerializer::applyPropertyText( properties[1], MutableObjectAddress{ pElement }, value, context );
             // 원문 칸은 글 처리기를 거치지 않는다. 글 처리기는 바깥 따옴표를 벗겨 `"true"` 와 `true` 가 같아진다(칸은 `string` 이다 — 파서가 본다).
-            *static_cast<string*>( fields[1].getRawPointer( pElement ) ) = string( value );
+            *static_cast<string*>( properties[1].getRawPointer( pElement ) ) = string( value );
             return true;
         } ) );
         // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.

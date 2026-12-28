@@ -8,10 +8,10 @@
  *            도메인 뿌리의 리다이렉트 표(`AssetRedirect` — 런타임이 이름으로 읽고, 옛 id 를 적는 글이라 훑지 않는다), 도메인마다의 태그 · 플래그 선언 표(`DeclarationCatalogSubsystem::kTableFiles`),
  *            배포 엔진 설정 층의 렌더 파이프라인 계열(`PackDependencyFiles::collectConfigRoots`).
  *          - 따라가기: 글 에셋의 참조 칸(`AssetReferenceFields` — 생성 표 + 손 표, `_base` 부모 포함)과 곁 파일(`AssetCompanionRule`). 임포트 산출물(머티리얼 · 셋)도 따라간다.
- *            폴더를 가리키는 참조는 그 아래 전부다(런타임이 폴더를 훑는다). 따라가지 않는 칸(`_unfollowedFields`)은 런타임이 읽지 않는 도구 입력이다.
+ *            폴더를 가리키는 참조는 그 아래 전부다(런타임이 폴더를 훑는다). 따라가지 않는 칸(`_unfollowedProperties`)은 런타임이 읽지 않는 도구 입력이다.
  *          - 빠진 참조: 담을 수 있는 파일도, 제외 규칙이 뺀 원본(셰이더 원본 — 쿠킹본은 스테이징에 있다)도 아니면 오류다. 조용히 빼지 않는다. 검사하지 않는 도메인(`scratch/`)은 보지 않는다.
  *          - 항목 단위: 큰 카탈로그(`_entryCatalogs` — 외형 · 아이템)는 쓰는 항목만 따라간다. 쓰는 항목은 닿은 글의 id 칸이 부른 것과 그 항목이 다시 부른 것이다.
- *            id 칸은 `CatalogKey<Tag>` 칸(참조 표의 `<Field>` 줄, 주인 형식과 칸으로 맞춘다)과 손 형식 칸(`_entryIDFields`, 칸 이름으로 맞춘다) 둘이다.
+ *            id 칸은 `CatalogKey<Tag>` 칸(참조 표의 `<Field>` 줄, 주인 형식과 칸으로 맞춘다)과 손 형식 칸(`_entryIDProperties`, 칸 이름으로 맞춘다) 둘이다.
  *            폴더 참조 · 항상 담기 · `#` 없는 파일 참조로 닿으면 전부 쓰인다(캐릭터 편집 화면처럼 표 전체를 보여 주는 쪽). 언리얼은 애셋 단위라 이런 판정이 없다 — 데이터 테이블은 통째로 참조를 끈다(기억).
  *          - 스테이징 산출물: `PackStagedSelection` — 원본이 쓰일 때만 담는다.
  *          - 읽기는 `IPackDependencySource` 로 받는다 — 쿠커는 디스크 입구(`AssetIO`)로, 테스트는 메모리로 읽는다.

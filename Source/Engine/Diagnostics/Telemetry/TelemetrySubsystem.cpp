@@ -353,7 +353,7 @@ namespace sw
                                pField != nullptr ? getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
         }
-        for ( const TelemetryFieldDef& field : pDef->_fields )
+        for ( const TelemetryFieldDef& field : pDef->_params )
         {
             if ( field._bRequired == SW_FALSE || event.findValue( field._name ) != nullptr )
                 continue;

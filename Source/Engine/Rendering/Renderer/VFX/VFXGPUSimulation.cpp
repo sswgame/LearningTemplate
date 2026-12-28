@@ -639,13 +639,13 @@ namespace sw
         Internal::setFloatRow( _paramWords, first, SW_VFX_PARAM_ROW_FORCE, def._force._drag, def._force._turbulenceStrength, def._force._turbulenceFrequency, 0.0f );
         // 바람 · 힘장 — `VFXCPUSimulation::applyForceEnvironment` 와 같은 입력. 배율 0 인 방출기는 개수 · 응답이 0 이라 셰이더가 건너뛴다.
         const VFXForceEnvironment& environment = request._environment;
-        const uint32               fieldCount  = def._force.computeFieldCount( MathUtil::min( static_cast<uint32>( environment._fields.size() ), SW_VFX_MAX_FORCE_FIELD ) );
+        const uint32               fieldCount  = def._force.computeFieldCount( MathUtil::min( static_cast<uint32>( environment._forces.size() ), SW_VFX_MAX_FORCE_FIELD ) );
         Internal::setFloatRow( _paramWords, first, SW_VFX_PARAM_ROW_WIND, environment._windVelocity._x, environment._windVelocity._y, environment._windVelocity._z,
                                def._force._windResponse );
         Internal::setRow( _paramWords, first, SW_VFX_PARAM_ROW_FIELD_INFO, fieldCount, BitUtil::floatToBits( def._force._fieldScale ), 0u, 0u );
         for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
         {
-            const shadermath::VFXForceField& field = environment._fields[fieldIndex];
+            const shadermath::VFXForceField& field = environment._forces[fieldIndex];
             const uint32                     row   = SW_VFX_PARAM_ROW_FIELD_FIRST + fieldIndex * SW_VFX_FIELD_ROWS;
             Internal::setRow( _paramWords, first, row, BitUtil::floatToBits( field._center._x ), BitUtil::floatToBits( field._center._y ),
                               BitUtil::floatToBits( field._center._z ), field._direction );

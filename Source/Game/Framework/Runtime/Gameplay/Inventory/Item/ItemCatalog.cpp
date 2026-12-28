@@ -175,20 +175,20 @@ namespace sw
             /** @brief 부옵션 줄(`<Option>`)과 줄 수(`options`)가 맞는지 봅니다. 줄마다 id 가 있고 겹치지 않아야 하며 `min <= max` 입니다. */
             [[nodiscard]] static bool validateOptionLines( const ItemDef& def, ValidationContext& context )
             {
-                if ( def._optionCount == 0 && def._options.empty() )
+                if ( def._optionCount == 0 && def._choices.empty() )
                     return true;
                 const utf8* const pID           = def._id.c_str();
                 bool              bValid        = true;
                 const bool        bSingleGear   = def.isEquipment() && def._maxStack == 1;
-                const bool        bCountInRange = 0 < def._optionCount && def._optionCount <= static_cast<int32>( def._options.size() );
+                const bool        bCountInRange = 0 < def._optionCount && def._optionCount <= static_cast<int32>( def._choices.size() );
                 if ( bSingleGear == false || bCountInRange == false )
                 {
-                    context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._options.size() ), def._optionCount );
+                    context.addError( "ItemCatalog.OptionCount", "item '%#' needs to be equipment with maxStack 1 and 1..%# options (options=%#)", pID, static_cast<uint32>( def._choices.size() ), def._optionCount );
                     bValid = false;
                 }
-                for ( const ItemOptionDef& option : def._options )
+                for ( const ItemOptionDef& option : def._choices )
                 {
-                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._options, option._id ) != &option;
+                    const bool bRepeated = VectorUtil::findBy<&ItemOptionDef::_id>( def._choices, option._id ) != &option;
                     const bool bBadRange = option._id.empty() || option._min > option._max;
                     if ( bBadRange || bRepeated )
                     {
@@ -432,7 +432,7 @@ namespace sw
         {
             bValid = ItemCatalogInternal::validateEvolution( def, evolution, context ) && bValid;
         }
-        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._options ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Option", context, def._choices ) && bValid;
         bValid = ItemCatalogInternal::validateOptionLines( def, context ) && bValid;
         bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;

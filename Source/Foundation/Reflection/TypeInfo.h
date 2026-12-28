@@ -385,7 +385,7 @@ namespace sw
         vector<EventInfo>       _events; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
-        vector<hashed_string> _removedFields;
+        vector<hashed_string> _removedProperties;
         /**
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
          *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).

@@ -254,9 +254,9 @@ namespace sw::editor
         Internal::sortAndEmit( rows, outColumns, sortColumn, order, nameFilter, filterText, outRows );
     }
 
-    void MemoryViewModel::collectFilterChoices( vector<string>& outOptions ) const
+    void MemoryViewModel::collectFilterChoices( vector<string>& outChoices ) const
     {
-        outOptions.clear();
+        outChoices.clear();
         const MemorySheetSchema& schema = MemorySheetSchema::find( _sheet );
         if ( schema._filterColumn == kMemoryNoColumn || _currentIndex.isSet() == false )
             return;
@@ -269,10 +269,10 @@ namespace sw::editor
                 values.push_back( row._cells[schema._filterColumn]._text );
         }
         VectorUtil::sortUnique( values );
-        outOptions.push_back( SW_LOCKEY( "EditorMemory", "AllTypes" ) );
+        outChoices.push_back( SW_LOCKEY( "EditorMemory", "AllTypes" ) );
         for ( string& value : values )
         {
-            outOptions.push_back( std::move( value ) );
+            outChoices.push_back( std::move( value ) );
         }
     }
 
@@ -319,7 +319,7 @@ namespace sw::editor
         outState._tagBars.clear();
         outState._columns.clear();
         outState._rows.clear();
-        outState._filterOptions.clear();
+        outState._filterChoices.clear();
         outState._sheetRowCount = 0;
         _visibleRowCount        = 0;
         if ( _currentIndex.isSet() == false )
@@ -352,11 +352,11 @@ namespace sw::editor
             outState._tagBars.push_back( MemoryTagBar{ tags[index]->_cells[0]._text, StringUtil::formatByteSize( bytes ), fraction } );
         }
 
-        collectFilterChoices( outState._filterOptions );
-        if ( _filterIndex >= outState._filterOptions.size() )
+        collectFilterChoices( outState._filterChoices );
+        if ( _filterIndex >= outState._filterChoices.size() )
             _filterIndex = 0;
         outState._filterIndex        = _filterIndex;
-        const string_view filterText = _filterIndex > 0 ? string_view{ outState._filterOptions[_filterIndex] } : string_view{};
+        const string_view filterText = _filterIndex > 0 ? string_view{ outState._filterChoices[_filterIndex] } : string_view{};
         if ( isCompareMode() )
         {
             const MemorySheetDiff diff = MemorySheetDiff::compare( *_snapshots[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet );

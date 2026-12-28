@@ -344,11 +344,11 @@ namespace sw
         volume._halfExtents                = ( worldBox._max - worldBox._min ) * 0.5f;
         volume._shape                      = kZoneVolumeShapeRows[_shape]._fieldShape;
 
-        vector<shadermath::VFXForceField> fields;
+        vector<shadermath::VFXForceField> forces;
         for ( const ZoneCompiledBehavior& module : _compiled.getModules() )
         {
-            module._pProcessor->appendForceField( module, volume, fields );
+            module._pProcessor->appendForceField( module, volume, forces );
         }
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( fields ) );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( forces ) );
     }
 } // namespace sw

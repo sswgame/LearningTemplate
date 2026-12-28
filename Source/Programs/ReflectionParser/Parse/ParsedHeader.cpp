@@ -269,7 +269,7 @@ namespace sw
         , _displayName{}
         , _tooltip{}
         , _aliases{}
-        , _removedFields{}
+        , _removedProperties{}
         , _removedTypes{}
         , _readValidate{}
         , _tickMode{}

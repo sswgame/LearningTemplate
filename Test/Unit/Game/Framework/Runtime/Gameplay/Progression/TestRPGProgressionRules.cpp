@@ -120,15 +120,15 @@ SW_TEST_CASE( DrawHistoryTest, PityGuaranteesTopAndRerollKeepsLockedLines )
     SW_EXPECT_NEAR( 0.75f, sw::ItemOptionDef::computeChance( defs, "Attack" ), 1.0e-6f );
     sw::DeterministicRandom32 random;
     random.setSeed( 3 );
-    sw::vector<sw::RolledOption> options;
-    sw::ItemOptionDef::reroll( defs, 2, 0, random, options );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), options.size() );
-    if ( options.size() != 2 )
+    sw::vector<sw::RolledOption> rolls;
+    sw::ItemOptionDef::reroll( defs, 2, 0, random, rolls );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), rolls.size() );
+    if ( rolls.size() != 2 )
         return;
-    SW_EXPECT_TRUE( options[0]._id != options[1]._id );
-    const sw::RolledOption locked = options[0];
-    sw::ItemOptionDef::reroll( defs, 2, 1, random, options );
-    SW_EXPECT_TRUE( options[0]._id == locked._id && options[0]._value == locked._value );
+    SW_EXPECT_TRUE( rolls[0]._id != rolls[1]._id );
+    const sw::RolledOption locked = rolls[0];
+    sw::ItemOptionDef::reroll( defs, 2, 1, random, rolls );
+    SW_EXPECT_TRUE( rolls[0]._id == locked._id && rolls[0]._value == locked._value );
 }
 
 SW_TEST_CASE( StoryRosterTest, KeepsProgressPerCharacterAndPlaysChatOnce )

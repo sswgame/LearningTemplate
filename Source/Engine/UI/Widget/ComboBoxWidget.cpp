@@ -127,8 +127,8 @@ namespace sw
         WidgetTree* const     pTree   = getTree();
         UIScreen* const       pScreen = pTree != nullptr ? pTree->getScreen() : nullptr; // 팝업이 돌아갈 화면
         UISubsystem* const    pUI     = findUISubsystem();
-        const vector<string>& options = getChoices();
-        if ( pUI == nullptr || options.empty() )
+        const vector<string>& choices = getChoices();
+        if ( pUI == nullptr || choices.empty() )
             return;
         if ( getPopupScreen() != kInvalidUIScreenHandle )
             return;
@@ -141,7 +141,7 @@ namespace sw
         // 뷰포트 높이가 0 이면(아직 크기를 모름) 자르지 않는다.
         const float32 viewportHeight = pUI->getViewport()._size._y;
         const float32 paddingHeight  = _popup._padding._y + _popup._padding._w;
-        const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( options.size() );
+        const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( choices.size() );
         const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
         const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
         const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
@@ -161,7 +161,7 @@ namespace sw
         unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
         column->setOrientation( UIOrientation::Vertical );
         vector<ButtonWidget*> buttons;
-        for ( uint32 index = 0; index < static_cast<uint32>( options.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( choices.size() ); ++index )
         {
             unique_ptr<ButtonWidget> option = make_unique<ButtonWidget>();
             option->setName( Internal::makeOptionName( index ) );
@@ -171,7 +171,7 @@ namespace sw
             optionSlot._heightOverride  = _popup._optionHeight;
             option->setLayoutSlot( optionSlot );
             unique_ptr<TextWidget> text = make_unique<TextWidget>();
-            text->setText( options[index] );
+            text->setText( choices[index] );
             (void)option->addChild( std::move( text ) );
             buttons.push_back( static_cast<ButtonWidget*>( column->addChild( std::move( option ) ) ) );
         }

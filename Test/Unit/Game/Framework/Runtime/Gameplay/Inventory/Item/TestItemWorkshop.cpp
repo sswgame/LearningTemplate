@@ -135,11 +135,11 @@ SW_TEST_CASE( ItemWorkshopTest, RerolledOptionLinesStayOnThePiece )
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 1 ) == InventoryCommandResult::InvalidCount ); // 붙은 줄이 없다
     DeterministicRandom32 random{ 7u };
     SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 0, random ) == InventoryCommandResult::Ok );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bag.getSlot( relic )._options.size() ) );
-    const RolledOption first = bag.getSlot( relic )._options[0];
-    SW_EXPECT_FALSE( first._id == bag.getSlot( relic )._options[1]._id );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bag.getSlot( relic )._rolls.size() ) );
+    const RolledOption first = bag.getSlot( relic )._rolls[0];
+    SW_EXPECT_FALSE( first._id == bag.getSlot( relic )._rolls[1]._id );
     SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 1, random ) == InventoryCommandResult::Ok );
-    SW_EXPECT_TRUE( bag.getSlot( relic )._options[0] == first );
+    SW_EXPECT_TRUE( bag.getSlot( relic )._rolls[0] == first );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 2 ) == InventoryCommandResult::InvalidCount );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, -1 ) == InventoryCommandResult::InvalidCount );
 

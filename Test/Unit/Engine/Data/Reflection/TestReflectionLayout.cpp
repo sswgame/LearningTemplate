@@ -1408,11 +1408,11 @@ SW_TEST_CASE( ReflectionContainersTest, TypeKeyedRowReadsItsOpenNamesAsAStruct )
     SW_EXPECT_TRUE( children[0]._type == "leaf" && children[0]._arguments.size() == 1 && children[1]._arguments.empty() );
 
     // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
-    sw::vector<sw::NamedText> fields;
-    fields.push_back( row._arguments[0] );
-    fields.push_back( row._arguments[1] );
+    sw::vector<sw::NamedText> texts;
+    texts.push_back( row._arguments[0] );
+    texts.push_back( row._arguments[1] );
     sw::ValidationContext context( "Row" );
-    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", fields, context );
+    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", texts, context );
     SW_REQUIRE_TRUE_MSG( bParamsRead, context.joinMessages().c_str() );
     SW_EXPECT_TRUE( params._name == sw::hashed_string( "hips" ) && params._count == 5 );
 

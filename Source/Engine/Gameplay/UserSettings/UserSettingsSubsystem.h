@@ -169,7 +169,7 @@ namespace sw
          * @brief `initializeSubsystem` 이 사용자 파일보다 먼저 읽을 스키마를 더합니다(개발 도구의 스키마 — 저장된 값이 버려지지 않게). 기동 전에 부릅니다.
          * @details 경로는 엔진 기본 에셋 표의 칸 @p pSchemaField 로 준다 — 표는 기동 단계에서 읽히므로 그때 그 칸의 값을 쓴다(코드에 경로를 적지 않는다).
          */
-        void addStartupSchema( DataPath EngineDefaultAssets::* pSchemaField ) { _startupSchemaFields.push_back( pSchemaField ); }
+        void addStartupSchema( DataPath EngineDefaultAssets::* pSchemaField ) { _startupSchemaPaths.push_back( pSchemaField ); }
 
         /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
         [[nodiscard]] bool loadSchema( const AssetID& assetID );
@@ -245,7 +245,7 @@ namespace sw
         int32   getIntValue( const UserSettingKey<int32>& key ) const;
         float32 getFloatValue( const UserSettingKey<float32>& key ) const;
         /** @brief 열거형의 선택지입니다(공급자 설정은 지금 공급자가 주는 것). */
-        void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outOptions ) const;
+        void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outChoices ) const;
 
         /** @brief 보류 값을 넣습니다. `Immediate` 설정은 바로 대상에 미리 적용합니다. 품질 번들의 프리셋과 Custom 도 함께 맞춥니다. */
         UserSettingSetResult setPendingValue( const hashed_string& settingID, string_view value );
@@ -343,7 +343,7 @@ namespace sw
          * @brief 설정의 지금 선택지를 모읍니다. 공급자가 있으면 공급자 것, 비었으면 고정 `<Option>` 이 대체합니다.
          * @details 공급자와 고정 선택지를 함께 적은 설정(해상도)은 기본값과 지금 값이 목록에 없으면 뒤에 붙인다. 모니터를 바꿔도 현재 선택이 목록에서 사라지지 않게 하기 위해서다.
          */
-        void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outOptions ) const;
+        void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outChoices ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findIndex( const hashed_string& settingID ) const;
         /**
@@ -391,7 +391,7 @@ namespace sw
         AbsolutePath                            _userFilePath;
         RealCountdown                           _confirm;             ///< 확인 대기 남은 시간입니다(메뉴가 게임을 멈춰도 흐르는 실제 시간).
         uint8                                   _bStartupApplied : 1; ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
-        vector<DataPath EngineDefaultAssets::*> _startupSchemaFields; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
+        vector<DataPath EngineDefaultAssets::*> _startupSchemaPaths;  ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
         vector<ScalabilityPresetValue>          _scenarioBaselines;   ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
 
     private:

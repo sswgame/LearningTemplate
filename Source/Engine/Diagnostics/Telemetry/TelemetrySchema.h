@@ -65,7 +65,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<TelemetryFieldDef> _fields{}; ///< `<Field>` 자식(칸이 아니다)
+        vector<TelemetryFieldDef> _params{}; ///< `<Field>` 자식(칸이 아니다)
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()

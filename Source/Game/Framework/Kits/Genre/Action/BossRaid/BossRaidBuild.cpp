@@ -94,23 +94,23 @@ namespace sw
         const BossRaidSkillDef& skill = classDef._skills[static_cast<size_t>( skillIndex )];
 
         // 선택지: 없음 + 이 묶음의 마디(스킬이 적은 순서)
-        vector<hashed_string> options{ hashed_string{} };
+        vector<hashed_string> choices{ hashed_string{} };
         for ( const hashed_string& nodeID : skill._tripods )
         {
             const SkillDef* const pNode = tree.findSkill( nodeID );
             if ( pNode != nullptr && pNode->_group == group )
-                options.push_back( nodeID );
+                choices.push_back( nodeID );
         }
         const hashed_string picked  = findSelectedSkillModifier( skill, tree, group );
         size_t              current = 0;
-        for ( size_t index = 1; index < options.size(); ++index )
+        for ( size_t index = 1; index < choices.size(); ++index )
         {
-            if ( options[index] == picked )
+            if ( choices[index] == picked )
                 current = index;
         }
-        for ( size_t offset = 1; offset < options.size(); ++offset )
+        for ( size_t offset = 1; offset < choices.size(); ++offset )
         {
-            const hashed_string&  next = options[( current + offset ) % options.size()];
+            const hashed_string&  next = choices[( current + offset ) % choices.size()];
             vector<hashed_string> candidates;
             for ( const hashed_string& nodeID : _tripods )
             {

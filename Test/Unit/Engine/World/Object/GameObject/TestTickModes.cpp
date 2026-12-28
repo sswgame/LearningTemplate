@@ -29,12 +29,12 @@ using namespace sw;
 struct TickBatchRegistryTestAccess
 {
     static constexpr const utf8* kMutexField     = "_mutex";
-    static constexpr const utf8* kEntryFields = "_entries";
+    static constexpr const utf8* kEntryMembers = "_entries";
 
     static uint32 getRegisteredCount( TickBatchRegistrySubsystem& registry )
     {
         ScopedLock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( registry, kMutexField ) };
-        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kEntryFields ).getCount();
+        return test::ReflectedFieldRead::edit<RegistrationList<TickBatchRegistrySubsystem::Entry>>( registry, kEntryMembers ).getCount();
     }
 };
 

@@ -749,7 +749,7 @@ namespace sw
             emit.textTable( pTableName, texts );
             parts.push_back( CodeGeneratorInternal::makeCall( pWith, pTableName ) );
         };
-        addTextTable( "kRemovedFieldNames", "withRemovedFieldNames", typeInfo._removedFields );
+        addTextTable( "kRemovedFieldNames", "withRemovedFieldNames", typeInfo._removedProperties );
         addTextTable( "kTypeAliases", "withAliases", CodeGeneratorInternal::makeAliasList( typeInfo._aliases, typeInfo._fullyQualifiedName ) );
         addTextTable( "kRetiredTypeNames", "withRetiredTypeNames", typeInfo._removedTypes );
 

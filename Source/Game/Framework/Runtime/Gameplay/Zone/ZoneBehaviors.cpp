@@ -259,7 +259,7 @@ namespace sw
                     pBody->applyPhysicsField( field );
             }
 
-            void appendForceField( const ZoneCompiledBehavior& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outFields ) const override
+            void appendForceField( const ZoneCompiledBehavior& module, const shadermath::VFXForceField& volume, vector<shadermath::VFXForceField>& outForces ) const override
             {
                 const ZoneFieldDirectionRow& row = kZoneFieldDirectionRows[module.getEnum<ZoneFieldDirection>( Direction )];
                 if ( row._bForceField == false )
@@ -301,7 +301,7 @@ namespace sw
                 const bool bPushes        = strengths[0] != 0.0f || strengths[1] != 0.0f || strengths[2] != 0.0f;
                 const bool bChangesMotion = field._drag > 0.0f || field._gravityScale != 1.0f;
                 if ( bPushes || bChangesMotion )
-                    outFields.push_back( field );
+                    outForces.push_back( field );
             }
 
         private:

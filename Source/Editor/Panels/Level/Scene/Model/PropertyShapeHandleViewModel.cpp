@@ -833,7 +833,7 @@ namespace sw::editor
         if ( cached != _nestedFieldMap.end() )
             return cached->second;
 
-        vector<PropertyShapeNestedField> fields;
+        vector<PropertyShapeNestedField> nestedProperties;
         const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
         for ( const PropertyInfo& prop : type.getProperties() )
         {
@@ -845,9 +845,9 @@ namespace sw::editor
             if ( pFieldType == nullptr )
                 continue;
             if ( collectDeclarations( *pFieldType ).empty() == false )
-                fields.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
+                nestedProperties.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
         }
-        return _nestedFieldMap[&type] = std::move( fields );
+        return _nestedFieldMap[&type] = std::move( nestedProperties );
     }
 
     const vector<GameObjectHandle>& PropertyShapeHandleSession::collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& handles, uint64 selectionRevision )

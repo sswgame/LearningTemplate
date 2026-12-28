@@ -275,14 +275,14 @@ namespace sw::editor
     {
         if ( EditorWidgets::drawSearchField( "##memoryNameFilter", _nameFilter, SW_LOCKEY( "EditorMemory", "FilterHint" ), EditorWidth::columns( MemoryPanelInternal::kSearchColumns ), true, "memory.nameFilter" ) )
             _viewModel.setNameFilter( _nameFilter.c_str() );
-        if ( _viewState._filterOptions.empty() == false )
+        if ( _viewState._filterChoices.empty() == false )
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kTypeFilterColumns );
             const auto getFilterLabel = [this]( uint32 index )
-            { return _viewState._filterOptions[index].c_str(); };
+            { return _viewState._filterChoices[index].c_str(); };
             uint32 filterIndex = _viewState._filterIndex;
-            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._filterOptions.size() ), getFilterLabel, filterIndex ) )
+            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._filterChoices.size() ), getFilterLabel, filterIndex ) )
                 _viewModel.setFilterIndex( filterIndex );
             EditorAutomationTags::record( "memory.typeFilter" );
         }

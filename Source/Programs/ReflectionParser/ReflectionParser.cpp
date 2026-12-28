@@ -73,7 +73,7 @@ int32 main( int32 argc, utf8* argv[] )
     if ( params.isBuiltinsGenMode() )
         return sw::writeReflectBuiltinsGen( params ) ? 0 : 1;
 
-    if ( session._config.load( params._configPath, params._targetArguments, params._targetOptions ) == false )
+    if ( session._config.load( params._configPath, params._targetArguments, params._targetFlags ) == false )
         return 1;
     session.loadReflectBuiltins();
 

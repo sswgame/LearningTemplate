@@ -99,7 +99,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         SW_EXPECT_FALSE( document.isUnsaved() );
         GameConfig* const pConfig    = static_cast<GameConfig*>( document.getInstance() );
         const DataPath    packRoot   = pConfig->_packRoot;
-        const size_t      fieldCount = pConfig->_cookRules._entryIDFields.size();
+        const size_t      fieldCount = pConfig->_cookRules._entryIDProperties.size();
         // 데이터 경로 칸은 읽기만 값을 넣는다(DataPath) — 되돌리기 글로 고친 값을 넣는다.
         // 따옴표까지 견준다 — 팩 루트 글(`game`)은 키 `_gameName` · 쿠킹 규칙 경로에도 들어 있다.
         const string gameName = pConfig->_gameName;
@@ -120,7 +120,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         GameConfig* const pSaved = static_cast<GameConfig*>( reopened.getInstance() );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, pSaved->_packRoot.get() );
         SW_EXPECT_EQUAL( gameName, pSaved->_gameName );
-        SW_EXPECT_EQUAL( fieldCount, pSaved->_cookRules._entryIDFields.size() );
+        SW_EXPECT_EQUAL( fieldCount, pSaved->_cookRules._entryIDProperties.size() );
         SW_EXPECT_TRUE( packRoot.get() != pSaved->_packRoot.get() );
     }
 }

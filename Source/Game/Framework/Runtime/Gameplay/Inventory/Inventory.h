@@ -76,7 +76,7 @@ namespace sw
 
         vector<hashed_string> _detachedParts{}; ///< 맞아서 떨어져 나간 외형 부품 이름(모자가 날아감, 갑옷 판이 깨짐)
         vector<SocketedItem>  _socketedList{};  ///< 어빌리티 칸에 끼운 아이템(칸 번호 순서, 빈 칸은 빈 것). 뒤의 빈 것은 지운다(`replaceSocketed`)
-        vector<RolledOption>  _options{};       ///< 굴려 붙은 부옵션(`ItemDef::_options`). id 가 능력치 이름이다
+        vector<RolledOption>  _rolls{};         ///< 굴려 붙은 부옵션(`ItemDef::_choices`). id 가 능력치 이름이다
         EvolutionRecord       _evolution{};     ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
 #define SW_INVENTORY_SLOT_VALUE_MEMBER( type, name, initial, stateBytes ) type name initial;
         SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_MEMBER )
@@ -88,7 +88,7 @@ namespace sw
         /** @brief 로컬에서 쓰고 꺼낼 수 있는 @p itemID 칸이면 true 입니다(서버 개체 제외). 세기 · 꺼내기 · 소비가 이 판정 하나를 봅니다. */
         bool isLocalItem( const hashed_string& itemID ) const { return _itemID == itemID && isServerItem() == false; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _detachedParts.empty() == false || _socketedList.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _options.empty() == false || _evolution.canRevert(); }
+        bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _detachedParts.empty() == false || _socketedList.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _rolls.empty() == false || _evolution.canRevert(); }
         /** @brief 아이템 @p itemID 의 품질 @p quality 묶음을 더 쌓을 수 있는 칸이면 true 입니다. 넣기 · 옮기기 · 정렬 · 자리 판정이 이 겹침 규칙 하나를 봅니다(개수 상한은 부르는 쪽). */
         bool isStackOf( const hashed_string& itemID, int32 quality ) const { return _itemID == itemID && _quality == quality && hasInstanceState() == false; }
         /** @brief @p other 와 한 칸으로 합칠 수 있으면 true 입니다(`isStackOf`). */
@@ -99,7 +99,7 @@ namespace sw
 #define SW_INVENTORY_SLOT_VALUE_SAME( type, name, initial, stateBytes ) name == other.name&&
             const bool bSameValues = SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_SAME ) true;
 #undef SW_INVENTORY_SLOT_VALUE_SAME
-            const bool bSameLists = _evolution._pastForms == other._evolution._pastForms && _detachedParts == other._detachedParts && _socketedList == other._socketedList && _options == other._options;
+            const bool bSameLists = _evolution._pastForms == other._evolution._pastForms && _detachedParts == other._detachedParts && _socketedList == other._socketedList && _rolls == other._rolls;
             return bSameValues && bSameLists && _customization.isEquivalent( other._customization );
         }
         /** @brief 겹침 키(id · 품질)와 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 단계 · 실패 누적 · 부옵션 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
@@ -107,7 +107,7 @@ namespace sw
         {
             _detachedParts    = source._detachedParts;
             _socketedList     = source._socketedList;
-            _options          = source._options;
+            _rolls            = source._rolls;
             _enhanceLevel     = source._enhanceLevel;
             _enhanceFailCount = source._enhanceFailCount;
             _evolution        = source._evolution;

@@ -81,7 +81,7 @@ namespace sw::editor
         uint8                     _bCompareMode{ SW_FALSE };
         uint8                     _bRemoteAvailable{ SW_FALSE }; ///< Multiplayer 창 Inspector 가 원격 서버에 붙어 있다
         uint8                     _bExportPending{ SW_FALSE };
-        vector<string>            _filterOptions{}; ///< 형식 거르기 값(0 번은 모두). 거르기 칸이 없는 시트는 비어 있다
+        vector<string>            _filterChoices{}; ///< 형식 거르기 값(0 번은 모두). 거르기 칸이 없는 시트는 비어 있다
         uint32                    _filterIndex{ 0 };
         string                    _statusLine{};         ///< 마지막 내보내기 · 원격 결과
         uint64                    _builtGeneration{ 0 }; ///< 표 · 막대 · 힙 · 라벨을 지은 때의 `MemoryViewModel` 세대. 같으면 `gather` 가 다시 짓지 않는다(0 은 아직 짓지 않음)
@@ -172,7 +172,7 @@ namespace sw::editor
 
     private:
         /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
-        void collectFilterChoices( vector<string>& outOptions ) const;
+        void collectFilterChoices( vector<string>& outChoices ) const;
         /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
         AbsolutePath reserveExportFolder();
 

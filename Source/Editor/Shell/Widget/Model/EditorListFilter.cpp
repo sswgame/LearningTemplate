@@ -21,12 +21,12 @@ namespace sw::editor
         return StringUtil::contains( field, _filter, TextCase::IgnoreCase );
     }
 
-    bool EditorListFilter::matchesAny( std::initializer_list<string_view> fields ) const
+    bool EditorListFilter::matchesAny( std::initializer_list<string_view> texts ) const
     {
         if ( _filter.empty() )
             return true;
 
-        for ( const string_view field : fields )
+        for ( const string_view field : texts )
         {
             if ( matches( field ) )
                 return true;

@@ -175,21 +175,21 @@ namespace sw
             /** @brief `<정의>:<강화>:<끼운 것,… | ->:<free | bound>` 를 읽어 새 개체 하나를 발행 요청에 싣습니다. */
             [[nodiscard]] static bool tryAddEquipment( string_view text, const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
             {
-                vector<string_view> fields;
-                StringUtil::forEachToken( text, ":", [&fields]( string_view field )
-                { fields.push_back( field ); } );
-                if ( fields.size() != 4 )
+                vector<string_view> columns;
+                StringUtil::forEachToken( text, ":", [&columns]( string_view field )
+                { columns.push_back( field ); } );
+                if ( columns.size() != 4 )
                     return false;
-                const bool bBound = fields[3] == "bound";
-                if ( bBound == false && fields[3] != "free" )
+                const bool bBound = columns[3] == "bound";
+                if ( bBound == false && columns[3] != "free" )
                     return false;
                 LedgerItem item;
-                if ( StringUtil::parseInt( fields[1], item._state._enhanceLevel ) == false )
+                if ( StringUtil::parseInt( columns[1], item._state._enhanceLevel ) == false )
                     return false;
-                if ( fields[2] != "-" )
+                if ( columns[2] != "-" )
                 {
                     bool bAllItems = true;
-                    StringUtil::forEachToken( fields[2], ",", [&item, &bAllItems]( string_view socketed )
+                    StringUtil::forEachToken( columns[2], ",", [&item, &bAllItems]( string_view socketed )
                     {
                         const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetType::Item, socketed );
                         if ( socketedID.has_value() )
@@ -201,7 +201,7 @@ namespace sw
                         return false;
                 }
                 item._state._bBound                   = bBound ? SW_TRUE : SW_FALSE;
-                const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( fields[0], SecureRandom::nextUint64() );
+                const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( columns[0], SecureRandom::nextUint64() );
                 if ( assetID.has_value() == false || item._state.isValid() == false )
                     return false;
                 item._assetID = *assetID;

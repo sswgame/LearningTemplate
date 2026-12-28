@@ -119,7 +119,7 @@ namespace sw
         string _targetValue{}; ///< 전역 변수 대상에 넘길 글. 비면 선택지 순번(0 부터)입니다.
 
         /** @brief @p options 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
-        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& options, string_view value );
+        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& choices, string_view value );
     };
 
     /**
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY( Name = "default" )
         string _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
         PROPERTY( RepeatedElement, Name = "Option" )
-        vector<UserSettingOption> _options{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
+        vector<UserSettingOption> _choices{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
         PROPERTY( Name = "target" )

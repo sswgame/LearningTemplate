@@ -27,24 +27,24 @@ namespace sw
             static constexpr uint32 kMaxSameSecondSuffix = 100;
 
             /** @brief 칸 하나를 CSV 표 줄에 더합니다 — 바이트 칸은 원값과 MB 둘, 수는 원값, 글은 그대로. */
-            static void appendCells( const MemoryColumn& column, const MemoryCell& cell, vector<string>& outFields )
+            static void appendCells( const MemoryColumn& column, const MemoryCell& cell, vector<string>& outCells )
             {
                 switch ( column._type )
                 {
                     case MemoryColumnType::Text:
                     {
-                        outFields.push_back( cell._text );
+                        outCells.push_back( cell._text );
                         return;
                     }
                     case MemoryColumnType::Count:
                     {
-                        outFields.push_back( to_string( cell._value ) );
+                        outCells.push_back( to_string( cell._value ) );
                         return;
                     }
                     case MemoryColumnType::Bytes:
                     {
-                        outFields.push_back( to_string( cell._value ) );
-                        outFields.push_back( MemorySnapshotExport::formatMegabytes( static_cast<float64>( cell._value ) ) );
+                        outCells.push_back( to_string( cell._value ) );
+                        outCells.push_back( MemorySnapshotExport::formatMegabytes( static_cast<float64>( cell._value ) ) );
                         return;
                     }
                 }
@@ -90,20 +90,20 @@ namespace sw
     string CSVTable::writeText() const
     {
         string     text{ kByteOrderMark };
-        const auto appendLine = [&text]( const vector<string>& fields )
+        const auto appendLine = [&text]( const vector<string>& cells )
         {
-            for ( size_t index = 0; index < fields.size(); ++index )
+            for ( size_t index = 0; index < cells.size(); ++index )
             {
                 if ( index > 0 )
                     text += ',';
-                appendField( text, fields[index] );
+                appendField( text, cells[index] );
             }
             text += "\r\n"; // RFC 4180 의 줄 끝 — 엑셀 · 스프레드시트가 둘 다 읽는다
         };
         appendLine( _headers );
-        for ( const vector<string>& fields : _rows )
+        for ( const vector<string>& cells : _rows )
         {
-            appendLine( fields );
+            appendLine( cells );
         }
         return text;
     }
@@ -140,11 +140,11 @@ namespace sw
         table._rows.reserve( sheet._rows.size() );
         for ( const MemoryRow& row : sheet._rows )
         {
-            vector<string>& fields = table._rows.emplace_back();
-            fields.reserve( table._headers.size() );
+            vector<string>& cells = table._rows.emplace_back();
+            cells.reserve( table._headers.size() );
             for ( uint32 column = 0; column < schema._columnCount; ++column )
             {
-                Internal::appendCells( schema._pColumn[column], column < row._cells.size() ? row._cells[column] : MemoryCell{}, fields );
+                Internal::appendCells( schema._pColumn[column], column < row._cells.size() ? row._cells[column] : MemoryCell{}, cells );
             }
         }
         return table;
@@ -172,19 +172,19 @@ namespace sw
         table._rows.reserve( diff._rows.size() );
         for ( const MemoryDiffRow& row : diff._rows )
         {
-            vector<string>& fields = table._rows.emplace_back( row._keyTexts );
+            vector<string>& cells = table._rows.emplace_back( row._keyTexts );
             for ( const uint64 value : { row._before, row._after } )
             {
-                fields.push_back( to_string( value ) );
+                cells.push_back( to_string( value ) );
                 if ( bBytes )
-                    fields.push_back( formatMegabytes( static_cast<float64>( value ) ) );
+                    cells.push_back( formatMegabytes( static_cast<float64>( value ) ) );
             }
             string delta;
             StringUtil::appendNumber( delta, row._delta );
-            fields.push_back( std::move( delta ) );
+            cells.push_back( std::move( delta ) );
             if ( bBytes )
-                fields.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
-            fields.push_back( getEnumName( row._status ) );
+                cells.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
+            cells.push_back( getEnumName( row._status ) );
         }
         return table;
     }
