@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Curve/SplinePath.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Curve/ArcLengthSpan.h"
@@ -20,15 +21,59 @@ namespace sw
             /** @brief 수평 접선을 낼 수 있는 구간의 수평 길이 하한(m)입니다. 이보다 짧으면(수직 구간) 접선은 +Z 다. */
             static constexpr float32 kMinFlatLength = MathUtil::kLooseEpsilon;
 
-            static float3 evaluateCatmullRomDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
+            using SegmentPoints = float3[4]; ///< 구간 식에 넣는 조절점 넷
+
+            /**
+             * @brief 곡선 종류 하나의 규칙입니다. 종류마다 한 줄이라, 종류를 더하면 열거자와 이 줄 하나를 더한다.
+             * @details 구간 `n` 의 첫 점은 조절점 `n × _pointStride + _pointOffset` 이고, 식은 거기서 이어지는 넷을 받는다(꺾은선은 앞 둘만 읽는다).
+             */
+            struct TypeRow
             {
+                int32 ( *_pComputeSegmentCount )( int32 pointCount, bool bClosed ); ///< 점 수가 종류의 규칙에 어긋나면 0
+                float3 ( *_pEvaluate )( const SegmentPoints& points, float32 t );
+                float3 ( *_pEvaluateDerivative )( const SegmentPoints& points, float32 t ); ///< 정규화하기 전의 미분
+                int32 _pointStride;
+                int32 _pointOffset;
+            };
+
+            /** @brief 점마다 구간이 하나인 종류(모든 점을 지난다)의 구간 수입니다. */
+            static int32 computePointSegmentCount( int32 pointCount, bool bClosed ) { return pointCount < 2 ? 0 : ( bClosed ? pointCount : pointCount - 1 ); }
+
+            static int32 computeBezierSegmentCount( int32 pointCount, bool bClosed )
+            {
+                const bool bOpenShape   = bClosed == false && pointCount >= 4 && ( pointCount - 1 ) % 3 == 0;
+                const bool bClosedShape = bClosed && pointCount >= 3 && pointCount % 3 == 0;
+                return bOpenShape ? ( pointCount - 1 ) / 3 : ( bClosedShape ? pointCount / 3 : 0 );
+            }
+
+            static float3 evaluateCatmullRom( const SegmentPoints& points, float32 t ) { return float3::catmullRom( points[0], points[1], points[2], points[3], t ); }
+            static float3 evaluateBezier( const SegmentPoints& points, float32 t ) { return float3::cubicBezier( points[0], points[1], points[2], points[3], t ); }
+            static float3 evaluateLinear( const SegmentPoints& points, float32 t ) { return float3::lerp( points[0], points[1], t ); }
+            static float3 evaluateLinearDerivative( const SegmentPoints& points, float32 /*t*/ ) { return points[1] - points[0]; }
+
+            static float3 evaluateCatmullRomDerivative( const SegmentPoints& points, float32 t )
+            {
+                const float3& p0 = points[0];
+                const float3& p1 = points[1];
+                const float3& p2 = points[2];
+                const float3& p3 = points[3];
                 return ( ( p2 - p0 ) + ( p0 * 2.0f - p1 * kCatmullRomSquareP1 + p2 * kCatmullRomSquareP2 - p3 ) * ( 2.0f * t ) + ( p1 * kCatmullRomCubeInner - p0 - p2 * kCatmullRomCubeInner + p3 ) * ( kCubicDerivativeScale * t * t ) ) * 0.5f;
             }
 
-            static float3 evaluateBezierDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
+            static float3 evaluateBezierDerivative( const SegmentPoints& points, float32 t )
             {
                 const float32 u = 1.0f - t;
-                return ( p1 - p0 ) * ( kCubicDerivativeScale * u * u ) + ( p2 - p1 ) * ( 2.0f * kCubicDerivativeScale * u * t ) + ( p3 - p2 ) * ( kCubicDerivativeScale * t * t );
+                return ( points[1] - points[0] ) * ( kCubicDerivativeScale * u * u ) + ( points[2] - points[1] ) * ( 2.0f * kCubicDerivativeScale * u * t ) + ( points[3] - points[2] ) * ( kCubicDerivativeScale * t * t );
+            }
+
+            static const TypeRow& getTypeRow( SplineType type )
+            {
+                static constexpr auto kRows = EnumArray<SplineType, TypeRow>::makeKeyed( {
+                    {SplineType::CatmullRom, { &computePointSegmentCount, &evaluateCatmullRom, &evaluateCatmullRomDerivative, 1, -1 }},
+                    {    SplineType::Bezier,         { &computeBezierSegmentCount, &evaluateBezier, &evaluateBezierDerivative, 3, 0 }},
+                    {    SplineType::Linear,          { &computePointSegmentCount, &evaluateLinear, &evaluateLinearDerivative, 1, 0 }},
+                } );
+                return kRows[type];
             }
         };
     } // namespace
@@ -54,26 +99,9 @@ namespace sw
     bool SplinePath::initialize( const vector<float3>& controlPoints, SplineType type, bool bClosed, int32 samplesPerSegment )
     {
         clear();
-        _type             = type;
-        _bClosed          = bClosed ? SW_TRUE : SW_FALSE;
-        const int32 count = static_cast<int32>( controlPoints.size() );
-        int32       segmentCount{ 0 };
-        switch ( type )
-        {
-            case SplineType::CatmullRom:
-            case SplineType::Linear:
-            {
-                segmentCount = count < 2 ? 0 : ( bClosed ? count : count - 1 );
-                break;
-            }
-            case SplineType::Bezier:
-            {
-                const bool bOpenShape   = bClosed == false && count >= 4 && ( count - 1 ) % 3 == 0;
-                const bool bClosedShape = bClosed && count >= 3 && count % 3 == 0;
-                segmentCount            = bOpenShape ? ( count - 1 ) / 3 : ( bClosedShape ? count / 3 : 0 );
-                break;
-            }
-        }
+        _type                    = type;
+        _bClosed                 = bClosed ? SW_TRUE : SW_FALSE;
+        const int32 segmentCount = SplinePathInternal::getTypeRow( type )._pComputeSegmentCount( static_cast<int32>( controlPoints.size() ), bClosed );
         if ( segmentCount <= 0 || samplesPerSegment < 1 ) // 표본 수 1 미만은 맞추지 않고 거절한다
             return false;
         const int64 tableCount64 = static_cast<int64>( segmentCount ) * samplesPerSegment + ( bClosed ? 0 : 1 );
@@ -120,68 +148,39 @@ namespace sw
         return _controlPoints[static_cast<size_t>( index )];
     }
 
-    void SplinePath::splitParameter( float32 parameter, int32& outSegment, float32& outT ) const
+    void SplinePath::splitParameter( float32 parameter, float3 ( &outPoints )[4], float32& outT ) const
     {
         // NaN 매개변수는 clamp 를 지나 구간 번호 변환(int32)이 정의되지 않은 동작이 된다 — 처음으로 본다
         const float32 clamped = MathUtil::isFinite( parameter ) ? MathUtil::clamp( parameter, 0.0f, static_cast<float32>( _segmentCount ) ) : 0.0f;
-        outSegment            = MathUtil::min( static_cast<int32>( clamped ), _segmentCount - 1 );
-        outT                  = clamped - static_cast<float32>( outSegment );
+        const int32   segment = MathUtil::min( static_cast<int32>( clamped ), _segmentCount - 1 );
+        outT                  = clamped - static_cast<float32>( segment );
+
+        const SplinePathInternal::TypeRow& typeRow = SplinePathInternal::getTypeRow( _type );
+        int32                              index   = segment * typeRow._pointStride + typeRow._pointOffset;
+        for ( float3& point : outPoints )
+        {
+            point = getControlPointWrapped( index++ );
+        }
     }
 
     float3 SplinePath::evaluate( float32 parameter ) const
     {
         if ( _segmentCount <= 0 )
             return float3{};
-        int32   segment{ 0 };
+        float3  points[4];
         float32 t{ 0.0f };
-        splitParameter( parameter, segment, t );
-        switch ( _type )
-        {
-            case SplineType::CatmullRom:
-            {
-                return float3::catmullRom( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ),
-                                           getControlPointWrapped( segment + 2 ), t );
-            }
-            case SplineType::Bezier:
-            {
-                const int32 base = segment * 3;
-                return float3::cubicBezier( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
-                                            getControlPointWrapped( base + 3 ), t );
-            }
-            case SplineType::Linear:
-            {
-                return float3::lerp( getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ), t );
-            }
-        }
-        return float3{};
+        splitParameter( parameter, points, t );
+        return SplinePathInternal::getTypeRow( _type )._pEvaluate( points, t );
     }
 
     float3 SplinePath::evaluateDerivative( float32 parameter ) const
     {
         if ( _segmentCount <= 0 )
             return float3{ 0.0f, 0.0f, 1.0f };
-        int32   segment{ 0 };
+        float3  points[4];
         float32 t{ 0.0f };
-        splitParameter( parameter, segment, t );
-        switch ( _type )
-        {
-            case SplineType::CatmullRom:
-            {
-                return SplinePathInternal::evaluateCatmullRomDerivative( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ),
-                                                                         getControlPointWrapped( segment + 1 ), getControlPointWrapped( segment + 2 ), t );
-            }
-            case SplineType::Bezier:
-            {
-                const int32 base = segment * 3;
-                return SplinePathInternal::evaluateBezierDerivative( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
-                                                                     getControlPointWrapped( base + 3 ), t );
-            }
-            case SplineType::Linear:
-            {
-                return getControlPointWrapped( segment + 1 ) - getControlPointWrapped( segment );
-            }
-        }
-        return float3{ 0.0f, 0.0f, 1.0f };
+        splitParameter( parameter, points, t );
+        return SplinePathInternal::getTypeRow( _type )._pEvaluateDerivative( points, t );
     }
 
     float32 SplinePath::wrapDistance( float32 distance ) const

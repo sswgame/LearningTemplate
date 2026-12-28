@@ -377,6 +377,10 @@ namespace sw
                                         addMaterialValue( outValue, owner, hashed_string{}, hashed_string{}, drive._target, pValue->_number, ResolvedMaterialTarget::PaletteSwap, 0 );
                                         break;
                                     }
+                                    case CustomizationDriveType::Count:
+                                    {
+                                        break;
+                                    }
                                 }
                             }
                             break;
