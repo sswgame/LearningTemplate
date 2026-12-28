@@ -1,7 +1,7 @@
 /**
  * @file ExtractionRaidCatalog.h
- * @brief 출격 · 탈출 판(`*.extractionraid.xml`)의 데이터입니다 — 규칙 수치(방어구 장비 칸 포함), 탄(관통 등급 · 출혈), 방어구 등급, 치료, 보급, 기지 · 탈출구 · 벽 · 상자 · 봇의 자리.
- * @details 아이템의 이름 · 겹침 수 · 값은 디렉터가 씬 참조로 받는 `ItemCatalog` 에 있다. `<Ammo>` · `<Armor>` · `<Heal>` 의 id 와 `<Supply>` · `<Crate>` · `<Bot loot>` 의 아이템은 그 카탈로그의 id 이고,
+ * @brief 출격 · 탈출 판(`*.extractionraid.xml`)의 데이터입니다 — 규칙 수치(장비 칸 · 거점 가게 포함), 탄(관통 등급 · 출혈), 방어구 · 총 등급, 치료, 보급, 기지 · 탈출구 · 벽 · 상자 · 봇의 자리.
+ * @details 아이템의 이름 · 겹침 수 · 값은 디렉터가 씬 참조로 받는 `ItemCatalog` 에 있다. `<Ammo>` · `<Armor>` · `<Weapon>` · `<Heal>` 의 id 와 `<Supply>` · `<Crate>` · `<Bot loot>` 의 아이템은 그 카탈로그의 id 이고,
  *          다른 파일이라 판을 열 때 `validateItems` 가 본다. 봇이 쏘는 탄(`<Bot ammo>`)은 같은 파일의 `<Ammo>` 다(참조 표 `data_catalog_references.xml`).
  */
 #pragma once
@@ -27,6 +27,7 @@
 namespace sw
 {
     class ItemCatalog;
+    struct ExtractionRaidCounter;
     struct ItemDef;
 
     /** @brief 규칙 수치(`<Rules>`)입니다. 값은 데이터에만 있다(없는 파일은 읽기 실패). */
@@ -47,6 +48,10 @@ namespace sw
         int32 _stashSlots{ 24 };
         PROPERTY( DefaultName )
         hashed_string _armorSlot{ "Body" }; ///< 방어구 장비 칸의 이름이자 그 칸이 받는 종류(`ItemDef::_equipSlot`). `<Armor>` 는 이 칸에 낀 동안만 판정에 든다
+        PROPERTY()
+        hashed_string _weaponSlot{}; ///< 총 장비 칸의 이름이자 종류. 비면 총 칸이 없고 `fireRange` · `fireInterval` 의 총 하나로 쏜다
+        PROPERTY()
+        hashed_string _shop{}; ///< 거점 창구가 쓰는 가게 id(`*.shops.xml`). 씬이 가게를 주는 판에만 적는다
         PROPERTY( Min = 0.1 )
         float32 _visionRange{ 16.0f };
         PROPERTY( Min = 1.0, Max = 180.0 )
@@ -71,6 +76,9 @@ namespace sw
         Duration _bleedInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 1 )
         int32 _maxBleedCount{ 3 };
+
+        /** @brief 장비 칸 구성(`Equipment` 의 slotLayout)입니다 — 방어구 칸과, 있으면 총 칸. */
+        string makeGearLayout() const;
     };
 
     /** @brief 한 발이 맞은 결과입니다. */
@@ -122,6 +130,22 @@ namespace sw
         CatalogKey<ItemDef> _id{};
         PROPERTY( Min = 1, Max = 6 )
         int32 _tier{ 1 };
+    };
+
+    /** @brief 총 한 종류입니다. id 는 아이템 id 다. 총 칸(`ExtractionRaidRules::_weaponSlot`)에 낀 동안 `<Rules>` 의 사거리 · 연사 간격 대신 이 값으로 쏜다. */
+    REFLECT()
+    struct ExtractionRaidWeaponDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        CatalogKey<ItemDef> _id{};
+        PROPERTY( Min = 1, Max = 6 )
+        int32 _tier{ 1 }; ///< 낀 것보다 높으면 장비 명령이 바꿔 낀다
+        PROPERTY( Min = 0.1 )
+        float32 _fireRange{ 14.0f };
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _fireInterval{ Duration::fromMilliseconds( 400 ) };
     };
 
     /** @brief 치료 아이템 한 종류입니다. id 는 아이템 id 다. */
@@ -268,11 +292,11 @@ namespace sw
     /**
      * @class ExtractionRaidCatalog
      * @brief `<ExtractionRaidCatalog><Rules raidTime="180" …/><Base x="0" z="0" radius="5"/><Ammo id="round_soft" damage="22" penetration="1" bleedChance="0.3"/>
-     *        <Armor id="vest_plate" tier="2"/><Heal id="field_wrap" amount="15" stopsBleed="true"/><Supply item="round_soft" count="12"/><Exit id="north" x="0" z="20"/>
+     *        <Armor id="vest_plate" tier="2"/><Weapon id="rail_carbine" tier="1" fireRange="14" fireInterval="0.3"/><Heal id="field_wrap" amount="15" stopsBleed="true"/><Supply item="round_soft" count="12"/><Exit id="north" x="0" z="20"/>
      *        <Wall x="3" z="12" sizeX="1" sizeZ="6"/><Crate id="locker" item="copper_coil" count="2" x="6" z="9"/><Bot id="guard" ammo="round_soft" x="4" z="14" armorTier="1"/></ExtractionRaidCatalog>` 를 읽습니다.
      * @details `<Rules>` · `<Base>` 는 꼭 한 번, `<Ammo>` · `<Exit>` 는 하나 이상 있어야 한다(쏠 탄이 없거나 나갈 곳이 없는 판은 끝나지 않는다).
      *          기지 · 탈출구 · 상자 · 봇의 자리가 `<Wall>` 안이면 읽기 오류다(닿을 수도 볼 수도 없다).
-     *          `<Armor>` 의 아이템은 `<Rules armorSlot>` 칸에 낄 수 있어야 한다(아이템의 `slot` 이 그 칸의 종류). 아이템이 다른 파일이라 `validateItems` 가 본다.
+     *          `<Armor>` 의 아이템은 `<Rules armorSlot>` 칸에, `<Weapon>` 의 아이템은 `<Rules weaponSlot>` 칸에 낄 수 있어야 한다(아이템의 `slot` 이 그 칸의 종류). 아이템이 다른 파일이라 `validateItems` 가 본다.
      */
     class SW_KIT_API ExtractionRaidCatalog : public XMLCatalog<ExtractionRaidCatalog>
     {
@@ -295,11 +319,14 @@ namespace sw
         const vector<ExtractionRaidBotDef>&    getBots() const { return _botCatalog.getAll(); }
         const ExtractionRaidAmmoDef*           findAmmo( const hashed_string& itemID ) const { return _ammoCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
         const ExtractionRaidArmorDef*          findArmor( const hashed_string& itemID ) const { return _armorCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
+        const ExtractionRaidWeaponDef*         findWeapon( const hashed_string& itemID ) const { return _weaponCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
         const ExtractionRaidHealDef*           findHeal( const hashed_string& itemID ) const { return _healCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
         /** @brief 선분 @p from → @p to 사이에 벽이 있으면 true 입니다. 시야 · 탄 · 걸음이 함께 쓰는 하나뿐인 가림 판정입니다. */
         bool isBlocked( const float2& from, const float2& to ) const;
-        /** @brief 탄 · 방어구 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지, 방어구를 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        /** @brief 탄 · 방어구 · 총 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지, 방어구 · 총을 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
+        /** @brief 창구 데이터 @p counter 가 이 판에서 되는 것인지 봅니다(가게 id, 만들 수 있는 제작법, 셀 수 있는 의뢰 목표와 줄 수 있는 보상). 어긋난 것마다 오류 로그를 남기고 false 입니다. */
+        [[nodiscard]] bool validateCounter( const ExtractionRaidCounter& counter, const ItemCatalog& items ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ExtractionRaidCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -313,6 +340,7 @@ namespace sw
         ExtractionRaidBaseDef                      _base{ _elementRows.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
         GameCatalog<ExtractionRaidAmmoDef>         _ammoCatalog{ _elementRows.add<&ExtractionRaidCatalog::_ammoCatalog>( "Ammo" ) };
         GameCatalog<ExtractionRaidArmorDef>        _armorCatalog{ _elementRows.add<&ExtractionRaidCatalog::_armorCatalog>( "Armor" ) };
+        GameCatalog<ExtractionRaidWeaponDef>       _weaponCatalog{ _elementRows.add<&ExtractionRaidCatalog::_weaponCatalog>( "Weapon" ) };
         GameCatalog<ExtractionRaidHealDef>         _healCatalog{ _elementRows.add<&ExtractionRaidCatalog::_healCatalog>( "Heal" ) };
         vector<ExtractionRaidSupplyDef>            _supplies{ _elementRows.add<&ExtractionRaidCatalog::_supplies>( "Supply" ) };
         GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _elementRows.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };

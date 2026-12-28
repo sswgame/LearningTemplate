@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  고철 원정 거점 창구의 가게. 사는 값은 price, 파는 값은 아이템 value x sellMultiplier 다(한 개마다 반올림).
+  되사기 화면이 없어 buybackLimit 은 0 이고, 판 것은 사라진다.
+-->
+<ShopCatalog>
+	<Shop id="yard_counter" currency="scrip" sellMultiplier="0.5" restockDays="0" buybackLimit="0">
+		<Stock item="rail_carbine" price="90"/>
+		<Stock item="forged_slug" price="8"/>
+		<Stock item="seal_wrap" price="12"/>
+	</Shop>
+</ShopCatalog>

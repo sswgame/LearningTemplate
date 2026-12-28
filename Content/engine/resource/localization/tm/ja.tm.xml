@@ -92,6 +92,7 @@
 		<entry source="Base preset" text="基準プリセット" />
 		<entry source="Berserk" text="狂暴化" />
 		<entry source="Better armor in the bag - wear it" text="バッグにより良い防具がある — 着る" />
+		<entry source="Better gear in the bag - wear it" text="バッグにもっと良い装備がある — 装備する" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}" />
 		<entry source="Blackboard key" text="ブラックボードキー" />
@@ -169,6 +170,9 @@
 		       text="ストアに接続できませんでした。ウォレットにはサーバーの値が表示されます。" />
 		<entry source="Count" text="数" />
 		<entry source="Count (0 = until it fails)" text="回数(0 = 失敗するまで)" />
+		<entry source="Counter: buy {item} for {price}  (scrip {money})"
+		       text="窓口: {item} を買う {price}  (所持金 {money})" />
+		<entry source="Counter: make {item}  (scrip {money})" text="窓口: {item} を作る  (所持金 {money})" />
 		<entry source="Crash Reports" text="クラッシュレポート" />
 		<entry source="Crew" text="クルー" />
 		<entry source="Crimson Flame (cooldown)" text="紅炎(クールタイム)" />
@@ -518,6 +522,9 @@
 		<entry source="Open safe" text="開いた金庫" />
 		<entry source="Opponent" text="相手の" />
 		<entry source="Options" text="オプション" />
+		<entry source="Order: {quest}  {done}/{need}" text="依頼: {quest}  {done}/{need}" />
+		<entry source="Order: {quest} - done  (scrip {money})" text="依頼: {quest} — 完了  (所持金 {money})" />
+		<entry source="Order: {quest} - take it  (scrip {money})" text="依頼: {quest} — 受ける  (所持金 {money})" />
 		<entry source="Orthographic preset - the preview draws it in perspective."
 		       text="平行投影プリセット — プレビューは透視で描きます。" />
 		<entry source="Overdraw" text="オーバードロー" />
@@ -787,6 +794,8 @@
 		       text="取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃" />
 		<entry source="Take - Store - Next slot. Leave the base to deploy"
 		       text="取り出す · しまう · 次の枠 — 基地を出ると出撃" />
+		<entry source="Take or trade - Store - Next - Wear gear - Sell. Leave the base to deploy"
+		       text="取り出す・取引・しまう・次へ・装備・売る — 拠点を出ると出撃" />
 		<entry source="Target bones" text="ターゲットボーン" />
 		<entry source="Target object" text="対象オブジェクト" />
 		<entry source="Target yaw" text="ターゲットのヨー" />

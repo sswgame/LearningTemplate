@@ -2,7 +2,7 @@
 <!--
   고철 원정(maps/scrap_run)의 아이템 — 보관함과 출격 가방이 담는 것. 겹침 수 · 값은 여기, 쓰임(탄의 관통 등급 · 방어구 등급 · 치료)은 같은 폴더의 yard.extractionraid.xml 이 같은 id 로 적는다.
   value 는 정산의 값이다. 디렉터(ExtractionRaidGameModeComponent)가 씬 참조로 받는다.
-  방어구의 slot 은 그 파일 <Rules armorSlot> 의 장비 칸 종류다. 그 칸에 껴야 등급이 판정에 든다.
+  방어구 · 총의 slot 은 그 파일 <Rules armorSlot · weaponSlot> 의 장비 칸 종류다. 그 칸에 껴야 판정에 든다.
 -->
 <ItemCatalog>
   <Item id="scrap_slug" name="Scrap Slug" category="Ammo" maxStack="30" value="1"/>
@@ -12,4 +12,6 @@
   <Item id="copper_coil" name="Copper Coil" category="Salvage" maxStack="10" value="12"/>
   <Item id="gear_cluster" name="Gear Cluster" category="Salvage" maxStack="10" value="25"/>
   <Item id="relay_core" name="Relay Core" category="Salvage" maxStack="3" value="60"/>
+  <Item id="rail_carbine" name="Rail Carbine" category="Weapon" slot="Weapon" maxStack="1" value="100"/>
+  <Item id="coil_driver" name="Coil Driver" category="Weapon" slot="Weapon" maxStack="1" value="140"/>
 </ItemCatalog>

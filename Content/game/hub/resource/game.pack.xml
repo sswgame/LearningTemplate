@@ -73,6 +73,8 @@
   <Data type="ruintrial" owner="ruintrial" asset="7a1c3e9b5d2f4a6891b0c4d7e2f58a13"/>
   <Data type="extractionraid" owner="scraprun" asset="d34fc23cc51de526326380a9c1db084c"/>
   <Data type="items" owner="scraprun" asset="b6756543983812567e312c0a654bcb52"/>
+  <Data type="quests" owner="scraprun" asset="37d1167ae5e148136b774c3d7ec4107b"/>
+  <Data type="recipes" owner="scraprun" asset="609dc50d4b6a14acc74a4f0d340c234a"/>
   <Data type="seavoyage" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data type="tags" owner="shooter3d" asset="74b4fcdb3ef8c7b87c5af2bfe9b9eb84"/>
   <Data type="conquest" owner="sidescrollconquest" asset="8b513f2b5f93488993f7c3e1924d7948"/>

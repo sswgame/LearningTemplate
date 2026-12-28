@@ -14,12 +14,15 @@
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidStash.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestExtractionRaidRules )
 
-// 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 방어구 장비 칸, 출혈, 시야 원뿔, 벽의 가림(시야 · 탄 · 걸음), 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과), 자동 플레이 명령과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
+// 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 방어구 · 총 장비 칸, 출혈, 시야 원뿔, 벽의 가림(시야 · 탄 · 걸음), 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과), 거점 창구(팔기 · 사기 · 만들기 · 의뢰), 자동 플레이 명령과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
 
 using namespace sw;
 
@@ -34,6 +37,7 @@ namespace
         <Item id="vest_plate" name="Plate Vest" slot="Body" value="40"/>
         <Item id="field_wrap" name="Field Wrap" maxStack="5" value="5"/>
         <Item id="copper_coil" name="Copper Coil" maxStack="10" value="12"/>
+        <Item id="carbine" name="Carbine" slot="Weapon" value="20"/>
     </ItemCatalog>)";
 
     /** @brief 기지(0, 0)와 탈출구(0, 20) 사이를 가로막는 벽입니다: x -3 ~ 3, z 9.5 ~ 10.5. 봇(0, 12)은 벽 북쪽에 있다. */
@@ -80,6 +84,102 @@ namespace
     constexpr int32 kHardSlot = 2;
     constexpr int32 kVestSlot = 3;
     constexpr int32 kSupplied = 18; // 10 + 2 + 5 + 1
+
+    /** @brief 거점 창구가 있는 판입니다. 보관함 칸 0 은 탄, 칸 1 은 구리입니다. `<Rules>` 의 총은 사거리 4 · 간격 0.5 초라 카빈(14 · 0.25)과 갈립니다. 봇은 (0, 12). */
+    constexpr const utf8* kCounterRaidXML = R"(<ExtractionRaidCatalog>
+        <Rules bagSlots="4" stashSlots="6" weaponSlot="Weapon" shop="counter" fireRange="4" fireInterval="0.5"/>
+        <Base x="0" z="0" radius="4"/>
+        <Ammo id="round_soft" damage="20" penetration="1" bleedChance="0"/>
+        <Weapon id="carbine" tier="1" fireRange="14" fireInterval="0.25"/>
+        <Supply item="round_soft" count="10"/>
+        <Supply item="copper_coil" count="5"/>
+        <Exit id="north" x="0" z="20" radius="2"/>
+        <Bot id="guard" ammo="round_soft" x="0" z="12" facingX="0" facingZ="-1" health="40"/>
+    </ExtractionRaidCatalog>)";
+
+    constexpr const utf8* kShopXML = R"(<ShopCatalog><Shop id="counter" currency="scrip" sellMultiplier="0.5" restockDays="0" buybackLimit="0">
+        <Stock item="carbine" price="15"/>
+    </Shop></ShopCatalog>)";
+
+    constexpr const utf8* kRecipeXML = R"(<RecipeCatalog><Recipe id="weave_wrap"><In item="copper_coil" count="2"/><Out item="field_wrap" count="1"/></Recipe></RecipeCatalog>)";
+
+    constexpr const utf8* kQuestXML = R"(<QuestCatalog>
+        <Quest id="bring_coil" name="Bring"><Stage id="bring" next="paid"><Objective type="Deliver" item="copper_coil" count="1"/></Stage>
+            <Stage id="paid" complete="true"><Reward scrip="60"/></Stage></Quest>
+        <Quest id="hunt_guard" name="Hunt"><Stage id="hunt" next="paid"><Objective type="Kill" target="guard" count="1"/></Stage>
+            <Stage id="paid" complete="true"><Reward scrip="30"/></Stage></Quest>
+    </QuestCatalog>)";
+
+    // 커서는 보관함 칸(0 ~ 5) 다음에 거래 줄이 가게 · 제작법 · 의뢰 차례로 선다.
+    constexpr int32 kBuyGunCursor     = 6;
+    constexpr int32 kCraftWrapCursor   = 7;
+    constexpr int32 kBringQuestCursor  = 8;
+    constexpr int32 kHuntQuestCursor   = 9;
+
+    struct Counter
+    {
+        ExtractionRaidCatalog       _catalog;
+        ItemCatalog                 _items;
+        ShopCatalog                 _shops;
+        RecipeCatalog               _recipes;
+        QuestCatalog                _quests;
+        optional<ExtractionRaidRun> _run;
+
+        [[nodiscard]] bool open()
+        {
+            if ( _catalog.loadFromDetachedText( kCounterRaidXML, "ExtractionRaidTest" ) == false || _items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) == false )
+                return false;
+            if ( _shops.loadFromDetachedText( kShopXML, "ExtractionRaidTest" ) == false || _recipes.loadFromDetachedText( kRecipeXML, "ExtractionRaidTest" ) == false )
+                return false;
+            if ( _quests.loadFromDetachedText( kQuestXML, "ExtractionRaidTest" ) == false )
+                return false;
+            const ExtractionRaidCounter counter{ &_shops, &_recipes, &_quests };
+            _run = ExtractionRaidRun::make( _catalog, ExtractionRaidStash{ _items, _catalog.getRules(), _quests }, 7, counter );
+            return _run.has_value();
+        }
+
+        void step( const ExtractionRaidCommand& command ) { _run->update( GameSeconds{ kStep }, command ); }
+
+        /** @brief 커서를 @p cursor 까지 넘깁니다. */
+        void select( int32 cursor )
+        {
+            ExtractionRaidCommand command;
+            command._bCursor = true;
+            for ( int32 moveCount = 0; moveCount <= kHuntQuestCursor && _run->getCursor() != cursor; ++moveCount )
+            {
+                step( command );
+            }
+        }
+
+        void interact( int32 cursor )
+        {
+            select( cursor );
+            ExtractionRaidCommand command;
+            command._bInteract = true;
+            step( command );
+        }
+
+        void sell( int32 stashSlot )
+        {
+            select( stashSlot );
+            ExtractionRaidCommand command;
+            command._bSell = true;
+            step( command );
+        }
+
+        /** @brief 보관함에서 @p itemID 가 든 첫 칸입니다. */
+        [[nodiscard]] optional<int32> findStashSlot( const utf8* pItemID ) const
+        {
+            const Inventory& tab = _run->getStash().getVaultTab();
+            for ( int32 slot = 0; slot < tab.getSlotCount(); ++slot )
+            {
+                const InventorySlot* const pPiece = tab.findFilledSlot( slot );
+                if ( pPiece != nullptr && pPiece->_itemID == hashed_string( pItemID ) )
+                    return slot;
+            }
+            return nullopt;
+        }
+    };
 
     struct Raid
     {
@@ -201,11 +301,11 @@ SW_TEST_CASE( ExtractionRaidTest, ItemIDsAreCatalogKeysTheCookSees )
     SW_REQUIRE_TRUE( pRules != nullptr );
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Armor id="vest_plate"/><Heal id="field_wrap"/><Exit id="out"/>
-        <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
+        <Weapon id="carbine"/><Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
                                      "ExtractionRaidTest" ) );
     vector<DataCatalogKeyUse> uses;
     pRules->collectKeyUses( document.getRoot(), uses );
-    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "field_wrap", "round_hard", "copper_coil" } )
+    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "field_wrap", "carbine", "round_hard", "copper_coil" } )
     {
         const bool bSeen = ContainerUtil::containsIf( uses, [pItemID]( const DataCatalogKeyUse& use )
         { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
@@ -977,6 +1077,130 @@ SW_TEST_CASE( ExtractionRaidTest, BotCommandWalksAroundAWall )
     SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Extracted );
     SW_EXPECT_TRUE( widest > 3.0f ); // 벽(x -3 ~ 3)의 끝을 돌았다
     SW_EXPECT_EQUAL( 0, run.getSettlement()._lostCount );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 거점 창구에서 의뢰를 받아 내고, 만들고, 팔고, 산다. 산 총은 총 칸에 껴야 그 사거리 · 간격으로 쏘고, 처치 의뢰의 보상까지 상태 바이트에 실린다
+ */
+SW_TEST_CASE( ExtractionRaidTest, CounterTradesAndTheBoughtGunAndQuestsCarryOver )
+{
+    Counter counter;
+    SW_REQUIRE_TRUE( counter.open() );
+    ExtractionRaidRun&         run   = *counter._run;
+    const ExtractionRaidStash& stash = run.getStash();
+    const hashed_string        salvage( "copper_coil" );
+    SW_EXPECT_EQUAL( 0, run.computeMoney() );
+
+    counter.interact( kBringQuestCursor ); // 받기
+    SW_EXPECT_EQUAL( 5, stash.getVaultItemCount( salvage ) );
+    counter.interact( kBringQuestCursor ); // 내기: 구리 하나 → scrip 60
+    SW_EXPECT_EQUAL( 4, stash.getVaultItemCount( salvage ) );
+    SW_EXPECT_EQUAL( 60, run.computeMoney() );
+    SW_EXPECT_EQUAL( 1, run.countCompletedQuests() );
+    counter.interact( kBringQuestCursor ); // 끝난 의뢰는 다시 받지 않는다
+    SW_EXPECT_EQUAL( 4, stash.getVaultItemCount( salvage ) );
+
+    counter.interact( kCraftWrapCursor ); // 구리 둘 → 붕대 하나
+    SW_EXPECT_EQUAL( 2, stash.getVaultItemCount( salvage ) );
+    SW_EXPECT_EQUAL( 1, stash.getVaultItemCount( hashed_string( "field_wrap" ) ) );
+
+    const optional<int32> salvageSlot = counter.findStashSlot( "copper_coil" );
+    SW_REQUIRE_TRUE( salvageSlot.has_value() );
+    counter.sell( *salvageSlot ); // 값 12 x 0.5 x 2 개
+    SW_EXPECT_EQUAL( 0, stash.getVaultItemCount( salvage ) );
+    SW_EXPECT_EQUAL( 72, run.computeMoney() );
+
+    counter.interact( kBuyGunCursor );
+    SW_EXPECT_EQUAL( 57, run.computeMoney() );
+    const optional<int32> gunSlot = counter.findStashSlot( "carbine" );
+    SW_REQUIRE_TRUE( gunSlot.has_value() );
+
+    counter.interact( kHuntQuestCursor );
+    counter.interact( 0 ); // 탄
+    counter.interact( *gunSlot );
+    SW_EXPECT_EQUAL( 0, run.computeWeaponTier() ); // 가방에 든 총은 쏘지 않는다
+    ExtractionRaidCommand equip;
+    equip._bEquip = true;
+    counter.step( equip );
+    SW_EXPECT_EQUAL( 1, run.computeWeaponTier() );
+
+    run.setPacified( true );
+    run.placePlayer( float2{ 0.0f, 5.0f } ); // 봇까지 7 m — <Rules> 의 총(4 m)으로는 닿지 않는다
+    counter.step( ExtractionRaidCommand{} );   // 기지를 나선 걸음은 출격만 한다
+    ExtractionRaidCommand fire;
+    fire._bFire = true;
+    counter.step( fire );
+    counter.step( fire ); // 간격 0.25 초라 잇따른 걸음에 다 나간다
+    SW_EXPECT_EQUAL( 2, run.getShotCount() );
+    SW_EXPECT_EQUAL( 0, run.countLivingBots() );
+    SW_EXPECT_EQUAL( 87, run.computeMoney() );
+    SW_EXPECT_EQUAL( 2, run.countCompletedQuests() );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( run, bytes ) );
+    Counter restored;
+    SW_REQUIRE_TRUE( restored.open() );
+    Archive reading( bytes.data(), bytes.size() );
+    SW_REQUIRE_TRUE( restored._run->readState( reading ) );
+    SW_EXPECT_EQUAL( 87, restored._run->computeMoney() );
+    SW_EXPECT_EQUAL( 2, restored._run->countCompletedQuests() );
+    SW_EXPECT_EQUAL( 1, restored._run->computeWeaponTier() );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 총 칸이 빈 판은 <Rules> 의 사거리로 쏘고, 출격 중에는 창구가 닫혀 의뢰도 제작도 받지 않는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BareHandsUseTheRulesGunAndTheCounterClosesOnDeploy )
+{
+    Counter counter;
+    SW_REQUIRE_TRUE( counter.open() );
+    ExtractionRaidRun& run = *counter._run;
+    counter.interact( 0 );
+    run.setPacified( true );
+    run.placePlayer( float2{ 0.0f, 5.0f } );
+    counter.step( ExtractionRaidCommand{} );
+    ExtractionRaidCommand fire;
+    fire._bFire = true;
+    counter.step( fire );
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+    SW_EXPECT_EQUAL( 0, run.getShotCount() );
+
+    ExtractionRaidStash stash{ counter._items, counter._catalog.getRules(), counter._quests };
+    SW_EXPECT_EQUAL( 5, stash.supply( hashed_string( "copper_coil" ), 5 ) );
+    stash.deploy();
+    SW_EXPECT_FALSE( stash.useQuest( hashed_string( "bring_coil" ) ) );
+    SW_EXPECT_FALSE( stash.craft( counter._recipes, hashed_string( "weave_wrap" ) ) );
+    SW_EXPECT_EQUAL( 5, stash.getVaultItemCount( hashed_string( "copper_coil" ) ) );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 창구가 못 하는 데이터(없는 가게 · 제작대가 필요한 제작법 · 없는 처치 대상)는 판을 열지 않는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, CounterRefusesDataItCannotRun )
+{
+    Counter counter;
+    SW_REQUIRE_TRUE( counter.open() );
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownShop" );
+        ShopCatalog other;
+        SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<ShopCatalog><Shop id="elsewhere" currency="scrip"><Stock item="carbine" price="15"/></Shop></ShopCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &other, nullptr, nullptr }, counter._items ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.RecipeNotCraftable" );
+        RecipeCatalog stationRecipes;
+        SW_REQUIRE_TRUE( stationRecipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="forge" station="Anvil"><In item="copper_coil" count="1"/><Out item="field_wrap" count="1"/></Recipe></RecipeCatalog>)",
+                                                       "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &counter._shops, &stationRecipes, nullptr }, counter._items ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.UnsupportedQuest" );
+        QuestCatalog unknownTarget;
+        SW_REQUIRE_TRUE( unknownTarget.loadFromDetachedText( R"(<QuestCatalog><Quest id="hunt_ghost" name="Ghost"><Stage id="hunt" next="paid"><Objective type="Kill" target="ghost" count="1"/></Stage>
+            <Stage id="paid" complete="true"><Reward scrip="1"/></Stage></Quest></QuestCatalog>)",
+                                                             "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( counter._catalog.validateCounter( ExtractionRaidCounter{ &counter._shops, nullptr, &unknownTarget }, counter._items ) );
+    }
 }
 
 SW_TEST_FILE_END()

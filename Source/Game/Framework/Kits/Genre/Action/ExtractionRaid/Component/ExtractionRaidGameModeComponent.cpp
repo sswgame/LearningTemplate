@@ -11,7 +11,10 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 namespace sw
 {
@@ -27,6 +30,9 @@ namespace sw
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
         , _pItemCatalog{}
+        , _pShopCatalog{}
+        , _pRecipeCatalog{}
+        , _pQuestCatalog{}
         , _run{}
         , _command{}
     {
@@ -38,7 +44,13 @@ namespace sw
 
     optional<ExtractionRaidRun> ExtractionRaidGameModeComponent::makeEmptyRun() const
     {
-        return ExtractionRaidRun::make( *_pCatalog, ExtractionRaidStash{ *_pItemCatalog, _pCatalog->getRules() }, getSeed() );
+        return ExtractionRaidRun::make( *_pCatalog, makeStash(), getSeed(), makeCounter() );
+    }
+
+    ExtractionRaidStash ExtractionRaidGameModeComponent::makeStash() const
+    {
+        const QuestCatalog& quests = _pQuestCatalog != nullptr ? *_pQuestCatalog : QuestCatalog::getEmpty();
+        return ExtractionRaidStash{ *_pItemCatalog, _pCatalog->getRules(), quests };
     }
 
     bool ExtractionRaidGameModeComponent::startGame()
@@ -46,11 +58,21 @@ namespace sw
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( followBoundCatalog( _pCatalog ) == false || loadRequired( _itemDataPath, _pItemCatalog ) == false )
             return false;
-        // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 연다.
-        ExtractionRaidStash stash{ *_pItemCatalog, _pCatalog->getRules() };
-        if ( stash.openVault( *this ) == false )
+        // 창구 데이터는 씬이 준 것만 연다. 준 것은 있어야 한다.
+        _pShopCatalog   = BoundAssetRef<ShopCatalog>{};
+        _pRecipeCatalog = BoundAssetRef<RecipeCatalog>{};
+        _pQuestCatalog  = BoundAssetRef<QuestCatalog>{};
+        if ( _shopDataPath.empty() == false && loadRequired( _shopDataPath.path(), _pShopCatalog ) == false )
             return false;
-        optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), getSeed() );
+        if ( _recipeDataPath.empty() == false && loadRequired( _recipeDataPath.path(), _pRecipeCatalog ) == false )
+            return false;
+        if ( _questDataPath.empty() == false && loadRequired( _questDataPath.path(), _pQuestCatalog ) == false )
+            return false;
+        // 계정은 판을 넘어 남는다. 읽은 계정으로 판을 열고, 읽지 못한 파일이면 빈 계정으로 연다.
+        ExtractionRaidStash stash = makeStash();
+        if ( stash.openAccount( *this ) == false )
+            return false;
+        optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), getSeed(), makeCounter() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -81,8 +103,8 @@ namespace sw
             getSoundQueue().queueEvent( _lootSound );
         if ( phase == phaseBefore )
             return;
-        // 판 안에서는 저장하지 않는다. 보관함 파일은 가방이 보관함을 떠난 걸음(출격)과 정산이 끝난 걸음에만 쓴다.
-        PlayerStatsSubsystem::saveProgress( *this, run.getStash().getVault() );
+        // 판 안에서는 저장하지 않는다. 계정 파일은 가방이 보관함을 떠난 걸음(출격)과 정산이 끝난 걸음에만 쓴다.
+        PlayerStatsSubsystem::saveProgress( *this, run.getStash().getAccount() );
         if ( phase != ExtractionRaidPhase::Settled )
         {
             SW_LOG_INFO_ID( "ExtractionRaid.Deployed", "[ExtractionRaid] 기지를 나섰다 - 가방 %# 개, 보관함 %# 개", run.getStash().countBagItems(), run.getStash().countVaultItems() );
@@ -174,7 +196,7 @@ namespace sw
         if ( run.has_value() == false )
             return;
         _run.emplace( std::move( *run ) );
-        PlayerStatsSubsystem::resetProgress( *this, getRun().getStash().getVault() );
+        PlayerStatsSubsystem::resetProgress( *this, getRun().getStash().getAccount() );
     }
 
     void ExtractionRaidGameModeComponent::serializeGameState( StateIO& io )

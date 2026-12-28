@@ -6,6 +6,7 @@
  *          탈출구에서 버티면 가방과 낀 장비가 보관함으로 가고 쓰러지거나 시간이 다하면 둘 다 잃는다.
  *          시야 판정은 공용 `VisionConeComponent::isVisible`(원뿔 + 기척 반지름)에 벽 가림(`ExtractionRaidCatalog::isBlocked`)을 더한 것이고 플레이어와 봇이 함께 쓴다.
  *          쏠 수 있는 것은 보이는 것뿐이라 벽은 탄도 막는다. 벽 뒤로 숨으면 쫓던 봇이 놓치고(기지와 같다), 봇은 플레이어까지 곧은 길이 트였을 때만 움직여 벽을 지나지 않는다.
+ *          기지의 커서는 보관함의 찬 칸 다음에 창구의 거래(가게 진열 · 제작법 · 의뢰)를 차례로 돈다. 거래 데이터(`ExtractionRaidCounter`)가 없으면 보관함만 돈다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,6 +22,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidStash.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -32,6 +34,7 @@ namespace sw
     struct ExtractionRaidHealDef;
     struct ExtractionRaidHit;
     struct ExtractionRaidRules;
+    struct ExtractionRaidWeaponDef;
     struct Radians;
 
     /** @brief 판의 단계입니다. 판의 승패는 디렉터의 `MatchResult` 다. */
@@ -53,16 +56,33 @@ namespace sw
         Expired    ///< 시간이 다했다. 가방을 잃었다
     };
 
+    /** @brief 창구의 거래 하나의 갈래입니다. */
+    ENUM()
+    enum class ExtractionRaidOfferType : uint8
+    {
+        Buy = 0, ///< 가게에서 하나 산다
+        Craft,   ///< 보관함의 재료로 만든다
+        Quest    ///< 의뢰를 받거나 납품한다
+    };
+
+    /** @brief 창구의 거래 하나입니다(`ExtractionRaidRun::make` 가 데이터에서 편다). */
+    struct ExtractionRaidOffer
+    {
+        hashed_string           _id{}; ///< 아이템 · 제작법 · 의뢰 id
+        ExtractionRaidOfferType _type{ ExtractionRaidOfferType::Buy };
+    };
+
     /** @brief 이번 걸음의 명령입니다. 누름(`_b...`)은 한 걸음에만 씁니다. */
     struct ExtractionRaidCommand
     {
         float2 _move{ 0.0f, 0.0f };
         bool   _bFire{ false };
-        bool   _bInteract{ false }; ///< 기지: 커서 칸을 가방으로 꺼낸다. 출격: 곁의 상자 · 쓰러진 봇을 뒤진다
+        bool   _bInteract{ false }; ///< 기지: 커서 칸을 가방으로 꺼내거나 커서의 거래를 한다. 출격: 곁의 상자 · 쓰러진 봇을 뒤진다
         bool   _bHeal{ false };
         bool   _bStore{ false };  ///< 기지: 가방의 마지막 칸을 보관함에 넣는다
-        bool   _bCursor{ false }; ///< 기지: 보관함 커서를 다음 찬 칸으로 옮긴다
-        bool   _bEquip{ false };  ///< 기지 · 출격: 가방에 낀 것보다 등급이 높은 방어구가 있으면 끼고(끼던 것은 가방으로), 없으면 낀 것을 벗어 가방에 넣는다
+        bool   _bCursor{ false }; ///< 기지: 커서를 다음 찬 보관함 칸이나 다음 거래로 옮긴다
+        bool   _bEquip{ false };  ///< 기지 · 출격: 가방에 낀 것보다 등급이 높은 방어구 · 총이 있으면 끼고(끼던 것은 가방으로), 없으면 낀 것을 벗어 가방에 넣는다
+        bool   _bSell{ false };   ///< 기지: 커서의 보관함 칸을 통째로 판다
     };
 
     /** @brief 몸 하나의 체력과 출혈입니다. 플레이어와 봇이 같은 것을 쓴다. */
@@ -118,13 +138,14 @@ namespace sw
 
         /**
          * @brief 보관함 @p stash(진행 파일에서 읽은 것이거나 빈 것)로 새 판을 열고 기지에 세웁니다. 보급을 채운 뒤 시작합니다.
-         * @return @p seed 가 0 이거나, 카탈로그의 아이템이 보관함의 아이템 카탈로그에 없거나, 봇의 탄 · 체력이 틀리면 오류를 남기고 빈 값입니다.
+         * @p counter 는 거점 창구의 데이터이고(빌림) 비면 창구 없는 판입니다. 의뢰 카탈로그는 @p stash 를 만든 것과 같아야 합니다.
+         * @return @p seed 가 0 이거나, 카탈로그의 아이템이 보관함의 아이템 카탈로그에 없거나, 봇의 탄 · 체력이 틀리거나, 창구 데이터가 이 판에서 못 하는 것이면 오류를 남기고 빈 값입니다.
          */
-        [[nodiscard]] static optional<ExtractionRaidRun> make( const ExtractionRaidCatalog& catalog, ExtractionRaidStash&& stash, uint32 seed );
+        [[nodiscard]] static optional<ExtractionRaidRun> make( const ExtractionRaidCatalog& catalog, ExtractionRaidStash&& stash, uint32 seed, const ExtractionRaidCounter& counter = {} );
 
         void update( GameSeconds frameTime, const ExtractionRaidCommand& command );
         /**
-         * @brief 자동 플레이의 명령입니다. 기지에서는 가방에 들어가는 탄 · 방어구 · 치료를 꺼내고, 가방에 더 나은 방어구가 있으면 끼고, 가까운 탈출구로 걸으며 보이는 봇을 쏘고 곁의 상자 · 주검을 뒤지고 다치면 치료합니다.
+         * @brief 자동 플레이의 명령입니다. 기지에서는 가방에 들어가는 탄 · 방어구 · 총 · 치료를 꺼내고(창구는 쓰지 않는다), 가방에 더 나은 장비가 있으면 끼고, 가까운 탈출구로 걸으며 보이는 봇을 쏘고 곁의 상자 · 주검을 뒤지고 다치면 치료합니다.
          * @details 플레이어와 같은 명령만 낸다(자리를 옮기거나 규칙을 건너뛰지 않는다). 벽은 모서리를 돌아서 간다(`findWaypoint`).
          *          @p frameTime 은 이 명령을 쓸 걸음의 시간이다 — 갈 점이 한 걸음보다 가까우면 스틱을 덜 밀어 그 점에 선다(지나치면 모서리에서 다음 마디를 놓친다).
          */
@@ -165,12 +186,28 @@ namespace sw
         int32 countLivingBots() const;
         /** @brief 장비 칸에 낀 방어구의 등급입니다. 낀 것이 없으면 0(맨몸)입니다. 가방에 든 방어구는 세지 않습니다. */
         int32 computeArmorTier() const;
-        /** @brief 가방에서 낀 것보다 등급이 높은 방어구 가운데 가장 높은 것의 칸입니다. 없으면 빈 값입니다. 장비 명령이 낄 것이고, 자동 플레이와 HUD 안내가 같은 판정을 봅니다. */
-        optional<int32> findBetterArmorSlot() const;
+        /** @brief 총 칸에 낀 총입니다. 낀 것이 없으면 nullptr(`<Rules>` 의 총)입니다. */
+        const ExtractionRaidWeaponDef* findWornWeapon() const;
+        /** @brief 낀 총의 등급입니다. 낀 것이 없으면 0 입니다. */
+        int32 computeWeaponTier() const;
+        /** @brief 가방에서 낀 것보다 등급이 높은 방어구(없으면 총) 가운데 가장 높은 것의 칸입니다. 없으면 빈 값입니다. 장비 명령이 낄 것이고, 자동 플레이와 HUD 안내가 같은 판정을 봅니다. */
+        optional<int32> findBetterGearSlot() const;
         /** @brief 가방의 탄 가운데 관통 등급이 가장 높은 것입니다. 없으면 nullptr 입니다. */
         const ExtractionRaidAmmoDef* findLoadedAmmo() const;
 
-        /** @brief 상태 칸과 보관함 · 가방 · 낀 장비를 씁니다. 읽은 뒤 봇 · 상자 수가 카탈로그와 다르면 거절합니다. */
+        /** @brief 커서가 가리키는 거래입니다. 보관함 칸이면 nullptr 입니다. */
+        const ExtractionRaidOffer* findSelectedOffer() const;
+        /** @brief 창구의 가게입니다. 없으면 nullptr 입니다. */
+        const ShopManager* findShops() const { return _shops.has_value() ? &*_shops : nullptr; }
+        /** @brief 창구가 쓰는 가게 id(`<Rules shop>`)입니다. */
+        const hashed_string&         getShopID() const;
+        const ExtractionRaidCounter& getCounter() const { return _counter; }
+        /** @brief 가게 통화의 잔액입니다. 가게가 없으면 0 입니다. */
+        int64 computeMoney() const;
+        /** @brief 끝낸 의뢰의 수입니다. */
+        int32 countCompletedQuests() const;
+
+        /** @brief 상태 칸과 계정 · 가방 · 낀 장비 · 가게를 씁니다. 읽은 뒤 봇 · 상자 · 커서 범위가 카탈로그와 다르면 거절합니다. */
         SW_DECLARE_STATE_IO();
 
     private:
@@ -184,6 +221,8 @@ namespace sw
         void walk( const float2& step );
         void moveCursor();
         void storeLastBagSlot();
+        /** @brief 창구의 거래 @p offer 를 합니다. 할 수 없으면 그대로입니다. */
+        void trade( const ExtractionRaidOffer& offer );
         void deploy();
         void settle( ExtractionRaidResult result );
         bool tryFire();
@@ -210,6 +249,12 @@ namespace sw
         const ExtractionRaidCatalog* _pCatalog;
         PROPERTY( CustomState )
         ExtractionRaidStash _stash;
+        PROPERTY( CustomState )
+        optional<ShopManager> _shops{};
+        PROPERTY( Transient )
+        ExtractionRaidCounter _counter{};
+        PROPERTY( Transient )
+        vector<ExtractionRaidOffer> _offers{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
         PROPERTY( RuntimeState )
         ExtractionRaidBody _player{};
         PROPERTY( RuntimeState )
@@ -231,7 +276,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Countdown _extractHold{};
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _cursor{ 0 }; ///< 기지에서 고른 보관함 칸
+        int32 _cursor{ 0 }; ///< 기지에서 고른 것 — 보관함 칸 번호이고, 칸 수부터는 `_offers` 의 번호다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _shotCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

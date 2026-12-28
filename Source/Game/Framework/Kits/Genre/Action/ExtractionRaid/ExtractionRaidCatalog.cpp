@@ -8,10 +8,14 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
+#include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidStash.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 namespace sw
 {
@@ -26,6 +30,17 @@ namespace sw
             return false;
         }
     } // namespace
+
+    string ExtractionRaidRules::makeGearLayout() const
+    {
+        string layout{ _armorSlot.view() };
+        if ( _weaponSlot.empty() == false )
+        {
+            layout.append( " " );
+            layout.append( _weaponSlot.view() );
+        }
+        return layout;
+    }
 
     bool ExtractionRaidWallDef::isCrossedBy( const float2& from, const float2& to ) const
     {
@@ -105,7 +120,8 @@ namespace sw
             bValid = validateItem( items, "Ammo", ammo._id.key(), ammo._id.key() ) && bValid;
         }
         // 방어구는 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 방어구는 주워도 쓸 수 없어 읽을 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
-        const Equipment equipment{ items, _rules._armorSlot.view(), nullptr, nullptr };
+        const string    layout = _rules.makeGearLayout();
+        const Equipment equipment{ items, layout, nullptr, nullptr };
         for ( const ExtractionRaidArmorDef& armor : _armorCatalog.getAll() )
         {
             if ( validateItem( items, "Armor", armor._id.key(), armor._id.key() ) == false )
@@ -117,6 +133,20 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: <Armor> '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", armor._id.c_str(),
                                  _rules._armorSlot.c_str() );
+                bValid = false;
+            }
+        }
+        for ( const ExtractionRaidWeaponDef& weapon : _weaponCatalog.getAll() )
+        {
+            if ( validateItem( items, "Weapon", weapon._id.key(), weapon._id.key() ) == false )
+            {
+                bValid = false;
+                continue;
+            }
+            if ( equipment.canEquip( _rules._weaponSlot, weapon._id.key() ) == false )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.WeaponNotWearable", "ExtractionRaidCatalog: <Weapon> '%#' 를 장비 칸 '%#'(<Rules weaponSlot>)에 낄 수 없습니다 - 칸이 있어야 하고 아이템의 slot 이 그 칸의 종류여야 합니다",
+                                 weapon._id.c_str(), _rules._weaponSlot.c_str() );
                 bValid = false;
             }
         }
@@ -136,6 +166,76 @@ namespace sw
         {
             if ( bot._loot.empty() == false )
                 bValid = validateItem( items, "Bot", bot._id, bot._loot.key() ) && bValid;
+        }
+        return bValid;
+    }
+
+    bool ExtractionRaidCatalog::validateCounter( const ExtractionRaidCounter& counter, const ItemCatalog& items ) const
+    {
+        bool           bValid = true;
+        const ShopDef* pShop  = nullptr;
+        if ( counter._pShops != nullptr )
+        {
+            pShop = counter._pShops->find( _rules._shop );
+            if ( pShop == nullptr )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.UnknownShop", "ExtractionRaidCatalog: <Rules shop> '%#' 인 가게가 가게 카탈로그에 없습니다", _rules._shop.c_str() );
+                return false;
+            }
+            for ( const ShopStockDef& stock : pShop->_stocks )
+            {
+                bValid = validateItem( items, "Stock", pShop->_id, stock._itemID.key() ) && bValid;
+            }
+        }
+        if ( counter._pRecipes != nullptr )
+        {
+            // 창구에는 제작대도 레벨도 없다. 빈 가방으로 물어 재료가 있어도 만들 수 없는 제작법을 가른다(판정은 만들 때의 `Crafter` 그대로다).
+            const Crafter   crafter{ *counter._pRecipes };
+            const Inventory emptyBag{ items, 0 };
+            for ( const RecipeDef& recipe : counter._pRecipes->getAll() )
+            {
+                const CraftResult result      = crafter.evaluate( recipe._id, emptyBag, hashed_string{}, 0, 1 );
+                const bool        bNeedsBench = result == CraftResult::WrongStation || result == CraftResult::LevelTooLow;
+                if ( bNeedsBench || result == CraftResult::NotLearned )
+                {
+                    SW_LOG_ERROR_ID( "ExtractionRaidCatalog.RecipeNotCraftable", "ExtractionRaidCatalog: 제작법 '%#' 은 창구에서 만들 수 없습니다(제작대 · 레벨 · 배워야 하는 제작법)", recipe._id.c_str() );
+                    bValid = false;
+                }
+            }
+        }
+        if ( counter._pQuests == nullptr )
+            return bValid;
+        if ( pShop == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ExtractionRaidCatalog.QuestWithoutShop", "ExtractionRaidCatalog: 의뢰 보상의 통화를 정할 가게가 없습니다 - 의뢰에는 가게가 있어야 합니다" );
+            return false;
+        }
+        for ( const QuestDef& quest : counter._pQuests->getAll() )
+        {
+            bool bSupported = quest._requiredLevel == 0; // 판에는 레벨이 없다
+            for ( const QuestStep& stage : quest._stages )
+            {
+                // 시간은 세지 않고 선택지를 고를 곳이 없다
+                bSupported = bSupported && stage._timeLimit <= Duration::zero() && stage._branches.empty();
+                for ( const QuestObjective& objective : stage._objectives )
+                {
+                    const bool bKill    = objective._type == hashed_string( ExtractionRaidCounter::kKillObjective ) && _botCatalog.find( objective._target ) != nullptr;
+                    const bool bDeliver = objective._type == hashed_string( ExtractionRaidCounter::kDeliverObjective ) && objective._item.empty() == false;
+                    bSupported          = bSupported && ( bKill || bDeliver );
+                }
+                // 보상은 가게 통화의 돈뿐이다. 아이템은 보관함이 차 있으면 조용히 사라진다
+                bSupported = bSupported && stage._reward._items.isEmpty() && stage._reward._actions.empty();
+                for ( const StatValue& value : stage._reward._values.getValues() )
+                {
+                    bSupported = bSupported && value._name == pShop->_currency;
+                }
+            }
+            if ( bSupported == false )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.UnsupportedQuest", "ExtractionRaidCatalog: 의뢰 '%#' 은 이 판이 못 합니다 - 목표는 Kill(<Bot id>) · Deliver(item), 보상은 '%#' 돈, 레벨 · 시간 · 선택지는 없습니다",
+                                 quest._id.c_str(), pShop->_currency.c_str() );
+                bValid = false;
+            }
         }
         return bValid;
     }

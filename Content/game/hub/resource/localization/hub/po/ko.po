@@ -833,6 +833,18 @@ msgctxt "Cobblestone"
 msgid "Cobblestone"
 msgstr "조약돌"
 
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Coil Driver"
+msgid "Coil Driver"
+msgstr "코일 드라이버"
+
+#. Context: Quest name
+#: game/definitions/scrap_run/scrap_run.quests.xml
+msgctxt "Coil Order"
+msgid "Coil Order"
+msgstr "코일 주문"
+
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
 msgctxt "Coins"
@@ -4451,6 +4463,12 @@ msgctxt "Pumpkin"
 msgid "Pumpkin"
 msgstr "호박"
 
+#. Context: Quest name
+#: game/definitions/scrap_run/scrap_run.quests.xml
+msgctxt "Quiet the Keeper"
+msgid "Quiet the Keeper"
+msgstr "고물지기 잠재우기"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Quilted Aketon"
@@ -4500,6 +4518,12 @@ msgstr "약탈 부족"
 msgctxt "Rail"
 msgid "Rail"
 msgstr "선로"
+
+#. Context: Item name
+#: game/definitions/scrap_run/scrap_run.items.xml
+msgctxt "Rail Carbine"
+msgid "Rail Carbine"
+msgstr "레일 카빈"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml

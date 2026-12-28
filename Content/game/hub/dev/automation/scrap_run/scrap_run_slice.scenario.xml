@@ -5,12 +5,13 @@
   끝으로 자동 플레이 한 판: 보급만 든 보관함에서 탄 · 붕대를 꾸려 가까운 탈출구(서쪽 배수구, 18.9 m)로 곧게 걷는다. 길에서 12 m 안에 든 순찰꾼(체력 60)을 세 발(22 × 3)로 쓰러뜨리고 3 초를 버텨 탈출한다.
   순찰꾼은 쏘인 뒤 다가와 한 발(22)을 쏠 틈이 있을 뿐이라(연사 간격 1 초, 내 세 발은 0.8 초) 명중 · 출혈 굴림과 상관없이 산다.
   벽(고철 더미, x 2..3 · z 8..15): 더미 서쪽 (0, 12) 에서 동쪽을 봐도 너머의 고물지기 · 용접공이 보이지 않고, 더미를 돌아 (4, 12) 에 서면 고물지기가 보인다(용접공은 원뿔 55 도 밖 58 도).
+  마지막은 거점 창구: 고철을 남기고 붕대를 팔고, 처치 의뢰를 받아 고물지기를 쓰러뜨려 보상을 받는다. 다시 들어가 총을 사서 총 칸에 끼고 탈출한 뒤, 또 들어가 돈 · 의뢰 · 총이 남았는지 본다.
   보관함과 가방의 경계(기지에서만 옮긴다 · 나서면 0 개 · 정산), 시야 원뿔(등 뒤의 봇은 보이지 않아 쏘지 못한다), 관통 등급(등급 2 방어구가 관통 1 탄을 막는다), 방어구 장비 칸(껴야 등급이 선다), 출혈과 치료를 값으로 판정한다.
   봇의 명중 · 출혈 굴림은 씨앗이 정하므로 봇은 가만히 두고(gamemode.holdbots), 출혈은 명중률 1 · 출혈 1 인 용접공의 한 발로 받는다. 자리는 extractionraid.place 로 잡는다(기지를 나서는 걸음만 실제 입력).
-  감시 값: ExtractionRaid.Phase(ExtractionRaidPhase) · .Result(ExtractionRaidResult) · .BagItems · .StashItems · .VisibleBots · .LivingBots · .Shots · .BlockedShots · .ArmorTier · .BleedCount · .KeptItems · .LostItems · Match.Result.
+  감시 값: ExtractionRaid.Phase(ExtractionRaidPhase) · .Result(ExtractionRaidResult) · .BagItems · .StashItems · .VisibleBots · .LivingBots · .Shots · .BlockedShots · .ArmorTier · .BleedCount · .KeptItems · .LostItems · .Cursor(보관함 칸 0 ~ 23 다음에 거래 줄: 24 총 · 25 탄 · 26 붕대 · 27 제작 · 28 내기 의뢰 · 29 처치 의뢰) · .Money · .QuestsDone · .WeaponTier · Match.Result.
   실행: App -scenario=dev/game/automation/scrap_run/scrap_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.scrap_run)
 -->
-<Scenario name="game.scrap_run.scrap_run_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.scrap_run.scrap_run_slice" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="scraprun"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
@@ -30,7 +31,9 @@
 	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
 	<Action name="ScrapRun.Store"/>
 	<WaitUntil watch="ExtractionRaid.StashItems" equals="2" timeoutFrames="30"/>
-	<Action name="ScrapRun.Cursor"/>
+	<!-- 빈 칸은 건너뛰고 거래 줄(24 ~ 29)을 지나 되돌아온다: 일곱 번에 붕대가 돌아간 칸 0 -->
+	<Action name="ScrapRun.Cursor" count="7"/>
+	<WaitUntil watch="ExtractionRaid.Cursor" equals="0" timeoutFrames="60"/>
 	<Action name="ScrapRun.Interact"/>
 	<WaitUntil watch="ExtractionRaid.BagItems" equals="26" timeoutFrames="30"/>
 	<Expect watch="ExtractionRaid.ArmorTier" equals="0"/>
@@ -189,6 +192,88 @@
 	<ExpectLog id="ExtractionRaid.Settled" count="3"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+
+	<!-- 거점 창구: 빈 계정에서 고철(칸 0)은 꺼내고 붕대 둘(칸 1)은 판다(6 x 0.5 x 2). 처치 의뢰(29)를 받는다 -->
+	<DevCommand line="minigame.enter scraprun"/>
+	<WaitUntil watch="Minigame.Active" is="scraprun" timeoutWall="60"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
+	<DevCommand line="extractionraid.reset_stash Raid"/>
+	<Expect watch="ExtractionRaid.Money" equals="0"/>
+	<Expect watch="ExtractionRaid.QuestsDone" equals="0"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="24" timeoutFrames="30"/>
+	<Action name="ScrapRun.Cursor"/>
+	<WaitUntil watch="ExtractionRaid.Cursor" equals="1" timeoutFrames="30"/>
+	<Action name="ScrapRun.Sell"/>
+	<WaitUntil watch="ExtractionRaid.Money" equals="6" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
+	<Action name="ScrapRun.Cursor" count="6"/>
+	<WaitUntil watch="ExtractionRaid.Cursor" equals="29" timeoutFrames="60"/>
+	<Action name="ScrapRun.Interact"/>
+	<AdvanceSimulation frames="5"/> <!-- 받기 누름이 한 걸음에 들어간다(받았는지는 아래 처치 뒤의 QuestsDone 이 본다) -->
+
+	<!-- 고물지기를 세 발로 쓰러뜨리면 보상 90 이 들어온다. 북문으로 탈출해 정산이 계정을 쓴다 -->
+	<DevCommand line="gamemode.holdbots Raid 1"/>
+	<DevCommand line="extractionraid.place Raid 6 6"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Raid" timeoutFrames="30"/>
+	<ExpectLog id="ExtractionRaid.Deployed" count="4"/>
+	<DevCommand line="extractionraid.face Raid 0 1"/>
+	<WaitUntil watch="ExtractionRaid.VisibleBots" equals="2" timeoutFrames="10"/>
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.Shots" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="30"/> <!-- 연사 간격 0.4 초(시간이 내용) -->
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.Shots" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="30"/> <!-- 연사 간격 0.4 초(시간이 내용) -->
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.LivingBots" equals="2" timeoutFrames="600"/>
+	<WaitUntil watch="ExtractionRaid.QuestsDone" equals="1" timeoutFrames="10"/>
+	<Expect watch="ExtractionRaid.Money" equals="96"/>
+	<DevCommand line="extractionraid.place Raid 0 22"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Settled" timeoutFrames="300"/>
+	<Expect watch="ExtractionRaid.Result" is="Extracted"/>
+	<ExpectLog id="ExtractionRaid.Settled" count="4"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+
+	<!-- 다시 들어가 총(24, 90)을 사서 칸 2 에서 꺼내 낀다. 총 칸에 낀 것도 탈출하면 보관함으로 간다 -->
+	<DevCommand line="minigame.enter scraprun"/>
+	<WaitUntil watch="Minigame.Active" is="scraprun" timeoutWall="60"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
+	<Expect watch="ExtractionRaid.Money" equals="96"/>
+	<Expect watch="ExtractionRaid.QuestsDone" equals="1"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="26"/>
+	<Action name="ScrapRun.Cursor" count="2"/>
+	<WaitUntil watch="ExtractionRaid.Cursor" equals="24" timeoutFrames="30"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.Money" equals="6" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="27"/>
+	<Action name="ScrapRun.Cursor" count="8"/>
+	<WaitUntil watch="ExtractionRaid.Cursor" equals="2" timeoutFrames="60"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="1" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.WeaponTier" equals="0"/>
+	<Action name="ScrapRun.Equip"/>
+	<WaitUntil watch="ExtractionRaid.WeaponTier" equals="1" timeoutFrames="30"/>
+	<DevCommand line="gamemode.holdbots Raid 1"/>
+	<DevCommand line="extractionraid.place Raid 0 22"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Settled" timeoutFrames="300"/>
+	<Expect watch="ExtractionRaid.Result" is="Extracted"/>
+	<Expect watch="ExtractionRaid.KeptItems" equals="1"/>
+	<ExpectLog id="ExtractionRaid.Settled" count="5"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+
+	<!-- 돈 · 의뢰 · 총이 계정 파일에 남았다 -->
+	<DevCommand line="minigame.enter scraprun"/>
+	<WaitUntil watch="Minigame.Active" is="scraprun" timeoutWall="60"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
+	<Expect watch="ExtractionRaid.Money" equals="6"/>
+	<Expect watch="ExtractionRaid.QuestsDone" equals="1"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="27"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>

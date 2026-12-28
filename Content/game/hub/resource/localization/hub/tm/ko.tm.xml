@@ -187,6 +187,8 @@
 		<entry source="Coal" text="석탄" />
 		<entry source="Coal Ore" text="석탄 광석" />
 		<entry source="Cobblestone" text="조약돌" />
+		<entry source="Coil Driver" text="코일 드라이버" />
+		<entry source="Coil Order" text="코일 주문" />
 		<entry source="Coins" text="동전" />
 		<entry source="Cold" text="냉랭함" />
 		<entry source="Colossus" text="거상" />
@@ -752,6 +754,7 @@
 		<entry source="Put {amount} into the stash" text="보관함에 {amount} 넣기" />
 		<entry source="Put {amount} {asset} into the guild storage" text="길드 창고에 {asset} {amount} 넣기" />
 		<entry source="Quest {id}   {progress} / {target}" text="퀘스트 {id}   {progress} / {target}" />
+		<entry source="Quiet the Keeper" text="고물지기 잠재우기" />
 		<entry source="Quilted Aketon" text="누비 갑옷" />
 		<entry source="Quota left" text="남은 할당량" />
 		<entry source="Quota met" text="할당량을 채웠습니다" />
@@ -761,6 +764,7 @@
 		<entry source="Raider" text="약탈선" />
 		<entry source="Raider Clans" text="약탈 부족" />
 		<entry source="Rail" text="선로" />
+		<entry source="Rail Carbine" text="레일 카빈" />
 		<entry source="Rail Cart" text="광차" />
 		<entry source="Random item boxes" text="확률형 아이템 상자" />
 		<entry source="Rank" text="랭크" />

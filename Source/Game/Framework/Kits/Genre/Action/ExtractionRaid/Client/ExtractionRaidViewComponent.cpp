@@ -23,6 +23,8 @@
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -67,6 +69,11 @@ namespace sw
             ExtractionRaidPhase  _phase{ ExtractionRaidPhase::Base };
             ExtractionRaidResult _result{ ExtractionRaidResult::Ongoing };
             hashed_string        _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
+            ExtractionRaidOffer  _offer{};        ///< 기지에서 고른 거래. `_id` 가 비면 거래를 고르지 않았다
+            int64                _money{ 0 };
+            int32                _offerValue{ 0 }; ///< 산 것의 값, 의뢰의 지금 단계에서 센 수
+            int32                _offerNeed{ 0 };  ///< 의뢰의 지금 단계가 세야 하는 수
+            QuestStatus          _questStatus{ QuestStatus::NotStarted };
             int32                _health{ 0 };
             int32                _bleedCount{ 0 };
             int32                _armorTier{ 0 };
@@ -79,37 +86,45 @@ namespace sw
             int32                _keptCount{ 0 };
             int32                _lostCount{ 0 };
             bool                 _bExtractHold{ false };
-            bool                 _bBetterArmor{ false };
+            bool                 _bBetterGear{ false };
 
             bool operator==( const HUDKey& other ) const
             {
                 const bool bSameStatus = _phase == other._phase && _health == other._health && _bleedCount == other._bleedCount && _armorTier == other._armorTier && _bagCount == other._bagCount;
                 const bool bSameBase   = _selectedItem == other._selectedItem && _selectedCount == other._selectedCount && _vaultCount == other._vaultCount;
-                const bool bSameRaid   = _raidSeconds == other._raidSeconds && _roundCount == other._roundCount && _visibleCount == other._visibleCount && _bExtractHold == other._bExtractHold && _bBetterArmor == other._bBetterArmor;
+                const bool bSameOffer  = _offer._id == other._offer._id && _offer._type == other._offer._type && _money == other._money && _offerValue == other._offerValue;
+                const bool bSameQuest  = _offerNeed == other._offerNeed && _questStatus == other._questStatus;
+                const bool bSameRaid   = _raidSeconds == other._raidSeconds && _roundCount == other._roundCount && _visibleCount == other._visibleCount && _bExtractHold == other._bExtractHold && _bBetterGear == other._bBetterGear;
                 const bool bSameResult = _result == other._result && _keptCount == other._keptCount && _lostCount == other._lostCount;
-                return bSameStatus && bSameBase && bSameRaid && bSameResult;
+                return bSameStatus && bSameBase && bSameOffer && bSameQuest && bSameRaid && bSameResult;
             }
         };
         /** @brief 지금 판에서 HUD 글을 만드는 값을 모읍니다. */
         HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
+        /** @brief 고른 거래 @p offer 를 HUD 값으로 적습니다. */
+        static void fillOffer( const ExtractionRaidRun& run, const ExtractionRaidOffer& offer, HUDKey& inoutKey );
+        /** @brief 고른 거래의 글입니다. */
+        static string formatOffer( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
         /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짭니다. 푸는 것은 글 위젯이다. */
-        void formatHUD( const HUDKey& key, const ItemCatalog& items );
+        void formatHUD( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action" )
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Required, Category = "Input", DisplayName = "Fire Action" )
         hashed_string _fireAction{};
-        PROPERTY( Required, Category = "Input", DisplayName = "Interact Action", Tooltip = "Base: take the selected stash slot. Raid: loot the crate or the fallen bot in reach" )
+        PROPERTY( Required, Category = "Input", DisplayName = "Interact Action", Tooltip = "Base: take the selected stash slot, or do the selected counter trade. Raid: loot the crate or the fallen bot in reach" )
         hashed_string _interactAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Heal Action" )
         hashed_string _healAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Store Action", Tooltip = "Base: put the last bag slot back into the stash" )
         hashed_string _storeAction{};
-        PROPERTY( Required, Category = "Input", DisplayName = "Cursor Action", Tooltip = "Base: select the next filled stash slot" )
+        PROPERTY( Required, Category = "Input", DisplayName = "Cursor Action", Tooltip = "Base: select the next filled stash slot or counter trade" )
         hashed_string _cursorAction{};
-        PROPERTY( Required, Category = "Input", DisplayName = "Equip Action", Tooltip = "Wear the best armor in the bag, or take the worn armor off when the bag holds none better" )
+        PROPERTY( Required, Category = "Input", DisplayName = "Equip Action", Tooltip = "Wear the best armor or gun in the bag, or take worn gear off when the bag holds none better" )
         hashed_string _equipAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Sell Action", Tooltip = "Base: sell the selected stash slot at the counter shop" )
+        hashed_string _sellAction{};
         PROPERTY( Category = "View", DisplayName = "Fighter Prefab", Required )
         AssetRef<PrefabAsset> _fighterPrefab{};
         PROPERTY( Category = "View", DisplayName = "Block Prefab", Required )
@@ -186,6 +201,7 @@ namespace sw
         command._bStore    = input.wasActionTriggered( _storeAction );
         command._bCursor   = input.wasActionTriggered( _cursorAction );
         command._bEquip    = input.wasActionTriggered( _equipAction );
+        command._bSell     = input.wasActionTriggered( _sellAction );
         director.setCommand( command );
     }
 
@@ -273,11 +289,15 @@ namespace sw
                 const InventorySlot* const pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
                 const bool                 bKnown = pPiece != nullptr && stash.getBag().getCatalog().find( pPiece->_itemID ) != nullptr;
                 key._vaultCount                   = stash.countVaultItems();
+                key._money                        = run.computeMoney();
                 if ( bKnown )
                 {
                     key._selectedItem  = pPiece->_itemID;
                     key._selectedCount = pPiece->_count;
                 }
+                const ExtractionRaidOffer* const pOffer = run.findSelectedOffer();
+                if ( pOffer != nullptr )
+                    fillOffer( run, *pOffer, key );
                 break;
             }
             case ExtractionRaidPhase::Raid:
@@ -287,7 +307,7 @@ namespace sw
                 key._roundCount                          = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id.key() ) : 0;
                 key._visibleCount                        = run.countVisibleBots();
                 key._bExtractHold                        = run.getExtractTimeLeft() > 0.0f;
-                key._bBetterArmor                        = run.findBetterArmorSlot().has_value();
+                key._bBetterGear                         = run.findBetterGearSlot().has_value();
                 break;
             }
             case ExtractionRaidPhase::Settled:
@@ -301,7 +321,72 @@ namespace sw
         return key;
     }
 
-    void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ItemCatalog& items )
+    void ExtractionRaidViewComponent::fillOffer( const ExtractionRaidRun& run, const ExtractionRaidOffer& offer, HUDKey& inoutKey )
+    {
+        inoutKey._offer = offer;
+        switch ( offer._type )
+        {
+            case ExtractionRaidOfferType::Buy:
+            {
+                inoutKey._offerValue = run.findShops()->computeBuyPrice( run.getShopID(), offer._id ).value_or( 0 );
+                break;
+            }
+            case ExtractionRaidOfferType::Craft:
+            {
+                break;
+            }
+            case ExtractionRaidOfferType::Quest:
+            {
+                const QuestLog& quests              = run.getStash().getQuests();
+                inoutKey._questStatus               = quests.getStatus( offer._id );
+                const QuestStep* const     pStage   = quests.findCurrentStage( offer._id );
+                const QuestProgress* const pDone    = quests.findProgress( offer._id );
+                const bool                 bNoStage = pStage == nullptr || pDone == nullptr;
+                if ( inoutKey._questStatus != QuestStatus::Active || bNoStage )
+                    break;
+                for ( size_t index = 0; index < pStage->_objectives.size(); ++index )
+                {
+                    inoutKey._offerValue += pDone->_counts[index];
+                    inoutKey._offerNeed += pStage->_objectives[index]._count;
+                }
+                break;
+            }
+        }
+    }
+
+    string ExtractionRaidViewComponent::formatOffer( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )
+    {
+        switch ( key._offer._type )
+        {
+            case ExtractionRaidOfferType::Buy:
+            {
+                const ItemDef* const pDef = items.find( key._offer._id );
+                return pDef == nullptr ? string{}
+                                       : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferBuy" ).addKey( "item", pDef->_name ).addInteger( "price", key._offerValue ).addInteger( "money", key._money ).str();
+            }
+            case ExtractionRaidOfferType::Craft:
+            {
+                const RecipeDef* const pRecipe = counter._pRecipes->find( key._offer._id );
+                const ItemDef* const   pDef    = pRecipe != nullptr && pRecipe->_outputs.isEmpty() == false ? items.find( pRecipe->_outputs.getItems().front()._itemID ) : nullptr;
+                return pDef == nullptr ? string{} : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferCraft" ).addKey( "item", pDef->_name ).addInteger( "money", key._money ).str();
+            }
+            case ExtractionRaidOfferType::Quest:
+            {
+                const QuestDef* const pQuest = counter._pQuests->find( key._offer._id );
+                if ( pQuest == nullptr )
+                    return string{};
+                const string_view name = pQuest->_name.empty() ? pQuest->_id.view() : string_view{ pQuest->_name };
+                if ( key._questStatus == QuestStatus::Active )
+                    return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestActive" ).addKey( "quest", name ).addInteger( "done", key._offerValue ).addInteger( "need", key._offerNeed ).str();
+                if ( key._questStatus == QuestStatus::Completed )
+                    return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestDone" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
+                return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuest" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
+            }
+        }
+        return string{};
+    }
+
+    void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )
     {
         LocalizedMessage status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
         status.addInteger( "health", key._health ).addInteger( "bleed", key._bleedCount ).addInteger( "armor", key._armorTier ).addInteger( "bag", key._bagCount );
@@ -312,7 +397,9 @@ namespace sw
             case ExtractionRaidPhase::Base:
             {
                 const ItemDef* const pDef = key._selectedItem.empty() ? nullptr : items.find( key._selectedItem );
-                if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
+                if ( key._offer._id.empty() == false )
+                    choice = formatOffer( key, counter, items );
+                else if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
                     choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", key._vaultCount ).addKey( "item", pDef->_name ).addInteger( "amount", key._selectedCount ).str();
                 else
                     choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", key._vaultCount ).str();
@@ -324,7 +411,7 @@ namespace sw
                 choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" ).addInteger( "time", key._raidSeconds ).addInteger( "rounds", key._roundCount ).addInteger( "visible", key._visibleCount ).str();
                 if ( key._bExtractHold )
                     prompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
-                else if ( key._bBetterArmor ) // 주운 방어구는 껴야 막는다
+                else if ( key._bBetterGear ) // 주운 장비는 껴야 쓴다
                     prompt = SW_LOCKEYREF( "ExtractionRaid", "EquipPrompt" );
                 break;
             }
@@ -347,7 +434,7 @@ namespace sw
         const HUDKey             key = makeHUDKey( run );
         if ( _bHUDCached == SW_FALSE || ( key == _hudKey ) == false )
         {
-            formatHUD( key, run.getStash().getBag().getCatalog() );
+            formatHUD( key, run.getCounter(), run.getStash().getBag().getCatalog() );
             _hudKey     = key;
             _bHUDCached = SW_TRUE;
         }

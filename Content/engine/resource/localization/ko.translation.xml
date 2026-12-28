@@ -256,11 +256,11 @@
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="알 수 없음" sourceHash="498865c7bd1f3959" />
 		<entry key="ExtractionRaid.BasePrompt"
-		       text="꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격"
-		       sourceHash="4ec168002b956cc6" />
+		       text="꺼내기 · 거래 · 넣기 · 다음 · 장비 끼기 · 팔기 — 기지를 나서면 출격"
+		       sourceHash="f533eb7b56aa871a" />
 		<entry key="ExtractionRaid.EquipPrompt"
-		       text="가방에 더 나은 방어구가 있다 — 끼기"
-		       sourceHash="b09d8a629b106a95" />
+		       text="가방에 더 나은 장비가 있다 — 끼기"
+		       sourceHash="62e4a9ceb19b1627" />
 		<entry key="ExtractionRaid.Extracted"
 		       text="탈출했다 — 가방이 보관함으로 갔다"
 		       sourceHash="9b9b9b003ad46418" />
@@ -268,6 +268,17 @@
 		<entry key="ExtractionRaid.Lost"
 		       text="돌아오지 못했다 — 가방을 잃었다"
 		       sourceHash="0f271dec20c1d466" />
+		<entry key="ExtractionRaid.OfferBuy"
+		       text="창구: {item} 사기 {price}  (돈 {money})"
+		       sourceHash="cae83ff66a60bb4c" />
+		<entry key="ExtractionRaid.OfferCraft" text="창구: {item} 만들기  (돈 {money})" sourceHash="e0bd3c4aa9e0228a" />
+		<entry key="ExtractionRaid.OfferQuest"
+		       text="의뢰: {quest} — 받기  (돈 {money})"
+		       sourceHash="1b9e2dc440c0a582" />
+		<entry key="ExtractionRaid.OfferQuestActive" text="의뢰: {quest}  {done}/{need}" sourceHash="7822411d0247d0fc" />
+		<entry key="ExtractionRaid.OfferQuestDone"
+		       text="의뢰: {quest} — 끝냄  (돈 {money})"
+		       sourceHash="89247c13c6eff156" />
 		<entry key="ExtractionRaid.Raid"
 		       text="남은 시간 {time}  탄 {rounds}  보이는 적 {visible}"
 		       sourceHash="4479d710c45cc1d1" />

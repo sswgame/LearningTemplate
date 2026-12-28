@@ -179,6 +179,8 @@
 		<entry key="Coal" text="석탄" sourceHash="364d139d1ac403fa" />
 		<entry key="Coal Ore" text="석탄 광석" sourceHash="4a3d6e52ab15b242" />
 		<entry key="Cobblestone" text="조약돌" sourceHash="411cf7b350103c39" />
+		<entry key="Coil Driver" text="코일 드라이버" sourceHash="e665168877894ba8" />
+		<entry key="Coil Order" text="코일 주문" sourceHash="ba93061e640b5d0e" />
 		<entry key="Coins" text="동전" sourceHash="50972cf4a4489a2d" />
 		<entry key="Cold" text="냉랭함" sourceHash="365e099d1ad2662f" />
 		<entry key="Colossus" text="거상" sourceHash="fd9d49d9a365c01c" />
@@ -961,6 +963,7 @@
 		<entry key="Prosecutor" text="검사" sourceHash="e719bd9d245d9f29" />
 		<entry key="Pump Shotgun" text="펌프 산탄총" sourceHash="91f761c37c27a1e1" />
 		<entry key="Pumpkin" text="호박" sourceHash="1f8931c3641cb19f" />
+		<entry key="Quiet the Keeper" text="고물지기 잠재우기" sourceHash="8c7473959845e416" />
 		<entry key="Quilted Aketon" text="누비 갑옷" sourceHash="cd3629e0605b6d5d" />
 		<entry key="Quota left" text="남은 할당량" sourceHash="913455f852906b9c" />
 		<entry key="Quota met" text="할당량을 채웠습니다" sourceHash="566d23b8c27de155" />
@@ -969,6 +972,7 @@
 		<entry key="Raider" text="약탈선" sourceHash="46fc5c3e0eb1ee0a" />
 		<entry key="Raider Clans" text="약탈 부족" sourceHash="cac8cdaf8e3515ab" />
 		<entry key="Rail" text="선로" sourceHash="984b002bd363c899" />
+		<entry key="Rail Carbine" text="레일 카빈" sourceHash="53ec8f808af4e1d7" />
 		<entry key="Rail Cart" text="광차" sourceHash="bf65a1722f26fc3d" />
 		<entry key="Random item boxes" text="확률형 아이템 상자" sourceHash="041333793bd32644" />
 		<entry key="Raw Meat" text="생고기" sourceHash="99f47bf35ad2f820" />

@@ -728,6 +728,16 @@
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
 			</origins>
 		</entry>
+		<entry key="Coil Driver" source="Coil Driver" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Coil Order" source="Coil Order" context="Quest name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Coins" source="Coins" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -3974,6 +3984,11 @@
 				<item>game/definitions/harvest_valley/harvest_valley.crops.xml</item>
 			</origins>
 		</entry>
+		<entry key="Quiet the Keeper" source="Quiet the Keeper" context="Quest name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.quests.xml</item>
+			</origins>
+		</entry>
 		<entry key="Quilted Aketon" source="Quilted Aketon" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -4014,6 +4029,11 @@
 			<origins>
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rail Carbine" source="Rail Carbine" context="Item name">
+			<origins>
+				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Rail Cart" source="Rail Cart" context="Item name">
