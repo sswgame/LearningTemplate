@@ -68,6 +68,24 @@ SW_TEST_CASE( MatchmakingTypesTest, SoloRoomIsReadyWhenTheStartMinimumIsOne )
     SW_EXPECT_FALSE( lobby.isEveryoneReady() );
 }
 
+/** @brief [MatchmakingTypesTest] 열려 있고 자리가 있는 방에만 들어갈 수 있다(방 목록 창구가 누를 줄) */
+SW_TEST_CASE( MatchmakingTypesTest, OnlyAnOpenRoomWithSpaceCanBeJoined )
+{
+    // 틀리면: 상태를 안 보면 시작 중 단언이, 정원을 안 보면(또는 하나 넘겨 받으면) 가득 참 단언이 진다.
+    LobbySnapshot lobby;
+    lobby._maxMemberCount = 2;
+    lobby._members.push_back( Util::makeMember( 1, false ) );
+    SW_EXPECT_TRUE( lobby.canJoin() );
+
+    lobby._state = LobbyState::Starting;
+    SW_EXPECT_FALSE( lobby.canJoin() );
+
+    lobby._state = LobbyState::Open;
+    lobby._members.push_back( Util::makeMember( 2, false ) );
+    SW_EXPECT_TRUE( lobby.isFull() );
+    SW_EXPECT_FALSE( lobby.canJoin() );
+}
+
 /** @brief [MatchmakingTypesTest] 평균 실력은 빈 티켓이면 0 이고, 큰 실력의 합이 int32 를 넘어도 맞다 */
 SW_TEST_CASE( MatchmakingTypesTest, AverageRatingHandlesEmptyAndLargeTickets )
 {

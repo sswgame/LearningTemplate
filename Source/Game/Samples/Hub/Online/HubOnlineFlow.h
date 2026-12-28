@@ -101,6 +101,12 @@ namespace sw
         void requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame );
         /** @brief 모드 @p modeID 의 로비 목록에서 첫 로비에 들어갑니다. 목록이 비었으면 거절로 셉니다(`getLastLobbyResult`). @p minigame 은 만들기와 같습니다. */
         void requestJoinFirstLobby( OnlineSessionSubsystem& session, string_view modeID, string_view minigame );
+        /** @brief 모드 @p modeID 의 로비 목록을 청합니다. 답은 `getOpenLobbies` 에 남습니다(방 목록 창구). */
+        void requestLobbyList( OnlineSessionSubsystem& session, string_view modeID );
+        /** @brief 로비 @p lobbyID 에 들어갑니다. @p minigame 은 만들기와 같습니다. */
+        void requestJoinLobby( OnlineSessionSubsystem& session, uint64 lobbyID, string_view minigame );
+        /** @brief 마지막으로 받은 로비 목록입니다. */
+        const vector<LobbySnapshot>& getOpenLobbies() const { return _openLobbies; }
         /** @brief 지금 로비에서 준비를 알립니다. */
         void requestReadyLobby( OnlineSessionSubsystem& session );
         /** @brief 지금 로비를 시작합니다(방장). 배정은 멤버마다 알림으로 옵니다. */
@@ -222,6 +228,7 @@ namespace sw
         void updatePeople( OnlineSessionSubsystem& session );
         void onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result );
         void onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result );
+        void onOpenLobbies( const OnlineResult<MatchmakingLobbyListReply>& result );
         /** @brief 로비 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollLobby( OnlineSessionSubsystem& session );
         /** @brief 서버가 보낸 로비 스냅샷(응답 · 알림)을 반영합니다. 내 계정이 빠졌으면 로비를 비우고 사유를 적습니다. */
@@ -279,8 +286,10 @@ namespace sw
         ConsumerToken                           _mailToken;  ///< 우편 클라이언트의 새 우편 알림 표
         ConsumerToken                           _matchToken; ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
         vector<LobbySnapshot>                   _lobbyScratchList;
-        ConsumerToken                           _lobbyToken; ///< 매칭 클라이언트의 로비 알림 표
-        LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
+        ConsumerToken                           _lobbyToken;    ///< 매칭 클라이언트의 로비 알림 표
+        LobbySnapshot                           _lobby;         ///< 지금 든 로비(멤버가 비어 있으면 없다)
+        vector<LobbySnapshot>                   _openLobbies;   ///< 마지막으로 받은 로비 목록
+        uint64                                  _lobbyRevision; ///< 로비 · 로비 목록이 바뀔 때마다 커진다
         MatchmakingServiceResult                _lastLobbyResult;
         MatchmakingServiceResult                _lastQueueResult;
         KickReason                              _lobbyRemovedReason;

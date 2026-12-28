@@ -591,6 +591,7 @@
 		<entry key="HubKiosk.ClaimParcel" text="{sender} 의 소포 받기" sourceHash="2de5eb848a10f3ef" />
 		<entry key="HubKiosk.CloseApplications" text="가입 신청 닫기" sourceHash="0138a856f0c51056" />
 		<entry key="HubKiosk.CreateGuild" text="길드 만들기 {name}" sourceHash="9f4b69ccb3ff4903" />
+		<entry key="HubKiosk.CreateRoom" text="방 만들기" sourceHash="b5788b9a53ca759d" />
 		<entry key="HubKiosk.Demote" text="강등 {account}" sourceHash="9a81d68ff04c04c6" />
 		<entry key="HubKiosk.Donate" text="기부 {amount}" sourceHash="a1535d9ed8c1f762" />
 		<entry key="HubKiosk.Grant"
@@ -602,6 +603,7 @@
 		<entry key="HubKiosk.Invite" text="입력한 계정 이름 초대하기" sourceHash="7c9bf218182271cf" />
 		<entry key="HubKiosk.JoinInvited" text="{name} 가입 (초대받음, {members}명)" sourceHash="0e8b1233fea08b6a" />
 		<entry key="HubKiosk.LeaveGuild" text="길드 탈퇴" sourceHash="d6825ea24d6f82d4" />
+		<entry key="HubKiosk.LeaveRoom" text="방 나가기" sourceHash="76c5b41b0b4c705e" />
 		<entry key="HubKiosk.LevelCrowded" text="혼잡" sourceHash="66e04c2b53bf4ccf" />
 		<entry key="HubKiosk.LevelNormal" text="보통" sourceHash="61053f0e3ebbd272" />
 		<entry key="HubKiosk.LevelSmooth" text="쾌적" sourceHash="6f3396e03f7b650f" />
@@ -610,9 +612,11 @@
 		<entry key="HubKiosk.ParcelFee" text="요금 {fee}" sourceHash="533b1566d74a0807" />
 		<entry key="HubKiosk.Promote" text="승급 {account}" sourceHash="07ee92b2e26f9fc4" />
 		<entry key="HubKiosk.Quest" text="퀘스트 {id}   {progress} / {target}" sourceHash="f90a2f0bafe2aea7" />
+		<entry key="HubKiosk.ReadyRoom" text="준비" sourceHash="9c13a2548d254014" />
 		<entry key="HubKiosk.RefreshChannels" text="채널 새로 고침" sourceHash="d744a0aafd897224" />
 		<entry key="HubKiosk.RefreshGuild" text="길드 새로 고침" sourceHash="e121f627c46a52a7" />
 		<entry key="HubKiosk.RefreshMail" text="우편 새로 고침" sourceHash="860fa986169eff63" />
+		<entry key="HubKiosk.RefreshRooms" text="방 목록 새로 고침" sourceHash="8833cacaa529c5d2" />
 		<entry key="HubKiosk.RefreshStash" text="보관함 새로 고침" sourceHash="472c02e619299ead" />
 		<entry key="HubKiosk.Reject" text="가입 신청 거절 {account}" sourceHash="de65c730f86570c7" />
 		<entry key="HubKiosk.Remove" text="추방 {account}" sourceHash="fe866b72842bb812" />
@@ -623,11 +627,17 @@
 		<entry key="HubKiosk.RoleMaster" text="길드장" sourceHash="d7ef73341f974cd3" />
 		<entry key="HubKiosk.RoleMember" text="멤버" sourceHash="751678adb0aa2b23" />
 		<entry key="HubKiosk.RoleOfficer" text="간부" sourceHash="2877090d69bf4e19" />
+		<entry key="HubKiosk.Room" text="플레이어 {account} 의 방   {members}/{limit}" sourceHash="9a8f179898ba5d6c" />
+		<entry key="HubKiosk.RoomMember" text="플레이어 {account}: {state}" sourceHash="17737be6715a47d6" />
+		<entry key="HubKiosk.RoomMemberReady" text="준비됨" sourceHash="8935baf305f374b4" />
+		<entry key="HubKiosk.RoomMemberWaiting" text="대기 중" sourceHash="eac9afef1a00b5e8" />
+		<entry key="HubKiosk.RoomRefused" text="방 요청이 거절됐습니다" sourceHash="dda5e53d8795a243" />
 		<entry key="HubKiosk.Send" text="{name} 에게 {amount} 보내기" sourceHash="27d54c296a3070c7" />
 		<entry key="HubKiosk.SendCod" text="{name} 에게 {amount} 보내기   착불" sourceHash="a4e190f19ad4904a" />
 		<entry key="HubKiosk.SetAnnouncement"
 		       text="입력한 글을 길드 공지로 올리기"
 		       sourceHash="af0ac66460e03044" />
+		<entry key="HubKiosk.StartRoom" text="경기 시작" sourceHash="4913b96e50b8bcf5" />
 		<entry key="HubKiosk.StashExpand" text="보관함 확장" sourceHash="0ae952a79793092f" />
 		<entry key="HubKiosk.StashPut" text="보관함에 {amount} 넣기" sourceHash="5b217420e820f69a" />
 		<entry key="HubKiosk.StashStatus"
