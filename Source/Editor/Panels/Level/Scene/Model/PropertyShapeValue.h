@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    struct PhysicsShapeScale;
     struct Ray;
 } // namespace sw
 
@@ -37,13 +38,18 @@ namespace sw::editor
         Cylinder, ///< float3 하나 — x 반지름 · y 반 높이(z 는 쓰지 않는다), 축은 로컬 +Y 이고 가운데가 원점(내비 장애물 원기둥)
         Points,   ///< `vector<float3>` 로컬 점 목록 — 점을 이은 꺾은선과 점마다의 손잡이(스플라인 조절점 · 강 경로 · 흐름 경로, 언리얼 `MakeEditWidget` 배열 · Godot Path3D 자리)
         Rect,     ///< float32 너비(로컬 X) + `ShapeRange=` 가 가리키는 float32 높이(로컬 Y) — 가운데가 원점인 사각형과 빛이 나가는 쪽(+Z)의 짧은 선(면광원)
+        Count
     };
 
-    /** @brief @p type 의 값이 벡터 하나이면(상자 · 화살표 · 원기둥 — float3 또는 float2) true, 숫자 하나 · 각 · 점 목록이면 false 입니다. */
-    constexpr bool isVectorShapeType( PropertyShapeType type )
+    /** @brief 모양이 값을 담는 칸의 꼴입니다. 받는 형식과 읽는 법은 `PropertyShapeHandleViewModel.cpp` 가 꼴마다 정합니다. */
+    enum class PropertyShapeValueType : uint8
     {
-        return type == PropertyShapeType::Box || type == PropertyShapeType::Arrow || type == PropertyShapeType::Cylinder;
-    }
+        Number,    ///< float32 (벡터 칸이면 그 x)
+        Vector,    ///< float3 · float2
+        Angle,     ///< Radians
+        PointList, ///< vector<float3>
+        Count
+    };
 
     /**
      * @struct PropertyShapeFrame
@@ -129,6 +135,30 @@ namespace sw::editor
          * @details 원기둥 반지름은 옆 축 어느 쪽에서 끌어도 x 에, 원기둥 반 높이(`BoxExtent` 축 Y)는 y 에 쓴다. 점(`Point`)은 잡은 점을 지나 레이에 수직인 평면 위의 자리다(배율로 나눈 로컬 점).
          */
         float3 computeDraggedVector( const Ray& ray ) const;
+    };
+
+    struct PropertyShapeValue;
+
+    /**
+     * @struct PropertyShapeTypeInfo
+     * @brief 모양마다의 값 꼴 · 선언 규칙 · 배율 · 선 · 손잡이입니다. 모양을 더할 때는 열거자와 이 표의 줄 하나를 더합니다.
+     */
+    struct SW_EDITOR_API PropertyShapeTypeInfo
+    {
+        PropertyShapeValueType _valueType;
+        bool                   _bUsesRange;        ///< 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이 · 사각형 높이)을 쓴다
+        bool                   _bAcceptsScale;     ///< `ShapeScale=` 을 적을 수 있다(반각 · 방향은 배율과 상관없다)
+        bool                   _bAllowsBaseOrigin; ///< `ShapeOrigin=` 을 적을 수 있다
+        /** @brief `ShapeScale=Transform` 의 배율을 값에 옮깁니다. 축마다의 배율을 받지 못하는 모양은 nullptr(선언이 거절된다)입니다. */
+        void ( *_applyTransformScale )( const float3& scale, PropertyShapeValue& inoutValue );
+        /** @brief 물리 규칙의 배율을 값에 옮깁니다. 배율을 먹지 않는 모양은 nullptr 입니다. */
+        void ( *_applyPhysicsScale )( const PhysicsShapeScale& shapeScale, PropertyShapeValue& inoutValue );
+        void ( *_addLines )( const PropertyShapeValue& value, const EditorVisualizerLine& prototype, EditorVisualizerDrawList& outDrawList );
+        void ( *_collectHandles )( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, const hashed_string& rangeProperty,
+                                   vector<PropertyShapeHandle>& outHandles );
+
+        /** @brief @p type 의 줄입니다. */
+        static const PropertyShapeTypeInfo& find( PropertyShapeType type );
     };
 
     /**

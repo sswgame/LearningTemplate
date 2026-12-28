@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -77,9 +78,6 @@ namespace sw::editor
             /** @brief 모양 @p type 의 표식 비트입니다(`PropertyShapeInfo::_typeMask`). */
             static constexpr uint16 toTypeBit( PropertyShapeType type ) { return EnumUtil::bit<uint16>( type ); }
 
-            /** @brief 모양 @p type 가 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이)을 쓰면 true 입니다. */
-            static constexpr bool usesRange( PropertyShapeType type ) { return type == PropertyShapeType::Cone || type == PropertyShapeType::Capsule || type == PropertyShapeType::Rect; }
-
             /**
              * @brief 축 규칙 @p axes 로 틀 @p inoutFrame 의 축을 바꿉니다(원점 · 배율은 그대로).
              * @details 요: 로컬 X 를 수평면에 눕힌 방향이 X, 월드 위가 Y, Z 는 X 를 요 회전으로 돌린 짝이다 — Detour 상자의 요(`NavMeshObstacleComponent::computeBoxYaw`)와 같은 축이다.
@@ -109,61 +107,17 @@ namespace sw::editor
             {
                 if ( rule == PropertyShapeScaleRule::None )
                     return;
+                const PropertyShapeTypeInfo& info = PropertyShapeTypeInfo::find( inoutValue._type );
                 if ( rule == PropertyShapeScaleRule::Transform )
                 {
                     // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `trySampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
-                    if ( inoutValue._type == PropertyShapeType::Sphere )
-                    {
-                        inoutValue._axisScale = scale;
-                    }
-                    else if ( inoutValue._type == PropertyShapeType::Cylinder )
-                    {
-                        inoutValue._vectorScale = float3{ 1.0f, scale._y, 1.0f };
-                        inoutValue._axisScale   = float3{ scale._x, 1.0f, scale._z };
-                    }
-                    else
-                    {
-                        inoutValue._vectorScale = scale; // 점 목록 · 상자
-                    }
+                    if ( info._applyTransformScale != nullptr )
+                        info._applyTransformScale( scale, inoutValue );
                     return;
                 }
                 const PhysicsShapeScale shapeScale = rule == PropertyShapeScaleRule::Physics2D ? PhysicsComponent::computeShapeScale2D( scale ) : PhysicsComponent::computeShapeScale3D( scale );
-                switch ( inoutValue._type )
-                {
-                    case PropertyShapeType::Box:
-                    {
-                        inoutValue._vectorScale = shapeScale._halfExtents;
-                        break;
-                    }
-                    case PropertyShapeType::Sphere:
-                    {
-                        inoutValue._numberScale = shapeScale._sphereRadius;
-                        break;
-                    }
-                    case PropertyShapeType::Circle:
-                    {
-                        inoutValue._numberScale = shapeScale._radius;
-                        break;
-                    }
-                    case PropertyShapeType::Capsule:
-                    {
-                        inoutValue._numberScale = shapeScale._capsuleRadius;
-                        inoutValue._rangeScale  = shapeScale._halfHeight;
-                        break;
-                    }
-                    case PropertyShapeType::Cylinder: // 반지름(x)은 캡슐 반지름, 반 높이(y)는 Y — 내비 장애물의 원기둥 식과 같다
-                    {
-                        inoutValue._vectorScale = float3{ shapeScale._capsuleRadius, shapeScale._halfHeight, 1.0f };
-                        break;
-                    }
-                    case PropertyShapeType::Cone:
-                    case PropertyShapeType::Arrow:
-                    case PropertyShapeType::Points:
-                    case PropertyShapeType::Rect: // 면광원 크기는 배율을 먹지 않는다(스폿 반경과 같다)
-                    {
-                        break;
-                    }
-                }
+                if ( info._applyPhysicsScale != nullptr )
+                    info._applyPhysicsScale( shapeScale, inoutValue );
             }
 
             /** @brief 각 형식(`Radians`)의 정규 이름입니다. 원뿔의 반각이 이 형식이다. */
@@ -199,22 +153,6 @@ namespace sw::editor
             }
             /** @brief 벡터 하나(float3 또는 float2)이면 true 입니다. */
             static bool isVectorType( const PropertyInfo& prop ) { return isSpatialType( prop ) || isPlanarType( prop ); }
-
-            /**
-             * @brief 모양 @p type 가 받는 값 형식이면 true 입니다.
-             * @details 상자 · 화살표 · 원기둥은 벡터(float3 · float2), 원뿔은 Radians, 점 목록은 vector<float3>, 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다.
-             */
-            static bool isValueTypeAccepted( PropertyShapeType type, const PropertyInfo& prop )
-            {
-                static const hashed_string s_float3List( "vector<float3>" );
-                if ( type == PropertyShapeType::Points )
-                    return prop._typeName == s_float3List;
-                if ( type == PropertyShapeType::Cone )
-                    return isPlainType( prop, getAngleTypeName() );
-                if ( isVectorShapeType( type ) )
-                    return isVectorType( prop );
-                return isNumberType( prop ) || isVectorType( prop );
-            }
 
             /** @brief 벡터 칸의 값입니다(float2 는 z 0). 다른 형식이면 0 이다. */
             static float3 getVectorValue( const PropertyInfo& prop, const void* pInstance )
@@ -343,10 +281,63 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 모양 @p type 의 값 꼴입니다. */
+            static PropertyShapeValueType getValueType( PropertyShapeType type ) { return PropertyShapeTypeInfo::find( type )._valueType; }
             /** @brief float32 하나를 든 모양 종류(반지름 · 반각)이면 true 입니다. */
-            static constexpr bool isNumberShapeType( PropertyShapeType type ) { return isVectorShapeType( type ) == false && type != PropertyShapeType::Points; }
+            static bool isNumberShapeType( PropertyShapeType type ) { return getValueType( type ) == PropertyShapeValueType::Number || getValueType( type ) == PropertyShapeValueType::Angle; }
+            /** @brief 벡터 하나를 든 모양 종류이면 true 입니다. */
+            static bool isVectorShapeType( PropertyShapeType type ) { return getValueType( type ) == PropertyShapeValueType::Vector; }
             /** @brief 점 목록 모양이면 true 입니다. */
-            static constexpr bool isPointsShapeType( PropertyShapeType type ) { return type == PropertyShapeType::Points; }
+            static bool isPointsShapeType( PropertyShapeType type ) { return getValueType( type ) == PropertyShapeValueType::PointList; }
+
+            /** @brief 값 꼴마다 받는 프로퍼티 형식과 값 읽기입니다. */
+            struct ValueOps
+            {
+                bool ( *_isAccepted )( const PropertyInfo& prop );
+                void ( *_load )( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue );
+            };
+
+            /** @brief 숫자 모양은 float32 또는 벡터 칸의 x 다. */
+            static bool isNumberAccepted( const PropertyInfo& prop ) { return isNumberType( prop ) || isVectorType( prop ); }
+            static bool isAngleAccepted( const PropertyInfo& prop ) { return isPlainType( prop, getAngleTypeName() ); }
+            static bool isPointListAccepted( const PropertyInfo& prop )
+            {
+                static const hashed_string s_float3List( "vector<float3>" );
+                return prop._typeName == s_float3List;
+            }
+
+            static void loadNumber( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                outValue._number = getNumberValue( prop, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
+            }
+            static void loadVector( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                outValue._vector  = getVectorValue( prop, pInstance );
+                outValue._bPlanar = isPlanarType( prop ) ? 1 : 0;
+            }
+            static void loadAngle( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                const Radians* pAngle = prop.getValuePointer<Radians>( pInstance );
+                outValue._number      = pAngle != nullptr ? pAngle->radians() : 0.0f;
+            }
+            static void loadPointList( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                const vector<float3>* pPoints = prop.getValuePointer<vector<float3>>( pInstance );
+                if ( pPoints != nullptr )
+                    outValue._pointList = *pPoints;
+            }
+
+            /** @brief 모양 @p type 의 값 꼴이 받는 형식 · 읽는 법입니다. */
+            static const ValueOps& getValueOps( PropertyShapeType type )
+            {
+                static constexpr EnumArray<PropertyShapeValueType, ValueOps> kOps = EnumArray<PropertyShapeValueType, ValueOps>::makeKeyed( {
+                    {   PropertyShapeValueType::Number,       { &isNumberAccepted, &loadNumber }},
+                    {   PropertyShapeValueType::Vector,           { &isVectorType, &loadVector }},
+                    {    PropertyShapeValueType::Angle,         { &isAngleAccepted, &loadAngle }},
+                    {PropertyShapeValueType::PointList, { &isPointListAccepted, &loadPointList }},
+                } );
+                return kOps[getValueType( type )];
+            }
 
             /** @brief 메인 선택(하나)의 모양 값 가운데 @p pAccept 가 받는 종류의 첫 값입니다. 셸 · 선택 · 맞는 값이 없으면 비어 있습니다(감시 값 `Editor.PropertyShape*`). */
             static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeType ) )
@@ -438,7 +429,7 @@ namespace sw::editor
                 const optional<PropertyShapeType> shapeType = tryParseEnum<PropertyShapeType>( StringUtil::trim( part ) );
                 if ( shapeType.has_value() == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "unknown Shape (a PropertyShapeType enumerator name)", prop._name.view() } );
-                if ( Internal::isValueTypeAccepted( *shapeType, prop ) == false )
+                if ( Internal::getValueOps( *shapeType )._isAccepted( prop ) == false )
                 {
                     return unexpected( Error{ ErrorType::InvalidArgument,
                                               "Shape value type mismatch (Box/Arrow/Cylinder: float3 or float2, Cone: Radians, Points: vector<float3>, the others: float32 or the x of a float3/float2)",
@@ -469,7 +460,7 @@ namespace sw::editor
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
             const bool    bRange    = ContainerUtil::containsIf( types, []( PropertyShapeType shapeType )
-            { return Internal::usesRange( shapeType ); } );
+            { return PropertyShapeTypeInfo::find( shapeType )._bUsesRange; } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
             {
@@ -493,7 +484,7 @@ namespace sw::editor
             const string* pOrigin = prop.findCustomMeta( s_originKey );
             if ( pOrigin != nullptr )
             {
-                const bool bSingleCapsule = decl._type == PropertyShapeType::Capsule && bSelected == false;
+                const bool bSingleCapsule = PropertyShapeTypeInfo::find( decl._type )._bAllowsBaseOrigin && bSelected == false;
                 const bool bKnownOrigin   = *pOrigin == "Base" || *pOrigin == "Center";
                 if ( bSingleCapsule == false || bKnownOrigin == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "ShapeOrigin is Base or Center, only for a single Shape=Capsule", prop._name.view() } );
@@ -520,13 +511,12 @@ namespace sw::editor
             if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
-                const bool                             bScalable = ContainerUtil::containsIf( types, []( PropertyShapeType shapeType ) // 반각 · 방향은 배율과 상관없다
-                { return shapeType == PropertyShapeType::Cone || shapeType == PropertyShapeType::Arrow; } ) == false;
-                const bool                             bPoints   = VectorUtil::contains( types, PropertyShapeType::Points );
+                const bool                             bScalable = ContainerUtil::containsIf( types, []( PropertyShapeType shapeType )
+                { return PropertyShapeTypeInfo::find( shapeType )._bAcceptsScale == false; } ) == false;
+                const bool                             bPoints   = ContainerUtil::containsIf( types, &Internal::isPointsShapeType );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
                 const bool bPerAxisScale = ContainerUtil::containsIf( types, []( PropertyShapeType shapeType )
-                { return shapeType != PropertyShapeType::Points && shapeType != PropertyShapeType::Box && shapeType != PropertyShapeType::Sphere &&
-                         shapeType != PropertyShapeType::Cylinder; } ) == false;
+                { return PropertyShapeTypeInfo::find( shapeType )._applyTransformScale == nullptr; } ) == false;
                 const bool bFits         = rule.has_value() &&
                                            ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
@@ -592,26 +582,7 @@ namespace sw::editor
             }
         }
         Internal::applyAxes( _axes, value._frame );
-        if ( isVectorShapeType( value._type ) )
-        {
-            value._vector  = Internal::getVectorValue( *_pProperty, pInstance );
-            value._bPlanar = Internal::isPlanarType( *_pProperty ) ? 1 : 0;
-        }
-        else if ( value._type == PropertyShapeType::Cone )
-        {
-            const Radians* pAngle = _pProperty->getValuePointer<Radians>( pInstance );
-            value._number         = pAngle != nullptr ? pAngle->radians() : 0.0f;
-        }
-        else if ( value._type == PropertyShapeType::Points )
-        {
-            const vector<float3>* pPoints = _pProperty->getValuePointer<vector<float3>>( pInstance );
-            if ( pPoints != nullptr )
-                value._pointList = *pPoints;
-        }
-        else
-        {
-            value._number = Internal::getNumberValue( *_pProperty, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
-        }
+        Internal::getValueOps( value._type )._load( *_pProperty, pInstance, value );
         if ( _pRangeProperty != nullptr )
             value._range = Internal::getNumberValue( *_pRangeProperty, pInstance );
         Internal::applyScaleRule( _scaleRule, frame._scale, value );
