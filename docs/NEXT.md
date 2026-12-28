@@ -64,11 +64,10 @@
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
 - 독립 검토의 Medium 10 건을 고친다(`reports/verify2-review-a.md` 3 ~ 7 번 · `verify2-review-b.md`): 테스트가 닿지 않는 새 분기 둘(`PlayerStatsSubsystem::save` 의 읽지 못한 통계 · `RTSBattlefieldViewComponent` 의 색 모자람) · `LocalPlatformServices` 의 슬롯 읽기 판정 두 벌 · `SeaCrewInput` 의 축 양자화 식 두 벌 · 테스트의 `"_progressFile"` 두 곳 · LaneBattle 봇 생각 간격 하한과 걸음 길이 · 이름 → 반사 함수 길 세 벌과 줄 명령 받기 다섯 벌.
-- 감시 값 · 뷰모델의 글 칸이 "표의 글 / 그대로 보일 글" 을 형식으로 들게 한다(지금은 감시 값마다 손으로 푼다 — `Commerce.PanelLabel` · `Career.Summary` 두 곳이 push 뒤에 드러났다).
+- 감시 값의 글 칸이 "표의 글 / 그대로 보일 글" 을 형식으로 들게 한다(뷰모델 글 칸은 `UIBindingManager` 가 늘 풀고 그대로 보일 글은 `LocalizedMessage::literal` 이다. 감시 값은 지금 자리마다 손으로 푼다 — `Commerce.PanelLabel` · `Career.Summary` 두 곳이 push 뒤에 드러났다).
 - 기여 에디터 서브시스템의 초기화가 제 메모리 용도로 돌게 한다(지금은 부르는 쪽 용도 그대로다).
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
 - 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
-- 윈치 거리 구속의 지름길 표시 등 `w-gpufix` 가 남긴 9 건을 고친다(`reports/w-gpufix.md` — NaN 을 되살리는 회귀 테스트 포함).
 - 병렬 틱의 자기 상태 규칙(Gameplay 6 번)의 남은 몫(`reports/w-destroyview.md` 남긴 것):
   - `GameObject::destroy` 를 없애고 쓰기 가능한 매니저로만 지우게 해 병렬 틱의 파괴를 형식으로 막는다(Source 8 · Test 8 곳, 지금은 검사 구성의 단언뿐이다. 1 절의 단언 확인이 조용한 것을 본 뒤).
   - Gimmick 의 다른 컴포넌트 13 파일 29 곳이 틱 본문에서 남의 상태(위치 · 값)를 읽는지 확인한다(`reports/w-spawner.md`). 삭제 표시는 병렬 틱 동안 서지 않아 답이 고정이다.
@@ -144,7 +143,7 @@
 - codegraph 인덱스 반영 시간을 잰다.
 - 구간 기록의 남은 것을 채운다(`reports/w-framestats.md`): 구간 전체의 스코프 요약 · 창 전체 보고의 가장 긴 다섯 프레임의 스코프 표 · 구간이 많은 시나리오의 JSON 할당(`toJSON` 의 reserve).
 - 정전 뒤 린트 색인이 깨졌는지 가리는 길을 둔다(fsync 를 뺐다 — 지금은 의심되면 `build/Cache/Lint/<이름>` 을 지운다).
-- 범위 선택(`Scripts/verify/affected_tests.py`)이 못 닿는 길을 잇는다(`reports/w-affected.md` 남긴 것): Dev · Editor 의 등록 파일이 런타임 형식의 값을 읽어 내는 감시 값 709 개(시나리오가 쓰는 2446 개의 29 % — 그 런타임 형식의 `.cpp` 가 바뀌어도 시나리오를 고르지 못한다) · 씬에 이름으로 놓인 컴포넌트 형식 536 개 · 도우미를 거쳐 나가는 로그 id 9 개 · 이름이 다른 파일에 나눠 둔 몸통. 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
+- 범위 선택(`Scripts/verify/affected_tests.py`)이 못 닿는 길을 잇는다(`reports/w-affected.md` 남긴 것): Dev · Editor 의 등록 파일이 런타임 형식의 값을 읽어 내는 감시 값 709 개(시나리오가 쓰는 2446 개의 29 % — 그 런타임 형식의 `.cpp` 가 바뀌어도 시나리오를 고르지 못한다) · 코드가 붙이는 컴포넌트(씬 · 프리팹에 태그로 놓인 것은 닿는다) · 도우미를 거쳐 나가는 로그 id 9 개 · 이름이 다른 파일에 나눠 둔 몸통. 넓게 닿는 파일(40 개 초과)은 gpu-release 에서도 표본 3 개만 돈다.
 - 시나리오 명령 줄 · 로그 id 를 읽는 정규식이 `affected_tests.py` 와 린트 `feature-refs`(`COMMAND_LINE_PATTERN` · `SCENARIO_LOG_PATTERN`) 두 곳에 있다 — `common/content_layout.py` 한 곳으로 모은다.
 - 묶음 밖 컴파일만 통과한 묶음이 build 기록을 옮긴 다음 실행에서야 유니티 묶음 안 컴파일(재정의 · 가려진 include)을 처음 본다 — build 단계가 기준 커밋을 옮기기 전에 묶음 안 컴파일도 한 번 보게 한다(이번 묶음은 2 차 실행에서 `kActionColumnWidth` 재정의로 졌다).
 - 개명 도구가 닿지 않아 옛 글로 남는 자리를 `rename-symbol --verify` 가 보게 한다: 현지화 프로젝트의 `attribute=` · 현지화 호출의 인자 이름과 원문 자리표시자 · `Tools` 의 JS 가 글로 읽는 C++ 상수와 원소 이름 · `Source` 아래 JSON 설정 키 · 테스트의 기대 글(이번 묶음에서 12 곳이 빌드 · 테스트에서야 드러났다).
@@ -213,6 +212,7 @@
 - 지역 id 판정(`w-localid`)을 본다: `ObjectStateSerializerTest.*` · `ObjectStateHierarchyTest.*` · `PrefabSpawnTemplateTest.*`, 배포 쿠킹이 `SceneCooker.SceneCookEntitiesUnresolved` 로 서지 않는지(서면 그 씬에 원래 빠진 프리팹이 있던 것이다).
 - 검증 시간 줄이기(`w-speed`)를 본다: `AutomationPerBackendTest.DrawnFrameRegistrationOverridesTheNameGroup` · `SceneNavigationBakeTest.SameSceneInputReusesBakedTiles` · `GameSettingsTest.PackSettingsAreReadOnceAndCopied` · `GameFlowTest.TipsAssetIsReadOnceUntilTheFileChanges`, `_overlap` 에 적은 넷과 `capturewindowminimized` 가 다른 항목과 겹쳐 통과하는지, 백엔드가 넷에서 하나로 준 셋(render_quality · time_clocks · anim_local_shadow), 줄어든 시간(추정: 체인 약 14 초 · 풀린 항목 합 약 39 초).
 - 남은 일 고침(`w-left13`)과 편집 모델 이름(`w-names`)을 본다: `AutomationSessionTest.PresentIsSkippedOnlyWhenNothingWatches` · `AbilityEffectTest.MissingBackingAttributeIsWarnedAndSkipped` · `StringTest.ToStringCopiesTheWholeContent` · 에셋 신원 공유 사례, 편집 모델 단위 테스트 전부(칸 이름이 틀리면 원문 편집을 런타임 로더가 거절해 진다), 시나리오에서 새 경고 `AbilitySystemComponent.EffectBackingAttributeMissing` 이 나는지.
+- 뷰모델 글 칸 현지화와 윈치(`w-pulley`)를 본다: `UIDocumentTest.ViewModelTextIsAlwaysResolved` · `PhysicsScene3DTest.SingleLoadPulleySurvivesNaNHeap` · `PulleyRigTest`, 화면이 바뀐 klondike · battle_royale · metroidvania · hub_cards · battlefield 시나리오의 로그에 `Text.GlyphMissing` · `Localization.MissingKey` 가 없는지.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
