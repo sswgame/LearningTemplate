@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -30,6 +31,7 @@
 namespace sw
 {
     class ControllerComponent;
+    struct DamageAppliedEvent;
     class GameObject;
     class GameObjectManager;
     struct float3;
@@ -131,7 +133,15 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
+    protected:
+        /** @brief 처치 경험치를 받으려고 "game" 채널의 피해 알림(`DamageAppliedEvent`)을 듣습니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+
     private:
+        void onDamageApplied( const DamageAppliedEvent& event );
+        /** @brief 다음 틱 뒤에 성장에 더할 경험치를 쌓습니다(성장 컴포넌트를 이벤트 처리 중에 부르지 않는다). */
+        void queueExperience( int64 amount );
         /** @brief 길든 상태에서 팀 · 조종자 · 보관 전 체력을 다시 맞춥니다. 게임 스레드, 틱 밖. */
         void syncTamedState( GameObjectManager& manager );
         void syncTeam( const GameObjectManager& manager ) const;
@@ -203,5 +213,7 @@ namespace sw
         GameObjectHandle _controller{}; ///< 세운 길든 조종자 오브젝트(파생 — 세이브에 없다)
         PROPERTY( Transient )
         TComponentHandle<ControllerComponent> _appliedControl{}; ///< 마지막으로 빙의시킨 조종자. 폰의 조종자가 이것과 다르면 다시 맞춘다
+        PROPERTY( Transient )
+        Subscription _damageSubscription{};
     };
 } // namespace sw
