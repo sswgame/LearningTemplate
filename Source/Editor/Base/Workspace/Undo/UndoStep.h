@@ -311,7 +311,7 @@ namespace sw::editor
             ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
             UndoStep result;
             result._functionHash = getHash();
-            result._arguments.assign( archive.getData(), archive.getData() + archive.getSize() );
+            archive.writeData( result._arguments );
             return result;
         }
 

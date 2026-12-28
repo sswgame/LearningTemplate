@@ -262,7 +262,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FractureAsset.CountMismatch", "파괴 에셋을 쓰지 않는다: 조각 · 삼각형 슬롯 수가 잎 · 정점 수와 맞지 않는다" );
             return;
         }
-        outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        archive.writeData( outBytes );
     }
 
     bool FractureAsset::readFromBytes( const uint8* pData, size_t size )

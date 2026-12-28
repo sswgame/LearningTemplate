@@ -3,7 +3,7 @@
  * @brief 씬 하나의 월드 설정입니다(언리얼 `ASceneSettings` · World Partition 의 런타임 격자 설정 자리). 지금은 월드 스트리밍 여부와 그 격자 · 예산을 담습니다.
  *
  * [씬 파일]
- * 씬 루트의 `<SceneSettings>` 자식으로 리플렉션이 적고 읽습니다(`SceneDocument`). 씬 형식 판 2부터 필수입니다 — 없는 씬 파일은 읽지 않습니다.
+ * 씬 루트의 `<SceneSettings>` 자식으로 리플렉션이 적고 읽습니다(`SceneDocument`). 반드시 있어야 합니다 — 없는 씬 파일은 읽지 않습니다.
  * 기본값으로 메우지 않는다: 스트리밍하지 않는 씬도 `_bStreaming="false"` 를 적는다.
  *
  * [스트리밍하는 씬]

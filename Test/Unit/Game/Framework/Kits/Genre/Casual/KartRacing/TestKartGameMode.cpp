@@ -21,7 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
@@ -169,7 +169,7 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     SW_EXPECT_TRUE( float3::getDistance( start, driven ) > 2.0f );
     SW_EXPECT_TRUE( _pGameMode->getPlayerSpeed() > 2.0f );
 
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     const int32   place = _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_place;
     advance( 30 );
     SW_EXPECT_TRUE( float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ) > 0.1f );

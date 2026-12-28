@@ -188,8 +188,7 @@ namespace sw
     string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )
     {
         const string_view fileName = gameMode.getProgressFile();
-        string            slot( LocalPlatformServices::kCloudSlotPrefix );
-        slot.append( fileName.data(), fileName.size() );
+        const string      slot     = LocalPlatformServices::makeCloudSlotName( fileName );
         // 통계 · 업적 파일과 같은 이름이면 판의 진행이 그 파일을 덮는다.
         const bool bOwnFile = fileName == string_view( kStatsCloudFile ) || fileName == string_view( kAchievementsCloudFile );
         const bool bNamed   = fileName.empty() == false && bOwnFile == false;

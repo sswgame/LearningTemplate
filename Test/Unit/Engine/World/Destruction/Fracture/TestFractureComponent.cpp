@@ -16,7 +16,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -63,13 +63,13 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
 {
     sw::GameObject intactOwner;
     const sw::FractureComponent intact{ intactOwner };
-    sw::vector<uint8>           bytes       = sw::StateIOTestUtil::computeStateBytes( intact );
+    sw::vector<uint8>           bytes       = sw::StateBytesTestUtil::computeStateBytes( intact );
     const sw::vector<uint8>     intactBytes = bytes;
     sw::GameObject restoredOwner;
     sw::FractureComponent   restored{ restoredOwner };
     sw::ComponentStateCodec::restoreComponent( restored, std::move( bytes ) );
     SW_EXPECT_FALSE( restored.hasPendingDamage() );
-    SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == intactBytes );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::computeStateBytes( restored ) == intactBytes );
 
     sw::Archive broken;
     broken.writeFormatHeader( sw::StateFormatDesc{ "FRST" } );
@@ -79,7 +79,7 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     const sw::vector<uint8> expected = snapshot;
     sw::ComponentStateCodec::restoreComponent( restored, std::move( snapshot ) );
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
-    SW_EXPECT_TRUE( sw::StateIOTestUtil::computeStateBytes( restored ) == expected );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::computeStateBytes( restored ) == expected );
 }
 
 /**

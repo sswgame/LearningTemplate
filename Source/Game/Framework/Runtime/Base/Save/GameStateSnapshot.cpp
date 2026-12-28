@@ -277,7 +277,7 @@ namespace sw
                 StateIO::writeObject( part, archive );
                 if ( archive.isOk() == false )
                     return false;
-                outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+                archive.writeData( outBytes );
                 return true;
             }
 
@@ -524,7 +524,7 @@ namespace sw
         GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( purpose, playTime, minigameBytes ) );
         if ( writeBody( purpose, pStateType, pStateInstance, arch ) == false )
             return false;
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() ); // 봉투는 한 번 써서 그대로 넘긴다
+        arch.writeData( outBytes ); // 봉투는 한 번 써서 그대로 넘긴다
         return true;
     }
 
@@ -533,7 +533,7 @@ namespace sw
         Archive arch;
         if ( writeBody( SerializePurpose::SaveGame, pStateType, pStateInstance, arch ) == false )
             return false;
-        outBody._bytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( outBody._bytes );
         return true;
     }
 
@@ -543,7 +543,7 @@ namespace sw
         GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes ) );
         arch.writeBytes( body._bytes.data(), body._bytes.size() );
         SaveEnvelope envelope;
-        envelope._bytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( envelope._bytes );
         envelope._playTime = playTime;
         return envelope;
     }

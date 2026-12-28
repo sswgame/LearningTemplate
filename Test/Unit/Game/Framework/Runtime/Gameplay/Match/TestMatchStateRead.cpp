@@ -5,7 +5,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/MatchState.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMatchStateRead )
 
@@ -39,11 +39,11 @@ namespace
             const bool bAdded = written.addParticipant( 0, sw::hashed_string( "role" ) ).has_value();
             written.reportDamage( 0, 0, 1.0f );
 
-            sw::vector<uint8> bytesList  = sw::StateIOTestUtil::computeStateBytes( written );
-            const size_t      teamAt     = sw::StateIOTestUtil::computeReflectedBytes( written ) - kMatchTailBytes - kAfterTeamBytes - sizeof( int32 );
+            sw::vector<uint8> bytesList  = sw::StateBytesTestUtil::computeStateBytes( written );
+            const size_t      teamAt     = sw::StateBytesTestUtil::computeReflectedBytes( written ) - kMatchTailBytes - kAfterTeamBytes - sizeof( int32 );
             const size_t      attackerAt = teamAt - sizeof( float32 ) - computeTimerBytes() - kAttackerToTimerBytes;
             // 바탕을 만들지 못하면 거짓 — 고치지 않은 값의 읽기(`readFixture( 0, 0 )`)가 참이어야 하므로 거기서 드러난다
-            const bool bFixtureBuilt = bAdded && sw::StateIOTestUtil::overwrite( bytesList, teamAt, team ) && sw::StateIOTestUtil::overwrite( bytesList, attackerAt, attacker );
+            const bool bFixtureBuilt = bAdded && sw::StateBytesTestUtil::overwrite( bytesList, teamAt, team ) && sw::StateBytesTestUtil::overwrite( bytesList, attackerAt, attacker );
             if ( bFixtureBuilt == false )
                 return false;
 
@@ -90,7 +90,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
         }
         SW_EXPECT_EQUAL( 1, endedCount );
 
-        const sw::vector<uint8> bytesList = sw::StateIOTestUtil::computeStateBytes( state );
+        const sw::vector<uint8> bytesList = sw::StateBytesTestUtil::computeStateBytes( state );
         sw::MatchState          restored;
         sw::Archive             reading( bytesList.data(), bytesList.size() );
         SW_REQUIRE_TRUE( restored.readState( reading ) );

@@ -734,7 +734,7 @@ namespace sw::editor
                 << data._heldSceneEditCount << data._startPosition << ( data._bStartQueued == SW_TRUE ) << ( data._bSimulate == SW_TRUE ) << ( data._bStartAtPosition == SW_TRUE )
                 << ( data._bStartMovePending == SW_TRUE ) << ( data._bEjected == SW_TRUE );
         unique_ptr<ScenePlaySnapshot> snapshot = make_unique<ScenePlaySnapshot>( std::move( data._snapshot ) );
-        snapshot->_carriedSessionState.assign( archive.getData(), archive.getData() + archive.getSize() );
+        archive.writeData( snapshot->_carriedSessionState );
         data = PlaySessionData{};
         return snapshot;
     }

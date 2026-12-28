@@ -382,7 +382,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateNotWritten", "The navigation state of %# agents could not be written - the replay key is refused", agents.size() );
             return false;
         }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( outBytes );
         restartCrowdPathSearches();
         _bFinishTileJobs = SW_TRUE;
         return true;

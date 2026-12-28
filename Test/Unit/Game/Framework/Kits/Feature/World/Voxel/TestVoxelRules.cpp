@@ -163,9 +163,7 @@ namespace
 
         static vector<uint8> save( const VoxelWorld& world )
         {
-            Archive archive;
-            world.writeState( archive );
-            return vector<uint8>( archive.getData(), archive.getData() + archive.getSize() );
+            return StateBytesTestUtil::computeStateBytes( world );
         }
     };
 

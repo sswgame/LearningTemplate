@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -44,9 +45,7 @@ namespace
     template <typename TComponent>
     vector<uint8> captureState( const TComponent& component )
     {
-        Archive written;
-        component.writeState( written );
-        return vector<uint8>( written.getData(), written.getData() + written.getSize() );
+        return StateBytesTestUtil::computeStateBytes( component );
     }
 } // namespace
 

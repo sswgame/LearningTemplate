@@ -654,7 +654,7 @@ namespace sw
                 outBytes.clear();
                 return false;
             }
-            outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+            archive.writeData( outBytes );
             return true;
         }
         /** @brief `writeBytes` 가 쓴 바이트를 빈 값에서 읽습니다. @p pData 가 없거나 끝까지 맞지 않으면 false 이고 @p outObject 는 빈 값입니다(로그는 부르는 쪽이 남긴다). */

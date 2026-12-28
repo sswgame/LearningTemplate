@@ -2,7 +2,7 @@
  * @file SceneDocument.h
  * @brief 씬 문서 모델과 XML/바이너리 직렬화입니다(씬 이름, 월드 설정, 씬 오브젝트 노드 목록, 프리팹 · 임베디드 상태, 쿠킹본의 스트리밍 셀).
  * @details 씬 형식 판(`SceneDocument::kAssetType._formatVersion`)보다 옛 XML 은 등록된 판 올림 단계(`SW_ASSET_FORMAT_UPGRADE`)로 올려 읽고, 사슬이 끊기거나 새 판이면
- *          읽지 않습니다. 판을 올릴 때 저장소의 씬도 한 번에 다시 쓴다(판 3 — 형제 순서 칸 이름, 설계 E-6).
+ *          읽지 않습니다. 판을 올릴 때 저장소의 씬도 한 번에 다시 쓴다.
  *
  *          조립 칸(씬 인스턴스 `scene` · 씬 상속 `_base` · 데이터 레이어 `layers` · `<SceneSettings>` 의 `_dataLayers`)은 없어도 되는 칸이라 판을 올리지 않았다 — 이미 있는 씬은 그대로 읽힌다.
  *          씬 인스턴스는 읽을 때 평평한 씬 오브젝트 목록으로 펼치고(`expandSceneInstances`) 쿠킹본도 펼친 것을 담는다. 그래서 런타임의 짓는 길은 하나이고, 저장만 앵커 + 덮어쓴 것으로 되돌린다.
@@ -89,8 +89,7 @@ namespace sw
         };
         /**
          * @brief 씬 에셋 종류입니다(등록은 `SceneDocument.cpp` 의 `SW_ASSET_TYPE`).
-         * @details 판 1: 프리팹 씬 오브젝트가 프리팹 경로 + 덮어쓴 것(`<PrefabOverrides>`)을 싣는다. 판 2: 씬 루트에 월드 설정(`<SceneSettings>`, 스트리밍 여부 · 격자)이
-         *          반드시 있다. 판이 2 가 아닌 씬 파일은 읽지 않는다 — 이관기를 두지 않고 저장소의 씬을 다시 썼다.
+         * @details 프리팹 씬 오브젝트는 프리팹 경로 + 덮어쓴 것(`<PrefabOverrides>`)을 싣고, 씬 루트에는 월드 설정(`<SceneSettings>`, 스트리밍 여부 · 격자)이 반드시 있다.
          */
         static constexpr AssetTypeDesc kAssetType{ "Scene", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), ".scene.bin", 0, {} };
         /**
@@ -238,7 +237,7 @@ namespace sw
         string                 _name;
         string                 _sourcePath;
         string                 _baseScenePath;   ///< 씬 상속의 부모(루트의 `_base`). 읽을 때 펼치고 저장이 차이로 쓴다(`saveDelta`). 쿠킹본은 비어 있다
-        SceneSettings          _sceneSettings{}; ///< 씬 파일의 `<SceneSettings>`(형식 판 2부터 필수)
+        SceneSettings          _sceneSettings{}; ///< 씬 파일의 `<SceneSettings>`(필수)
         vector<GameObjectNode> _gameObjectNodes; ///< 늘 올라 있는 씬 오브젝트. 스트리밍하지 않는 씬은 모든 씬 오브젝트다
         vector<StreamingCell>  _streamingCells;  ///< 셀로 나눈 씬 오브젝트(쿠킹본에만, z · x 오름차순). XML 로는 쓰지 않는다
         /**

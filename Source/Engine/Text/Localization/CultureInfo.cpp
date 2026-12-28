@@ -278,7 +278,7 @@ namespace sw
         , _ordinalRuleSet{}
         , _pCurrencyList{}
     {
-        // 불변 문화권(`CultureInfo{}`)의 패턴이다. 표 읽기는 이 값으로 빈 칸을 메우지 않는다(필수 칸) — 판 0 의 판 올림만 옛 규칙대로 뿌리에 적는다.
+        // 불변 문화권(`CultureInfo{}`)의 패턴이다. 표 읽기는 이 값으로 빈 칸을 메우지 않는다(필수 칸).
         _datePatterns._short  = "y-MM-dd";
         _datePatterns._medium = "y-MM-dd";
         _datePatterns._long   = "y-MM-dd";

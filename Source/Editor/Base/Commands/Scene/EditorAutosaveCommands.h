@@ -54,6 +54,8 @@ namespace sw::editor
      */
     struct EditorAutosaveMeta
     {
+        static constexpr const utf8* kFileSuffix = ".meta"; ///< 사본 이름에 붙이는 메타 파일 접미사
+
         string _sourceReference;        ///< 원본의 참조 글(`AssetIndex::makeIndexedReferenceText`). 새 씬은 비어 있다
         string _panelID;                ///< 사본을 낸 상태 문서 패널. 에셋 문서 · 씬은 비어 있다
         string _projectRoot;            ///< 사본을 쓴 프로젝트 루트
