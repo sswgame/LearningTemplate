@@ -37,8 +37,8 @@ namespace sw
         uint32 getStrandCount() const { return _pointCount == 0 ? 0u : static_cast<uint32>( _pointList.size() ) / _pointCount; }
         /** @brief 점 수 · 가닥 수가 `StrandHairShape` 의 범위 안이고 점이 모두 유한하면 true 입니다. */
         bool isValid() const;
-        /** @brief 쉬는 점(xyz 로컬 자리, w 뿌리 0 → 끝 1)을 채웁니다(`StrandHairShape::buildRestPoints` 와 같은 배치). */
-        void buildRestPoints( vector<float4>& outPoints ) const;
+        /** @brief 쉬는 점(xyz 로컬 자리, w 뿌리 0 → 끝 1)을 채웁니다(`StrandHairShape::computeRestPoints` 와 같은 배치). */
+        void computeRestPoints( vector<float4>& outPoints ) const;
         /** @brief 파일 바이트를 만듭니다. */
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 파일 바이트를 읽습니다. 형식 · 개수 · 값이 틀리면 false 이고 내용은 부르기 전 그대로입니다. */

@@ -138,7 +138,7 @@ namespace sw::editor
         /** @brief 씬 컴포넌트 행과, 펼쳤으면 같은 오브젝트의 자식 씬 컴포넌트 행을 더합니다. */
         void appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth );
         /** @brief 행 하나를 더하고 그 번호를 돌려줍니다. */
-        uint32 pushRow( HierarchyTreeRow row );
+        uint32 addRow( HierarchyTreeRow row );
 
     private:
         // 루트 · 필터

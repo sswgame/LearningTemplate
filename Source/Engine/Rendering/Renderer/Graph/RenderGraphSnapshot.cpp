@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    RenderGraphSnapshot RenderGraphSnapshot::build( const RenderGraph& graph, string_view graphName )
+    RenderGraphSnapshot RenderGraphSnapshot::capture( const RenderGraph& graph, string_view graphName )
     {
         RenderGraphSnapshot snapshot{};
         snapshot._graphName = string( graphName );

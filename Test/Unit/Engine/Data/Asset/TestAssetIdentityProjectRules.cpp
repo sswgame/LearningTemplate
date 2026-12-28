@@ -77,7 +77,7 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         }
 
         vector<AssetIdentityIssue> issueList;
-        const AssetDatabase        database = AssetDatabase::build( fileList, rules, issueList );
+        const AssetDatabase        database = AssetDatabase::create( fileList, rules, issueList );
         vector<string>             actualList;
         for ( const AssetIdentityIssue& issue : issueList )
         {

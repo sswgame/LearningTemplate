@@ -112,7 +112,7 @@ namespace sw
             {
                 unordered_map<SubTickHandle, uint32> _indexMap;
 
-                void build( const vector<StageCandidate>& candidates )
+                void rebuild( const vector<StageCandidate>& candidates )
                 {
                     _indexMap.clear();
                     _indexMap.reserve( candidates.size() );
@@ -857,7 +857,7 @@ namespace sw
         // 후보 사이가 아닌 선행 조건은 보통 길에서 돈다 — 그 그룹을 찾아 둔다. 가리켜진 오브젝트는 모두 적어, 그것이 바뀌면 다시 짓는다.
         // 같은 대상을 거듭 가리키는 일(한 리더를 따르는 뷰 여럿)이 흔해서 바로 앞에 본 대상의 결과는 다시 찾지 않는다.
         TickStageGraphInternal::CandidateIndex candidateIndex;
-        candidateIndex.build( candidates );
+        candidateIndex.rebuild( candidates );
         SubTickHandle   lastHandle{};
         optional<uint8> lastExternalGroup;
         vector<uint64>  referencedObjectIDs; // 모아서 한 번에 넣는다(집합의 범위 넣기가 한 번 정렬한다)

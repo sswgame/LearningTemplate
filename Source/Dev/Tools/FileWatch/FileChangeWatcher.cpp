@@ -348,7 +348,7 @@ namespace sw
             SW_LOG_WARNING_ID( "FileChangeWatcher.EmptyFolder", "File watch: the folder is empty (no content root folder) - hot reload is off" );
             return {};
         }
-        const optional<uint64> rootID = acquireRoot( normalizedFolder, depth );
+        const optional<uint64> rootID = getOrCreateRoot( normalizedFolder, depth );
         if ( rootID.has_value() == false )
             return {};
         WatchEntry entry{};
@@ -379,7 +379,7 @@ namespace sw
         return true;
     }
 
-    optional<uint64> FileChangeWatcher::acquireRoot( const DiskPath& folder, ScanDepth depth )
+    optional<uint64> FileChangeWatcher::getOrCreateRoot( const DiskPath& folder, ScanDepth depth )
     {
         const ComparableDiskPath comparableFolder = PathUtil::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _roots )

@@ -223,7 +223,7 @@ namespace sw::editor
         else
             ImGui::Text( "%d", static_cast<int32>( element._children.size() ) );
         const bool bHovered = bCanCreateVariant == false && element._children.empty() == false && ImGui::IsItemHovered();
-        if ( element._children.empty() == false && acquireRowHasCurve( document, elementIndex ) )
+        if ( element._children.empty() == false && probeRowHasCurve( document, elementIndex ) )
         {
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
             {
@@ -248,7 +248,7 @@ namespace sw::editor
         }
     }
 
-    bool CatalogTableEditor::acquireRowHasCurve( const CatalogDocument& document, int32 elementIndex )
+    bool CatalogTableEditor::probeRowHasCurve( const CatalogDocument& document, int32 elementIndex )
     {
         if ( _pProbeDocument != &document || _probeGeneration != document.getGeneration() )
         {

@@ -366,7 +366,7 @@ namespace sw::editor
         result._viewParams = input._viewParams;
         result._texture    = snapshot._texture;
         result._mip        = snapshot._mip;
-        result._bBuilt     = result._histogram.build( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
+        result._bBuilt     = result._histogram.rebuild( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
         return result;
     }
 

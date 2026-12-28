@@ -34,7 +34,7 @@ namespace
         CharacterMovementComponent* _pMovement{ nullptr };
         CharacterMoveState          _state{};
 
-        void build()
+        void populate()
         {
             RigidBodyComponent* pFloor = _manager.createGameObject( hashed_string( "Floor" ) )->addComponent<RigidBodyComponent>();
             PhysicsShapeDesc3D  box;
@@ -71,8 +71,8 @@ namespace
         constexpr uint32    kDelayTicks = 4;
         PredictionTestWorld server;
         PredictionTestWorld client;
-        server.build();
-        client.build();
+        server.populate();
+        client.populate();
         ClientPrediction<CharacterMoveState, ControlIntent> prediction;
         vector<test::PredictionOwnerState>        inFlightList;
         vector<CharacterMoveState>                          serverStates( 1, server._state );

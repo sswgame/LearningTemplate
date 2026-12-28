@@ -600,7 +600,7 @@ namespace sw
                     sources._domain            = candidates._domain;
                     sources._existingIDs       = candidates._existingList;
                 }
-                outSelection._staged.build( sourceList, reach, params._requestedShaderBinaryMap );
+                outSelection._staged.rebuild( sourceList, reach, params._requestedShaderBinaryMap );
                 outSelection._includedSet           = std::move( reach._includedSet );
                 outSelection._referencedExcludedSet = std::move( reach._referencedExcludedSet );
                 outSelection._gameLayerRoots        = inputs._files._gameLayerRoots; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다

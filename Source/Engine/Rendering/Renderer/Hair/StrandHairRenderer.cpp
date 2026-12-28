@@ -320,9 +320,9 @@ namespace sw
         releaseBuffers( &device, instance );
         vector<float4> points;
         if ( draw._pGroom != nullptr )
-            draw._pGroom->buildRestPoints( points );
+            draw._pGroom->computeRestPoints( points );
         else
-            draw._shape.buildRestPoints( points );
+            draw._shape.computeRestPoints( points );
         const uint32     pointCount = static_cast<uint32>( points.size() );
         constexpr uint32 kStride    = static_cast<uint32>( sizeof( float4 ) );
         // 상태: 머리 칸, 이번 점, 지난 점

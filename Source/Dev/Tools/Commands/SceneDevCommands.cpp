@@ -164,7 +164,7 @@ namespace sw
                 if ( pScene->getSceneSettings()._bStreaming == false )
                     return DevCommandReply::ok( "the active scene does not stream" );
                 StreamingCellPreview preview{};
-                if ( StreamingCellPreview::build( *pScene, preview ) == false )
+                if ( StreamingCellPreview::rebuild( *pScene, preview ) == false )
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
                 if ( preview._violations.empty() == false )
                     return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._violations.size() ) );

@@ -129,8 +129,8 @@ namespace sw::editor
         return MathUtil::max( high, low + span );
     }
 
-    bool RenderTargetHistogram::build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
-                                       TaskSubsystem* pTasks )
+    bool RenderTargetHistogram::rebuild( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+                                         TaskSubsystem* pTasks )
     {
         using Internal               = RenderTargetViewParamsInternal;
         *this                        = RenderTargetHistogram{};

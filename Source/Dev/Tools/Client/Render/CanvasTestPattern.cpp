@@ -63,7 +63,7 @@ namespace sw
                 if ( gv_canvasTestPattern == false )
                     return;
                 target.markContentChanged();
-                paint( target.acquire(), context._targetSize, context._pFontSubsystem, context._glyphFrameIndex );
+                paint( target.getOrCreateDrawList(), context._targetSize, context._pFontSubsystem, context._glyphFrameIndex );
             }
 
             /**

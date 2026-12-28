@@ -22,7 +22,7 @@ SW_TEST_CASE( StrandHairShapeTest, BuildsRootsOnCapWithEqualSegments )
     shape._capAngle    = 1.0f;
 
     vector<float4> points;
-    shape.buildRestPoints( points );
+    shape.computeRestPoints( points );
     const size_t expectedCount = static_cast<size_t>( shape._strandCount ) * shape._pointCount;
     SW_EXPECT_EQUAL( points.size(), expectedCount );
     if ( points.size() != expectedCount )

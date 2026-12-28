@@ -258,7 +258,7 @@ namespace sw
         SubLevel*       findSubLevel( string_view name );
         const SubLevel* findSubLevel( string_view name ) const;
         /** @brief 이름 · 씬 · 자리 · 지을 씬 오브젝트로 하위 레벨을 목록 끝에 더합니다(`Queued`). */
-        SubLevel& pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> nodes );
+        SubLevel& addSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> nodes );
         /** @brief 씬 문서 읽기를 워커에 겁니다(`Loading`). 워커가 없으면(도구 · 테스트) 이 자리에서 읽습니다 — 거두는 것은 그래도 갱신이다. */
         void requestDocument( SubLevel& subLevel );
         /** @brief 읽기가 끝났으면 거둡니다(`Loading` → `Queued` · `Failed`). 끝나지 않았으면 그대로입니다. */

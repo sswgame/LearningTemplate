@@ -138,8 +138,8 @@ SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
     SW_EXPECT_EQUAL( EngineConstantRing::kInitialSlotCount, ring.getSlotCount() );
     ring.beginFrame();
 
-    const EngineConstantRing::Slot first  = ring.acquire();
-    const EngineConstantRing::Slot second = ring.acquire();
+    const EngineConstantRing::Slot first  = ring.allocate();
+    const EngineConstantRing::Slot second = ring.allocate();
     SW_EXPECT_TRUE( first._range._buffer == second._range._buffer );
     SW_EXPECT_EQUAL( first._range._offset + EngineConstantRing::kSlotBytes, second._range._offset );
     SW_EXPECT_EQUAL( 0u, second._range._offset % constant::render::kConstantBufferAlignment );
@@ -157,7 +157,7 @@ SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
 
 /**
  * @brief [EngineConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 다음 프레임 예약은 잰 최고 수위의 두 배를 붙인다
- * @details 변이: 몫을 넘긴 `acquire` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이, 예약이 최고 수위를 보지 않으면 둘째 단언이, 첫 프레임을 잰 것으로 치면 셋째 단언이 진다.
+ * @details 변이: 몫을 넘긴 `allocate` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이, 예약이 최고 수위를 보지 않으면 둘째 단언이, 첫 프레임을 잰 것으로 치면 셋째 단언이 진다.
  */
 SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
 {
@@ -173,7 +173,7 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     indices.reserve( requestCount );
     for ( uint32 index = 0; index < requestCount; ++index )
     {
-        indices.push_back( ring.acquire()._index );
+        indices.push_back( ring.allocate()._index );
     }
     bool bAllDistinct = true;
     for ( uint32 left = 0; left < requestCount; ++left )

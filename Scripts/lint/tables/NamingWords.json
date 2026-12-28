@@ -21,7 +21,9 @@
     "calc": "compute",
     "alloc": "allocate",
     "dealloc": "free(내주기 / 돌려받기는 allocate / free)",
-    "dispose": "free · release · shutdown"
+    "dispose": "free · release · shutdown",
+    "cleanup": "shutdown(내리기) · release(놓기) · clear(비우기)",
+    "teardown": "shutdown"
   },
   "_bannedTerms": {
     "Sim": "Simulation(한 판 규칙 · 흉내 — NamingCpp 동사 · 명사 한 벌)",

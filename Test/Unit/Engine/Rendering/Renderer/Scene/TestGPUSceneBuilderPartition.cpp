@@ -55,7 +55,7 @@ struct GPUSceneBuilderTestAccess
     static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
     static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
-    /** @brief `buildSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
+    /** @brief `populateSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
     static constexpr uint32 kAbsent = constant::invalid_index::kUint32;
 
     /**
@@ -63,7 +63,7 @@ struct GPUSceneBuilderTestAccess
      * @param bPatch 참이면 @p enters · @p leaves 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
      * @return 발행 직전에 배치 강조 비트를 다시 세야 했으면 true 입니다.
      */
-    static bool buildSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots, bool bPatch,
+    static bool populateSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots, bool bPatch,
                             const vector<uint32>& enters = {}, const vector<uint32>& leaves = {} )
     {
         auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
@@ -97,7 +97,7 @@ struct GPUSceneBuilderTestAccess
     static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots )
     {
         GPUSceneBuilder fresh;
-        buildSlots( fresh, pMesh, pMaterial, slots, false );
+        populateSlots( fresh, pMesh, pMaterial, slots, false );
         GPUSceneSnapshot patchedSnapshot;
         GPUSceneSnapshot freshSnapshot;
         patched.exportCPUSnapshot( patchedSnapshot );
@@ -221,12 +221,12 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     constexpr uint32           kAbsent  = Access::kAbsent;
 
     GPUSceneBuilder builder;
-    Access::buildSlots( builder, pMesh, material, vector<uint32>{ 0u, 0u, outline, 0u }, false );
+    Access::populateSlots( builder, pMesh, material, vector<uint32>{ 0u, 0u, outline, 0u }, false );
 
     // 강조 없는 칸 1 이 빠지고 칸 4 가 들어온다.
     const vector<uint32> firstList{ 0u, kAbsent, outline, 0u, 0u };
     GPUSceneSnapshot previous = Access::capture( builder );
-    SW_EXPECT_FALSE( Access::buildSlots( builder, pMesh, material, firstList, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
+    SW_EXPECT_FALSE( Access::populateSlots( builder, pMesh, material, firstList, true, vector<uint32>{ 4u }, vector<uint32>{ 1u } ) );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
     SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, firstList ) );
@@ -234,14 +234,14 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     // 강조한 칸 2 가 빠진다.
     const vector<uint32> seconds{ 0u, kAbsent, kAbsent, 0u, 0u };
     previous = Access::capture( builder );
-    SW_EXPECT_TRUE( Access::buildSlots( builder, pMesh, material, seconds, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
+    SW_EXPECT_TRUE( Access::populateSlots( builder, pMesh, material, seconds, true, vector<uint32>{}, vector<uint32>{ 2u } ) );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
     SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
     SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, seconds ) );
 
     // 처음부터 다시 나눠도(고치기 아님) 새 목록의 기준은 앞 발행본이다.
     previous = Access::capture( builder );
-    (void)Access::buildSlots( builder, pMesh, material, firstList, false );
+    (void)Access::populateSlots( builder, pMesh, material, firstList, false );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
 }
 

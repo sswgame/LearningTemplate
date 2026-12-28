@@ -697,9 +697,9 @@ namespace sw
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
          * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 올릴 때마다 새 슬롯에 써야
          *          재생 시점에 각 그리기의 상수가 남는다(`bindForDraw` 만 부른다). 커서는 원자적이라
-         *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`EngineConstantRing::acquire` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
+         *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`EngineConstantRing::allocate` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
-        void acquirePassCb( FramePassContext& context );
+        void allocatePassCb( FramePassContext& context );
         /**
          * @brief 이 첨부를 이번 프레임에 처음 건드리는 것이면 표시하고 true 를 반환합니다.
          * @details 반환값은 곧 "Clear 로 열어도 되는가" 다. 같은 레벨의 패스들이 동시에 부르므로

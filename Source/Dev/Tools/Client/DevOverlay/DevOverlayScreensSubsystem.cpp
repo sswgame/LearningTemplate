@@ -101,7 +101,7 @@ namespace sw
         if ( _screens.empty() || _pUI->isOnScreenSuppressed() )
             return;
         const UIPaintContext paintContext = _pUI->makePaintContext();
-        CanvasDrawList&      canvas       = target.acquire();
+        CanvasDrawList&      canvas       = target.getOrCreateDrawList();
         CanvasPainter        painter( canvas, paintContext._uiScale );
         for ( const unique_ptr<UIScreen>& screen : _screens )
         {

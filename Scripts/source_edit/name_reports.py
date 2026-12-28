@@ -29,7 +29,7 @@ from lint.lint_rule import read_rule_table
 # -*- coding: utf-8 -*-
 
 
-def build_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
+def make_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
     """(종류, 이름, 파일) → 낱말 → 이름 → (종류, 첫 파일)."""
     census: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
     for category, name, path in list_name:
@@ -98,7 +98,7 @@ class NamingCensusCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
-        census = build_census(iterate_names(project_root, make_whole_scope(project_root)))
+        census = make_census(iterate_names(project_root, make_whole_scope(project_root)))
         count = _write_census(Path(args.out), census, read_rule_table(project_root, "naming-words"))
         print(f"[NamingCensus] 낱말 {count}개 → {args.out}")
         return ExitCode.PASSED

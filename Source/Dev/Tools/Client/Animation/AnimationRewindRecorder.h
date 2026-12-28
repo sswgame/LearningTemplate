@@ -137,7 +137,7 @@ namespace sw
 
     private:
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
-        AnimationRewindTrack& acquireTrack( const Component& target, AnimationRewindType type );
+        AnimationRewindTrack& getOrCreateTrack( const Component& target, AnimationRewindType type );
         /** @brief 트랙에 프레임 자리를 하나 냅니다(창 밖이면 가장 오래된 것을 다시 쓴다). */
         AnimationRewindFrame& appendFrame( AnimationRewindTrack& track );
         /** @brief 창 밖 프레임과 빈 트랙을 버립니다. */

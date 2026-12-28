@@ -368,7 +368,7 @@ def collect_external_declaration_names(text: str) -> set[str]:
     return names | (in_parens - parameters)
 
 
-def _build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
+def _make_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
     """바깥 헤더의 선언 이름(`collect_external_declaration_names`) → 처음 나온 헤더(기준 폴더에서 본 경로)."""
     index: dict[str, str] = {}
     for path, header in list_header:
@@ -392,7 +392,7 @@ def _load_external_index(main_root: Path) -> dict[str, str]:
     except (OSError, ValueError, AttributeError):
         pass
     print(f"{TAG} 바깥 헤더 식별자 색인을 만든다: " + (", ".join(include.as_posix() for include, _ in list_root) or "바깥 헤더 폴더 없음"))
-    index = _build_external_index(list_header)
+    index = _make_external_index(list_header)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"key": key, "index": index}), encoding="utf-8")
     return index

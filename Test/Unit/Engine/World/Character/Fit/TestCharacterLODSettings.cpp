@@ -207,7 +207,7 @@ namespace
          * @brief `CharacterLODSettings::populateLODs` 와 같은 규칙으로 LOD 를 만들되 단순화마다 메시 정점 전체를 넘기는 기준 구현입니다.
          * @details 단계 오차 맞춤(목표에 못 닿은 범위를 닿은 범위의 최대 오차로 다시 줄인다) · 구간 규칙 · 정점 모으기를 같은 차례로 따른다.
          */
-        static bool buildReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& rules )
+        static bool makeReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& rules )
         {
             const vector<MeshSection>&    sections = inoutMesh.getSections();
             const vector<MeshVertex>&     vertices  = inoutMesh.getCPUView().getVertices();
@@ -495,7 +495,7 @@ SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
             const vector<CharacterLODSectionRule> usedRules = bRuled ? rules : vector<CharacterLODSectionRule>{};
             const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
             const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
-            SW_REQUIRE_TRUE( Internal::buildReferenceLODs( *whole, *pSettings, usedRules ) );
+            SW_REQUIRE_TRUE( Internal::makeReferenceLODs( *whole, *pSettings, usedRules ) );
             SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, usedRules ) );
             Internal::expectSameLODs( *whole, *ranged );
         }

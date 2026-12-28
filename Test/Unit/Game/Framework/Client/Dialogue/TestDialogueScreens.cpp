@@ -73,7 +73,7 @@ namespace
             DialogueRunnerComponent* _pRunner{ nullptr };
             TView*                   _pView{ nullptr };
 
-            [[nodiscard]] bool build()
+            [[nodiscard]] bool populate()
             {
                 GameObject* pHero  = _manager.createGameObject( hashed_string( "Hero" ) );
                 GameObject* pGuide = _manager.createGameObject( hashed_string( "Guide" ) );
@@ -152,7 +152,7 @@ SW_TEST_CASE( DialogueScreensTest, PanelThatCannotOpenStopsBeingAChoiceView )
         SW_REQUIRE_TRUE( scope.registerBorrowed( &uiSystem ) );
         const game::ScopedGameScope                   scoped{ scope };
         Internal::World<DialogueChoicePanelComponent> world;
-        SW_REQUIRE_TRUE( world.build() );
+        SW_REQUIRE_TRUE( world.populate() );
         SW_REQUIRE_TRUE( Internal::assignPanel( *world._pView, Internal::kBrokenPanelPath ) );
         world._manager.beginPlay();
         SW_REQUIRE_TRUE( world._pRunner->startDialogue() );
@@ -186,7 +186,7 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
         SW_REQUIRE_TRUE( scope.registerBorrowed( &uiSystem ) );
         const game::ScopedGameScope                   scoped{ scope };
         Internal::World<DialogueChoicePanelComponent> live;
-        SW_REQUIRE_TRUE( live.build() );
+        SW_REQUIRE_TRUE( live.populate() );
         SW_REQUIRE_TRUE( Internal::assignPanel( *live._pView, Internal::kPanelPath ) );
         live._manager.beginPlay();
         ControlSystem& control = ControlSystem::getOrCreate( live._manager );
@@ -199,7 +199,7 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
         SW_EXPECT_TRUE( control.getPendingCommandByteCount() > 0u );
 
         Internal::World<DialogueChoicePanelComponent> replay;
-        SW_REQUIRE_TRUE( replay.build() ); // 플레이를 시작하지 않아 화면도 구독도 없다
+        SW_REQUIRE_TRUE( replay.populate() ); // 플레이를 시작하지 않아 화면도 구독도 없다
         SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );
         ControlSystem::replayCommands( replay._manager, Internal::makeEmptyCommand( "Guide" ), 0 );
         SW_EXPECT_TRUE( replay._pRunner->getState() == DialogueRunnerState::WaitingForChoice );
@@ -216,7 +216,7 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
 {
     using Internal = DialogueScreensTestInternal;
     Internal::World<CaseViewComponent> live;
-    SW_REQUIRE_TRUE( live.build() );
+    SW_REQUIRE_TRUE( live.populate() );
     live._manager.beginPlay();
     ControlSystem& control = ControlSystem::getOrCreate( live._manager );
     control.setRecording( true, 16 );
@@ -232,7 +232,7 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     SW_EXPECT_TRUE( live._pView->getPage() == CaseViewPage::Log );
 
     Internal::World<CaseViewComponent> replay;
-    SW_REQUIRE_TRUE( replay.build() );
+    SW_REQUIRE_TRUE( replay.populate() );
     SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );
     SW_REQUIRE_TRUE( Internal::replayInto( live, replay ) );
     SW_EXPECT_EQUAL( Internal::kStayNode, replay._pRunner->getCurrentNodeID() );
@@ -246,7 +246,7 @@ SW_TEST_CASE( DialogueScreensTest, RecordedCaseCommandCallsOnlyRowCommands )
     using Internal = DialogueScreensTestInternal;
     SW_EXPECT_LOG( "GameCommand.CallUnknown" );
     Internal::World<CaseViewComponent> replay;
-    SW_REQUIRE_TRUE( replay.build() );
+    SW_REQUIRE_TRUE( replay.populate() );
     SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );
     ControlSystem::replayCommands( replay._manager, Internal::makeCaseCommand( "Guide", "pickRow", 3 ), 0 );
     SW_EXPECT_TRUE( replay._pRunner->getState() == DialogueRunnerState::WaitingForChoice );

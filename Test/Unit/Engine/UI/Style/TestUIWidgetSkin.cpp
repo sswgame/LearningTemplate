@@ -52,13 +52,13 @@ namespace
             return text;
         }
 
-        static expected<UIWidgetSkin> build( const string& text )
+        static expected<UIWidgetSkin> create( const string& text )
         {
             UIStyleSheetAsset sheet;
             expected<void>    parsed = UIStyleSheetAsset::parse( text, "skin.uistyle.xml", AssetComposeContext::forDocument(), sheet );
             if ( parsed.has_value() == false )
                 return sw::unexpected( parsed.error() );
-            return UIWidgetSkin::build( sheet );
+            return UIWidgetSkin::create( sheet );
         }
 
         /** @brief 시트 글에서 @p from 을 @p to 로 바꾼 글입니다. @p from 은 시트에 있어야 합니다. */
@@ -81,7 +81,7 @@ SW_TEST_CASE( UIWidgetSkinTest, WidgetsFollowTheSheet )
 {
     const string           text = Util::replaceOnce( Util::readSheetText(), "_backgroundColor=\"0.16,0.176,0.216,0.95\" _cornerRadius=\"6,6,6,6\" _padding=\"16,8,16,8\"",
                                                      "_backgroundColor=\"0.5,0.25,0.125,1\" _cornerRadius=\"2,2,2,2\" _padding=\"1,2,3,4\"" );
-    expected<UIWidgetSkin> skin = Util::build( Util::replaceOnce( text, "0.95,0.75,0.2,1\" _cornerRadius=\"2,2,2,2\"", "0,1,0,1\" _cornerRadius=\"2,2,2,2\"" ) );
+    expected<UIWidgetSkin> skin = Util::create( Util::replaceOnce( text, "0.95,0.75,0.2,1\" _cornerRadius=\"2,2,2,2\"", "0,1,0,1\" _cornerRadius=\"2,2,2,2\"" ) );
     SW_REQUIRE_TRUE( skin.has_value() );
     SW_EXPECT_TRUE( ( skin->_checkBox._mark._color == float4{ 0.0f, 1.0f, 0.0f, 1.0f } ) );
     const float4 oldPadding = ButtonWidget{}.getContentPadding();
@@ -99,7 +99,7 @@ SW_TEST_CASE( UIWidgetSkinTest, WidgetsFollowTheSheet )
 /** @brief [UIWidgetSkinTest] 상태 규칙이 적지 않은 칸은 바탕 규칙의 것이고, 상태의 배경색은 자기 규칙이 적은 것이다 */
 SW_TEST_CASE( UIWidgetSkinTest, StatesInheritTheBaseRule )
 {
-    const expected<UIWidgetSkin> skin = Util::build( Util::readSheetText() );
+    const expected<UIWidgetSkin> skin = Util::create( Util::readSheetText() );
     SW_REQUIRE_TRUE( skin.has_value() );
     const UIWidgetSkin::StateBrushes& button = skin->_button._brush;
     SW_EXPECT_TRUE( button._hovered._cornerRadius == button._normal._cornerRadius );
@@ -134,7 +134,7 @@ SW_TEST_CASE( UIWidgetSkinTest, MissingValuesAreErrors )
     };
     for ( const pair<string_view, string_view>& row : cases )
     {
-        const expected<UIWidgetSkin> skin = Util::build( Util::replaceOnce( text, row.first, "" ) );
+        const expected<UIWidgetSkin> skin = Util::create( Util::replaceOnce( text, row.first, "" ) );
         SW_EXPECT_FALSE( skin.has_value() );
         if ( skin.has_value() == false )
             SW_EXPECT_EQUAL( string( row.second ), string( skin.error().detail() ) );

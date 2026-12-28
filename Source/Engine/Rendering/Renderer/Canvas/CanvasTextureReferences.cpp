@@ -88,7 +88,7 @@ namespace sw
         { return state._bSeen != SW_TRUE; } );
     }
 
-    void CanvasTextureReferences::acquirePathTextures( const CanvasDrawList& list )
+    void CanvasTextureReferences::requestPathTextures( const CanvasDrawList& list )
     {
         for ( const CanvasBatch& batch : list._batches )
         {

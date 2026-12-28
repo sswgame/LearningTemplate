@@ -82,7 +82,7 @@ namespace sw
     {
         /// @brief 바인드 포인트별 슬롯 테이블 상태입니다([0] 그래픽스, [1] 컴퓨트). 서로 독립이라 디스패치가 드로우의 바인딩을 지우지 않습니다.
         D3D12SlotTableState _slotStates[2];
-        /// @brief 이 리스트가 빌린 온라인 힙 블록들입니다. 리스트가 닫힐 때 GPU 펜스 뒤에 반납합니다(releaseOnlineBlocksDeferred).
+        /// @brief 이 리스트가 빌린 온라인 힙 블록들입니다. 리스트가 닫힐 때 GPU 펜스 뒤에 반납합니다(freeOnlineBlocksDeferred).
         vector<uint32> _onlineBlocks;
         /// @brief 지금 쓰는 온라인 블록의 커서와 끝입니다(셰이더 가시 힙 인덱스). 같으면 블록이 없다는 뜻입니다.
         uint32 _onlineCursor;
@@ -125,7 +125,7 @@ namespace sw
 
         /**
          * @brief 새 기록을 위해 처음 상태로 되돌리되 온라인 블록 목록의 저장소는 남깁니다.
-         * @details 앞 기록의 블록은 닫을 때 풀에서 온 빈 벡터와 바꿔 돌려줬다(`D3D12RHIDevice::releaseOnlineBlocksDeferred`). 상태를 통째로 새로 만들면 그 벡터를
+         * @details 앞 기록의 블록은 닫을 때 풀에서 온 빈 벡터와 바꿔 돌려줬다(`D3D12RHIDevice::freeOnlineBlocksDeferred`). 상태를 통째로 새로 만들면 그 벡터를
          *          버려 리스트마다 프레임마다 다시 할당했다. 돌려주지 않은 블록이 남아 있으면 버리지 않고 다음 닫기가 펜스 뒤에 돌려준다.
          */
         void resetForRecording()
@@ -207,16 +207,16 @@ namespace sw
          *          테이블과 텍스처 배열이 같은 힙에 있어야 하기 때문이다(CBV_SRV_UAV 힙은 한 번에 하나만 바인딩할 수 있다).
          *          여러 태스크 스레드가 부르므로 잠근다(블록 단위라 드로우마다 잠기지는 않는다).
          */
-        uint32 acquireOnlineBlock();
+        uint32 allocateOnlineBlock();
         /**
          * @brief 기록 상태가 빌린 온라인 블록들을 현재 펜스 뒤에 프리리스트로 돌려보냅니다(리스트가 닫힐 때).
          * @details 블록 벡터를 통째로 옮겨 묶음에 넣는다. 주의: 벡터를 복사해 람다에 캡처하면 그 람다가 SBO 를 넘어
          *          힙으로 간다(리스트마다 프레임마다 두 번). 상태는 빈 벡터(용량은 남아 있다)를 돌려받는다.
          */
-        void releaseOnlineBlocksDeferred( D3D12RecordingState& state );
+        void freeOnlineBlocksDeferred( D3D12RecordingState& state );
         /** @brief 펜스가 지난 묶음의 블록을 프리리스트로 돌려보냅니다. 펜스 완료 값을 읽는 지점에서 부릅니다. */
         void recycleCompletedOnlineBlocks( uint64 completedFence );
-        /** @brief `recycleCompletedOnlineBlocks` 의 본문입니다. `_onlineBlockMutex` 를 잡은 쪽이 부릅니다(`acquireOnlineBlock` 이 바닥났을 때). */
+        /** @brief `recycleCompletedOnlineBlocks` 의 본문입니다. `_onlineBlockMutex` 를 잡은 쪽이 부릅니다(`allocateOnlineBlock` 이 바닥났을 때). */
         void recycleCompletedOnlineBlocksLocked( uint64 completedFence ) SW_REQUIRES_LOCK( _onlineBlockMutex );
         /** @brief 오프라인(CPU 전용) 뷰 힙의 index 번째 핸들을 반환합니다. */
         D3D12_CPU_DESCRIPTOR_HANDLE offlineDescriptorAt( uint32 index ) const;
@@ -612,9 +612,9 @@ namespace sw
          * @brief 오프스크린 RTV(@p bDepth 면 DSV) 칸 하나를 받고 그 디스크립터를 줍니다. 쪽이 모자라면 하나 더 만들고, 만들지 못하면 false 입니다.
          * @details `_offscreenViewMutex` 아래에서 부릅니다. 칸 번호는 `releaseOffscreenView` 로 돌려준다.
          */
-        [[nodiscard]] bool acquireOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle ) SW_REQUIRES_LOCK( _offscreenViewMutex );
+        [[nodiscard]] bool allocateOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle ) SW_REQUIRES_LOCK( _offscreenViewMutex );
         /** @brief 오프스크린 텍스처 레코드가 받은 RTV · DSV 칸을 모두 돌려줍니다. `_offscreenViewMutex` 아래에서 부릅니다. */
-        void releaseOffscreenViews( const OffscreenTextureRecord& offscreen ) SW_REQUIRES_LOCK( _offscreenViewMutex );
+        void freeOffscreenViews( const OffscreenTextureRecord& offscreen ) SW_REQUIRES_LOCK( _offscreenViewMutex );
         /** @brief ComPtr 을 핸들 테이블에 넣고 핸들을 반환합니다. GPU 메모리 추적기의 Buffer 항목에 할당 크기를 올리는 유일한 지점입니다. */
         RHIBufferHandle storeBuffer( Microsoft::WRL::ComPtr<ID3D12Resource> buffer );
         /** @brief D3D12MA 할당기를 만듭니다(디바이스 바로 뒤). @p pAdapter 는 디바이스를 만든 어댑터입니다. */
@@ -887,7 +887,7 @@ namespace sw
          *       `registerBindlessTextureUAV`)가 이것을 같이 씁니다. 용량 검사와 프리리스트 정책이 여러 벌이면 한 곳만
          *       고치고 넘어가기 쉽고, 그 결과는 디스크립터가 어긋나 화면이 조용히 깨지는 것입니다.
          */
-        RHIDescriptorIndex acquireBindlessIndex() SW_REQUIRES_LOCK( _bindless._mutex );
+        RHIDescriptorIndex allocateBindlessIndex() SW_REQUIRES_LOCK( _bindless._mutex );
 
         /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
         struct BindlessHandleSet
@@ -934,7 +934,7 @@ namespace sw
          * @brief 현재 프레임 링 슬롯의 스테이징 힙에서 sizeBytes 를 bump 할당합니다.
          * @details 같은 펜스 구간의 앞선 복사가 GPU 에서 도는 중일 수 있어 구간이 바뀔 때만 되감습니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다.
          */
-        bool acquireUploadStaging( uint64 sizeBytes, uint64 alignment, uint32& outSlotIndex, uint64& outOffset, void*& pOutMapped );
+        bool allocateUploadStaging( uint64 sizeBytes, uint64 alignment, uint32& outSlotIndex, uint64& outOffset, void*& pOutMapped );
         /**
          * @brief 슬롯 @p slotIndex 의 펜스 구간이 바뀌었으면 앞 구간의 복사가 끝나기를 기다려 얼로케이터를 Reset 하고 스테이징을 되감습니다. 부르는 쪽이 `_uploadSlotMutex` 를 쥡니다.
          * @details 그 슬롯의 복사 리스트가 앞 구간에서 열린 채면(프레임 제출과 Signal 사이에 연 복사) 내보내고, 프레임 스트림 복사가 남았으면 되감지 않는다.

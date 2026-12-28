@@ -263,7 +263,7 @@ namespace sw
         /** @brief 퀵슬롯 · 매크로에 올린 앞 어빌리티를 새 것으로 바꿉니다. 다른 스킬이 앞 어빌리티를 아직 주면 그대로 둡니다. */
         void replaceSlotAbility( const hashed_string& fromID, const hashed_string& toID );
         /** @brief 진화한 어빌리티의 앞 어빌리티입니다(숙련은 그것으로 센다). 진화한 것이 아니면 그대로입니다. */
-        hashed_string acquireBaseAbilityID( const hashed_string& abilityID );
+        hashed_string resolveBaseAbilityID( const hashed_string& abilityID );
         /** @brief 진화 조건의 계기 아이템 · 재료를 가진 가방입니다. 없으면 nullptr 입니다. */
         Inventory* findBag();
         /** @brief 저장 상태의 진화한 스킬이 모두 트리의 분기에 있는지입니다. */

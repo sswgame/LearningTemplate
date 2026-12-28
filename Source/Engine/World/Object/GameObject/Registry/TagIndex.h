@@ -85,7 +85,7 @@ namespace sw
         };
 
         /** @brief 지금 세대의 스냅샷입니다. 낡았으면 잠금 아래 새로 냅니다. */
-        const Snapshot& acquireSnapshot() const;
+        const Snapshot& getSnapshot() const;
 
         /** @brief 태그 컴포넌트 하나가 넣어 둔 칸입니다. 뺄 때 이 목록만 돕니다. */
         struct Record

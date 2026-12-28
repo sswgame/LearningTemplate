@@ -134,7 +134,7 @@ namespace sw
         };
 
         /** @brief @p folder 를 이미 보는 산 루트(감시를 잃지 않은 것)의 번호입니다. 없으면 감시자를 띄워 새 루트를 만들고, 첫 스냅숏은 다음 `update` 가 워커에서 짓는다. 못 만들면 빈 값입니다. */
-        [[nodiscard]] optional<uint64> acquireRoot( const DiskPath& folder, ScanDepth depth );
+        [[nodiscard]] optional<uint64> getOrCreateRoot( const DiskPath& folder, ScanDepth depth );
         /** @brief 정책을 처음 한 번 읽습니다. 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePolicy();
         /** @brief 루트 감시자의 큐를 비워 `_pendingList` 에 더합니다. */

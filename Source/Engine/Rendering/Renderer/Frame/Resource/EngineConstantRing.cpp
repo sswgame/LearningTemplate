@@ -121,7 +121,7 @@ namespace sw
         _frameTable.reset();
     }
 
-    EngineConstantRing::Slot EngineConstantRing::acquire()
+    EngineConstantRing::Slot EngineConstantRing::allocate()
     {
         const uint32 ticket = _cursor.fetch_add( 1, std::memory_order_relaxed );
 

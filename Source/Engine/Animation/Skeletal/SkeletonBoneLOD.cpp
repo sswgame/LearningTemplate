@@ -235,8 +235,8 @@ namespace sw
         }
     }
 
-    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::build( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                              const vector<hashed_string>& userBones, string_view sourceLabel )
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::createMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                                   const vector<hashed_string>& userBones, string_view sourceLabel )
     {
         shared_ptr<SkeletonBoneLODMaskSet> maskSet = make_shared<SkeletonBoneLODMaskSet>();
         // 핵심 본 선언이 스켈레톤에 없거나 손 파일이 핵심 본을 빼면 데이터 오류다 — 알리고 본 LOD 없이 간다(모든 본을 푼다).
@@ -276,7 +276,7 @@ namespace sw
                 return found;
         }
         // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
-        shared_ptr<const SkeletonBoneLODMaskSet> built = build( skeleton, pBoneLOD, pMesh, userBones, sourceLabel );
+        shared_ptr<const SkeletonBoneLODMaskSet> built = createMask( skeleton, pBoneLOD, pMesh, userBones, sourceLabel );
         ScopedLock<mutex>                        lock{ _mutex };
         shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key, userBones );
         if ( found != nullptr )

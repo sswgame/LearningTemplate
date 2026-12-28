@@ -313,8 +313,8 @@ namespace sw
                 return false;
             }
 
-            /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::acquireSnapshot`). */
-            const UIAccessibilitySnapshot* findSnapshot() const { return &engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot(); }
+            /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::getOrCreateSnapshot`). */
+            const UIAccessibilitySnapshot* findSnapshot() const { return &engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot(); }
 
             [[nodiscard]] bool readScreenReaderEnabled()
             {

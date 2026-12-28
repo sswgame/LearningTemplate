@@ -39,7 +39,7 @@ namespace sw::editor
             }
         };
 
-        /** @brief 고른 모디파이어 한 프레임의 공간 정보입니다(`build` 가 한 번 채우고 그 뒤로는 읽기만 한다). */
+        /** @brief 고른 모디파이어 한 프레임의 공간 정보입니다(`rebuild` 가 한 번 채우고 그 뒤로는 읽기만 한다). */
         struct ModifierViewFrame
         {
             MeshModifier* _pModifier{ nullptr };
@@ -58,7 +58,7 @@ namespace sw::editor
             }
 
             /** @brief 세션의 고른 모디파이어 @p modifier 로 공간 정보를 채웁니다. 원본 상자가 없으면 false 입니다. */
-            bool build( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
+            bool rebuild( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
             {
                 MeshModifierEvaluation evaluation{};
                 evaluation._meshToWorld        = session.computeMeshToWorld();
@@ -192,7 +192,7 @@ namespace sw::editor
             }
         };
 
-        /** @brief 제어점 편집 대상입니다(격자 또는 ffd2d). `build` 가 프레임마다 다시 채운다. */
+        /** @brief 제어점 편집 대상입니다(격자 또는 ffd2d). `rebuild` 가 프레임마다 다시 채운다. */
         class ModifierPointSet
         {
         public:
@@ -210,7 +210,7 @@ namespace sw::editor
             int32                 getCountZ() const { return _grid._countZ; }
 
             /** @brief 고른 모디파이어의 제어점(`MeshModifier::collectControlGrid`)을 월드로 채웁니다. 제어점이 없는 모디파이어면 빈 채로 둔다. */
-            void build( const ModifierViewFrame& frame )
+            void rebuild( const ModifierViewFrame& frame )
             {
                 _pModifier = frame._pModifier;
                 _pModifier->collectControlGrid( frame._modifierBox, _grid );
@@ -449,7 +449,7 @@ namespace sw::editor
                     return;
                 if ( bStage == false )
                     pSession->refreshPreview();
-                const vector<float3>& points = bStage ? pSession->acquireStagePreviewSegments() : pSession->acquirePreviewSegments(); // 세션이 바뀔 때만 다시 만드는 캐시
+                const vector<float3>& points = bStage ? pSession->getOrCreateStagePreviewSegments() : pSession->getOrCreatePreviewSegments(); // 세션이 바뀔 때만 다시 만드는 캐시
                 EditorVisualizerLine  prototype{};
                 prototype._thickness = 1.0f;
                 prototype._colorRole = EditorVisualizerColorRole::ThemeToken;
@@ -481,7 +481,7 @@ namespace sw::editor
                 MeshModifierEditorSubsystem& session   = *pSession;
                 MeshModifier*                pModifier = session.getStack().findModifier( session.getSelectedIndex() );
                 _frame                                 = ModifierViewFrame{};
-                if ( pModifier == nullptr || _frame.build( session, *pModifier ) == false )
+                if ( pModifier == nullptr || _frame.rebuild( session, *pModifier ) == false )
                     return;
                 _bFrameValid = SW_TRUE;
 
@@ -494,7 +494,7 @@ namespace sw::editor
                 outState._centerWorld  = _frame._centerWorld;
                 _frame.collectRanges( outState._ranges );
 
-                _pointSet.build( _frame ); // 제어점 월드 목록을 프레임마다 다시 채운다 — 제어점이 없는 모디파이어면 빈 채로 둔다
+                _pointSet.rebuild( _frame ); // 제어점 월드 목록을 프레임마다 다시 채운다 — 제어점이 없는 모디파이어면 빈 채로 둔다
                 int32 selectedPoint = session.getSelectedControlPoint();
                 if ( _pointSet.isValid() && selectedPoint >= static_cast<int32>( _pointSet.getWorldPoints().size() ) )
                 {

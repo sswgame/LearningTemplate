@@ -60,7 +60,7 @@ namespace sw
                 return PathUtil::joinPath( scratchDomain, contentRest );
             }
 
-            /** @brief 원본 `.meta` 산출물 표의 한 줄입니다. `build` 가 서술을 모두 올린 뒤에 올린다. */
+            /** @brief 원본 `.meta` 산출물 표의 한 줄입니다. `create` 가 서술을 모두 올린 뒤에 올린다. */
             struct OutputRow
             {
                 AssetGUID _guid;
@@ -103,7 +103,7 @@ namespace sw
                 FileStat     _fileStat{};
             };
 
-            /** @brief `build` 가 파일을 종류마다 올리며 채우는 것들입니다(모두 `build` 의 지역 · 색인). */
+            /** @brief `create` 가 파일을 종류마다 올리며 채우는 것들입니다(모두 `create` 의 지역 · 색인). */
             struct BuildState
             {
                 const AssetIdentityRules&             _rules;
@@ -888,7 +888,7 @@ namespace sw
         return builder.toString();
     }
 
-    AssetDatabase AssetDatabase::build( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues )
+    AssetDatabase AssetDatabase::create( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues )
     {
         using Internal = AssetDatabaseInternal;
         // 순서를 고정한다 — 겹친 GUID 의 어느 쪽이 남는지가 목록 순서에 기대지 않게.
@@ -1002,7 +1002,7 @@ namespace sw
             }
             files.push_back( std::move( file ) );
         }
-        return build( files, rules, outIssues );
+        return create( files, rules, outIssues );
     }
 
     bool AssetIdentityRules::readDiskText( const DiskPath& path, string& outText )

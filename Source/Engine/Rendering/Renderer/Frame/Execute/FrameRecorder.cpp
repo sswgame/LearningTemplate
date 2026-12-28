@@ -847,14 +847,14 @@ namespace sw
         view._previousViewPosition = eye;
     }
 
-    void FrameRecorder::acquirePassCb( FramePassContext& context )
+    void FrameRecorder::allocatePassCb( FramePassContext& context )
     {
         // 슬롯 하나를 잡는다. `bindForDraw` 가 PassCB 를 올려야 할 때마다 부른다 — 받은 슬롯은 한 번만 쓰인다.
-        // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `EngineConstantRing::acquire`). 그리기를 건너뛰는 길은 없다.
+        // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `EngineConstantRing::allocate`). 그리기를 건너뛰는 길은 없다.
         // 그리기마다 바뀌는 값은 모두 루트 상수다. 패스 안에서 다시 잡는 것은 PassCB 배치가 다른 PSO 로 바꿔 그릴 때와 그림자 타일 묶음뿐이다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
         ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
-        const EngineConstantRing::Slot slot = _state._engineCbRing.acquire();
+        const EngineConstantRing::Slot slot = _state._engineCbRing.allocate();
         context._passCb                     = slot._range;
         context._passCbIndex                = slot._index;
         // 값은 드로우 직전 ShaderParameterBinder::bindGraphics 가 리플렉션 오프셋으로 채운다
@@ -2388,7 +2388,7 @@ namespace sw
         // 구간 쓰기가 그 자리에 가는 DX11(`RHICapabilities::_bConstantPageWritesInPlace`)에서는 같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
         const bool bCbUpToDate = bSlotSame && bBytesSame;
         if ( bCbUpToDate == false && passPlan.isEmpty() == false )
-            acquirePassCb( context );
+            allocatePassCb( context );
         const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso && context._lastBindRegistryVersion == bindingVersion;
 
         // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).

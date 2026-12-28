@@ -95,7 +95,7 @@ namespace sw
             return false;
         }
         _pScene            = &scene;
-        SubLevel& subLevel = pushSubLevel( name, scenePath, placement, {} );
+        SubLevel& subLevel = addSubLevel( name, scenePath, placement, {} );
         subLevel._start    = start;
         if ( takeHeldState( subLevel ) == false )
             requestDocument( subLevel );
@@ -279,7 +279,7 @@ namespace sw
         return pRemoving;
     }
 
-    SceneSubLevelSubsystem::SubLevel& SceneSubLevelSubsystem::pushSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> nodes )
+    SceneSubLevelSubsystem::SubLevel& SceneSubLevelSubsystem::addSubLevel( string_view name, string_view scenePath, const Placement& placement, vector<SceneDocument::GameObjectNode> nodes )
     {
         unique_ptr<SubLevel> pSubLevel = make_unique<SubLevel>();
         pSubLevel->_name               = name;
@@ -767,7 +767,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "SceneSubLevels.SaveNameTwice", "The save carries sub-level '%#' twice - the later one is not restored", saved._name );
                 continue;
             }
-            SubLevel& subLevel  = pushSubLevel( saved._name, saved._scenePath, saved._placement, std::move( saved._nodes ) );
+            SubLevel& subLevel  = addSubLevel( saved._name, saved._scenePath, saved._placement, std::move( saved._nodes ) );
             subLevel._timeScale = saved._timeScale;
             if ( saved._awayTime > Duration{} )
                 subLevel._heldSince = scene.getWorldTime() - saved._awayTime;
@@ -800,7 +800,7 @@ namespace sw
         _pScene = state._subLevels.empty() ? nullptr : &scene;
         for ( SubLevelSnapshotEntry& captured : state._subLevels )
         {
-            SubLevel& subLevel       = pushSubLevel( captured._name, captured._scenePath, captured._placement, {} );
+            SubLevel& subLevel       = addSubLevel( captured._name, captured._scenePath, captured._placement, {} );
             subLevel._anchorObjectID = captured._anchorObjectID;
             subLevel._objectIDs      = std::move( captured._objectIDs );
             subLevel._state          = SubLevelState::Loaded;

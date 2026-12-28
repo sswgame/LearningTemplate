@@ -26,7 +26,7 @@ namespace
         SquadBattle       _battle{};
 
         /** @brief 소총 한 종류와 분대원 @p memberCount 명(버스트 단계 1, 2, 3 …), 팔 하나와 코어를 가진 보스입니다. */
-        [[nodiscard]] bool build( int32 memberCount, int32 pelletCount = 1 )
+        [[nodiscard]] bool populate( int32 memberCount, int32 pelletCount = 1 )
         {
             ProjectileDef round;
             round._id     = hashed_string( "round" );
@@ -77,7 +77,7 @@ namespace
 SW_TEST_CASE( SquadBattleTest, BreakingPartsWeakensBossAndCoreWins )
 {
     SquadBattleTestUtil fight;
-    SW_REQUIRE_TRUE( fight.build( 3 ) );
+    SW_REQUIRE_TRUE( fight.populate( 3 ) );
     SW_REQUIRE_TRUE( fight.start() );
     SW_EXPECT_EQUAL( 15, fight._battle.computeBossAttack( fight._setup ) );
 
@@ -101,7 +101,7 @@ SW_TEST_CASE( SquadBattleTest, BreakingPartsWeakensBossAndCoreWins )
 SW_TEST_CASE( SquadBattleTest, ControlledMemberFiresOnlyWhileHeld )
 {
     SquadBattleTestUtil fight;
-    SW_REQUIRE_TRUE( fight.build( 1 ) );
+    SW_REQUIRE_TRUE( fight.populate( 1 ) );
     SW_REQUIRE_TRUE( fight.start() );
 
     fight.step( false );
@@ -114,7 +114,7 @@ SW_TEST_CASE( SquadBattleTest, ControlledMemberFiresOnlyWhileHeld )
     SW_EXPECT_FALSE( fight._battle.findMember( 0 )->_cover._bFiring );
 
     SquadBattleTestUtil squad;
-    SW_REQUIRE_TRUE( squad.build( 3 ) );
+    SW_REQUIRE_TRUE( squad.populate( 3 ) );
     SW_REQUIRE_TRUE( squad.start() );
     squad._battle.switchControlled();
     SW_EXPECT_EQUAL( 1, squad._battle.getControlled() );
@@ -126,7 +126,7 @@ SW_TEST_CASE( SquadBattleTest, ControlledMemberFiresOnlyWhileHeld )
 SW_TEST_CASE( SquadBattleTest, BurstChainReachesFullBurst )
 {
     SquadBattleTestUtil fight;
-    SW_REQUIRE_TRUE( fight.build( 3 ) );
+    SW_REQUIRE_TRUE( fight.populate( 3 ) );
     SW_REQUIRE_TRUE( fight.start() );
     SW_EXPECT_TRUE( fight._battle.burst( fight._setup ) );
     SW_EXPECT_TRUE( fight._battle.burst( fight._setup ) );
@@ -141,7 +141,7 @@ SW_TEST_CASE( SquadBattleTest, BurstChainReachesFullBurst )
 SW_TEST_CASE( SquadBattleTest, SquadWipeLoses )
 {
     SquadBattleTestUtil fight;
-    SW_REQUIRE_TRUE( fight.build( 1 ) );
+    SW_REQUIRE_TRUE( fight.populate( 1 ) );
     fight._setup._bossAttack         = 1000;
     fight._setup._bossAttackInterval = sw::Duration::fromSeconds( 0.5 );
     SW_REQUIRE_TRUE( fight.start() );
@@ -161,7 +161,7 @@ SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         SquadBattleTestUtil fight;
-        SW_REQUIRE_TRUE( fight.build( 1 ) );
+        SW_REQUIRE_TRUE( fight.populate( 1 ) );
         fight._setup._members[0]._chargeTime = sw::Duration::fromSeconds( 1 );
         SW_REQUIRE_TRUE( fight.start() );
         const int32 heldSteps = caseIndex == 0 ? 6 : 90; // 0.1 초에 뗌 / 다 모음
@@ -177,7 +177,7 @@ SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
     SW_EXPECT_TRUE( damages[1] > damages[0] );
 
     SquadBattleTestUtil reloading;
-    SW_REQUIRE_TRUE( reloading.build( 1 ) );
+    SW_REQUIRE_TRUE( reloading.populate( 1 ) );
     reloading._setup._members[0]._chargeTime = sw::Duration::fromSeconds( 1 );
     SW_REQUIRE_TRUE( reloading.start() );
     reloading.step( true );
@@ -192,7 +192,7 @@ SW_TEST_CASE( SquadBattleTest, ChargeScalesAndIsDropped )
     SW_EXPECT_EQUAL( 0.0f, reloading._battle.findMember( 0 )->_charge );
 
     SquadBattleTestUtil squad;
-    SW_REQUIRE_TRUE( squad.build( 2 ) );
+    SW_REQUIRE_TRUE( squad.populate( 2 ) );
     squad._setup._members[1]._chargeTime = sw::Duration::fromSeconds( 100 );
     SW_REQUIRE_TRUE( squad.start() );
     for ( int32 stepIndex = 0; stepIndex < 6; ++stepIndex )
@@ -212,7 +212,7 @@ SW_TEST_CASE( SquadBattleTest, PierceBlastAndFollowUpReachOtherParts )
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         SquadBattleTestUtil fight;
-        SW_REQUIRE_TRUE( fight.build( 1 ) );
+        SW_REQUIRE_TRUE( fight.populate( 1 ) );
         if ( caseIndex == 0 )
             fight._setup._members[0]._pierceCount = 1;
         else
@@ -227,7 +227,7 @@ SW_TEST_CASE( SquadBattleTest, PierceBlastAndFollowUpReachOtherParts )
     for ( int32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         SquadBattleTestUtil fight;
-        SW_REQUIRE_TRUE( fight.build( 1 ) );
+        SW_REQUIRE_TRUE( fight.populate( 1 ) );
         fight._setup._members[0]._followUpScale = caseIndex == 0 ? 0.0f : 1.0f;
         SW_REQUIRE_TRUE( fight.start() );
         for ( int32 stepIndex = 0; stepIndex < SquadBattleTestUtil::kMaxSteps && fight._battle.countBrokenParts() == 0; ++stepIndex )
@@ -245,7 +245,7 @@ SW_TEST_CASE( SquadBattleTest, PierceBlastAndFollowUpReachOtherParts )
 SW_TEST_CASE( SquadBattleTest, ManualAimAndModifiers )
 {
     SquadBattleTestUtil fight;
-    SW_REQUIRE_TRUE( fight.build( 1 ) );
+    SW_REQUIRE_TRUE( fight.populate( 1 ) );
     SW_REQUIRE_TRUE( fight.start() );
     SW_EXPECT_EQUAL( 0, fight._battle.findAimedPart( fight._setup ).value_or( -1 ) );
     fight._battle.toggleAimMode();
@@ -253,12 +253,12 @@ SW_TEST_CASE( SquadBattleTest, ManualAimAndModifiers )
     SW_EXPECT_EQUAL( 1, fight._battle.findAimedPart( fight._setup ).value_or( -1 ) );
 
     SquadBattleTestUtil plain;
-    SW_REQUIRE_TRUE( plain.build( 1 ) );
+    SW_REQUIRE_TRUE( plain.populate( 1 ) );
     SW_REQUIRE_TRUE( plain.start() );
     plain.step( true );
 
     SquadBattleTestUtil scaled;
-    SW_REQUIRE_TRUE( scaled.build( 1 ) );
+    SW_REQUIRE_TRUE( scaled.populate( 1 ) );
     SquadModifiers modifiers{};
     modifiers._damageScale = 2.0f;
     modifiers._bossHPScale = 3.0f;
@@ -274,7 +274,7 @@ SW_TEST_CASE( SquadBattleTest, ManualAimAndModifiers )
 SW_TEST_CASE( SquadBattleTest, PelletsAndElementReaction )
 {
     SquadBattleTestUtil shotgun;
-    SW_REQUIRE_TRUE( shotgun.build( 1, 3 ) );
+    SW_REQUIRE_TRUE( shotgun.populate( 1, 3 ) );
     SW_REQUIRE_TRUE( shotgun.start() );
     shotgun.step( true );
     SW_EXPECT_EQUAL( 30, shotgun._battle.getTotalDamage() );
@@ -287,7 +287,7 @@ SW_TEST_CASE( SquadBattleTest, PelletsAndElementReaction )
     melt._multiplier = 2.0f;
     chart.addReaction( melt );
     SquadBattleTestUtil pair;
-    SW_REQUIRE_TRUE( pair.build( 2 ) );
+    SW_REQUIRE_TRUE( pair.populate( 2 ) );
     pair._setup._members[0]._element = hashed_string( "Frost" );
     pair._setup._members[1]._element = hashed_string( "Fire" );
     SW_REQUIRE_TRUE( pair.start() );

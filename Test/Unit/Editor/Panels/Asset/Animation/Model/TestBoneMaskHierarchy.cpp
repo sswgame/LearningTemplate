@@ -66,7 +66,7 @@ SW_TEST_CASE( BoneMaskHierarchyTest, RowsShowRuntimeWeightsAndSources )
 
     vector<BoneMaskBoneRow> rows;
     vector<hashed_string>   missingList;
-    BoneMaskHierarchy::build( skeleton, mask, rows, missingList );
+    BoneMaskHierarchy::rebuild( skeleton, mask, rows, missingList );
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( rows.size() ) );
     SW_EXPECT_TRUE( missingList.empty() );
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( BoneMaskHierarchyTest, MissingBonesAreListedNotDropped )
 
     vector<BoneMaskBoneRow> rows;
     vector<hashed_string>   missingList;
-    BoneMaskHierarchy::build( skeleton, mask, rows, missingList );
+    BoneMaskHierarchy::rebuild( skeleton, mask, rows, missingList );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( missingList.size() ) );
     SW_EXPECT_TRUE( missingList[0] == hashed_string( "tail" ) );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( mask._entryList.size() ) );

@@ -9,7 +9,7 @@
  *
  *          슬롯은 덩어리(상수 버퍼 페이지 하나, `kChunkBytes`)를 `kSlotBytes` 로 자른 구간이고 구간마다 디스크립터가 하나다. 버퍼는 덩어리마다 하나라
  *          칸 수만큼 버퍼를 만들던 때보다 객체가 `kSlotsPerChunk` 배 적다. 언리얼 프레임 단위 유니폼 버퍼 할당 · D3D12 선형 할당기와 같은 자리다.
- *          칸 수 상한은 없고 `acquire` 는 늘 칸을 준다. 직렬 기록에서 모자라면 그 자리에서 덩어리를 붙인다. 병렬 기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라
+ *          칸 수 상한은 없고 `allocate` 는 늘 칸을 준다. 직렬 기록에서 모자라면 그 자리에서 덩어리를 붙인다. 병렬 기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라
  *          기록 전에 `reserveForRecording` 이 지금까지 한 프레임 최고 수위의 두 배를 붙여 두고(std::vector 의 배로 늘리기와 같은 여유), 그래도 넘치면 멈춘다.
  *          드로우를 건너뛰는 길은 없다(틀린 그림을 내지 않는다).
  *
@@ -116,7 +116,7 @@ namespace sw
 
     /**
      * @class EngineConstantRing
-     * @brief 패스와 드로우 상수 버퍼 슬롯의 소유자입니다. 만들고(initialize, ensureCapacity), 나눠 주고(acquire), 놓습니다(release).
+     * @brief 패스와 드로우 상수 버퍼 슬롯의 소유자입니다. 만들고(initialize, ensureCapacity), 나눠 주고(allocate), 놓습니다(release).
      */
     REFLECT( DevOnly )
     class SW_API EngineConstantRing
@@ -184,7 +184,7 @@ namespace sw
          * @details 커서는 원자적이라 병렬 기록에서도 안전합니다. 이번 프레임 몫이 다 나갔으면 직렬 기록은 덩어리를 붙여 주고,
          *          병렬 기록(레지스트리 불변 구간 — `IRHIDevice::isParallelRecording`)은 늘릴 수 없어 멈춘다. `reserveForRecording` 이 그 구간 몫을 미리 붙인다.
          */
-        [[nodiscard]] Slot acquire();
+        [[nodiscard]] Slot allocate();
         /**
          * @brief 기록 앞에서 부릅니다. 지금까지 한 프레임에서 쓴 최고 수위의 두 배까지 덩어리를 붙여 병렬 기록이 늘리지 않게 한다.
          * @details 장면 내용으로 칸 수를 어림하지 않는다. 직렬로 기록한 첫 프레임이 실제 수를 재고(그래프가 컴파일되기 전 첫 프레임은 직렬이다), 이후 프레임은 그 두 배를 쥔다.

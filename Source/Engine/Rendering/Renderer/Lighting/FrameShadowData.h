@@ -98,7 +98,7 @@ namespace sw
 
     /**
      * @class LocalShadowAtlas
-     * @brief 점광 · 스폿 아틀라스(`LocalShadowMap`)의 칸 할당기입니다. 게임 스레드의 패킷 수집기가 하나를 갖고 프레임마다 `build` 합니다.
+     * @brief 점광 · 스폿 아틀라스(`LocalShadowMap`)의 칸 할당기입니다. 게임 스레드의 패킷 수집기가 하나를 갖고 프레임마다 `rebuild` 합니다.
      * @details 칸 한 변은 빛마다 화면 크기로 고른다 — `LocalShadowRequest::_desiredSize` 이상인 가장 작은 (아틀라스 반 ÷ 2ⁿ)이고 하한은 `_shadowLocalMinTileResolution` 이다.
      *          칸 넓이 합이 아틀라스를 넘으면 하한보다 큰 칸을 모두 반으로 줄이기를 들어갈 때까지 되풀이한다(유니티 URP 추가 광 아틀라스가 넘칠 때 칸을 줄이는 것과 같다).
      *          지난 프레임에 같은 빛 · 같은 크기로 서 있던 칸은 그 자리를 지킨다 — 우선순위가 뒤집혀도 칸이 옮겨지지 않아 그림자 캐시가 Reuse 다
@@ -138,13 +138,13 @@ namespace sw
          * @param minTileResolution 칸 한 변의 하한(`RenderSettings::_shadowLocalMinTileResolution`)
          * @param requests       빛마다의 요청 — 우선순위 순서(앞이 먼저 칸을 받는다)
          */
-        void build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests );
+        void rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests );
 
         /** @brief 요청 @p requestIndex 의 첫 칸 번호(`getCell`)입니다. 면은 그 뒤에 이어진다. 칸을 받지 못했으면 `kNotPlaced` 입니다. */
         uint32 getFirstCell( uint32 requestIndex ) const { return requestIndex < _firstCells.size() ? _firstCells[requestIndex] : kNotPlaced; }
         /** @brief 칸 @p cellIndex 입니다(`getFirstCell` + 면 번호). */
         const ShadowAtlasCell& getCell( uint32 cellIndex ) const { return _cellList[cellIndex]; }
-        /** @brief 가장 작은 칸 한 변(이번 `build` 의 하한)입니다 — 칸이 모자랄 때의 로그에 쓴다. */
+        /** @brief 가장 작은 칸 한 변(이번 `rebuild` 의 하한)입니다 — 칸이 모자랄 때의 로그에 쓴다. */
         uint32 getMinTileResolution() const { return _minTileResolution; }
 
     private:

@@ -230,7 +230,7 @@ namespace sw::editor
         }
     }
 
-    uint32 HierarchyRowTree::pushRow( HierarchyTreeRow row )
+    uint32 HierarchyRowTree::addRow( HierarchyTreeRow row )
     {
         row._objectRowsBefore = _objectRowCount;
         if ( row._type == HierarchyRowType::Object )
@@ -249,7 +249,7 @@ namespace sw::editor
         row._type             = HierarchyRowType::Object;
         row._bLeaf            = pObject->hasChildren() == false && pObject->getComponentCount() == 0;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _expandedObjectIDSet, row._id );
-        const uint32 rowIndex = pushRow( row );
+        const uint32 rowIndex = addRow( row );
         if ( row._bExpanded == false )
             return;
 
@@ -279,7 +279,7 @@ namespace sw::editor
             componentRow._depth     = static_cast<uint16>( depth + 1 );
             componentRow._type      = HierarchyRowType::Component;
             componentRow._bLeaf     = SW_TRUE;
-            (void)pushRow( componentRow ); // 잎이라 번호를 쓰지 않는다
+            (void)addRow( componentRow ); // 잎이라 번호를 쓰지 않는다
         }
     }
 
@@ -294,7 +294,7 @@ namespace sw::editor
         row._type             = HierarchyRowType::SceneComponent;
         row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObject, pScene ) == false;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _expandedComponentIDSet, row._id );
-        const uint32 rowIndex = pushRow( row );
+        const uint32 rowIndex = addRow( row );
         if ( row._bExpanded == false )
             return;
         for ( SceneComponent* pChild : pScene->getChildren() )

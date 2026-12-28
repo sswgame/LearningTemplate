@@ -415,7 +415,7 @@ namespace sw
         IRHIDevice*     _pDevice{ nullptr }; ///< 칸을 만든 디바이스
 
         /** @brief 레벨 구간이 겹치지 않는 같은 모양의 칸입니다 — 이미 충분히 큰 가장 작은 칸, 없으면 이번 실행이 아직 쓰지 않아 키울 수 있는 칸, 그것도 없으면 새 칸. */
-        Slot& acquireSlot( const Request& request )
+        Slot& allocateSlot( const Request& request )
         {
             Slot* pReuse = nullptr;
             for ( Slot& slot : _slots )
@@ -706,7 +706,7 @@ namespace sw
         {
             const bool        bSRV = EnumUtil::hasFlag( request._desc._usage, RHIBufferUsage::Structured );
             const bool        bUAV = EnumUtil::hasFlag( request._desc._usage, RHIBufferUsage::UnorderedAccess );
-            BufferPool::Slot& slot = pool.acquireSlot( request );
+            BufferPool::Slot& slot = pool.allocateSlot( request );
             if ( slot._buffer.ensureCapacity( &device, request._desc._elementSize, request._desc._elementCount, request._desc._usage, bSRV, bUAV, nullptr ) )
                 table.registerGraphBuffer( request._name, slot._buffer );
         }

@@ -25,7 +25,7 @@ from source_edit.cpp_rewrites import rewrite_text  # noqa: E402
 from source_edit.move_source import (MoveSourceCommand, SOURCE_PREFIX, expand_moves, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,
                                      map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
                                      rewrite_python_folder_tables, to_source_moves)  # noqa: E402
-from source_edit.name_reports import NewName, build_census, count_concepts, find_overlaps, parse_new_names  # noqa: E402
+from source_edit.name_reports import NewName, make_census, count_concepts, find_overlaps, parse_new_names  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -286,12 +286,12 @@ class MergeNamespacesTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 class NamingCensusTest(unittest.TestCase):
     def test_names_are_split_into_words(self) -> None:
-        census = build_census([("member", "_walkSpeed", "a.h"), ("function", "hoverMark", "a.h"), ("file", "SceneWalkKey", "Source/a/SceneWalkKey.h")])
+        census = make_census([("member", "_walkSpeed", "a.h"), ("function", "hoverMark", "a.h"), ("file", "SceneWalkKey", "Source/a/SceneWalkKey.h")])
         assert set(census["walk"]) == {"_walkSpeed", "SceneWalkKey"} and census["walk"]["_walkSpeed"] == ("member", "a.h"), census
         assert "hover" in census and "mark" in census and "_" not in "".join(census), census
 
     def test_concepts_count_synonym_names(self) -> None:
-        census = build_census([("function", "liveReload", "a.h"), ("member", "_reloadLive", "a.h"), ("type", "SceneFingerprint", "a.h"), ("type", "SceneDigest", "a.h")])
+        census = make_census([("function", "liveReload", "a.h"), ("member", "_reloadLive", "a.h"), ("type", "SceneFingerprint", "a.h"), ("type", "SceneDigest", "a.h")])
         rows = count_concepts(census, {"해시": {"word": "Digest", "synonyms": ["Fingerprint"]}, "바꿔 끼우기": {"word": "HotReload", "synonyms": ["LiveReload"]}})  # keep-old-name
         self.assertEqual(rows, [("해시", "Digest", "Fingerprint", ["SceneFingerprint"]), ("바꿔 끼우기", "HotReload", "LiveReload", ["liveReload"])])   # 음성: 차례가 다른 _reloadLive keep-old-name
 

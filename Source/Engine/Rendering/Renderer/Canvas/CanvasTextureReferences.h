@@ -59,14 +59,14 @@ namespace sw
          */
         void prepareTargets( IRHIDevice& device, const CanvasFrameData& frame, const RenderPSOCache& psoCache );
         /** @brief 목록의 경로 이미지 로드를 `TextureCache` 에 맡깁니다(처음 보는 경로만 — 워커가 읽고, 다 읽기 전에는 그 이미지를 그리지 않는다). 엔진 서비스가 없으면(테스트 하네스 밖) 아무것도 하지 않습니다. */
-        void acquirePathTextures( const CanvasDrawList& list );
+        void requestPathTextures( const CanvasDrawList& list );
         /** @brief 경로로 대상 상태를 찾습니다. 이번 목록과 순서가 같지 않으므로 경로로 찾습니다. 없으면 nullptr 입니다. */
         CanvasTargetReference* findTarget( const hashed_string& path );
         /** @brief 경로로 빌린 이미지입니다(`PathTextureSet::findReady`). 아직 읽는 중이거나 없으면 nullptr 입니다. */
         const Texture2D* findPathTexture( const hashed_string& path ) const { return _pathTextures.findReady( path ); }
         /** @brief 경로로 빌린 이미지를 아직 읽는 중이면 true 입니다(`PathTextureSet::isPending`). */
         bool isPathTexturePending( const hashed_string& path ) const { return _pathTextures.isPending( path ); }
-        /** @brief 빌린 이미지와 대상을 캐시에 돌려줍니다(다음 `prepareTargets` · `acquirePathTextures` 가 다시 빌립니다). */
+        /** @brief 빌린 이미지와 대상을 캐시에 돌려줍니다(다음 `prepareTargets` · `requestPathTextures` 가 다시 빌립니다). */
         void release();
 
     private:

@@ -21,7 +21,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, PassesLevelsAndTransitionsMatchExecution 
     graph.addPass( hashed_string( "PassC_ReadSame" ), { colorBuffer }, { hashed_string( "UIBuffer" ) } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "view" );
+    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::capture( graph, "view" );
     SW_EXPECT_EQUAL( string( "view" ), snapshot._graphName );
     SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._passList.size() );
     SW_EXPECT_EQUAL( 2u, snapshot._levelCount );
@@ -51,7 +51,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ tiles } } );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "frame" );
+    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::capture( graph, "frame" );
     SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._passList.size() );
     SW_EXPECT_EQUAL( string( "Build" ), snapshot._passList[0]._name );
     SW_EXPECT_EQUAL( 0u, snapshot._passList[0]._transitionCount ); // 들인 처음 접근(UAV)과 같다
@@ -79,7 +79,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
                                     { bloom, color }
     } );
 
-    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::build( graph, "view" );
+    const RenderGraphSnapshot snapshot = RenderGraphSnapshot::capture( graph, "view" );
     SW_REQUIRE_EQUAL( size_t( 3 ), snapshot._passList.size() );
     SW_EXPECT_EQUAL( string( "Bloom" ), snapshot._passList[1]._name );
     SW_EXPECT_TRUE( snapshot._passList[1]._bSkipped != SW_FALSE );
@@ -110,13 +110,13 @@ SW_TEST_CASE( RenderGraphSnapshotTest, QueuesFollowTheSelectedPlan )
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
-    const RenderGraphSnapshot fullSnapshot = RenderGraphSnapshot::build( graph, "frame" );
+    const RenderGraphSnapshot fullSnapshot = RenderGraphSnapshot::capture( graph, "frame" );
     SW_REQUIRE_EQUAL( size_t( 2 ), fullSnapshot._passList.size() );
     SW_EXPECT_EQUAL( string( "Simulate" ), fullSnapshot._passList[0]._name );
     SW_EXPECT_TRUE( fullSnapshot._passList[0]._queue == RHIQueueType::Graphics );
 
     graph.addPlan( { 0, 1 }, {} );
-    const RenderGraphSnapshot planSnapshot = RenderGraphSnapshot::build( graph, "frame" );
+    const RenderGraphSnapshot planSnapshot = RenderGraphSnapshot::capture( graph, "frame" );
     SW_REQUIRE_EQUAL( size_t( 2 ), planSnapshot._passList.size() );
     SW_EXPECT_TRUE( planSnapshot._passList[0]._queue == RHIQueueType::AsyncCompute );
     SW_EXPECT_TRUE( planSnapshot._passList[1]._bSkipped != SW_FALSE );

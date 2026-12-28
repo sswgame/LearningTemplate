@@ -53,7 +53,7 @@ namespace sw
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
         _pDevice->_liveCommandLists.remove( this );
-        _pDevice->releaseOnlineBlocksDeferred( _ownState );
+        _pDevice->freeOnlineBlocksDeferred( _ownState );
         _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 
@@ -130,7 +130,7 @@ namespace sw
             requireHr( _entry._list->Close(), "ID3D12GraphicsCommandList::Close (command list)" );
         // 이 리스트가 확정한 슬롯 테이블(온라인 블록)은 제출 뒤 GPU 가 읽는다. 얼로케이터처럼 펜스 뒤에 돌려준다.
         if ( _pDevice != nullptr )
-            _pDevice->releaseOnlineBlocksDeferred( _ownState );
+            _pDevice->freeOnlineBlocksDeferred( _ownState );
     }
 
     namespace
@@ -225,7 +225,7 @@ namespace sw
     {
         if ( _pState->_onlineCursor + count > _pState->_onlineEnd )
         {
-            const uint32 block = _pDevice->acquireOnlineBlock();
+            const uint32 block = _pDevice->allocateOnlineBlock();
             if ( block == UINT32_MAX )
                 return false;
             _pState->_onlineBlocks.push_back( block );

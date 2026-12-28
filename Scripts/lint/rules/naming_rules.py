@@ -898,9 +898,9 @@ class NamingWordsRule(LintRule):
 # ------------------------------------------------------------------------------
 ADVICE = {
     "try-out": "bool 과 출력 인자로 답하면 try* 로 시작하거나 optional 을 돌려준다",
-    "mutable-query": "묻는 이름인데 const 가 아니다. const 를 붙이거나 하는 일로 부른다(update · poll · acquire · getOrCreate · record)",
+    "mutable-query": "묻는 이름인데 const 가 아니다. const 를 붙이거나 하는 일로 부른다(update · poll · record, 없으면 만들면 getOrCreate, 원본에서 읽어 나눠 주면 acquire)",
     "failing-require": "require 는 멈춘다. 오류를 돌려주면 validate*, 묻는 bool 이면 is* · has*",
-    "get-or-create": "없으면 만드는 조회는 getOrCreate*, 읽어 와 공유하는 조회는 acquire*",
+    "get-or-create": "없으면 메모리에서 만드는 조회는 getOrCreate*, 원본에서 읽어 나눠 주면 acquire*(돌려줄 빌림은 release* 와 짝). 짝 없는 슬롯 · 블록 내주기는 allocate*",
 }
 NAME_END = r"(?=[A-Z0-9]|$)"   # `getUp` 은 get 이고 `getaway` 는 아니다
 TRY_VERB = re.compile(rf"(?:get|find|make|compute|resolve|sample){NAME_END}")

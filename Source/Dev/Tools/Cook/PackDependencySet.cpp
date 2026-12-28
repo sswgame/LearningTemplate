@@ -1025,7 +1025,7 @@ namespace sw
         return builder.toString();
     }
 
-    void PackStagedSelection::build( const vector<PackDomainSources>& sourceList, const PackDependencySet& reach, const PackShaderBinaryMap& shaderBinaryMap )
+    void PackStagedSelection::rebuild( const vector<PackDomainSources>& sourceList, const PackDependencySet& reach, const PackShaderBinaryMap& shaderBinaryMap )
     {
         const auto isUsed = [&reach]( const string& assetID )
         { return ContainerUtil::contains( reach._includedSet, assetID ) || ContainerUtil::contains( reach._referencedExcludedSet, assetID ); };

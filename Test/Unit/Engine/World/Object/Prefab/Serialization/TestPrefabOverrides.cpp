@@ -59,7 +59,7 @@ namespace
         }
 
         /** @brief 기준에 @p overrides 를 얹은 상태를 읽어 둡니다. */
-        static void build( XMLDocument& outDoc, string_view overrides, string_view instanceName = "Inst" )
+        static void populate( XMLDocument& outDoc, string_view overrides, string_view instanceName = "Inst" )
         {
             string state;
             SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kBase, overrides, instanceName, state ) );
@@ -116,7 +116,7 @@ SW_TEST_CASE( PrefabOverridesTest, WrongRootIsRefusedWithAWarning )
 SW_TEST_CASE( PrefabOverridesTest, NoOverridesRebuildsThePrefabUnderTheInstanceName )
 {
     XMLDocument doc;
-    Util::build( doc, "" );
+    Util::populate( doc, "" );
     SW_EXPECT_TRUE( string_view( doc.getRoot().findAttribute( "_name" ) ) == "Inst" );
     SW_EXPECT_EQUAL( 3u, Util::countComponents( doc ) );
     SW_EXPECT_TRUE( doc.getRoot().findChild( "Extra" ).isValid() );
@@ -131,7 +131,7 @@ SW_TEST_CASE( PrefabOverridesTest, ChangedPropertiesRoundTrip )
     SW_REQUIRE_FALSE( overrides.empty() );
 
     XMLDocument doc;
-    Util::build( doc, overrides );
+    Util::populate( doc, overrides );
     SW_EXPECT_TRUE( string_view( doc.getRoot().findAttribute( "_tag" ) ) == "b" );
     const XMLNode first = Util::findComponent( doc, 0 );
     SW_EXPECT_TRUE( string_view( first.findAttribute( "_mesh" ) ) == "gold.mesh" );
@@ -149,7 +149,7 @@ SW_TEST_CASE( PrefabOverridesTest, ChangedChildElementReplacesOnlyItself )
     string instance = Util::kBase;
     instance.replace( instance.find( "<Color r=\"1\"/>" ), 14, "<Color r=\"0.5\"/>" );
     XMLDocument doc;
-    Util::build( doc, Util::makeOverrides( instance, Util::kBase ) );
+    Util::populate( doc, Util::makeOverrides( instance, Util::kBase ) );
     const XMLNode light = Util::findComponent( doc, 2 );
     SW_EXPECT_TRUE( string_view( light.findChild( "Color" ).findAttribute( "r" ) ) == "0.5" );
     SW_EXPECT_TRUE( string_view( light.findAttribute( "_intensity" ) ) == "1" );
@@ -165,7 +165,7 @@ SW_TEST_CASE( PrefabOverridesTest, RemovedComponentStaysRemoved )
         <Extra value="1"/>
     </GameObject>)";
     XMLDocument  doc;
-    Util::build( doc, Util::makeOverrides( instance, Util::kBase ) );
+    Util::populate( doc, Util::makeOverrides( instance, Util::kBase ) );
     SW_EXPECT_EQUAL( 2u, Util::countComponents( doc ) );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 1 ).findAttribute( "_mesh" ) ) == "second.mesh" );
 }
@@ -184,7 +184,7 @@ SW_TEST_CASE( PrefabOverridesTest, AddedComponentKeepsItsPlace )
         <Extra value="1"/>
     </GameObject>)";
     XMLDocument  doc;
-    Util::build( doc, Util::makeOverrides( instance, Util::kBase ) );
+    Util::populate( doc, Util::makeOverrides( instance, Util::kBase ) );
     SW_REQUIRE_EQUAL( 5u, Util::countComponents( doc ) );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 0 ).findAttribute( "_componentName" ) ) == "First" );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 1 ).findAttribute( "_mesh" ) ) == "body.mesh" );
@@ -200,7 +200,7 @@ SW_TEST_CASE( PrefabOverridesTest, OverrideOfAGoneComponentIsNotApplied )
     SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
     const string overrides = R"(<PrefabOverrides><Override key="#00000000000000ff"><MeshComponent _mesh="x"/></Override></PrefabOverrides>)";
     XMLDocument  doc;
-    Util::build( doc, overrides );
+    Util::populate( doc, overrides );
     SW_EXPECT_EQUAL( 3u, Util::countComponents( doc ) );
 }
 
@@ -238,7 +238,7 @@ SW_TEST_CASE( PrefabOverridesTest, OverrideOfAnotherTypeIsNotApplied )
     StringBuilder<constant::buffer::kMax256> overrides;
     overrides.appendFormat( "<PrefabOverrides><Override key=\"%#\"><LightComponent _mesh=\"x\"/></Override></PrefabOverrides>", Util::keyOfBase( 0 ) );
     XMLDocument doc;
-    Util::build( doc, overrides.view() );
+    Util::populate( doc, overrides.view() );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 0 ).findAttribute( "_mesh" ) ) == "body.mesh" );
 }
 
@@ -247,7 +247,7 @@ SW_TEST_CASE( PrefabOverridesTest, AddedComponentSurvivesALostAnchor )
 {
     const string overrides = R"(<PrefabOverrides><Add after="#00000000000000ff"><AudioComponent _componentName="Kept"/></Add></PrefabOverrides>)";
     XMLDocument  doc;
-    Util::build( doc, overrides );
+    Util::populate( doc, overrides );
     SW_REQUIRE_EQUAL( 4u, Util::countComponents( doc ) );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 3 ).findAttribute( "_componentName" ) ) == "Kept" );
 }
@@ -256,7 +256,7 @@ SW_TEST_CASE( PrefabOverridesTest, RemovingAGoneComponentIsHarmless )
 {
     const string overrides = R"(<PrefabOverrides><Remove key="#00000000000000ff"/></PrefabOverrides>)";
     XMLDocument  doc;
-    Util::build( doc, overrides );
+    Util::populate( doc, overrides );
     SW_EXPECT_EQUAL( 3u, Util::countComponents( doc ) );
 }
 
@@ -270,7 +270,7 @@ SW_TEST_CASE( PrefabOverridesTest, LegacyIndexKeyIsAnError )
     SW_EXPECT_LOG( "Prefab.OverrideComponentUnused" );
     const string overrides = R"(<PrefabOverrides><Override key="Body#0"><MeshComponent _mesh="x"/></Override></PrefabOverrides>)";
     XMLDocument  doc;
-    Util::build( doc, overrides );
+    Util::populate( doc, overrides );
     SW_EXPECT_TRUE( string_view( Util::findComponent( doc, 0 ).findAttribute( "_mesh" ) ) == "body.mesh" );
 }
 
