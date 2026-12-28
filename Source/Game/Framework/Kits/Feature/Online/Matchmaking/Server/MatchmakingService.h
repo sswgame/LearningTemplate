@@ -5,7 +5,7 @@
  *          완료는 응답(본문의 첫 값이 결과)으로, 알림은 멤버에게 보낸다. 이 프로세스에 접속하지 않은 멤버에게는 접속 상태 관리자(`AccountPresence`)로 넘긴다.
  *          - 서비스 틱은 대기열 틱과 게임 서버 에이전트 틱을 부른 뒤, 완료, 알림, 로비 시작(배정으로 이어짐), 깨진 파티 티켓(대기열에서 뺌), 버스 주제 변경(구독으로 이어짐)을 처리한다.
  *          - 버스 구독은 첫 서비스 틱부터 하며 이때는 호스트가 버스를 받은 뒤이다. 계정이 떠나면 대기열에서는 바로 빼고, 파티와 이 서버가 들여보낸 로비에서는
- *            재접속 유예(`setReconnectGrace`, 기본 60초)가 지난 뒤에 뺀다. 유예 안에 이 서버로 돌아오면 취소하고, 시한에 접속 상태로 물어 다른 서버에 붙어 있으면 남긴다.
+ *            재접속 유예(서버 설정 `_reconnectGrace`)가 지난 뒤에 뺀다. 유예 안에 이 서버로 돌아오면 취소하고, 시한에 접속 상태로 물어 다른 서버에 붙어 있으면 남긴다.
  *            다른 서버로 돌아온 계정이 그 서버에서 떠나면 그 서버는 이 서버가 들여보낸 로비를 모르므로 로비 기록의 시한(2시간)까지 남는다.
  *          - 채팅 키트가 있으면(`setGroupChannels`) 파티 알림을 받는 이 서버의 계정을 파티 채널에 넣고 뺀다. 접속하면 파티를 찾아 다시 넣는다.
  *            다른 서버에 있는 멤버가 내보내지면 그 서버의 채널에는 다음 접속까지 남는다(중계된 알림은 그 서버의 바인딩을 거치지 않는다).
@@ -45,12 +45,14 @@ namespace sw
     public:
         MatchmakingService();
 
-        /** @brief 넘긴 객체는 빌려 씁니다. @p pAgent 는 게임 서버일 때만, @p pPresence 는 서버가 여러 대일 때만 넘기고 없으면 nullptr 입니다. */
-        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry );
+        /**
+         * @brief 넘긴 객체는 빌려 씁니다. @p pAgent 는 게임 서버일 때만, @p pPresence 는 서버가 여러 대일 때만 넘기고 없으면 nullptr 입니다.
+         * @param reconnectGrace 떠난 계정을 파티와 로비에 남겨 둘 시간입니다(서버 설정 `MatchmakingKitConfig::_reconnectGrace`). 0 이면 바로 뺍니다.
+         */
+        void initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, Duration reconnectGrace,
+                         MetricRegistry& metricRegistry );
         /** @brief 버스 구독을 해제하고 유예 중인 계정을 파티와 로비에서 뺍니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
-        /** @brief 떠난 계정을 파티와 로비에 남겨 둘 시간입니다. 0 이면 바로 뺍니다. */
-        void setReconnectGrace( Duration grace ) { _reconnectGrace = grace; }
         /** @brief 파티 채널 멤버 창입니다(채팅 키트, 빌려 쓴다). 없으면 파티 채널을 쓰지 않습니다. */
         void setGroupChannels( IGroupChannelMembership* pGroupChannels ) { _pGroupChannels = pGroupChannels; }
 

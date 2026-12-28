@@ -16,14 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct MatchmakingServiceInternal
-        {
-            static constexpr Duration kDefaultReconnectGrace = Duration::fromSeconds( 60 ); ///< 모바일 앱 전환과 짧은 끊김을 넘길 만큼이다
-        };
-    } // namespace
-
     MatchmakingService::MatchmakingService()
         : _partyCompletionScratchList{}
         , _partyNotificationScratchList{}
@@ -41,15 +33,17 @@ namespace sw
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
         , _now{ 0 }
-        , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
+        , _reconnectGrace{}
     {
     }
 
-    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, MetricRegistry& metricRegistry )
+    void MatchmakingService::initialize( PartyLobbyLogic* pPartyLobby, MatchQueueLogic* pQueue, MatchServerRoster* pAgent, AccountPresence* pPresence, Duration reconnectGrace,
+                                         MetricRegistry& metricRegistry )
     {
-        _pPartyLobby = pPartyLobby;
-        _pQueue      = pQueue;
-        _pAgent      = pAgent;
+        _pPartyLobby    = pPartyLobby;
+        _pQueue         = pQueue;
+        _pAgent         = pAgent;
+        _reconnectGrace = reconnectGrace;
         _presenceFinds.link( pPresence );
         initializeCalls( metricRegistry, OnlineServerKitName::kMatchmaking, pPartyLobby != nullptr && pQueue != nullptr );
     }
@@ -271,7 +265,16 @@ namespace sw
             _pQueue->cancelTicket( ticketID );
         }
 
-        completeAllByMethod( *_pPartyLobby, _partyCompletionScratchList ); // 요청 태그가 0이면 서버가 낸 요청이다
+        _partyCompletionScratchList.clear();
+        _pPartyLobby->takeCompletions( _partyCompletionScratchList );
+        for ( PartyLobbyCompletion& completion : _partyCompletionScratchList )
+        {
+            // 요청 태그가 0이면 서버가 낸 요청이라 아래 둘 다 조용히 버린다
+            if ( completion._result.hasError( OnlineError::kRateLimited ) )
+                (void)failRateLimited( completion._requestTag, completion._retryAfter );
+            else
+                (void)completeByMethod( completion._requestTag, completion );
+        }
         completeAllByMethod( *_pQueue, _queueCompletionScratchList );
 
         _partyNotificationScratchList.clear();

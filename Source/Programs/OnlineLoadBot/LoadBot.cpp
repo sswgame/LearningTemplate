@@ -130,7 +130,7 @@ namespace sw
 
     LoadBotTradeProgress::ReplyType LoadBotTradeProgress::applyReply( const TradeClientReply& reply )
     {
-        const bool bOk = reply._errorCode == 0 && reply._result == TradeResult::Ok;
+        const bool bOk = reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok;
         if ( _bAwaitingReply == SW_FALSE || reply._requestID != _requestID )
         {
             const bool bOtherTrade = reply._snapshot._tradeID != 0 && reply._snapshot._tradeID != _tradeID;
@@ -817,7 +817,7 @@ namespace sw
                 continue;
             if ( _tradeProgress.hasTrade() )
                 (void)_tradeClient.cancel( _tradeProgress.getTradeID() ); // 짝이 시한까지 기다리지 않게 닫는다
-            if ( reply._errorCode != 0 )
+            if ( reply._errorCode != OnlineError::kOk )
                 finishStepFormat( "code%#", reply._errorCode );
             else
                 finishStepFormat( "trade.result%#", static_cast<int64>( reply._result ) );
@@ -975,8 +975,7 @@ namespace sw
                 startTicketGameSession( reply._ticket );
                 continue;
             }
-            const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&
-                                   ( reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::GuestLogin );
+            const bool bLoggedIn = reply.isOk() && ( reply._operation == AccountMethodID::Login || reply._operation == AccountMethodID::GuestLogin );
             if ( bLoggedIn )
             {
                 _accountID   = reply._grant._identity._accountID;
@@ -1028,14 +1027,14 @@ namespace sw
     void LoadBot::onGuildCreated( const OnlineResult<GuildInfoReply>& result )
     {
         // 같은 씨앗으로 다시 돌리면(저장소가 남는 PostgreSQL) 게스트 계정이 같아 이미 길드에 있다 — 창고 단계가 그 길드를 쓴다
-        const bool bAlreadyIn = result._errorCode == 0 && result._reply._result == SocialResult::AlreadyInGuild;
+        const bool bAlreadyIn = result._errorCode == OnlineError::kOk && result._reply._result == SocialResult::AlreadyInGuild;
         finishWithResult( result._errorCode, bAlreadyIn ? uint8{ 0 } : static_cast<uint8>( result._reply._result ) );
     }
 
     void LoadBot::onFriendRequested( const OnlineResult<SocialLinkReply>& result )
     {
         const SocialResult reply          = result._reply._result;
-        const bool         bAlreadyLinked = result._errorCode == 0 && ( reply == SocialResult::AlreadyFriend || reply == SocialResult::AlreadyRequested );
+        const bool         bAlreadyLinked = result._errorCode == OnlineError::kOk && ( reply == SocialResult::AlreadyFriend || reply == SocialResult::AlreadyRequested );
         finishWithResult( result._errorCode, bAlreadyLinked ? uint8{ 0 } : static_cast<uint8>( reply ) );
     }
 } // namespace sw

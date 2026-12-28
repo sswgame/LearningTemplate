@@ -118,8 +118,10 @@ namespace sw
         void applyChangedBalances( const vector<LedgerBalance>& balances );
         /** @brief 구매류 응답이 바꾼 잔액을 캐시에 넣습니다. */
         void applyTradeReply( const EconomyPurchaseReply& reply );
-        /** @brief 창고 응답의 창고(업무 결과가 Ok 일 때)와 바뀐 잔액을 캐시에 넣습니다. */
+        /** @brief 창고 응답의 창고와 바뀐 잔액을 캐시에 넣습니다. */
         void applyStash( const EconomyStashReply& reply );
+        /** @brief @p balances 에서 자산 id 글이 @p assetID 인 줄의 수량입니다. 없으면 0 입니다. */
+        static int64 getAmount( const vector<LedgerBalance>& balances, string_view assetID );
 
     private:
         vector<LedgerBalance>       _balances;

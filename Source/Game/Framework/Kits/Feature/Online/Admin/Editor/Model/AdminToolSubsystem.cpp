@@ -392,7 +392,7 @@ namespace sw::editor
         ++_completedCount;
         const string line = makeReplyLine( reply );
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", line.c_str() );
-        if ( reply._errorCode == OnlineError::kOk && reply._reply._result == AdminResult::Ok )
+        if ( reply.isOk() )
         {
             storeResult( reply );
         }

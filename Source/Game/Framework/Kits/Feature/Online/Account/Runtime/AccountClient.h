@@ -42,7 +42,7 @@ namespace sw
         AccountMethodID             _operation{ AccountMethodID::Login };
         uint8                       _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
 
-        bool isOk() const { return _errorCode == 0 && _result == LoginResult::Ok; }
+        bool isOk() const { return _errorCode == OnlineError::kOk && _result == LoginResult::Ok; }
         /** @brief 실패의 짧은 글("error 7, result 3")입니다. 로그 · 오류 상세에 쓴다(비밀 값은 싣지 않는다). */
         SW_KIT_API string describeFailure() const;
     };

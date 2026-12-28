@@ -125,7 +125,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = EconomyProtocol::kMaxOfferIDSize )
         string _offerID{};
-        PROPERTY( Min = 1, Max = 1000 )
+        PROPERTY( Min = 1, Max = EconomyProtocol::kMaxCountPerPurchase )
         int32 _count{ 1 };
     };
 
@@ -180,7 +180,7 @@ namespace sw
         string _offerID{};
         PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
         string _recipientName{};
-        PROPERTY( Min = 1, Max = 1000 )
+        PROPERTY( Min = 1, Max = EconomyProtocol::kMaxCountPerPurchase )
         int32 _count{ 1 };
     };
 
@@ -496,7 +496,8 @@ namespace sw
         static constexpr int32 kMaxProductIDSize      = 64;
         static constexpr int32 kMaxReceiptPayloadSize = 16384; ///< 영수증 한 장의 크기이다. Apple JWS 는 수 KB 이다
         static constexpr int32 kMaxCursorSize         = 512;
-        static constexpr int32 kMaxHistoryCount       = 100; ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
+        static constexpr int32 kMaxHistoryCount       = 100;  ///< 내역 응답 한 번의 항목 수이며 요청의 `_maxCount` 상한(`Max`)이기도 하다
+        static constexpr int32 kMaxCountPerPurchase   = 1000; ///< 구매 · 선물 한 번에 보낼 수 있는 수량. 상품마다의 상한(`_maxCountPerPurchase`)은 서버가 더 본다
 
         /** @brief 분개 범위 `<@p scope 의 접두><스토어 이름>` 입니다. 이름에 '.' 이 있거나 범위가 `LedgerJournalKey::isValidScope` 밖이면 비어 있습니다. */
         [[nodiscard]] static optional<string> makeJournalScope( EconomyJournalScope scope, string_view storeName );
