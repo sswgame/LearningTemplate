@@ -32,20 +32,8 @@ namespace sw
     } // namespace
 
     JRPGGameModeComponent::JRPGGameModeComponent( GameObject& owner )
-        : MatchGameModeComponent{ owner }
-        , _pCatalog{}
-        , _pItemCatalog{}
-        , _pChart{}
-        , _bag{}
-        , _judge{}
-        , _run{}
-        , _battleEvents{}
-        , _partyEvents{}
-        , _progress{}
-        , _commandMove{ 0.0f, 0.0f }
+        : StepEncounterGameModeComponent{ owner }, _pCatalog{}, _pItemCatalog{}, _pChart{}, _bag{}, _judge{}, _run{}, _battleEvents{}, _partyEvents{}, _progress{}
     {
-        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
-        setSeed( kKitDefaultSeed );
     }
 
     JRPGGameModeComponent::~JRPGGameModeComponent() = default;
@@ -162,7 +150,7 @@ namespace sw
 
     GroundWalkSettings JRPGGameModeComponent::makeWalkSettings() const
     {
-        GroundWalkSettings        settings = _walkSettings;
+        GroundWalkSettings        settings = StepEncounterGameModeComponent::makeWalkSettings();
         const JRPGPlaceDef* const pPlace   = findPlace();
         if ( pPlace != nullptr )
         {
@@ -183,8 +171,8 @@ namespace sw
         }
         if ( _phase != JRPGGamePhase::Explore || isNearGate() == false )
             return false;
-        _commandMove = float2{ 0.0f, 0.0f };
-        _phase       = JRPGGamePhase::WorldMap;
+        stopWalk();
+        _phase = JRPGGamePhase::WorldMap;
         return true;
     }
 
@@ -195,9 +183,8 @@ namespace sw
         const bool                bElsewhere   = pDestination != nullptr && ( placeID == _placeID ) == false;
         if ( bMapOpen == false || bElsewhere == false )
             return false;
-        _placeID        = placeID;
-        _playerPosition = pDestination->_arrival;
-        _stride.reset();
+        _placeID = placeID;
+        placeWalker( pDestination->_arrival );
         requireRun()._walker.restartGrace(); // 조우 거리는 도착한 자리부터 센다
         ++_travelCount;
         _phase = JRPGGamePhase::Explore;
@@ -373,7 +360,7 @@ namespace sw
             const bool bOpen = isNPCDone( npc._id ) == false && npc.supports( pHero->_fieldCommand );
             if ( bOpen == false || isNear( npc._position ) == false )
                 continue;
-            const float32 distance = float2::getDistanceSquared( npc._position, _playerPosition );
+            const float32 distance = float2::getDistanceSquared( npc._position, getGroundPosition() );
             if ( pNearest != nullptr && distance >= nearest )
                 continue;
             pNearest = &npc;
@@ -639,9 +626,8 @@ namespace sw
         _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, getSeed() }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, getSeed() } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         // 장소가 있는 판은 첫 장소의 도착 자리에서 연다
-        _placeID        = _places.empty() ? hashed_string{} : _places.front()._id;
-        _playerPosition = _places.empty() ? _startPosition : _places.front()._arrival;
-        _commandMove    = float2{ 0.0f, 0.0f };
+        _placeID = _places.empty() ? hashed_string{} : _places.front()._id;
+        placeWalker( _places.empty() ? getStartPosition() : _places.front()._arrival );
         applyPassive();
         return true;
     }
@@ -649,11 +635,6 @@ namespace sw
     void JRPGGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "JRPG.Started", "[JRPG] a party of %# sets out - the input arrives as commands (move, attack, spell, defend, flee, rest)", getParty().getMemberCount() );
-    }
-
-    bool JRPGGameModeComponent::isNear( const float2& target ) const
-    {
-        return float2::getDistanceSquared( _playerPosition, target ) <= _useRadius * _useRadius;
     }
 
     optional<int32> JRPGGameModeComponent::findLivingMember( int32 firstMember ) const
@@ -704,20 +685,10 @@ namespace sw
         return static_cast<int32>( getParty().getMember( 0 )._level.getXP() );
     }
 
-    bool JRPGGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    AbsolutePosition JRPGGameModeComponent::findCameraFocus() const
     {
-        // 세계 지도가 열린 동안은 지도 판에서 지금 장소의 표식을 본다
         const JRPGPlaceDef* const pPlace = _phase == JRPGGamePhase::WorldMap ? findPlace() : nullptr;
-        const AbsolutePosition    focus  = pPlace != nullptr ? AbsolutePosition::fromGround( pPlace->_mapPosition ) : getPlayerPosition();
-        return tryMakeCameraFocus( focus._value, outFocusObject, outFocusPosition );
-    }
-
-    bool JRPGGameModeComponent::submitMove( float2 move )
-    {
-        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore )
-            return false;
-        _commandMove = move;
-        return true;
+        return pPlace != nullptr ? AbsolutePosition::fromGround( pPlace->_mapPosition ) : getPlayerPosition();
     }
 
     bool JRPGGameModeComponent::submitCommand( const JRPGCommand& command )
@@ -956,7 +927,7 @@ namespace sw
         // 장소가 있는 판은 그 장소의 네모와 조우 지역이다(마을은 지역이 비어 조우가 없다)
         const JRPGPlaceDef* const pPlace    = findPlace();
         const hashed_string       areaID    = pPlace != nullptr ? pPlace->_area.key() : _area.key();
-        const int32               stepCount = makeWalkSettings().walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
+        const int32               stepCount = walkSteps( deltaTime );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             const JRPGEncounterGroup* pGroup = requireRun()._walker.step( areaID );
@@ -977,20 +948,18 @@ namespace sw
 
     void JRPGGameModeComponent::startBattle( const vector<hashed_string>& enemyIDs, bool bBoss )
     {
-        _commandMove = float2{ 0.0f, 0.0f };
-        _stride.reset();
-        _duelNPCID = hashed_string{};
+        const uint32 battleSeed = takeBattleSeed();
+        _duelNPCID              = hashed_string{};
         _message.clear();
-        ++_battleCount;
         JRPGGameState& run = requireRun();
-        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( getSeed(), static_cast<uint32>( _battleCount ) ) };
+        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, battleSeed };
         if ( run._battle.start( run._party, enemyIDs ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
         _commandMember = findLivingMember( 0 ).value(); // 전투를 열었으니 산 멤버가 있다
         _phase         = JRPGGamePhase::Battle;
-        getSoundQueue().queueEvent( _encounterSound );
-        SW_LOG_INFO_ID( "JRPG.BattleStarted", "[JRPG] battle %# against %# enemies (boss %#)", _battleCount, run._battle.getEnemies().size(), static_cast<int32>( _bBossBattle ) );
+        queueEncounterSound();
+        SW_LOG_INFO_ID( "JRPG.BattleStarted", "[JRPG] battle %# against %# enemies (boss %#)", getBattleCount(), run._battle.getEnemies().size(), static_cast<int32>( _bBossBattle ) );
     }
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
@@ -1047,7 +1016,7 @@ namespace sw
                 }
                 case JRPGPartyEvent::Type::Rested:
                 {
-                    getSoundQueue().queueEvent( _restSound );
+                    queueRestSound();
                     SW_LOG_INFO_ID( "JRPG.Rested", "[JRPG] rested at the inn for %#, %# gold left", event._value, getGold() );
                     break;
                 }
@@ -1158,7 +1127,7 @@ namespace sw
             const bool                bGoalElsewhere = pPlace != nullptr && pPlace != findGoalPlace();
             if ( bGoalElsewhere && submitWorldMap() )
                 return;
-            const float2 toTarget = ( bGoalElsewhere ? pPlace->_gate : _goalPosition ) - _playerPosition;
+            const float2 toTarget = ( bGoalElsewhere ? pPlace->_gate : _goalPosition ) - getGroundPosition();
             (void)submitMove( toTarget.normalizedOr( float2{ 0.0f, 0.0f }, MathUtil::kEpsilon ) );
         }
         else if ( _phase == JRPGGamePhase::WorldMap )
@@ -1253,8 +1222,7 @@ namespace sw
         if ( io.validate( bPlaceKnown && bMapValid ) == false )
             return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        const GroundWalkSettings walkSettings = makeWalkSettings();
-        if ( io.validate( AABB2D{ walkSettings._min, walkSettings._max }.contains( _playerPosition ) ) == false )
+        if ( io.validate( isInWalkBox() ) == false )
             return;
         if ( _phase != JRPGGamePhase::Timing )
             return;

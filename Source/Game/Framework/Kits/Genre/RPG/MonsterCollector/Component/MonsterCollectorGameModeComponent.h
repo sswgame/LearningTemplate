@@ -18,7 +18,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -28,12 +27,10 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
+#include "Game/Framework/Kits/Genre/RPG/RPGBase/Component/StepEncounterGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
-#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
-#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -81,7 +78,7 @@ namespace sw
      * @brief 걷기(걸음 조우) ↔ 야생 전투(기술 · 볼 · 교체 · 도망) → 정한 수 포획 · 전멸을 명령으로 진행합니다.
      */
     REFLECT( Category = "MonsterCollector", DisplayName = "Monster Collector Game Mode", Tooltip = "Runs one MonsterCollector outing: step encounters, wild battles from commands and a capture goal" )
-    class SW_KIT_API MonsterCollectorGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API MonsterCollectorGameModeComponent : public StepEncounterGameModeComponent
     {
     public:
         REFLECT_BODY();
@@ -90,8 +87,6 @@ namespace sw
         ~MonsterCollectorGameModeComponent() override;
 
         // ---- 명령(게임 스레드) ----
-        /** @brief 걷는 축을 넘깁니다. 다음 걸음이 쓰고 마지막 값으로 덮습니다. 걷는 단계가 아니면 받지 않고 false 입니다. */
-        [[nodiscard]] bool submitMove( float2 move );
         /**
          * @brief 명령을 기다리는 개체의 기술 슬롯 @p moveSlot 을 상대의 @p targetSlot 자리에 씁니다. 1:1 은 바로 라운드가 돌고, 2:2 는 두 자리가 모두 명령을 받으면 돕니다.
          *        전투 중이 아니거나 빈 슬롯이거나 없는 자리이거나 교체를 기다리면 false 입니다.
@@ -236,14 +231,6 @@ namespace sw
             return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
             { return mode.getStorage().getParty().front()._friendship._value; } );
         }
-        AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
-        AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
-        FUNCTION( Watch = "MonsterCollector.PlayerX", Tooltip = "Absolute ground-plane X (m) of the player" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        /** @brief 쉼터를 쓸 수 있는 거리 안이면 true 입니다. */
-        bool isNearRest() const;
-
-        [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 잡은 수 × `_captureReward` 를 돈으로 냅니다. 패배한 판은 내지 않습니다. */
         void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
@@ -252,6 +239,7 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        bool               isWalkPhase() const override { return _phase == MonsterCollectorPhase::Explore; }
 
     private:
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
@@ -270,8 +258,6 @@ namespace sw
         void startBattle( const vector<MonsterInstance>& foes, bool bWild, int32 slotCount );
         /** @brief @p speciesList 를 `Trainer Level` 로 세워 트레이너전을 엽니다. */
         void startTrainerBattle( const vector<CatalogKey<MonsterSpeciesDef>>& speciesList, int32 slotCount );
-        /** @brief 플레이어가 @p target 에서 쓰는 거리(`_useRadius`) 안이면 true 입니다. */
-        [[nodiscard]] bool isNear( const float2& target ) const;
         /** @brief 걷는 단계에서 쉼터를 쓸 수 있으면 true 입니다(회복 · 맡기기 · 데려오기 · 순서 바꾸기). */
         [[nodiscard]] bool isCampUsable() const;
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */
@@ -360,27 +346,10 @@ namespace sw
         CatalogKey<MonsterSpeciesDef> _tradeWant{};
         PROPERTY( Category = "Trade", DisplayName = "Trade Give", Tooltip = "Species id the partner hands over at the same level" )
         CatalogKey<MonsterSpeciesDef> _tradeGive{};
-        PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the player starts at" )
-        float2 _startPosition{ 0.0f, 0.0f };
-        PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
-        float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Field", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the player can walk in" )
-        GroundWalkSettings _walkSettings{
-            {-8.0f, -4.0f},
-            {16.0f,  4.0f}
-        };
-        PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the camp can be used", Min = 0.1, Units = m )
-        float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
-        float32 _stepLength{ 1.0f };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventType Sounds", Tooltip = "Sound event per MonsterBattleEventType; an empty value is silent (every key must be written)" )
         EnumArray<MonsterBattleEventType, hashed_string> _eventSounds;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
-        hashed_string _encounterSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )
         hashed_string _evolvedSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
-        hashed_string _restSound;
 
         BoundAssetRef<MonsterCollectorCatalog> _pCatalog;
         BoundAssetRef<ElementChart>            _pChart;
@@ -392,12 +361,6 @@ namespace sw
         vector<MonsterBattleEvent> _battleEvents;
         PROPERTY( RuntimeState )
         MonsterInstance _fieldMonster{}; ///< 들판에 보이는 야생(종 id 가 비면 없음)
-        PROPERTY( RuntimeState )
-        float2 _playerPosition{ 0.0f, 0.0f };
-        PROPERTY( Transient )
-        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        PROPERTY( RuntimeState )
-        RateAccumulator _stride{}; ///< 다음 걸음까지 걸은 몫(걸음 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BallCount", Tooltip = "Balls left" )
         int32 _remainingBallCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.StoneCount", Tooltip = "Evolution stones left" )
@@ -414,8 +377,6 @@ namespace sw
         int32 _eggCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )
-        int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
         vector<MonsterPendingMove> _pendingMoves{}; ///< 슬롯이 차 못 배운 기술(막힌 순서). 파티 순서가 바뀌면 개체를 따라가고, 떠난 개체의 것은 지운다
         PROPERTY( RuntimeState )
@@ -426,9 +387,5 @@ namespace sw
         MonsterCollectorPhase _phase{ MonsterCollectorPhase::Explore };
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
-
-    private:
-        PROPERTY( Interface = ICameraFocusSource )
-        CameraFocusPort<MonsterCollectorGameModeComponent> _cameraFocusPort{ *this };
     };
 } // namespace sw

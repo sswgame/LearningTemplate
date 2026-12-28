@@ -34,26 +34,8 @@ namespace sw
     } // namespace
 
     MonsterHuntGameModeComponent::MonsterHuntGameModeComponent( GameObject& owner )
-        : MatchGameModeComponent{ owner }
-        , _pCatalog{}
-        , _pChart{}
-        , _pRecipes{}
-        , _pItemCatalog{}
-        , _pQuests{}
-        , _questLog{}
-        , _questEvents{}
-        , _pSkillTreeCatalog{}
-        , _skills{}
-        , _bWeaknessKnown{ SW_FALSE }
-        , _reserved{ 0 }
-        , _bag{}
-        , _run{}
-        , _investigationEvents{}
-        , _bestiaryEvents{}
-        , _commandMove{ 0.0f, 0.0f }
+        : GroundWalkGameModeComponent{ owner }, _pCatalog{}, _pChart{}, _pRecipes{}, _pItemCatalog{}, _pQuests{}, _questLog{}, _questEvents{}, _pSkillTreeCatalog{}, _skills{}, _bWeaknessKnown{ SW_FALSE }, _reserved{ 0 }, _bag{}, _run{}, _investigationEvents{}, _bestiaryEvents{}
     {
-        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
-        setSeed( kKitDefaultSeed );
     }
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
@@ -342,10 +324,9 @@ namespace sw
         _enrage.reset();
         _statusRemaining.clear();
         _statusTick.clear();
-        _monsterStatus   = hashed_string{};
-        _playerPosition  = _startPosition;
+        _monsterStatus = hashed_string{};
+        placePlayer( getStartPosition() );
         _monsterPosition = _spawnPosition;
-        _commandMove     = float2{ 0.0f, 0.0f };
         _playerHP        = _playerMaxHP;
         return true;
     }
@@ -358,7 +339,7 @@ namespace sw
 
     float32 MonsterHuntGameModeComponent::computeMonsterDistance() const
     {
-        return float2::getDistance( _playerPosition, _monsterPosition );
+        return float2::getDistance( getGroundPosition(), _monsterPosition );
     }
 
     void MonsterHuntGameModeComponent::collectNearbyClues( vector<const MonsterHuntClueDef*>& outClues ) const
@@ -371,11 +352,6 @@ namespace sw
         vector<const MonsterHuntWeakness*> weaknesses;
         getBestiary().collectKnownWeaknesses( _monster.key(), weaknesses );
         _bWeaknessKnown = weaknesses.empty() == false ? SW_TRUE : SW_FALSE;
-    }
-
-    bool MonsterHuntGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
     }
 
     bool MonsterHuntGameModeComponent::openProgress()
@@ -494,14 +470,6 @@ namespace sw
         SW_LOG_INFO_ID( "MonsterHunt.ContractTaken", "[MonsterHunt] contract taken for %#", run._haggle.getFinalReward() );
         if ( run._investigation.isSolved() )
             beginHunt(); // 단서 없는 의뢰
-    }
-
-    bool MonsterHuntGameModeComponent::submitMove( float2 move )
-    {
-        if ( isStarted() == false || isAlive() == false )
-            return false;
-        _commandMove = move;
-        return true;
     }
 
     bool MonsterHuntGameModeComponent::submitInvestigate()
@@ -830,8 +798,8 @@ namespace sw
         const float32 approach = MathUtil::min( _monsterSpeed * speedScale * deltaTime, distance - _monsterReach );
         if ( approach > 0.0f )
         {
-            const float2 toPlayer = ( _playerPosition - _monsterPosition ) * ( approach / distance );
-            _monsterPosition += WalkSweep::walkOnGround( findManager(), getMonsterPosition(), toPlayer, _walkSettings._bodyRadius ); // 바위에 막히면 따라 미끄러진다
+            const float2 toPlayer = ( getGroundPosition() - _monsterPosition ) * ( approach / distance );
+            _monsterPosition += WalkSweep::walkOnGround( findManager(), getMonsterPosition(), toPlayer, makeWalkSettings()._bodyRadius ); // 바위에 막히면 따라 미끄러진다
         }
         const bool bInReach = computeMonsterDistance() <= _monsterReach + MathUtil::kLooseEpsilon;
         if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackInterval, bInReach ) == false || _dodge.isActive() )
@@ -861,8 +829,8 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         if ( isAlive() == false )
-            return; // 흥정은 명령이 진행한다
-        _playerPosition = _walkSettings.walk( findManager(), _playerPosition, _commandMove, deltaTime );
+            return;              // 흥정은 명령이 진행한다
+        (void)walk( deltaTime ); // 걸음 조우가 없어 간 거리는 쓰지 않는다
         if ( _questLog.has_value() )
         {
             // 이 일지는 컴포넌트 밖이라 동작 문맥과 시간 제한을 여기서 챙긴다
@@ -930,7 +898,7 @@ namespace sw
         const bool bLevelValid  = _bonusLevel == 0 || _bonusLevel == _levelUpGain; // 훈련은 한 번에 `_levelUpGain` 이다
         const bool bStatusValid = _monsterStatus.empty() || _pCatalog->findStatus( _monsterStatus ) != nullptr;
         const bool bStateValid  = bHealthValid && bPhaseValid;
-        const bool bExtraValid  = bLevelValid && bStatusValid;
+        const bool bExtraValid  = bLevelValid && bStatusValid && isInWalkBox();
         if ( io.validate( bStateValid && bExtraValid ) == false )
             return;
         _run->_mutagens.setCharacterLevel( getHunterLevel() ); // 변이원 슬롯은 레벨을 싣지 않는다 — 훈련으로 오른 레벨까지 다시 건다

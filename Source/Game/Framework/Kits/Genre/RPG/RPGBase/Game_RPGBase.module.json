@@ -1,0 +1,18 @@
+{
+    "_name": "Game_RPGBase",
+    "_type": "Kit",
+    "_description": "RPG 장르 바탕 — RPG 키트 둘 이상이 쓰는 규칙(땅 위를 걷는 디렉터 · 걸음 조우로 전투를 여는 디렉터). 한 키트만 쓰는 것은 그 키트에 둔다",
+    "_dependencies": [
+        {
+            "_name": "GameFramework"
+        }
+    ],
+    "_configurations": [
+        "Dev",
+        "Shipping"
+    ],
+    "_targets": [
+        "Client",
+        "Server"
+    ]
+}

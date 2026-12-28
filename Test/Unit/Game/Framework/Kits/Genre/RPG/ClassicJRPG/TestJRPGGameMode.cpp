@@ -479,6 +479,7 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     SW_REQUIRE_TRUE( fixture.initialize( domain, kJRPGFullSceneXML ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _bAutoPlay="true" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
   <_eventSounds>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
@@ -652,6 +653,7 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
  _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
+  <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
   <_eventSounds>
     <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>
     <entry key="SpellCast">Sound</entry><entry key="Healed">Sound</entry><entry key="Revived">Sound</entry><entry key="NotEnoughMP">Sound</entry><entry key="NotEnoughInner">Sound</entry>
