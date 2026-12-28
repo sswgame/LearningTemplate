@@ -295,6 +295,42 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
 }
 
 /**
+ * @brief [TickModesTest] Main 모드 칸은 넣고 뺀 이력과 무관하게 오브젝트 id 순이다 — 앞쪽을 파괴하고 새로 만들고 껐다 켜도 같다
+ */
+SW_TEST_CASE( TickModesTest, MainEntriesStayInObjectIDOrder )
+{
+    GameObjectManager   manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    vector<GameObject*> objects;
+    for ( uint32 index = 0; index < 6; ++index )
+    {
+        objects.push_back( manager.createGameObject( hashed_string( "Main" ) ) );
+        (void)objects.back()->addComponent<TickModeMainTestComponent>();
+    }
+    manager.beginPlay();
+    const GameSeconds deltaTime{ TickModeFixture::kDeltaTime };
+    manager.update( deltaTime );
+
+    manager.destroyGameObject( objects[0] ); // 끝 칸이 앞자리로 옮겨진다
+    objects[2]->setActive( false );
+    (void)manager.createGameObject( hashed_string( "Late" ) )->addComponent<TickModeMainTestComponent>();
+    manager.update( deltaTime );
+    objects[2]->setActive( true ); // 뺐다가 다시 넣는다
+    manager.update( deltaTime );
+
+    const vector<TickObjectEntry>& entries = manager.getTickRegistry().getMainEntries( static_cast<uint32>( TickGroup::DuringPhysics ) );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, entries.size() );
+    for ( size_t index = 1; index < entries.size(); ++index )
+    {
+        SW_EXPECT_TRUE( entries[index - 1]._pObject->getObjectID() < entries[index]._pObject->getObjectID() );
+    }
+
+    // 정렬 뒤에도 오브젝트가 든 위치가 맞아야 뺄 수 있다.
+    manager.destroyGameObject( objects[3] );
+    manager.update( deltaTime );
+    SW_EXPECT_EQUAL( size_t{ 5 }, entries.size() );
+}
+
+/**
  * @brief [TickModesTest] 미룬 일은 (디스패치 순번, 쓴 오브젝트, 넣은 순서) 순으로 돈다 — 틱 밖의 일이 맨 앞, 같은 디스패치 안은 쓴 오브젝트 id 순(워커 순이 아니다)
  */
 // 모드를 적지 않은 컴포넌트의 일괄 등록은 틱 함수를 직접 선언한 형식만이다 — 판정은 생성기의 메서드 이름 · 인자 수가 아니라 컴파일(`ReflectAccess<TickAccessTag>::hasDeclaredTick`).
@@ -495,7 +531,7 @@ namespace
 
     private:
         ParallelOrderTestState* _pProbe;
-        uint32          _index;
+        uint32                  _index;
     };
 } // namespace
 
@@ -504,8 +540,8 @@ namespace
  */
 SW_TEST_CASE( TickModesTest, ParallelFrameSystemsDeferInAttachOrder )
 {
-    ParallelOrderTestState    probe;
-    GameObjectManager manager;
+    ParallelOrderTestState probe;
+    GameObjectManager      manager;
     for ( uint32 index = 0; index < ParallelOrderTestState::kItemCount; ++index )
     {
         utf8 key[constant::buffer::kMax32]{};
@@ -525,11 +561,11 @@ SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
 {
     struct TickBody
     {
-        ParallelOrderTestState    _probe;
-        GameObjectManager _manager{ SceneEngineSubsystems::makeFromBoundEngine() };
-        SceneComponent*   _pShared{ nullptr };
-        const GameObject* _pOwner{ nullptr };
-        atomic<uint32>    _foreignBlockCount{ 0 }; ///< 부른 틱의 표지를 물려받지 못한 블록 수
+        ParallelOrderTestState _probe;
+        GameObjectManager      _manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+        SceneComponent*        _pShared{ nullptr };
+        const GameObject*      _pOwner{ nullptr };
+        atomic<uint32>         _foreignBlockCount{ 0 }; ///< 부른 틱의 표지를 물려받지 못한 블록 수
 
         void deferItems( uint32 start, uint32 end )
         {
@@ -573,8 +609,8 @@ SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
     struct NestedBody
     {
-        DeferredDelegateQueue _queue;
-        ParallelOrderTestState        _probe;
+        DeferredDelegateQueue  _queue;
+        ParallelOrderTestState _probe;
 
         void pushItem( uint32 start, uint32 /*end*/ ) { _queue.push( _probe.makeRecord( start ) ); }
         void runOuter( uint32 start, uint32 end )

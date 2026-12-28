@@ -71,6 +71,7 @@ namespace sw
         , _bAllDirty{ SW_TRUE }
         , _prerequisiteCount{ 0 }
         , _bBatchListDirty{ SW_FALSE }
+        , _bMainEntryDirty{ SW_FALSE }
         , _pStageGraph{ make_unique<TickStageGraph>() }
     {
     }
@@ -148,6 +149,8 @@ namespace sw
             commitBatchLists();
             removeEmptyBatchLists();
         }
+        if ( _bMainEntryDirty == SW_TRUE )
+            sortMainEntries();
 
         // 모두 다시 훑었으면 타입 함수가 바뀌었을 수 있어 스테이지가 그대로여도 스테이지 일괄 목록을 다시 짓는다.
         _pStageGraph->refresh( manager, bAll, isBatchPathEnabled(), _typeDispatchCache );
@@ -281,6 +284,8 @@ namespace sw
             vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _mainEntryLists[group] : _entryLists[group];
             pObject->_tickIndices[group]  = static_cast<uint32>( list.size() );
             list.push_back( entry );
+            if ( objectMode == TickMode::Main )
+                _bMainEntryDirty = SW_TRUE;
             return;
         }
 
@@ -399,6 +404,21 @@ namespace sw
         entries.pop_back();
     }
 
+    void TickRegistry::sortMainEntries()
+    {
+        _bMainEntryDirty = SW_FALSE;
+        for ( uint32 group = 0; group < kGroupCount; ++group )
+        {
+            vector<TickObjectEntry>& mainList = _mainEntryLists[group];
+            VectorUtil::sort( mainList, []( const TickObjectEntry& left, const TickObjectEntry& right )
+            { return left._pObject->getObjectID() < right._pObject->getObjectID(); } );
+            for ( size_t index = 0; index < mainList.size(); ++index )
+            {
+                mainList[index]._pObject->_tickIndices[group] = static_cast<uint32>( index );
+            }
+        }
+    }
+
     void TickRegistry::removeWaveElement( GameObject* pObject, TickItem& item )
     {
         const uint64 key = item._batchKey;
@@ -450,9 +470,14 @@ namespace sw
             vector<TickObjectEntry>& tasks    = _entryLists[group];
             vector<TickObjectEntry>& mainList = _mainEntryLists[group];
             if ( index < tasks.size() && tasks[index]._pObject == pObject )
+            {
                 removeEntry( tasks, group, index );
+            }
             else if ( index < mainList.size() && mainList[index]._pObject == pObject )
+            {
                 removeEntry( mainList, group, index );
+                _bMainEntryDirty = SW_TRUE;
+            }
             index = kNotInList;
         }
     }
@@ -500,6 +525,7 @@ namespace sw
         _processingObjectIDs.clear();
         _prerequisiteCount = 0;
         _bBatchListDirty   = SW_FALSE;
+        _bMainEntryDirty   = SW_FALSE;
         _pStageGraph->clear();
         _bAllDirty.store( SW_TRUE, std::memory_order_release );
     }

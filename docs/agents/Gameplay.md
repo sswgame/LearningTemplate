@@ -2,7 +2,7 @@
 
 ## 프레임 순서
 
-`Engine/World/Object/GameObject/Tick/SceneFrameStep.h` 의 `SceneFrameStep` 열거형 하나(열거자 순서가 실행 순서, 전체 순서의 정본). 틱을 쓸 때 보는 차례는 `FrameSystems` → `TickPrePhysics`(PrePhysics · DuringPhysics 그룹, 워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작) → `Navigation` → `Animation` → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics`(PostPhysics · PostUpdate 그룹) → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
+`Engine/World/Object/GameObject/Tick/SceneFrameStep.h` 의 `SceneFrameStep` 열거형 하나(열거자 순서가 실행 순서, 전체 순서의 정본). 틱을 쓸 때 보는 차례는 `FrameSystems` → `TickPrePhysics`(PrePhysics · DuringPhysics 그룹, 워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작) → `Navigation` → `Animation` → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics`(PostPhysics · PostUpdate 그룹) → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.** `Main` 모드 오브젝트만 게임 스레드에서 오브젝트 id 순으로 돌아 실행마다 같지만(`TickRegistry::getMainEntries`), 뜻 있는 앞뒤는 그래도 틱 선행 조건으로 건다.
 
 리그(`PoseModifierComponent`)는 `Animation` 단계의 몸 자리로 월드 대상(다른 오브젝트의 소켓 · 발 밑의 땅)을 푼다. 그런 몸은 대상과 같은 쪽에서 옮긴다: 대상이 틱에서 움직이면(카메라에 붙은 시점 총) 몸도 `Animation` 앞 그룹에서(`ShooterViewComponent`), 대상이 물리 단계에서 움직이면(탄 배의 갑판) 몸도 그 뒤에서(`SeaVoyageViewComponent`). 엇갈리면 그려진 손 · 발이 몸이나 대상이 한 프레임에 간 만큼 벗어나고, 리그 안의 값(`reach_error`)은 0 이라 드러나지 않는다 — 시나리오는 그려질 때의 자리를 잰 감시 값(`Shooter.BodyPoseDrift` · `SeaVoyage.DeckBodyDrift`)으로 본다.
 
