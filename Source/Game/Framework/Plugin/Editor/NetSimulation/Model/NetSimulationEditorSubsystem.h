@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/FixedStepTimer.h"
 
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
@@ -24,28 +25,6 @@
 namespace sw::editor
 {
     class EditorPreviewViewport;
-
-    /**
-     * @class NetSimulationStepPacer
-     * @brief 프레임 시간을 모아 돌릴 고정 스텝 수를 정합니다. 한 프레임의 상한을 넘겨 밀린 시간은 버립니다(중단점 뒤 몰아 돌지 않게).
-     */
-    class NetSimulationStepPacer
-    {
-    public:
-        NetSimulationStepPacer();
-
-        /**
-         * @brief @p frameSeconds 를 모으고 이번 프레임에 돌릴 스텝 수를 돌려줍니다. 상한 안에서 남는 몫은 다음 프레임으로 넘깁니다.
-         * @param tickInterval 양수입니다(`NetSimulationHarness::initialize` 가 거른다).
-         */
-        uint32 consume( float64 frameSeconds, Duration tickInterval, uint32 maxSteps );
-        void   reset() { _accumulatedSeconds = 0.0; }
-
-        float64 getAccumulatedSeconds() const { return _accumulatedSeconds; }
-
-    private:
-        float64 _accumulatedSeconds;
-    };
 
     /** @brief 한 프로세스 재생의 시작 설정입니다. */
     struct EditorNetSimulationDesc
@@ -66,8 +45,8 @@ namespace sw::editor
     {
     public:
         SW_SUBSYSTEM_NAME( "NetSimulationEditorSubsystem", MemoryTag::Editor );
-        static constexpr int32  kMaxClients       = 4;
-        static constexpr uint32 kMaxStepsPerFrame = 4;
+        static constexpr int32 kMaxClients       = 4;
+        static constexpr int32 kMaxStepsPerFrame = 4;
 
         NetSimulationEditorSubsystem();
         ~NetSimulationEditorSubsystem() override;
@@ -114,7 +93,7 @@ namespace sw::editor
         optional<NetSimulationPreviewFraming>       _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
         unique_ptr<NetSimulationHarness>            _pHarness;
         vector<WorldView>                           _views;
-        NetSimulationStepPacer                      _stepPacer;
+        FixedStepTimer                              _stepTimer;  ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
         NetSimulationLinkConditions                 _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
     };
 } // namespace sw::editor

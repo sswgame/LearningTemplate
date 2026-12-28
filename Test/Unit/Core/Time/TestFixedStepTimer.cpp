@@ -85,6 +85,11 @@ SW_TEST_CASE( FixedStepTimerTest, ScaledStepsStopAtTheCapAndDropTheRest )
     SW_EXPECT_EQUAL( 16, timer.consumeScaled( GameSeconds{ 0.04f }, 1.0e9f, 16 ).getCount() );
     SW_EXPECT_NEAR( 0.0f, timer.getAlpha(), 1.0e-6f ); // 남은 밀림은 다음 프레임으로 넘기지 않는다
     SW_EXPECT_EQUAL( 1, timer.consume( GameSeconds{ 0.01f } ).getCount() );
+
+    // 상한에 딱 닿은 프레임의 한 스텝 미만 나머지는 남는다 — 버리면 느린 프레임이 이어질 때 그만큼 시간이 빠진다
+    FixedStepTimer capped( 1.0f, 8.0f );
+    SW_EXPECT_EQUAL( 4, capped.consumeScaled( GameSeconds{ 4.5f }, 1.0f, 4 ).getCount() );
+    SW_EXPECT_NEAR( 0.5f, capped.getAccumulator(), 1.0e-6f );
 }
 
 /**

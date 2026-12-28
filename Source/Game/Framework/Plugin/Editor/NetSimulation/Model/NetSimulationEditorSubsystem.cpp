@@ -18,38 +18,13 @@
 
 namespace sw::editor
 {
-    NetSimulationStepPacer::NetSimulationStepPacer()
-        : _accumulatedSeconds{ 0.0 }
-    {
-    }
-
-    uint32 NetSimulationStepPacer::consume( float64 frameSeconds, Duration tickInterval, uint32 maxSteps )
-    {
-        const float64 intervalSeconds = tickInterval.toSeconds(); // 프레임 시간이 float 초 누적이라 그 단위로 견준다
-        // NaN 이 한 번 들어가면 모은 시간이 영원히 NaN 이라 재생이 말없이 멈췄다. 음수는 뒤로 가는 시간이다.
-        const bool bFrameTimeUsable = frameSeconds > 0.0;
-        if ( bFrameTimeUsable == false )
-            return 0;
-        _accumulatedSeconds += frameSeconds;
-        uint32 stepCount = 0;
-        while ( _accumulatedSeconds >= intervalSeconds && stepCount < maxSteps )
-        {
-            _accumulatedSeconds -= intervalSeconds;
-            ++stepCount;
-        }
-        // 상한을 넘겨 밀린 것만 버린다. 예전에는 상한에 딱 닿기만 해도 남은 몫을 버려 그만큼 재생이 느려졌다.
-        if ( _accumulatedSeconds >= intervalSeconds )
-            _accumulatedSeconds = 0.0;
-        return stepCount;
-    }
-
     NetSimulationEditorSubsystem::NetSimulationEditorSubsystem()
         : _pSceneSource{}
         , _pGame{}
         , _framing{}
         , _pHarness{}
         , _views{}
-        , _stepPacer{}
+        , _stepTimer{}
         , _conditions{}
     {
     }
@@ -103,6 +78,9 @@ namespace sw::editor
                 return unexpected( Error{ ErrorType::ExternalFailure, "a client did not start", detailBuilder.view() } );
             }
         }
+        // 한 프레임에 `kMaxStepsPerFrame` 을 넘겨 밀린 시간은 버린다(중단점 뒤 몰아 돌지 않게). 상한에 딱 닿은 프레임의 나머지는 남도록 한 스텝 더 받는다.
+        const float32 step = _pHarness->getTickInterval().toSecondsFloat32();
+        _stepTimer.configure( step, step * static_cast<float32>( kMaxStepsPerFrame + 1 ) );
         (void)_pHarness->setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다(창의 시작 단추와 `netsim.start` 가 같다). 클라이언트가 하나 이상이라 월드 1 이 있다
         SW_LOG_INFO_ID( "NetSimulation.PlayStarted", "In-process play started: %# with %# client(s)", settings._gameName, settings._clientCount );
         return {};
@@ -134,14 +112,15 @@ namespace sw::editor
         _pGame.reset();
         _framing.reset();
         _pSceneSource.reset();
-        _stepPacer.reset();
+        _stepTimer.reset();
     }
 
     uint32 NetSimulationEditorSubsystem::update( float64 frameSeconds )
     {
         if ( _pHarness == nullptr )
             return 0;
-        const uint32 stepCount = _stepPacer.consume( frameSeconds, _pHarness->getTickInterval(), kMaxStepsPerFrame );
+        const GameSeconds frameTime{ static_cast<float32>( frameSeconds ) };
+        const uint32      stepCount = static_cast<uint32>( _stepTimer.consumeScaled( frameTime, 1.0f, kMaxStepsPerFrame ).getCount() );
         _pHarness->stepTicks( stepCount );
         return stepCount;
     }
