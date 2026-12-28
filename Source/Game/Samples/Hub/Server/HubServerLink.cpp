@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -84,7 +85,7 @@ namespace sw
         if ( _replicator.initialize( &peers, MMOReplicatorDesc{}, _grid ) == false )
             return false;
         _publishedMap.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
-        if ( _remoteCalls.initialize( &peers, router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefill } ) == false )
+        if ( _remoteCalls.initialize( &peers, router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefill, rules._remoteCallRates } ) == false )
             return false;
         _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
         _subscriptions.push_back( router.registerHandler( &_replicator ) );
@@ -188,6 +189,11 @@ namespace sw
                 outSessions.push_back( HubAvatarSession{ AbsolutePosition{ pAvatar->_profile._position }, pAvatar->_avatarID, entry.first } );
         }
         VectorUtil::sort( outSessions, Ascending<&HubAvatarSession::_avatarID>{} );
+    }
+
+    Subscription HubServerLink::registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment )
+    {
+        return _remoteCalls.registerTarget( avatarID, *CharacterEquipmentComponent::StaticType(), &equipment, connectionID );
     }
 
     void HubServerLink::acceptConnection( int32 connectionID, uint64 accountID )

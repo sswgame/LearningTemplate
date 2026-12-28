@@ -38,10 +38,9 @@ namespace sw
 
     WalletComponent* WalletComponent::findForObject( const GameObjectManager* pManager, GameObject& object )
     {
-        GameObject* pOwner = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
-        if ( pOwner == nullptr )
-            pOwner = &object;
-        return pOwner->getComponent<WalletComponent>();
+        GameObject* const      pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
+        WalletComponent* const pWallet     = pController != nullptr ? pController->getComponent<WalletComponent>() : nullptr;
+        return pWallet != nullptr ? pWallet : object.getComponent<WalletComponent>();
     }
 
     optional<int64> WalletComponent::findSoleDefaultBalance() const

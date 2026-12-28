@@ -17,6 +17,7 @@
  *          - 호출률: 서버는 연결마다 토큰 버킷으로 `Server` 호출 수를 제한한다(`RemoteCallServerDesc`, 언리얼 RPC DoS Detection). 넘친 호출은 몸을 부르지 않고
  *            `RateLimited` 로 거절한다 — 끊지 않는다(정상 클라이언트도 지연 뒤 몰아 보낼 수 있다). 함수에 `FUNCTION( Server, MaxCallsPerSecond = N )` 을 적으면
  *            연결 버킷 위에 그 연결 · 그 함수의 버킷(초당 N, 한꺼번에 N)을 하나 더 둔다. 적지 않은 함수는 연결 상한만 받는다 — 함수 상한의 기본값이 아니라 계약이다.
+ *            운영하며 조절할 상한은 코드 대신 게임 데이터(`RemoteCallServerDesc::_functionRates`)에 적는다. 한 함수의 상한은 둘 가운데 한 곳에만 있다.
  *            `Server` 가 아닌 함수에 적으면 서버가 지킬 수 없어 등록이 거절한다.
  *          - 인자: 함수의 인자 타입이 정하는 목록에 앞에서부터 넣는다(`RemoteCallBody`) — bool · 정수 · 열거형은 정수 목록, uint64 는 부호 없는 목록, 실수는 실수 목록(유한만), 글은 글 목록.
  *            양쪽이 같은 함수 정의를 보므로 인자마다의 형식 표시를 싣지 않는다. 본문이 `REFLECT` 구조체라 상한 · 유한 · UTF-8 검사와 와이어 판이 스키마에서 나온다.
@@ -37,6 +38,7 @@
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
@@ -152,8 +154,9 @@ namespace sw
     /** @brief 서버의 호출률 상한입니다. 기본값이 없다 — 게임 데이터가 정하고, 0 이하면 `RemoteCallServer::initialize` 가 오류로 멈춘다. */
     struct RemoteCallServerDesc
     {
-        int32    _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
-        Duration _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
+        int32                          _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
+        Duration                       _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
+        vector<RemoteCallFunctionRate> _functionRates{};      ///< 함수별 상한. 버킷이 함수 이름마다 하나라, 이름이 같은 함수를 두 형식에 두고 상한을 따로 적지 못한다
     };
 
     /**
@@ -235,7 +238,7 @@ namespace sw
          */
         void setClock( ClockFunction pClock );
 
-        /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(필수, 직접 전달하는 테스트도 빈 라우터를 준다) · 호출률 상한을 받습니다. 상한이 0 이하면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
+        /** @brief 보낼 창구 · 월드 세대를 묻는 라우터(필수, 직접 전달하는 테스트도 빈 라우터를 준다) · 호출률 상한을 받습니다. 상한이 0 이하이거나 함수별 상한이 `Server` 함수를 가리키지 않으면 오류를 남기고 false 입니다(기본값으로 대신하지 않는다). */
         [[nodiscard]] bool initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config );
         /**
          * @brief 대상을 등록합니다. 연결 @p ownerConnectionID 만 이 대상의 `Server` 함수를 부를 수 있습니다.
@@ -275,7 +278,9 @@ namespace sw
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */
         void disconnectViolator( int32 connectionID, uint32 functionID, const utf8* pWhy );
         using CallBucket = TokenBucket;
-        /** @brief 함수에 `MaxCallsPerSecond` 가 있으면 그 연결 · 그 함수의 버킷에서 하나를 씁니다. 없으면 늘 true(연결 상한만 받는다), 비었으면 false 입니다. */
+        /** @brief 데이터의 함수별 상한 @p rate 를 표에 올립니다. 없는 함수 · `Server` 가 아닌 함수 · 0 이하 · 이미 상한이 있는 함수면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool addFunctionRate( const RemoteCallFunctionRate& rate );
+        /** @brief 함수의 초당 상한이 데이터나 `MaxCallsPerSecond` 에 있으면 그 연결 · 그 함수의 버킷에서 하나를 씁니다. 없으면 늘 true(연결 상한만 받는다), 비었으면 false 입니다. */
         [[nodiscard]] bool tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now );
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */
         void releaseTarget( uint64 registrationID );
@@ -289,6 +294,7 @@ namespace sw
         unordered_map<int32, CallBucket>                        _callBucketMap;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
         unordered_map<int32, CallBucket>                        _rejectBucketMap;       ///< 연결마다 거절 알림 버킷(호출률과 같은 설정). 연결이 닫히면 지운다
         unordered_map<int32, unordered_map<uint64, CallBucket>> _functionCallBucketMap; ///< 연결 → 함수 번호 → 함수 호출률 버킷. 연결이 닫히면 그 연결의 표를 통째로 지운다
+        unordered_map<uint32, uint32>                           _functionRateMap;       ///< 함수 번호 → 데이터에 적은 초당 상한
         RemoteCallServerDesc                                    _config;
         PROPERTY( Transient )
         RemoteCallStats         _stats;

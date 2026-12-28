@@ -177,6 +177,9 @@ SW_TEST_CASE( InventoryCommandTest, ValidatorsRefuseForgedShapes )
     SW_EXPECT_FALSE( character.validateUnequipItem( longName ) );
     SW_EXPECT_FALSE( character.validateUseItem( -1 ) );
     SW_EXPECT_FALSE( character.validateDisassembleItem( -1 ) );
+    SW_EXPECT_TRUE( character.validatePickUpItem( "Pickup" ) );
+    SW_EXPECT_FALSE( character.validatePickUpItem( "" ) );
+    SW_EXPECT_FALSE( character.validatePickUpItem( longName ) );
     SW_EXPECT_TRUE( character.validateDyeItem( "Head", "Tint", "", 0.5f, 0.5f, 0.5f, 1.0f ) );
     SW_EXPECT_FALSE( character.validateDyeItem( "Head", "", "", 0.5f, 0.5f, 0.5f, 1.0f ) );
     SW_EXPECT_FALSE( character.validateDyeItem( "Head", "Tint", longName, 0.5f, 0.5f, 0.5f, 1.0f ) );

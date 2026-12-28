@@ -170,6 +170,9 @@
 		       sourceHash="3034de0a57eb2551" />
 		<entry key="Enum.InventoryCommandResult.NotUsable" text="使用できません。" sourceHash="fee7c8ce0b060e74" />
 		<entry key="Enum.InventoryCommandResult.Ok" text="完了しました。" sourceHash="7301570d0bb8fc6d" />
+		<entry key="Enum.InventoryCommandResult.OutOfReach"
+		       text="遠すぎて届きません。"
+		       sourceHash="a0b8324478605ad7" />
 		<entry key="Enum.InventoryCommandResult.Refused"
 		       text="そこには装備できません。"
 		       sourceHash="e65da3e12aa85757" />

@@ -241,6 +241,25 @@
 						        _partyShareRange="30"
 						        _autosave="30"
 						        _startClearance="1">
+							<!-- 가방 명령의 함수별 상한(연결 상한 위에 더 건다) — 손으로 잦은 조작은 초당 10, 월드 · 재료 · 돈을 바꾸는 것은 5, 가방 전체를 훑거나 드문 것은 2. -->
+							<_remoteCallRates>
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="moveItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="splitItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="equipItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="unequipItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="useItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="pickUpItem" _maxCallsPerSecond="10" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="dropItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="dyeItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="socketItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="unsocketItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="enhanceItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="disassembleItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="rerollItem" _maxCallsPerSecond="5" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="sortItems" _maxCallsPerSecond="2" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="evolveItem" _maxCallsPerSecond="2" />
+								<RemoteCallFunctionRate _typeName="CharacterEquipmentComponent" _functionName="devolveItem" _maxCallsPerSecond="2" />
+							</_remoteCallRates>
 							<!-- 시작 자리 — 앞 자리부터 빈 곳에 선다. 모두 나는 자리 곁이라 첫 짐승 둘 · 버섯에 걸어가지 않고 닿는 것은 첫 자리뿐이다. -->
 							<_avatarStarts>
 								<RespawnSpawnPoint _id="hub_0" _position="0,0,0" _yaw="0" _team="-1" />

@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -479,6 +480,46 @@ SW_TEST_CASE( AppearanceReplayKeyTest, UsingAnItemAppliesItsEffectOrKeepsIt )
     SW_EXPECT_TRUE( pBag->useItem( 0 ) == InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 1 );
     SW_EXPECT_EQUAL( pAbility->getActiveEffectCount(), 1u );
+    manager.endPlay();
+}
+
+/** @brief [AppearanceReplayKeyTest] 결함: 줍기 명령은 이름만 맞으면 맵 어디의 픽업이든 주웠다. 손 닿는 거리 밖이면 거절하고 픽업은 그대로다. */
+SW_TEST_CASE( AppearanceReplayKeyTest, PickUpCommandRefusesItemsOutOfReach )
+{
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    AppearanceReplayKeyTestUtil::loadKnight( catalog, database, "sword.prefab.xml", "shield.prefab.xml", "" );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/pickupreach.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+    GameObject* const  pKnight = manager.createGameObject( hashed_string( "Knight" ) );
+    SW_REQUIRE_NOT_NULL( pKnight->addComponent<SceneComponent>() );
+    CharacterEquipmentComponent* const pBag  = pKnight->addComponent<CharacterEquipmentComponent>();
+    GameObject* const                  pPile = manager.createGameObject( hashed_string( "Pile" ) );
+    SceneComponent* const              pSpot = pPile->addComponent<SceneComponent>();
+    PickupComponent* const             pItem = pPile->addComponent<PickupComponent>();
+    SW_REQUIRE_TRUE( pBag != nullptr && pSpot != nullptr && pItem != nullptr );
+    test::ReflectedFieldRead::write<float32>( *pBag, "_pickupReach", 3.0f );
+    InventorySlot potion;
+    potion._itemID = hashed_string( "potion" );
+    potion._count  = 2;
+    pItem->setItem( potion );
+    pSpot->setWorldPosition( float3{ 3.5f, 0.0f, 0.0f } );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_EXPECT_TRUE( pBag->pickUpItem( "Pile" ) == InventoryCommandResult::OutOfReach );
+    SW_EXPECT_EQUAL( 0, pBag->countBagItem( hashed_string( "potion" ) ) );
+    SW_EXPECT_EQUAL( 2, pItem->getItem()._count );
+    pSpot->setWorldPosition( float3{ 2.5f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( pBag->pickUpItem( "Pile" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 2, pBag->countBagItem( hashed_string( "potion" ) ) );
     manager.endPlay();
 }
 

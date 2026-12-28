@@ -2,6 +2,9 @@
 
 #include "Core/Container/unordered_map.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
+
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Samples/Hub/Server/HubServerLink.h"
 
@@ -75,6 +78,7 @@ namespace
         rules._avatarStarts.push_back( RespawnSpawnPoint{} );
         rules._remoteCallBurstCount = 20; // 씬과 같다
         rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
+        rules._remoteCallRates.push_back( RemoteCallFunctionRate{ "CharacterEquipmentComponent", "sortItems", 2 } );
         HubPlacement spawn;
         spawn._type     = HubPlacementType::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };
@@ -460,6 +464,67 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
     SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._validationFailedCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, fixture._server.getStats()._actionCount );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
+}
+
+/** @brief [HubNetSessionTest] 서버 폰의 장비는 그 아바타의 연결만 부르는 원격 대상이다 — 데이터의 함수별 상한을 넘은 호출은 거절하고, 등록을 내리면 닿지 않는다. */
+SW_TEST_CASE( HubNetSessionTest, EquipmentCommandsAreLimitedAndReleased )
+{
+    HubLinkTestFixture fixture( 1 );
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( []() -> MonotonicNanoseconds
+    { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다
+    SW_EXPECT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "sortItems", {} ) ); // 아바타를 받기 전이다
+    fixture.run( fixture._server, 0.5f );
+    const uint32 avatarID = fixture._clients[0].getPlayerController()._avatarID;
+    SW_REQUIRE_TRUE( avatarID != 0u );
+
+    GameObject                  pawnObject;
+    CharacterEquipmentComponent equipment{ pawnObject };
+    Subscription                registration = fixture._server.registerEquipment( avatarID, fixture.getConnectionID( 0 ), equipment );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    equipment.holdRemoteTarget( std::move( registration ) );
+    SW_EXPECT_LOG( "Hub.CallRejected" );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "sortItems", {} ) );
+    }
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._rateLimitedCount );
+
+    equipment.holdRemoteTarget( Subscription{} ); // 폰을 거뒀다
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "moveItem", { ReflectedValue::make( int32{ 0 } ), ReflectedValue::make( int32{ 1 } ) } ) );
+    fixture.run( fixture._server, 0.2f );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._rejectedCount );
+    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() ); // 거절은 끊지 않는다
+}
+
+/** @brief [HubNetSessionTest] 주인이 아닌 연결이 장비의 가방 명령을 부르면 몸을 부르지 않고 그 연결을 끊는다. */
+SW_TEST_CASE( HubNetSessionTest, EquipmentCommandFromAnotherConnectionIsDisconnected )
+{
+    HubLinkTestFixture fixture( 2 );
+    SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
+    fixture.run( fixture._server, 0.5f );
+    const uint32 otherAvatarID = fixture._clients[1].getPlayerController()._avatarID;
+    const int32  otherID       = fixture.getConnectionID( 1 ); // 끊긴 뒤에는 클라이언트 번호가 없다
+    SW_REQUIRE_TRUE( otherAvatarID != 0u );
+
+    // 둘째 클라이언트가 부르는 번호의 대상을 첫째 연결의 것으로 올린다 — 남의 장비 번호를 적어 보낸 호출과 같다.
+    GameObject                  pawnObject;
+    CharacterEquipmentComponent equipment{ pawnObject };
+    const Subscription          registration = fixture._server.registerEquipment( otherAvatarID, fixture.getConnectionID( 0 ), equipment );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SW_EXPECT_LOG( "RemoteCall.Violation" );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[1].callEquipmentFunction( "sortItems", {} ) );
+    for ( int32 step = 0; step < 8; ++step )
+    {
+        fixture._cluster.step();
+        (void)fixture._serverRouter.poll( *fixture._pServerPeers ); // 서버만 — 끊긴 클라이언트 쪽 사건은 이 테스트가 보지 않는다
+    }
+    SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._violationCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readRemoteCallStats( fixture._server )._invokedCount );
+    SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( otherID ) != NetConnectionState::Connected );
 }
 
 /** @brief [HubNetSessionTest] 접속이 끝나면 진행을 저장하고, 같은 계정이 다시 들면(서버를 다시 세워도) 그 진행을 읽는다. */

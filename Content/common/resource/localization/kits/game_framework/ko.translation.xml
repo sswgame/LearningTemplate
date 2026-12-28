@@ -162,6 +162,9 @@
 		<entry key="Enum.InventoryCommandResult.NoRoom" text="가방이 가득 찼습니다." sourceHash="3034de0a57eb2551" />
 		<entry key="Enum.InventoryCommandResult.NotUsable" text="사용할 수 없습니다." sourceHash="fee7c8ce0b060e74" />
 		<entry key="Enum.InventoryCommandResult.Ok" text="완료했습니다." sourceHash="7301570d0bb8fc6d" />
+		<entry key="Enum.InventoryCommandResult.OutOfReach"
+		       text="너무 멀리 있습니다."
+		       sourceHash="a0b8324478605ad7" />
 		<entry key="Enum.InventoryCommandResult.Refused"
 		       text="그 자리에는 장착할 수 없습니다."
 		       sourceHash="e65da3e12aa85757" />

@@ -30,6 +30,7 @@
 
 namespace sw
 {
+    class CharacterEquipmentComponent;
     class NetMessageRouter;
     struct StreamingCellGridDef;
 
@@ -156,6 +157,11 @@ namespace sw
         virtual void collectAvatars( vector<HubAvatarSession>& outSessions ) const = 0;
         /** @brief 서버가 움직인 폰의 자리를 아바타에 옮깁니다(`HubSimulation::moveAvatar`). 규칙이 받지 않으면 부르는 쪽이 폰을 되돌린다. */
         virtual HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) = 0;
+        /**
+         * @brief 서버 폰의 장비를 원격 대상으로 올립니다. 대상 id 는 아바타 번호 @p avatarID 이고, 연결 @p connectionID 만 그 가방 명령을 부를 수 있습니다.
+         * @return 등록을 소유하는 구독입니다. 올리지 못하면 오류를 남기고 비어 있습니다
+         */
+        [[nodiscard]] virtual Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) = 0;
     };
 
     /** @class IHubServerFactory @brief 서버 링크를 만드는 쪽입니다(서버 코드의 모듈 부분 — 클라이언트 구성에는 없다). */
@@ -186,6 +192,8 @@ namespace sw
 
         /** @brief 세션 대상의 `Server` 함수를 부릅니다. 보내지 못하면 0 입니다(`RemoteCallClient::callServer`). */
         uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments );
+        /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
+        uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments );
 
         bool                       isActive() const { return _bActive != SW_FALSE; }
         const HubPlayerController& getPlayerController() const { return _agent; }

@@ -173,6 +173,7 @@ namespace sw
         , _callBucketMap{}
         , _rejectBucketMap{}
         , _functionCallBucketMap{}
+        , _functionRateMap{}
         , _config{}
         , _stats{}
         , _messageWriter{}
@@ -199,6 +200,14 @@ namespace sw
                              config._callBurstCount, config._callRefillInterval.toMilliseconds() );
             return false;
         }
+        _functionRateMap.clear();
+        bool bRatesValid = true;
+        for ( const RemoteCallFunctionRate& rate : config._functionRates )
+        {
+            bRatesValid = addFunctionRate( rate ) && bRatesValid; // 틀린 줄을 한 번에 모두 알린다
+        }
+        if ( bRatesValid == false )
+            return false;
         _pPeers  = pPeers;
         _pRouter = &router;
         _config  = config;
@@ -208,16 +217,31 @@ namespace sw
         return true;
     }
 
+    bool RemoteCallServer::addFunctionRate( const RemoteCallFunctionRate& rate )
+    {
+        const TypeInfo* const     pType           = game::getSubsystem<TypeRegistry>().findType( rate._typeName );
+        const FunctionInfo* const pFunction       = pType != nullptr ? RemoteCallCodec::findFunction( *pType, rate._functionName.view() ) : nullptr;
+        const bool                bServerFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
+        const bool                bUnlimited      = bServerFunction && pFunction->_metadata->_maxCallsPerSecond == 0;
+        const bool                bUsable         = bUnlimited && rate._maxCallsPerSecond > 0;
+        if ( bUsable && _functionRateMap.emplace( RemoteCallTargets::getFunctionID( *pFunction ), static_cast<uint32>( rate._maxCallsPerSecond ) ).second )
+            return true;
+        SW_LOG_ERROR_ID( "RemoteCall.FunctionRateRefused", "원격 함수 %#::%# 의 호출률 상한 %# 을 받지 않는다 — Server 함수가 아니거나, 1 미만이거나, 그 이름의 상한이 이미 있다(데이터의 다른 줄 · MaxCallsPerSecond)",
+                         rate._typeName.c_str(), rate._functionName.c_str(), rate._maxCallsPerSecond );
+        return false;
+    }
+
     bool RemoteCallServer::tryConsumeFunctionCall( int32 connectionID, const FunctionInfo& function, MonotonicNanoseconds now )
     {
-        const uint32 callsPerSecond = function._metadata->_maxCallsPerSecond;
+        const uint32 functionID     = RemoteCallTargets::getFunctionID( function );
+        const auto   rateIt         = _functionRateMap.find( functionID );
+        const uint32 callsPerSecond = rateIt != _functionRateMap.end() ? rateIt->second : function._metadata->_maxCallsPerSecond;
         if ( callsPerSecond == 0 )
             return true; // 함수 상한을 적지 않았다 — 연결 상한만 받는다(계약)
-        const uint64 functionID = RemoteCallTargets::getFunctionID( function );
         // 한꺼번에 N 번, 그 뒤로 1 초에 N 번이다. 간격을 나노초로 나눠 밀리초로 버릴 때 상한이 N 보다 커지지 않게 한다.
         const Duration refillInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( callsPerSecond );
         const int32    burstCount     = static_cast<int32>( MathUtil::min( callsPerSecond, static_cast<uint32>( std::numeric_limits<int32>::max() ) ) );
-        return RemoteCallServerInternal::tryConsumeBucket( _functionCallBucketMap[connectionID], functionID, burstCount, refillInterval, now );
+        return RemoteCallServerInternal::tryConsumeBucket( _functionCallBucketMap[connectionID], static_cast<uint64>( functionID ), burstCount, refillInterval, now );
     }
 
     Subscription RemoteCallServer::registerTarget( uint32 targetID, const TypeInfo& type, void* pInstance, int32 ownerConnectionID )

@@ -185,6 +185,7 @@
 		<entry source="Tattoo" text="문신" />
 		<entry source="That amount is not possible." text="그 수량은 안 됩니다." />
 		<entry source="That date is not valid." text="올바른 날짜가 아닙니다." />
+		<entry source="That is too far away." text="너무 멀리 있습니다." />
 		<entry source="That member is not part of this job." text="이 일에 없는 동료입니다." />
 		<entry source="That role is already filled." text="그 역할은 이미 찼습니다." />
 		<entry source="That slot cannot take it." text="그 칸에는 넣을 수 없습니다." />

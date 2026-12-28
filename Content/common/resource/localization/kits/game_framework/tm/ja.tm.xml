@@ -186,6 +186,7 @@
 		<entry source="Tattoo" text="タトゥー" />
 		<entry source="That amount is not possible." text="その数量は指定できません。" />
 		<entry source="That date is not valid." text="その日付は正しくありません。" />
+		<entry source="That is too far away." text="遠すぎて届きません。" />
 		<entry source="That member is not part of this job." text="この仕事にはいない仲間です。" />
 		<entry source="That role is already filled." text="その役割はもう埋まっています。" />
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
