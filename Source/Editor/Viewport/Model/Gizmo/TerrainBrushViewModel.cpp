@@ -2,6 +2,7 @@
 
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -248,28 +249,6 @@ namespace sw::editor
             return pTerrain != nullptr && pTerrain->getHeightfield().isValid() ? pTerrain : nullptr;
         }
 
-        /** @brief 브러시 격자입니다. 높이는 샘플 격자, 구멍은 셀 중심 격자, 칠하기는 스플랫 텍셀 격자(텍셀 중심이 지형 가장자리에 맞는다)입니다. */
-        static bool tryMakeGrid( const TerrainHeightfield& heightfield, TerrainBrushTarget target, TerrainBrushGrid& outGrid )
-        {
-            outGrid._origin = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
-            if ( target != TerrainBrushTarget::LayerWeight )
-            {
-                outGrid._cellSize   = heightfield.getCellSize();
-                outGrid._resolution = heightfield.getResolution();
-                if ( target == TerrainBrushTarget::Hole )
-                    outGrid = TerrainBrush::makeHoleGrid( outGrid );
-                return true;
-            }
-            // 브러시는 정사각형 스플랫만 다룬다.
-            const uint32 splatWidth = heightfield.getSplatWidth();
-            if ( splatWidth < 2 || splatWidth != heightfield.getSplatHeight() )
-                return false;
-            const float32 cells = static_cast<float32>( splatWidth - 1 );
-            outGrid._cellSize   = float2{ heightfield.getSize()._x / cells, heightfield.getSize()._y / cells };
-            outGrid._resolution = splatWidth;
-            return true;
-        }
-
         /** @brief 사각형 @p rect 안의 값을 전체 배열 @p sources(너비 @p resolution)에서 꺼냅니다. */
         template <typename T>
         static void extractRect( const vector<T>& sources, uint32 resolution, const TerrainSampleRect& rect, vector<T>& outList )
@@ -352,6 +331,139 @@ namespace sw::editor
         }
     };
 
+    namespace
+    {
+        /**
+         * @brief 모드가 고치는 배열(`TerrainBrushTarget`)마다의 격자 · 드래그 사본 읽기 · 브러시 적용 · 되돌리기 자료 뽑기와 다시 쓰기입니다.
+         * @details 대상을 더할 때 고치는 곳은 `kTerrainTargetRows` 의 한 줄이다(사본 · 되돌리기 칸은 새 배열의 구현이다).
+         */
+        struct TerrainTargetOps
+        {
+            using Internal = TerrainBrushViewModelInternal;
+
+            static bool tryMakeHeightGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            {
+                outGrid._origin     = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
+                outGrid._cellSize   = heightfield.getCellSize();
+                outGrid._resolution = heightfield.getResolution();
+                return true;
+            }
+            static bool tryMakeHoleCellGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            {
+                (void)tryMakeHeightGrid( heightfield, outGrid );
+                outGrid = TerrainBrush::makeHoleGrid( outGrid );
+                return true;
+            }
+            /** @brief 스플랫 텍셀 격자입니다. 텍셀 중심이 지형 가장자리에 맞고, 브러시는 정사각형 스플랫만 다룬다. */
+            static bool tryMakeSplatGrid( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid )
+            {
+                const uint32 splatWidth = heightfield.getSplatWidth();
+                if ( splatWidth < 2 || splatWidth != heightfield.getSplatHeight() )
+                    return false;
+                const float32 cells = static_cast<float32>( splatWidth - 1 );
+                outGrid._origin     = float2{ heightfield.getOrigin()._x, heightfield.getOrigin()._z };
+                outGrid._cellSize   = float2{ heightfield.getSize()._x / cells, heightfield.getSize()._y / cells };
+                outGrid._resolution = splatWidth;
+                return true;
+            }
+
+            static bool beginHeight( TerrainComponent& terrain, Internal::Stroke& inoutStroke )
+            {
+                inoutStroke._heights          = terrain.getBaseHeights(); // 브러시는 원본을 고친다(높이 레이어는 그 위에 덮인다)
+                inoutStroke._heightBeforeList = inoutStroke._heights;
+                return true;
+            }
+            static bool beginWeight( TerrainComponent& terrain, Internal::Stroke& inoutStroke )
+            {
+                if ( terrain.getHeightfield().readSplatWeights( inoutStroke._weights ) == false )
+                    return false;
+                inoutStroke._weightBeforeList = inoutStroke._weights;
+                return true;
+            }
+            static bool beginHole( TerrainComponent& terrain, Internal::Stroke& inoutStroke )
+            {
+                if ( terrain.getHeightfield().readHoleCells( inoutStroke._holes ) == false )
+                    return false;
+                inoutStroke._holeBeforeList = inoutStroke._holes;
+                return true;
+            }
+
+            static bool applyHeight( TerrainComponent& terrain, Internal::Stroke& inoutStroke, uint32 resolution, const vector<TerrainBrushSample>& samples,
+                                     const TerrainBrushParams& params, const TerrainSampleRect& frameRect, float32 deltaTime )
+            {
+                return TerrainBrush::applyHeight( inoutStroke._heights, resolution, samples, params, inoutStroke._flattenHeight, deltaTime ) &&
+                       terrain.writeHeights( inoutStroke._heights, frameRect );
+            }
+            static bool applyWeight( TerrainComponent& terrain, Internal::Stroke& inoutStroke, uint32 resolution, const vector<TerrainBrushSample>& samples,
+                                     const TerrainBrushParams& params, const TerrainSampleRect& frameRect, float32 deltaTime )
+            {
+                return TerrainBrush::applyLayerWeight( inoutStroke._weights, resolution, samples, params, deltaTime ) &&
+                       terrain.writeLayerWeights( inoutStroke._weights, frameRect );
+            }
+            static bool applyHole( TerrainComponent& terrain, Internal::Stroke& inoutStroke, uint32 resolution, const vector<TerrainBrushSample>& samples,
+                                   const TerrainBrushParams& params, const TerrainSampleRect& frameRect, float32 )
+            {
+                return TerrainBrush::applyHole( inoutStroke._holes, resolution, samples, params ) && terrain.writeHoles( inoutStroke._holes, frameRect );
+            }
+
+            static void extractHeight( const Internal::Stroke& stroke, const TerrainHeightfield& heightfield, Internal::EditRecord& outRecord )
+            {
+                Internal::extractRect( stroke._heightBeforeList, heightfield.getResolution(), stroke._rect, outRecord._heightBeforeList );
+                Internal::extractRect( stroke._heights, heightfield.getResolution(), stroke._rect, outRecord._heightAfterList );
+            }
+            static void extractWeight( const Internal::Stroke& stroke, const TerrainHeightfield& heightfield, Internal::EditRecord& outRecord )
+            {
+                Internal::extractRect( stroke._weightBeforeList, heightfield.getSplatWidth(), stroke._rect, outRecord._weightBeforeList );
+                Internal::extractRect( stroke._weights, heightfield.getSplatWidth(), stroke._rect, outRecord._weightAfterList );
+            }
+            static void extractHole( const Internal::Stroke& stroke, const TerrainHeightfield& heightfield, Internal::EditRecord& outRecord )
+            {
+                Internal::extractRect( stroke._holeBeforeList, heightfield.getResolution() - 1, stroke._rect, outRecord._holeBeforeList );
+                Internal::extractRect( stroke._holes, heightfield.getResolution() - 1, stroke._rect, outRecord._holeAfterList );
+            }
+
+            static bool pasteHeight( TerrainComponent& terrain, const Internal::EditRecord& record, bool bAfter )
+            {
+                vector<float32> heights = terrain.getBaseHeights();
+                return Internal::pasteRect( bAfter ? record._heightAfterList : record._heightBeforeList, terrain.getHeightfield().getResolution(), record._rect, heights ) &&
+                       terrain.writeHeights( heights, record._rect );
+            }
+            static bool pasteWeight( TerrainComponent& terrain, const Internal::EditRecord& record, bool bAfter )
+            {
+                const TerrainHeightfield&   heightfield = terrain.getHeightfield();
+                vector<SurfaceLayerWeights> weightList;
+                return heightfield.readSplatWeights( weightList ) &&
+                       Internal::pasteRect( bAfter ? record._weightAfterList : record._weightBeforeList, heightfield.getSplatWidth(), record._rect, weightList ) &&
+                       terrain.writeLayerWeights( weightList, record._rect );
+            }
+            static bool pasteHole( TerrainComponent& terrain, const Internal::EditRecord& record, bool bAfter )
+            {
+                const TerrainHeightfield& heightfield = terrain.getHeightfield();
+                vector<uint8>             holes;
+                return heightfield.readHoleCells( holes ) &&
+                       Internal::pasteRect( bAfter ? record._holeAfterList : record._holeBeforeList, heightfield.getResolution() - 1, record._rect, holes ) &&
+                       terrain.writeHoles( holes, record._rect );
+            }
+        };
+
+        struct TerrainTargetRow
+        {
+            bool ( *_pTryMakeGrid )( const TerrainHeightfield& heightfield, TerrainBrushGrid& outGrid );
+            bool ( *_pBeginStroke )( TerrainComponent& terrain, TerrainBrushViewModelInternal::Stroke& inoutStroke );
+            bool ( *_pApplyStroke )( TerrainComponent& terrain, TerrainBrushViewModelInternal::Stroke& inoutStroke, uint32 resolution, const vector<TerrainBrushSample>& samples,
+                                     const TerrainBrushParams& params, const TerrainSampleRect& frameRect, float32 deltaTime );
+            void ( *_pExtractRecord )( const TerrainBrushViewModelInternal::Stroke& stroke, const TerrainHeightfield& heightfield, TerrainBrushViewModelInternal::EditRecord& outRecord );
+            bool ( *_pPasteRecord )( TerrainComponent& terrain, const TerrainBrushViewModelInternal::EditRecord& record, bool bAfter );
+            const utf8* _pUndoName;
+        };
+
+        constexpr EnumArray<TerrainBrushTarget, TerrainTargetRow> kTerrainTargetRows = EnumArray<TerrainBrushTarget, TerrainTargetRow>::makeKeyed( {
+            {     TerrainBrushTarget::Height, { &TerrainTargetOps::tryMakeHeightGrid, &TerrainTargetOps::beginHeight, &TerrainTargetOps::applyHeight, &TerrainTargetOps::extractHeight, &TerrainTargetOps::pasteHeight, "Sculpt Terrain" }},
+            {TerrainBrushTarget::LayerWeight,   { &TerrainTargetOps::tryMakeSplatGrid, &TerrainTargetOps::beginWeight, &TerrainTargetOps::applyWeight, &TerrainTargetOps::extractWeight, &TerrainTargetOps::pasteWeight, "Paint Terrain" }},
+            {       TerrainBrushTarget::Hole,  { &TerrainTargetOps::tryMakeHoleCellGrid, &TerrainTargetOps::beginHole, &TerrainTargetOps::applyHole, &TerrainTargetOps::extractHole, &TerrainTargetOps::pasteHole, "Paint Terrain Holes" }},
+        } );
+    } // namespace
+
     /** @brief 브러시 도구의 상태와 그 상태를 바꾸는 일(드래그 · 크기 바꾸기 · 저장)입니다. `TerrainBrushViewModel` 이 하나 쥔다. */
     struct TerrainBrushViewModel::State
     {
@@ -395,34 +507,7 @@ namespace sw::editor
             if ( pTerrain == nullptr )
                 return;
             // 크기가 바뀐 지형(다시 읽은 에셋 · 크기 바꾸기 뒤)이면 사각형이 맞지 않아 쓰지 않는다.
-            const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
-            bool                      bWritten    = false;
-            switch ( record._target )
-            {
-                case TerrainBrushTarget::LayerWeight:
-                {
-                    vector<SurfaceLayerWeights> weightList;
-                    bWritten = heightfield.readSplatWeights( weightList ) &&
-                               TerrainBrushViewModelInternal::pasteRect( bAfter ? record._weightAfterList : record._weightBeforeList, heightfield.getSplatWidth(), record._rect, weightList ) &&
-                               pTerrain->writeLayerWeights( weightList, record._rect );
-                    break;
-                }
-                case TerrainBrushTarget::Hole:
-                {
-                    vector<uint8> holes;
-                    bWritten = heightfield.readHoleCells( holes ) &&
-                               TerrainBrushViewModelInternal::pasteRect( bAfter ? record._holeAfterList : record._holeBeforeList, heightfield.getResolution() - 1, record._rect, holes ) &&
-                               pTerrain->writeHoles( holes, record._rect );
-                    break;
-                }
-                case TerrainBrushTarget::Height:
-                {
-                    vector<float32> heights = pTerrain->getBaseHeights();
-                    bWritten                = TerrainBrushViewModelInternal::pasteRect( bAfter ? record._heightAfterList : record._heightBeforeList, heightfield.getResolution(), record._rect, heights ) &&
-                                              pTerrain->writeHeights( heights, record._rect );
-                    break;
-                }
-            }
+            const bool bWritten = kTerrainTargetRows[record._target]._pPasteRecord( *pTerrain, record, bAfter );
             if ( bWritten == false )
             {
                 SW_LOG_WARNING_ID( "TerrainBrushTool.TerrainEditNotUndone", "Terrain edit was not undone or redone - the terrain no longer has the edited size" );
@@ -468,36 +553,14 @@ namespace sw::editor
         /** @brief 드래그를 시작합니다. 지형 값 전부를 사본과 편집 전 사본으로 복사합니다. */
         bool beginStroke( TerrainComponent& terrain, const float3& hit )
         {
-            const TerrainBrushTarget               target      = TerrainBrush::getTarget( _params._mode );
-            const TerrainHeightfield&              heightfield = terrain.getHeightfield();
-            TerrainBrushViewModelInternal::Stroke& stroke      = _stroke;
-            stroke                                             = TerrainBrushViewModelInternal::Stroke{};
-            stroke._object                                     = terrain.getOwner().getHandle();
-            stroke._target                                     = target;
-            stroke._flattenHeight                              = hit._y;
-            switch ( target )
-            {
-                case TerrainBrushTarget::LayerWeight:
-                {
-                    if ( heightfield.readSplatWeights( stroke._weights ) == false )
-                        return false;
-                    stroke._weightBeforeList = stroke._weights;
-                    break;
-                }
-                case TerrainBrushTarget::Hole:
-                {
-                    if ( heightfield.readHoleCells( stroke._holes ) == false )
-                        return false;
-                    stroke._holeBeforeList = stroke._holes;
-                    break;
-                }
-                case TerrainBrushTarget::Height:
-                {
-                    stroke._heights          = terrain.getBaseHeights(); // 브러시는 원본을 고친다(높이 레이어는 그 위에 덮인다)
-                    stroke._heightBeforeList = stroke._heights;
-                    break;
-                }
-            }
+            const TerrainBrushTarget               target = TerrainBrush::getTarget( _params._mode );
+            TerrainBrushViewModelInternal::Stroke& stroke = _stroke;
+            stroke                                        = TerrainBrushViewModelInternal::Stroke{};
+            stroke._object                                = terrain.getOwner().getHandle();
+            stroke._target                                = target;
+            stroke._flattenHeight                         = hit._y;
+            if ( kTerrainTargetRows[target]._pBeginStroke( terrain, stroke ) == false )
+                return false;
             _bStroking = SW_TRUE;
             return true;
         }
@@ -507,7 +570,7 @@ namespace sw::editor
         {
             TerrainBrushViewModelInternal::Stroke& stroke = _stroke;
             TerrainBrushGrid                       grid{};
-            if ( TerrainBrushViewModelInternal::tryMakeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
+            if ( kTerrainTargetRows[stroke._target]._pTryMakeGrid( terrain.getHeightfield(), grid ) == false )
                 return;
             TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _params, _samples );
             if ( _samples.empty() )
@@ -517,27 +580,7 @@ namespace sw::editor
             {
                 frameRect.include( sample._sampleX, sample._sampleZ );
             }
-            bool bChanged = false;
-            switch ( stroke._target )
-            {
-                case TerrainBrushTarget::LayerWeight:
-                {
-                    bChanged = TerrainBrush::applyLayerWeight( stroke._weights, grid._resolution, _samples, _params, deltaTime ) &&
-                               terrain.writeLayerWeights( stroke._weights, frameRect );
-                    break;
-                }
-                case TerrainBrushTarget::Hole:
-                {
-                    bChanged = TerrainBrush::applyHole( stroke._holes, grid._resolution, _samples, _params ) && terrain.writeHoles( stroke._holes, frameRect );
-                    break;
-                }
-                case TerrainBrushTarget::Height:
-                {
-                    bChanged = TerrainBrush::applyHeight( stroke._heights, grid._resolution, _samples, _params, stroke._flattenHeight, deltaTime ) &&
-                               terrain.writeHeights( stroke._heights, frameRect );
-                    break;
-                }
-            }
+            const bool bChanged = kTerrainTargetRows[stroke._target]._pApplyStroke( terrain, stroke, grid._resolution, _samples, _params, frameRect, deltaTime );
             if ( bChanged == false )
                 return;
             stroke._rect.include( frameRect._minX, frameRect._minZ );
@@ -559,32 +602,10 @@ namespace sw::editor
                 record->_rect                                                = stroke._rect;
                 record->_target                                              = stroke._target;
                 const TerrainHeightfield& hf                                 = TerrainBrushViewModelInternal::findTerrain( stroke._object )->getHeightfield();
-                const utf8*               pName{ "Sculpt Terrain" };
-                switch ( stroke._target )
-                {
-                    case TerrainBrushTarget::LayerWeight:
-                    {
-                        TerrainBrushViewModelInternal::extractRect( stroke._weightBeforeList, hf.getSplatWidth(), stroke._rect, record->_weightBeforeList );
-                        TerrainBrushViewModelInternal::extractRect( stroke._weights, hf.getSplatWidth(), stroke._rect, record->_weightAfterList );
-                        pName = "Paint Terrain";
-                        break;
-                    }
-                    case TerrainBrushTarget::Hole:
-                    {
-                        TerrainBrushViewModelInternal::extractRect( stroke._holeBeforeList, hf.getResolution() - 1, stroke._rect, record->_holeBeforeList );
-                        TerrainBrushViewModelInternal::extractRect( stroke._holes, hf.getResolution() - 1, stroke._rect, record->_holeAfterList );
-                        pName = "Paint Terrain Holes";
-                        break;
-                    }
-                    case TerrainBrushTarget::Height:
-                    {
-                        TerrainBrushViewModelInternal::extractRect( stroke._heightBeforeList, hf.getResolution(), stroke._rect, record->_heightBeforeList );
-                        TerrainBrushViewModelInternal::extractRect( stroke._heights, hf.getResolution(), stroke._rect, record->_heightAfterList );
-                        break;
-                    }
-                }
+                const TerrainTargetRow&   row                                = kTerrainTargetRows[stroke._target];
+                row._pExtractRecord( stroke, hf, *record );
                 transaction.pushSceneStep( SW_UNDO_STEP( State::applyRecord, *record, false ),
-                                           SW_UNDO_STEP( State::applyRecord, *record, true ), pName );
+                                           SW_UNDO_STEP( State::applyRecord, *record, true ), row._pUndoName );
                 ++_strokeCount;
             }
             stroke     = TerrainBrushViewModelInternal::Stroke{};
