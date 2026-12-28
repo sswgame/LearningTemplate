@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
@@ -577,112 +578,132 @@ namespace sw
                 return false;
             }
 
-            /** @brief 부모 단계입니다. */
-            [[nodiscard]] static bool composeParents( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
+            // ------------------------------------------------------------------------------
+            // 문맥별 부모 단계와 층 얹기 — `getParentRuleOps` 의 표가 고른다.
+            // ------------------------------------------------------------------------------
+
+            [[nodiscard]] static bool composeByCatalogTable( string_view text, string_view id, const AssetComposeContext& /*context*/, string& outText, bool& bOutComposed )
             {
-                switch ( context._parentRule )
-                {
-                    case AssetComposeContext::ParentRule::CatalogTable:
-                    {
-                        // 쿠킹본만 읽는 구성은 펼친 결과만 있으므로 보지 않는다(남은 `_base` 는 읽기의 모르는 칸 오류다).
-                        if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
-                            return true;
-                        DataInheritanceAssetSource source;
-                        return DataCatalogInheritance::flattenIfListed( text, id, source, bOutComposed, outText );
-                    }
-                    case AssetComposeContext::ParentRule::KnownSchema:
-                    {
-                        if ( DataInheritance::findBasePath( text ).empty() )
-                            return true;
-                        bOutComposed = true;
-                        return flattenFromAssets( text, id, context._pfnMakeSchema(), outText );
-                    }
-                    case AssetComposeContext::ParentRule::KnownType:
-                    {
-                        if ( DataInheritance::findBasePath( text ).empty() )
-                            return true;
-                        bOutComposed = true;
-                        // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
-                        // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
-                        if ( validateRuntimeFlatten( id ) == false )
-                            return false;
-                        const utf8*                pRootName = context._pTypeInfo->_name.c_str();
-                        DataInheritanceAssetSource source;
-                        bool                       bFound  = false;
-                        const bool                 bMerged = flattenByRule( text, id, pRootName, MergeRuleOrder::DocumentOnly, source, outText, bFound );
-                        if ( bFound )
-                            return bMerged;
-                        SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no <Document> row in %# - the cook could not flatten it either", id, pRootName, DataInheritance::kBaseAttribute,
-                                         DataCatalogInheritance::kTableAssetID );
-                        return false;
-                    }
-                    case AssetComposeContext::ParentRule::KnownMerge:
-                    {
-                        if ( DataInheritance::findBasePath( text ).empty() )
-                            return true;
-                        bOutComposed = true;
-                        if ( validateRuntimeFlatten( id ) == false )
-                            return false;
-                        DataInheritanceAssetSource source;
-                        return context._pfnMerge( text, id, source, outText );
-                    }
-                    case AssetComposeContext::ParentRule::RootName:
-                    {
-                        if ( DataCatalogInheritance::flattenIfListed( text, id, *context._pSource, bOutComposed, outText ) == false )
-                            return false;
-                        if ( bOutComposed || DataInheritance::findBasePath( text ).empty() )
-                            return true;
-                        return flattenByRootName( text, id, *context._pSource, outText, bOutComposed );
-                    }
-                }
+                // 쿠킹본만 읽는 구성은 펼친 결과만 있으므로 보지 않는다(남은 `_base` 는 읽기의 모르는 칸 오류다).
+                if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
+                    return true;
+                DataInheritanceAssetSource source;
+                return DataCatalogInheritance::flattenIfListed( text, id, source, bOutComposed, outText );
+            }
+
+            [[nodiscard]] static bool composeBySchema( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
+            {
+                if ( DataInheritance::findBasePath( text ).empty() )
+                    return true;
+                bOutComposed = true;
+                return flattenFromAssets( text, id, context._pfnMakeSchema(), outText );
+            }
+
+            [[nodiscard]] static bool composeByType( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
+            {
+                if ( DataInheritance::findBasePath( text ).empty() )
+                    return true;
+                bOutComposed = true;
+                // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
+                // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
+                if ( validateRuntimeFlatten( id ) == false )
+                    return false;
+                const utf8*                pRootName = context._pTypeInfo->_name.c_str();
+                DataInheritanceAssetSource source;
+                bool                       bFound  = false;
+                const bool                 bMerged = flattenByRule( text, id, pRootName, MergeRuleOrder::DocumentOnly, source, outText, bFound );
+                if ( bFound )
+                    return bMerged;
+                SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no <Document> row in %# - the cook could not flatten it either", id, pRootName, DataInheritance::kBaseAttribute,
+                                 DataCatalogInheritance::kTableAssetID );
                 return false;
             }
 
-            /**
-             * @brief 층 파일 하나(@p layerText, 부모를 적었다)를 @p source 의 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다.
-             * @details 리플렉션 형식은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
-             *          `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥(`forDocument`)은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
-             */
-            [[nodiscard]] static bool flattenLayer( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText )
+            [[nodiscard]] static bool composeByMerge( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
             {
-                switch ( context._parentRule )
+                if ( DataInheritance::findBasePath( text ).empty() )
+                    return true;
+                bOutComposed = true;
+                if ( validateRuntimeFlatten( id ) == false )
+                    return false;
+                DataInheritanceAssetSource source;
+                return context._pfnMerge( text, id, source, outText );
+            }
+
+            [[nodiscard]] static bool composeByRootName( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
+            {
+                if ( DataCatalogInheritance::flattenIfListed( text, id, *context._pSource, bOutComposed, outText ) == false )
+                    return false;
+                if ( bOutComposed || DataInheritance::findBasePath( text ).empty() )
+                    return true;
+                return flattenByRootName( text, id, *context._pSource, outText, bOutComposed );
+            }
+
+            [[nodiscard]] static bool layerBySchema( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText )
+            {
+                return DataInheritance::flatten( layerText, layerID, context._pfnMakeSchema(), source, outText );
+            }
+
+            [[nodiscard]] static bool layerByType( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText )
+            {
+                return DataInheritance::flatten( layerText, layerID, DataInheritanceSchema::makeFromType( *context._pTypeInfo ), source, outText );
+            }
+
+            [[nodiscard]] static bool layerByMerge( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText )
+            {
+                return context._pfnMerge( layerText, layerID, source, outText );
+            }
+
+            [[nodiscard]] static bool layerByCatalogTable( string_view layerText, string_view layerID, const AssetComposeContext& /*context*/, DataInheritanceSource& source,
+                                                           string& outText )
+            {
+                XMLDocument doc;
+                if ( doc.parse( layerText, layerID ) == false )
                 {
-                    case AssetComposeContext::ParentRule::KnownSchema:
-                    {
-                        return DataInheritance::flatten( layerText, layerID, context._pfnMakeSchema(), source, outText );
-                    }
-                    case AssetComposeContext::ParentRule::KnownType:
-                    {
-                        return DataInheritance::flatten( layerText, layerID, DataInheritanceSchema::makeFromType( *context._pTypeInfo ), source, outText );
-                    }
-                    case AssetComposeContext::ParentRule::KnownMerge:
-                    {
-                        return context._pfnMerge( layerText, layerID, source, outText );
-                    }
-                    case AssetComposeContext::ParentRule::CatalogTable:
-                    {
-                        XMLDocument doc;
-                        if ( doc.parse( layerText, layerID ) == false )
-                        {
-                            SW_LOG_ERROR_ID( "AssetLayer.NotXML", "Asset layer '%#' could not be parsed: %#", layerID, doc.getLastError() );
-                            return false;
-                        }
-                        const string_view rootName = doc.getRoot().getName();
-                        bool              bFound   = false;
-                        const bool        bMerged  = flattenByRule( layerText, layerID, rootName, MergeRuleOrder::CatalogThenDocument, source, outText, bFound );
-                        if ( bFound )
-                            return bMerged;
-                        SW_LOG_ERROR_ID( "AssetLayer.NoRule", "Asset layer '%#': <%#> has no merge rule - add it to %# or read it through its own reader", layerID, rootName,
-                                         DataCatalogInheritance::kTableAssetID );
-                        return false;
-                    }
-                    case AssetComposeContext::ParentRule::RootName:
-                    {
-                        break;
-                    }
+                    SW_LOG_ERROR_ID( "AssetLayer.NotXML", "Asset layer '%#' could not be parsed: %#", layerID, doc.getLastError() );
+                    return false;
                 }
+                const string_view rootName = doc.getRoot().getName();
+                bool              bFound   = false;
+                const bool        bMerged  = flattenByRule( layerText, layerID, rootName, MergeRuleOrder::CatalogThenDocument, source, outText, bFound );
+                if ( bFound )
+                    return bMerged;
+                SW_LOG_ERROR_ID( "AssetLayer.NoRule", "Asset layer '%#': <%#> has no merge rule - add it to %# or read it through its own reader", layerID, rootName,
+                                 DataCatalogInheritance::kTableAssetID );
+                return false;
+            }
+
+            /** @brief 팩 쿠킹은 층을 얹지 않는다 — 층은 읽을 때 합친다. */
+            [[nodiscard]] static bool layerInPackCook( string_view /*layerText*/, string_view layerID, const AssetComposeContext& /*context*/, DataInheritanceSource& /*source*/,
+                                                       string& /*outText*/ )
+            {
                 SW_LOG_ERROR_ID( "AssetLayer.CookContext", "Asset layer '%#' reached the pack cook - layers are composed at load", layerID );
                 return false;
+            }
+
+            /** @brief 문맥 종류 하나가 부모를 합치고 층을 얹는 법입니다. */
+            struct ParentRuleOps
+            {
+                bool ( *_pComposeParents )( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed );
+                /** @brief 층 파일(부모를 적었다)을 @p source 의 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다. */
+                bool ( *_pFlattenLayer )( string_view layerText, string_view layerID, const AssetComposeContext& context, DataInheritanceSource& source, string& outText );
+            };
+
+            /**
+             * @brief 문맥 종류의 표 한 줄입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다).
+             * @details 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
+             *          `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥(`forDocument`)은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
+             */
+            [[nodiscard]] static const ParentRuleOps& getParentRuleOps( AssetComposeContext::ParentRule rule )
+            {
+                static constexpr EnumArray<AssetComposeContext::ParentRule, ParentRuleOps> kOps = EnumArray<AssetComposeContext::ParentRule, ParentRuleOps>::makeKeyed( {
+                    {AssetComposeContext::ParentRule::CatalogTable, { &composeByCatalogTable, &layerByCatalogTable }},
+                    { AssetComposeContext::ParentRule::KnownSchema,             { &composeBySchema, &layerBySchema }},
+                    {   AssetComposeContext::ParentRule::KnownType,                 { &composeByType, &layerByType }},
+                    {  AssetComposeContext::ParentRule::KnownMerge,               { &composeByMerge, &layerByMerge }},
+                    {    AssetComposeContext::ParentRule::RootName,         { &composeByRootName, &layerInPackCook }},
+                } );
+                return kOps[rule];
             }
 
             /** @brief 에셋 id 로 읽는 문맥에 얹을 층 파일이 하나라도 있으면 true 입니다. */
@@ -797,7 +818,7 @@ namespace sw
         // 1. 부모
         string parentText;
         bool   bParents = false;
-        if ( AssetComposerInternal::composeParents( text, id, context, parentText, bParents ) == false )
+        if ( AssetComposerInternal::getParentRuleOps( context._parentRule )._pComposeParents( text, id, context, parentText, bParents ) == false )
             return false;
         string current = bParents ? std::move( parentText ) : string{};
         bool   bText   = bParents; // `current` 가 글을 들었는가(아니면 원문 `text` 그대로다)
@@ -864,7 +885,7 @@ namespace sw
         root.setAttribute( DataInheritance::kBaseAttribute, assetID ); // GUID 로 적은 부모도 아래 출처가 아는 id 로 맞춘다
         AssetLayerBaseSource source{ assetID, inoutText };
         string               mergedText;
-        if ( AssetComposerInternal::flattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
+        if ( AssetComposerInternal::getParentRuleOps( context._parentRule )._pFlattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
         {
             SW_LOG_ERROR_ID( "AssetLayer.NotMerged", "Asset layer '%#' could not be laid over '%#' - the asset is not loaded", layerID, assetID );
             return false;

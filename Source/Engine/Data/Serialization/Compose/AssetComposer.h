@@ -56,6 +56,7 @@ namespace sw
             KnownType,    ///< 읽는 쪽이 아는 리플렉션 형식으로 펼친다
             KnownMerge,   ///< 읽는 쪽이 아는 합치기 함수로 펼친다(칸 규칙으로 풀리지 않는 형식)
             RootName,     ///< 루트 이름으로 규칙을 찾아 펼친다(팩 쿠커)
+            Count,        ///< 끝 표식(문맥 수). 값으로 쓰지 않는다
         };
 
         ParentRule                          _parentRule{ ParentRule::CatalogTable };
