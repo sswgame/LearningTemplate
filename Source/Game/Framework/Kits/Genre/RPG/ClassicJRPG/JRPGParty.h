@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
@@ -66,7 +67,7 @@ namespace sw
         PROPERTY()
         LevelProgress _level{};
         PROPERTY( Min = 0 )
-        int32 _stats[kJRPGStatCount]{ 1, 0, 1, 1, 1, 1, 1 };
+        int32 _stats[kEnumCount<JRPGStat>]{}; ///< `JRPGStat` 마다 하나. `EnumArray` 는 리플렉션이 맵으로 보아 상태 바이트에 실리지 않는다
         PROPERTY( Min = 0 )
         int32 _hp{ 1 };
         PROPERTY( Min = 0 )

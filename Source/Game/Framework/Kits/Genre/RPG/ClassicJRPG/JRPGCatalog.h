@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
@@ -28,46 +29,43 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
-    /** @brief 능력치입니다. XML 속성 이름은 `JRPGStats` 의 칸 이름(`hp mp str agi vit intellect luck`)입니다. */
+    /** @brief 능력치입니다. 글(`getEnumText`)이 직업 · 적 · `<Growth>` 원소의 속성 이름입니다. 능력치를 더할 때 고치는 곳은 열거자 한 줄이다. */
     ENUM()
     enum class JRPGStat : uint8
     {
-        MaxHP = 0,
-        MaxMP,
-        Strength,
-        Agility,
-        Vitality,
-        Intellect,
-        Luck,
+        MaxHP     ENUMERATOR( Text = "hp" ) = 0,
+        MaxMP     ENUMERATOR( Text = "mp" ),
+        Strength  ENUMERATOR( Text = "str" ),
+        Agility   ENUMERATOR( Text = "agi" ),
+        Vitality  ENUMERATOR( Text = "vit" ),
+        Intellect ENUMERATOR( Text = "intellect" ),
+        Luck      ENUMERATOR( Text = "luck" ),
         Count,
     };
 
-    /** @brief 능력치 수입니다. */
-    static constexpr int32 kJRPGStatCount = static_cast<int32>( JRPGStat::Count );
+    /** @brief 직업 · 적의 능력치 묶음입니다. 데이터에 적지 않은 칸은 0 이다. */
+    using JRPGStats = EnumArray<JRPGStat, int32>;
 
-    /** @brief 능력치 일곱 칸입니다. 직업 · 적 원소의 속성과 직업의 `<Growth>` 자식이 이 칸으로 읽힌다. 적지 않은 칸은 Def 가 정한 초기값이다. */
+    /** @brief 데이터에 적은 능력치 한 칸(`hp="100"`)입니다. */
     REFLECT()
-    struct SW_KIT_API JRPGStats
+    struct JRPGStatEntry
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "hp", Min = 0 )
-        int32 _maxHP{ 0 };
-        PROPERTY( Name = "mp", Min = 0 )
-        int32 _maxMP{ 0 };
-        PROPERTY( Name = "str", Min = 0 )
-        int32 _strength{ 0 };
-        PROPERTY( Name = "agi", Min = 0 )
-        int32 _agility{ 0 };
-        PROPERTY( Name = "vit", Min = 0 )
-        int32 _vitality{ 0 };
+        PROPERTY()
+        string _name{}; ///< `JRPGStat` 의 글
         PROPERTY( Min = 0 )
-        int32 _intellect{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _luck{ 0 };
+        int32 _value{ 0 };
+    };
 
-        /** @brief @p stat 칸의 값입니다. 능력치를 차례로 훑는 쪽(파티의 레벨 계산)이 쓴다. */
-        [[nodiscard]] int32 get( JRPGStat stat ) const;
+    /** @brief 원소 하나의 능력치 속성입니다. 능력치마다 칸을 선언하지 않고 이름째 받아 `JRPGStats` 로 옮긴다. */
+    REFLECT()
+    struct JRPGStatAttributes
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<JRPGStatEntry> _entries{};
     };
 
     /** @brief 주문과 특기가 하는 일입니다. */
@@ -135,9 +133,9 @@ namespace sw
         PROPERTY( Name = "fieldCommand" )
         JRPGFieldCommand       _fieldCommand{ JRPGFieldCommand::None }; ///< 이 직업의 주인공이 NPC 에게 쓰는 커맨드
         vector<JRPGLearnEntry> _learns{};
-        vector<JobRequirement> _requires{};                    ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
-        JRPGStats              _base{ 20, 0, 5, 5, 5, 5, 5 };  ///< 레벨 1 능력치(원소의 속성)
-        JRPGStats              _growth{ 5, 0, 2, 2, 2, 1, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
+        vector<JobRequirement> _requires{}; ///< `<Require job="..." level="..."/>` 선행 직업 조건(`JobTree::isMet`)
+        JRPGStats              _base{};     ///< 레벨 1 능력치(원소의 속성)
+        JRPGStats              _growth{};   ///< 레벨당 성장치(`<Growth>` 자식)
     };
 
     /** @brief 주문, 특기, 무공 초식 하나입니다. */
@@ -296,8 +294,8 @@ namespace sw
         PROPERTY( Name = "locks" )
         vector<hashed_string> _locks{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
         PROPERTY( RepeatedElement, Name = "Hit" )
-        vector<JRPGEnemyHit> _hits{};                        ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
-        JRPGStats            _stats{ 10, 0, 5, 5, 5, 5, 5 }; ///< 원소의 속성
+        vector<JRPGEnemyHit> _hits{};  ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
+        JRPGStats            _stats{}; ///< 원소의 속성
         PROPERTY( Min = 0 )
         int32 _exp{ 1 };
         PROPERTY( Min = 0 )
@@ -358,8 +356,8 @@ namespace sw
     /**
      * @class JRPGCatalog
      * @brief 다음 구조의 XML 을 읽는 카탈로그입니다. `<JRPGCatalog currency="Gold"><ExperienceCurve .../><Class/><Spell/><Combo/><Manual><Stage/></Manual><Enemy/><Area><Group/></Area></JRPGCatalog>`
-     * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStats`, `hp` ~ `luck`)는
-     *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
+     * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStat` 의 글, `hp` ~ `luck`)는
+     *          0 이상의 정수이고 적지 않으면 0 이다(`hp` 는 1 이상이라 꼭 적는다). 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
      *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" attackType="Blunt" requires=""><Growth mp="4"/><Learn level="1" spell="frizz"/></Class>`
      *          `<Spell id="frizz" type="Damage" mp="2" power="12" damageType="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" damageType="Sword" proficiency="10"/>`
      *          `<Combo id="eclipse" members="zale,valere" points="3" power="40" types="Sun,Moon" target="All"/>`

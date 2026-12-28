@@ -57,10 +57,10 @@ namespace
     <Growth hp="10" mp="2" str="2" agi="1" vit="2" intellect="2" luck="0"/>
     <Learn level="1" spell="flare"/><Learn level="1" spell="blaze"/><Learn level="1" spell="mend"/><Learn level="3" spell="raise"/>
   </Class>
-  <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Learn level="1" spell="flare"/></Class>
-  <Class id="sage" name="Sage" hp="50" requires="sagebook"/>
-  <Class id="elder" name="Elder" hp="50"><Require job="mage" level="1"/></Class>
-  <Class id="adept" name="Adept" hp="100" mp="20" str="40" agi="60" attackType="Sword" resourceMax="2" resourceOnAttack="1"><Learn level="1" spell="surge"/></Class>
+  <Class id="mage" name="Mage" hp="60" mp="40" str="4" agi="1" vit="4" intellect="100" luck="5" attackType="Blunt"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/><Learn level="1" spell="flare"/></Class>
+  <Class id="sage" name="Sage" hp="50" str="5" agi="5" vit="5" intellect="5" luck="5" requires="sagebook"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/></Class>
+  <Class id="elder" name="Elder" hp="50" str="5" agi="5" vit="5" intellect="5" luck="5"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/><Require job="mage" level="1"/></Class>
+  <Class id="adept" name="Adept" hp="100" mp="20" str="40" agi="60" vit="5" intellect="5" luck="5" attackType="Sword" resourceMax="2" resourceOnAttack="1"><Growth hp="5" str="2" agi="2" vit="2" intellect="1" luck="1"/><Learn level="1" spell="surge"/></Class>
   <Spell id="surge" name="Surge" power="20" damageType="Fire" resource="1" resourceBonus="1"/>
   <Passive id="chase" name="Chase" effect="FollowUp" value="1" cost="3" battles="2" item="charm"/>
   <Passive id="kindle" name="Kindle" effect="BoostStart" value="2" cost="2" battles="1" class="mage"/>
@@ -1448,8 +1448,10 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
 
     const sw::JRPGClassDef* pHero = catalog.findClass( "hero" );
     SW_REQUIRE_TRUE( pHero != nullptr );
-    SW_EXPECT_EQUAL( 100, pHero->_base._maxHP );
-    SW_EXPECT_EQUAL( 10, pHero->_growth._maxHP );
+    SW_EXPECT_EQUAL( 100, pHero->_base[sw::JRPGStat::MaxHP] );
+    SW_EXPECT_EQUAL( 10, pHero->_base[sw::JRPGStat::Intellect] );
+    SW_EXPECT_EQUAL( 10, pHero->_growth[sw::JRPGStat::MaxHP] );
+    SW_EXPECT_EQUAL( 0, catalog.findEnemy( "slime" )->_stats[sw::JRPGStat::Luck] ); // 적지 않은 칸은 0 이다
     SW_EXPECT_EQUAL( 4u, pHero->_learns.size() );
 
     const sw::JRPGEnemyDef* pWyrd = catalog.findEnemy( "wyrd" );
@@ -1495,14 +1497,16 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_LOG( "JRPGCatalog.ComboNeedsTwoMore" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaGroupWithoutEnemies" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaStepRangeInverted" );
+    SW_EXPECT_LOG( "JRPGCatalog.UnknownStat" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Rupee">
-  <Enemy id="good" name="Good"/>
-  <Enemy id="negative" name="Negative" str="-1"/>
+  <Enemy id="good" name="Good" hp="10"/>
+  <Enemy id="negative" name="Negative" hp="10" str="-1"/>
+  <Class id="grown" name="Grown" hp="10"><Growth speed="1"/></Class>
   <Enemy id="deadborn" name="Deadborn" hp="0"/>
   <Class id="deadclass" name="DeadClass" hp="0"/>
   <Combo id="solo" name="Solo" members="a"/>
@@ -1518,6 +1522,7 @@ SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
     SW_EXPECT_TRUE( catalog.findEnemy( "negative" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findEnemy( "deadborn" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findClass( "deadclass" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findClass( "grown" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findCombo( "solo" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findArea( "hollow" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findArea( "inverted" ) == nullptr );
@@ -1539,10 +1544,10 @@ SW_TEST_CASE( JRPGTest, CatalogReportsUnknownReferences )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Rupee">
-  <Class id="hero" name="Hero"><Learn spell="nope"/></Class>
+  <Class id="hero" name="Hero" hp="20"><Learn spell="nope"/></Class>
   <Manual id="m" name="M"><Stage technique="nope"/></Manual>
   <Area id="a"><Group enemies="nope"/></Area>
-  <Enemy id="e" name="E" cast="nope"/>
+  <Enemy id="e" name="E" hp="10" cast="nope"/>
   <Spell id="s" name="S" manual="nope"/>
 </JRPGCatalog>)",
                                                    "JRPGTest" ) );

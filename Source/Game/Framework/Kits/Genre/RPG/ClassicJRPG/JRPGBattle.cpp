@@ -87,7 +87,7 @@ namespace sw
             }
             JRPGEnemyState state;
             state._enemyID = enemyID;
-            state._hp      = pEnemy->_stats._maxHP;
+            state._hp      = pEnemy->_stats[JRPGStat::MaxHP];
             state._shield  = pEnemy->_shield;
             _enemies.push_back( state );
         }
@@ -250,7 +250,7 @@ namespace sw
                 continue;
             if ( pEnemy->_bBoss )
                 return 0.0f;
-            enemyAgility += static_cast<float32>( pEnemy->_stats._agility );
+            enemyAgility += static_cast<float32>( pEnemy->_stats[JRPGStat::Agility] );
             ++enemyCount;
         }
         float32 partyAgility = 0.0f;
@@ -301,7 +301,7 @@ namespace sw
                 continue;
             }
             const JRPGEnemyDef* pEnemy  = _pCatalog->findEnemy( _enemies[static_cast<size_t>( enemyIndex )]._enemyID );
-            const float32       agility = pEnemy != nullptr ? static_cast<float32>( pEnemy->_stats._agility ) : 1.0f;
+            const float32       agility = pEnemy != nullptr ? static_cast<float32>( pEnemy->_stats[JRPGStat::Agility] ) : 1.0f;
             _turnOrder.addCombatant( combatant, agility );
             _turnOrder.setSpeed( combatant, agility );
             _turnOrder.setPriority( combatant, 0 );
@@ -394,7 +394,7 @@ namespace sw
         addBoostPoint( memberIndex, -kShotCost );
         pushEvent( JRPGBattleEvent::Type::Shot, kPlayerTeam, memberIndex, *target );
         const JRPGEnemyDef* pEnemy  = _pCatalog->findEnemy( _enemies[static_cast<size_t>( *target )]._enemyID );
-        const int32         defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
+        const int32         defense = pEnemy != nullptr ? pEnemy->_stats[JRPGStat::Vitality] / 2 : 0;
         const int32         attack  = static_cast<int32>( static_cast<float32>( _pParty->computeAttack( memberIndex ) ) * _settings._shotRatio );
         int32               damage  = computePhysicalDamage( _settings, attack, defense, _random );
         const bool          bAimed  = isTimed( JRPGTimingType::Aim, memberIndex );
@@ -513,7 +513,7 @@ namespace sw
         const bool           bSubType   = pSubClass != nullptr && pSubClass->_attackType.empty() == false && VectorUtil::contains( outTypes, pSubClass->_attackType ) == false;
         if ( bSubType )
             outTypes.push_back( pSubClass->_attackType ); // 부직업의 무기 유형도 약점 · 잠금을 친다(옥토패스)
-        const int32 defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
+        const int32 defense = pEnemy != nullptr ? pEnemy->_stats[JRPGStat::Vitality] / 2 : 0;
         return computePhysicalDamage( _settings, _pParty->computeAttack( memberIndex ), defense, _random );
     }
 
@@ -677,7 +677,7 @@ namespace sw
             const int32         power     = basePower * ( remaining + 1 ) / ( enemy._lockTotal + 1 );
             enemy._locks.clear();
             pushEvent( JRPGBattleEvent::Type::CastReleased, kEnemyTeam, enemyIndex, nullopt, power, pEnemy->_castSpellID );
-            const int32 scaled = power * ( constant::ratio::kPercent<int32> + pEnemy->_stats._intellect ) / constant::ratio::kPercent<int32>;
+            const int32 scaled = power * ( constant::ratio::kPercent<int32> + pEnemy->_stats[JRPGStat::Intellect] ) / constant::ratio::kPercent<int32>;
             for ( int32 memberIndex = 0; memberIndex < _pParty->getMemberCount(); ++memberIndex )
             {
                 if ( _pParty->getMember( memberIndex ).isAlive() )
@@ -711,7 +711,7 @@ namespace sw
             executeEnemyCombo( enemyIndex, target, *pEnemy );
             return;
         }
-        hitMember( enemyIndex, target, computePhysicalDamage( _settings, pEnemy->_stats._strength, _pParty->computeDefense( target ), _random ) );
+        hitMember( enemyIndex, target, computePhysicalDamage( _settings, pEnemy->_stats[JRPGStat::Strength], _pParty->computeDefense( target ), _random ) );
     }
 
     void JRPGBattle::executeEnemyCombo( int32 enemyIndex, int32 memberIndex, const JRPGEnemyDef& enemy )
@@ -723,7 +723,7 @@ namespace sw
                 return;
             const JRPGEnemyHit& hit = enemy._hits[static_cast<size_t>( hitIndex )];
             // 받아내도 피해는 굴린다 — 누름에 따라 난수 차례가 달라지지 않는다.
-            const int32                         rolled  = computePhysicalDamage( _settings, enemy._stats._strength, _pParty->computeDefense( memberIndex ), _random );
+            const int32                         rolled  = computePhysicalDamage( _settings, enemy._stats[JRPGStat::Strength], _pParty->computeDefense( memberIndex ), _random );
             const optional<JRPGBattleEventType> defense = findHitDefense( memberIndex, hit, hitIndex );
             if ( defense.has_value() )
             {
@@ -988,7 +988,7 @@ namespace sw
         const int32 lockCount    = static_cast<int32>( enemy._locks.size() );
         const int32 lockLimit    = static_cast<int32>( pEnemy->_locks.size() );
         const bool  bShieldValid = enemy._shield <= pEnemy->_shield && enemy._brokenTurns <= _settings._breakTurns;
-        return bShieldValid && enemy._hp <= pEnemy->_stats._maxHP && enemy._castTurnsLeft <= pEnemy->_castTurns && lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit &&
+        return bShieldValid && enemy._hp <= pEnemy->_stats[JRPGStat::MaxHP] && enemy._castTurnsLeft <= pEnemy->_castTurns && lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit &&
                ( lockCount == 0 || enemy.isCasting() );
     }
 
