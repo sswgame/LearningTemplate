@@ -24,6 +24,34 @@ namespace sw
     class XMLNode;
 
     /**
+     * @struct InputMapBindingXML
+     * @brief 바인딩 종류마다의 원소 읽기 · 쓰기입니다. 종류 표(`ActionBinding.cpp` 의 `BindingTypeInfo` 줄)가 종류에 잇고, `InputMapXML` 이 줄로 부릅니다.
+     */
+    struct InputMapBindingXML
+    {
+        static void readBind( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readAxis1D( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readChord( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readVector2D( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readStick( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readMouseDelta( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readMouseWheel( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readVirtualJoystick( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readAnyKey( const XMLNode& element, const InputMapBindingReadContext& context );
+        static void readGyro( const XMLNode& element, const InputMapBindingReadContext& context );
+
+        [[nodiscard]] static bool writeBind( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeAxis1D( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeChord( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeVector2D( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeStick( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeMouseAxis( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeVirtualJoystick( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeAnyKey( const XMLNode& actionNode, const ActionBinding& binding );
+        [[nodiscard]] static bool writeGyro( const XMLNode& actionNode, const ActionBinding& binding );
+    };
+
+    /**
      * @struct InputMapXML
      * @brief 입력 맵 정의(`<InputMap>`)와 사용자 바인딩(`<UserBindings>`)이 함께 쓰는 `<action>` 원소 하나를 맵에 읽고, 맵의 액션 하나를 원소로 씁니다.
      * @details 두 파일은 수명이 다르지만(디자인 데이터 · 플레이어 파일) 바인딩 원소는 같다. 원소마다의 칸은 `InputMapParams.h` 스키마이고 여기 하나가 읽고 쓴다.

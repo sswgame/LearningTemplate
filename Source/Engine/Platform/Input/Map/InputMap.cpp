@@ -1877,14 +1877,10 @@ namespace sw
                 continue;
             const ActionBinding& binding = bindingEntry._binding;
             // 바인딩이 완성된 순간 — 단일 슬롯은 그 슬롯, 조합 키(수정자 + 트리거)·단축키는 이번 프레임에 눌린 슬롯 중 늦은 것이다.
-            int32 slotCount = 0;
-            if ( binding._type == BindingType::SingleSlot || binding._type == BindingType::Shortcut )
-                slotCount = 1;
-            else if ( binding._type == BindingType::Chord )
-                slotCount = 2;
+            const uint32      slotCount     = BindingTypes::find( binding._type )->_pressSlotCount; // 맵의 바인딩은 표의 종류다
             bool              bBindingFound = false;
             InputPressInstant bindingInstant{};
-            for ( int32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
+            for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
             {
                 InputPressInstant        slotInstant{};
                 const optional<InputKey> userSlot = findUserSlot( binding._slots[slotIndex] );
