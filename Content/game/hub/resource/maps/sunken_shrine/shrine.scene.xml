@@ -186,7 +186,7 @@
 					                                   _bossDelayDuration="1">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _brokenDamageRatio="0.5" _warningRatio="0.25" />
-						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" />
+						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" _evadeSpeed="4" />
 					</VelmoraEncounterGameModeComponent>
 					<!-- 우상을 쓰러뜨려 지성소가 깨지면 이기고(허브 지갑에 30), 두 번 쓰러지면 진다. 판 상태와 그것을 여는 디렉터 뒤에 붙인다. -->
 					<MatchGoalGameModeComponent _localID="4169608954724604251" _componentName="MatchGoalGameModeComponent"

@@ -60,7 +60,7 @@
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
 - 미니게임 열하나에 전용 모델 · 그림 · 음악을 넣는다.
 - 사격장 보스에 전용 몸(모델)을 준다(전용 공격은 끝났다. 메인 폴더에서 임포트한다 — 미니게임 전용 모델 줄과 함께).
-- 커밋들이 남긴 게임 기능 38 건을 구현한다(`reports/w-left7.md` 의 「남음: 게임 기능 몫」).
+- 커밋들이 남긴 게임 기능의 남은 21 건을 구현한다(38 건 가운데 하지 않은 20 건과 알 규칙의 색 다른 개체 · 부화 걸음 수. 하위 항목과 이미 들어온 몫은 `reports/w-gamefeat.md` 의 판정 표와 `## 남긴 것`). 표에 "확인하지 않았다" 고 적은 항목은 지금 코드에 있는지 먼저 본다.
 - 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판 · kartsplit 의 이기는 판.
 - 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
@@ -171,6 +171,7 @@
 - 감시 글 · 기여 서브시스템의 메모리 용도 · 읽기 지문(`w-misc2`)을 본다(`reports/w-misc2.md`): 단위 테스트 `AutomationWatchGroupTest` · `SubsystemCollectionTest` · `AssetReadTraceTest` · `LocalizationManagerEngineTest` · `AssetConditionTest` 계열 · `LoginStoreLogicTest`, 감시 값 `Commerce.PanelLabel` · `Career.Summary` · `Western.OutlawStatus` · `HUD.WidgetText` 를 보는 시나리오, 언어를 바꾼 뒤 게임을 다시 시작할 때 현지화 프로젝트 · 입력 맵 · 오디오 이벤트를 다시 읽지 않는지, 에디터 확장을 핫 리로드한 뒤 기여 서브시스템의 할당이 제 메모리 태그에 쌓이는지.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
+- 게임 기능(`w-gamefeat`)을 본다(`reports/w-gamefeat.md`): 단위 테스트 `AdventureTargetingTest` · `FarmingTest` · `MonsterCollectorRulesTest`, 새 판정이 든 시나리오 `shooter_3d_binoculars`(쌍안경 중 발사 0) · `stomp_radio`(잡음 횟수). 슈터의 엄폐 · 명중 표시 · 때맞춘 장전에는 시나리오 판정이 없다: 한 번 돌려 값을 얻은 뒤 적는다.
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
 - 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.

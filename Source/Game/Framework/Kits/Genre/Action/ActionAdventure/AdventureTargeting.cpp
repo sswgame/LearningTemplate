@@ -107,6 +107,20 @@ namespace sw
         return float3{ right._x * moveInput._x + forward._x * moveInput._y, 0.0f, right._z * moveInput._x + forward._z * moveInput._y };
     }
 
+    float3 AdventureTargeting::computeEvadeVelocity( const float3& position, const float3& cameraForward ) const
+    {
+        float2 input{ 0.0f, 0.0f };
+        if ( _state == AdventureTargetingState::SideHopLeft )
+            input._x = -1.0f;
+        else if ( _state == AdventureTargetingState::SideHopRight )
+            input._x = 1.0f;
+        else if ( _state == AdventureTargetingState::Backflip )
+            input._y = -1.0f;
+        else
+            return float3{};
+        return computeMoveDirection( position, cameraForward, input ) * _settings._evadeSpeed;
+    }
+
     void AdventureTargeting::refreshTargetPosition( const vector<LockOnCandidate>& candidates )
     {
         const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _selector.getTarget() );

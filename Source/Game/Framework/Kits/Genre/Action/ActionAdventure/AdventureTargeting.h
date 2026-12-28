@@ -42,6 +42,7 @@ namespace sw
     struct SW_KIT_API AdventureTargetingRules
     {
         REFLECT_BODY();
+        PROPERTY()
         LockOnRules _lockOn{};
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _deadZone{ 0.0f }; ///< 이 값 아래의 입력은 없는 것으로 본다
@@ -51,6 +52,8 @@ namespace sw
         Duration _sideHopDuration{};
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _evadeInvulnerable{}; ///< 회피를 시작하고 이 시간 동안은 무적이다(게임이 `isInvulnerable` 로 확인한다)
+        PROPERTY( Required, Min = 0.0, Units = "m/s" )
+        float32 _evadeSpeed{ 0.0f }; ///< 옆 뛰기 · 뒤 공중제비가 몸을 옮기는 빠르기
     };
 
     class Archive;
@@ -82,6 +85,8 @@ namespace sw
          *        아니면 @p cameraForward 가 앞입니다.
          */
         float3 computeMoveDirection( const float3& position, const float3& cameraForward, const float2& moveInput ) const;
+        /** @brief 회피(옆 뛰기 · 뒤 공중제비) 동안 몸을 옮기는 속도(XZ, m/s)입니다. 회피가 아니면 0 입니다. 옆 뛰기는 대상을 도는 접선 쪽입니다. */
+        float3 computeEvadeVelocity( const float3& position, const float3& cameraForward ) const;
 
         AdventureTargetingState getState() const { return _state; }
         bool                    hasTarget() const { return _selector.hasTarget(); }

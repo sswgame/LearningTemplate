@@ -232,7 +232,21 @@ namespace sw
     bool AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
-        const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
+        const float2 offset = move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
+        return movePlayerBy( offset, regions, state );
+    }
+
+    void AdventureGameModeComponent::shovePlayer( const float2& offset )
+    {
+        GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( _pRegions.get() == nullptr || pState == nullptr )
+            return;
+        (void)movePlayerBy( offset, *_pRegions, *pState ); // 막히면 그 자리다 — 회피는 기어오르지 않는다
+    }
+
+    bool AdventureGameModeComponent::movePlayerBy( const float2& offset, const AdventureRegionCatalog& regions, GameStateComponent& state )
+    {
+        const float2 next = _playerPosition + offset;
         if ( _relicState.isBlocked( _playerPosition, next ) )
             return true;
         if ( _shadowRules.isMoveBlocked( _shadowWorld.getLayer(), _playerPosition, next ) )

@@ -9,6 +9,7 @@
 	<WaitUntil watch="Object.Property" target="Walker" key="StompTargetComponent._stompCount" atLeast="1" timeoutFrames="180"/>
 	<Expect watch="Object.Property" target="Radio" key="ThreatProximityComponent._strength" atLeast="0.45"/>
 	<Expect watch="Object.Property" target="Radio" key="ThreatProximityComponent._strength" atMost="0.55"/>
+	<WaitUntil watch="Object.Property" target="Radio" key="ThreatProximityComponent._burstCount" atLeast="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.Property" target="Flashlight" key="BatteryLightComponent._emptyCount" equals="1" timeoutFrames="180"/>
 	<Expect watch="Light.Intensity" target="Flashlight" atMost="0.001"/>
 	<Pass/>

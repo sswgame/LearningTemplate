@@ -14,6 +14,11 @@
 	<WaitUntil watch="Mark.Count" target="Player" atLeast="1" timeout="10"/>
 	<Expect watch="Mark.Types" target="Player" is="Enemy"/>
 	<Screenshot file="binoculars.ppm"/>
+	<!-- 쌍안경을 든 동안에는 쏘지 않는다 -->
+	<ActionPress name="Fire"/>
+	<AdvanceSimulation frames="4"/>
+	<ActionRelease name="Fire"/>
+	<Expect watch="Shooter.ShotCount" equals="0"/>
 	<ActionRelease name="Spot"/>
 	<WaitUntil watch="Mark.Spotting" target="Player" equals="0" timeoutFrames="10"/>
 	<Pass/>

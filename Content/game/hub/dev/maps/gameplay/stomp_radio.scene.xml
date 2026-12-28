@@ -30,7 +30,7 @@
 				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<PointLightComponent _localID="5108273946153820477" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _radius="8" />
-					<ThreatProximityComponent _localID="3904817265108827341" _range="10"><_threatTags><_tags><item>Objective.TeamB</item></_tags></_threatTags></ThreatProximityComponent>
+					<ThreatProximityComponent _localID="3904817265108827341" _range="10" _sound="ScavengerRadio"><_threatTags><_tags><item>Objective.TeamB</item></_tags></_threatTags></ThreatProximityComponent>
 				</_components>
 			</GameObject>
 		</node>
