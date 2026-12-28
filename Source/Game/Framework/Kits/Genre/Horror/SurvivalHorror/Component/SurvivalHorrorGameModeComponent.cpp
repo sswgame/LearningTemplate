@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/Component/SurvivalHorrorGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -59,12 +60,94 @@ namespace sw
         return true;
     }
 
+    struct SurvivalHorrorGameModeComponent::SpotOps
+    {
+        SurvivalHorrorMapLayout::SpotCheckFunction _pHasID; ///< 자리가 가리키는 id 가 카탈로그에 있는지(타자기 · 상자는 id 가 없다)
+        void ( *_pUse )( SurvivalHorrorGameModeComponent& self, size_t spotIndex );
+
+        static bool hasNoID( const SurvivalHorrorCatalog&, const ItemCatalog&, const SurvivalHorrorInteractionPoint& ) { return true; }
+        static bool hasItem( const SurvivalHorrorCatalog&, const ItemCatalog& items, const SurvivalHorrorInteractionPoint& spot ) { return items.find( spot._item ) != nullptr; }
+        static bool hasDocument( const SurvivalHorrorCatalog& catalog, const ItemCatalog&, const SurvivalHorrorInteractionPoint& spot ) { return catalog.findDocument( spot._id ) != nullptr; }
+        /** @brief 걸음 `_answer` 는 걸음 회로의 버튼 노드 id 다 — 없으면 누를 때마다 Unknown 이라 풀 수 없는 퍼즐이 된다. */
+        static bool hasSequenceStep( const SurvivalHorrorCatalog& catalog, const ItemCatalog&, const SurvivalHorrorInteractionPoint& spot )
+        {
+            const SurvivalHorrorSequenceDef* pSequence = catalog.findSequence( spot._id );
+            return pSequence != nullptr && pSequence->_circuit.findNode( spot._answer ) != nullptr;
+        }
+        static bool hasDialLock( const SurvivalHorrorCatalog& catalog, const ItemCatalog&, const SurvivalHorrorInteractionPoint& spot )
+        {
+            const LockDef* pLock = catalog.findLock( spot._id );
+            return pLock != nullptr && pLock->isDial();
+        }
+        static bool hasDeduction( const SurvivalHorrorCatalog& catalog, const ItemCatalog&, const SurvivalHorrorInteractionPoint& spot ) { return catalog.findDeduction( spot._id ) != nullptr; }
+        static bool hasMonster( const SurvivalHorrorCatalog& catalog, const ItemCatalog&, const SurvivalHorrorInteractionPoint& spot ) { return catalog.findMonster( spot._id ) != nullptr; }
+
+        static void usePickup( SurvivalHorrorGameModeComponent& self, size_t spotIndex )
+        {
+            const SurvivalHorrorInteractionPoint& spot = self._stage._spots[spotIndex];
+            if ( self.requireSession().pickUp( spot._item.key(), spot._count ) == false )
+                return;
+            self._usedSpots[spotIndex] = SW_TRUE;
+            self.getSoundQueue().queueEvent( self._pickupSound );
+        }
+        static void useDocument( SurvivalHorrorGameModeComponent& self, size_t spotIndex )
+        {
+            (void)self.requireSession().readDocument( self._stage._spots[spotIndex]._id ); // 이미 읽은 문서는 아무 일도 없다
+        }
+        static void useSequenceStep( SurvivalHorrorGameModeComponent& self, size_t spotIndex )
+        {
+            const SurvivalHorrorInteractionPoint& spot = self._stage._spots[spotIndex];
+            (void)self.requireSession().pressSequenceStep( spot._id, spot._answer );
+        }
+        static void useDialLock( SurvivalHorrorGameModeComponent& self, size_t spotIndex )
+        {
+            const SurvivalHorrorInteractionPoint& spot       = self._stage._spots[spotIndex];
+            const LockDef* const                  pLock      = self._pCatalog->findLock( spot._id );
+            const bool                            bDialLock  = pLock != nullptr && pLock->isDial();
+            const bool                            bCodeKnown = spot._clue.empty() || self.requireSession().hasClue( spot._clue );
+            if ( bDialLock && bCodeKnown )
+                (void)self.requireSession().enterDialCode( spot._id, pLock->_digitList ); // 단서가 번호를 알려 준다
+        }
+        static void useDeduction( SurvivalHorrorGameModeComponent& self, size_t spotIndex ) { self.submitDeduction( self._stage._spots[spotIndex] ); }
+        static void useSavePoint( SurvivalHorrorGameModeComponent& self, size_t )
+        {
+            // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
+            SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
+            if ( pSave == nullptr || pSave->isSaveBlocked() )
+                return;
+            // shortcut: 디스크 쓰기는 비동기라 그 실패(`SaveGameSavedEvent`)는 저장 아이템을 돌려주지 않는다. 쓰기 실패를 플레이어에게 알리는 화면을 만들 때 함께 돌려준다.
+            const SurvivalHorrorSaveResult result = self.requireSession().trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [pSave]()
+            { return pSave->save(); } ) );
+            if ( result == SurvivalHorrorSaveResult::WriteFailed )
+                SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] 세이브 슬롯에 쓰지 못해 저장 아이템을 되돌립니다" );
+        }
+        static void useBox( SurvivalHorrorGameModeComponent& self, size_t ) { self.useItemBox(); }
+        static void useMonster( SurvivalHorrorGameModeComponent& self, size_t spotIndex ) { self.startEncounter( spotIndex ); }
+
+        static const SpotOps& get( SurvivalHorrorInteractionPointType type )
+        {
+            static constexpr auto kRows = EnumArray<SurvivalHorrorInteractionPointType, SpotOps>::makeKeyed( {
+                {      SurvivalHorrorInteractionPointType::Pickup,               { &hasItem, &usePickup }},
+                {    SurvivalHorrorInteractionPointType::Document,         { &hasDocument, &useDocument }},
+                {SurvivalHorrorInteractionPointType::SequenceStep, { &hasSequenceStep, &useSequenceStep }},
+                {    SurvivalHorrorInteractionPointType::DialLock,         { &hasDialLock, &useDialLock }},
+                {   SurvivalHorrorInteractionPointType::Deduction,       { &hasDeduction, &useDeduction }},
+                {   SurvivalHorrorInteractionPointType::SavePoint,            { &hasNoID, &useSavePoint }},
+                {     SurvivalHorrorInteractionPointType::ItemBox,                  { &hasNoID, &useBox }},
+                {     SurvivalHorrorInteractionPointType::Monster,           { &hasMonster, &useMonster }},
+            } );
+            return kRows[type];
+        }
+    };
+
     bool SurvivalHorrorGameModeComponent::startGame()
     {
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
-        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || initializeSession() == false )
+        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset, []( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const SurvivalHorrorInteractionPoint& spot )
+        { return SpotOps::get( spot._type )._pHasID( catalog, items, spot ); } ) == false ||
+             initializeSession() == false )
             return false;
         _command = SurvivalHorrorCommand{};
         _usedSpots.assign( _stage._spots.size(), SW_FALSE );
@@ -176,69 +259,7 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useSpot( size_t spotIndex )
     {
-        const SurvivalHorrorInteractionPoint& spot = _stage._spots[spotIndex];
-        switch ( spot._type )
-        {
-            case SurvivalHorrorInteractionPointType::Pickup:
-            {
-                if ( requireSession().pickUp( spot._item.key(), spot._count ) == false )
-                    break;
-                _usedSpots[spotIndex] = SW_TRUE;
-                getSoundQueue().queueEvent( _pickupSound );
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::Document:
-            {
-                (void)requireSession().readDocument( spot._id ); // 이미 읽은 문서는 아무 일도 없다
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::SequenceStep:
-            {
-                (void)requireSession().pressSequenceStep( spot._id, spot._answer );
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::DialLock:
-            {
-                const LockDef* const pLock      = _pCatalog->findLock( spot._id );
-                const bool           bDialLock  = pLock != nullptr && pLock->isDial();
-                const bool           bCodeKnown = spot._clue.empty() || requireSession().hasClue( spot._clue );
-                if ( bDialLock && bCodeKnown )
-                    (void)requireSession().enterDialCode( spot._id, pLock->_digitList ); // 단서가 번호를 알려 준다
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::Deduction:
-            {
-                submitDeduction( spot );
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::SavePoint:
-            {
-                // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
-                SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
-                if ( pSave == nullptr || pSave->isSaveBlocked() )
-                    break;
-                // shortcut: 디스크 쓰기는 비동기라 그 실패(`SaveGameSavedEvent`)는 저장 아이템을 돌려주지 않는다. 쓰기 실패를 플레이어에게 알리는 화면을 만들 때 함께 돌려준다.
-                const SurvivalHorrorSaveResult result = requireSession().trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [pSave]()
-                { return pSave->save(); } ) );
-                if ( result == SurvivalHorrorSaveResult::WriteFailed )
-                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] 세이브 슬롯에 쓰지 못해 저장 아이템을 되돌립니다" );
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::ItemBox:
-            {
-                useItemBox();
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::Monster:
-            {
-                startEncounter( spotIndex );
-                break;
-            }
-            case SurvivalHorrorInteractionPointType::Count:
-            {
-                break;
-            }
-        }
+        SpotOps::get( _stage._spots[spotIndex]._type )._pUse( *this, spotIndex );
     }
 
     void SurvivalHorrorGameModeComponent::useItemBox()

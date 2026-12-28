@@ -22,6 +22,7 @@
 
 #include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -49,10 +50,7 @@ namespace sw::editor
     /** @brief 문화권 하나의 상태별 번역 수입니다. */
     struct LocalizationCultureProgress
     {
-        uint32 _currentCount{ 0 };
-        uint32 _staleCount{ 0 };
-        uint32 _reviewCount{ 0 };
-        uint32 _missingCount{ 0 };
+        EnumArray<TranslationState, uint32> _stateCounts{};
     };
 
     /** @brief 읽은 게임 데이터 파일 하나입니다(`DataTableViewModel::readDocument` 가 채운다). */

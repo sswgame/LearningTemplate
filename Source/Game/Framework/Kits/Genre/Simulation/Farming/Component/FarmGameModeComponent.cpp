@@ -79,10 +79,6 @@ namespace sw
          */
         struct FarmButtons
         {
-            const utf8* _pTool1{ FarmInputActions::kFarmTool1 }; ///< 괭이
-            const utf8* _pTool2{ FarmInputActions::kFarmTool2 }; ///< 물뿌리개
-            const utf8* _pTool3{ FarmInputActions::kFarmTool3 }; ///< 씨앗
-            const utf8* _pTool4{ FarmInputActions::kFarmTool4 }; ///< 손
             const utf8* _pSeedPrevious{ FarmInputActions::kFarmSeedPrevious };
             const utf8* _pSeedNext{ FarmInputActions::kFarmSeedNext };
             const utf8* _pUse{ FarmInputActions::kFarmUse };           ///< 바라보는 타일에 도구를 쓴다.
@@ -99,6 +95,87 @@ namespace sw
         using FarmButtonRows = StructRows<FarmButtons, const utf8*>;
     } // namespace
 
+    struct FarmGameModeComponent::ToolOps
+    {
+        struct Row
+        {
+            const utf8*               _pButton; ///< 도구를 고르는 폰 버튼(입력 맵의 액션 이름)
+            AnimationTriggerParameter _trigger; ///< `getToolTrigger`
+            int32 FarmGameModeComponent::* _pStaminaCost;
+            /** @brief 타일 (@p x, @p y) 에 도구를 씁니다. 기력도 로그도 없이 그만두면 비었습니다. */
+            optional<FarmActionResult> ( *_use )( FarmGameModeComponent& self, int32 x, int32 y );
+        };
+
+        static optional<FarmActionResult> useHoe( FarmGameModeComponent& self, int32 x, int32 y ) { return self.requireField().till( x, y ); }
+
+        static optional<FarmActionResult> useWateringCan( FarmGameModeComponent& self, int32 x, int32 y )
+        {
+            const GameStateComponent* pState = GameStateComponent::findOnOwner( self );
+            FarmActionResult          result = self.requireField().water( x, y );
+            const bool                bWide  = pState != nullptr && self._wideWateringFlag.isValid() && pState->getFlags().hasFlag( self._wideWateringFlag );
+            if ( bWide )
+            {
+                // 강화한 물뿌리개는 가로 세 칸이다. 옆 칸에만 물이 닿아도 한 번 쓴 것으로 센다.
+                for ( const int32 side : { x - 1, x + 1 } )
+                {
+                    if ( self.requireField().water( side, y ) == FarmActionResult::Done )
+                        result = FarmActionResult::Done;
+                }
+            }
+            return result;
+        }
+
+        static optional<FarmActionResult> useSeeds( FarmGameModeComponent& self, int32 x, int32 y )
+        {
+            GameStateComponent*  pState    = GameStateComponent::findOnOwner( self );
+            InventoryComponent*  pBag      = self.findOnPlayerState<InventoryComponent>();
+            const hashed_string& seed      = self.getSelectedSeed();
+            const bool           bBagFound = pState != nullptr && pBag != nullptr;
+            if ( bBagFound == false || pBag->requireInventory().getItemCount( seed ) <= 0 )
+            {
+                SW_LOG_INFO_ID( "FarmGameMode.NoLeftBuyMore", "[Farm] no %# left - buy more at the shop (B)", seed.c_str() );
+                return nullopt;
+            }
+            const FarmActionResult result = self.requireField().plant( x, y, seed, pState->getClock().getSeasonName() );
+            if ( result == FarmActionResult::Done && pBag->requireInventory().consumeItem( seed, 1 ) == false )
+                SW_LOG_WARNING_ID( "FarmGameMode.PlantedWithoutSeedBag", "[Farm] planted without a seed in the bag" );
+            if ( result == FarmActionResult::Done )
+                self.getSoundQueue().queueEvent( self._plantSound );
+            return result;
+        }
+
+        static optional<FarmActionResult> useHand( FarmGameModeComponent& self, int32 x, int32 y )
+        {
+            InventoryComponent* pBag = self.findOnPlayerState<InventoryComponent>();
+            if ( pBag == nullptr )
+                return nullopt;
+            Inventory&             bag = pBag->requireInventory();
+            hashed_string          produce;
+            int32                  count   = 0;
+            const int32            quality = self.requireField().computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
+            const FarmActionResult result  = self.requireField().harvest( x, y, produce, count, &bag );
+            if ( result == FarmActionResult::Done && count > 0 )
+            {
+                const int32 added = bag.addItem( produce, count, quality );
+                SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag, quality %#)", produce.c_str(), count, added, quality );
+                self.getSoundQueue().queueEvent( self._harvestSound );
+            }
+            return result;
+        }
+
+        static const Row& find( FarmTool tool )
+        {
+            // 괭이질 클립이 묶음에 없어 괭이는 씨앗 심기와 같은 웅크린 동작을 쓴다.
+            static constexpr EnumArray<FarmTool, Row> kRows = EnumArray<FarmTool, Row>::makeKeyed( {
+                {        FarmTool::Hoe,                { FarmInputActions::kFarmTool1, "Sow", &FarmGameModeComponent::_hoeStaminaCost, &useHoe }},
+                {FarmTool::WateringCan, { FarmInputActions::kFarmTool2, "Water", &FarmGameModeComponent::_wateringStaminaCost, &useWateringCan }},
+                {      FarmTool::Seeds,             { FarmInputActions::kFarmTool3, "Sow", &FarmGameModeComponent::_handStaminaCost, &useSeeds }},
+                {       FarmTool::Hand,          { FarmInputActions::kFarmTool4, "Harvest", &FarmGameModeComponent::_handStaminaCost, &useHand }},
+            } );
+            return kRows[tool];
+        }
+    };
+
     FarmGameModeComponent::FarmGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCropCatalog{}
@@ -108,6 +185,7 @@ namespace sw
         , _shipment{}
         , _seeds{}
         , _buttonNames{}
+        , _toolButtonNames{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
@@ -124,6 +202,11 @@ namespace sw
         for ( const utf8* const pButtonName : FarmButtonRows::view( kFarmButtons ) )
         {
             _buttonNames.push_back( hashed_string( pButtonName ) );
+        }
+        for ( size_t toolIndex = 0; toolIndex < kEnumCount<FarmTool>; ++toolIndex )
+        {
+            const FarmTool tool    = static_cast<FarmTool>( toolIndex );
+            _toolButtonNames[tool] = hashed_string( ToolOps::find( tool )._pButton );
         }
     }
 
@@ -378,13 +461,12 @@ namespace sw
         const auto wasTriggered = [&intent, &buttonIndices]( const utf8* FarmButtons::* pButton )
         { return intent.wasTriggered( buttonIndices[FarmButtonRows::getIndex( kFarmButtons, pButton )] ); };
 
-        constexpr const utf8* FarmButtons::* kToolButtons[] = { &FarmButtons::_pTool1, &FarmButtons::_pTool2, &FarmButtons::_pTool3, &FarmButtons::_pTool4 };
-        constexpr FarmTool                   kTools[]       = { FarmTool::Hoe, FarmTool::WateringCan, FarmTool::Seeds, FarmTool::Hand };
-        for ( int32 toolIndex = 0; toolIndex < 4; ++toolIndex )
+        for ( size_t toolIndex = 0; toolIndex < kEnumCount<FarmTool>; ++toolIndex )
         {
-            if ( wasTriggered( kToolButtons[toolIndex] ) )
+            const FarmTool tool = static_cast<FarmTool>( toolIndex );
+            if ( intent.wasTriggered( pawn.findButton( _toolButtonNames[tool] ) ) )
             {
-                _tool = kTools[toolIndex];
+                _tool = tool;
                 if ( isAutoPlayOn() == false )
                 {
                     SW_LOG_INFO_ID( "FarmGameMode.Tool", "[Farm] tool: %#", getEnumName( _tool ) );
@@ -491,65 +573,10 @@ namespace sw
             return;
         }
 
-        GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
-        InventoryComponent* pBag   = findOnPlayerState<InventoryComponent>();
-        FarmActionResult    result = FarmActionResult::Done;
-        switch ( _tool )
-        {
-            case FarmTool::Hoe:
-            {
-                result = requireField().till( x, y );
-                break;
-            }
-            case FarmTool::WateringCan:
-            {
-                result           = requireField().water( x, y );
-                const bool bWide = pState != nullptr && _wideWateringFlag.isValid() && pState->getFlags().hasFlag( _wideWateringFlag );
-                if ( bWide )
-                {
-                    // 강화한 물뿌리개는 가로 세 칸이다. 옆 칸에만 물이 닿아도 한 번 쓴 것으로 센다.
-                    for ( const int32 side : { x - 1, x + 1 } )
-                    {
-                        if ( requireField().water( side, y ) == FarmActionResult::Done )
-                            result = FarmActionResult::Done;
-                    }
-                }
-                break;
-            }
-            case FarmTool::Seeds:
-            {
-                const hashed_string& seed      = getSelectedSeed();
-                const bool           bBagFound = pState != nullptr && pBag != nullptr;
-                if ( bBagFound == false || pBag->requireInventory().getItemCount( seed ) <= 0 )
-                {
-                    SW_LOG_INFO_ID( "FarmGameMode.NoLeftBuyMore", "[Farm] no %# left - buy more at the shop (B)", seed.c_str() );
-                    return;
-                }
-                result = requireField().plant( x, y, seed, pState->getClock().getSeasonName() );
-                if ( result == FarmActionResult::Done && pBag->requireInventory().consumeItem( seed, 1 ) == false )
-                    SW_LOG_WARNING_ID( "FarmGameMode.PlantedWithoutSeedBag", "[Farm] planted without a seed in the bag" );
-                if ( result == FarmActionResult::Done )
-                    getSoundQueue().queueEvent( _plantSound );
-                break;
-            }
-            case FarmTool::Hand:
-            {
-                if ( pBag == nullptr )
-                    return;
-                Inventory&    bag = pBag->requireInventory();
-                hashed_string produce;
-                int32         count   = 0;
-                const int32   quality = requireField().computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
-                result                = requireField().harvest( x, y, produce, count, &bag );
-                if ( result == FarmActionResult::Done && count > 0 )
-                {
-                    const int32 added = bag.addItem( produce, count, quality );
-                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag, quality %#)", produce.c_str(), count, added, quality );
-                    getSoundQueue().queueEvent( _harvestSound );
-                }
-                break;
-            }
-        }
+        const optional<FarmActionResult> used = ToolOps::find( _tool )._use( *this, x, y );
+        if ( used.has_value() == false )
+            return;
+        const FarmActionResult result = *used;
         if ( result == FarmActionResult::Done )
         {
             (void)_needs.addValue( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( -cost ) );
@@ -722,17 +749,12 @@ namespace sw
 
     int32 FarmGameModeComponent::getToolStaminaCost( FarmTool tool ) const
     {
-        switch ( tool )
-        {
-            case FarmTool::Hoe:
-                return _hoeStaminaCost;
-            case FarmTool::WateringCan:
-                return _wateringStaminaCost;
-            case FarmTool::Seeds:
-            case FarmTool::Hand:
-                return _handStaminaCost;
-        }
-        return _handStaminaCost;
+        return this->*ToolOps::find( tool )._pStaminaCost;
+    }
+
+    const AnimationTriggerParameter& FarmGameModeComponent::getToolTrigger( FarmTool tool )
+    {
+        return ToolOps::find( tool )._trigger;
     }
 
     bool FarmGameModeComponent::tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const

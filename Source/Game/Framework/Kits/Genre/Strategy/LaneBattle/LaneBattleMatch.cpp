@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
@@ -42,35 +43,28 @@ namespace sw
 
             static Duration updateCountdown( Duration remaining ) { return remaining > kStepDuration ? remaining - kStepDuration : Duration::zero(); }
 
-            static bool isBodyCommand( LaneCommandType type )
-            {
-                switch ( type )
-                {
-                    case LaneCommandType::Move:
-                    case LaneCommandType::Attack:
-                    case LaneCommandType::Cast:
-                    case LaneCommandType::Recall:
-                    case LaneCommandType::Guard:
-                    {
-                        return true;
-                    }
-                    case LaneCommandType::Draft:
-                    case LaneCommandType::DraftSwap:
-                    case LaneCommandType::LearnSkill:
-                    case LaneCommandType::Buy:
-                    case LaneCommandType::Sell:
-                    case LaneCommandType::SetBot:
-                    {
-                        return false;
-                    }
-                }
-                return false;
-            }
-
             static bool isBuilding( LaneUnitType type ) { return type == LaneUnitType::Turret || type == LaneUnitType::Nexus; }
         };
         using Internal = LaneBattleMatchInternal;
     } // namespace
+
+    const LaneCommandInfo& LaneCommandInfo::get( LaneCommandType type )
+    {
+        static constexpr auto kInfos = EnumArray<LaneCommandType, LaneCommandInfo>::makeKeyed( {
+            {     LaneCommandType::Draft,  { false, true, false }},
+            { LaneCommandType::DraftSwap, { false, false, false }},
+            {      LaneCommandType::Move,  { true, false, false }},
+            {    LaneCommandType::Attack,  { true, false, false }},
+            {      LaneCommandType::Cast,  { true, false, false }},
+            {LaneCommandType::LearnSkill, { false, false, false }},
+            {       LaneCommandType::Buy,  { false, false, true }},
+            {      LaneCommandType::Sell,  { false, false, true }},
+            {    LaneCommandType::Recall,  { true, false, false }},
+            {    LaneCommandType::SetBot, { false, false, false }},
+            {     LaneCommandType::Guard,  { true, false, false }},
+        } );
+        return kInfos[type];
+    }
 
     bool LaneBattleMatch::initialize( const LaneBattleCatalog& catalog, uint32 seed )
     {
@@ -336,7 +330,7 @@ namespace sw
         LaneUnit&  unit     = _unitList[static_cast<size_t>( champion._unit )];
         const bool bAlive   = unit.isAlive();
         const bool bStunned = champion._stun > 0.0f;
-        if ( bStunned && Internal::isBodyCommand( command._type ) )
+        if ( bStunned && LaneCommandInfo::get( command._type )._bUsesBody )
             return false; // 패리당해 굳은 동안에는 몸을 쓰는 명령을 받지 않는다
         const bool bAtShop = bAlive == false || float2::getDistance( unit._position, findSpawn( champion._team ) ) <= _pCatalog->getRules()._shopRadius;
         const bool bUnitID = 0 <= command._value && command._value < static_cast<int32>( _unitList.size() );
@@ -440,9 +434,12 @@ namespace sw
                 unit._target            = kNoLaneIndex;
                 return true;
             }
-            default:
+            case LaneCommandType::Draft:
+            case LaneCommandType::DraftSwap:
+            case LaneCommandType::SetBot:
+            case LaneCommandType::Count:
             {
-                return false;
+                return false; // 앞에서 끝냈거나 판 중에는 받지 않는다
             }
         }
         const float32 maxHealth = computeMaxHealth( champion );

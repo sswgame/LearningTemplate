@@ -423,6 +423,10 @@ namespace sw
                             outValue._attachments.push_back( attachment );
                             break;
                         }
+                        case CustomizationType::Count:
+                        {
+                            break;
+                        }
                     }
                 }
             }

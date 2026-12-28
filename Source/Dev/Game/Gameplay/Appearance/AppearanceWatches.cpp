@@ -228,12 +228,13 @@ namespace sw
                     outValue.setText( "the parameter is off (its condition does not hold)" );
                     return false;
                 }
-                if ( pParam->_type == CustomizationType::Choice || pParam->_type == CustomizationType::Attachment )
+                const int32 componentCount = CustomizationValueTypeInfo::find( pParam->_type )._componentCount;
+                if ( componentCount == 0 )
                 {
                     outValue.setText( pValue->_option.c_str() );
                     return true;
                 }
-                const bool bColor = pParam->_type == CustomizationType::Color;
+                const bool bColor = componentCount > 1;
                 if ( bColor != ( channel < 4u ) )
                 {
                     outValue.setText( bColor ? "a colour needs a channel key '<name>.<r|g|b|a>'" : "only a colour takes a channel" );

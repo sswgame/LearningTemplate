@@ -168,6 +168,7 @@ namespace sw::editor
                             break;
                         }
                         case ModifierRangeType::None:
+                        case ModifierRangeType::Count:
                         {
                             break;
                         }

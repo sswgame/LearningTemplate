@@ -76,8 +76,10 @@ namespace sw
         PROPERTY()
         vector<SurvivalHorrorInteractionPoint> _spots{};
 
-        /** @brief 방과 카탈로그 id(줍는 아이템은 @p items)가 모두 있는지 봅니다. 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. */
-        [[nodiscard]] bool validate( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const AreaGraph& graph ) const;
+        /** @brief 자리가 가리키는 id 가 카탈로그에 있는지 보는 함수입니다(자리 종류별 규칙은 게임 모드의 `SpotOps` 표가 든다). */
+        using SpotCheckFunction = bool ( * )( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const SurvivalHorrorInteractionPoint& spot );
+        /** @brief 방과 자리의 카탈로그 id(@p pHasSpotID, 줍는 아이템은 @p items)가 모두 있는지 봅니다. 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. */
+        [[nodiscard]] bool validate( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const AreaGraph& graph, SpotCheckFunction pHasSpotID ) const;
         /** @brief 방 @p area 가 어두운 지역인지입니다. 어두운 지역을 적지 않은 집에는 어두운 방이 없다(지역을 적지 않은 방과 같아지지 않게). 규칙과 화면이 이 판정 하나를 쓴다. */
         bool isDarkArea( const AreaDef& area ) const;
     };

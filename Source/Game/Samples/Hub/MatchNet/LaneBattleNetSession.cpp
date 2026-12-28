@@ -38,15 +38,16 @@ namespace sw
     LaneCommandBody LaneBattleNetTraits::makeBody( const LaneBattleCatalog& catalog, const LaneCommand& command )
     {
         LaneCommandBody body;
-        body._type     = command._type;
-        body._champion = command._champion;
-        body._slot     = command._slot;
-        body._value    = command._value;
-        body._point    = command._point;
-        body._step     = command._step;
-        if ( command._type == LaneCommandType::Draft )
+        body._type                  = command._type;
+        body._champion              = command._champion;
+        body._slot                  = command._slot;
+        body._value                 = command._value;
+        body._point                 = command._point;
+        body._step                  = command._step;
+        const LaneCommandInfo& info = LaneCommandInfo::get( command._type );
+        if ( info._bNamesChampion )
             body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getChampions().getAll(), command._id );
-        else if ( command._type == LaneCommandType::Buy || command._type == LaneCommandType::Sell )
+        else if ( info._bNamesItem )
             body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getItems().getAll(), command._id );
         return body;
     }
@@ -61,9 +62,12 @@ namespace sw
         command._point    = body._point;
         command._step     = body._step;
         bool bKnownCode   = body._idCode == 0;
-        if ( command._type == LaneCommandType::Draft )
+        if ( command._type >= LaneCommandType::Count )
+            return false;
+        const LaneCommandInfo& info = LaneCommandInfo::get( command._type );
+        if ( info._bNamesChampion )
             bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getChampions().getAll(), body._idCode, command._id );
-        else if ( command._type == LaneCommandType::Buy || command._type == LaneCommandType::Sell )
+        else if ( info._bNamesItem )
             bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getItems().getAll(), body._idCode, command._id );
         if ( bKnownCode == false )
             return false;

@@ -34,6 +34,7 @@ namespace sw
         Ragdoll,   ///< `-gv_stressTestRagdolls` 래그돌 군중.
         Rig,       ///< `-gv_stressTestRig` 후처리 리그 기사.
         Face,      ///< `-gv_stressTestFaces` 테스트 머리 줄.
+        Count,
     };
 
     /**
@@ -162,6 +163,7 @@ namespace sw
         /** @brief 기사에게 붙는 망토 유닛을 만듭니다. 루트 뼈는 가슴 위치를 따라가고, 나머지 사슬 뼈는 스프링으로 움직입니다. */
         void spawnRigCape( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig );
         struct BenchCharacter;
+        struct FramingOps; ///< 화면 맞춤 방식 하나의 입력 채우기와 맞추기(cpp 의 줄 표)
         /** @brief `-gv_stressTestCharacters=N`: 스킨드 캐릭터 N 명을 한 줄로 스폰하고 Idle 과 Walking_A 를 번갈아 재생합니다. */
         void spawnCharacters( uint32 characterCount );
         /**

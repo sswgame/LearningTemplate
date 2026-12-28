@@ -18,6 +18,8 @@
 
 #include "Editor/Base/Localization/TextGatherer.h"
 
+#include "Engine/Text/Localization/LocalizationProject.h"
+
 namespace sw
 {
     class LocalizationProject;
@@ -25,19 +27,16 @@ namespace sw
     /** @brief 수집 뒤 문화권 하나의 번역 상태별 개수입니다. */
     struct LocalizationCultureReport
     {
-        string _culture;
-        uint32 _currentCount{ 0 };
-        uint32 _staleCount{ 0 };
-        uint32 _reviewCount{ 0 };
-        uint32 _missingCount{ 0 };
-        uint32 _orphanCount{ 0 };     ///< 원문 테이블에 없는 키의 번역이다. 번역 테이블에서 뺀다
-        uint32 _prefilledExact{ 0 };  ///< 번역 메모리의 같은 원문으로 채웠다
-        uint32 _prefilledFuzzy{ 0 };  ///< 번역 메모리의 비슷한 원문으로 채웠다(검토 표시)
-        bool   _bChanged{ SW_FALSE }; ///< 번역 테이블이나 번역 메모리를 고쳤다
-        bool   _bStaged{ false };     ///< 프로젝트의 `stagedCultures` 에 있다 — 출시하는 문화권이라 확인 모드에서 빠지거나 낡은 번역을 허용하지 않는다
+        string                              _culture;
+        EnumArray<TranslationState, uint32> _stateCounts{};        ///< 원문 키의 번역 상태별 수
+        uint32                              _orphanCount{ 0 };     ///< 원문 테이블에 없는 키의 번역이다. 번역 테이블에서 뺀다
+        uint32                              _prefilledExact{ 0 };  ///< 번역 메모리의 같은 원문으로 채웠다
+        uint32                              _prefilledFuzzy{ 0 };  ///< 번역 메모리의 비슷한 원문으로 채웠다(검토 표시)
+        bool                                _bChanged{ SW_FALSE }; ///< 번역 테이블이나 번역 메모리를 고쳤다
+        bool                                _bStaged{ false };     ///< 프로젝트의 `stagedCultures` 에 있다 — 출시하는 문화권이라 확인 모드에서 빠지거나 낡은 번역을 허용하지 않는다
 
         /** @brief 빠졌거나 낡았거나 검토가 남은 번역 수입니다. */
-        uint32 countIncomplete() const { return _staleCount + _reviewCount + _missingCount; }
+        uint32 countIncomplete() const { return _stateCounts[TranslationState::Stale] + _stateCounts[TranslationState::Review] + _stateCounts[TranslationState::Missing]; }
     };
 
     /** @brief 프로젝트 하나의 수집 결과입니다. */

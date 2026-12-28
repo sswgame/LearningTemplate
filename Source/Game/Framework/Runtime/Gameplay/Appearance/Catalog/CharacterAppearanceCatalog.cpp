@@ -371,31 +371,7 @@ namespace sw
                     const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
                     if ( pParam == nullptr )
                         continue;
-                    const uint64 key = value._parameter.getHash();
-                    switch ( pParam->_type )
-                    {
-                        case CustomizationType::Slider:
-                        {
-                            inoutSpec._customization.setNumber( value._parameter, value._min + ( value._max - value._min ) * CharacterAppearanceCatalog::pickUnit( seed, key ) );
-                            break;
-                        }
-                        case CustomizationType::Color:
-                        {
-                            if ( value._colorList.empty() == false )
-                            {
-                                inoutSpec._customization.setColor( value._parameter,
-                                                                   value._colorList[CharacterAppearanceCatalog::pickIndex( seed, key, static_cast<uint32>( value._colorList.size() ) )] );
-                            }
-                            break;
-                        }
-                        case CustomizationType::Choice:
-                        case CustomizationType::Attachment:
-                        {
-                            if ( value._optionList.empty() == false )
-                                inoutSpec._customization.setOption( value._parameter, pickName( value._optionList, seed, key ) );
-                            break;
-                        }
-                    }
+                    CustomizationValueTypeInfo::find( pParam->_type )._pick( value, seed, inoutSpec._customization );
                 }
             }
 

@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Client/Dev/StressTestScene.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -1627,44 +1628,64 @@ namespace sw
         return pScene->getObjectManager()->getCameraRegistry().getRegistrySerial();
     }
 
+    struct StressTestScene::FramingOps
+    {
+        void ( *_pCapture )( const StressTestScene& self, FramingInput& outInput ); ///< 맞춤 함수가 읽는 값만 채운다
+        void ( *_pFrame )( StressTestScene& self, Scene* pScene );
+
+        static void captureNothing( const StressTestScene&, FramingInput& ) {} ///< 배치는 세울 때 정해지고 바뀌지 않는다(`StressTestPrefabField::getLayout`)
+        static void captureGrid( const StressTestScene& self, FramingInput& outInput ) { outInput.gridSide = self._benchGridSide; }
+        /** @brief 줄 · 격자의 깊이를 gv_stressTestCharacters · gv_stressTestCharacterColumns 에서 계산합니다(frameCharacterCameras). */
+        static void captureCharacterRows( const StressTestScene&, FramingInput& outInput )
+        {
+            outInput.characters = gv_stressTestCharacters;
+            outInput.columns    = gv_stressTestCharacterColumns;
+        }
+        static void captureFaces( const StressTestScene&, FramingInput& outInput ) { outInput.faces = gv_stressTestFaces; }
+        static void captureRig( const StressTestScene& self, FramingInput& outInput )
+        {
+            outInput.rigCount = static_cast<uint32>( self._rigBodies.size() );
+            outInput.rigView  = gv_stressTestRigView;
+        }
+
+        static void frameGrid( StressTestScene& self, Scene* pScene ) { self.frameCameras( pScene, self._benchGridSide, self._settings._cubeSpacing ); }
+        static void framePrefab( StressTestScene& self, Scene* pScene )
+        {
+            const StressTestGridLayout& layout = self._prefabField.getLayout();
+            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
+        }
+        static void frameCharacters( StressTestScene& self, Scene* pScene )
+        {
+            const StressTestGridLayout layout = self.makeCharacterLayout();
+            self.frameCharacterCameras( pScene, layout.computeHalfExtent( self._settings._characterMinHalfExtent ), layout.computeDepth() );
+        }
+        static void frameCombat( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._settings._combatHalfExtent, self.makeCharacterLayout().computeDepth() ); }
+        static void frameRagdolls( StressTestScene& self, Scene* pScene ) { self.frameCharacterCameras( pScene, self._ragdollHalfExtent, self.makeCharacterLayout().computeDepth() ); }
+        static void frameFaces( StressTestScene& self, Scene* pScene ) { self.frameFaceCameras( pScene ); }
+        static void frameRig( StressTestScene& self, Scene* pScene ) { self.frameRigCameras( pScene ); }
+
+        static const FramingOps& get( FramingMode mode )
+        {
+            static constexpr auto kRows = EnumArray<FramingMode, FramingOps>::makeKeyed( {
+                {     FramingMode::Grid,                { &captureGrid, &frameGrid }},
+                {   FramingMode::Prefab,           { &captureNothing, &framePrefab }},
+                {FramingMode::Character, { &captureCharacterRows, &frameCharacters }},
+                {   FramingMode::Combat,     { &captureCharacterRows, &frameCombat }},
+                {  FramingMode::Ragdoll,   { &captureCharacterRows, &frameRagdolls }},
+                {      FramingMode::Rig,                  { &captureRig, &frameRig }},
+                {     FramingMode::Face,              { &captureFaces, &frameFaces }},
+            } );
+            return kRows[mode];
+        }
+    };
+
     FramingInput StressTestScene::captureFramingInput( const Scene* pScene ) const
     {
         // 모드마다 그 맞춤 함수가 읽는 값만 채웁니다(나머지는 0). 새 입력을 읽게 되면 FramingInput 에 필드를 더하고 여기서 채웁니다.
         FramingInput input;
         input.mode         = _framingMode;
         input.cameraSerial = getCameraSerial( pScene );
-        switch ( _framingMode )
-        {
-            case FramingMode::Grid:
-            {
-                input.gridSide = _benchGridSide;
-                break;
-            }
-            case FramingMode::Prefab:
-            {
-                break; // 배치는 세울 때 정해지고 바뀌지 않는다(`StressTestPrefabField::getLayout`)
-            }
-            case FramingMode::Character:
-            case FramingMode::Combat:
-            case FramingMode::Ragdoll:
-            {
-                // 줄 · 격자의 깊이를 gv_stressTestCharacters · gv_stressTestCharacterColumns 에서 계산합니다(frameCharacterCameras).
-                input.characters = gv_stressTestCharacters;
-                input.columns    = gv_stressTestCharacterColumns;
-                break;
-            }
-            case FramingMode::Face:
-            {
-                input.faces = gv_stressTestFaces;
-                break;
-            }
-            case FramingMode::Rig:
-            {
-                input.rigCount = static_cast<uint32>( _rigBodies.size() );
-                input.rigView  = gv_stressTestRigView;
-                break;
-            }
-        }
+        FramingOps::get( _framingMode )._pCapture( *this, input );
         return input;
     }
 
@@ -1672,46 +1693,7 @@ namespace sw
     {
         _framingMode = selectFramingMode( _framingMode, requested );
         _framedInput = captureFramingInput( pScene );
-        switch ( _framingMode )
-        {
-            case FramingMode::Grid:
-            {
-                frameCameras( pScene, _benchGridSide, _settings._cubeSpacing );
-                break;
-            }
-            case FramingMode::Prefab:
-            {
-                const StressTestGridLayout& layout = _prefabField.getLayout();
-                frameCharacterCameras( pScene, layout.computeHalfExtent( _settings._characterMinHalfExtent ), layout.computeDepth() );
-                break;
-            }
-            case FramingMode::Character:
-            {
-                const StressTestGridLayout layout = makeCharacterLayout();
-                frameCharacterCameras( pScene, layout.computeHalfExtent( _settings._characterMinHalfExtent ), layout.computeDepth() );
-                break;
-            }
-            case FramingMode::Combat:
-            {
-                frameCharacterCameras( pScene, _settings._combatHalfExtent, makeCharacterLayout().computeDepth() );
-                break;
-            }
-            case FramingMode::Ragdoll:
-            {
-                frameCharacterCameras( pScene, _ragdollHalfExtent, makeCharacterLayout().computeDepth() );
-                break;
-            }
-            case FramingMode::Face:
-            {
-                frameFaceCameras( pScene );
-                break;
-            }
-            case FramingMode::Rig:
-            {
-                frameRigCameras( pScene );
-                break;
-            }
-        }
+        FramingOps::get( _framingMode )._pFrame( *this, pScene );
     }
 
     void StressTestScene::update( GameSeconds deltaTime )

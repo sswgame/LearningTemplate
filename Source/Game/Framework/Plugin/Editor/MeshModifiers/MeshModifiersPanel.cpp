@@ -698,6 +698,10 @@ namespace sw::editor
                 drawReferenceListParam( session, modifier, paramIndex );
                 break;
             }
+            case MeshModifierParamType::Count:
+            {
+                break;
+            }
         }
         MeshModifiersPanelInternal::recordMark( "meshmodifiers.param", string_view( def._pName ) ); // 스칼라 · 벡터 칸은 입력칸 자신이다
     }

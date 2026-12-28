@@ -98,6 +98,18 @@ namespace sw
         ThirdPerson,  ///< 어깨 너머 시점이다. 대상의 요와 피치를 따라 어깨 피벗(대상 요로 돌린 오프셋)에서 거리만큼 물러난다. 스프링 암(`<Collision>`)이 벽 앞으로 당긴다
         FollowXY,     ///< 2D(XY 평면, +Y 가 위)다. 초점의 X, Y 에 오프셋 X, Y 를 더한 위치에 서고 Z 는 오프셋 Z(카메라 평면) 그대로다. 회전은 요와 피치(0 이면 +Z 를 본다)이고, 따라가는 속도는 `<Damping>` 이다
         Dolly,        ///< 돌리 레일이다. 카메라가 `<Dolly>` 곡선 위에서 대상에 가장 가까운 점에 서서 대상을 본다(Cinemachine Spline Dolly, 언리얼 Rig Rail)
+        Count,
+    };
+
+    /** @brief 카메라 방식 하나의 성질입니다. 방식별 자리 잡기는 `CameraModeState.cpp` 의 `placeByMode` 가 한다. */
+    struct SW_GAME_API CameraPresetModeInfo
+    {
+        bool _bPlacesItself{ false };     ///< 위치를 스스로 정한다(피벗에서 물러나지 않는다)
+        bool _bCutsOnLink{ false };       ///< 연결(포털)을 지나면 포즈를 옮기지 않고 컷한다
+        bool _bMapsPoseOnLink{ false };   ///< 연결을 지나면 조준과 포즈를 함께 옮긴다
+        bool _bTurnsInputOnLink{ false }; ///< 연결을 지나면 월드 기준 입력(요 · 팬)도 돌린다
+
+        static const CameraPresetModeInfo& get( CameraPresetMode mode );
     };
 
     /** @brief `Fixed` 프리셋이 무엇을 보는지입니다. */

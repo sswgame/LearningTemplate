@@ -103,6 +103,7 @@ namespace sw::editor
         NumberList,    ///< 수 목록. `_stride` 개씩 한 항목(예: 충돌점 = x y z 반경 세기 → stride 5)
         CurveList,     ///< 곡선 목록(예: 층마다 곡선). 항목은 `Curve` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
         ReferenceList, ///< 참조 목록(예: 대상 N 개). 항목은 `Reference` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
+        Count
     };
 
     /** @brief NumberList 표의 열 하나가 차지하는 원소와 입력칸 모양입니다. */
@@ -174,6 +175,7 @@ namespace sw::editor
         UpperLimit, ///< 주축 위 비율 상한 평면(Float, [0,1])
         Center,     ///< 모디파이어 공간 점(Vector3)
         Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
+        Count,
     };
 
     /**

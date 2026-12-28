@@ -775,64 +775,52 @@ namespace sw
             segment._pBlock     = pCandidate->_pBlock;
             segment._source     = pCandidate->_source;
         }
-        const SchedulePlaceDef*      pPlace        = pBlock != nullptr ? _pCatalog->findPlace( pBlock->_place ) : nullptr;
-        const ScheduleLocation       placeLocation = pPlace != nullptr ? pPlace->getLocation() : home;
-        const ScheduleActivityTarget target        = pDef != nullptr ? pDef->_target : ScheduleActivityTarget::Home;
-        switch ( target )
+        const SchedulePlaceDef*           pPlace        = pBlock != nullptr ? _pCatalog->findPlace( pBlock->_place ) : nullptr;
+        const ScheduleLocation            placeLocation = pPlace != nullptr ? pPlace->getLocation() : home;
+        const ScheduleActivityTarget      target        = pDef != nullptr ? pDef->_target : ScheduleActivityTarget::Home;
+        const ScheduleActivityTargetInfo& info          = ScheduleActivityTargetInfo::get( target );
+        if ( info._bGoesToPlace )
+            segment._target = placeLocation;
+        if ( info._bReservesSlot )
         {
-            case ScheduleActivityTarget::Home:
+            ScheduleReserveRequest request;
+            request._npc         = def._id;
+            request._objectType  = pBlock != nullptr ? pBlock->_objectType : hashed_string{};
+            request._area        = placeLocation._area;
+            request._near        = placeLocation._position;
+            request._day         = day;
+            request._startMinute = startMinute;
+            request._endMinute   = endMinute;
+            ScheduleLocation reserved;
+            uint32           reservationID = 0;
+            if ( _services._pLocator->reserve( request, reserved, reservationID ) )
             {
-                break;
+                segment._target        = reserved;
+                segment._reservationID = reservationID;
             }
-            case ScheduleActivityTarget::Place:
-            case ScheduleActivityTarget::Appointment:
+        }
+        if ( info._bWanders )
+        {
+            // 돌아다니기 — `every` 분마다 장소 둘레의 새 자리. 자리는 (씨앗, NPC, 날, 시각)의 해시라 몇 번을 다시 세워도 같다.
+            // 블록 없는 시간의 활동(`idle`)은 카탈로그가 집 활동만 받는다(`ScheduleCatalog::loadNPC`) — 돌아다니기는 늘 블록의 것이다.
+            SW_ASSERT( pBlock != nullptr );
+            const int32   stepMinutes = MathUtil::max( 1, pBlock->_wanderMinutes );
+            const float32 radius      = pBlock->_radius.has_value() ? *pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
+            const uint32  npcKey      = computeNameKey( def._id );
+            for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
             {
-                segment._target = placeLocation;
-                break;
+                const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
+                const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
+                const float32   length = radius * MathUtil::sqrt( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
+                ScheduleSegment hop    = segment;
+                hop._startMinute       = hopStart;
+                hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
+                hop._bLeaveEarly       = hopStart == startMinute ? SW_TRUE : SW_FALSE;
+                hop._target._area      = placeLocation._area;
+                hop._target._position  = _services._pPlanning->offsetInPlane( placeLocation._position, length * MathUtil::cos( angle ), length * MathUtil::sin( angle ) );
+                outSegments.push_back( hop );
             }
-            case ScheduleActivityTarget::SmartObject:
-            {
-                segment._target = placeLocation;
-                ScheduleReserveRequest request;
-                request._npc         = def._id;
-                request._objectType  = pBlock != nullptr ? pBlock->_objectType : hashed_string{};
-                request._area        = placeLocation._area;
-                request._near        = placeLocation._position;
-                request._day         = day;
-                request._startMinute = startMinute;
-                request._endMinute   = endMinute;
-                ScheduleLocation reserved;
-                uint32           reservationID = 0;
-                if ( _services._pLocator->reserve( request, reserved, reservationID ) )
-                {
-                    segment._target        = reserved;
-                    segment._reservationID = reservationID;
-                }
-                break;
-            }
-            case ScheduleActivityTarget::Wander:
-            {
-                // 돌아다니기 — `every` 분마다 장소 둘레의 새 자리. 자리는 (씨앗, NPC, 날, 시각)의 해시라 몇 번을 다시 세워도 같다.
-                // 블록 없는 시간의 활동(`idle`)은 카탈로그가 집 활동만 받는다(`ScheduleCatalog::loadNPC`) — 돌아다니기는 늘 블록의 것이다.
-                SW_ASSERT( pBlock != nullptr );
-                const int32   stepMinutes = MathUtil::max( 1, pBlock->_wanderMinutes );
-                const float32 radius      = pBlock->_radius.has_value() ? *pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
-                const uint32  npcKey      = computeNameKey( def._id );
-                for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
-                {
-                    const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
-                    const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
-                    const float32   length = radius * MathUtil::sqrt( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
-                    ScheduleSegment hop    = segment;
-                    hop._startMinute       = hopStart;
-                    hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
-                    hop._bLeaveEarly       = hopStart == startMinute ? SW_TRUE : SW_FALSE;
-                    hop._target._area      = placeLocation._area;
-                    hop._target._position  = _services._pPlanning->offsetInPlane( placeLocation._position, length * MathUtil::cos( angle ), length * MathUtil::sin( angle ) );
-                    outSegments.push_back( hop );
-                }
-                return;
-            }
+            return;
         }
         outSegments.push_back( segment );
     }

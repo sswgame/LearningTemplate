@@ -52,8 +52,6 @@ namespace sw::editor
     {
     private:
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        /** @brief 플래그 층의 `0xRRGGBB` 색을 불투명 `0xAARRGGBB` 로 만드는 알파 바이트입니다. */
-        static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
         /** @brief 칸 테두리를 그리는 가장 작은 칸 크기(화면 px)입니다. 이보다 작으면 테두리 1 px 가 칸을 거의 덮는다. */
         static constexpr float32 kMinBorderCellSize = 6.0f;
 
@@ -275,14 +273,12 @@ namespace sw::editor
 
     void TileMapPanel::drawGridCells( ImDrawList* pDl, const ImVec2& origin, float32 cell, const TileCellRange& range )
     {
-        const ImU32         emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
-        const ImU32         dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
-        const ImU32         borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
-        const bool          bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
-        const TileMapData&  map         = _document.getMap();
-        const PaintLayer    layer       = _document.getPaintLayer();
-        const TileFlagLayer flagLayer   = _document.getFlagLayer();
-        void*               pAtlasTexture{ nullptr };
+        const ImU32      emptyColor  = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) );
+        const ImU32      dataColor   = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ); // 강조색은 데이터에 쓴다
+        const ImU32      borderColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) );
+        const bool       bDrawBorder = cell >= kMinBorderCellSize; // 작게 보면 테두리가 칸을 덮고 그리기 수만 두 배다
+        const PaintLayer layer       = _document.getPaintLayer();
+        void*            pAtlasTexture{ nullptr };
         if ( layer == PaintLayer::Tile )
         {
             (void)_document.refreshBrushIndices();
@@ -294,42 +290,10 @@ namespace sw::editor
         {
             for ( int32 tileX = range._min._x; tileX < range._max._x; ++tileX )
             {
-                const size_t tileIndex = _document.getIndexOf( tileX, tileY );
-                ImU32        color     = emptyColor;
-                switch ( layer )
-                {
-                    case PaintLayer::Visual:
-                    {
-                        const TileMapData::Visual& tileVisual = map._visualList[tileIndex];
-                        color                                 = EditorColorUtil::toImU32( Color::fromBytes( tileVisual._tintR, tileVisual._tintG, tileVisual._tintB ) );
-                        break;
-                    }
-                    case PaintLayer::Warp:
-                    {
-                        color = _document.findWarpAt( tileX, tileY ) != nullptr ? dataColor : emptyColor; // 색인은 워프 목록이 바뀔 때만 다시 짓는다
-                        break;
-                    }
-                    case PaintLayer::Tile:
-                    {
-                        break; // 아래에서 셀마다 그린다(아틀라스 이미지, 없으면 브러시 색 + 규칙이 고른 셀 번호)
-                    }
-                    case PaintLayer::Flag:
-                    {
-                        const TileFlagLayerInfo& info = kTileFlagLayerInfos[static_cast<size_t>( flagLayer )];
-                        const uint32             rgb  = map.getFlagLayer( flagLayer )[tileIndex] != 0 ? info._onColorRGB : info._offColorRGB;
-                        color                         = EditorColorUtil::toImU32( Color::fromArgb( kOpaqueAlphaMask | rgb ) );
-                        break;
-                    }
-                    case PaintLayer::Data:
-                    {
-                        // 기본값인 칸은 빈 칸 색, 기본값과 다른 칸은 데이터 색이다(값은 스포이트로 읽는다).
-                        const int32 dataLayerIndex = _document.getDataLayerIndex();
-                        int32       value          = 0;
-                        if ( map.tryGetCellData( dataLayerIndex, tileX, tileY, value ) && value != map._dataLayerList[static_cast<size_t>( dataLayerIndex )]._defaultValue )
-                            color = dataColor;
-                        break;
-                    }
-                }
+                const TileCellSwatch swatch = _document.findCellSwatch( tileX, tileY );
+                ImU32                color  = swatch._bData ? dataColor : emptyColor;
+                if ( swatch._color.has_value() )
+                    color = EditorColorUtil::toImU32( *swatch._color );
 
                 const ImVec2 p0( origin.x + static_cast<float32>( tileX ) * cell, origin.y + static_cast<float32>( tileY ) * cell );
                 const ImVec2 p1( p0.x + cell - 1.0f, p0.y + cell - 1.0f );

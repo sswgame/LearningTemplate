@@ -6,6 +6,8 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "Core/Base/EnumUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -13,6 +15,7 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
 
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamTypeInfo.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "shared/mesh/mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
@@ -116,12 +119,6 @@ namespace sw::editor
                                             inoutMesh.hasNormal() ? span<float3>( inoutMesh._normalList ) : span<float3>{} );
             }
 
-            static bool isScalarType( MeshModifierParamType type )
-            {
-                return type == MeshModifierParamType::Float || type == MeshModifierParamType::Int || type == MeshModifierParamType::Bool ||
-                       type == MeshModifierParamType::Axis;
-            }
-
             /** @brief 선형 키 하나입니다(자동 접선 없음 - 보간이 Linear 면 접선은 안 쓰인다). */
             static FloatCurveKey makeLinearKey( float32 time, float32 value )
             {
@@ -131,30 +128,6 @@ namespace sw::editor
                 key._interpolation = CurveInterpolation::Linear;
                 key._bAutoTangent  = false;
                 return key;
-            }
-
-            /**
-             * @brief 곡선을 매개변수 규칙으로 다듬어 @p outCurve 에 넣습니다: 유한하지 않은 키는 버리고, 시간은 [0,1] 로 자르고, 접선이 유한하지 않으면 0 으로 하고,
-             *        시간 순으로 정렬한 뒤 자동 접선 키의 접선을 다시 센다.
-             */
-            static void sanitizeCurve( const FloatCurve& source, FloatCurve& outCurve )
-            {
-                FloatCurve result{};
-                result._keys.reserve( source._keys.size() );
-                for ( const FloatCurveKey& sourceKey : source._keys )
-                {
-                    if ( MathUtil::isFinite( sourceKey._time ) == false || MathUtil::isFinite( sourceKey._value ) == false )
-                        continue;
-                    FloatCurveKey key = sourceKey;
-                    key._time         = MathUtil::saturate( key._time );
-                    if ( MathUtil::isFinite( key._arriveTangent ) == false )
-                        key._arriveTangent = 0.0f;
-                    if ( MathUtil::isFinite( key._leaveTangent ) == false )
-                        key._leaveTangent = 0.0f;
-                    result._keys.push_back( key );
-                }
-                result.sortAndComputeAutoTangents();
-                outCurve = std::move( result );
             }
 
             static void makeDefaultValue( const MeshModifierParamDef& def, MeshModifierParamValue& outValue )
@@ -197,20 +170,18 @@ namespace sw::editor
 
     bool MeshModifierParamDef::hasAcceptedRangeType() const
     {
-        switch ( _rangeType )
-        {
-            case ModifierRangeType::Radius:
-            case ModifierRangeType::LowerLimit:
-            case ModifierRangeType::UpperLimit:
-                return _type == MeshModifierParamType::Float;
-            case ModifierRangeType::Center:
-                return _type == MeshModifierParamType::Vector3;
-            case ModifierRangeType::Direction:
-                return _type == MeshModifierParamType::Float || _type == MeshModifierParamType::Vector3;
-            case ModifierRangeType::None:
-                return true;
-        }
-        return false;
+        // 범위 종류마다 그릴 수 있는 값 종류. 범위가 없으면(None) 어느 값 종류든 받는다.
+        constexpr uint32                                      kFloat             = EnumUtil::bit<uint32>( MeshModifierParamType::Float );
+        constexpr uint32                                      kVector3           = EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 );
+        static constexpr EnumArray<ModifierRangeType, uint32> kAcceptedTypeMasks = EnumArray<ModifierRangeType, uint32>::makeKeyed( {
+            {      ModifierRangeType::None,               ~0u},
+            {    ModifierRangeType::Radius,            kFloat},
+            {ModifierRangeType::LowerLimit,            kFloat},
+            {ModifierRangeType::UpperLimit,            kFloat},
+            {    ModifierRangeType::Center,          kVector3},
+            { ModifierRangeType::Direction, kFloat | kVector3},
+        } );
+        return ( kAcceptedTypeMasks[_rangeType] & EnumUtil::bit<uint32>( _type ) ) != 0;
     }
 
     MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeType rangeType ) const
@@ -394,40 +365,15 @@ namespace sw::editor
     {
         if ( supportsGPU() == false )
             return false;
-        for ( size_t index = 0; index < _paramDefs.size(); ++index )
-        {
-            const MeshModifierParamType type  = _paramDefs[index]._type;
-            const float3&               value = _paramValues[index]._value;
-            if ( MeshModifierInternal::isScalarType( type ) )
-            {
-                outValues.push_back( float4{ value._x, 0.0f, 0.0f, 0.0f } );
-            }
-            else if ( type == MeshModifierParamType::Vector3 )
-            {
-                outValues.push_back( float4{ value._x, value._y, value._z, 0.0f } );
-            }
-            else if ( type == MeshModifierParamType::Curve )
-            {
-                float32 samples[kGPUCurveSampleCount];
-                for ( uint32 sample = 0; sample < kGPUCurveSampleCount; ++sample )
-                {
-                    samples[sample] = evaluateCurve( static_cast<uint32>( index ), static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 ) );
-                }
-                packFloats( samples, kGPUCurveSampleCount, outValues );
-            }
-        }
         // 수 목록은 고정 매개변수 뒤에 모은다 - 길이가 가변이라 앞에 두면 뒤따르는 매개변수의 번호가 밀린다(셰이더는 번호를 컴파일 때 안다).
-        // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 안전 stride(`getSafeStride`)로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
-        for ( size_t index = 0; index < _paramDefs.size(); ++index )
+        for ( const bool bAfterFixed : { false, true } )
         {
-            if ( _paramDefs[index]._type != MeshModifierParamType::NumberList )
-                continue;
-            const vector<float32>& numbers      = _paramValues[index]._numbers;
-            const uint32           stride       = _paramDefs[index].getSafeStride();
-            const size_t           itemCount    = numbers.size() / stride;
-            const size_t           elementCount = itemCount * stride;
-            outValues.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
-            packFloats( numbers.data(), elementCount, outValues );
+            for ( size_t index = 0; index < _paramDefs.size(); ++index )
+            {
+                const MeshModifierStorageInfo& info = MeshModifierStorageInfo::find( _paramDefs[index]._type );
+                if ( info._bPackedAfterFixed == bAfterFixed && info._packGPU != nullptr )
+                    info._packGPU( _paramDefs[index], _paramValues[index], outValues );
+            }
         }
         return true;
     }
@@ -492,129 +438,57 @@ namespace sw::editor
 
     void MeshModifier::setScalar( uint32 paramIndex, float32 value )
     {
-        const MeshModifierParamDef& def = _paramDefs[paramIndex];
-        if ( MeshModifierInternal::isScalarType( def._type ) == false || MathUtil::isFinite( value ) == false )
+        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Scalar )
             return;
-        float32 clamped = value;
-        if ( def._type == MeshModifierParamType::Bool )
-            clamped = value != 0.0f ? 1.0f : 0.0f;
-        else if ( def._type == MeshModifierParamType::Axis )
-            clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), 0.0f, 2.0f );
-        else if ( def._type == MeshModifierParamType::Int )
-            clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), def._range._min, def._range._max );
-        else
-            clamped = MathUtil::clamp( value, def._range._min, def._range._max );
-        _paramValues[paramIndex]._value._x = clamped;
+        MeshModifierParamValue source{};
+        source._value._x = value;
+        setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setVector3( uint32 paramIndex, const float3& value )
     {
-        const MeshModifierParamDef& def = _paramDefs[paramIndex];
-        if ( def._type != MeshModifierParamType::Vector3 )
+        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Vector3 )
             return;
-        const bool bFinite = value.isFinite();
-        if ( bFinite == false )
-            return;
-        _paramValues[paramIndex]._value = float3{ MathUtil::clamp( value._x, def._range._min, def._range._max ), MathUtil::clamp( value._y, def._range._min, def._range._max ),
-                                                  MathUtil::clamp( value._z, def._range._min, def._range._max ) };
+        MeshModifierParamValue source{};
+        source._value = value;
+        setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& keys )
     {
-        if ( _paramDefs[paramIndex]._type != MeshModifierParamType::Curve )
+        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Curve )
             return;
-        FloatCurve curve{};
-        curve._keys.reserve( keys.size() );
+        MeshModifierParamValue source{};
+        source._curve._keys.reserve( keys.size() );
         for ( const float2& key : keys )
         {
-            curve._keys.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
+            source._curve._keys.push_back( MeshModifierInternal::makeLinearKey( key._x, key._y ) );
         }
-        MeshModifierInternal::sanitizeCurve( curve, _paramValues[paramIndex]._curve );
+        setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& numbers )
     {
-        const MeshModifierParamDef& def = _paramDefs[paramIndex];
-        if ( def._type != MeshModifierParamType::NumberList )
+        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::NumberList )
             return;
-        const size_t     stride     = def.getSafeStride();
-        const size_t     count      = ( numbers.size() / stride ) * stride;
-        vector<float32>& outNumbers = _paramValues[paramIndex]._numbers;
-        outNumbers.clear();
-        outNumbers.reserve( count );
-        for ( size_t index = 0; index < count; ++index )
-        {
-            const float32 value = numbers[index];
-            outNumbers.push_back( MathUtil::isFinite( value ) ? MathUtil::clamp( value, def._range._min, def._range._max ) : 0.0f );
-        }
+        MeshModifierParamValue source{};
+        source._numbers = numbers;
+        setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setText( uint32 paramIndex, string_view text )
     {
-        const MeshModifierParamType type = _paramDefs[paramIndex]._type;
-        if ( type != MeshModifierParamType::Reference && type != MeshModifierParamType::AssetPath )
+        if ( MeshModifierParamTypeInfo::find( _paramDefs[paramIndex]._type )._storageType != MeshModifierStorageType::Text )
             return;
-        _paramValues[paramIndex]._text = string( text );
+        MeshModifierParamValue source{};
+        source._text = string( text );
+        setParamValue( paramIndex, source );
     }
 
     void MeshModifier::setParamValue( uint32 paramIndex, const MeshModifierParamValue& value )
     {
         const MeshModifierParamDef& def = _paramDefs[paramIndex];
-        switch ( def._type )
-        {
-            case MeshModifierParamType::Float:
-            case MeshModifierParamType::Int:
-            case MeshModifierParamType::Bool:
-            case MeshModifierParamType::Axis:
-            {
-                setScalar( paramIndex, value._value._x );
-                break;
-            }
-            case MeshModifierParamType::Vector3:
-            {
-                setVector3( paramIndex, value._value );
-                break;
-            }
-            case MeshModifierParamType::Curve:
-            {
-                MeshModifierInternal::sanitizeCurve( value._curve, _paramValues[paramIndex]._curve );
-                break;
-            }
-            case MeshModifierParamType::CurveList:
-            {
-                const size_t        count   = MathUtil::min( value._curves.size(), def.getListLimit() );
-                vector<FloatCurve>& targets = _paramValues[paramIndex]._curves;
-                targets.clear();
-                targets.resize( count );
-                for ( size_t index = 0; index < count; ++index )
-                {
-                    MeshModifierInternal::sanitizeCurve( value._curves[index], targets[index] );
-                }
-                break;
-            }
-            case MeshModifierParamType::NumberList:
-            {
-                setNumberList( paramIndex, value._numbers );
-                break;
-            }
-            case MeshModifierParamType::Reference:
-            case MeshModifierParamType::AssetPath:
-            {
-                setText( paramIndex, value._text );
-                break;
-            }
-            case MeshModifierParamType::ReferenceList:
-            {
-                const size_t    count   = MathUtil::min( value._texts.size(), def.getListLimit() );
-                vector<string>& targets = _paramValues[paramIndex]._texts;
-                targets.clear();
-                for ( size_t index = 0; index < count; ++index )
-                {
-                    targets.push_back( value._texts[index] );
-                }
-                break;
-            }
-        }
+        MeshModifierStorageInfo::find( def._type )._conform( def, value, _paramValues[paramIndex] );
     }
 
     MeshModifierParamDef MeshModifier::makeLimitParam( ModifierRangeType type, const utf8* pTooltip )

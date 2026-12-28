@@ -318,46 +318,29 @@ namespace sw
         bool          bMoveOutput = false;
         for ( Layer& layer : _layers )
         {
-            CameraModeState& state  = layer._state;
-            state._previousFocus    = link.transformPoint( state._previousFocus );
-            state._bobPreviousFocus = link.transformPoint( state._bobPreviousFocus );
-            state._lookAhead        = link.transformDirection( state._lookAhead );
-            bMoveOutput             = false;
-            switch ( layer._def._view._mode )
+            CameraModeState& state           = layer._state;
+            state._previousFocus             = link.transformPoint( state._previousFocus );
+            state._bobPreviousFocus          = link.transformPoint( state._bobPreviousFocus );
+            state._lookAhead                 = link.transformDirection( state._lookAhead );
+            bMoveOutput                      = false;
+            const CameraPresetModeInfo& mode = CameraPresetModeInfo::get( layer._def._view._mode );
+            if ( mode._bTurnsInputOnLink )
             {
-                case CameraPresetMode::Fixed:
-                {
-                    break;
-                }
-                case CameraPresetMode::Orbit:
-                {
-                    state._yawOffset = MathUtil::wrapAngle( state._yawOffset + turnedYaw );
-                    state._aimYaw    = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
-                    state._panOffset = link.transformDirection( state._panOffset );
-                    mapPose( layer._dampedPose );
-                    mapPose( layer._pose );
-                    bMoveOutput = true;
-                    break;
-                }
-                case CameraPresetMode::FirstPerson:
-                case CameraPresetMode::ThirdPerson:
-                case CameraPresetMode::Follow:
-                {
-                    state._aimYaw = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
-                    mapPose( layer._dampedPose );
-                    mapPose( layer._pose );
-                    bMoveOutput = true;
-                    break;
-                }
-                case CameraPresetMode::OrthoTopDown:
-                case CameraPresetMode::FollowXY:
-                case CameraPresetMode::Dolly:
-                {
-                    layer._bFresh = SW_TRUE;
-                    if ( _bHasPose == SW_TRUE )
-                        _bCutQueued = SW_TRUE;
-                    break;
-                }
+                state._yawOffset = MathUtil::wrapAngle( state._yawOffset + turnedYaw );
+                state._panOffset = link.transformDirection( state._panOffset );
+            }
+            if ( mode._bMapsPoseOnLink )
+            {
+                state._aimYaw = MathUtil::wrapAngle( state._aimYaw + turnedYaw );
+                mapPose( layer._dampedPose );
+                mapPose( layer._pose );
+                bMoveOutput = true;
+            }
+            if ( mode._bCutsOnLink )
+            {
+                layer._bFresh = SW_TRUE;
+                if ( _bHasPose == SW_TRUE )
+                    _bCutQueued = SW_TRUE;
             }
         }
         // 낸 포즈는 맨 위 층이 움직이는 모드일 때만 옮긴다.

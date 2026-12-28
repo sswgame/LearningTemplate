@@ -80,35 +80,7 @@ namespace sw
         uint64 hash = 0;
         for ( const GlobalVariableInfo* pInfo : _variables )
         {
-            uint64 value = 0;
-            switch ( pInfo->_type )
-            {
-                case GlobalVariableType::Boolean:
-                {
-                    value = pInfo->getValue<bool>() ? 1u : 0u;
-                    break;
-                }
-                case GlobalVariableType::Int32:
-                case GlobalVariableType::Enum:
-                {
-                    value = static_cast<uint64>( static_cast<int64>( pInfo->getValue<int32>() ) );
-                    break;
-                }
-                case GlobalVariableType::Float:
-                {
-                    value = Hash::compute<HashAlgorithm::Local>( pInfo->getValue<float32>() );
-                    break;
-                }
-                case GlobalVariableType::String:
-                case GlobalVariableType::DiskPath:
-                case GlobalVariableType::Secret:
-                case GlobalVariableType::Count:
-                {
-                    value = Hash::compute<HashAlgorithm::Local>( pInfo->getValueAsString() ); // 비밀 값은 가린 글이라 바뀜을 보지 않는다
-                    break;
-                }
-            }
-            hash = Hash::compute<HashAlgorithm::Local>( hash, value );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, pInfo->computeValueHash() );
         }
         return hash;
     }

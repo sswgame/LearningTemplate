@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -251,6 +252,53 @@ namespace sw::editor
                 return bChanged;
             }
 
+            static bool drawChip( const EditorButtonDesc& desc )
+            {
+                const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
+                ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
+                const bool bPressed = ImGui::Button( desc._pID );
+                ImGui::PopStyleColor();
+                return bPressed;
+            }
+            static bool drawText( const EditorButtonDesc& desc ) { return ImGui::Button( desc._pID, desc._size.toImGui() ); }
+            static bool drawSmallText( const EditorButtonDesc& desc ) { return ImGui::SmallButton( desc._pID ); }
+            static bool drawSmall( const EditorButtonDesc& desc )
+            {
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
+                const ScopedEditorID buttonID( desc._pID );
+                return ImGui::SmallButton( desc._pIcon );
+            }
+            /** @brief 정사각 아이콘 단추입니다. 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). */
+            static bool drawSquareIcon( const EditorButtonDesc& desc, const utf8* pIcon, bool bActiveFill )
+            {
+                const float32 side = ImGui::GetFrameHeight();
+                ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+                bool bPressed = false;
+                {
+                    const ScopedEditorStyle noBorder{
+                        { ImGuiStyleVar_FrameBorderSize, EditorPx{ 0.0f } }
+                    };
+                    const ScopedEditorID buttonID( desc._pID );
+                    bPressed = ImGui::Button( pIcon, ImVec2{ side, side } );
+                }
+                ImGui::PopStyleColor();
+                return bPressed;
+            }
+            /** @brief 상태를 아이콘이 보이지 않는 `Icon` 만 켜졌을 때 중립 단계 바탕을 깐다. */
+            static bool drawIcon( const EditorButtonDesc& desc ) { return drawSquareIcon( desc, desc._pIcon, desc._bOn ); }
+            static bool drawStateIcon( const EditorButtonDesc& desc ) { return drawSquareIcon( desc, desc._bOn ? desc._pIcon : desc._pIconOff, false ); }
+            static bool drawArrow( const EditorButtonDesc& desc ) { return ImGui::ArrowButton( desc._pID, desc._arrowDir ); }
+
+            static float32 measureText( const EditorButtonDesc& desc )
+            {
+                const float32 fixedWidth = desc._size.toImGui().x;
+                return fixedWidth > 0.0f ? fixedWidth : EditorChrome::measureSmallButton( desc._pID );
+            }
+            static float32 measureLabel( const EditorButtonDesc& desc ) { return EditorChrome::measureSmallButton( desc._pID ); }
+            static float32 measureIconLabel( const EditorButtonDesc& desc ) { return EditorChrome::measureSmallButton( desc._pIcon ); }
+            /** @brief 아이콘 · 화살표 단추는 한 변이 줄 높이인 정사각이다. */
+            static float32 measureSquare( const EditorButtonDesc& ) { return EditorChrome::measureArrowButton(); }
+
             /**
              * @brief 단추 · 토글 · 고르기 항목 · 메뉴 항목이 함께 쓰는 툴팁입니다. 막힌 항목도 띄우고, 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다.
              * @details 단축키 글은 띄울 때만 만든다. 보일 글이 하나도 없으면(단축키가 비어 나온 경우 포함) 빈 툴팁을 열지 않는다.
@@ -322,6 +370,27 @@ namespace sw::editor
                 return true;
             }
         };
+
+        /** @brief 단추 모양 하나의 줄입니다. */
+        struct EditorButtonShapeInfo
+        {
+            bool ( *_pDraw )( const EditorButtonDesc& );
+            float32 ( *_pMeasure )( const EditorButtonDesc& ); ///< 앞 항목에 이어 그릴 때 드는 폭
+            bool _bShowsState{ false };                        ///< 꺼짐 아이콘 · 툴팁이 따로 있다
+            bool _bMutedAtDefault{ false };                    ///< 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색
+        };
+
+        using Internal               = EditorWidgetsInternal;
+        constexpr auto kButtonShapes = EnumArray<EditorButtonType, EditorButtonShapeInfo>::makeKeyed( {
+            {        EditorButtonType::Chip,                   { &Internal::drawChip, &Internal::measureLabel }},
+            {        EditorButtonType::Text,                    { &Internal::drawText, &Internal::measureText }},
+            {   EditorButtonType::SmallText,              { &Internal::drawSmallText, &Internal::measureLabel }},
+            {        EditorButtonType::Icon,                  { &Internal::drawIcon, &Internal::measureSquare }},
+            {   EditorButtonType::StateIcon,       { &Internal::drawStateIcon, &Internal::measureSquare, true }},
+            {EditorButtonType::RowStateIcon, { &Internal::drawStateIcon, &Internal::measureSquare, true, true }},
+            {       EditorButtonType::Small,              { &Internal::drawSmall, &Internal::measureIconLabel }},
+            {       EditorButtonType::Arrow,                 { &Internal::drawArrow, &Internal::measureSquare }},
+        } );
     } // namespace
 
     EditInteraction EditorWidgets::getEditInteraction()
@@ -485,103 +554,25 @@ namespace sw::editor
 
     bool EditorWidgets::drawButton( const EditorButtonDesc& desc )
     {
-        const bool bDisabled  = desc._pDisabledReason != nullptr;
-        const bool bStateIcon = desc._shape == EditorButtonType::StateIcon || desc._shape == EditorButtonType::RowStateIcon;
-        const bool bMuted     = desc._shape == EditorButtonType::RowStateIcon && desc._bOn == desc._bDefaultOn;
-        bool       bPressed   = false;
+        const bool                   bDisabled = desc._pDisabledReason != nullptr;
+        const EditorButtonShapeInfo& shape     = kButtonShapes[desc._shape];
+        const bool                   bStateOff = shape._bShowsState && desc._bOn == false;
+        const bool                   bMuted    = shape._bMutedAtDefault && desc._bOn == desc._bDefaultOn;
+        bool                         bPressed  = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
             ScopedEditorStyle        mutedText;
             if ( bMuted )
                 mutedText.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
-            switch ( desc._shape )
-            {
-                case EditorButtonType::Chip:
-                {
-                    const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
-                    ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
-                    bPressed = ImGui::Button( desc._pID );
-                    ImGui::PopStyleColor();
-                    break;
-                }
-                case EditorButtonType::Text:
-                {
-                    bPressed = ImGui::Button( desc._pID, desc._size.toImGui() );
-                    break;
-                }
-                case EditorButtonType::SmallText:
-                {
-                    bPressed = ImGui::SmallButton( desc._pID );
-                    break;
-                }
-                case EditorButtonType::Small:
-                {
-                    EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
-                    const ScopedEditorID buttonID( desc._pID );
-                    bPressed = ImGui::SmallButton( desc._pIcon );
-                    break;
-                }
-                case EditorButtonType::Icon:
-                case EditorButtonType::StateIcon:
-                case EditorButtonType::RowStateIcon:
-                {
-                    // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
-                    const float32 side        = ImGui::GetFrameHeight();
-                    const bool    bActiveFill = desc._shape == EditorButtonType::Icon && desc._bOn;
-                    ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-                    {
-                        const ScopedEditorStyle noBorder{
-                            { ImGuiStyleVar_FrameBorderSize, EditorPx{ 0.0f } }
-                        };
-                        const ScopedEditorID buttonID( desc._pID );
-                        bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
-                    }
-                    ImGui::PopStyleColor();
-                    break;
-                }
-                case EditorButtonType::Arrow:
-                {
-                    bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
-                    break;
-                }
-            }
+            bPressed = shape._pDraw( desc );
         }
-        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip, desc._pTooltipDetail, desc._shortcut );
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, bStateOff ? desc._pTooltipOff : desc._pTooltip, desc._pTooltipDetail, desc._shortcut );
         return bPressed && bDisabled == false;
     }
 
     bool EditorWidgets::drawInlineButton( const EditorButtonDesc& desc )
     {
-        float32 width = 0.0f;
-        switch ( desc._shape )
-        {
-            case EditorButtonType::Text:
-            {
-                const float32 fixedWidth = desc._size.toImGui().x;
-                width                    = fixedWidth > 0.0f ? fixedWidth : EditorChrome::measureSmallButton( desc._pID );
-                break;
-            }
-            case EditorButtonType::Chip:
-            case EditorButtonType::SmallText:
-            {
-                width = EditorChrome::measureSmallButton( desc._pID );
-                break;
-            }
-            case EditorButtonType::Small:
-            {
-                width = EditorChrome::measureSmallButton( desc._pIcon );
-                break;
-            }
-            case EditorButtonType::Icon:
-            case EditorButtonType::StateIcon:
-            case EditorButtonType::RowStateIcon:
-            case EditorButtonType::Arrow:
-            {
-                width = EditorChrome::measureArrowButton(); // 아이콘 · 화살표 단추는 한 변이 줄 높이인 정사각이다
-                break;
-            }
-        }
-        EditorChrome::sameLineIfFits( width );
+        EditorChrome::sameLineIfFits( kButtonShapes[desc._shape]._pMeasure( desc ) );
         return drawButton( desc );
     }
 

@@ -684,8 +684,7 @@ namespace sw
                     continue;
                 }
                 const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
-                const bool bFits       = ( pParam->_type == CustomizationType::Slider && value._bHasNumber == SW_TRUE ) || ( pParam->_type == CustomizationType::Color && value._colorList.empty() == false ) || ( bOptionType && value._optionList.empty() == false );
-                if ( bFits == false )
+                if ( CustomizationValueTypeInfo::find( pParam->_type )._isPresetValueFit( value ) == false )
                     _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_type ) );
                 for ( const hashed_string& option : value._optionList )
                 {

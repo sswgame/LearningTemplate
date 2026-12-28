@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
@@ -91,6 +92,13 @@ namespace sw::editor
         float32 _zoom; ///< 칸 크기 배율
     };
 
+    /** @brief 캔버스 칸 하나를 채울 색의 뜻입니다. 테마 색은 창이 고릅니다. */
+    struct TileCellSwatch
+    {
+        optional<Color> _color{};        ///< 맵 · 플래그 표가 정한 색
+        bool            _bData{ false }; ///< 데이터가 있는 칸(창의 강조색). 둘 다 아니면 빈 칸이다
+    };
+
     /**
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
@@ -112,9 +120,10 @@ namespace sw::editor
             Tile,
             Flag,
             Data, ///< 맵 데이터가 정한 정수 데이터 레이어(`TileMapData::DataLayer`). `getDataLayerIndex` 가 고른다
+            Count
         };
-        /** @brief 레이어 목록에서 플래그 레이어보다 앞에 오는 항목 수입니다. Visual, Warp, Tile 이 해당합니다. */
-        static constexpr int32 kFixedPaintLayerCount = 3;
+        /** @brief 레이어 목록에서 플래그 레이어보다 앞에 오는 항목 수입니다(열거에서 `Flag` 앞의 것). */
+        static constexpr int32 kFixedPaintLayerCount = static_cast<int32>( PaintLayer::Flag );
 
         /** @brief 캔버스를 눌렀을 때 하는 일입니다(`TileMapPaintTool`). */
         using PaintTool = TileMapPaintTool;
@@ -220,6 +229,8 @@ namespace sw::editor
         const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
+        /** @brief 맵 안 칸 (@p x, @p y) 를 현재 레이어로 볼 때 채울 색입니다(Tile 레이어의 그림은 창이 덧그린다). */
+        TileCellSwatch findCellSwatch( int32 x, int32 y ) const;
         /** @brief 좌표가 맵 범위 안이면 true 입니다. */
         bool isInBounds( int32 x, int32 y ) const;
         /** @brief (x, y)의 1차원 인덱스를 반환합니다. */
@@ -254,6 +265,9 @@ namespace sw::editor
         static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
+        /** @brief 레이어마다의 칠하기 · 읽기 줄 표입니다(`.cpp`). */
+        struct LayerOps;
+
         ToolAssetLoadResult readDocument( string_view path, TileMapData& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵(새 맵이면 빈 맵)을 받고, 읽은 파일이면 경로 칸을 그 경로로 둡니다. */
         void applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult result ) noexcept override;
@@ -265,8 +279,6 @@ namespace sw::editor
         void               applyMapData( TileMapData data );
         /** @brief 맵이 가리키는 타일셋을 읽습니다. 이미 그 경로를 읽었으면 다시 읽지 않습니다. 읽지 못하면 상태 줄에 알립니다. */
         void refreshTileSet();
-        /** @brief 지정한 셀에 현재 레이어를 페인트합니다. 바꾼 것이 없으면 false 입니다. */
-        bool paintCell( int32 x, int32 y );
         /** @brief `_strokeCells` 의 셀을 모두 칠합니다. 하나라도 칠했으면 true 입니다. */
         bool paintStrokeCells();
         /** @brief 현재 레이어에서 셀마다 비교할 값을 채웁니다. 채우기 도구가 씁니다. */

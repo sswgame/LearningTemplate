@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -172,6 +173,7 @@ namespace sw
         Stale,       ///< 원문이 바뀐 뒤의 번역입니다.
         Review,      ///< 검토 표시가 있습니다.
         Orphan,      ///< 원문 테이블에 없는 키의 번역입니다.
+        Count,
     };
 
     /**
@@ -183,6 +185,8 @@ namespace sw
     {
     public:
         static constexpr const utf8* kExtension = ".translation.xml";
+        /** @brief 번역은 있지만 번역가가 확인해야 하는 상태(낡음 · 검토 표시)인지입니다. 확인 단추와 PO 의 fuzzy 표시가 쓴다. */
+        static constexpr bool needsConfirmation( TranslationState state ) { return state == TranslationState::Stale || state == TranslationState::Review; }
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },

@@ -41,6 +41,31 @@ namespace sw::editor
 
             /** @brief 문화권 진행 막대의 폭(글자 수)입니다. */
             static constexpr float32 kProgressColumns = 28.0f;
+
+            /** @brief 번역 칸이 상태를 보이는 글과 글자 색(nullptr 이면 기본색)입니다. */
+            struct CellStyle
+            {
+                const utf8*  _pStateLabel{ nullptr };
+                const Color* _pTextColor{ nullptr };
+            };
+
+            static CellStyle makeCellStyle( TranslationState state )
+            {
+                switch ( state )
+                {
+                    case TranslationState::Stale:
+                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateStale" ), &SW_THEME_COLOR( "Signal", "Warning" ) };
+                    case TranslationState::Review:
+                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateReview" ), &SW_THEME_COLOR( "Signal", "Info" ) };
+                    case TranslationState::Missing:
+                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateMissing" ), nullptr };
+                    case TranslationState::Current:
+                    case TranslationState::Orphan:
+                    case TranslationState::Count:
+                        break;
+                }
+                return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateTranslated" ), nullptr };
+            }
         };
     } // namespace
 
@@ -228,15 +253,15 @@ namespace sw::editor
             const LocalizationCultureProgress&       progress = _cultureProgressList[cultureIndex];
             const ScopedEditorID                     idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
-            overlay.appendFormat( "%#  %#/%#", cultures[cultureIndex], progress._currentCount, totalCount );
-            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
+            overlay.appendFormat( "%#  %#/%#", cultures[cultureIndex], progress._stateCounts[TranslationState::Current], totalCount );
+            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._stateCounts[TranslationState::Current] ) / static_cast<float32>( totalCount ) : 0.0f;
             EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
-                                                         .addInteger( "stale", static_cast<int64>( progress._staleCount ) )
-                                                         .addInteger( "review", static_cast<int64>( progress._reviewCount ) )
-                                                         .addInteger( "missing", static_cast<int64>( progress._missingCount ) ) )
+                                                         .addInteger( "stale", static_cast<int64>( progress._stateCounts[TranslationState::Stale] ) )
+                                                         .addInteger( "review", static_cast<int64>( progress._stateCounts[TranslationState::Review] ) )
+                                                         .addInteger( "missing", static_cast<int64>( progress._stateCounts[TranslationState::Missing] ) ) )
                                         .c_str() );
             ImGui::SameLine();
             {
@@ -301,15 +326,14 @@ namespace sw::editor
         string&                text         = record._translations[cultureIndex];
         const TranslationState state        = record._states[cultureIndex];
         const bool             bTooLong     = record.isTranslationTooLong( cultureIndex );
-        const bool             bConfirmable = state == TranslationState::Stale || state == TranslationState::Review;
+        const bool             bConfirmable = TranslationTable::needsConfirmation( state );
+        const auto             style        = DataTablePanelInternal::makeCellStyle( state );
 
         bool bChanged = false;
         {
             ScopedEditorStyle cellStyle;
-            if ( state == TranslationState::Stale )
-                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) } );
-            else if ( state == TranslationState::Review )
-                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Info" ) } );
+            if ( style._pTextColor != nullptr )
+                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, *style._pTextColor } );
             if ( bTooLong )
                 cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
             // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
@@ -321,18 +345,11 @@ namespace sw::editor
 
         if ( ImGui::IsItemHovered() )
         {
-            const utf8* pState = SW_LOCKEY( "EditorDataTable", "StateTranslated" );
-            if ( state == TranslationState::Stale )
-                pState = SW_LOCKEY( "EditorDataTable", "StateStale" );
-            else if ( state == TranslationState::Review )
-                pState = SW_LOCKEY( "EditorDataTable", "StateReview" );
-            else if ( state == TranslationState::Missing )
-                pState = SW_LOCKEY( "EditorDataTable", "StateMissing" );
             const utf8*  pOverflow = bTooLong ? SW_LOCKEY( "EditorDataTable", "OverMaxLength" ) : "";
             const string tooltip   = SW_LOCKEYFORMAT( "EditorDataTable", "TranslationCellTip",
                                                       TextArgumentList()
                                                           .addText( "context", record._context.empty() ? record._comment : record._context )
-                                                          .addText( "state", pState )
+                                                          .addText( "state", style._pStateLabel )
                                                           .addInteger( "length", static_cast<int64>( record.measureTranslation( cultureIndex ) ) )
                                                           .addText( "overflow", pOverflow ) );
             EditorWidgets::showTooltip( tooltip );
@@ -388,7 +405,7 @@ namespace sw::editor
         for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
         {
             StringBuilder<constant::buffer::kMax256> cultureHeaderBuilder;
-            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._cultures[cultureIndex].c_str(), static_cast<uint64>( _cultureProgressList[cultureIndex]._currentCount ), static_cast<uint64>( sheet._records.size() ) );
+            cultureHeaderBuilder.appendFormat( "%# (%#/%#)", sheet._cultures[cultureIndex].c_str(), static_cast<uint64>( _cultureProgressList[cultureIndex]._stateCounts[TranslationState::Current] ), static_cast<uint64>( sheet._records.size() ) );
             const string_view headerText = cultureHeaderBuilder.view();
             _cultureHeaders[cultureIndex].assign( headerText.data(), headerText.size() );
         }

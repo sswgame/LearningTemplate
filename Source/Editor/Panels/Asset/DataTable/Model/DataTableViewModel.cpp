@@ -181,24 +181,7 @@ namespace sw::editor
         {
             for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
             {
-                LocalizationCultureProgress& progress = outProgressList[cultureIndex];
-                switch ( record._states[cultureIndex] )
-                {
-                    case TranslationState::Current:
-                        ++progress._currentCount;
-                        break;
-                    case TranslationState::Stale:
-                        ++progress._staleCount;
-                        break;
-                    case TranslationState::Review:
-                        ++progress._reviewCount;
-                        break;
-                    case TranslationState::Missing:
-                        ++progress._missingCount;
-                        break;
-                    case TranslationState::Orphan: // 원문이 없는 번역은 이 표의 줄이 아니다
-                        break;
-                }
+                ++outProgressList[cultureIndex]._stateCounts[record._states[cultureIndex]];
             }
         }
     }
@@ -420,7 +403,7 @@ namespace sw::editor
     void DataTableViewModel::confirmTranslation( LocalizationRecord& record, size_t cultureIndex )
     {
         const TranslationState state = record._states[cultureIndex];
-        if ( state != TranslationState::Stale && state != TranslationState::Review )
+        if ( TranslationTable::needsConfirmation( state ) == false )
             return;
         const LocalizationRecord before = record;
         record._states[cultureIndex]    = TranslationState::Current;

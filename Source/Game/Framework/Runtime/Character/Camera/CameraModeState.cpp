@@ -322,6 +322,10 @@ namespace sw
                 inoutRig._bCompose   = true;
                 return false;
             }
+            case CameraPresetMode::Count:
+            {
+                break;
+            }
         }
         return false;
     }
@@ -385,8 +389,8 @@ namespace sw
             return pose;
 
         const float32 pitch   = clampPitch( confiner, rig._pitch );
-        const float3  forward = OrientationUtil::computeLookDirection( rig._yaw, -pitch );                      // 카메라 피치는 + 가 아래다
-        const bool    bPlaced = view._mode == CameraPresetMode::Fixed || view._mode == CameraPresetMode::Dolly; ///< 위치를 이미 정한 모드(피벗에서 물러나지 않는다)
+        const float3  forward = OrientationUtil::computeLookDirection( rig._yaw, -pitch ); // 카메라 피치는 + 가 아래다
+        const bool    bPlaced = CameraPresetModeInfo::get( view._mode )._bPlacesItself;
         if ( bPlaced == false )
         {
             const float32 arm = rig._bArm ? resolveArm( def._collision, rig._pivot, forward * -1.0f, distance, elapsed, pProbe, inoutState ) : distance;

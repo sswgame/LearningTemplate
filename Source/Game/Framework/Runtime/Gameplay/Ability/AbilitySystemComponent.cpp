@@ -1087,58 +1087,6 @@ namespace sw
 
     namespace
     {
-        /** @brief 지속 이펙트의 집계 결과입니다(언리얼의 `FAggregatorModChannel` 에 해당). */
-        struct AttributeAggregation
-        {
-            float32 _additive{ 0.0f };
-            float32 _multiplyBonus{ 0.0f };
-            float32 _divideBonus{ 0.0f };
-            float32 _overrideValue{ 0.0f };
-            bool    _bHasOverride{ false };
-
-            /** @brief 변경 하나를 스택 @p stackScale 만큼 집계에 반영합니다. */
-            void accumulate( const EvaluatedModifier& modifier, float32 stackScale )
-            {
-                switch ( modifier._op )
-                {
-                    case AttributeModOp::Add:
-                    {
-                        _additive += modifier._magnitude * stackScale;
-                        break;
-                    }
-                    case AttributeModOp::Multiply:
-                    {
-                        _multiplyBonus += ( modifier._magnitude - 1.0f ) * stackScale;
-                        break;
-                    }
-                    case AttributeModOp::Divide:
-                    {
-                        if ( modifier._magnitude != 0.0f )
-                            _divideBonus += ( modifier._magnitude - 1.0f ) * stackScale;
-                        break;
-                    }
-                    case AttributeModOp::Override:
-                    {
-                        _overrideValue = modifier._magnitude;
-                        _bHasOverride  = true;
-                        break;
-                    }
-                }
-            }
-
-            /** @brief base 에 집계를 적용한 값입니다(언리얼의 `FAggregatorModChannel::EvaluateWithBase` 에 해당). */
-            float32 evaluate( float32 baseValue ) const
-            {
-                if ( _bHasOverride )
-                    return _overrideValue;
-                float32       value       = ( baseValue + _additive ) * ( 1.0f + _multiplyBonus );
-                const float32 denominator = 1.0f + _divideBonus;
-                if ( MathUtil::abs( denominator ) > EvaluatedModifier::kMinDenominator )
-                    value /= denominator;
-                return value;
-            }
-        };
-
         /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
         struct HitEffectNames
         {

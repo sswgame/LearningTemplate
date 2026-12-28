@@ -94,8 +94,23 @@ namespace sw
         /** @brief 나누기 분모가 이보다 0 에 가까우면 나누지 않습니다(0 나누기 · 폭주 방지 — 즉시 실행과 지속 집계가 같은 문턱을 쓴다). */
         static constexpr float32 kMinDenominator = MathUtil::kLooseEpsilon;
 
-        /** @brief 즉시 실행 한 번이 base @p baseValue 에 쓰는 값입니다(스택 @p stackScale 만큼). */
+        /** @brief 즉시 실행 한 번이 base @p baseValue 에 쓰는 값입니다(스택 @p stackScale 만큼). 이 변경 하나만 집계한 값이라 지속 집계와 같은 식이다. */
         float32 applyToBase( float32 baseValue, float32 stackScale ) const;
+    };
+
+    /** @brief 변경 여럿의 집계입니다(언리얼의 `FAggregatorModChannel` 에 해당). 연산별 식은 `accumulate` 한 곳에 있다. */
+    struct SW_GAME_API AttributeAggregation
+    {
+        float32 _additive{ 0.0f };
+        float32 _multiplyBonus{ 0.0f };
+        float32 _divideBonus{ 0.0f };
+        float32 _overrideValue{ 0.0f };
+        bool    _bHasOverride{ false };
+
+        /** @brief 변경 하나를 스택 @p stackScale 만큼 집계에 반영합니다. */
+        void accumulate( const EvaluatedModifier& modifier, float32 stackScale );
+        /** @brief base 에 집계를 적용한 값입니다(언리얼의 `FAggregatorModChannel::EvaluateWithBase` 에 해당). */
+        float32 evaluate( float32 baseValue ) const;
     };
 
     // ------------------------------------------------------------------------------
