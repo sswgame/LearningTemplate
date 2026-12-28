@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Quaternius UBC 리그(65 관절, 뼈 길이 축 +y)의 몸 채널 매핑 — 마을 사람 남녀 몸(body_ubc_male · body_ubc_female)과 사격장 플레이어 몸이 쓴다.
+     scale 은 그 뼈의 마디에만 걸린다(자식 뼈는 자리만 그 비만큼 옮기고 스케일을 물려받지 않는다) — 적은 값이 그 마디의 길이 · 둘레 비 그대로다.
      다리 길이는 발 디딤(ubc_player_body.rig.xml 의 Feet)이 다리 길이 비만큼 골반을 옮겨 발을 땅에 세운다. 팔 길이는 손 IK(TwoBoneIK)가 지금 포즈의 마디 길이로 푼다 —
      시나리오 shooter_3d_body_shape_hands 가 팔 · 다리 극값에서 Shooter.HandReachError 와 발바닥 틈(Feet.sole_gap_peak)을 본다.
      Hair.Length 는 머리 부품의 머티리얼 채널이다(두건이 머리카락을 감추면 몸 축으로 남는다 — 이 리그는 받지 않는다). -->
@@ -46,28 +47,24 @@
       <Bone name="calf_r" scale="1 0.9 1"/>
     </Negative>
   </Axis>
-  <!-- 체중(마른 -1 ~ 뚱뚱 1) — 몸통 가운데와 넓적다리의 둘레(x · z)를 바꾸고, 따라 커지는 목 · 팔 · 정강이는 되돌린다.
+  <!-- 체중(마른 -1 ~ 뚱뚱 1) — 몸통 위(spine_02 · 03) · 넓적다리 · 정강이의 둘레(x · z)를 바꾼다. 스케일은 그 마디에만 걸려 목 · 팔 · 발은 그대로다.
        shortcut: 사진 없이 정한 비율이고 둘레 모프가 없다. 체형 사진 시나리오를 더하거나 UBC 몸에 체중 모프를 만들 때 맞춘다. -->
   <Axis name="Body.Weight" min="-1" max="1" default="0">
     <Positive>
       <Bone name="spine_02" scale="1.14 1 1.18"/>
-      <Bone name="neck_01" scale="0.9 1 0.88"/>
-      <Bone name="clavicle_l" scale="0.9 1 0.88"/>
-      <Bone name="clavicle_r" scale="0.9 1 0.88"/>
+      <Bone name="spine_03" scale="1.14 1 1.18"/>
       <Bone name="thigh_l" scale="1.14 1 1.14"/>
       <Bone name="thigh_r" scale="1.14 1 1.14"/>
-      <Bone name="calf_l" scale="0.94 1 0.94"/>
-      <Bone name="calf_r" scale="0.94 1 0.94"/>
+      <Bone name="calf_l" scale="1.07 1 1.07"/>
+      <Bone name="calf_r" scale="1.07 1 1.07"/>
     </Positive>
     <Negative>
       <Bone name="spine_02" scale="0.9 1 0.88"/>
-      <Bone name="neck_01" scale="1.08 1 1.1"/>
-      <Bone name="clavicle_l" scale="1.08 1 1.1"/>
-      <Bone name="clavicle_r" scale="1.08 1 1.1"/>
+      <Bone name="spine_03" scale="0.9 1 0.88"/>
       <Bone name="thigh_l" scale="0.9 1 0.9"/>
       <Bone name="thigh_r" scale="0.9 1 0.9"/>
-      <Bone name="calf_l" scale="1.06 1 1.06"/>
-      <Bone name="calf_r" scale="1.06 1 1.06"/>
+      <Bone name="calf_l" scale="0.95 1 0.95"/>
+      <Bone name="calf_r" scale="0.95 1 0.95"/>
     </Negative>
   </Axis>
   <Unsupported name="Hair.Length"/>

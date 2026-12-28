@@ -3,7 +3,7 @@
  * @brief 체형입니다. 축(홀쭉함과 뚱뚱함, 약함과 근육, 키) 데이터(`BodyShapeSet`, `*.bodyshape.xml`)와 본 비율 보정(`BoneProportion`)을 담습니다.
  * @details 같은 스켈레톤으로 여러 외형을 내는 두 가지 방법이다. 축 값(슬라이더)마다 양쪽과 음쪽에 모프 대상 하나와 본 비율 몇 줄을 적고, 값이
  *          그쪽 끝으로 갈수록 모프 가중치와 본 비율이 커진다. 본 비율은 가산 층이라 애니메이션이 정한 로컬 변환 위에 겹친다
- *          (스케일은 곱하고 오프셋은 더하며, 키와 팔다리 길이를 바꾼다). 모프는 통합 쪽이 GPU 모프 풀에 적용한다. `AppearanceGeometry::applyMorphs` · `skinToPose` 는 CPU 에서 같은 일을 해서,
+ *          (스케일은 그 마디에만 걸리고 — `Pose::setSegmentScale` — 오프셋은 더하며, 키와 팔다리 길이를 바꾼다). 모프는 통합 쪽이 GPU 모프 풀에 적용한다. `AppearanceGeometry::applyMorphs` · `skinToPose` 는 CPU 에서 같은 일을 해서,
  *          피팅과 소켓 보정이 체형을 적용한 바인드 형상을 보게 한다.
  *
  *          XML 예:
@@ -86,16 +86,12 @@ namespace sw
         /** @brief 모두 비웁니다. */
         void clear() { _entryList.clear(); }
         /**
-         * @brief 본 배열의 지금 로컬 변환(애니메이션이 정한 것) 위에 보정을 겹치고 모델 변환을 다시 계산합니다.
-         * @details 매 프레임 애니메이션 평가 뒤, 스키닝 앞에서 부릅니다(가산 층이라 애니메이션과 겹친다). 배열에 없는 본은 건너뜁니다.
-         */
-        void apply( CharacterBoneArray& inoutBones ) const;
-        /**
-         * @brief 같은 보정을 애니메이션 포즈(SoA)에 겹칩니다. 스켈레톤 본 이름으로 찾고, 스케일은 곱하고 오프셋은 더합니다.
-         * @details 레퍼런스 포즈에 적용하면 "비율이 다른 스켈레톤"이 된다. 리타기터의 대상 레퍼런스 덮어쓰기(`PoseRetargeter::initialize`)로 넘긴다.
+         * @brief 보정을 애니메이션 포즈에 겹칩니다. 스켈레톤 본 이름으로 찾고, 오프셋 · 회전은 로컬 변환에 더하고 스케일은 마디 비율(`Pose::setSegmentScale`)로 겁니다.
+         * @details 매 프레임 애니메이션 평가 뒤에 부릅니다(가산 층). 마디 비율은 자손이 물려받지 않아 데이터의 값이 그 마디의 길이 · 둘레 비 그대로입니다.
+         *          레퍼런스 포즈에 적용하면 "비율이 다른 스켈레톤"이 됩니다(`PoseRetargeter::initialize` 의 대상 레퍼런스 덮어쓰기).
          */
         void applyToPose( const Skeleton& skeleton, Pose& inoutPose ) const;
-        /** @brief 비율이 가리키는 본이 스켈레톤에 모두 있는지 봅니다. 없는 본은 오류를 남기고 false 입니다(`apply` · `applyToPose` 는 프레임마다 돌아 건너뛰기만 한다). */
+        /** @brief 비율이 가리키는 본이 스켈레톤에 모두 있는지 봅니다. 없는 본은 오류를 남기고 false 입니다(`applyToPose` 는 프레임마다 돌아 건너뛰기만 한다). */
         [[nodiscard]] bool validateBones( const Skeleton& skeleton, string_view sourceLabel ) const;
 
     private:

@@ -4,6 +4,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
@@ -113,9 +114,9 @@ SW_TEST_CASE( PoseTest, ModelSpaceAndPaletteMatchPerBoneMath )
  */
 SW_TEST_CASE( PoseTest, BlendsMatchPerBoneMath )
 {
-    const Pose        first       = PoseTestUtil::makePose( 0.1f );
-    const Pose        second      = PoseTestUtil::makePose( 2.9f ); // 첫 포즈와 반구가 갈리는 본이 섞이게 멀리 둔다
-    const Pose        third       = PoseTestUtil::makePose( -1.3f );
+    const Pose        first     = PoseTestUtil::makePose( 0.1f );
+    const Pose        second    = PoseTestUtil::makePose( 2.9f ); // 첫 포즈와 반구가 갈리는 본이 섞이게 멀리 둔다
+    const Pose        third     = PoseTestUtil::makePose( -1.3f );
     const Pose* const poses[]   = { &first, &second, &third };
     const float32     weights[] = { 0.5f, 1.0f, 0.5f };
     Pose              blended;
@@ -164,6 +165,54 @@ SW_TEST_CASE( PoseTest, AdditiveRoundTrip )
             expected._rotation = expected._rotation * -1.0f; // q 와 -q 는 같은 회전이다
         PoseTestUtil::expectBone( restored, boneIndex, expected );
     }
+}
+
+/**
+ * @brief [PoseTest] 마디 비율은 그 마디의 길이 · 둘레만 바꾼다 — 굽은 관절에서도 자손 마디가 겹쳐 늘지 않고 자손의 모델 스케일은 1 이며, 리그 버퍼와 로컬 복원이 같은 값을 본다
+ */
+SW_TEST_CASE( PoseTest, SegmentScaleStretchesOnlyItsOwnSegment )
+{
+    // 어깨(0) → 팔꿈치(1) → 손(2), 마디는 +y 로 1 m. 팔꿈치를 90 도 굽힌다.
+    const vector<int32> parents{ -1, 0, 1 };
+    Pose                pose;
+    pose.resize( 3 );
+    BoneTransform elbow{};
+    elbow._translation = float3{ 0.0f, 1.0f, 0.0f };
+    elbow._rotation    = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, 90.0f * MathUtil::kDegreeToRadian );
+    pose.setBoneTransform( 1, elbow );
+    BoneTransform hand{};
+    hand._translation = float3{ 0.0f, 1.0f, 0.0f };
+    pose.setBoneTransform( 2, hand );
+    pose.setSegmentScale( 0, float3{ 1.0f, 0.9f, 1.0f } );
+    pose.setSegmentScale( 1, float3{ 1.0f, 0.9f, 1.0f } );
+
+    vector<float4x4> models;
+    pose.computeModelSpace( parents, models );
+    SW_EXPECT_NEAR( 0.9f, ( models[1].getTranslation() - models[0].getTranslation() ).getLength(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.9f, ( models[2].getTranslation() - models[1].getTranslation() ).getLength(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.9f, BoneTransform::makeFromMatrix( models[1] )._scale._y, 1.0e-5f );
+    const float3 handScale = BoneTransform::makeFromMatrix( models[2] )._scale;
+    SW_EXPECT_NEAR( 1.0f, handScale._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, handScale._y, 1.0e-5f );
+
+    for ( uint32 boneIndex = 0; boneIndex < 3; ++boneIndex )
+    {
+        const BoneTransform restored = pose.computeLocalTransform( boneIndex, parents, models );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( pose.getBoneTransform( boneIndex )._translation, restored._translation ) );
+        SW_EXPECT_TRUE( PoseTestUtil::isNear( float3{ 1.0f, 1.0f, 1.0f }, restored._scale ) );
+    }
+
+    RigPoseBuffer buffer;
+    buffer.initialize( pose, parents );
+    SW_EXPECT_TRUE( PoseTestUtil::isNear( models[2].getTranslation(), buffer.getModelPosition( 2 ) ) );
+    SW_EXPECT_NEAR( 0.9f, buffer.getModelScale( 1 )._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, buffer.getModelScale( 2 )._y, 1.0e-5f );
+    const float3 handTranslation = buffer.getLocalTranslation( 2 );
+    buffer.setModelPosition( 2, buffer.getModelPosition( 2 ) ); // 같은 자리를 다시 쓰면 로컬이 그대로다
+    SW_EXPECT_TRUE( PoseTestUtil::isNear( handTranslation, buffer.getLocalTranslation( 2 ) ) );
+
+    pose.setToIdentity();
+    SW_EXPECT_TRUE( pose.getSegmentScales().empty() );
 }
 
 SW_TEST_FILE_END()

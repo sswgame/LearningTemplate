@@ -264,6 +264,7 @@ namespace sw
                     if ( pFrame == nullptr || pFrame->_boneCount == 0 )
                         continue;
                     AnimationRewindRecorder::decodePose( *pFrame, _scratchPose );
+                    _scratchPose.setSegmentScales( pTrack->_segmentScales );
                     if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
                         _bApplied = SW_TRUE;
                 }
@@ -440,6 +441,7 @@ namespace sw
         const GameObjectManager* const pManager = skeletalMesh.findManager();
         frame._absoluteMatrix                   = pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( skeletalMesh.getWorldMatrix() ) : skeletalMesh.getWorldMatrix();
         encodePose( skeletalMesh.getLocalPose(), frame );
+        track._segmentScales = skeletalMesh.getLocalPose().getSegmentScales();
         frame._state.reset();
         skeletalMesh.collectDebugState( frame._state );
         _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
@@ -614,6 +616,7 @@ namespace sw
             return;
         Pose pose;
         decodePose( frame, pose );
+        pose.setSegmentScales( track._segmentScales );
         vector<float4x4> models;
         pose.computeModelSpace( track._parentIndices, models );
         for ( const float4x4& model : models )

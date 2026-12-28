@@ -63,6 +63,7 @@ namespace sw
         string                       _label; ///< 오브젝트 이름(기록을 시작할 때)
         AnimationRewindType          _type{ AnimationRewindType::Skeletal };
         vector<int32>                _parentIndices; ///< 스켈레톤 부모 번호(그리기용 — 기록을 시작할 때의 스켈레톤)
+        vector<float3>               _segmentScales; ///< 지금 체형의 마디 비율(`Pose::getSegmentScales`) — 프레임마다 싣지 않고 마지막 값을 되감은 포즈에 건다
         vector<AnimationRewindFrame> _frames;        ///< 고리 — `_head` 가 가장 오래된 것
         uint32                       _head{ 0 };
         uint32                       _count{ 0 };

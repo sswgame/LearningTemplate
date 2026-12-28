@@ -45,6 +45,10 @@ namespace sw
      * @brief 본마다 로컬 변환을 이동, 회전, 스케일 배열 셋(SoA)으로 보관합니다. 본 순서는 스켈레톤(또는 클립 트랙) 순서입니다.
      * @details 섞기와 가산은 배열을 차례로 훑는 일이라 SoA 가 캐시에 맞다(언리얼의 `FCompactPose`, ozz 의 `SoaTransform` 에 해당한다).
      *          가산 포즈의 규약은 다음과 같다. 이동은 차이(t - tRef), 회전은 `inverse( rRef ) * r`(로컬 공간에서 먼저 적용), 스케일은 비율(s / sRef)이다.
+     *
+     *          로컬 변환과 따로 본마다 마디 비율(체형, `setSegmentScale`)을 둘 수 있다. 그 본의 모델 행렬을 늘리고 자식의 자리를 부모 축으로 옮기지만 자식은
+     *          물려받지 않는다(마야 joint 의 Segment Scale Compensate, 블렌더 Inherit Scale). 로컬 스케일로 걸면 마디마다 곱이 겹치고, 굽은 관절에서는 부모 축의
+     *          비균등 스케일이 자세에 따라 길이를 바꾼다. 비어 있으면 모두 1 이고, `resize` 는 1 로 늘리며 `setToReference` · `setToIdentity` 는 지운다. 섞기 · 가산은 건드리지 않는다.
      */
     class SW_API Pose
     {
@@ -72,6 +76,13 @@ namespace sw
         quaternion*               getRotationData() { return _rotations.data(); }
         float3*                   getScaleData() { return _scales.data(); }
 
+        /** @brief 본 하나의 마디 비율을 정합니다(클래스 설명). 범위 밖이면 무시합니다. */
+        void setSegmentScale( uint32 boneIndex, const float3& scale );
+        /** @brief 본마다의 마디 비율입니다. 비어 있으면 모두 1 입니다. */
+        const vector<float3>& getSegmentScales() const { return _segmentScales; }
+        /** @brief 마디 비율 전체를 바꿉니다(본 수에 맞춥니다). 빈 배열이면 지웁니다. */
+        void setSegmentScales( const vector<float3>& scales );
+
         /** @brief @p from 과 @p to 를 @p weight(0 = from, 1 = to)로 섞어 @p outPose 에 씁니다. 세 포즈의 본 수가 같아야 합니다(@p outPose 는 맞춥니다). */
         static void blend( const Pose& from, const Pose& to, float32 weight, Pose& outPose );
         /**
@@ -95,6 +106,8 @@ namespace sw
          * @param parents 본마다 부모 인덱스입니다(루트는 -1). 길이는 본 수입니다.
          */
         void computeModelSpace( const vector<int32>& parents, vector<float4x4>& outModels ) const;
+        /** @brief `computeModelSpace` 의 역입니다. 모델 공간 행렬(래그돌 물리 자세)에서 본 하나의 로컬 변환을 이 포즈의 마디 비율을 걷고 구합니다. */
+        BoneTransform computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const;
         /**
          * @brief 스킨 팔레트를 구합니다. 스킨 팔레트 = 역 바인드 * 모델 공간(행 벡터 규약이므로 정점에 역 바인드가 먼저 적용됩니다)입니다.
          * @param inverseBinds 메시의 역 바인드입니다(`MeshSkinBinding`). 메시가 스켈레톤보다 본을 적게 쓰면 앞쪽 본만 팔레트에 듭니다.
@@ -105,5 +118,6 @@ namespace sw
         vector<float3>     _translations;
         vector<quaternion> _rotations;
         vector<float3>     _scales;
+        vector<float3>     _segmentScales; ///< 마디 비율(체형). 비어 있으면 없다
     };
 } // namespace sw

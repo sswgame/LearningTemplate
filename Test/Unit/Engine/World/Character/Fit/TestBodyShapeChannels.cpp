@@ -2,6 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -96,6 +98,28 @@ SW_TEST_CASE( BodyShapeChannelsTest, FootLiftAxisMustExist )
     sw::BodyShapeSet shapes;
     SW_EXPECT_LOG( "Character.BodyFootLiftAxisUnknown" );
     SW_EXPECT_FALSE( shapes.loadFromDetachedText( R"(<BodyShapeSet footLiftAxis="Heel.Height"><Axis name="Height"/></BodyShapeSet>)", "test" ) );
+}
+
+/**
+ * @brief [BodyShapeChannelsTest] 본 비율의 스케일은 로컬 스케일이 아니라 그 마디의 마디 비율로 걸린다 — 자식 마디가 곱을 물려받지 않는다
+ */
+SW_TEST_CASE( BodyShapeChannelsTest, ProportionScaleStaysOnItsSegment )
+{
+    sw::Skeleton skeleton;
+    SW_REQUIRE_TRUE( skeleton.addBone( sw::hashed_string( "upperarm_l" ), -1, sw::BoneTransform{} ).has_value() );
+    SW_REQUIRE_TRUE( skeleton.addBone( sw::hashed_string( "lowerarm_l" ), 0, sw::BoneTransform{} ).has_value() );
+    sw::BoneProportion proportion;
+    proportion.setBone( sw::hashed_string( "upperarm_l" ), sw::float3{ 1.0f, 0.94f, 1.0f }, sw::float3{} );
+    proportion.setBone( sw::hashed_string( "lowerarm_l" ), sw::float3{ 1.0f, 0.94f, 1.0f }, sw::float3{} );
+    sw::Pose pose;
+    pose.setToReference( skeleton );
+    proportion.applyToPose( skeleton, pose );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pose.getSegmentScales().size() );
+    SW_EXPECT_NEAR( 0.94f, pose.getSegmentScales()[1]._y, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, pose.getBoneTransform( 0 )._scale._y, 1e-5f );
+    sw::vector<sw::float4x4> models;
+    pose.computeModelSpace( skeleton.getParentIndices(), models );
+    SW_EXPECT_NEAR( 0.94f, sw::BoneTransform::makeFromMatrix( models[1] )._scale._y, 1e-5f ); // 0.94 × 0.94 가 아니다
 }
 
 SW_TEST_FILE_END()

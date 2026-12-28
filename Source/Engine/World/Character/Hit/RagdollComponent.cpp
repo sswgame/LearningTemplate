@@ -656,14 +656,12 @@ namespace sw
         if ( bAnyWeight == false )
             return;
         const vector<int32>& parents = skeleton.getParentIndices();
+        Pose&                pose    = unit.getLocalPose();
         _physicsPose.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32    parent = parents[boneIndex];
-            const float4x4 local  = parent < 0 ? _physicsModels[boneIndex] : _physicsModels[boneIndex] * _physicsModels[static_cast<size_t>( parent )].inverse();
-            _physicsPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
+            _physicsPose.setBoneTransform( boneIndex, pose.computeLocalTransform( boneIndex, parents, _physicsModels ) );
         }
-        Pose& pose = unit.getLocalPose();
         // 파워드 래그돌의 목표는 섞기 전의 애니메이션 포즈다. 섞은 뒤의 모델 공간 행렬은 물리 자세라, 그것을 쫓는 모터는 아무 일도 하지 않는다.
         if ( _poweredMaxTorque > 0.0f && _state == RagdollState::Ragdoll )
             pose.computeModelSpace( parents, _animationModels );

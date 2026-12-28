@@ -51,6 +51,23 @@ namespace sw
         _translations.resize( boneCount, float3{} );
         _rotations.resize( boneCount, quaternion::Identity );
         _scales.resize( boneCount, float3{ 1.0f, 1.0f, 1.0f } );
+        if ( _segmentScales.empty() == false )
+            _segmentScales.resize( boneCount, float3{ 1.0f, 1.0f, 1.0f } );
+    }
+
+    void Pose::setSegmentScale( uint32 boneIndex, const float3& scale )
+    {
+        if ( boneIndex >= getBoneCount() )
+            return;
+        if ( _segmentScales.empty() )
+            _segmentScales.resize( getBoneCount(), float3{ 1.0f, 1.0f, 1.0f } );
+        _segmentScales[boneIndex] = scale;
+    }
+
+    void Pose::setSegmentScales( const vector<float3>& scales )
+    {
+        _segmentScales = scales;
+        resize( getBoneCount() );
     }
 
     // 본 루프는 `data()` 를 한 번 받아 포인터로 돈다. 검사 빌드의 `vector::operator[]` · `size()` 는 접근마다 경합 감지기의
@@ -67,11 +84,13 @@ namespace sw
             pRotation[boneIndex]    = quaternion::Identity;
             pScale[boneIndex]       = float3{ 1.0f, 1.0f, 1.0f };
         }
+        _segmentScales.clear();
     }
 
     void Pose::setToReference( const Skeleton& skeleton )
     {
         const uint32 boneCount = skeleton.getBoneCount();
+        _segmentScales.clear();
         resize( boneCount );
         if ( boneCount == 0 )
             return;
@@ -243,17 +262,41 @@ namespace sw
         const float3* const     pTranslation = _translations.data();
         const quaternion* const pRotation    = _rotations.data();
         const float3* const     pScale       = _scales.data();
+        const float3* const     pSegment     = _segmentScales.empty() ? nullptr : _segmentScales.data();
         float4x4* const         pModel       = outModels.data();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const float4x4 local       = float4x4::makeTrs( pTranslation[boneIndex], pRotation[boneIndex], pScale[boneIndex] );
             const int32    parentIndex = pParent[boneIndex];
+            const bool     bHasParent  = 0 <= parentIndex && static_cast<uint32>( parentIndex ) < boneIndex;
+            const float3   translation = ( pSegment != nullptr && bHasParent ) ? float3::multiply( pTranslation[boneIndex], pSegment[parentIndex] ) : pTranslation[boneIndex];
+            const float4x4 local       = float4x4::makeTrs( translation, pRotation[boneIndex], pScale[boneIndex] );
             // 행벡터 규약: 자식의 로컬이 먼저, 부모의 모델 공간이 나중이다.
-            if ( 0 <= parentIndex && static_cast<uint32>( parentIndex ) < boneIndex )
+            if ( bHasParent )
                 pModel[boneIndex] = local * pModel[static_cast<uint32>( parentIndex )];
             else
                 pModel[boneIndex] = local;
         }
+        if ( pSegment == nullptr )
+            return;
+        // 마디 비율은 자손까지 다 지은 뒤 본 자기 모델 행렬에만 건다 — 자손은 물려받지 않는다.
+        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
+        {
+            pModel[boneIndex] = float4x4::makeScale( pSegment[boneIndex] ) * pModel[boneIndex];
+        }
+    }
+
+    BoneTransform Pose::computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const
+    {
+        const int32    parentIndex = parents[boneIndex];
+        const float4x4 local       = parentIndex < 0 ? models[boneIndex] : models[boneIndex] * models[static_cast<uint32>( parentIndex )].inverse();
+        if ( _segmentScales.empty() )
+            return BoneTransform::makeFromMatrix( local );
+        const float3   one{ 1.0f, 1.0f, 1.0f };
+        const float3   parentScale = parentIndex < 0 ? one : _segmentScales[static_cast<uint32>( parentIndex )];
+        const float4x4 stripped    = float4x4::makeScale( PoseInternal::computeScaleRatio( one, _segmentScales[boneIndex] ) ) * local * float4x4::makeScale( parentScale );
+        BoneTransform  transform   = BoneTransform::makeFromMatrix( stripped );
+        transform._translation     = PoseInternal::computeScaleRatio( transform._translation, parentScale );
+        return transform;
     }
 
     void Pose::computeSkinPalette( const vector<float4x4>& inverseBinds, const vector<float4x4>& models, vector<float4x4>& outPalettes )
