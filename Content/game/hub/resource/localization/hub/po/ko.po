@@ -2721,6 +2721,11 @@ msgid "player kill"
 msgstr "PK 가능"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelRefused"
+msgid "Channel request refused: {result}"
+msgstr "채널 요청이 거절됐습니다: {result}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.CheckIn"
 msgid "Check in"
 msgstr "출석"
@@ -4413,12 +4418,6 @@ msgstr "광차"
 msgctxt "Random item boxes"
 msgid "Random item boxes"
 msgstr "확률형 아이템 상자"
-
-#. Context: TextWidget._text
-#: game/ui/mask_relay/hud.ui.xml
-msgctxt "Rank"
-msgid "Rank"
-msgstr "랭크"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml

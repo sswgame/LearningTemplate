@@ -74,14 +74,10 @@
 - 커밋들이 남긴 게임 기능 38 건을 구현한다(`reports/w-left7.md` 의 「남음: 게임 기능 몫」).
 - 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판 · kartsplit 의 이기는 판.
 - 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
-- `CaseViewComponent::updateHUD` 가 프레임마다 세 줄을 푸는 것을 입력이 바뀔 때만 하게 한다.
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
-- 유령 사냥 · 서바이벌 호러 · 메트로배니아의 플래그 선언을 `Run` 수명으로 맞춘다.
-- 가면 랭크 HUD 를 한 줄 메시지로 묶는다(엔진 현지화 표에 키 하나).
-- 협동 세션 시작의 `captureSceneObjects` 가 이름이 겹치는 오브젝트를 오류로 남기는지 확인한다.
-- 채널 창구가 거절되면 화면에 까닭을 보인다(`HubOnlineKioskComponent.cpp` 의 두 자리 — `reports/w-left10.md` 남긴 것 6).
+- 채널 대기열에 선 동안 창구에 표시한다. 먼저 서버가 대기 시한(`ChannelLogic::update` 의 `_queueTimeout`)으로 줄에서 뺄 때 알림을 보내게 한다 — 지금은 알리지 않아 표시만 더하면 낡은 채 남는다(`reports/w-gamesmall.md` 남긴 것 1).
 - 임무가 만든 것의 치움 목록을 하나로 모은다(둘째 임무형 미니게임이 생길 때).
 - 무료 상용 리소스를 더 넣는다(모델 · 텍스처 · UI 그림은 메인 폴더에서 임포트).
 - DLC: 스토어 SDK 의 소유 조회를 붙인다.
@@ -192,6 +188,7 @@
 - 검증 도구 고침(`w-verifytools`)을 본다: 바뀐 소스를 유니티 묶음 안에서 한 번 더 짓는 시간(로그 `verify.unity.build.log`, `_preflightBuildSeconds` 상한에 닿으면 그 값을 고친다), 규칙 줄을 지운 허브 현지화 프로젝트의 `App --gather-text` · `--check-text`(`reports/w-verifytools.md`).
 - 병렬 틱의 자기 상태와 RHI 잠금 계약(`w-selfstate`)을 본다: 처음 도는 새 테스트 다섯(`TickModesTest` 의 `ParallelFrameSystemsDeferInAttachOrder` · `NestedParallelForInTickDefersInItemOrder` · `DeferInsideDoublyNestedParallelForAsserts` · `MainEntriesStayInObjectIDOrder`, `SceneTeleportCursorTest.TeleportDuringTickShowsWithThePosition`)와 `RewindComponentTest` · `LootGrantTest` · `SmartObjectTest` · `RHIDescriptorRingMirrorTest` · 병렬 for · RHI 전송 테스트, Vulkan · DX12 의 텍스처 업로드 · 되읽기 시나리오와 종료 때 검증 레이어 오류(커맨드 풀을 놓는 차례가 바뀌었다), Main 틱이 오브젝트 id 순으로 바뀐 뒤의 골든 · 결정성 시나리오.
 - 진행 중이던 다섯 줄의 고침(`w-wave00`)을 본다(`reports/w-wave00.md`): 처음 도는 새 테스트 일곱(`LocalizationToolsTest.HubProjectGathersRuleChoicesAndRoomKinds` · `UIInputRouterTest.ActionLookupPrefersGameMapThenUIMap` · `SceneSubLevelTest.CellChangesCountOnTheHostWithPlacedBounds` · `SceneNavigationBakeTest` 의 `SubLevelGeometryRebakesTheTilesItTouches` · `CookedNavMeshWithOtherLayersRebakesOnlyTheChangedTiles` · `NavTileStreamingTest.SubLevelGeometryRebakesResidentTiles` · `RecastNavMeshTest.FailedTileAddPutsBackTheOldTile`), `spell_altar` · `court_persuade` · `court_trial` 의 입력 순서(방향 이동 횟수 · `AdvanceSimulation` 간격)와 판 결과 대기 79 곳의 `failIs`, 낡은 쿠킹본이 거절 대신 다른 타일만 다시 굽는지(정보 로그 `CookedNavmeshTilesRebaked`), 스트리밍 씬에서 경고 `SceneNavigationSubsystem.SceneGeometryOutsideNavmesh` 가 새로 나는지, 허브 번역 표의 `App --check-text`(지면 `--gather-text` 로 다시 짓는다).
+- 게임의 작은 다섯 줄(`w-gamesmall`)을 본다: `DialogueRunnerTest.RevealedTextFollowsProgressAndLanguage` · `FlagTableTest.PackTableIsDeclaredAtStartup` · `ActionPlatformerHUDViewModelTest.MaskLineCarriesNameAndRank` · `NetObjectTableTest.SharedSceneIDIsReportedAndGivenToNeither` · `HubReplyStateTest` 와 유령 사냥 · 서바이벌 호러 · 메트로배니아 규칙 테스트, 시나리오 `mask_relay_slice` · `court_persuade` · `court_trial`, 서버를 띄운 채널 창구의 거절 줄(`HubKiosk.ChannelRefused`).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

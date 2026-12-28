@@ -33,15 +33,8 @@ namespace sw
         if ( director.getFoodCount() > 0 )
             food = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "FoodCount" ).addKey( "name", director.findNextFoodName() ).addInteger( "count", director.getFoodCount() ).str();
         (void)set( _food, string_view{ food } );
-        (void)set( _maskWorn, director.findMaskName( 0 ) );
-        (void)set( _maskSpare, director.findMaskName( 1 ) );
-        // 랭크는 가면을 든 칸에만 보인다(빈 칸의 수는 감춘 채 0 이다).
-        const optional<int32> wornRank  = director.findMaskRank( 0 );
-        const optional<int32> spareRank = director.findMaskRank( 1 );
-        (void)set( _maskWornRank, wornRank.has_value() ? *wornRank : 0 );
-        (void)set( _maskSpareRank, spareRank.has_value() ? *spareRank : 0 );
-        (void)setShown( _maskWornRankVisibility, wornRank.has_value() );
-        (void)setShown( _maskSpareRankVisibility, spareRank.has_value() );
+        (void)set( _maskWorn, string_view{ makeMaskLine( director.findMaskName( 0 ), director.findMaskRank( 0 ) ) } );
+        (void)set( _maskSpare, string_view{ makeMaskLine( director.findMaskName( 1 ), director.findMaskRank( 1 ) ) } );
         (void)setRatio( _swapReadyRatio, director.computeSwapReadyRatio() );
 
         const ActionCutsceneDef* pCutscene = director.findCutscene();
@@ -61,5 +54,12 @@ namespace sw
                 line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", choices[index] ).str();
             (void)set( *fieldArray[index], string_view{ line } );
         }
+    }
+
+    string ActionPlatformerHUDViewModel::makeMaskLine( string_view name, optional<int32> rank )
+    {
+        if ( name.empty() || rank.has_value() == false )
+            return string{};
+        return SW_LOCALIZED_MESSAGE( "ActionPlatformer", "MaskWithRank" ).addKey( "name", name ).addInteger( "rank", *rank ).str();
     }
 } // namespace sw

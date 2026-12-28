@@ -155,6 +155,7 @@
 		<entry source="Catfish" text="메기" />
 		<entry source="Caught" text="포획" />
 		<entry source="Chair" text="의자" />
+		<entry source="Channel request refused: {result}" text="채널 요청이 거절됐습니다: {result}" />
 		<entry source="Channel {number} {name}   {level}   experience {experience}%"
 		       text="채널 {number} {name}   {level}   경험치 {experience}%" />
 		<entry source="Charred Fish" text="구운 생선" />

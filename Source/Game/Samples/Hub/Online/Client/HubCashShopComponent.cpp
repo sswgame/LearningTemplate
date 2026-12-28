@@ -28,7 +28,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
-#include "Game/Samples/Hub/Online/Client/HubCashShopReplyState.h"
+#include "Game/Samples/Hub/Online/Client/HubReplyState.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -48,31 +48,15 @@ namespace sw
             }
 
             template <typename TReply>
-            static void recordReply( const weak_ptr<HubCashShopReplyState>& weakState, const OnlineResult<TReply>& result )
+            static void recordReply( const weak_ptr<HubReplyState>& weakState, const OnlineResult<TReply>& result )
             {
-                const shared_ptr<HubCashShopReplyState> state = weakState.lock();
+                const shared_ptr<HubReplyState> state = weakState.lock();
                 if ( state == nullptr )
                     return;
                 if ( result._errorCode != OnlineError::kOk )
-                    state->recordTrade( OnlineError::getName( result._errorCode ) );
+                    state->recordResult( OnlineError::getName( result._errorCode ) );
                 else
-                    state->recordTrade( getEnumName( result._reply._result ) );
-            }
-
-            /**
-             * @brief 읽기 요청(지갑 · 내역 · 거래소 목록)을 보냅니다. 받은 값은 경제 클라이언트의 훅이 캐시에 넣고, 거절이면 까닭을 남겨 화면이 보입니다.
-             * @details 답을 받지 않고 보내면 거절(빈도 제한 · 서버 내려감)이 사라져 낡은 잔액 · 목록이 까닭 없이 그대로 보인다.
-             */
-            template <typename TMethod>
-            static void sendRead( EconomyClient& economy, const typename TMethod::Request& request, const weak_ptr<HubCashShopReplyState>& weakState )
-            {
-                const auto onReply = [weakState]( const OnlineResult<typename TMethod::Reply>& result )
-                {
-                    const shared_ptr<HubCashShopReplyState> state = weakState.lock();
-                    if ( state != nullptr && result._errorCode != OnlineError::kOk )
-                        state->recordRefreshRefusal( OnlineError::getName( result._errorCode ) );
-                };
-                (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ) );
+                    state->recordResult( getEnumName( result._reply._result ) );
             }
 
             /**
@@ -80,15 +64,15 @@ namespace sw
              * @details 성공하면 지갑을 다시 받는다 — 상품마다 산 수와 월 결제 금액은 지갑 응답만 싣는다. 답은 @p economy 가 부르므로 그 안에서 살아 있다.
              */
             template <typename TMethod>
-            static void send( EconomyClient& economy, const typename TMethod::Request& request, const shared_ptr<HubCashShopReplyState>& replyState )
+            static void send( EconomyClient& economy, const typename TMethod::Request& request, const shared_ptr<HubReplyState>& replyState )
             {
-                const weak_ptr<HubCashShopReplyState> weak     = replyState;
-                EconomyClient* const                  pEconomy = &economy;
-                const auto                            onReply  = [weak, pEconomy]( const OnlineResult<typename TMethod::Reply>& result )
+                const weak_ptr<HubReplyState> weak     = replyState;
+                EconomyClient* const          pEconomy = &economy;
+                const auto                    onReply  = [weak, pEconomy]( const OnlineResult<typename TMethod::Reply>& result )
                 {
                     recordReply( weak, result );
                     if ( result.isOk() )
-                        sendRead<EconomyMethod::GetWallet>( *pEconomy, OnlineNoBody{}, weak );
+                        HubReplyState::sendRead<EconomyMethod::GetWallet>( *pEconomy, OnlineNoBody{}, weak );
                 };
                 (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ), NetIdempotencyKey{} );
             }
@@ -108,7 +92,7 @@ namespace sw
         , _shownIDs{}
         , _screen{}
         , _offers{}
-        , _replyState{ make_shared<HubCashShopReplyState>() }
+        , _replyState{ make_shared<HubReplyState>() }
         , _baseline{}
         , _armedOffer{}
         , _notification{}
@@ -156,7 +140,7 @@ namespace sw
 
     string HubCashShopComponent::getLastReply() const
     {
-        return _replyState->_tradeResult;
+        return _replyState->_lastResult;
     }
 
     bool HubCashShopComponent::openPanel()
@@ -176,7 +160,7 @@ namespace sw
         _armedOffer.clear();
         _armedVerb = hashed_string{};
         _notification.clear();
-        _replyState->_tradeResult.clear();
+        _replyState->_lastResult.clear();
         requestRefresh( *pEconomy );
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &HubCashShopComponent::populateRows, this );
@@ -190,15 +174,15 @@ namespace sw
     void HubCashShopComponent::requestRefresh( EconomyClient& economy ) const
     {
         _replyState->beginRefresh();
-        HubCashShopComponentInternal::sendRead<EconomyMethod::GetWallet>( economy, OnlineNoBody{}, _replyState );
+        HubReplyState::sendRead<EconomyMethod::GetWallet>( economy, OnlineNoBody{}, _replyState );
         if ( isMarket() )
         {
             EconomyMarketRequest request;
             request._bMineOnly = _bMineOnly == SW_TRUE ? SW_TRUE : SW_FALSE;
-            HubCashShopComponentInternal::sendRead<EconomyMethod::BrowseMarket>( economy, request, _replyState );
+            HubReplyState::sendRead<EconomyMethod::BrowseMarket>( economy, request, _replyState );
             return;
         }
-        HubCashShopComponentInternal::sendRead<EconomyMethod::GetHistory>( economy, EconomyHistoryRequest{}, _replyState );
+        HubReplyState::sendRead<EconomyMethod::GetHistory>( economy, EconomyHistoryRequest{}, _replyState );
     }
 
     bool HubCashShopComponent::typeText( const string& text )
@@ -518,8 +502,8 @@ namespace sw
         MailboxClient* const          pMailbox = pSession != nullptr ? pSession->find<MailboxClient>() : nullptr;
         if ( pMailbox == nullptr )
             return false;
-        const weak_ptr<HubCashShopReplyState> weak    = _replyState;
-        const auto                            onReply = [weak]( const OnlineResult<MailboxMethod::ClaimAll::Reply>& result )
+        const weak_ptr<HubReplyState> weak    = _replyState;
+        const auto                    onReply = [weak]( const OnlineResult<MailboxMethod::ClaimAll::Reply>& result )
         { HubCashShopComponentInternal::recordReply( weak, result ); };
         (void)pMailbox->call<MailboxMethod::ClaimAll>( SW_DELEGATE_LAMBDA( OnlineReplyDelegate<MailboxMethod::ClaimAll>, onReply ) );
         return true;

@@ -327,16 +327,18 @@ namespace sw
         const HUDControllerComponent* pHUD = getOwner().getComponent<HUDControllerComponent>();
         if ( pHUD == nullptr )
             return;
-        const auto set = [pHUD]( const utf8* pName, const string& text )
+        const auto set = [pHUD]( const utf8* pName, string_view text )
         {
             TextWidget* pText = pHUD->findWidget<TextWidget>( hashed_string( pName ) );
-            if ( pText != nullptr && pText->getText() != text )
-                pText->setText( text );
+            if ( pText != nullptr )
+                pText->setText( text ); // 같은 글이면 위젯이 그냥 돌아온다
         };
+        // 화자 · 외침은 키를 넣는다. 글 위젯이 그릴 때 풀고 텍스트 버전과 함께 캐시한다(문서의 두 칸은 현지화 칸이다).
+        // 타자 글은 잘라 보여야 해 러너가 푼 글을 넣는다(입력이 바뀐 때만 다시 푼다).
         const bool bWaiting = runner.isWaiting();
-        set( "Speaker", bWaiting ? CaseViewComponentInternal::resolve( runner.getCurrentSpeaker() ) : string() );
-        set( "Line", bWaiting ? runner.getRevealedText() : string() );
-        set( "Shout", CaseViewComponentInternal::resolve( runner.getShoutText() ) );
+        set( "Speaker", bWaiting ? string_view( runner.getCurrentSpeaker() ) : string_view{} );
+        set( "Line", bWaiting ? string_view( runner.getRevealedText() ) : string_view{} );
+        set( "Shout", runner.getShoutText() );
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#", runner.getTrust() );
         set( "Trust", builder.toString() );

@@ -1,5 +1,5 @@
 <UIDocument _schemaVersion="0">
-	<!-- 추리 사건의 대화 HUD. `CaseViewComponent` 가 이름으로 글을 넣는다(글은 런타임에 풀려 온다). 오른쪽은 메뉴 자리라 비운다. -->
+	<!-- 추리 사건의 대화 HUD. `CaseViewComponent` 가 이름으로 글을 넣는다. `Speaker` · `Shout` 는 키를 받아 위젯이 풀고(현지화 칸), 나머지는 풀린 글을 받는다. 오른쪽은 메뉴 자리라 비운다. -->
 	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
 	<SafeZonePanel _visibility="SelfHitTestInvisible">
 		<CanvasPanel _visibility="SelfHitTestInvisible">
@@ -9,10 +9,10 @@
 			<TextWidget _name="Locks" _text="" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="256,40" _offsetMax="456,76" />
 			</TextWidget>
-			<TextWidget _name="Shout" _text="" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Shout" _text="" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,0.25" _anchorMax="0.6,0.25" _offsetMin="48,0" _offsetMax="0,96" />
 			</TextWidget>
-			<TextWidget _name="Speaker" _text="" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+			<TextWidget _name="Speaker" _text="" _styleClass="hud" _visibility="HitTestInvisible">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-196" _offsetMax="488,-160" />
 			</TextWidget>
 			<TextWidget _name="Line" _text="" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">

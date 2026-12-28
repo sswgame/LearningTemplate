@@ -218,7 +218,8 @@ namespace
         SurvivalHorrorRulesTest()
         {
             // 자물쇠 · 추리의 플래그 칸, 순서 퍼즐의 Flag 노드, 그래프 조건이 읽는 플래그
-            sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "bellsDone", "solved" } );
+            sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
+            sw::test::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
@@ -343,7 +344,8 @@ namespace
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 {
-    sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "bellsDone", "solved" } );
+    sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
+    sw::test::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
     SurvivalHorrorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorTest" ) );
     ItemCatalog items;
@@ -1028,7 +1030,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "bellsDone" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "bellsDone", sw::FlagLifetime::Run ) ) );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 

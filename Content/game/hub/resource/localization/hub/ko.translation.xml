@@ -584,6 +584,9 @@
 		<entry key="HubKiosk.ChannelClosed" text="닫힘" sourceHash="85530f5090e836c5" />
 		<entry key="HubKiosk.ChannelHere" text="(현재)" sourceHash="77799f4030a46258" />
 		<entry key="HubKiosk.ChannelPlayerKill" text="PK 가능" sourceHash="85ae24cbfd0ff4c0" />
+		<entry key="HubKiosk.ChannelRefused"
+		       text="채널 요청이 거절됐습니다: {result}"
+		       sourceHash="3cee2075a9c416e0" />
 		<entry key="HubKiosk.CheckIn" text="출석" sourceHash="1895d1fc2cb2c21e" />
 		<entry key="HubKiosk.ClaimParcel" text="{sender} 의 소포 받기" sourceHash="2de5eb848a10f3ef" />
 		<entry key="HubKiosk.CloseApplications" text="가입 신청 닫기" sourceHash="0138a856f0c51056" />
@@ -946,7 +949,6 @@
 		<entry key="Rail" text="선로" sourceHash="984b002bd363c899" />
 		<entry key="Rail Cart" text="광차" sourceHash="bf65a1722f26fc3d" />
 		<entry key="Random item boxes" text="확률형 아이템 상자" sourceHash="041333793bd32644" />
-		<entry key="Rank" text="랭크" sourceHash="9841212bd35bac27" />
 		<entry key="Raw Meat" text="생고기" sourceHash="99f47bf35ad2f820" />
 		<entry key="Reach wave 3" text="웨이브 3 에 이른다" sourceHash="78b2a4d673590b48" />
 		<entry key="Reach wave 3 with 25 enemies defeated"

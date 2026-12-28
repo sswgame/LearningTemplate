@@ -10,6 +10,7 @@
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -574,11 +575,23 @@ namespace sw
         return remaining > 0 ? remaining : 0;
     }
 
-    string DialogueRunnerComponent::getRevealedText() const
+    const string& DialogueRunnerComponent::getRevealedText() const
     {
-        const string resolved = LocalizedText::resolveNow( _currentText );
-        const size_t length   = StringUtil::getCodepointByteOffset( resolved, static_cast<uint32>( _revealProgress ) );
-        return resolved.substr( 0, length );
+        const LocalizationSubsystem* const pLocalization = game::findSubsystem<LocalizationSubsystem>();
+        const uint32                       textRevision  = pLocalization != nullptr ? pLocalization->getTextRevision() : 0;
+        const uint32                       shownCount    = isRevealing() ? static_cast<uint32>( _revealProgress ) : _revealTotal;
+        RevealedTextCache&                 cache         = _revealedText;
+        const bool                         bSameInput    = cache._textRevision == textRevision && cache._shownCount == shownCount && cache._source == _currentText;
+        if ( bSameInput )
+            return cache._text;
+        cache._source       = _currentText;
+        cache._shownCount   = shownCount;
+        cache._textRevision = textRevision;
+        cache._text         = LocalizedText::resolve( pLocalization, _currentText );
+        // 다 나온 줄은 자르지 않는다. `_revealTotal` 은 타자를 시작한 언어의 글자 수라, 언어를 바꾼 뒤 그 수로 자르면 긴 쪽 글이 잘린다.
+        if ( isRevealing() )
+            cache._text = cache._text.substr( 0, StringUtil::getCodepointByteOffset( cache._text, shownCount ) );
+        return cache._text;
     }
 
     void DialogueRunnerComponent::restartReveal()

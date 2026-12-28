@@ -519,6 +519,35 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
     SW_EXPECT_EQUAL( string( "왼쪽" ), LocalizedText::resolve( &localization, runner.getCurrentChoices()[0] ) );
 }
 
+/** @brief [DialogueRunnerTest] HUD 가 읽는 타자 글은 보인 글자 수 · 언어가 바뀌면 따라온다. 다 나온 줄은 더 긴 언어로 바꿔도 잘리지 않는다 */
+SW_TEST_CASE( DialogueRunnerTest, RevealedTextFollowsProgressAndLanguage )
+{
+    LocalizationSubsystem* const pLocalization = game::findSubsystem<LocalizationSubsystem>();
+    SW_REQUIRE_TRUE( pLocalization != nullptr );
+    LocalizationSubsystem& localization = *pLocalization;
+    const string           previousLanguage{ localization.getCurrentLanguage() };
+    localization.setString( "en", hashed_string( "RevealTest.Line" ), "Longer line" );
+    localization.setString( "ko", hashed_string( "RevealTest.Line" ), "짧은 줄" );
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );
+
+    DialogueGraphBuilder builder;
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kLine, DialogueAssetNodeType::Dialogue )._text = "RevealTest.Line";
+    builder.connect( kStart, kLine );
+    GameObject              runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( builder._asset );
+    SW_REQUIRE_TRUE( runner.startDialogue() );
+    SW_EXPECT_EQUAL( string{}, runner.getRevealedText() );
+    runner.update( GameSeconds{ 0.11f } ); // 해설 30 글자/초 — 3 글자
+    SW_EXPECT_EQUAL( string( "짧은 " ), runner.getRevealedText() );
+    runner.update( GameSeconds{ 100.0f } );
+    SW_EXPECT_EQUAL( string( "짧은 줄" ), runner.getRevealedText() );
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
+    SW_EXPECT_EQUAL( string( "Longer line" ), runner.getRevealedText() );
+    (void)localization.setCurrentLanguage( previousLanguage ); // 앞 언어는 이미 쓰던 것이다
+}
+
 /** @brief [DialogueRunnerTest] 대화의 진행은 상태로 남는다 — 선택을 기다리던 대화를 되살리면 같은 물음에서 고르고 이어 가며, 그 노드가 없는 그래프면 처음 상태로 선다 */
 SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
 {

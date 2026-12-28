@@ -2413,6 +2413,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.ChannelRefused" source="Channel request refused: {result}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.CheckIn" source="Check in">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
@@ -3929,11 +3934,6 @@
 		<entry key="Random item boxes" source="Random item boxes" context="Content rule name">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
-			</origins>
-		</entry>
-		<entry key="Rank" source="Rank" context="TextWidget._text">
-			<origins>
-				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Raw Meat" source="Raw Meat" context="Item name">

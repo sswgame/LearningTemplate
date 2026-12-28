@@ -40,6 +40,11 @@ msgid "{name} x{count}"
 msgstr "{name} x{count}"
 
 #: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.MaskWithRank"
+msgid "{name}  Rank {rank}"
+msgstr "{name}  랭크 {rank}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
 msgctxt "ActionPlatformer.Status"
 msgid "{phase}  HP {health}  Mana {mana}  Gold {gold}  {combo} {spell}"
 msgstr "{phase}  HP {health}  마나 {mana}  골드 {gold}  {combo} {spell}"

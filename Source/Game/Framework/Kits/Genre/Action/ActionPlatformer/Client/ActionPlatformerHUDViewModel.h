@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
@@ -28,6 +29,8 @@ namespace sw
 
         /** @brief 디렉터의 지금 값을 넣습니다. 같은 글이면 알리지 않는다. */
         void show( const ActionPlatformerGameModeComponent& director );
+        /** @brief 가면 칸의 한 줄(이름과 랭크)입니다 — 풀지 않은 현지화 메시지다. 가면을 들지 않은 칸은 빈 글입니다. */
+        static string makeMaskLine( string_view name, optional<int32> rank );
 
     private:
         PROPERTY( DisplayName = "Status" )
@@ -51,17 +54,9 @@ namespace sw
         PROPERTY( DisplayName = "Food" )
         string _food{}; ///< 가방 맨 앞 음식의 이름과 든 수
         PROPERTY( DisplayName = "Worn Mask" )
-        string _maskWorn{}; ///< 쓴 가면의 이름(가면 없는 판은 빈 글)
+        string _maskWorn{}; ///< 쓴 가면의 이름과 랭크(`makeMaskLine`, 가면 없는 판은 빈 글)
         PROPERTY( DisplayName = "Spare Mask" )
-        string _maskSpare{}; ///< 남는 가면의 이름
-        PROPERTY( DisplayName = "Worn Mask Rank" )
-        int32 _maskWornRank{ 0 }; ///< 쓴 가면의 랭크(가면이 없으면 0 이고 `_maskWornRankVisibility` 가 감춘다)
-        PROPERTY( DisplayName = "Spare Mask Rank" )
-        int32 _maskSpareRank{ 0 }; ///< 남는 가면의 랭크(버린 가면이 올린다)
-        PROPERTY( DisplayName = "Worn Mask Rank Visibility" )
-        WidgetVisibility _maskWornRankVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Spare Mask Rank Visibility" )
-        WidgetVisibility _maskSpareRankVisibility{ WidgetVisibility::Collapsed };
+        string _maskSpare{}; ///< 남는 가면의 이름과 랭크(버린 가면이 올린다)
         PROPERTY( DisplayName = "Swap Ready Ratio", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _swapReadyRatio{ 1.0f }; ///< 가면을 다시 바꿔 쓸 수 있기까지 찬 비율
     };

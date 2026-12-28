@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
+#include "Game/Samples/Hub/Online/Client/HubReplyState.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -77,6 +78,7 @@ namespace sw
         , _shownIDs{}
         , _shownNames{}
         , _screen{}
+        , _replyState{ make_shared<HubReplyState>() }
         , _usedSubscription{}
     {
         setCanEverTick( false );
@@ -119,6 +121,7 @@ namespace sw
         const bool                    bMissing = pUI == nullptr || pSession == nullptr || pFlow == nullptr;
         if ( bMissing )
             return false;
+        _replyState->_lastResult.clear();
         requestRefresh( *pSession, *pFlow );
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RowPanelScreen::FillRowsDelegate    source   = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &HubOnlineKioskComponent::populateRows, this );
@@ -134,13 +137,22 @@ namespace sw
         if ( AccountClient::findSignedSession() == nullptr )
             return;
         if ( isPost() )
+        {
             flow.requestMailList( session );
+        }
         else if ( isChannelKiosk() )
-            (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>{} );
+        {
+            _replyState->beginRefresh();
+            HubReplyState::sendRead<ServerDirectoryMethod::ListChannels>( session.get<ServerDirectoryClient>(), OnlineNoBody{}, _replyState );
+        }
         else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
+        {
             flow.getGuildModel().refresh( session );
+        }
         else
+        {
             flow.requestStash( session );
+        }
     }
 
     bool HubOnlineKioskComponent::typeText( const string& text )
@@ -188,6 +200,7 @@ namespace sw
             revision += pEconomy->getRevision();
         if ( const ServerDirectoryClient* const pDirectory = pSession != nullptr ? pSession->find<ServerDirectoryClient>() : nullptr )
             revision += pDirectory->getChannelRevision();
+        revision += _replyState->_replyCount;
         return revision + ( AccountClient::findSignedSession() != nullptr ? 1 : 0 );
     }
 
@@ -514,6 +527,8 @@ namespace sw
     void HubOnlineKioskComponent::populateChannelRows( OnlineSessionSubsystem& session )
     {
         addRow( SW_LOCKEYREF( "HubKiosk", "RefreshChannels" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
+        if ( _replyState->getShownResult().empty() == false )
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "ChannelRefused" ).addText( "result", _replyState->getShownResult() ).str(), nullptr, 0 );
         const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
         if ( pDirectory == nullptr )
             return;
@@ -573,8 +588,14 @@ namespace sw
         if ( pSession == nullptr || argument < 0 )
             return false;
         ChannelRequest request;
-        request._number = static_cast<uint32>( argument );
-        (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
+        request._number                       = static_cast<uint32>( argument );
+        const weak_ptr<HubReplyState> weak    = _replyState;
+        const auto                    onReply = [weak]( const OnlineResult<ChannelReply>& result )
+        {
+            if ( const shared_ptr<HubReplyState> state = weak.lock() )
+                state->recordChannelMove( result._errorCode, result._reply._channelResult );
+        };
+        (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>, onReply ) );
         return true;
     }
 
