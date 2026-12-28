@@ -38,6 +38,14 @@ namespace
         const utf8* _pSecond{ "second" };
     };
 
+    struct StructRowsNumbers
+    {
+        uint32 _first{ 7 };
+        uint32 _second{ 9 };
+    };
+    constexpr sw::StructRows<StructRowsNumbers, uint32>::RowArray kNumberRows = sw::StructRows<StructRowsNumbers, uint32>::copy( StructRowsNumbers{} );
+    static_assert( kNumberRows._rows[0] == 7 && kNumberRows._rows[1] == 9, "copy 는 상수식이고 선언 순서다" );
+
     using PaletteRows = sw::StructRows<StructRowsPalette, StructRowsTone>;
     static_assert( PaletteRows::kCount == StructRowsPalette::kExpectedRowCount, "줄 수는 멤버 수다 — 정적 멤버는 세지 않는다" );
     static_assert( ( sw::StructRows<StructRowsLabels, const utf8*>::kCount ) == 2, "클래스가 아닌 줄(글 포인터)도 줄이다" );

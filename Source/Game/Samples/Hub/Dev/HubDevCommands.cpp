@@ -122,7 +122,7 @@ namespace sw
             [[nodiscard]] static bool readFirstCreatureHealth( const HubSimulationComponent& hub, float64& outValue )
             {
                 const MMONetObject* pNetObject = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
-                if ( pNetObject == nullptr || pNetObject->_typeID != HubNetObjectTypeID::kCreature )
+                if ( pNetObject == nullptr || pNetObject->_typeID != HubNetTypeTable::get<HubCreatureNetType>() )
                     return false;
                 BitReader         reader( pNetObject->_states.data(), static_cast<int32>( pNetObject->_states.size() ) );
                 HubNetObjectState state;

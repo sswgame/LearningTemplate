@@ -11,7 +11,6 @@
 #include "Core/Math/Math.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -48,8 +47,6 @@ namespace sw
     class HubPickupReplication
     {
     public:
-        static constexpr NetObjectTypeID kTypeID = HubNetTypes::get<HubNetObjectType::HubPickup>();
-
         HubPickupReplication();
 
         /** @brief 서버 — 사라진 것의 칸을 비우고, 새로 놓인 것에 칸을 주고, 놓인 것을 모두 이번 틱에 올립니다. 칸이 모자라면 오류를 한 번 남기고, 넘은 것은 칸이 빌 때까지 보이지 않습니다. */
@@ -64,7 +61,7 @@ namespace sw
         void clear();
 
     private:
-        /** @brief 서버의 복제 객체 칸입니다. 칸 차례 + `kHubPickupIDs._first` 가 복제 객체 id 다. */
+        /** @brief 서버의 복제 객체 칸입니다. 칸 차례 + `kHubNetIDRanges._pickups._first` 가 복제 객체 id 다. */
         struct ServerSlot
         {
             uint64 _objectID{ 0 };      ///< 0 이면 빈 칸

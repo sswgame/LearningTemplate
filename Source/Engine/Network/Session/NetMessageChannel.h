@@ -8,7 +8,7 @@
  *          - 연결 하나에 쓰는 채널 하나다. 같은 호스트에 그 설정으로 붙은 상대끼리만 본문을 주고받는다.
  *          - 복제 타입(`registerReplicatedType<T>( type )`)은 `PROPERTY( Replicated )` 칸의 복제 스키마 해시(`ReplicatedLayout`)를 같은 목록에 싣는다 —
  *            칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 `VersionMismatch` 다(Iris 프로토콜 해시 · 유니티 고스트 모음 해시 자리). 메시지 종류와 씬 오브젝트 타입은 다른 이름공간이라
- *            같은 번호여도 겹치지 않는다. 전역 세션은 봉인 대신 `computeSchemaHash` 를 `NetSessionSubsystem::combineWireContent` 에 넘긴다(섞는 함수는 그 하나다).
+ *            같은 번호여도 겹치지 않는다. 게임은 표를 통째로 올린다(`registerReplicatedTypes( MyTypes{} )`). 전역 세션은 봉인 대신 `computeSchemaHash` 를 `NetSessionSubsystem::combineWireContent` 에 넘긴다(섞는 함수는 그 하나다).
  * @code
  *     NetMessageChannel channel;
  *     if ( channel.registerMessage<MechArenaSnapshot>( kMechSnapshotType ) == false ) return false;
@@ -29,6 +29,8 @@
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -71,6 +73,13 @@ namespace sw
                 return false;
             }
             return addEntry( EntryRole::Replicated, static_cast<uint8>( type.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다
+        }
+
+        /** @brief 표 @p types 의 줄마다 그 번호에 상태 형식을 등록합니다(상태가 void 인 줄은 건너뛴다). 하나라도 실패하면 거기서 멈추고 false 입니다. */
+        template <typename... TDesc>
+        [[nodiscard]] bool registerReplicatedTypes( NetObjectTypeTable<TDesc...> /*types*/ )
+        {
+            return ( registerReplicatedDesc<TDesc>( NetObjectTypeTable<TDesc...>::template get<typename TDesc::Key>() ) && ... );
         }
 
         /**
@@ -157,6 +166,15 @@ namespace sw
             /** @brief (역할, 번호) 순입니다. 등록 순서와 무관한 해시 · 와이어 버전이 이 순서로 접힌다. */
             static bool isBefore( const Entry& left, const Entry& right ) { return left._role != right._role ? left._role < right._role : left._type < right._type; }
         };
+
+        template <typename TDesc>
+        [[nodiscard]] bool registerReplicatedDesc( NetObjectTypeID type )
+        {
+            if constexpr ( std::is_void_v<typename TDesc::State> )
+                return true;
+            else
+                return registerReplicatedType<typename TDesc::State>( type );
+        }
 
         [[nodiscard]] bool addEntry( EntryRole role, uint8 type, uint64 schemaHash );
         /** @brief 봉인했고 @p role 의 @p type 에 @p schemaHash 를 등록했으면 true 입니다. 아니면 오류 로그를 남깁니다(호출부 결함이다). */

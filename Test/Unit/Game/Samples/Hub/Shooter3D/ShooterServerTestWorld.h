@@ -198,7 +198,7 @@ namespace sw
             , _upstream{ NetPeerRole::Client }
             , _connectionID{ connectionID }
             , _clock{}
-            , _client{ ShooterNetPawnComponent::kSnapshotTypes }
+            , _client{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::ShooterSnapshot>() }
             , _tick{ 0 }
         {
             world._peers.connectInWorld( connectionID, accountID );

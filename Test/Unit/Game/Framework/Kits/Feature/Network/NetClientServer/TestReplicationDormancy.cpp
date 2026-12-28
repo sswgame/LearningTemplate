@@ -55,7 +55,7 @@ namespace
             {
                 const bool  bChanged = netObjectID <= kChangedCount || netObjectID == wokenNetObjectID;
                 const uint8 value    = static_cast<uint8>( bChanged ? tick : netObjectID );
-                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestType::First>(), vector<uint8>{ value, static_cast<uint8>( netObjectID ) } );
+                _server.setNetObject( netObjectID, test::ReplicationTestTypeTable::get<test::FirstTestNetType>(), vector<uint8>{ value, static_cast<uint8>( netObjectID ) } );
             }
             _server.endTick();
             const size_t before = _policy._evaluateCount;

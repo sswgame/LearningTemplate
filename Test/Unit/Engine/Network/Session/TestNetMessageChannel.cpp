@@ -19,18 +19,19 @@ using namespace sw;
 
 namespace
 {
-    enum class NetMessageChannelTestType : uint8
+    enum class NetMessageChannelTestReceiver : uint8
     {
-        Pawn    = 1,
-        Enemy   = 2,
-        Other   = 3,
-        Gimmick = 255,
+        Snapshot,
+        OwnerState,
     };
-    using NetMessageChannelTestTypes    = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Pawn, NetMessageChannelTestType::Enemy, NetMessageChannelTestType::Gimmick>;
-    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Other>;
-    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Other, NetMessageChannelTestType::Enemy>;
+    using NetMessageChannelTestTypes = NetObjectTypeTable<
+        NetReplicatedTypeDesc<struct PawnTestNetType, 1, ReplicatedLayoutSample, NetMessageChannelTestReceiver::Snapshot>,
+        NetReplicatedTypeDesc<struct EnemyTestNetType, 2, PropertyRoleSubject, NetMessageChannelTestReceiver::OwnerState>,
+        NetReplicatedTypeDesc<struct GimmickTestNetType, 255, void, NetMessageChannelTestReceiver::Snapshot>>;
+    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetIDDesc<struct OtherTestNetType, 3>>;
+    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetIDDesc<OtherTestNetType, 3>, NetIDDesc<EnemyTestNetType, 2>>;
 
-    constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<NetMessageChannelTestType::Pawn>();
+    constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<PawnTestNetType>();
 
     // 표 하나 안의 겹침 · 0 · 256 이상은 표를 쓰는 순간 static_assert 로 멈추므로 여기서는 판정 함수를 직접 본다.
     constexpr uint32 kDistinctArray[]  = { 1, 2, 255 };
@@ -64,17 +65,11 @@ namespace
     static_assert( kDisjointRanges[0].contains( 9 ) && kDisjointRanges[0].contains( 10 ) == false && kDisjointRanges[1].getCount() == 10 );
 
     // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xD0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
-    //     enum class BadType : uint8 { A = 0xD0, B = 0xD0, C = 0x40 };
-    //     using BadTypes = NetMessageTypeTable<BadType, BadType::A, BadType::B>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
-    //     using MMOTypes = NetMessageTypeTable<BadType, BadType::C>;             // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
-    enum class NetMessageChannelTestMessage : uint8
-    {
-        Snapshot = NetMessageRange::kGame,
-        Score,
-    };
-    using NetMessageChannelTestMessages             = NetMessageTypeTable<NetMessageChannelTestMessage, NetMessageChannelTestMessage::Snapshot, NetMessageChannelTestMessage::Score>;
-    constexpr NetMessageTypeID kSnapshotTypeForTest = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Snapshot>();
-    constexpr NetMessageTypeID kScoreTypeForTest    = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Score>();
+    //     using BadTypes = NetMessageTypeTable<NetIDDesc<struct A, 0xD0>, NetIDDesc<struct B, 0xD0>>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
+    //     using MMOTypes = NetMessageTypeTable<NetIDDesc<struct C, 0x40>>;                            // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
+    using NetMessageChannelTestMessages             = NetMessageTypeTable<NetIDDesc<struct SnapshotTestMessage, NetMessageRange::kGame>, NetIDDesc<struct ScoreTestMessage, NetMessageRange::kGame + 1>>;
+    constexpr NetMessageTypeID kSnapshotTypeForTest = NetMessageChannelTestMessages::get<SnapshotTestMessage>();
+    constexpr NetMessageTypeID kScoreTypeForTest    = NetMessageChannelTestMessages::get<ScoreTestMessage>();
 
     constexpr uint32 kTypesInGame[]   = { 0xD0, 0xFF };
     constexpr uint32 kTypesInKit[]    = { 0x40 };
@@ -88,7 +83,12 @@ namespace
     static_assert( std::is_convertible_v<NetObjectTypeID, NetMessageTypeID> == false && std::is_constructible_v<NetObjectTypeID, uint32> == false );
 
     constexpr NetObjectTypeSet kPawnOnlySet{ kPawnTypeForTest };
-    static_assert( kPawnOnlySet.contains( kPawnTypeForTest ) && kPawnOnlySet.contains( NetMessageChannelTestTypes::get<NetMessageChannelTestType::Enemy>() ) == false );
+    static_assert( kPawnOnlySet.contains( kPawnTypeForTest ) && kPawnOnlySet.contains( NetMessageChannelTestTypes::get<EnemyTestNetType>() ) == false );
+
+    // 받는 모음은 줄의 받는 쪽에서 나온다. 다른 쪽의 번호(2)는 들지 않는다.
+    constexpr NetObjectTypeSet kSnapshotSet = NetMessageChannelTestTypes::makeReceivedSet<NetMessageChannelTestReceiver::Snapshot>();
+    static_assert( kSnapshotSet.contains( kPawnTypeForTest ) && kSnapshotSet.contains( NetMessageChannelTestTypes::get<GimmickTestNetType>() ) );
+    static_assert( kSnapshotSet.contains( NetMessageChannelTestTypes::get<EnemyTestNetType>() ) == false );
 } // namespace
 
 /**
@@ -96,7 +96,7 @@ namespace
  */
 SW_TEST_CASE( NetMessageChannelTest, WireTypeOutsideSetIsRefused )
 {
-    const NetObjectTypeSet          types{ kPawnTypeForTest, NetMessageChannelTestTypes::get<NetMessageChannelTestType::Gimmick>() };
+    const NetObjectTypeSet          types{ kPawnTypeForTest, NetMessageChannelTestTypes::get<GimmickTestNetType>() };
     const optional<NetObjectTypeID> pawn = types.tryFromWire( 1u );
     SW_REQUIRE_TRUE( pawn.has_value() );
     SW_EXPECT_TRUE( *pawn == kPawnTypeForTest );
@@ -233,6 +233,20 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     BitReader           wrongReader( bytes.data(), static_cast<int32>( bytes.size() ) );
     SW_EXPECT_LOG( "NetMessageChannel.MessageTypeXNot" );
     SW_EXPECT_TRUE( current.readReplicated( kPawnTypeForTest, wrongReader, wrongType, nullptr ) == LayoutReadResult::SchemaMismatch );
+}
+
+/**
+ * @brief [NetMessageChannelTest] 표를 통째로 등록하면 줄마다 하나씩 등록한 것과 와이어 버전이 같다(상태가 void 인 줄은 올리지 않는다)
+ */
+SW_TEST_CASE( NetMessageChannelTest, TypeTableRegistersEveryStateRow )
+{
+    NetMessageChannel table;
+    NetMessageChannel single;
+    SW_REQUIRE_TRUE( table.registerReplicatedTypes( NetMessageChannelTestTypes{} ) );
+    SW_REQUIRE_TRUE( single.registerReplicatedType<PropertyRoleSubject>( NetMessageChannelTestTypes::get<EnemyTestNetType>() ) );
+    SW_EXPECT_TRUE( table.computeSchemaHash() != single.computeSchemaHash() );
+    SW_REQUIRE_TRUE( single.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
+    SW_EXPECT_EQUAL( table.computeSchemaHash(), single.computeSchemaHash() );
 }
 
 /**

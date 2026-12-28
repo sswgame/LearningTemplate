@@ -24,7 +24,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallFunctionRate.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -205,9 +205,9 @@ namespace sw
     class HubSimulation final
     {
     public:
-        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDs` 표가 나눠 준다. */
-        static constexpr uint32 kPlacementIDBase = HubNetIDs::kHubPlacementIDs._first;
-        static constexpr uint32 kMaxPlacement    = HubNetIDs::kHubPlacementIDs.getCount();
+        /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
+        static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
+        static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
         static constexpr int32  kMaxLevelStep    = 64;
 
         HubSimulation();
@@ -265,7 +265,7 @@ namespace sw
         }
 
     private:
-        /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `HubNetIDs::kHubAvatarIDs` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
+        /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `kHubNetIDRanges._avatars` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
         uint32     allocateAvatarID();
         HubAvatar* findAvatarMutable( uint32 avatarID );
         HubParty*  findParty( uint32 partyID );

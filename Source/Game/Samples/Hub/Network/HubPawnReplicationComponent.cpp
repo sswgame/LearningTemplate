@@ -46,8 +46,8 @@ namespace sw
         static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
         static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
         static_assert( static_cast<uint8>( MountGait::Count ) - 1 == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
-        static_assert( HubNetIDs::kGimmickNetObjectSpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
-                       "HubNetIDs 의 기믹 범위 폭을 코덱이 쓰는 복제 객체 수와 맞춘다" );
+        static_assert( HubNetIDRanges::kGimmickNetObjectSpan == GimmickSnapshotCodec::kMaxCircuitCount * GimmickSnapshotCodec::kMaxChunksPerCircuit,
+                       "HubNetIDRanges 의 기믹 범위 폭을 코덱이 쓰는 복제 객체 수와 맞춘다" );
         struct HubPawnReplicationComponentInternal
         {
             /** @brief 남의 폰 모습 오브젝트의 이름입니다(시나리오가 이 이름으로 자리를 읽는다). */
@@ -77,7 +77,7 @@ namespace sw
 
     HubPawnReplicationComponent::HubPawnReplicationComponent( GameObject& owner )
         : Component{ owner }
-        , _session{ kSnapshotTypes }
+        , _session{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::HubSnapshot>() }
         , _localBodySuspension{}
         , _predictedPawn{}
         , _serverPawns{}
@@ -249,7 +249,7 @@ namespace sw
             }
             publishPoses( manager );
             _pickups.publish( manager, _session );
-            GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, kGimmickTypeID ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
+            GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, HubNetTypeTable::get<HubGimmickNetType>() ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
             _session.getServer().endTick();
             _session.getInterest().updateRelevancy();
             _session.getServer().sendSnapshots();
@@ -427,7 +427,7 @@ namespace sw
                 pose._floorNumber        = floorNumber;
             }
             if ( ReplicatedLayout::writeFullBytes( pose, _bytesScratch ) )
-                _session.getServer().setNetObject( pawn._avatarID, kPawnTypeID, _bytesScratch );
+                _session.getServer().setNetObject( pawn._avatarID, HubNetTypeTable::get<HubPawnNetType>(), _bytesScratch );
         }
         for ( size_t mountIndex = 0; mountIndex < _mounts.size(); ++mountIndex )
         {
@@ -441,7 +441,7 @@ namespace sw
             pose._yaw      = state._facingYaw;
             pose._gait     = state._gait;
             if ( ReplicatedLayout::writeFullBytes( pose, _bytesScratch ) )
-                _session.getServer().setNetObject( netObjectID, kMountTypeID, _bytesScratch );
+                _session.getServer().setNetObject( netObjectID, HubNetTypeTable::get<HubMountNetType>(), _bytesScratch );
             _session.getInterest().setNetObjectPosition( netObjectID, AbsolutePosition{ pose._position } );
         }
     }
@@ -451,7 +451,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
-        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
+        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, HubNetTypeTable::get<HubGimmickNetType>() );
         const uint32 avatarID = hub.getClient().getPlayerController()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다
@@ -644,7 +644,7 @@ namespace sw
             if ( netObjectID == _localAvatarID )
                 continue;
             const bool                                  bMount = netObjectID >= kMountNetObjectIDBase && netObjectID - kMountNetObjectIDBase < kMaxMount;
-            const optional<NetStateSample<HubPawnPose>> sample = _session.getClient().sampleState<HubPawnPose>( netObjectID, bMount ? kMountTypeID : kPawnTypeID );
+            const optional<NetStateSample<HubPawnPose>> sample = _session.getClient().sampleState<HubPawnPose>( netObjectID, bMount ? HubNetTypeTable::get<HubMountNetType>() : HubNetTypeTable::get<HubPawnNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const HubPawnPose& from  = sample->_from;

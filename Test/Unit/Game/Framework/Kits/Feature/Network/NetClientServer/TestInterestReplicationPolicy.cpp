@@ -11,7 +11,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestType.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 #include "Engine/Base/WorldOrigin.h"
 

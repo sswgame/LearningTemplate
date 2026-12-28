@@ -375,12 +375,12 @@ SW_TEST_CASE( HubSimulationTest, AvatarIDsWrapInsideTheirRange )
     HubSimulation world;
     SW_REQUIRE_TRUE( world.initialize( makeHubTestRules() ) );
     const uint32 firstID = world.addAvatar( 1, HubProfile{} );
-    for ( uint32 join = 1; join < HubNetIDs::kHubAvatarIDs.getCount(); ++join )
+    for ( uint32 join = 1; join < kHubNetIDRanges._avatars.getCount(); ++join )
     {
         world.removeAvatar( world.addAvatar( 2, HubProfile{} ) );
     }
     const uint32 wrappedID = world.addAvatar( 3, HubProfile{} );
-    SW_EXPECT_TRUE( HubNetIDs::kHubAvatarIDs.contains( wrappedID ) );
+    SW_EXPECT_TRUE( kHubNetIDRanges._avatars.contains( wrappedID ) );
     SW_EXPECT_EQUAL( firstID + 1, wrappedID );
 }
 
