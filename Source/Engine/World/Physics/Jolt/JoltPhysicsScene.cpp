@@ -7,6 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -475,9 +476,7 @@ namespace sw
             static vector<uint8> copyRecorded( JPH::StateRecorderImpl& recorder )
             {
                 const std::string bytes = recorder.GetData();
-                vector<uint8>     result;
-                result.assign( reinterpret_cast<const uint8*>( bytes.data() ), reinterpret_cast<const uint8*>( bytes.data() ) + bytes.size() );
-                return result;
+                return StringUtil::toBytes( bytes );
             }
 
             /** @brief `copyRecorded` 의 바이트로 Jolt 객체(`Constraint` · `CharacterVirtual`)를 되돌립니다. 바이트가 모자라면 false 입니다. */

@@ -137,7 +137,7 @@ namespace sw
             io.value( parcel._travelDays );
             io.value( parcel._daysLeft );
             io.value( parcel._daysWaiting );
-            io.value( parcel._bReturned );
+            io.flag( parcel._bReturned );
             uint32 pieceCount = static_cast<uint32>( parcel._pieces.size() );
             io.count( Inventory::kSlotStateMinBytes, pieceCount );
             const bool bParcelValid = 0 <= parcel._feeDue && 0 < parcel._id && parcel._id < _nextID && 0 <= parcel._daysLeft && 0 <= parcel._daysWaiting && 0 < pieceCount;
@@ -258,7 +258,7 @@ namespace sw
     void DeliveryContract::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        io.value( _bActive );
+        io.flag( _bActive );
         io.value( _condition );
         io.value( _daysLeft );
         io.value( _job._destination );

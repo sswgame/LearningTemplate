@@ -127,7 +127,7 @@ namespace sw
             // 읽기(`ControlIntentHistory::readChunks`)는 상한을 넘는 이름의 파일을 통째로 거절한다. 쓰는 자리에서 막아 녹화가 성공한 척 남지 않게 한다.
             if ( name.size() > static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) )
             {
-                inoutTracks.erase( inoutTracks.begin() + static_cast<std::ptrdiff_t>( namedBefore ), inoutTracks.end() );
+                inoutTracks.resize( namedBefore );
                 return false;
             }
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
@@ -142,12 +142,11 @@ namespace sw
             writer.writeVarUint( fileTracks[static_cast<size_t>( trackIndex )] );
             if ( pIntent->write( writer ) == false )
             {
-                inoutTracks.erase( inoutTracks.begin() + static_cast<std::ptrdiff_t>( namedBefore ), inoutTracks.end() ); // 덩이를 버리므로 그 이름도 아직 실리지 않았다
+                inoutTracks.resize( namedBefore ); // 덩이를 버리므로 그 이름도 아직 실리지 않았다
                 return false;
             }
         }
-        const uint8* const pBytes = writer.getBytes().data();
-        inoutFile.addChunk( ReplayTrack::Intent, tick, vector<uint8>( pBytes, pBytes + writer.getByteCount() ) );
+        inoutFile.addChunk( ReplayTrack::Intent, tick, writer.releaseBytes() );
         return true;
     }
 

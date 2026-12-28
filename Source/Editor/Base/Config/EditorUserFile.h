@@ -1,6 +1,6 @@
 /**
  * @file EditorUserFile.h
- * @brief 사용자 파일(`State/Editor/` 의 환경설정 · 단축키)을 읽은 결과와, 깨진 파일을 치우는 복구 경로 하나입니다. ImGui 에 의존하지 않습니다.
+ * @brief 사용자 파일(`State/Editor/` 의 환경설정 · 멀티플레이 프리셋)을 읽은 결과와, 깨진 파일을 치우는 복구 경로 하나입니다. ImGui 에 의존하지 않습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -27,7 +27,7 @@ namespace sw::editor
         Failed,     ///< 파일이 깨졌는데 치우지 못했다(오류를 남겼다). 새로 쓰면 원본이 사라지므로 저장을 막는다
     };
 
-    /** @struct EditorUserFile @brief 깨진 사용자 파일을 치우는 한 경로입니다. 환경설정과 단축키가 함께 씁니다. */
+    /** @struct EditorUserFile @brief 깨진 사용자 파일을 치우는 한 경로입니다. 환경설정과 멀티플레이 프리셋이 함께 씁니다. */
     struct SW_EDITOR_API EditorUserFile
     {
         /** @brief 치운 파일에 붙는 접미사입니다(`EditorPreferences.json.corrupt`). */

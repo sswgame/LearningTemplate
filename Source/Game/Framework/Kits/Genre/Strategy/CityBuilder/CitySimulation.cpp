@@ -1366,7 +1366,7 @@ namespace sw
             const bool bTerrainKnown = tile._terrain < terrainRows.size() && terrainRows[tile._terrain] >= 0;
             if ( tileIO.isReading() && tileIO.validate( bTerrainKnown ) )
                 tile._terrain = static_cast<uint8>( terrainRows[tile._terrain] );
-            tileIO.value( tile._bRoad );
+            tileIO.flag( tile._bRoad );
             tileIO.value( tile._zone );
             // 없어진 구역의 칠은 지운다(땅과 달리 칠은 잃어도 건물이 남는다).
             const bool bZoneRead = tileIO.isReading() && tileIO.validate( tile._zone <= zoneRows.size() );
@@ -1402,7 +1402,7 @@ namespace sw
             io.value( building._activeWalkerCount );
             io.value( building._level );
             io.value( building._population );
-            io.value( building._bAlive );
+            io.flag( building._bAlive );
             if ( io.isReading() && io.isOk() )
                 io.validate( CitySimulationInternal::isBuildingValid( building, *_pCatalog, _topology ) );
         } );

@@ -131,7 +131,7 @@ namespace sw
          *          스폰이 같은 프리팹을 다시 펼치면(로드 뒤 원본을 고쳐 생긴 순환) 그 노드에서 멈추고 오류를 알린다.
          *          구조 변경이 막힌 틱 안에서는 부르지 않는다(`spawn` 은 틱 뒤로 미룬 자리에서 부른다).
          *          노드 오버라이드 안의 `<Part>` 는 그 노드 아래 부품에, @p partOverrides 는 @p pRoot 아래 부품에 얹는다 — 바깥 것이 나중에 얹혀 이긴다.
-         * @param partOverrides 인스턴스가 부품에 덮어쓴 것(씬 씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
+         * @param partOverrides 인스턴스가 부품에 덮어쓴 것(씬 오브젝트의 `<Part>`, `PrefabOverrides::collectPartOverrides`)입니다. 스폰한 부품에 닿지 않은 항목은 경고합니다.
          * @param pOwnerBatch 부품에 덮어쓴 것이 가리키는 다른 오브젝트를 저장된 id 로 찾을 배치(@p pRoot 를 읽은 씬 로드)입니다. 없으면 바깥 참조가 없는 스폰이다(nullptr).
          * @param savedIDScope 덮어쓴 것의 참조 id 에 XOR 하는 값입니다(`GameObjectNode::_idScope`). @p pOwnerBatch 가 있을 때만 뜻이 있다.
          * @return 만든 부품 수와 건너뛴 노드 수입니다.

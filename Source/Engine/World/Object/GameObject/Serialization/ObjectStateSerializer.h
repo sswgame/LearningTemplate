@@ -431,7 +431,7 @@ namespace sw
         template <bool bRequireComplete>
         [[nodiscard]] static bool loadFromText( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context );
         /**
-         * @brief 오브젝트의 상태를 제자리에서 다시 읽습니다. 로더 세 개(XML, JSON, 바이너리)는 포맷 읽기만 `deserializeState( version, context )` 로 넘깁니다.
+         * @brief 오브젝트의 상태를 제자리에서 다시 읽습니다. 로더 세 개(XML, JSON, 바이너리)는 포맷 읽기만 `deserializeState( context )` 로 넘깁니다.
          * @details 자식 연결을 기록하고 컴포넌트를 비운 뒤, 컴포넌트 ID 를 복원하는 범위 안에서 읽는다. 읽으면 배치에 기록하고(배치가 없으면 한 개짜리
          *          배치로 바로 연결한다), 읽기에 실패해도 기록해 둔 자식은 다시 붙인다.
          *          정의는 .cpp 에만 있다(ID 범위가 `GameObject` 의 비공개 타입이라 이 클래스의 멤버여야 한다).

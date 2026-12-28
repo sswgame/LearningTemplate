@@ -147,6 +147,18 @@ SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
     SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
+SW_TEST_CASE( CommerceTest, NPCGuildStateRefusesCorruptMemberFlag )
+{
+    sw::NPCGuild guild{ sw::NPCGuildRules{} };
+    sw::Archive  written;
+    guild.writeState( written );
+
+    sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    bytes[bytes.size() - sizeof( int32 ) - 1] = 2; // 가입 깃발(평판 int32 바로 앞)
+    sw::Archive corrupt( bytes.data(), bytes.size() );
+    SW_EXPECT_FALSE( guild.readState( corrupt ) );
+}
+
 SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
 {
     CommerceFixture fixture;

@@ -921,19 +921,16 @@ namespace sw
         if ( pData == nullptr || size == 0 )
             return 0;
 
+        // 항목 하나는 적어도 이름 길이(4)와 ID(8)와 키 길이(4)를 합친 바이트다. 남은 바이트로 담을 수 없는 개수는 망가진 데이터이고,
+        // 그대로 `reserve` 하면 그 한 줄이 먼저 터지므로 `readCount` 로 거른다.
+        constexpr size_t kMinBytesPerEntry = sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 );
+
         ByteReader   reader( pData, size );
-        uint32       componentCount{ 0 };
         const uint64 loadedObjectID = reader.readPod<decltype( outIdentity._objectID )>();
-        componentCount              = reader.readPod<uint32>();
+        const uint32 componentCount = reader.readCount( kMinBytesPerEntry );
         if ( reader.hasFailed() )
             return 0;
         outIdentity._objectID = loadedObjectID;
-
-        // 항목 하나는 적어도 이름 길이(4)와 ID(8)와 키 길이(4)를 합친 바이트다. 남은 바이트로 담을 수 없는 개수는 망가진 데이터다.
-        // 그대로 `reserve` 하면 그 한 줄이 먼저 터진다(`GameStateSnapshot::deserializeGameObjects` 가 같은 이유로 같은 계산을 한다).
-        constexpr size_t kMinBytesPerEntry = sizeof( uint32 ) + sizeof( uint64 ) + sizeof( uint32 );
-        if ( reader.canHold( componentCount, kMinBytesPerEntry ) == false )
-            return 0;
 
         outIdentity._components.reserve( componentCount );
         for ( uint32 entryIndex = 0; entryIndex < componentCount; ++entryIndex )
@@ -993,8 +990,7 @@ namespace sw
     {
         for ( auto& [keyHash, keyText] : keyTextMap )
         {
-            if ( ContainerUtil::contains( _componentKeyTextMap, keyHash ) == false )
-                _componentKeyTextMap.emplace( keyHash, std::move( keyText ) );
+            _componentKeyTextMap.emplace( keyHash, std::move( keyText ) );
         }
     }
 
@@ -1089,7 +1085,7 @@ namespace sw
     bool ObjectStateBatch::resolveObjectReferences( const Entry& entry ) const
     {
         GameObject* pObject = entry._pObject;
-        // 상태를 읽지 않은 항목(`add`)의 값은 이 배치가 읽은 것이 아니다. 옮기면 살아 있는 참조를 망친다.
+        // 상태를 읽지 않은 항목(`addReferenceTarget`)의 값은 이 배치가 읽은 것이 아니다. 옮기면 살아 있는 참조를 망친다.
         if ( pObject->isPendingDestroy() || entry._loadedPurpose.has_value() == false )
             return true;
 

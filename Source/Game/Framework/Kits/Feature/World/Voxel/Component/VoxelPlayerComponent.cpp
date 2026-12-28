@@ -176,7 +176,7 @@ namespace sw
         uint8              bBodyPlaced = static_cast<uint8>( _bBodyPlaced );
         io.value( position );
         io.value( survival );
-        io.value( bBodyPlaced );
+        io.flag( bBodyPlaced );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;

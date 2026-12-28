@@ -198,10 +198,10 @@ namespace sw
             uint16 savedOwner = cell._owner;
             uint8  bBlocking  = cell._bBlocking;
             cellIO.value( savedOwner );
-            cellIO.value( bBlocking );
+            cellIO.flag( bBlocking );
             if ( cellIO.isWriting() )
                 return;
-            if ( cellIO.validate( savedOwner <= ownerCount && bBlocking <= SW_TRUE ) == false )
+            if ( cellIO.validate( savedOwner <= ownerCount ) == false )
                 return;
             cell._owner     = savedOwner == kNoOwner ? kNoOwner : ownerMaps[static_cast<size_t>( savedOwner - 1 )];
             cell._bBlocking = savedOwner == kNoOwner ? SW_FALSE : bBlocking;

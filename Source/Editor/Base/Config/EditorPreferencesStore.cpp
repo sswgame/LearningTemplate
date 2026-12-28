@@ -38,6 +38,12 @@ namespace sw::editor
                 return writtenCount;
             }
 
+            /** @brief @p filePath 를 @p document 로 읽었고 루트가 JSON 오브젝트이면 true 입니다. */
+            static bool loadObjectFile( JSONDocument& document, const AbsolutePath& filePath )
+            {
+                return document.loadFromFile( filePath ) && document.getRoot().isObject();
+            }
+
             /** @brief JSON 오브젝트 값을 인스턴스에 입힙니다. 모르는 키는 @p outUnknownKeys 에 담습니다. */
             static void applyObject( const JSONValue& object, const TypeInfo& type, void* pInstance, vector<string>& outUnknownKeys )
             {
@@ -90,7 +96,7 @@ namespace sw::editor
         if ( FileUtil::isRegularFile( filePath ) == false )
             return EditorUserFileResult::Missing;
         JSONDocument document;
-        if ( document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false )
+        if ( EditorPreferencesStoreInternal::loadObjectFile( document, filePath ) == false )
         {
             // 깨진 사용자 파일은 치우고 새로 쓴다. 치우지 못했으면 그대로 두고 쓰지 않는다(saveAll 도 깨진 파일 앞에서 멈춘다).
             if ( EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ) == false )
@@ -127,7 +133,7 @@ namespace sw::editor
         if ( pendingList.empty() || FileUtil::isRegularFile( filePath ) == false )
             return 0;
         JSONDocument document;
-        if ( document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false )
+        if ( EditorPreferencesStoreInternal::loadObjectFile( document, filePath ) == false )
         {
             // 실행 중에 깨졌다 — 기동 때와 같은 한 경로로 치운다. 새 파일은 다음 saveAll 이 쓴다(지금 쓰면 saveAll 이 이 함수를 다시 부른다).
             (void)EditorUserFile::quarantineCorruptFile( filePath, "not a JSON object" ); // 못 옮겼으면 이유를 오류로 남겼다
@@ -170,7 +176,7 @@ namespace sw::editor
         // 종료 중 앞서 내려간 모듈의 값이 지워져 다시 켜면 기본값이었다(테마 액센트 — statedir/savedstate).
         JSONDocument previous;
         const bool   bHasFile    = FileUtil::isRegularFile( filePath );
-        const bool   bUnreadable = bHasFile && ( previous.loadFromFile( filePath ) == false || previous.getRoot().isObject() == false );
+        const bool   bUnreadable = bHasFile && EditorPreferencesStoreInternal::loadObjectFile( previous, filePath ) == false;
         if ( bUnreadable )
         {
             // 깨진 파일을 새 글로 덮으면 사용자가 고친 값이 사라진다. 치울 수 있을 때만 새로 쓴다.
@@ -262,7 +268,7 @@ namespace sw::editor
     uint32 EditorPreferencesStore::countSavedKeys( const AbsolutePath& filePath )
     {
         JSONDocument document;
-        const bool   bUnreadablePreferencesFile = FileUtil::isRegularFile( filePath ) == false || document.loadFromFile( filePath ) == false || document.getRoot().isObject() == false;
+        const bool   bUnreadablePreferencesFile = FileUtil::isRegularFile( filePath ) == false || EditorPreferencesStoreInternal::loadObjectFile( document, filePath ) == false;
         if ( bUnreadablePreferencesFile )
             return 0;
         uint32 keyCount{ 0 };
