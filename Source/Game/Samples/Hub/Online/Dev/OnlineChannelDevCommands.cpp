@@ -74,30 +74,37 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.channel: sent" );
             }
 
-            [[nodiscard]] static bool tryGetChannel( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 감시 값이 읽는 서버 목록 클라이언트입니다. 온라인 세션이 없으면 nullptr 입니다. */
+            static const ServerDirectoryClient* findDirectory()
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                return pSession != nullptr ? &pSession->get<ServerDirectoryClient>() : nullptr;
+            }
+
+            [[nodiscard]] static bool tryGetChannel( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getChannelNumber() );
+                outValue = static_cast<float64>( pClient->getChannelNumber() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetQueuedChannel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getQueuedChannelNumber() );
+                outValue = static_cast<float64>( pClient->getQueuedChannelNumber() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetChannelCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getChannelList()._channels.size() );
+                outValue = static_cast<float64>( pClient->getChannelList()._channels.size() );
                 return true;
             }
 
@@ -105,10 +112,10 @@ namespace sw
             template <auto List>
             [[nodiscard]] static bool tryGetStatusCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue = static_cast<float64>( ( pSession->get<ServerDirectoryClient>().getStatus().*List ).size() );
+                outValue = static_cast<float64>( ( pClient->getStatus().*List ).size() );
                 return true;
             }
 
@@ -116,14 +123,13 @@ namespace sw
             template <typename Field>
             [[nodiscard]] static bool tryGetCurrentChannelField( Field ChannelEntry::* pField, float64& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                const ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
-                outValue                            = 0.0;
-                for ( const ChannelEntry& entry : client.getChannelList()._channels )
+                outValue = 0.0;
+                for ( const ChannelEntry& entry : pClient->getChannelList()._channels )
                 {
-                    if ( entry._number == client.getChannelNumber() )
+                    if ( entry._number == pClient->getChannelNumber() )
                         outValue = static_cast<float64>( entry.*pField );
                 }
                 return true;
@@ -141,19 +147,19 @@ namespace sw
 
             [[nodiscard]] static bool tryGetChannelResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue.setEnum( pSession->get<ServerDirectoryClient>().getChannelResult() );
+                outValue.setEnum( pClient->getChannelResult() );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetModerationResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
+                const ServerDirectoryClient* const pClient = findDirectory();
+                if ( pClient == nullptr )
                     return false;
-                outValue.setEnum( pSession->get<ServerDirectoryClient>().getModerationResult() );
+                outValue.setEnum( pClient->getModerationResult() );
                 return true;
             }
         };

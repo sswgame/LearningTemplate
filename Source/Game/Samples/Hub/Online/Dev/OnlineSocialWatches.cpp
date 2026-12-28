@@ -243,16 +243,16 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.buy: sent" );
             }
 
-            /** @brief 지갑에 있는 장비 개체 가운데 정의 @p definition 의 첫 것입니다. */
-            static optional<LedgerAssetID> findOwnedEquipment( const EconomyClient& economy, string_view definition )
+            /** @brief 지갑에 있는 정의 @p definition 의 첫 장비 개체(마지막 지갑 응답의 상태)입니다. 없으면 nullptr 입니다. */
+            static const LedgerItem* findOwnedEquipment( const EconomyClient& economy, string_view definition )
             {
                 for ( const LedgerBalance& balance : economy.getBalances() )
                 {
                     const bool bOwned = balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount > 0;
                     if ( bOwned && balance._assetID.getDefinitionID().getName() == definition )
-                        return balance._assetID;
+                        return VectorUtil::findBy<&LedgerItem::_assetID>( economy.getItems(), balance._assetID );
                 }
-                return nullopt;
+                return nullptr;
             }
 
             /** @brief 거래의 내 쪽(@p bOwnSide) 또는 상대 쪽입니다. 거래가 없으면 nullptr 입니다. */
@@ -454,13 +454,12 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return false;
-                const TradeSnapshot&  snapshot  = pSession->get<TradeClient>().getSnapshot();
-                const optional<int32> sideIndex = snapshot.findSideIndex( pSession->get<AccountClient>().getIdentity()._accountID );
-                if ( sideIndex.has_value() == false )
+                const TradeSide* const pSide = findTradeSide( *pSession, bOwnSide );
+                if ( pSide == nullptr )
                     return false;
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 int64         gold     = 0;
-                for ( const LedgerAssetAmount& leg : snapshot._sides[bOwnSide ? *sideIndex : 1 - *sideIndex]._legs )
+                for ( const LedgerAssetAmount& leg : pSide->_legs )
                 {
                     if ( leg._assetID.getText() == currency )
                         gold += leg._amount;
@@ -505,15 +504,13 @@ namespace sw
             [[nodiscard]] static bool tryGetOwnItem( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue ) { return tryGetTradeItem( true, outValue ); }
             [[nodiscard]] static bool tryGetPeerItem( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue ) { return tryGetTradeItem( false, outValue ); }
 
-            /** @brief 지금 가진 정의 `query._key` 의 장비 개체(마지막 지갑 응답의 상태)입니다. */
+            /** @brief 지금 가진 정의 `query._key` 의 장비 개체입니다. */
             [[nodiscard]] static bool tryGetOwnedEquipment( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
-                const EconomyClient&          economy = pSession->get<EconomyClient>();
-                const optional<LedgerAssetID> owned   = findOwnedEquipment( economy, query._key );
-                setItemText( owned.has_value() ? VectorUtil::findBy<&LedgerItem::_assetID>( economy.getItems(), *owned ) : nullptr, outValue );
+                setItemText( findOwnedEquipment( pSession->get<EconomyClient>(), query._key ), outValue );
                 return true;
             }
 
@@ -523,9 +520,7 @@ namespace sw
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
-                const EconomyClient&          economy = pSession->get<EconomyClient>();
-                const optional<LedgerAssetID> owned   = findOwnedEquipment( economy, query._key );
-                const LedgerItem* const       pItem   = owned.has_value() ? VectorUtil::findBy<&LedgerItem::_assetID>( economy.getItems(), *owned ) : nullptr;
+                const LedgerItem* const pItem = findOwnedEquipment( pSession->get<EconomyClient>(), query._key );
                 if ( pItem == nullptr )
                     return false;
                 outValue.setNumber( pItem->_state._durability );

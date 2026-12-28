@@ -181,7 +181,7 @@ namespace sw
                 camera.setAngles( OrientationUtil::computeYaw( toTarget ), OrientationUtil::computePitch( toTarget ) );
             }
 
-            /** @brief `cheat.shooter.face` —가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
+            /** @brief `cheat.shooter.face` — 가장 가까운 남의 몸 가운데를 바라봅니다(접속한 클라이언트). 두 사람이 서로 쏘는 시나리오의 손입니다. */
             static DevCommandResult runFace( const vector<string>& /*arguments*/ )
             {
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();

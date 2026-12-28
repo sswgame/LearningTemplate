@@ -37,11 +37,9 @@ namespace sw
     namespace
     {
 
-        /** @brief 카드 탁자 개발 명령입니다. 탁자는 활성 씬에서 찾습니다. */
+        /** @brief 허브 · 카드 탁자의 개발 명령과 감시 값입니다. 허브 컴포넌트와 탁자는 활성 씬에서 찾습니다. */
         struct HubDevCommandsInternal
         {
-            /** @brief 개발 명령과 감시 값입니다. 허브 컴포넌트는 활성 씬에서 찾습니다. */
-
             /** @brief 허브 컴포넌트가 없을 때의 명령 답입니다. */
             static constexpr const utf8* kNoHubReply    = "hub: no connected hub client in the active scene";
             static constexpr uint32      kMaxFloodCount = 200; ///< 신뢰 창(256) 안 — 넘으면 상한이 아니라 연결이 끊긴다
