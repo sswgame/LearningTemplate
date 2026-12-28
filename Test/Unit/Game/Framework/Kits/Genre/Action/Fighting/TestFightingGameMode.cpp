@@ -25,6 +25,8 @@ namespace
 {
     constexpr const utf8* kFightingDirectorMoveXML = R"(<MoveCatalog>
   <Move id="low" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
+  <Combo id="open" moves="low"/>
+  <Combo id="closed" moves="low"/>
 </MoveCatalog>)";
 
     constexpr const utf8* kFightingDirectorCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
@@ -271,6 +273,35 @@ SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
     FightingMatch match;
     SW_REQUIRE_TRUE( rewound.initializeMatch( match ) );
     SW_EXPECT_EQUAL( fighters.findStage( rewound._pickedStage )->_halfSize, match.getSettings()._stageHalfSize );
+}
+
+/** @brief [FightingGameModeTest] 스타일이 둘 이상인 캐릭터는 플레이어부터 한 차례씩 고르고, 시간이 다 되면 대신 정하며, 고른 스타일로 대전이 열린다 */
+SW_TEST_CASE( FightingGameModeTest, StylePhaseAsksEachTeamInTurn )
+{
+    MoveCatalog    moves;
+    FighterCatalog fighters;
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) );
+    SW_REQUIRE_TRUE( fighters.loadFromDetachedText( R"(<FighterCatalog buttons="1,2,3,4"><Fighter id="stylist" name="Stylist" sidestep="u" sidestepDown="d,n" jump="u/f">
+  <Move id="low" command="3"/><Weapon combo="open"/><Weapon combo="closed"/></Fighter></FighterCatalog>)",
+                                                    moves, "FightingGameModeTest" ) );
+    FightingMatchSetup setup;
+    SW_REQUIRE_TRUE( setup.start( fighters, FightingRules{}, "stylist", "stylist", "", "", Duration::fromSeconds( 1 ), 7 ) );
+    SW_REQUIRE_TRUE( setup.isStylePhase() );
+    SW_EXPECT_EQUAL( 0, setup.findTurnTeam().value() );
+    const int32 firstTurn = setup.computeTurnKey();
+    SW_EXPECT_TRUE( setup.submit( 1, "closed" ) == DraftResult::NotYourTurn );
+    SW_EXPECT_TRUE( setup.submit( 0, "closed" ) == DraftResult::Ok );
+    SW_EXPECT_TRUE( setup.update( kFightingGameModeFrame ) ); // 고른 것이 바뀌었다 — 상대 차례가 남았다
+    SW_EXPECT_TRUE( setup.isActive() );
+    SW_EXPECT_EQUAL( 1, setup.findTurnTeam().value() );
+    SW_EXPECT_TRUE( setup.computeTurnKey() != firstTurn );
+    SW_EXPECT_TRUE( setup.update( 2.0f ) ); // 제한 시간이 지났다
+    SW_EXPECT_FALSE( setup.isActive() );
+    SW_EXPECT_TRUE( setup._pickedStyles[0] == hashed_string( "closed" ) );
+    SW_EXPECT_FALSE( setup._pickedStyles[1].empty() );
+    FightingMatch match;
+    SW_REQUIRE_TRUE( setup.initializeMatch( match ) );
+    SW_EXPECT_EQUAL( 1, match.getFighter( 0 )._weaponIndex );
 }
 
 /** @brief [FightingGameModeTest] 훈련을 켜면 대전이 새로 열려 상대가 걸어오지 않고 가만히 서며, 훈련 깃발은 상태 바이트에 실린다. 대전이 열리기 전에는 받지 않는다 */

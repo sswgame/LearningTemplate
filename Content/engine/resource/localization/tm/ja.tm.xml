@@ -991,6 +991,7 @@
 		<entry source="stage vote or pick" text="ステージ投票・ピック" />
 		<entry source="standby view" text="待機ビュー" />
 		<entry source="starting" text="起動中" />
+		<entry source="style pick" text="スタイル選択" />
 		<entry source="tick {tick}  input focus: world {inputFocus}"
 		       text="ティック {tick}  入力フォーカス: ワールド {inputFocus}" />
 		<entry source="unknown" text="不明" />

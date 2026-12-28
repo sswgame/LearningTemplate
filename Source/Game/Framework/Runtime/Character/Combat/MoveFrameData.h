@@ -154,6 +154,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
+        PROPERTY()
+        string _name{}; ///< 화면에 보이는 이름(대전의 스타일 고르기). 비면 id 를 보인다
         PROPERTY( Name = "moves" )
         vector<hashed_string> _moves{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
         PROPERTY( Name = "buffer", Min = 0 )

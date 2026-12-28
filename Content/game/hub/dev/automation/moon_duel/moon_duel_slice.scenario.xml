@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   달빛 결투 미니게임(moonduel — Game_Fighting 키트의 평면 2D 대전)의 이기는 판과 지는 판.
-  이기는 판: 2 단 점프 → 공중 대시 → 실드 → 연쇄 제한 → 투사체 → 훈련 켜고 끄기 → 두 라운드를 얻어 이긴다. 지는 판: 다시 들어가 두 라운드를 내준다.
+  이기는 판: 스타일 고르기 → 2 단 점프 → 공중 대시 → 실드 → 연쇄 제한 → 투사체 → EX(게이지를 쓰고, 0 이면 보통 기술) → 훈련 켜고 끄기 → 두 라운드를 얻어 이긴다. 지는 판: 다시 들어가 두 라운드를 내준다.
+  게이지(가득 100): 하단(sweep) 12 + 강(arc) 18 + 투사체(shard) 10 = 40 이 EX 한 번 값이다. 실드로 받아낸 것은 차지 않는다.
   플레이어(selka, 체력 100)는 입력 맵 액션(Move · MoonDuel.*)으로만 움직인다. 상대(bram, 체력 130)의 손은 개발 명령 fighting.dummy 로 쥔다(5 = 서서 막기, 1 = 막지 않고 앉기, 버튼 비트 2 = 하단 · 4 = 강).
   라운드를 끝내는 한 방은 fighting.health 로 체력을 낮춘 뒤 실제 기술로 넣는다 — 손놀림 시드에 기대지 않는다.
-  감시 값: Fighting.PlayerHeight · .Distance · .ComboHits · .PlayerProjectile · .Training · .PlayerRounds · .Round · Match.Result. 사건은 로그 Fighting.Event 의 글로 본다.
+  감시 값: Fighting.PlayerHeight · .Distance · .ComboHits · .PlayerProjectile · .PlayerMeter · .PlayerWeapon · .Training · .PlayerRounds · .Round · Match.Result. 사건은 로그 Fighting.Event 의 글로 본다.
   실행: App -scenario=dev/game/automation/moon_duel/moon_duel_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.moon_duel)
 -->
 <Scenario name="game.moon_duel.moon_duel_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -15,7 +16,12 @@
 	<DevCommand line="fighting.dummy MoonDuelGameMode 5 0"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
-	<Expect watch="Fighting.Drafting" equals="0"/>
+	<!-- ⓪ 스타일: 플레이어가 첫 후보(질풍)를 고르고 상대(컴퓨터)가 1 초 뒤 고르면 싸움이 열린다 -->
+	<Expect watch="Fighting.Drafting" equals="1"/>
+	<Action name="MoonDuel.Light"/>
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
+	<Expect watch="Fighting.PlayerWeapon" is="selka_gale"/>
+	<Expect watch="Fighting.PlayerMeter" equals="0"/>
 	<Expect watch="Fighting.Training" equals="0"/>
 	<Expect watch="Fighting.PlayerHealth" equals="100"/>
 	<Expect watch="Fighting.OpponentHealth" equals="130"/>
@@ -86,6 +92,30 @@
 	<ExpectLog id="Fighting.Event" contains="Hit - fighter 0, move 'shard', value 9" count="1"/>
 	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
 
+	<!-- ⑤-2 EX: 게이지 40 으로 뒤(A)+중+강을 넣으면 EX 투사체(16)가 나가고 게이지가 0 이 된다. 0 에서 다시 넣으면 보통 투사체(9)다 -->
+	<Expect watch="Fighting.PlayerMeter" equals="40"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<Action name="MoonDuel.Heavy"/>
+	<WaitUntil watch="Fighting.PlayerProjectile" atLeast="1" timeoutFrames="30"/>
+	<Release slot="Key.A"/>
+	<Expect watch="Fighting.PlayerMeter" equals="0"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="79" timeoutFrames="90"/>
+	<ExpectLog id="Fighting.Event" contains="Hit - fighter 0, move 'shard_ex', value 16" count="1"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+	<WaitUntil watch="Fighting.OpponentState" is="Neutral" timeoutFrames="120"/>
+	<Press slot="Key.A"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="MoonDuel.Medium"/>
+	<Action name="MoonDuel.Heavy"/>
+	<WaitUntil watch="Fighting.PlayerProjectile" atLeast="1" timeoutFrames="30"/>
+	<Release slot="Key.A"/>
+	<WaitUntil watch="Fighting.OpponentHealth" equals="70" timeoutFrames="90"/>
+	<ExpectLog id="Fighting.Event" contains="Hit - fighter 0, move 'shard', value 9" count="2"/>
+	<Expect watch="Fighting.PlayerMeter" equals="10"/>
+	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="120"/>
+
 	<!-- ⑥ 훈련: 켜면 대전이 새로 열리고(체력 130), 쓰러질 피해에도 1 이 남았다가 콤보가 끝나면 다시 찬다. 끄면 보통 대전이 새로 열린다 -->
 	<Action name="MoonDuel.Training"/>
 	<WaitUntil watch="Fighting.Training" equals="1" timeoutFrames="10"/>
@@ -134,6 +164,8 @@
 	<DevCommand line="minigame.enter moonduel"/>
 	<WaitUntil watch="Minigame.Active" is="moonduel" timeoutWall="60"/>
 	<WaitUntil watch="Fighting.Round" equals="1" timeoutFrames="120"/>
+	<Action name="MoonDuel.Light"/>
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
 	<DevCommand line="fighting.dummy MoonDuelGameMode 5 0"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="Fighting.Training" equals="0"/>

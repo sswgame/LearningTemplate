@@ -61,7 +61,7 @@ namespace sw
         PROPERTY( Transient )
         int32 _pendingChoice; ///< 고른 후보 번호. `_pendingTurn` 차례에만 보낸다
         PROPERTY( Transient )
-        int32 _pendingTurn; ///< 고른 때의 단계 · 차례(`makeTurnKey`)
+        int32 _pendingTurn; ///< 고른 때의 단계 · 차례(`FightingMatchSetup::computeTurnKey`)
         PROPERTY( Transient )
         FightingRollbackSession _rollback; ///< 2 인 대전(넷 세션이 열렸을 때)의 롤백. 판 상태가 아니라 세이브에 싣지 않는다
     };
@@ -75,19 +75,6 @@ namespace sw
     }
 
     RollbackFightingGameModeComponent::~RollbackFightingGameModeComponent() = default;
-
-    namespace
-    {
-        struct RollbackFightingGameModeComponentInternal
-        {
-            static constexpr int32 kFighterStageOffset = 100; ///< 무대 단계와 캐릭터 단계의 차례 번호가 겹치지 않게 한다
-
-            static int32 makeTurnKey( const FightingMatchSetup& setup )
-            {
-                return setup.findDraft()->getTurnIndex() + ( setup.isStagePhase() ? 0 : kFighterStageOffset );
-            }
-        };
-    } // namespace
 
     void RollbackFightingGameModeComponent::onEndPlay()
     {
@@ -144,7 +131,7 @@ namespace sw
             if ( choices[static_cast<size_t>( index )] != choice )
                 continue;
             _pendingChoice = index;
-            _pendingTurn   = RollbackFightingGameModeComponentInternal::makeTurnKey( setup );
+            _pendingTurn   = setup.computeTurnKey();
             return true;
         }
         return false;
@@ -152,11 +139,11 @@ namespace sw
 
     uint8 RollbackFightingGameModeComponent::makeDraftInput( bool bAutoPlay )
     {
-        const FightingMatchSetup& setup = getSetup();
-        const DraftTurn* const    pTurn = setup.findDraft()->findTurn();
-        if ( pTurn == nullptr || pTurn->_team != _rollback.getLocalPlayer() )
+        const FightingMatchSetup& setup    = getSetup();
+        const optional<int32>     turnTeam = setup.findTurnTeam();
+        if ( turnTeam.has_value() == false || *turnTeam != _rollback.getLocalPlayer() )
             return FightingRollbackSession::makeDraftByte( constant::invalid_index::kInt32 );
-        const int32 turnKey = RollbackFightingGameModeComponentInternal::makeTurnKey( setup );
+        const int32 turnKey = setup.computeTurnKey();
         if ( bAutoPlay && _pendingTurn != turnKey )
         {
             for ( const hashed_string& choice : setup.getChoices() )

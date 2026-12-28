@@ -390,6 +390,7 @@
 		       text="G: 명령 - H: 분대 - J: 목표 - F: 지원 - R: 구조 - V: 적 발견 - N: 가드 - B: 베기 - Z: 밀기 - X: 당기기" />
 		<entry source="Gale Charm" text="돌풍 부적" />
 		<entry source="Gale Chase" text="질풍 추격" />
+		<entry source="Gale Form" text="질풍 자세" />
 		<entry source="Gallery" text="회랑" />
 		<entry source="Game" text="게임" />
 		<entry source="Game Meat" text="사냥 고기" />
@@ -523,6 +524,8 @@
 		<entry source="Juggler School" text="곡예 학교" />
 		<entry source="Juror baker" text="배심원 빵집 주인" />
 		<entry source="Juror carter" text="배심원 마차꾼" />
+		<entry source="K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+		       text="K + L: EX(뒤를 누른 채면 EX 투사체) - 공중에서 J + K: EX 내려찍기 - L + U: 필살기 - J + U: 잡기" />
 		<entry source="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" />
 		<entry source="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" />
 		<entry source="Karts" text="달리는 차" />
@@ -534,6 +537,7 @@
 		<entry source="Kickboxer" text="킥복서" />
 		<entry source="Killed - watching your killer" text="사망. 나를 쓰러뜨린 상대를 보는 중" />
 		<entry source="Kills" text="처치" />
+		<entry source="Kiln Form" text="가마 자세" />
 		<entry source="Kindled Start" text="불붙은 시작" />
 		<entry source="Kitchen" text="부엌" />
 		<entry source="Knight" text="기사" />
@@ -747,6 +751,7 @@
 		<entry source="Purchase history" text="구매 내역" />
 		<entry source="Put {amount} into the stash" text="보관함에 {amount} 넣기" />
 		<entry source="Put {amount} {asset} into the guild storage" text="길드 창고에 {asset} {amount} 넣기" />
+		<entry source="Quarry Form" text="채석장 자세" />
 		<entry source="Quest {id}   {progress} / {target}" text="퀘스트 {id}   {progress} / {target}" />
 		<entry source="Quilted Aketon" text="누비 갑옷" />
 		<entry source="Quota left" text="남은 할당량" />
@@ -1089,6 +1094,7 @@
 		<entry source="The witness gives nothing away." text="증인은 아무 빈틈도 보이지 않는다." />
 		<entry source="There!" text="거기!" />
 		<entry source="Thorn Burst" text="가시 폭발" />
+		<entry source="Thorn Form" text="가시 자세" />
 		<entry source="Thorn Run" text="가시 통로" />
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
 		<entry source="Threat warning - areas away" text="위협 경고 - 남은 칸" />

@@ -1120,6 +1120,11 @@
 				<item>Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Fighting.ActionStylePick" source="style pick">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Fighting.Draft" source="{side} {action} {seconds}s: &lt; {choice} >  Bans:{bans}">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Action/Fighting/Client/FightingViewComponent.cpp</item>

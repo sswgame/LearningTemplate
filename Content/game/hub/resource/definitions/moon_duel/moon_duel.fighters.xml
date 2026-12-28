@@ -4,22 +4,38 @@
   평면 2D 카탈로그(planar)다: 횡이동이 없고 위 방향이 점프(7 뒤 · 8 제자리 · 9 앞)라 sidestep · sidestepDown · jump 를 적지 않는다.
   버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
   둘 다 공중에서 한 번 더 뛰고(airJumps) 앞을 두 번 넣어 공중 대시 한 번(airDash)을 쓴다. 뒤+H 는 투사체(한 발씩), 공중의 L 은 내려찍기다.
+  파워 게이지(판의 _rules _meterMax)는 기본기 · 투사체 · 잡기가 채우고(meterGain) EX 는 40, 필살기(H+S)는 가득 찬 게이지를 쓴다(meterCost).
+  잡기는 L+S 이고 당한 쪽이 L+S 로 푼다. 대전 앞에서 스타일(Weapon) 하나를 고른다 — 스타일마다 EX 하나(투사체 EX 또는 강공격 EX)가 다르다.
 -->
 <FighterCatalog moves="guid:d84a84ac03954b6fbc2a25adf337dae3" buttons="L,M,H,S" planar="true">
 	<Fighter id="selka" name="Selka" health="100" walkSpeed="0.042" jumpFrames="36" jumpHeight="1.1" jumpDistance="1" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="10" airDashDistance="1.4">
-		<Move id="flick" command="L" from="Standing,Crouching"/>
-		<Move id="sweep" command="M" from="Standing,Crouching"/>
-		<Move id="arc" command="H" from="Standing,Crouching"/>
+		<Move id="flick" command="L" from="Standing,Crouching" meterGain="8"/>
+		<Move id="sweep" command="M" from="Standing,Crouching" meterGain="12"/>
+		<Move id="arc" command="H" from="Standing,Crouching" meterGain="18"/>
 		<Move id="veil" command="S" from="Standing,Crouching,Airborne" shield="true"/>
-		<Move id="shard" command="b+H" projectileSpeed="0.09" projectileFrames="70"/>
-		<Move id="dive" command="L" from="Airborne"/>
+		<Move id="shard" command="b+H" projectileSpeed="0.09" projectileFrames="70" meterGain="10"/>
+		<Move id="dive" command="L" from="Airborne" meterGain="8"/>
+		<Move id="selka_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12"/>
+		<Move id="shard_ex" command="b+M+H" priority="2" projectileSpeed="0.14" projectileFrames="60" meterCost="40"/>
+		<Move id="arc_ex" command="M+H" priority="1" from="Standing,Crouching" meterCost="40"/>
+		<Move id="dive_ex" command="L+M" priority="1" from="Airborne" meterCost="40"/>
+		<Move id="selka_moonfall" command="H+S" priority="2" from="Standing,Crouching" meterCost="100"/>
+		<Weapon combo="selka_gale"/>
+		<Weapon combo="selka_thorn"/>
 	</Fighter>
 	<Fighter id="bram" name="Bram" health="130" walkSpeed="0.03" hurtRadius="0.4" pushRadius="0.34" jumpFrames="44" jumpHeight="0.9" jumpDistance="0.8" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="12" airDashDistance="1.1">
-		<Move id="cuff" command="L" from="Standing,Crouching"/>
-		<Move id="stamp" command="M" from="Standing,Crouching"/>
-		<Move id="maul" command="H" from="Standing,Crouching"/>
+		<Move id="cuff" command="L" from="Standing,Crouching" meterGain="8"/>
+		<Move id="stamp" command="M" from="Standing,Crouching" meterGain="12"/>
+		<Move id="maul" command="H" from="Standing,Crouching" meterGain="18"/>
 		<Move id="bulwark" command="S" from="Standing,Crouching,Airborne" shield="true"/>
-		<Move id="ember" command="b+H" projectileSpeed="0.06" projectileFrames="90"/>
-		<Move id="drop" command="L" from="Airborne"/>
+		<Move id="ember" command="b+H" projectileSpeed="0.06" projectileFrames="90" meterGain="10"/>
+		<Move id="drop" command="L" from="Airborne" meterGain="8"/>
+		<Move id="bram_grab" command="L+S" priority="1" breakButtons="L+S" from="Standing,Crouching" meterGain="12"/>
+		<Move id="ember_ex" command="b+M+H" priority="2" projectileSpeed="0.09" projectileFrames="80" meterCost="40"/>
+		<Move id="maul_ex" command="M+H" priority="1" from="Standing,Crouching" meterCost="40"/>
+		<Move id="drop_ex" command="L+M" priority="1" from="Airborne" meterCost="40"/>
+		<Move id="bram_quake" command="H+S" priority="2" from="Standing,Crouching" meterCost="100"/>
+		<Weapon combo="bram_kiln"/>
+		<Weapon combo="bram_quarry"/>
 	</Fighter>
 </FighterCatalog>

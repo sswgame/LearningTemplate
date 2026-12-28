@@ -299,6 +299,7 @@
 		<entry key="Fighting.ActionPick" text="投票・ピック" sourceHash="d48ed4a4a82a3633" />
 		<entry key="Fighting.ActionStageBan" text="ステージバン" sourceHash="ec80cbfcf1848f6c" />
 		<entry key="Fighting.ActionStagePick" text="ステージ投票・ピック" sourceHash="598432926db9018d" />
+		<entry key="Fighting.ActionStylePick" text="スタイル選択" sourceHash="a481ce279eeb21b3" />
 		<entry key="Fighting.Draft"
 		       text="{side} {action} {seconds}秒: &lt; {choice} >  バン:{bans}"
 		       sourceHash="3082016ff4be3fc1" />

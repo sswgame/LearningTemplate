@@ -451,6 +451,7 @@
 		       sourceHash="ac38fb408e0100b0" />
 		<entry key="Gale Charm" text="돌풍 부적" sourceHash="7642eb97b22f312d" />
 		<entry key="Gale Chase" text="질풍 추격" sourceHash="7646bf97b232cf40" />
+		<entry key="Gale Form" text="질풍 자세" sourceHash="c205b2b03d8c2808" />
 		<entry key="Gallery" text="회랑" sourceHash="1e3a08abb66683bd" />
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Game Meat" text="사냥 고기" sourceHash="d4b7e222c892fa72" />
@@ -745,6 +746,9 @@
 		<entry key="Juggler School" text="곡예 학교" sourceHash="2410c39c0428e427" />
 		<entry key="Juror baker" text="배심원 빵집 주인" sourceHash="4ecd37b7130b52ca" />
 		<entry key="Juror carter" text="배심원 마차꾼" sourceHash="9e4a5b1393522a68" />
+		<entry key="K + L: EX (holding back: EX shot) - J + K in the air: EX dive - L + U: finisher - J + U: throw"
+		       text="K + L: EX(뒤를 누른 채면 EX 투사체) - 공중에서 J + K: EX 내려찍기 - L + U: 필살기 - J + U: 잡기"
+		       sourceHash="71fd07f7aaf54fee" />
 		<entry key="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" sourceHash="fb3474b00a384899" />
 		<entry key="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" sourceHash="f24709a43b0f812e" />
 		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
@@ -759,6 +763,7 @@
 		       text="사망. 나를 쓰러뜨린 상대를 보는 중"
 		       sourceHash="c7809634e1591106" />
 		<entry key="Kills" text="처치" sourceHash="41121c9df4121efe" />
+		<entry key="Kiln Form" text="가마 자세" sourceHash="f3ec596da2f711d3" />
 		<entry key="Kindled Start" text="불붙은 시작" sourceHash="32da3207d93525c0" />
 		<entry key="Kitchen" text="부엌" sourceHash="149c3aeba7e0d6ef" />
 		<entry key="Knight" text="기사" sourceHash="00689e4c34a8455c" />
@@ -957,6 +962,7 @@
 		<entry key="Prosecutor" text="검사" sourceHash="e719bd9d245d9f29" />
 		<entry key="Pump Shotgun" text="펌프 산탄총" sourceHash="91f761c37c27a1e1" />
 		<entry key="Pumpkin" text="호박" sourceHash="1f8931c3641cb19f" />
+		<entry key="Quarry Form" text="채석장 자세" sourceHash="b14f3a68a7e61241" />
 		<entry key="Quilted Aketon" text="누비 갑옷" sourceHash="cd3629e0605b6d5d" />
 		<entry key="Quota left" text="남은 할당량" sourceHash="913455f852906b9c" />
 		<entry key="Quota met" text="할당량을 채웠습니다" sourceHash="566d23b8c27de155" />
@@ -1305,6 +1311,7 @@
 		       sourceHash="b499c6b93b7e9744" />
 		<entry key="There!" text="거기!" sourceHash="ce3b0b69104c0014" />
 		<entry key="Thorn Burst" text="가시 폭발" sourceHash="80c15e802f700dd4" />
+		<entry key="Thorn Form" text="가시 자세" sourceHash="9609a9415f10caf0" />
 		<entry key="Thorn Run" text="가시 통로" sourceHash="4f58432ae844e97f" />
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
 		<entry key="Threat warning - areas away" text="위협 경고 - 남은 칸" sourceHash="f0d9a3500ec0fa86" />
