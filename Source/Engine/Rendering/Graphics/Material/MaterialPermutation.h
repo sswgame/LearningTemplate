@@ -22,8 +22,8 @@ namespace sw
 
     /**
      * @brief 머티리얼 표지의 이름 머리입니다. 이 머리로 시작하는 define 은 패스 거르기(`MaterialPassFilter`)와 렌더러만 읽는 표지이고 셰이더 컴파일 define 에 들지 않습니다(`MaterialPermutation::isMaterialTag`).
-     * @details 유니티의 패스 · 머티리얼 태그(`LightMode` · `Material.SetOverrideTag`)가 키워드와 따로인 것과 같다(기억에 의존한 비교). 표지도 머티리얼 define 목록에 실려 배치와 PSO 키를 가른다
-     *          (패스는 배치 단위로 거른다). 컴파일 요청에는 없어 표지만 다른 머티리얼이 같은 셰이더 변형(요청 · 전처리 · 바이너리)을 쓴다.
+     * @details 유니티의 패스 · 머티리얼 태그(`LightMode` · `Material.SetOverrideTag`)가 키워드와 따로인 것과 같다(기억에 의존한 비교). 표지도 머티리얼 define 목록에 실려 배치를 가른다
+     *          (패스는 배치 단위로 거른다). 컴파일 요청과 PSO 키에는 없어 표지만 다른 머티리얼이 같은 셰이더 변형과 PSO 객체(`GPUShaderPermutation::_psoHash`)를 쓴다.
      *          셰이더는 표지를 볼 수 없다 — 셰이더가 읽는 값은 이 머리 없이 적는다. `.material` 은 표지를 define 과 같은 칸(`_alwaysDefines` · 스위치의 `keyword`)에 적는다.
      */
     inline constexpr const utf8* kMaterialTagPrefix = "MATERIAL_TAG_";

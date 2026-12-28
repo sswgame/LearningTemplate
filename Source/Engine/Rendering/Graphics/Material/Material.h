@@ -323,7 +323,7 @@ namespace sw
         uint64 getPermutationHash() const;
         /**
          * @brief 스위치 · 멀티컴파일을 바꾸기 직전의 퍼뮤테이션 해시입니다. define 을 처음 만들기 전이면 0 입니다.
-         * @details 새 변형 PSO 를 빌더가 만드는 동안 그 배치를 직전 변형으로 그리게 한다(`GPUShaderPermutation::_fallbackHash`) — 사라짐 대신 한두 프레임 늦은 전환.
+         * @details 새 변형 PSO 를 빌더가 만드는 동안 그 배치를 직전 변형으로 그리게 한다(`GPUShaderPermutation::_fallbackPSOHash`) — 사라짐 대신 한두 프레임 늦은 전환.
          */
         uint64 getPreviousPermutationHash() const;
         /**

@@ -13,7 +13,9 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 namespace sw
@@ -27,6 +29,13 @@ namespace sw
             if ( bAppearanceDither )
                 hash = Hash::compute<HashAlgorithm::Local>( hash, hashed_string( kAppearanceDitherDefine ).getHash() );
             return hash;
+        }
+
+        /** @brief `GPUShaderPermutation::_psoHash` 를 냅니다. 표지를 뺀 define 은 쿠커가 셰이더를 찾는 해시와 같은 함수로 접는다(차례 · `FOO` 대 `FOO=1` 무관). */
+        uint64 computePSOHash( const GPUShaderPermutation& permutation )
+        {
+            const uint64 defineHash = ShaderCooker::computePermutationHash( MaterialPermutation::makeShaderDefines( permutation._defines ) );
+            return Hash::compute<HashAlgorithm::Local>( Hash::compute( permutation._shaderPath, TextCase::Exact ), defineHash, permutation._renderStateOverride.computeHash() );
         }
     } // namespace
 
@@ -47,7 +56,7 @@ namespace sw
         permutation._renderStateOverride = entry._renderStateOverride;
         if ( bAppearanceDither )
             permutation._defines.push_back( string( kAppearanceDitherDefine ) ); // 머티리얼에서 만드는 길(아래)과 같은 자리에 붙인다
-        permutation._hash = combinePermutationHash( entry._shaderPathHash, entry._permutationHash, bAppearanceDither );
+        permutation._psoHash = computePSOHash( permutation );
         return permutation;
     }
 
@@ -59,7 +68,7 @@ namespace sw
         permutation._renderStateOverride = material.getRenderStateOverride(); // 인스턴스는 렌더 상태를 덮지 않는다(`MaterialInstance` 설명)
         if ( bAppearanceDither )
             permutation._defines.push_back( string( kAppearanceDitherDefine ) ); // 쿠커도 머티리얼 define 끝에 붙인다(`ShaderCookRequest`)
-        permutation._hash = computePermutationHashFor( &material, pInstance, bAppearanceDither );
+        permutation._psoHash = computePSOHash( permutation );
         return permutation;
     }
 
@@ -105,7 +114,7 @@ namespace sw
         const auto   it   = _permutationToIndex.find( hash );
         if ( it != _permutationToIndex.end() )
         {
-            // 같은 해시(같은 PSO 키)를 런타임 스위치 없는 머티리얼(임포트한 아바타의 구운 외곽선)이 먼저 올렸으면 기본 변형이 비어 있다. 기본 변형을 아는 머티리얼이 채운다.
+            // 같은 해시(같은 셰이더 · define · 렌더 상태)를 런타임 스위치 없는 머티리얼(임포트한 아바타의 구운 외곽선)이 먼저 올렸으면 기본 변형이 비어 있다. 기본 변형을 아는 머티리얼이 채운다.
             // 비워 두면 한 빌드 안의 배치 순서가 대신 그리기 여부를 정한다. 채운 뒤에는 이 분기에 들지 않는다.
             const uint32 index        = it->second;
             const bool   bBaseMissing = inoutSnapshot._pShaderPermutations != nullptr && index < inoutSnapshot._pShaderPermutations->size() &&
@@ -127,9 +136,14 @@ namespace sw
         const uint64         previousDefineHash = ( pInstance != nullptr ) ? pInstance->getPreviousPermutationHash() : pMaterial->getPreviousPermutationHash();
         if ( previousDefineHash != 0 )
         {
-            const uint64 fallbackHash = combinePermutationHash( pMaterial->getShaderPathHash(), previousDefineHash, bAppearanceDither );
-            if ( fallbackHash != hash )
-                permutation._fallbackHash = fallbackHash;
+            // 직전 변형의 PSO 키는 목록에 남은 그 변형에서 읽는다(머티리얼은 직전 define 목록이 아니라 그 해시만 남긴다). 목록을 비운 뒤(씬 교체)면 기본 변형이 대신한다.
+            const auto itPrevious = _permutationToIndex.find( combinePermutationHash( pMaterial->getShaderPathHash(), previousDefineHash, bAppearanceDither ) );
+            if ( itPrevious != _permutationToIndex.end() && inoutSnapshot._pShaderPermutations != nullptr )
+            {
+                const uint64 previousPSOHash = ( *inoutSnapshot._pShaderPermutations )[itPrevious->second]._psoHash;
+                if ( previousPSOHash != permutation._psoHash )
+                    permutation._fallbackPSOHash = previousPSOHash;
+            }
         }
 
         // copy-on-write: 목록은 RT 와 공유하므로 제자리에 추가하지 않는다. 새 퍼뮤테이션은 드물어(머티리얼 종류만큼) 복사가 싸다.
@@ -150,16 +164,17 @@ namespace sw
         // 기본 변형(런타임 스위치 끔 · 디더 없음)을 같은 목록에 둔다. 이 변형의 PSO 가 준비되기 전에 대신 그린다. 배치가 가리키지 않아도 PSO 를 만들 define 이 필요하다.
         GPUShaderPermutation basePermutation{};
         material.computeBaseShaderDefines( basePermutation._defines );
-        basePermutation._hash = combinePermutationHash( material.getShaderPathHash(), material.computePermutationHash( basePermutation._defines ), false );
-        if ( basePermutation._hash == hash )
+        const uint64 baseHash = combinePermutationHash( material.getShaderPathHash(), material.computePermutationHash( basePermutation._defines ), false );
+        if ( baseHash == hash )
             return kInvalidShaderPermutation;
-        const auto itBase = _permutationToIndex.find( basePermutation._hash );
+        const auto itBase = _permutationToIndex.find( baseHash );
         if ( itBase != _permutationToIndex.end() )
             return itBase->second;
         basePermutation._shaderPath          = material.getShaderPath(); // `makeShaderPermutation` 과 같은 출처
         basePermutation._renderStateOverride = material.getRenderStateOverride();
+        basePermutation._psoHash             = computePSOHash( basePermutation );
         const uint32 baseIndex               = static_cast<uint32>( inoutList.size() );
-        _permutationToIndex.emplace( basePermutation._hash, baseIndex );
+        _permutationToIndex.emplace( baseHash, baseIndex );
         inoutList.push_back( std::move( basePermutation ) );
         return baseIndex;
     }

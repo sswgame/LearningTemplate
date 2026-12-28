@@ -343,7 +343,7 @@ namespace sw
                     // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
                     const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
                     forEachViewMode( getPassViewModeMask( passInfo, viewModeMask ), [&]( RenderViewMode viewMode )
-                    { ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, viewMode, MeshVertexFormat::Packed, bBase ? Priority::High : Priority::Low, bBase ); } );
+                    { ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._psoHash, false, viewMode, MeshVertexFormat::Packed, bBase ? Priority::High : Priority::Low, bBase ); } );
                 } );
             }
         }
@@ -395,15 +395,17 @@ namespace sw
         // 이 패스가 그리지 않는 배치(외곽선을 켜지 않은 머티리얼)의 변형은 만들지 않는다. 쿠커도 그것을 쿠킹하지 않는다.
         if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_defines : nullptr ) == false )
             return;
+        // 따로 둔 기본 변형이 없거나(런타임 스위치가 없거나 모두 꺼진 0 번 조합) 기본 변형과 PSO 키가 같으면 이 변형이 곧 기본 변형이다.
+        const GPUShaderPermutation* pBase =
+            pRequestPermutation != nullptr && pRequestPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pRequestPermutation->_basePermutation ) : nullptr;
+        const bool bOwnBaseVariant = pBase == nullptr || pBase->_psoHash == pRequestPermutation->_psoHash;
         forEachViewMode( passViewModeMask, [&]( RenderViewMode viewMode )
         {
             if ( usesPassPSOAsIs( request, viewMode ) )
                 return;
             // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
-            // 따로 둔 기본 변형이 없는 퍼뮤테이션(런타임 스위치가 없거나 모두 꺼진 0 번 조합)은 그 자체가 기본 변형이라 개발 지연(`IMaterialPSODelayHook`)에 넣지 않는다.
-            // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
-            const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
-            ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
+            // 기본 변형은 개발 지연(`IMaterialPSODelayHook`)에 넣지 않는다. 같은 키가 다른 머티리얼의 기본 변형일 수 있어(PSO 키는 셰이더 · define · 렌더 상태만 본다) 늦추면 그 키로 대신 그릴 배치가 빈다.
+            ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_psoHash : 0, bReverseCulling, viewMode,
                                       request._vertexFormat, Priority::High, bOwnBaseVariant, &filter );
         } );
     }
@@ -417,7 +419,7 @@ namespace sw
             return;
         const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
         if ( pBase != nullptr && filter.shouldDraw( &pBase->_defines ) )
-            ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, Priority::High, true );
+            ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_psoHash, bReverseCulling, viewMode, vertexFormat, Priority::High, true );
     }
 
     void MaterialPSOVariantManager::ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const GPUShaderPermutation* pPermutation,
@@ -511,8 +513,8 @@ namespace sw
         // 적용할 것이 하나도 없는 조합이다. 만드는 쪽도 이 키를 만들지 않는다.
         if ( usesPassPSOAsIs( request, viewMode ) )
             return makeBatchPSO( passPSO, RenderPSOCache::MaterialPSOState::Ready );
-        const uint64 permutationHash = pPermutation != nullptr ? pPermutation->_hash : 0;
-        const uint64 fallbackHash    = pPermutation != nullptr ? pPermutation->_fallbackHash : 0;
+        const uint64 permutationHash = pPermutation != nullptr ? pPermutation->_psoHash : 0;
+        const uint64 fallbackHash    = pPermutation != nullptr ? pPermutation->_fallbackPSOHash : 0;
 
         // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
         // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Building` 은 빌더 스레드(U12)가 아직 못 끝낸 배치다.
@@ -531,7 +533,7 @@ namespace sw
         }
         // 직전 변형이 없으면(첫 기동 · 새 머티리얼) 기본 변형으로 그린다. 기본 변형도 준비 전이면 이번 프레임은 건너뛴다.
         const GPUShaderPermutation* pBase    = pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
-        key._permutationHash                 = pBase != nullptr ? pBase->_hash : 0;
+        key._permutationHash                 = pBase != nullptr ? pBase->_psoHash : 0;
         const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key )._pso : RHIPipelineStateHandle{ 0 };
         GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, RenderPSOCache::MaterialPSOState::Building );
         result._bBaseFallback                = basePSO != nullptr ? SW_TRUE : SW_FALSE;
@@ -605,9 +607,9 @@ namespace sw
                     pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
                 outKeys.push_back( ( static_cast<uint64>( request._shaderPermutation ) << 16 ) | ( static_cast<uint64>( request._vertexFormat ) << 8 ) | ( request._bReverseCulling != SW_FALSE ? 2u : 0u ) |
                                    ( bFound ? 1u : 0u ) );
-                outKeys.push_back( pPermutation != nullptr ? pPermutation->_hash : 0 );
-                outKeys.push_back( pPermutation != nullptr ? pPermutation->_fallbackHash : 0 );
-                outKeys.push_back( pBase != nullptr ? pBase->_hash : 0 );
+                outKeys.push_back( pPermutation != nullptr ? pPermutation->_psoHash : 0 );
+                outKeys.push_back( pPermutation != nullptr ? pPermutation->_fallbackPSOHash : 0 );
+                outKeys.push_back( pBase != nullptr ? pBase->_psoHash : 0 );
             }
         };
         appendRequests( _opaquePSORequestScratchList );

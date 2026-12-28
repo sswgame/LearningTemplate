@@ -47,7 +47,7 @@ namespace sw
     struct MaterialPSOKey
     {
         RHIPipelineStateHandle _passPSO{ 0 };         ///< 물려받을 패스 PSO(0 이면 빈 키)
-        uint64                 _permutationHash{ 0 }; ///< 머티리얼 퍼뮤테이션 해시(0 = 퍼뮤테이션 없음)
+        uint64                 _permutationHash{ 0 }; ///< `GPUShaderPermutation::_psoHash`(0 = 퍼뮤테이션 없음). 표지만 다른 변형은 같은 값이다
         RenderViewMode         _viewMode{};           ///< 파이프라인 보기 모드(`RenderViewModeInfo::getPipelineMode`)
         MeshVertexFormat       _vertexFormat{};
         uint8                  _bReverseCulling{ SW_FALSE };
