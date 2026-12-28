@@ -218,6 +218,17 @@ def _log_problems(sources: Sources, dict_log_id: dict[str, str]) -> list[str]:
     return [line for line in find_feature_ref_problems(sources, make_table(_logIDs=dict_log_id)) if "로그 id" in line or "_logIDs" in line]
 
 
+class ScenarioUseTest(unittest.TestCase):
+    def test_lines_in_comments_are_not_uses(self) -> None:
+        """시나리오 주석 안의 명령 줄 · 로그 id 는 쓰는 것이 아니다 — 바뀐 시나리오 고르기와 같은 읽기(`content_layout.find_scenario_uses`)."""
+        sources = Sources()
+        sources.dict_header["Source/A/Command.cpp"] = 'SW_DEV_COMMAND( restock, "shop.restock", "shop.restock", "x", &run );\n'
+        sources.dict_content["Content/a.scenario.xml"] = '<!-- <DevCommand line="shop.restock"/>\n<AllowLog id="A.Gone" reason="x"/> -->\n'
+        list_problem = find_feature_ref_problems(sources, make_table())
+        self.assertEqual(len(list_problem), 1, list_problem)   # 낡은 기대(A.Gone)는 없고 부르는 곳 없는 명령만 남는다
+        self.assertIn("shop.restock", list_problem[0])
+
+
 class StaleLogIDTest(unittest.TestCase):
     def test_reference_without_definition_is_a_problem(self) -> None:
         list_problem = _log_problems(_make_sources(), {})

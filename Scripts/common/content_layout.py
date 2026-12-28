@@ -305,8 +305,11 @@ def load_domain_roles(root: Path) -> dict[str, str]:
 # 골든은 게임 콘텐츠가 아니라 테스트 기준이라 `Content/` 밖에 두고 팩에 굽지 않는다(언리얼 스크린샷 비교의 기준 그림도 프로젝트 `Test/` 아래다).
 # ------------------------------------------------------------------------------
 SCENARIO_SUFFIX = ".scenario.xml"
-#: 시나리오 XML 이 감시 값을 쓰는 자리(`<Expect watch="…">` · `<WaitUntil watch="…">`). 린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는다
-SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
+_SCENARIO_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
+_SCENARIO_COMMAND_LINE_USE = re.compile(r'\bline="([^"]+)"')
+_SCENARIO_LOG_USE = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)"')
+_SCENARIO_STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 LAYOUT = get_content_layout(get_project_root())
 #: 픽스처 도메인을 붙이는 소스 트리 폴더(C++ `kAutomationFixtureFolder` 와 같은 글)
 FIXTURE_FOLDER = "Test/Integration/Scenario/Fixtures"
@@ -400,6 +403,23 @@ def read_scenario_name_text(text: str) -> str | None:
     """시나리오 글의 `<Scenario name>`. 없으면 없음(시나리오 읽기 검사가 잡는다)."""
     match = SCENARIO_NAME.search(text)
     return match.group(1) if match is not None else None
+
+
+@dataclass(frozen=True)
+class ScenarioUses:
+    """시나리오 글이 이름을 쓰는 자리의 글(나오는 차례, 되풀이 포함)."""
+
+    watch: list[str]          # `watch="…"`(`<Expect>` · `<WaitUntil>`)
+    command_line: list[str]   # `line="…"` 명령 줄 통째
+    log_id: list[str]         # `<ExpectLog | AllowLog id="…">`
+    step: list[str]           # 태그 이름(단계)
+
+
+def find_scenario_uses(text: str) -> ScenarioUses:
+    """린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는 한 곳이다. 주석 안은 쓰는 것이 아니다."""
+    plain = _SCENARIO_COMMENT.sub(" ", text)
+    return ScenarioUses(_SCENARIO_WATCH_USE.findall(plain), _SCENARIO_COMMAND_LINE_USE.findall(plain),
+                        _SCENARIO_LOG_USE.findall(plain), _SCENARIO_STEP_USE.findall(plain))
 
 
 class GoldenMetaError(ValueError):
