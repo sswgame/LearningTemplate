@@ -210,11 +210,6 @@ namespace sw
         return pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
     }
 
-    const IInputCaptureQuery* ControlSystem::findInputCapture() const
-    {
-        return game::findSubsystem<IInputCaptureQuery>();
-    }
-
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )
     {
         if ( bRecording && _bRecording == SW_FALSE )
@@ -309,7 +304,7 @@ namespace sw
 
         ControlFrameContext context{};
         context._pInput        = findInputManager();
-        context._pInputCapture = findInputCapture();
+        context._pInputCapture = game::findSubsystem<IInputCaptureQuery>();
         context._deltaTime     = deltaTime;
         context._tick          = _tick;
         context._viewTick      = _viewTick;
