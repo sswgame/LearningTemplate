@@ -434,6 +434,6 @@ namespace sw
     SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, Capture );
 
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
-                         &EnvironmentWatchesInternal::tryGetVisibleTriangles, Render );
-    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &EnvironmentWatchesInternal::tryGetImpostorBatches, Render );
+                         &EnvironmentWatchesInternal::tryGetVisibleTriangles, DrawnFrame );
+    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &EnvironmentWatchesInternal::tryGetImpostorBatches, DrawnFrame );
 } // namespace sw

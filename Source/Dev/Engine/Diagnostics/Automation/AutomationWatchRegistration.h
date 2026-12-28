@@ -25,7 +25,7 @@ namespace sw
      *          바뀌는 것(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기 · 화면과 창 캡처 · 뷰포트 고르기)을 읽으면 `Render` 다. 애매하면 `Render` 로 둔다.
      *          런타임 UI 갱신 · 패킷 짓기처럼 호스트 프레임마다 한 번 도는 것이 바꾸는 값은 `HostFrame` 이다. 한 프레임에 게임 걸음을 여럿 묶어도 값이 빨리 서지 않아 그 대기에는 배속을 걸지 않는다.
      *          그려야 바뀌지만 CPU 가 셈해 백엔드마다 같은 값(그린 프레임이 남긴 로그 줄 수 · 에디터 뷰가 모은 선분 수 · UI 배치 결과)은 `DrawnFrame` 이다. 기다리는 법은 `Render` 와 같고,
-     *          체인의 백엔드 나누기(`AutomationPerBackend::assignScenarios`)는 `Render` 만 백엔드 판정으로 센다 — 두 뜻을 `Render` 하나에 두던 때는 `Log.Count` 한 줄이 게임 규칙 시나리오를 네 백엔드에 올렸다.
+     *          체인의 백엔드 나누기(`AutomationPerBackend::assignScenarios`)는 `Render` 를 백엔드 판정으로 세고 `DrawnFrame` 은 이름 묶음이 렌더 것이어도 세지 않는다 — 두 뜻을 `Render` 하나에 두던 때는 `Log.Count` 한 줄이 게임 규칙 시나리오를 네 백엔드에 올렸다.
      *          `DrawnFrame` 값으로 렌더러 · GPU 가 남긴 것을 판정하는 시나리오는 그 백엔드 값(`Render` 감시 값 · `RHI.*` · `GPU.*`)을 함께 읽어 모든 백엔드에서 돈다.
      *          언리얼 Automation 의 latent command 는 모두 그리는 틱에서 돌고 Gauntlet · 기능 테스트는 `-nullrhi` 로 통째로 그리지 않는다. 여기서는 등록마다 고른다.
      */

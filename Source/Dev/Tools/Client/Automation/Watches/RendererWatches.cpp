@@ -276,7 +276,7 @@ namespace sw
     SW_AUTOMATION_WATCH( renderMeshletsCulled, "Render.MeshletsCulled", "Main view (instance, meshlet) pairs the meshlet cull dropped (read back a few frames late; reading asks the cull to count)",
                          &RendererWatchesInternal::tryGetMeshletsCulled, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
     SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-gv_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
