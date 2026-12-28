@@ -202,7 +202,7 @@ namespace sw
 
         /**
          * @brief 타입 T 의 정규 이름입니다. 같은 T 는 어디서 물어도 같은 이름입니다.
-         * @details 내장 타입은 표의 이름(`int32`), 나머지(열거형 · 구조체)는 컴파일러가 알려 주는 FQN(`sw::DamageEvent`)입니다.
+         * @details 내장 타입은 표의 이름(`int32`), 나머지(열거형 · 구조체)는 컴파일러가 알려 주는 정규 이름(`sw::DamageEvent`)입니다.
          *          `ReflectedValue::make<T>` 와 인자 변환이 이 이름 하나로 "같은 타입인가" 를 답합니다.
          */
         template <typename T>

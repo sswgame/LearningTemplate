@@ -31,7 +31,7 @@ namespace sw
         [[nodiscard]] bool isBodyDevOnly() const noexcept { return _bBodyDevOnly == SW_TRUE; }
 
         static bool isDerivedFromComponent( CXCursor cursor, const ParserConfig& config );
-        /** @brief @p cursor 가 @p baseTypes(FQN · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
+        /** @brief @p cursor 가 @p baseTypes(정규 이름 · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
         static bool isDerivedFromAny( CXCursor cursor, const vector<string>& baseTypes );
 
         /**
@@ -43,7 +43,7 @@ namespace sw
 
     private:
         /**
-         * @brief 베이스 클래스 FQN을 부모로 기록합니다. ParsedTypeInfo 는 부모 하나만 담습니다(단일 상속 체인).
+         * @brief 베이스 클래스 정규 이름을 부모로 기록합니다. ParsedTypeInfo 는 부모 하나만 담습니다(단일 상속 체인).
          * @details PropertyInfo 의 오프셋 접근과 캐스트는 "리플렉션 부모는 항상 파생 객체의 byte offset 0 에 있다"는 전제로 동작합니다.
          *          비가상 베이스가 하나뿐이면 C++ ABI 가 offset 0 을 보장하지만, 두 번째 이후 베이스와 가상 베이스는 그렇지 않습니다.
          *          부모 사슬을 따라 `void*` 로 넘기는 접근(칸 오프셋 · 함수 호출)은 포인터 보정을 하지 않아 그런 베이스를 거치면 잘못된 주소가 됩니다. 그래서 `REFLECT` 타입은 비가상 베이스를 하나까지만 받고,

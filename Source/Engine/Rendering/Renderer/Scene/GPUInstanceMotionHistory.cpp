@@ -42,7 +42,7 @@ namespace sw
             if ( slot < slotCount )
                 _changedScratchList.push_back( slot );
         }
-        _pJobInstance = &instances;
+        _pJobInstances = &instances;
         _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &GPUInstanceMotionHistory::runUpdate, this ) );
     }
 
@@ -50,7 +50,7 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "RT.GPUScene.motionHistory" );
         using Internal                       = GPUInstanceMotionHistoryInternal;
-        const vector<GPUInstance>& instances = *_pJobInstance;
+        const vector<GPUInstance>& instances = *_pJobInstances;
         const uint32               slotCount = static_cast<uint32>( instances.size() );
         const uint32               oldCount  = static_cast<uint32>( _keys.size() );
         for ( uint32 slot = oldCount; slot < slotCount; ++slot )

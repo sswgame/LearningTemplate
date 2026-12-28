@@ -27,9 +27,9 @@ namespace sw
             static constexpr const utf8* kManifestArgsKey = "args";
             /** @brief 스탬프의 의존 줄 머리입니다 — `dep <시각> <경로>`. */
             static constexpr const utf8* kManifestDependencyKey = "dep";
-            /** @brief 스탬프의 타입 줄 머리입니다 — `type <FQN>`. */
+            /** @brief 스탬프의 타입 줄 머리입니다 — `type <정규 이름>`. */
             static constexpr const utf8* kManifestTypeKey = "type";
-            /** @brief 스탬프의 스키마 결합형 판정 줄 머리입니다 — `schema <FQN> | <정규 문자열 또는 이유>`. */
+            /** @brief 스탬프의 스키마 결합형 판정 줄 머리입니다 — `schema <정규 이름> | <정규 문자열 또는 이유>`. */
             static constexpr const utf8* kManifestLayoutSchemaKey = "schema";
             /**
              * @brief 스탬프의 칸 줄 머리입니다 — `pathfield <이름>\t<대상>`.
@@ -37,7 +37,7 @@ namespace sw
              *          (옛 세 열 줄이 최신으로 남지 않게).
              */
             static constexpr const utf8* kManifestAssetFieldKey = "pathfield";
-            /** @brief 스탬프의 트레이트 줄 머리입니다 — `flagenum <기반 타입>\t<FQN>`. */
+            /** @brief 스탬프의 트레이트 줄 머리입니다 — `flagenum <기반 타입>\t<정규 이름>`. */
             static constexpr const utf8* kManifestFlagEnumKey = "flagenum";
             /** @brief 이번 실행의 시작을 적는 표식 파일 이름입니다(`markRunStart`). */
             static constexpr const utf8* kRunMarkerName = "ReflectionParser.run";

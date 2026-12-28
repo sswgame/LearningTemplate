@@ -545,16 +545,16 @@ namespace sw
         // 변형이 물려받은 부품에 덮어쓴 것이 앞이다 — 인스턴스가 덮어쓴 것이 나중에 얹혀 이긴다.
         // 한쪽만 있으면(거의 늘 그렇다) 그 목록을 그대로 쓴다 — 스폰마다 덮어쓴 글을 베끼지 않는다.
         const vector<PrefabPartOverride>& variantParts = asset.getVariantPartOverrides();
-        const vector<PrefabPartOverride>* pAllPart     = partOverrides.empty() ? &variantParts : &partOverrides;
+        const vector<PrefabPartOverride>* pAllParts    = partOverrides.empty() ? &variantParts : &partOverrides;
         vector<PrefabPartOverride>        mergedParts;
         if ( variantParts.empty() == false && partOverrides.empty() == false )
         {
             mergedParts.reserve( variantParts.size() + partOverrides.size() );
             mergedParts.insert( mergedParts.end(), variantParts.begin(), variantParts.end() );
             mergedParts.insert( mergedParts.end(), partOverrides.begin(), partOverrides.end() );
-            pAllPart = &mergedParts;
+            pAllParts = &mergedParts;
         }
-        const vector<PrefabPartOverride>& allParts = *pAllPart;
+        const vector<PrefabPartOverride>& allParts = *pAllParts;
         vector<string>                    spawnedPaths;
         const NestedSpawnResult           result = spawnNestedInstancesUnder( pRoot, asset, {}, allParts, pOwnerBatch, savedIDScope, spawnedPaths );
         for ( const PrefabPartOverride& part : allParts )

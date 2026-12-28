@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @brief 열거형 하나의 `findEnumByTypeFullyQualifiedName` 결과를 타입 테이블 세대와 함께 기록해 두는 캐시입니다.
-     * @details `EnumInfo` 의 주소는 레지스트리 안에서 고정이지만(묘비), 모듈 해제는 FQN 조회를 nullptr 로 바꾸고 레지스트리 파괴는 객체를 지웁니다.
+     * @details `EnumInfo` 의 주소는 레지스트리 안에서 고정이지만(묘비), 모듈 해제는 정규 이름 조회를 nullptr 로 바꾸고 레지스트리 파괴는 객체를 지웁니다.
      *          둘 다 세대(`TypeRegistry::getGeneration`)를 올리므로, 세대가 그대로일 때만 기록한 답을 씁니다. 답과 세대는 한 쌍으로 기록합니다
      *          (`TypeCacheSlot`, `TypeLookupCache` 와 같은 칸). 찾지 못한 답도 기록하고, 열거형 등록 · 별칭이 세대를 올려 다시 찾게 합니다.
      */

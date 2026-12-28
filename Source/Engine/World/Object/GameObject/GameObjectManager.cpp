@@ -99,7 +99,7 @@ namespace sw
         {
             /**
              * @brief 이름으로 컴포넌트를 만들 타입을 리플렉션 표에서 찾습니다. 없으면 nullptr 입니다.
-             * @details 짧은 이름 · FQN · 옛 이름(`REFLECT( Alias = Old )`)을 `findType` 이 모두 받는다. 못 찾으면 `이름#번호` 꼬리(같은 타입 둘째 컴포넌트의
+             * @details 짧은 이름 · 정규 이름 · 옛 이름(`REFLECT( Alias = Old )`)을 `findType` 이 모두 받는다. 못 찾으면 `이름#번호` 꼬리(같은 타입 둘째 컴포넌트의
              *          저장 이름)를 떼고 한 번 더 찾는다.
              */
             static const TypeInfo* findComponentType( const hashed_string& typeName )
@@ -118,7 +118,7 @@ namespace sw
 
             /**
              * @brief 스레드마다 둔 이름 → 타입 조회 캐시입니다. 타입 표의 캐시일 뿐 레지스트리가 아닙니다 — 표의 세대가 바뀌면 통째로 버립니다.
-             * @details 씬 · 프리팹 로드는 컴포넌트마다 이름으로 찾는다. 표 조회는 공유 잠금 + 해시 두 번(짧은 이름 → FQN → 줄)이라
+             * @details 씬 · 프리팹 로드는 컴포넌트마다 이름으로 찾는다. 표 조회는 공유 잠금 + 해시 두 번(짧은 이름 → 정규 이름 → 줄)이라
              *          컴포넌트 하나에 10 ns 남짓을 더했다(Release 측정). `TypeInfo` 는 레지스트리가 사는 동안
              *          지워지지 않고 해제 · 재등록은 세대를 올리므로 포인터를 들고 있어도 된다. 생성 함수(`_addComponent`)는 부를 때마다 다시 읽는다.
              */

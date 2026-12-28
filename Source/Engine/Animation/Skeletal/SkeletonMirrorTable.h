@@ -88,7 +88,7 @@ namespace sw
     /**
      * @class SkeletonMirrorBoneMap
      * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.
-     * @details 스켈레톤 곁 파일을 고르는 쪽(`SkeletalMeshComponent` — 본 LOD 와 같은 규칙)이 하나 들고, 포즈 노드 평가가 `find` 로 받는다(`AnimationPoseParams::_pMirroredBone`).
+     * @details 스켈레톤 곁 파일을 고르는 쪽(`SkeletalMeshComponent` — 본 LOD 와 같은 규칙)이 하나 들고, 포즈 노드 평가가 `find` 로 받는다(`AnimationPoseParams::_pMirroredBones`).
      *          짝 표가 틀리면 같은 내용으로 다시 만들지 않는다 — 오류는 표가 바뀔 때마다 한 번이다.
      */
     class SW_API SkeletonMirrorBoneMap

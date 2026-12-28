@@ -60,7 +60,7 @@ namespace sw
         , _paintedHiddenLayers{ UILayerMask::None }
         , _bLastCanvasReusable{ SW_FALSE }
         , _bJobSuppressed{ SW_FALSE }
-        , _pJobListScreen{ nullptr }
+        , _pJobScreens{ nullptr }
         , _pJobInput{ nullptr }
         , _jobContext{}
         , _jobPhysicalSize{}
@@ -79,7 +79,7 @@ namespace sw
                                           bool bSuppressed )
     {
         waitPaint(); // 앞 그리기가 아래 값을 읽는다
-        _pJobListScreen  = &screens;
+        _pJobScreens     = &screens;
         _pJobInput       = &input;
         _jobContext      = context;
         _jobPhysicalSize = physicalSize;
@@ -90,7 +90,7 @@ namespace sw
     void UICanvasPaintState::runPaintScreensJob()
     {
         // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 기다리기 전까지 다른 코드는 이것들에 닿지 않는다.
-        paintScreens( *_pJobListScreen, *_pJobInput, _jobContext, _jobPhysicalSize, _bJobSuppressed == SW_TRUE );
+        paintScreens( *_pJobScreens, *_pJobInput, _jobContext, _jobPhysicalSize, _bJobSuppressed == SW_TRUE );
     }
 
     void UICanvasPaintState::addLayerHideRequest( UILayerMask layers )

@@ -27,7 +27,7 @@ namespace sw
         /** @brief 커서 선언의 위치 `파일:줄` 입니다(`ParsedHeader::makeSourceSite`). 로그 도우미 `SW_PARSER_LOG_ERROR_AT` 가 싣는다. */
         static string makeSourceSite( CXCursor cursor );
 
-        /** @brief 커서의 네임스페이스 포함 이름(FQN)을 만듭니다. 이름 없는 네임스페이스는 건너뜁니다. */
+        /** @brief 커서의 네임스페이스 포함 이름을 만듭니다. 이름 없는 네임스페이스는 건너뜁니다. */
         static string makeFullyQualifiedName( CXCursor cursor );
 
         /** @brief 이름공간을 빼고 바깥 형식부터 이은 이름(`Outer::Inner`)입니다. 이름공간 바로 안의 형식이면 자기 이름뿐입니다. */
@@ -37,7 +37,7 @@ namespace sw
         static string getTypeSpelling( CXType type );
 
         /**
-         * @brief 형식의 정체 — 별칭 · 한정자를 벗긴 정규 형식의 선언 FQN 이고, 템플릿 특수화면 기본 템플릿의 FQN(`sw::AssetRef`)입니다. 레코드 · 열거형이 아니면 빈 문자열입니다.
+         * @brief 형식의 정체 — 별칭 · 한정자를 벗긴 정규 형식의 선언 정규 이름이고, 템플릿 특수화면 기본 템플릿의 정규 이름(`sw::AssetRef`)입니다. 레코드 · 열거형이 아니면 빈 문자열입니다.
          * @details 인라인 이름공간(`std::__1`)은 넣지 않는다 — 표(`typeidentity`)가 표준 라이브러리 구현과 무관하게 같은 이름을 쓰게.
          */
         static string getTypeIdentity( CXType type );
@@ -56,7 +56,7 @@ namespace sw
 
         /**
          * @brief 베이스 지정자(`: public X`)가 가리키는 클래스 선언입니다. 별칭(`using` · `typedef`)은 풀어 냅니다.
-         * @details 적힌 타입의 선언을 바로 물으면 `using Base = Component; struct X : Base` 의 답은 별칭 선언이다 — 그러면 부모 FQN 이
+         * @details 적힌 타입의 선언을 바로 물으면 `using Base = Component; struct X : Base` 의 답은 별칭 선언이다 — 그러면 부모 정규 이름이
          *          별칭 이름(`sw::Base`)이 되어 실행 중에 부모를 못 찾고(상속 병합 · 캐스트가 사슬 중간에서 멈춘다), 컴포넌트 판별도 별칭에서
          *          멈춰 팩토리가 생기지 않는다. 정규 타입(canonical)은 별칭을 벗긴 레코드 타입이다.
          */

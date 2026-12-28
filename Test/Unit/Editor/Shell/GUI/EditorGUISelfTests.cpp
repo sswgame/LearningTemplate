@@ -418,8 +418,8 @@ namespace sw::editor
                 {
                     (void)pViewport;
                     test::TestStepContext* pContext = test::findRunningStepContext();
-                    const DPITestState*    pProbe   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
-                    return ::sw::internal::LowLevelReportUtil::requireNonNull( pProbe, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
+                    const DPITestState*    pTestState   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
+                    return ::sw::internal::LowLevelReportUtil::requireNonNull( pTestState, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                 }
                 static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )
                 {

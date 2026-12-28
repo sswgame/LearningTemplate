@@ -385,10 +385,10 @@ namespace sw
 
                 /**
                  * @brief 3-3) 눈에 보이는 순서를 정합니다. 줄 안 글리프 [첫, end) 뒤에 줄임표(문단 수준)를 논리로 붙이고, 줄 끝 공백은 문단 수준(L1)으로 되돌린 뒤 뒤집는다(L2).
-                 * @param inoutLineLevel 한 줄의 수준 스크래치입니다. @param outVisualList 눈에 보이는 순서(줄 안 논리 번호)입니다.
+                 * @param inoutLineLevels 한 줄의 수준 스크래치입니다. @param outVisualList 눈에 보이는 순서(줄 안 논리 번호)입니다.
                  */
                 void orderLineVisually( const LineRange& range, uint32 lineGlyphCount, uint32 itemCount, bool bReorder, uint8 paragraphLevel,
-                                        vector<uint8>& inoutLineLevel, vector<uint32>& outVisualList ) const
+                                        vector<uint8>& inoutLineLevels, vector<uint32>& outVisualList ) const
                 {
                     outVisualList.resize( itemCount );
                     if ( bReorder == false )
@@ -399,16 +399,16 @@ namespace sw
                         }
                         return;
                     }
-                    inoutLineLevel.assign( itemCount, paragraphLevel );
+                    inoutLineLevels.assign( itemCount, paragraphLevel );
                     for ( uint32 index = 0; index < lineGlyphCount; ++index )
                     {
-                        inoutLineLevel[index] = _glyphLevels[range._begin + index];
+                        inoutLineLevels[index] = _glyphLevels[range._begin + index];
                     }
                     for ( uint32 index = lineGlyphCount; index > 0 && isTrailingBlank( _shapedList[range._begin + index - 1]._codepoint ); --index )
                     {
-                        inoutLineLevel[index - 1] = paragraphLevel;
+                        inoutLineLevels[index - 1] = paragraphLevel;
                     }
-                    TextBidi::reorderVisually( inoutLineLevel, outVisualList );
+                    TextBidi::reorderVisually( inoutLineLevels, outVisualList );
                 }
 
                 /** @brief 3-4) 줄의 글리프를 눈에 보이는 순서대로 @p outResult 에 냅니다. RTL 문단의 끝 공백은 왼쪽 끝으로 가므로 너비에서 뺀 만큼 왼쪽 밖에서 시작해 보이는 글리프가 [0, 너비] 에 놓이게 한다. */

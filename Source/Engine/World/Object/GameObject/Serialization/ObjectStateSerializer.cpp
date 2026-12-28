@@ -918,7 +918,7 @@ namespace sw
         {
             if ( pComp == nullptr || pComp->isPartOfSavedState() == false )
                 continue;
-            // 타입 FQN 으로 적는다. 복원할 때(`takeRestoredComponentID`) 새 컴포넌트의 타입 FQN 과 비교한다. 컴포넌트 이름을 적으면 이름을 붙인
+            // 타입 정규 이름으로 적는다. 복원할 때(`takeRestoredComponentID`) 새 컴포넌트의 타입 정규 이름과 비교한다. 컴포넌트 이름을 적으면 이름을 붙인
             // 컴포넌트는 id 를 되찾지 못해 되돌리기 뒤 핸들이 끊기고, 짧은 타입 이름을 적으면 이름이 같은 다른 타입이 id 를 가져간다.
             // 타입 정보가 없으면(모듈이 내려감) 빈 값이고, 복원은 빈 값을 맞추지 않는다(그 컴포넌트는 새 id 를 받는다).
             const TypeInfo* pTypeInfo = pComp->getCachedTypeInfo();

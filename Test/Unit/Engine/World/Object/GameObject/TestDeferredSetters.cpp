@@ -26,7 +26,7 @@ namespace
         GameObject*                       _pChild{ nullptr };
         SceneComponent*                   _pParentScene{ nullptr };
         SceneComponent*                   _pChildScene{ nullptr };
-        DeferredSetterProbeTestComponent* _pProbe{ nullptr };
+        DeferredSetterTestComponent* _pSetter{ nullptr };
 
         DeferredSetterFixture()
             : _pParent{ _manager.createGameObject( hashed_string( "Parent" ) ) }
@@ -34,7 +34,7 @@ namespace
             _pParentScene = _pParent->addComponent<SceneComponent>();
             _pChild       = _manager.createGameObject( hashed_string( "A" ) );
             _pChildScene  = _pChild->addComponent<SceneComponent>();
-            _pProbe       = _pChild->addComponent<DeferredSetterProbeTestComponent>();
+            _pSetter       = _pChild->addComponent<DeferredSetterTestComponent>();
             SW_REQUIRE_TRUE( _pChild->attachToParent( _pParent ) );
             _manager.beginPlay();
         }
@@ -42,9 +42,9 @@ namespace
         /** @brief 다음 프레임의 첫 틱에 @p func 를 부르고 프레임을 끝까지 돌립니다(틱 뒤 미룬 일까지 적용된다). */
         void runInTick( Delegate<void( Component& )> func )
         {
-            _pProbe->_onFirstTick = std::move( func );
+            _pSetter->_onFirstTick = std::move( func );
             _manager.update( GameSeconds{ kFrameSeconds } );
-            SW_REQUIRE_TRUE( _pProbe->_bRanFrozen == SW_TRUE ); // 정말 틱 중(구조가 얼었을 때) 불렀다
+            SW_REQUIRE_TRUE( _pSetter->_bRanFrozen == SW_TRUE ); // 정말 틱 중(구조가 얼었을 때) 불렀다
         }
     };
 } // namespace
@@ -60,7 +60,7 @@ SW_TEST_CASE( DeferredSettersTest, CanEverTickOffThenOnKeepsLastRequest )
         self.setCanEverTick( false );
         self.setCanEverTick( true );
     } ) );
-    SW_EXPECT_TRUE( fixture._pProbe->canEverTick() );
+    SW_EXPECT_TRUE( fixture._pSetter->canEverTick() );
 }
 
 /**

@@ -66,7 +66,7 @@ namespace sw::editor
                 const MeshModifierContext* _pContext{ nullptr };
                 const float2*              _pUV{ nullptr };               ///< 없으면 nullptr
                 const float4*              _pColor{ nullptr };            ///< 없으면 nullptr
-                const float32*             _pWeight{ nullptr };           ///< 없으면 nullptr(모두 1)
+                const float32*             _pWeights{ nullptr };          ///< 없으면 nullptr(모두 1)
                 const float3*              _pOriginalPosition{ nullptr }; ///< `needsOriginalPosition` 일 때만
                 float32                    _step{ 0.0f };
 
@@ -76,7 +76,7 @@ namespace sw::editor
                     for ( uint32 index = start; index < end; ++index )
                     {
                         const uint32  local  = index - start;
-                        const float32 weight = _pWeight != nullptr ? MathUtil::saturate( _pWeight[index] ) : 1.0f;
+                        const float32 weight = _pWeights != nullptr ? MathUtil::saturate( _pWeights[index] ) : 1.0f;
                         if ( weight <= 0.0f )
                             continue;
                         MeshModifierPoint point{};
@@ -309,7 +309,7 @@ namespace sw::editor
         job._pContext          = &context;
         job._pUV               = inoutMesh.hasUV() ? inoutMesh._uvs.data() : nullptr;
         job._pColor            = inoutMesh.hasColor() ? inoutMesh._colors.data() : nullptr;
-        job._pWeight           = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
+        job._pWeights          = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
         job._pOriginalPosition = context._pOriginalPositions != nullptr ? context._pOriginalPositions->data() : nullptr;
         job._step              = MeshDeformProgram::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.

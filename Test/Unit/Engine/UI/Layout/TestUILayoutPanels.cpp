@@ -28,7 +28,7 @@ namespace
     constexpr const utf8* kOutOfRangeCellCountField = "_outOfRangeCellCount";
 
     /** @brief 알림을 세는 위젯입니다. */
-    class RevisionProbeWidget final : public Widget
+    class CountingRevisionWidget final : public Widget
     {
     public:
         uint32 _textCount{ 0 };
@@ -681,8 +681,8 @@ SW_TEST_CASE( UILayoutPassTest, TreesAnnounceRevisionChanges )
 {
     WidgetTree                      tree;
     BoxPanel&                       box   = UITestUtil::setRoot<BoxPanel>( tree );
-    unique_ptr<RevisionProbeWidget> owned = make_unique<RevisionProbeWidget>();
-    RevisionProbeWidget* const      pLeaf = owned.get();
+    unique_ptr<CountingRevisionWidget> owned = make_unique<CountingRevisionWidget>();
+    CountingRevisionWidget* const      pLeaf = owned.get();
     (void)box.addChild( std::move( owned ) );
     UILayoutContext context{};
     context._viewportSize = float2{ 100.0f, 100.0f };

@@ -175,7 +175,7 @@ namespace sw
                 const PlacementRule*             _pRule{ nullptr };
                 const AABB2D*                    _pRegion{ nullptr };
                 const IPlacementSurface*         _pSurface{ nullptr };
-                const vector<PlacedVolumeShape>* _pExclusion{ nullptr };
+                const vector<PlacedVolumeShape>* _pExclusions{ nullptr };
                 const AABB2D*                    _pDirtyArea{ nullptr };
 
                 /** @brief 후보 @p candidateIndex 를 판정해 제 칸 @p outCandidate 에 씁니다(`parallelFor` 본문). 더티 영역 밖이면 칸을 그대로 둔다. */
@@ -184,7 +184,7 @@ namespace sw
                     const float2 position = computeCandidatePosition( *_pRule, *_pRegion, candidateIndex );
                     if ( _pDirtyArea != nullptr && _pDirtyArea->contains( position ) == false )
                         return;
-                    evaluateCandidate( *_pRule, _pSurface, *_pExclusion, position, candidateIndex, outCandidate );
+                    evaluateCandidate( *_pRule, _pSurface, *_pExclusions, position, candidateIndex, outCandidate );
                 }
             };
         };

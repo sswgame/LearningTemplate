@@ -160,13 +160,13 @@ namespace
     }
 
     /** @brief 잡 컨텍스트로 도는 병렬 시스템입니다 — 씬을 바꾸는 일은 틱 뒤 큐로만 낸다. */
-    class ParallelProbeSystem final : public ISceneParallelFrameSystem
+    class ParallelTestSystem final : public ISceneParallelFrameSystem
     {
     public:
         uint32 _runCount      = 0;
         uint32 _deferredCount = 0;
 
-        explicit ParallelProbeSystem( bool bWritesStructure )
+        explicit ParallelTestSystem( bool bWritesStructure )
             : _bWritesStructure{ bWritesStructure }
         {
         }
@@ -661,15 +661,15 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemRunsThroughJobContext )
 {
     GameObjectManager manager;
     SW_EXPECT_LOG( "FrameSystem.ParallelStructure" );
-    SW_EXPECT_TRUE( manager.addFrameSystem( hashed_string( "ParallelStructure" ), make_unique<ParallelProbeSystem>( true ) ) == false );
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ParallelProbe" ), make_unique<ParallelProbeSystem>( false ) ) );
+    SW_EXPECT_TRUE( manager.addFrameSystem( hashed_string( "ParallelStructure" ), make_unique<ParallelTestSystem>( true ) ) == false );
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ParallelTest" ), make_unique<ParallelTestSystem>( false ) ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    const ParallelProbeSystem* pProbe = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ParallelProbe" ) ) );
-    SW_REQUIRE_TRUE( pProbe != nullptr );
-    SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_runCount );
-    SW_EXPECT_EQUAL( uint32{ 1 }, pProbe->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
+    const ParallelTestSystem* pSystem = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "ParallelTest" ) ) );
+    SW_REQUIRE_TRUE( pSystem != nullptr );
+    SW_EXPECT_EQUAL( uint32{ 1 }, pSystem->_runCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, pSystem->_deferredCount ); // 같은 프레임의 `ApplyPrePhysics` 가 돌렸다
 }
 
 namespace
@@ -716,23 +716,23 @@ namespace
     class ParallelOrderTestSystem final : public ISceneParallelFrameSystem
     {
     public:
-        ParallelOrderTestSystem( ParallelOrderTestState& probe, uint32 index )
-            : _pProbe{ &probe }
+        ParallelOrderTestSystem( ParallelOrderTestState& testState, uint32 index )
+            : _pTestState{ &testState }
             , _index{ index }
         {
         }
 
         void runOnAnyThread( SceneJobContext& context ) override
         {
-            _pProbe->waitForOtherThread( _index );
-            context.deferPostTick( _pProbe->makeRecord( _index ) );
-            _pProbe->_pushedCount.fetch_add( 1, std::memory_order_relaxed );
+            _pTestState->waitForOtherThread( _index );
+            context.deferPostTick( _pTestState->makeRecord( _index ) );
+            _pTestState->_pushedCount.fetch_add( 1, std::memory_order_relaxed );
         }
 
         SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
 
     private:
-        ParallelOrderTestState* _pProbe;
+        ParallelOrderTestState* _pTestState;
         uint32                  _index;
     };
 } // namespace
@@ -742,18 +742,18 @@ namespace
  */
 SW_TEST_CASE( TickModesTest, ParallelFrameSystemsDeferInAttachOrder )
 {
-    ParallelOrderTestState probe;
+    ParallelOrderTestState testState;
     GameObjectManager      manager;
     for ( uint32 index = 0; index < ParallelOrderTestState::kItemCount; ++index )
     {
         utf8 key[constant::buffer::kMax32]{};
         formatTruncated( key, constant::buffer::kMax32, "ParallelOrder%#", index );
-        SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( key ), make_unique<ParallelOrderTestSystem>( probe, index ) ) );
+        SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( key ), make_unique<ParallelOrderTestSystem>( testState, index ) ) );
     }
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
-    SW_EXPECT_TRUE( probe.isAscending( 0, ParallelOrderTestState::kItemCount ) );
+    SW_EXPECT_TRUE( testState.isAscending( 0, ParallelOrderTestState::kItemCount ) );
 }
 
 /**
@@ -763,7 +763,7 @@ SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
 {
     struct TickBody
     {
-        ParallelOrderTestState _probe;
+        ParallelOrderTestState _testState;
         GameObjectManager      _manager{ SceneEngineSubsystems::makeFromBoundEngine() };
         SceneComponent*        _pShared{ nullptr };
         const GameObject*      _pOwner{ nullptr };
@@ -775,29 +775,29 @@ SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
                 _foreignBlockCount.fetch_add( 1, std::memory_order_relaxed );
             for ( uint32 index = start; index < end; ++index )
             {
-                _probe.waitForOtherThread( index );
-                _manager.deferPostTick( _probe.makeRecord( index + 1 ) );
+                _testState.waitForOtherThread( index );
+                _manager.deferPostTick( _testState.makeRecord( index + 1 ) );
                 _pShared->setLocalPosition( float3{ static_cast<float32>( index + 1 ), 0.0f, 0.0f } );
-                _probe._pushedCount.fetch_add( 1, std::memory_order_relaxed );
+                _testState._pushedCount.fetch_add( 1, std::memory_order_relaxed );
             }
         }
     };
     TickBody body;
     body._pShared                            = body._manager.createGameObject( hashed_string( "Shared" ) )->addComponent<SceneComponent>();
     GameObject*                       pOwner = body._manager.createGameObject( hashed_string( "Owner" ) );
-    DeferredSetterProbeTestComponent* pProbe = pOwner->addComponent<DeferredSetterProbeTestComponent>();
+    DeferredSetterTestComponent* pSetter = pOwner->addComponent<DeferredSetterTestComponent>();
     body._pOwner                             = pOwner;
-    SW_REQUIRE_TRUE( body._pShared != nullptr && pProbe != nullptr );
+    SW_REQUIRE_TRUE( body._pShared != nullptr && pSetter != nullptr );
     body._manager.beginPlay();
-    pProbe->_onFirstTick = Delegate<void( Component& )>( [&body]( Component& /*self*/ )
+    pSetter->_onFirstTick = Delegate<void( Component& )>( [&body]( Component& /*self*/ )
     {
-        body._manager.deferPostTick( body._probe.makeRecord( 0 ) );
+        body._manager.deferPostTick( body._testState.makeRecord( 0 ) );
         engine::parallelFor( ParallelOrderTestState::kItemCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickBody::deferItems, &body ) );
-        body._manager.deferPostTick( body._probe.makeRecord( ParallelOrderTestState::kItemCount + 1 ) );
+        body._manager.deferPostTick( body._testState.makeRecord( ParallelOrderTestState::kItemCount + 1 ) );
     } );
     body._manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
-    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
-    SW_EXPECT_TRUE( body._probe.isAscending( 0, ParallelOrderTestState::kItemCount + 2 ) );
+    SW_EXPECT_TRUE( pSetter->_bRanFrozen == SW_TRUE );
+    SW_EXPECT_TRUE( body._testState.isAscending( 0, ParallelOrderTestState::kItemCount + 2 ) );
     SW_EXPECT_EQUAL( 0u, body._foreignBlockCount.load( std::memory_order_relaxed ) );
     SW_EXPECT_EQUAL( static_cast<float32>( ParallelOrderTestState::kItemCount ), body._pShared->getLocalPosition()._x );
 }
@@ -812,9 +812,9 @@ SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
     struct NestedBody
     {
         DeferredDelegateQueue  _queue;
-        ParallelOrderTestState _probe;
+        ParallelOrderTestState _testState;
 
-        void pushItem( uint32 start, uint32 /*end*/ ) { _queue.push( _probe.makeRecord( start ) ); }
+        void pushItem( uint32 start, uint32 /*end*/ ) { _queue.push( _testState.makeRecord( start ) ); }
         void runOuter( uint32 start, uint32 end )
         {
             pushItem( start, end );
@@ -837,8 +837,8 @@ SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
 SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
 {
     GameObjectManager  manager;
-    ISceneFrameSystem& first  = manager.attachFrameSystem( hashed_string( "AttachFirst" ), make_unique<ParallelProbeSystem>( false ) );
-    ISceneFrameSystem& second = manager.attachFrameSystem( hashed_string( "AttachSecond" ), make_unique<ParallelProbeSystem>( false ) );
+    ISceneFrameSystem& first  = manager.attachFrameSystem( hashed_string( "AttachFirst" ), make_unique<ParallelTestSystem>( false ) );
+    ISceneFrameSystem& second = manager.attachFrameSystem( hashed_string( "AttachSecond" ), make_unique<ParallelTestSystem>( false ) );
     SW_EXPECT_TRUE( &first == manager.findFrameSystem( hashed_string( "AttachFirst" ) ) );
     SW_EXPECT_TRUE( &second == manager.findFrameSystem( hashed_string( "AttachSecond" ) ) );
 }
@@ -850,23 +850,23 @@ SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
 SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames )
 {
     GameObjectManager manager;
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeFirst" ), make_unique<ParallelProbeSystem>( false ) ) );
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeSecond" ), make_unique<ParallelProbeSystem>( false ) ) );
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestFirst" ), make_unique<ParallelTestSystem>( false ) ) );
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestSecond" ), make_unique<ParallelTestSystem>( false ) ) );
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
     manager.beginPlay();
     const GameSeconds          deltaTime{ 1.0f / 60.0f };
-    const ParallelProbeSystem* pSecond = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ProbeSecond" ) ) );
+    const ParallelTestSystem* pSecond = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "TestSecond" ) ) );
     SW_REQUIRE_TRUE( pSecond != nullptr );
     manager.update( deltaTime );
     SW_EXPECT_EQUAL( uint32{ 1 }, pSecond->_runCount );
 
-    manager.removeFrameSystem( hashed_string( "ProbeFirst" ) );
+    manager.removeFrameSystem( hashed_string( "TestFirst" ) );
     manager.update( deltaTime );
     SW_EXPECT_EQUAL( uint32{ 2 }, pSecond->_runCount );
 
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeThird" ), make_unique<ParallelProbeSystem>( false ) ) );
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "TestThird" ), make_unique<ParallelTestSystem>( false ) ) );
     manager.update( deltaTime );
-    const ParallelProbeSystem* pThird = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ProbeThird" ) ) );
+    const ParallelTestSystem* pThird = static_cast<const ParallelTestSystem*>( manager.findFrameSystem( hashed_string( "TestThird" ) ) );
     SW_REQUIRE_TRUE( pThird != nullptr );
     SW_EXPECT_EQUAL( uint32{ 3 }, pSecond->_runCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, pThird->_runCount );
@@ -1140,27 +1140,27 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     const SceneEngineSubsystems           services = SceneEngineSubsystems::makeFromBoundEngine();
     GameObjectManager                     manager{ services };
     const TickModeMainChainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainChainTestComponent>();
-    DeferredSetterProbeTestComponent*     pProbe  = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterProbeTestComponent>();
-    SW_REQUIRE_TRUE( pLeader != nullptr && pProbe != nullptr );
+    DeferredSetterTestComponent*     pSetter  = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
+    SW_REQUIRE_TRUE( pLeader != nullptr && pSetter != nullptr );
     const SubTickHandle leaderHandle    = pLeader->getTickHandle();
     bool                bAccepted       = false;
     bool                bListDuringTick = true;
-    pProbe->_onFirstTick                = Delegate<void( Component& )>( [&]( Component& self )
+    pSetter->_onFirstTick                = Delegate<void( Component& )>( [&]( Component& self )
     {
         bAccepted       = self.addTickPrerequisite( Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
         bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
     } );
     manager.beginPlay();
     manager.update( GameSeconds{ kMainChainDeltaTime } );
-    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
+    SW_EXPECT_TRUE( pSetter->_bRanFrozen == SW_TRUE );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
-    const vector<SubTickPrerequisite>* pPrerequisites = ComponentTestAccess::findTickPrerequisites( *pProbe, 0 );
+    const vector<SubTickPrerequisite>* pPrerequisites = ComponentTestAccess::findTickPrerequisites( *pSetter, 0 );
     SW_REQUIRE_TRUE( pPrerequisites != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pPrerequisites->size() );
 
     manager.update( GameSeconds{ kMainChainDeltaTime } );
-    SW_EXPECT_TRUE( findMainTickStage( manager.getTickRegistry(), pProbe ) != nullptr );
+    SW_EXPECT_TRUE( findMainTickStage( manager.getTickRegistry(), pSetter ) != nullptr );
 }
 
 /**
@@ -1262,8 +1262,8 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
     GameObject*            pVictim      = manager.createGameObject( hashed_string( "Victim" ) );
     const GameObjectHandle systemVictim = manager.createGameObject( hashed_string( "SystemVictim" ) )->getHandle();
     Component*             pOwnScene    = pKeeper->addComponent<SceneComponent>();
-    DeferredSetterProbeTestComponent* pProbe = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterProbeTestComponent>();
-    SW_REQUIRE_TRUE( pOwnScene != nullptr && pProbe != nullptr );
+    DeferredSetterTestComponent* pSetter = manager.createGameObject( hashed_string( "Probe" ) )->addComponent<DeferredSetterTestComponent>();
+    SW_REQUIRE_TRUE( pOwnScene != nullptr && pSetter != nullptr );
     manager.beginPlay();
     const GameObjectHandle ticking   = pTicking->getHandle();
     const GameObjectHandle other     = pOther->getHandle();
@@ -1299,7 +1299,7 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
     // 실제 디스패치 — 멤버 · 캡처로 든 쓰기 가능한 매니저로 지워도 디스패치가 세운 표지로 기록만 된다.
     bool bMarkedAtOnce = false;
     bool bTicked       = false;
-    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim, &manager, &bMarkedAtOnce, &bTicked]( Component& /*self*/ )
+    pSetter->_onFirstTick = Delegate<void( Component& )>( [pVictim, &manager, &bMarkedAtOnce, &bTicked]( Component& /*self*/ )
     {
         manager.destroyGameObject( pVictim );
         bMarkedAtOnce = pVictim->isPendingDestroy();

@@ -109,8 +109,7 @@ namespace sw
     } // namespace
 
     ProjectileDef::ProjectileDef()
-        : _tags{}
-        , _hitActions{}
+        : _hitActions{}
     {
     }
 
@@ -177,11 +176,7 @@ namespace sw
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
         auto [projectile, bValid] = XMLFields::readProperties<ProjectileDef>( node, context );
-        for ( const TagID& tag : projectile._tagList )
-        {
-            projectile._tags.addTag( tag );
-        }
-        bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._hitActions, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
+        bValid                    = GameDataXML::readChildrenInto( node, "OnHit", projectile._hitActions, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
             auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
             return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, GameFlags::makeNameResolver() ) &&

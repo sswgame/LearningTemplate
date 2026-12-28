@@ -43,7 +43,7 @@ namespace sw
         void                   collectTilesOverlapping( const AABB& bounds, vector<int2>& outTiles ) const override;
         AABB                   computeTileBakeRegion( int32 tileX, int32 tileZ ) const override;
 
-        [[nodiscard]] bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, int32 tileX, int32 tileZ,
+        [[nodiscard]] bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
                                      NavTileData& outTile ) const override;
         [[nodiscard]] bool replaceTile( const NavTileData& tile ) override;
         void               collectTiles( vector<NavTileData>& outTiles ) const override;

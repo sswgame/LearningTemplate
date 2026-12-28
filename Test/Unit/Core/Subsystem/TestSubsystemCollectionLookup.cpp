@@ -25,26 +25,26 @@ namespace
      * @brief 서브시스템 자체를 드러내는 조회 대상 인터페이스입니다(`expose` · `publish`).
      * @details 서브시스템 인터페이스라 `Subsystem` 을 기반으로 둔다(`IEditorPanelSubsystem` 와 같은 모양) — 구현이 `Subsystem` 과 함께 다중 상속하지 않는다.
      */
-    class IScopeProbeSubsystem : public Subsystem
+    class IScopeTestSubsystem : public Subsystem
     {
     public:
         virtual int32 getValue() const = 0;
     };
 
     /** @brief 아무 일도 하지 않는 서브시스템입니다(조회만 본다). 소멸하면 @p pDestroyed 를 켭니다. */
-    class ScopeProbeSubsystem final : public IScopeProbeSubsystem
+    class ScopeTestSubsystem final : public IScopeTestSubsystem
     {
     public:
-        explicit ScopeProbeSubsystem( bool* pDestroyed )
+        explicit ScopeTestSubsystem( bool* pDestroyed )
             : _pDestroyed{ pDestroyed }
         {
         }
-        ~ScopeProbeSubsystem() override
+        ~ScopeTestSubsystem() override
         {
             if ( _pDestroyed != nullptr )
                 *_pDestroyed = true;
         }
-        SW_SUBSYSTEM_NAME( "ScopeProbe", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_NAME( "ScopeTest", MemoryTag::EngineMisc );
         int32               getValue() const override { return 7; }
 
     private:
@@ -106,13 +106,13 @@ namespace
     };
 
     // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
-    static_assert( kSubsystemLifetimeConsistent<ScopeProbeSubsystem> );
+    static_assert( kSubsystemLifetimeConsistent<ScopeTestSubsystem> );
     static_assert( kSubsystemLifetimeConsistent<ScopeInstanceSubsystem> );
     static_assert( kSubsystemLifetimeConsistent<IScopePart> );
     static_assert( kSubsystemLifetimeConsistent<ScopeHalfInstanceSubsystem> == false );       // 함수 하나만 재정의했다
     static_assert( kSubsystemLifetimeConsistent<ScopeUndeclaredInstanceSubsystem> == false ); // 재정의했지만 키 선언이 없다
-    static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::Process> );
-    static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::GameInstance> == false );
+    static_assert( kSubsystemLifetimeMatches<ScopeTestSubsystem, SubsystemLifetime::Process> );
+    static_assert( kSubsystemLifetimeMatches<ScopeTestSubsystem, SubsystemLifetime::GameInstance> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::GameInstance> );
     static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::Process> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
@@ -176,7 +176,7 @@ namespace
      * @brief 초기화에서 같은 범위의 @p TTarget 을 찾는 서브시스템입니다 — 의존 선언(@p dependencies)이 그 조회를 덮는지 본다. 종료가 불리면 @p pShutDown 을 켭니다.
      * @tparam TTag 한 범위에 둘을 걸 때 타입을 가른다 — 범위는 타입마다 하나만 등록한다.
      */
-    template <int32 TTag, class TTarget = ScopeProbeSubsystem>
+    template <int32 TTag, class TTarget = ScopeTestSubsystem>
     class ScopeLookupSubsystem final : public Subsystem
     {
     public:
@@ -212,18 +212,18 @@ namespace
         SW_SUBSYSTEM_NAME( "ScopeRelay", MemoryTag::EngineMisc );
         span<const utf8* const> getSubsystemDependencies() const override
         {
-            static constexpr const utf8* kDependencies[] = { "ScopeProbe" };
+            static constexpr const utf8* kDependencies[] = { "ScopeTest" };
             return kDependencies;
         }
     };
 
     /** @brief 호스트 모듈(에디터)에 보인다고 스스로 선언한 서브시스템입니다(`kModuleVisibility`). */
-    class HostModuleProbeSubsystem final : public Subsystem
+    class HostModuleTestSubsystem final : public Subsystem
     {
     public:
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
-        SW_SUBSYSTEM_NAME( "HostModuleProbe", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_NAME( "HostModuleTest", MemoryTag::EngineMisc );
     };
 
     /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */
@@ -246,12 +246,12 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, UndeclaredLookupDuringInitializeFai
 {
     bool                bShutDown = false;
     SubsystemCollection scope;
-    (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    (void)scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     (void)scope.emplaceSubsystem<ScopeLookupSubsystem<0>>( scope, "ZLookup", vector<const utf8*>{}, &bShutDown );
     SW_EXPECT_FALSE( scope.initializeAll( SubsystemHostMask::All ) );
     const string& error = scope.getError();
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "'ZLookup' failed to initialize" ), error.c_str() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'ScopeProbe' without declaring it as a dependency" ), error.c_str() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'ScopeTest' without declaring it as a dependency" ), error.c_str() );
     SW_EXPECT_TRUE( bShutDown );                                          // 선 것은 내린다 — 종료 목록에서 빠져도 자원을 쥔 채 남지 않는다
     SW_EXPECT_EQUAL( size_t( 1 ), scope.getInitializedIndices().size() ); // 대상만 선 채로 남아 `shutdownAll` 이 내린다
 }
@@ -292,9 +292,9 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DeclaredLookupDuringInitializeIsAll
     bool                bDirectShutDown   = false;
     bool                bIndirectShutDown = false;
     SubsystemCollection scope;
-    (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    (void)scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     (void)scope.emplaceSubsystem<ScopeRelaySubsystem>();
-    (void)scope.emplaceSubsystem<ScopeLookupSubsystem<0>>( scope, "Direct", vector<const utf8*>{ "ScopeProbe" }, &bDirectShutDown );
+    (void)scope.emplaceSubsystem<ScopeLookupSubsystem<0>>( scope, "Direct", vector<const utf8*>{ "ScopeTest" }, &bDirectShutDown );
     (void)scope.emplaceSubsystem<ScopeLookupSubsystem<1>>( scope, "Indirect", vector<const utf8*>{ "ScopeRelay" }, &bIndirectShutDown );
     SW_EXPECT_TRUE_MSG( scope.initializeAll( SubsystemHostMask::All ), scope.getError().c_str() );
     SW_EXPECT_FALSE( bDirectShutDown );
@@ -315,13 +315,13 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DeclaredLookupDuringInitializeIsAll
 SW_TEST_CASE( SubsystemCollectionLookupTest, FindsOwnedAndBorrowedByType )
 {
     SubsystemCollection  scope;
-    ScopeProbeSubsystem& probe = scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
-    SW_EXPECT_TRUE( scope.find<ScopeProbeSubsystem>() == &probe );
-    SW_EXPECT_TRUE( &scope.get<ScopeProbeSubsystem>() == &probe );
-    SW_EXPECT_TRUE( scope.find<IScopeProbeSubsystem>() == nullptr ); // 드러내기 전에는 인터페이스로 찾지 못한다
-    SW_EXPECT_TRUE( scope.expose<IScopeProbeSubsystem>( probe ) );
-    SW_EXPECT_EQUAL( 7, scope.find<IScopeProbeSubsystem>()->getValue() );
-    SW_EXPECT_FALSE( scope.expose<IScopeProbeSubsystem>( probe ) ); // 같은 인터페이스를 두 번 걸지 않는다
+    ScopeTestSubsystem& subsystem = scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
+    SW_EXPECT_TRUE( scope.find<ScopeTestSubsystem>() == &subsystem );
+    SW_EXPECT_TRUE( &scope.get<ScopeTestSubsystem>() == &subsystem );
+    SW_EXPECT_TRUE( scope.find<IScopeTestSubsystem>() == nullptr ); // 드러내기 전에는 인터페이스로 찾지 못한다
+    SW_EXPECT_TRUE( scope.expose<IScopeTestSubsystem>( subsystem ) );
+    SW_EXPECT_EQUAL( 7, scope.find<IScopeTestSubsystem>()->getValue() );
+    SW_EXPECT_FALSE( scope.expose<IScopeTestSubsystem>( subsystem ) ); // 같은 인터페이스를 두 번 걸지 않는다
 
     ScopeCatalog catalog{ 3 };
     SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
@@ -344,14 +344,14 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DuplicateAddSubsystemStops )
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive == false )
         return; // 가로채기가 없는 구성에서는 reportFatal 이 프로세스를 끝낸다
     SubsystemCollection  scope;
-    ScopeProbeSubsystem& first = scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    ScopeTestSubsystem& first = scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     {
         const test::ScopedAssertCapture capture;
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
-        (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+        (void)scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
     }
-    SW_EXPECT_TRUE( scope.find<ScopeProbeSubsystem>() == &first );
+    SW_EXPECT_TRUE( scope.find<ScopeTestSubsystem>() == &first );
 }
 
 /**
@@ -424,15 +424,15 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DestroyAllDropsOwnedEntriesOnly )
 {
     bool                 bDestroyed = false;
     SubsystemCollection  scope;
-    ScopeProbeSubsystem& probe = scope.emplaceSubsystem<ScopeProbeSubsystem>( &bDestroyed );
-    SW_EXPECT_TRUE( scope.expose<IScopeProbeSubsystem>( probe ) );
+    ScopeTestSubsystem& subsystem = scope.emplaceSubsystem<ScopeTestSubsystem>( &bDestroyed );
+    SW_EXPECT_TRUE( scope.expose<IScopeTestSubsystem>( subsystem ) );
     ScopeCatalog catalog{};
     SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
 
     scope.destroyAll();
     SW_EXPECT_TRUE( bDestroyed );
-    SW_EXPECT_TRUE( scope.find<ScopeProbeSubsystem>() == nullptr );
-    SW_EXPECT_TRUE( scope.find<IScopeProbeSubsystem>() == nullptr ); // 드러낸 칸도 함께 사라진다(지운 객체를 가리키지 않는다)
+    SW_EXPECT_TRUE( scope.find<ScopeTestSubsystem>() == nullptr );
+    SW_EXPECT_TRUE( scope.find<IScopeTestSubsystem>() == nullptr ); // 드러낸 칸도 함께 사라진다(지운 객체를 가리키지 않는다)
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == &catalog );
 }
 
@@ -445,13 +445,13 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, MountedChildPublishesIntoTheParent 
     SubsystemCollection parent;
     {
         SubsystemCollection& child = parent.mountChildScope( "ModuleA" );
-        ScopeProbeSubsystem& probe = child.emplaceSubsystem<ScopeProbeSubsystem>( &bDestroyed );
+        ScopeTestSubsystem& subsystem = child.emplaceSubsystem<ScopeTestSubsystem>( &bDestroyed );
         SW_EXPECT_TRUE( &parent.mountChildScope( "ModuleA" ) == &child ); // 같은 이름은 같은 자식이다
-        SW_EXPECT_TRUE( parent.find<ScopeProbeSubsystem>() == nullptr );  // 공개하기 전에는 부모가 보지 못한다
-        SW_EXPECT_TRUE( child.publish<IScopeProbeSubsystem>( probe ) );
-        SW_EXPECT_TRUE( child.publish<ScopeProbeSubsystem>( probe ) ); // 제 타입은 공개 표시만 더한다
-        SW_EXPECT_EQUAL( 7, parent.find<IScopeProbeSubsystem>()->getValue() );
-        SW_EXPECT_TRUE( parent.find<ScopeProbeSubsystem>() == &probe );
+        SW_EXPECT_TRUE( parent.find<ScopeTestSubsystem>() == nullptr );  // 공개하기 전에는 부모가 보지 못한다
+        SW_EXPECT_TRUE( child.publish<IScopeTestSubsystem>( subsystem ) );
+        SW_EXPECT_TRUE( child.publish<ScopeTestSubsystem>( subsystem ) ); // 제 타입은 공개 표시만 더한다
+        SW_EXPECT_EQUAL( 7, parent.find<IScopeTestSubsystem>()->getValue() );
+        SW_EXPECT_TRUE( parent.find<ScopeTestSubsystem>() == &subsystem );
         SW_EXPECT_TRUE( child.getParentScope() == &parent ); // 자식은 위로 찾는다
     }
     ScopeCatalog catalog{ 5 };
@@ -461,10 +461,10 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, MountedChildPublishesIntoTheParent 
     parent.unmountChildScope( "ModuleA" );
     SW_EXPECT_TRUE( bDestroyed );
     SW_EXPECT_TRUE( parent.findChildScope( "ModuleA" ) == nullptr );
-    SW_EXPECT_TRUE( parent.find<IScopeProbeSubsystem>() == nullptr );
+    SW_EXPECT_TRUE( parent.find<IScopeTestSubsystem>() == nullptr );
 
     bool bSecondDestroyed = false;
-    parent.mountChildScope( "ModuleB" ).emplaceSubsystem<ScopeProbeSubsystem>( &bSecondDestroyed );
+    parent.mountChildScope( "ModuleB" ).emplaceSubsystem<ScopeTestSubsystem>( &bSecondDestroyed );
     parent.destroyAll();
     SW_EXPECT_TRUE( bSecondDestroyed ); // 부모를 지우면 매단 자식도 먼저 사라진다
     SW_EXPECT_TRUE( parent.find<ScopeCatalog>() == &catalog );
@@ -492,25 +492,25 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityFollowsTheDecla
 {
     SubsystemCollection             parent;
     SubsystemCollection             scope{ &parent };
-    const HostModuleProbeSubsystem& visible = scope.emplaceSubsystem<HostModuleProbeSubsystem>();
-    (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    const HostModuleTestSubsystem& visible = scope.emplaceSubsystem<HostModuleTestSubsystem>();
+    (void)scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     ScopeCatalog catalog{};
     SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
 
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == &visible );
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeProbeSubsystem>() ) == nullptr );       // 선언하지 않은 서브시스템
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == &visible );
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeTestSubsystem>() ) == nullptr );       // 선언하지 않은 서브시스템
     SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeCatalog>() ) == nullptr );              // 빌려 건 객체
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr ); // 상위는 하위를 보지 않는다
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == nullptr ); // 상위는 하위를 보지 않는다
 
     scope.destroyAll();
-    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr ); // 지운 서브시스템을 가리키지 않는다
+    SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == nullptr ); // 지운 서브시스템을 가리키지 않는다
 }
 
 /** @brief [SubsystemCollectionLookupTest] 서브시스템이 드러낸 멤버는 멤버의 형식이 선언한 호스트 모듈 노출을 따른다 — 선언하지 않은 멤버는 보이지 않고 주인과 함께 사라진다 */
 SW_TEST_CASE( SubsystemCollectionLookupTest, ExposedMemberFollowsItsOwnDeclaration )
 {
     SubsystemCollection  scope;
-    ScopeProbeSubsystem& owner = scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    ScopeTestSubsystem& owner = scope.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     DeclaredMember       declared{};
     PlainMember          plain{};
     SW_EXPECT_TRUE( scope.exposeMember<DeclaredMember>( owner, declared ) );
@@ -531,15 +531,15 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityReachesMountedC
 {
     SubsystemCollection             parent;
     SubsystemCollection&            child   = parent.mountChildScope( "ModuleA" );
-    const HostModuleProbeSubsystem& visible = child.emplaceSubsystem<HostModuleProbeSubsystem>();
-    (void)child.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    const HostModuleTestSubsystem& visible = child.emplaceSubsystem<HostModuleTestSubsystem>();
+    (void)child.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
 
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == &visible );
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeProbeSubsystem>() ) == nullptr ); // 선언하지 않은 서브시스템
-    SW_EXPECT_TRUE( parent.findInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr );             // 공개하지 않았으니 일반 조회에는 없다
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == &visible );
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<ScopeTestSubsystem>() ) == nullptr ); // 선언하지 않은 서브시스템
+    SW_EXPECT_TRUE( parent.findInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == nullptr );             // 공개하지 않았으니 일반 조회에는 없다
 
     parent.unmountChildScope( "ModuleA" );
-    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleProbeSubsystem>() ) == nullptr );
+    SW_EXPECT_TRUE( parent.findHostModuleVisibleInScope( Hash::computeTypeKey<HostModuleTestSubsystem>() ) == nullptr );
 }
 
 /**
@@ -548,23 +548,23 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityReachesMountedC
 SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMountedChildren )
 {
     SubsystemCollection     parent;
-    ScopeProbeSubsystem&    probe    = parent.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    ScopeTestSubsystem&    subsystem    = parent.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     SubsystemCollection&    child    = parent.mountChildScope( "ModuleA" );
     ScopeInstanceSubsystem& instance = child.emplaceSubsystem<ScopeInstanceSubsystem>();
 
     vector<Subsystem*> subsystems;
     parent.collectInitializedSubsystems( subsystems );
     SW_EXPECT_TRUE( subsystems.empty() );                                                    // 아직 아무것도 서지 않았다
-    SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == nullptr ); // 이름 조회도 같은 규칙이다
+    SW_EXPECT_TRUE( parent.findInitializedByName( subsystem.getSubsystemName() ) == nullptr ); // 이름 조회도 같은 규칙이다
 
     SW_REQUIRE_TRUE( parent.initializeAll( SubsystemHostMask::All ) );
     SW_REQUIRE_TRUE( child.initializeAll( SubsystemHostMask::All ) );
-    SW_EXPECT_TRUE( parent.findInitializedByName( probe.getSubsystemName() ) == &probe );
+    SW_EXPECT_TRUE( parent.findInitializedByName( subsystem.getSubsystemName() ) == &subsystem );
     SW_EXPECT_TRUE( parent.findInitializedByName( instance.getSubsystemName() ) == &instance ); // 매단 자식의 것
     SW_EXPECT_TRUE( parent.findInitializedByName( "NoSuchSubsystem" ) == nullptr );
     parent.collectInitializedSubsystems( subsystems );
     SW_REQUIRE_EQUAL( size_t{ 2 }, subsystems.size() );
-    SW_EXPECT_TRUE( subsystems[0] == &probe );
+    SW_EXPECT_TRUE( subsystems[0] == &subsystem );
     SW_EXPECT_TRUE( subsystems[1] == &instance );
 
     instance._queuedCount = 3;
@@ -582,7 +582,7 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
 SW_TEST_CASE( SubsystemCollectionLookupTest, AddStampsSimulationStateDeclaration )
 {
     SubsystemCollection collection;
-    const Subsystem&    process  = collection.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    const Subsystem&    process  = collection.emplaceSubsystem<ScopeTestSubsystem>( nullptr );
     const Subsystem&    instance = collection.emplaceSubsystem<ScopeInstanceSubsystem>();
     const Subsystem&    derived  = collection.emplaceSubsystem<ScopeDeclaredDerivedSubsystem>();
     SW_EXPECT_TRUE( process.getSimulationState().getType() == SubsystemSimulationStateType::Process );

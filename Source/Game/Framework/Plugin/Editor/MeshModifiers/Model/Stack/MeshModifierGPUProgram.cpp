@@ -25,7 +25,7 @@ namespace sw::editor
             struct Emitter
             {
                 const vector<AABB>*            _pBounds{ nullptr };
-                const vector<vector<float32>>* _pWeight{ nullptr };
+                const vector<vector<float32>>* _pWeights{ nullptr };
                 vector<float4>*                _pProgram{ nullptr };
                 size_t                         _cursor{ 0 };
                 uint32                         _vertexCount{ 0 };
@@ -107,9 +107,9 @@ namespace sw::editor
                         return false;
                     emitter._bNeedsUV = emitter._bNeedsUV || pModifier->needsGPUVertexUV();
                     // 이 모디파이어에 들어오는 정점별 선택 가중치 - 기록 길이에 포함해 뒤에 싣고, 상자 최대 float4 의 w 에 기록 시작부터의 거리를 둔다(0 = 가중치 없음, 모두 1)
-                    if ( emitter._pWeight != nullptr && entry < emitter._pWeight->size() )
+                    if ( emitter._pWeights != nullptr && entry < emitter._pWeights->size() )
                     {
-                        const vector<float32>& weights = ( *emitter._pWeight )[entry];
+                        const vector<float32>& weights = ( *emitter._pWeights )[entry];
                         if ( weights.empty() == false && weights.size() == emitter._vertexCount )
                         {
                             programs[recordStart + 2]._w = static_cast<float32>( programs.size() - recordStart );
@@ -146,7 +146,7 @@ namespace sw::editor
         outPrograms.push_back( float4{ 0.0f, evaluation._time, 0.0f, 0.0f } );
         MeshModifierGPUProgramInternal::Emitter emitter{};
         emitter._pBounds     = &inputBoundsList;
-        emitter._pWeight     = pInputWeights;
+        emitter._pWeights    = pInputWeights;
         emitter._pProgram    = &outPrograms;
         emitter._vertexCount = vertexCount;
         const float4x4 identity{};

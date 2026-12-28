@@ -189,7 +189,7 @@ namespace sw::editor
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;
-        if ( RenderTargetReadback::readPixel( _pSnapshot->_byte, _pSnapshot->_layout, pSelected->_format, bDepth, static_cast<uint32>( texel._x ),
+        if ( RenderTargetReadback::readPixel( _pSnapshot->_bytes, _pSnapshot->_layout, pSelected->_format, bDepth, static_cast<uint32>( texel._x ),
                                               static_cast<uint32>( texel._y ), value ) == false )
             return false;
         _probedPixel  = value;
@@ -366,7 +366,7 @@ namespace sw::editor
         result._viewParams = input._viewParams;
         result._texture    = snapshot._texture;
         result._mip        = snapshot._mip;
-        result._bBuilt     = result._histogram.rebuild( snapshot._byte, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
+        result._bBuilt     = result._histogram.rebuild( snapshot._bytes, snapshot._layout, input._format, input._bDepth, input._viewParams, input._pTasks );
         return result;
     }
 
@@ -390,10 +390,10 @@ namespace sw::editor
 
         SW_EDITOR_PROFILE_SCOPE( "renderTargets.previewImage" );
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewParams::makePreviewImage( _pSnapshot->_byte, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
+        if ( RenderTargetViewParams::makePreviewImage( _pSnapshot->_bytes, _pSnapshot->_layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
                                                        image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
-        _snapshotImage.setImage( image._width, image._height, std::move( image._byte ) );
+        _snapshotImage.setImage( image._width, image._height, std::move( image._bytes ) );
     }
 } // namespace sw::editor

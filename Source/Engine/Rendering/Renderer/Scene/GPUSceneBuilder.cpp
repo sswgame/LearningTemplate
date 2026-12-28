@@ -60,7 +60,7 @@ namespace sw
                 if ( entry._morphWeightCount > 0 )
                 {
                     float32* pTarget = pWeight + entry._firstMorphWeight;
-                    for ( const float32 weight : *source._pMorphWeight )
+                    for ( const float32 weight : *source._pMorphWeights )
                     {
                         *pTarget++ = MathUtil::clamp( weight, 0.0f, 1.0f );
                     }
@@ -159,10 +159,10 @@ namespace sw
             entry._bOptional       = source._bOptional;
             entry._firstRow        = rowCount;
             entry._boneCount       = static_cast<uint32>( source._pPalette->size() );
-            if ( source._pMorphWeight != nullptr && source._pMorphWeight->empty() == false )
+            if ( source._pMorphWeights != nullptr && source._pMorphWeights->empty() == false )
             {
                 entry._firstMorphWeight = weightCount;
-                entry._morphWeightCount = static_cast<uint32>( source._pMorphWeight->size() );
+                entry._morphWeightCount = static_cast<uint32>( source._pMorphWeights->size() );
                 weightCount += entry._morphWeightCount;
             }
             rowCount += entry._boneCount * 3;
@@ -1177,10 +1177,9 @@ namespace sw
         updateStaticShadowGeneration( primitives );
 
         input._pPrimitives      = &primitives;
-        input._pPrimitiveList   = &primitives.getAll();
         input._pInstanceEntries = &primitives.getInstanceEntries();
         // 프리미티브 번호 공간은 메시 컴포넌트 뒤에 인스턴스 배치의 항목들이 이어진 것이다. 아래 전부가 이 공간을 돈다.
-        input._meshCount = static_cast<uint32>( input._pPrimitiveList->size() );
+        input._meshCount = static_cast<uint32>( primitives.getAll().size() );
         input._slotCount = input._meshCount + static_cast<uint32>( input._pInstanceEntries->size() );
 
         // 후보 배열을 비우지 않고 제자리에 덮어쓴다. `clear()` 와 `push_back` 은 원소마다
@@ -1281,7 +1280,7 @@ namespace sw
     GPUSceneBuilder::MeshCollectResult GPUSceneBuilder::collectDirtyCandidatesInPlace( const MeshCollectInput& input )
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.collect" );
-        const vector<MeshComponent*>&         primitiveList   = *input._pPrimitiveList;
+        const vector<MeshComponent*>&         primitives      = input._pPrimitives->getAll();
         const vector<PrimitiveInstanceEntry>& instanceEntries = *input._pInstanceEntries;
         MeshCollectResult                     result{};
         bool                                  bKeysSame  = true;
@@ -1318,7 +1317,7 @@ namespace sw
             const bool bWasIncluded = isCandidateIncluded( slot );
 
             _candidateProbe                = DrawCandidate{};
-            const CandidateFillResult fill = ( slot < input._meshCount ) ? fillCandidateFromPrimitive( primitiveList[slot], input._pScene, _candidateProbe )
+            const CandidateFillResult fill = ( slot < input._meshCount ) ? fillCandidateFromPrimitive( primitives[slot], input._pScene, _candidateProbe )
                                                                          : fillCandidateFromInstanceEntry( instanceEntries[slot - input._meshCount], input._pScene, _candidateProbe );
             if ( fill == CandidateFillResult::MaterialPending )
                 _materialPendingSlots.push_back( slot );
@@ -1497,7 +1496,7 @@ namespace sw
         CollectJob job{};
         job._pBuilder           = this;
         job._pScene             = input._pScene;
-        job._ppPrimitive        = input._pPrimitiveList->data();
+        job._ppPrimitive        = input._pPrimitives->getAll().data();
         job._pEntry             = input._pInstanceEntries->data();
         job._meshCount          = input._meshCount;
         job._pPreviousMap       = bPreviousAligned ? std::as_const( _primitiveToCandidate ).data() : nullptr;
@@ -1977,9 +1976,9 @@ namespace sw
     void GPUSceneBuilder::fillMainBatchHeadKeys( const float3& cameraPosition, vector<GPUTransparentSortKey>& outKeys ) const
     {
         outKeys.clear();
-        const vector<GPUInstance>*                 pInstance = _instanceRing.getPublished();
-        const vector_reference<const GPUMeshBatch> batches   = _snapshot.getTransparentBatches();
-        if ( pInstance == nullptr || batches.empty() )
+        const vector<GPUInstance>*                 pInstances = _instanceRing.getPublished();
+        const vector_reference<const GPUMeshBatch> batches    = _snapshot.getTransparentBatches();
+        if ( pInstances == nullptr || batches.empty() )
             return;
         // 주 순서의 배치는 정렬된 꼬리를 차례로 자른 것이라 첫 인스턴스(`_instanceBase`)가 그 배치에서 가장 먼저 그리는 것이다. 발행본은 칸 순이라 차례 → 칸으로 읽는다.
         const uint32 instanceCount  = _instanceOrder.getCount();
@@ -1991,7 +1990,7 @@ namespace sw
         {
             const GPUMeshBatch& batch          = batches[batchIndex];
             const bool          bInsideTheTail = tailBase <= batch._instanceBase && batch._instanceBase < tailBase + tailCount;
-            outKeys[batchIndex]                = bInsideTheTail ? makeTailSortKey( tailBase, batch._instanceBase - tailBase, *pInstance, cameraPosition, _transparentSorter.getAxis(), defaultSortKey, batchIndex )
+            outKeys[batchIndex]                = bInsideTheTail ? makeTailSortKey( tailBase, batch._instanceBase - tailBase, *pInstances, cameraPosition, _transparentSorter.getAxis(), defaultSortKey, batchIndex )
                                                                 : GPUTransparentSorter::makeNoBatchHeadKey();
         }
     }
@@ -2068,10 +2067,10 @@ namespace sw
         _snapshot._gpuParticleOrderCount = _mainGPUParticleOrderCount;
         if ( views.empty() )
             return;
-        const vector<GPUInstance>*                 pInstance     = _instanceRing.getPublished();
+        const vector<GPUInstance>*                 pInstances    = _instanceRing.getPublished();
         const vector_reference<const GPUMeshBatch> batches       = _snapshot.getTransparentBatches();
         const bool                                 bHasParticles = _snapshot._particleBatches.empty() == false;
-        const uint32                               instanceCount = pInstance != nullptr ? _instanceOrder.getCount() : 0u; // 차례 수 — 발행본은 칸 순이다
+        const uint32                               instanceCount = pInstances != nullptr ? _instanceOrder.getCount() : 0u; // 차례 수 — 발행본은 칸 순이다
         const uint32                               tailBase      = MathUtil::min( _snapshot.getOpaqueInstanceCount(), instanceCount );
         const uint32                               tailCount     = instanceCount - tailBase;
         // 꼬리는 투명 후보마다 인스턴스 하나다(`_builtTransparentIndices` 순서). 어긋나면 이 프레임은 주 순서로 그린다(입자도 주 자리로).
@@ -2107,7 +2106,7 @@ namespace sw
             vector<GPUTransparentSortKey>& viewSortKeys = _transparentSorter.resizeViewKeys( tailCount );
             for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
             {
-                viewSortKeys[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pInstance, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
+                viewSortKeys[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pInstances, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
             }
             _snapshot._viewTransparentOrders.push_back( _transparentSorter.computeViewOrder( view._viewID, tailBase, batches, particleKeys ) );
             assignParticleOrders( _snapshot._viewTransparentOrders.back()._particleSlots, view._position, view._transparentSortAxis );
@@ -2357,14 +2356,14 @@ namespace sw
         return true;
     }
 
-    void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
+    void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                                 InstanceRefreshChunk& chunk )
     {
         for ( uint32 slot = chunk._start; slot < chunk._end; ++slot )
         {
             // 칸 순이다. 구멍(실리지 않은 칸)은 그대로 두고, 꼬리를 다시 만드는 프레임의 투명 칸은 꼬리 재방출이 쓴다(배치 키가 같아 두 집합이 지난 발행과 같다).
             const GPUInstance& previous = pPrevious[slot];
-            GPUInstance&       instance = pInstance[slot];
+            GPUInstance&       instance = pInstances[slot];
             if ( previous._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
             {
                 instance = previous;

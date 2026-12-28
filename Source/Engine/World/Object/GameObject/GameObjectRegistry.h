@@ -45,9 +45,9 @@ namespace sw
 
     /**
      * @struct ComponentPoolEntry
-     * @brief 정확한 타입 하나의 컴포넌트 풀과 버킷(그 타입 인스턴스 목록)입니다. 저장소가 타입 FQN 마다 하나 가지며, 주소는 저장소가 죽을 때까지 그대로입니다.
+     * @brief 정확한 타입 하나의 컴포넌트 풀과 버킷(그 타입 인스턴스 목록)입니다. 저장소가 타입 정규 이름마다 하나 가지며, 주소는 저장소가 죽을 때까지 그대로입니다.
      * @details 매니저의 타입별 순회(`forEachComponentOfType`)는 오브젝트를 훑지 않고 이 버킷들을 돈다. 버킷마다 `_pType->isDerivedFrom( 찾는 타입 )` 을
-     *          한 번 묻는다(언리얼 `GetObjectsOfClass` 의 정확한 클래스 버킷과 파생 열거). 풀과 같은 FQN 키라 맵을 하나 더 두지 않는다.
+     *          한 번 묻는다(언리얼 `GetObjectsOfClass` 의 정확한 클래스 버킷과 파생 열거). 풀과 같은 정규 이름 키라 맵을 하나 더 두지 않는다.
      *
      *          `_pType` 은 버킷이 비어 있지 않을 때만 값이 있다. 비면 nullptr 로 놓는다. 모듈 언로드 전에 `destroyComponentsOfModule` 이 그 모듈 타입의
      *          인스턴스를 모두 지우므로, 언로드된 모듈의 `TypeInfo` 를 가리키는 버킷이 구조적으로 생기지 않는다(묘비 처리를 따로 두지 않는다).
@@ -75,7 +75,7 @@ namespace sw
 
     /**
      * @class ComponentPoolTable
-     * @brief 타입 FQN 마다 하나인 컴포넌트 항목(`ComponentPoolEntry`)의 표와, 항목의 버킷에 컴포넌트를 넣고 빼는 일입니다. `GameObjectRegistry` 가 하나 가진다.
+     * @brief 타입 정규 이름마다 하나인 컴포넌트 항목(`ComponentPoolEntry`)의 표와, 항목의 버킷에 컴포넌트를 넣고 빼는 일입니다. `GameObjectRegistry` 가 하나 가진다.
      * @details 잠금을 모른다. 레지스트리가 `SW_GUARDED_BY( _mutex )` 로 들고 있어 고치는 메서드는 배타 잠금, const 메서드는 공유 잠금 아래에서만 부를 수 있다(스레드 안전 분석).
      *          항목은 한 번 만들면 표가 죽을 때까지 같은 주소에 있다. 컴포넌트가 `_pPoolEntry` 로 자기 항목을 들고 있어 반납은 표를 찾지 않는다.
      *          언리얼 `GetObjectsOfClass` 의 클래스별 버킷 · 유니티 DOTS 의 아키타입 청크 목록 자리다.
@@ -88,9 +88,9 @@ namespace sw
         ComponentPoolTable& operator=( const ComponentPoolTable& ) = delete;
 
         /**
-         * @brief 타입별 항목(풀과 버킷)을 얻거나 만듭니다. 타입이 없거나 FQN 이 비었으면 nullptr 입니다.
-         * @details 키는 FQN 이고 TypeInfo 포인터가 아니다. 재등록은 같은 객체에 덮어써서 주소가 고정이지만 레지스트리 밖 사본도
-         *          있을 수 있으므로, 재등록에도 변하지 않는 FQN 을 쓴다. 포인터로 키를 잡아 한 클래스에 `TypeInfo` 가 둘이 되면
+         * @brief 타입별 항목(풀과 버킷)을 얻거나 만듭니다. 타입이 없거나 정규 이름이 비었으면 nullptr 입니다.
+         * @details 키는 정규 이름이고 TypeInfo 포인터가 아니다. 재등록은 같은 객체에 덮어써서 주소가 고정이지만 레지스트리 밖 사본도
+         *          있을 수 있으므로, 재등록에도 변하지 않는 정규 이름을 쓴다. 포인터로 키를 잡아 한 클래스에 `TypeInfo` 가 둘이 되면
          *          생성할 때와 해제할 때가 서로 다른 풀을 가리켜 `PoolAllocator::free` 의 "Pointer does not belong to any allocated chunk"
          *          단언이 걸린다. 같은 이유로 버킷도 같은 항목에 둔다(한 클래스의 인스턴스가 두 버킷으로 갈리지 않는다).
          */
@@ -102,14 +102,14 @@ namespace sw
         /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`visitComponentsOfType`)가 이 목록을 돈다. */
         const vector<ComponentPoolEntry*>& getEntries() const { return _entries; }
 #if defined( SW_DO_CHECKS )
-        /** @brief 타입(FQN)마다 풀 사용량을 @p outUsages 뒤에 더합니다. */
+        /** @brief 타입(정규 이름)마다 풀 사용량을 @p outUsages 뒤에 더합니다. */
         void appendPoolUsage( vector<ObjectPoolUsage>& outUsages ) const;
 #endif
         /** @brief 모든 항목의 풀을 비웁니다. 항목 · 버킷 용량은 남긴다(같은 타입을 다시 스폰할 때 할당하지 않게). 버킷은 이미 비어 있어야 합니다. */
         void clearPools();
 
     private:
-        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _entryMap; ///< 키는 타입 FQN 이다(`getOrCreate` 설명 참고)
+        unordered_map<hashed_string, unique_ptr<ComponentPoolEntry>> _entryMap; ///< 키는 타입 정규 이름이다(`getOrCreate` 설명 참고)
         vector<ComponentPoolEntry*>                                  _entries;  ///< 항목을 처음 나온 순서로 둔다
     };
 
@@ -296,7 +296,7 @@ namespace sw
         /** @brief 모듈을 언로드하기 전에, 그 모듈이 정의한 컴포넌트 타입의 살아 있는 인스턴스를 모두 지웁니다(`GameObjectManager::destroyComponentsOfModule`). 그 사이 지연 파괴가 놓은 오브젝트 id 는 @p outDestroyedIDs 에 덧붙인다. */
         uint32 destroyComponentsOfModule( string_view moduleName, vector<uint64>& outDestroyedIDs );
 
-        /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 FQN 이 비었으면 nullptr 입니다. */
+        /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 정규 이름이 비었으면 nullptr 입니다. */
         ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
         /**
          * @brief 막 붙인 컴포넌트를 자기 항목의 버킷에 넣습니다(`GameObject::attachCreatedComponent`, 오브젝트 목록에 넣는 바로 그 시점).

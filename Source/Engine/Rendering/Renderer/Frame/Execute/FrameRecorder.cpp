@@ -1811,14 +1811,14 @@ namespace sw
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
         const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
-                                     _state._shadowTileViewList.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
+                                     _state._shadowTileViews.empty() == false && _state._shadowTileViewBuffer._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
         // 표를 선언하지 않은 셰이더(단계 저장 버퍼 한도 8 인 형식 — CookContract stage_storage_buffer_limit)는 타일을 고르지 못한다. 백엔드 이름 대신 리플렉션으로 본다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
         const ShaderBindingLayout* pLayout = _psoManager.getCache().findLayout( pso );
         if ( pLayout == nullptr || pLayout->find( EngineStructuredBuffer::ShadowTiles ) == nullptr )
             return false;
-        const uint32 viewCount = static_cast<uint32>( _state._shadowTileViewList.size() );
+        const uint32 viewCount = static_cast<uint32>( _state._shadowTileViews.size() );
         for ( const ShadowTileRef& tile : tiles )
         {
             if ( tile._tileView >= viewCount || scene.isCullSlotReady( tile._cullSlot ) == false )
@@ -1833,8 +1833,8 @@ namespace sw
             return;
         if ( canMergeShadowTiles( pso, tiles ) )
         {
-            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViews );
-            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._shadowTileViewList.size() ) );
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::ShadowTiles, _state._shadowTileViewBuffer );
+            context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwShadowTileCount ), static_cast<uint32>( _state._shadowTileViews.size() ) );
             // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
             context._cullViewIndex = tiles[0]._cullSlot;
             drawGPUBatches( context, pso, bTransparentBatch, nullptr, tiles );
@@ -2532,7 +2532,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot,
+    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlots,
                                         vector_reference<const ShadowTileRef> shadowTiles )
     {
         SW_PROFILE_SCOPE( "RT.Draw.gpuBatches" );
@@ -2595,8 +2595,8 @@ namespace sw
         state._slotStream = ( bExtraView && _pActiveView->_bUsesViewSlotStream == SW_TRUE ) ? _pActiveView->_instanceSlotStream._buffer : _state._gpuScene.getInstanceSlotStream();
         // 투명 큐의 입자는 배치 순서의 자기 자리(`GPUTransparentParticleSlot::_drawPosition`) 앞에 끼운다. 입자 그리기가 PSO 를 바꾸므로
         // 메시로 돌아올 때 PSO 와 정점 스트림을 다시 건다(drawBatchRound 가 걸린 PSO 를 잊고, `drawParticleRun` 이 에뮬 텍스처 슬롯을 다시 건다).
-        if ( pParticleSlot != nullptr )
-            state._particleSlots = vector_reference<const GPUTransparentParticleSlot>( *pParticleSlot );
+        if ( pParticleSlots != nullptr )
+            state._particleSlots = vector_reference<const GPUTransparentParticleSlot>( *pParticleSlots );
 
         // 겹침 모드(ShadedWireframe)는 배치를 두 번 그린다 — Lit PSO 로 한 번, 그 모드의 PSO(선 · 깊이 바이어스)로 한 번. 입자는 첫 번째에만 끼운다.
         // 보기 모드는 지금 그리는 뷰의 설정이다(씬 뷰만 ShadedWireframe 이고 게임 뷰는 Lit 일 수 있다).

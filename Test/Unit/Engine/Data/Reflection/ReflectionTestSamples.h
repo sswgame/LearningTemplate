@@ -599,7 +599,7 @@ namespace sw
         int32 _score = 50;
     };
 
-    /** @brief 타입 개명 호환 — 옛 FQN `sw::LegacyRenameSubject` 로 `findType` 한다. */
+    /** @brief 타입 개명 호환 — 옛 정규 이름 `sw::LegacyRenameSubject` 로 `findType` 한다. */
     REFLECT( Alias = LegacyRenameSubject )
     struct RenameCompatSubject
     {

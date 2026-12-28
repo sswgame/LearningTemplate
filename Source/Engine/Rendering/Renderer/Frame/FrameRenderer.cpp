@@ -2086,23 +2086,23 @@ namespace sw
         static void beginShadowTileViews( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
             FrameRenderState& state = renderer._state;
-            FrameShadowData::collectLocalTileViews( state._frameShadow._localTiles, state._shadowTileViewList );
+            FrameShadowData::collectLocalTileViews( state._frameShadow._localTiles, state._shadowTileViews );
             for ( const unique_ptr<FrameViewTarget>& pView : state._views )
             {
-                pView->_cascadeTileView = FrameShadowData::appendCascadeTileViews( pView->_shadow, state._shadowTileViewList );
+                pView->_cascadeTileView = FrameShadowData::appendCascadeTileViews( pView->_shadow, state._shadowTileViews );
             }
             constexpr uint32 kStride   = static_cast<uint32>( sizeof( float4x4 ) );
-            const uint32     count     = static_cast<uint32>( state._shadowTileViewList.size() );
-            const bool       bUploaded = state._shadowTileViews.ensureCapacity( &phase.getDevice(), kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) &&
-                                         state._shadowTileViews.upload( phase, state._shadowTileViewList.data(), count * kStride ) == RHISubmitResult::Accepted;
+            const uint32     count     = static_cast<uint32>( state._shadowTileViews.size() );
+            const bool       bUploaded = state._shadowTileViewBuffer.ensureCapacity( &phase.getDevice(), kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) &&
+                                         state._shadowTileViewBuffer.upload( phase, state._shadowTileViews.data(), count * kStride ) == RHISubmitResult::Accepted;
             // 못 올린 프레임은 표 없이 타일마다 따로 그린다(그림은 같다).
             if ( bUploaded == false )
-                state._shadowTileViewList.clear();
+                state._shadowTileViews.clear();
         }
         static void releaseShadowTileViews( FrameRenderer& renderer, IRHIDevice* pDevice )
         {
-            renderer._state._shadowTileViews.release( pDevice );
-            renderer._state._shadowTileViewList.clear();
+            renderer._state._shadowTileViewBuffer.release( pDevice );
+            renderer._state._shadowTileViews.clear();
         }
 
         // --- PSO 서술을 든 기능 ---

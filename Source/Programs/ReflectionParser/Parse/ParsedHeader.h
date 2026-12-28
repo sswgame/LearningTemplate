@@ -164,7 +164,7 @@ namespace sw
     {
         string                       _typeName;           ///< 정규 타입 이름입니다. 생성 코드의 타입 철자와 진단에 씁니다
         string                       _reason;             ///< Ineligible 이면 이유입니다(영문, 로그와 생성 주석에 그대로 나갑니다)
-        string                       _fullyQualifiedName; ///< Reflect 의 FQN
+        string                       _fullyQualifiedName; ///< Reflect 의 정규 이름
         shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
         shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
         LayoutValueType              _type;

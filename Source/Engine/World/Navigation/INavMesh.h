@@ -149,11 +149,11 @@ namespace sw
         virtual AABB computeTileBakeRegion( int32 tileX, int32 tileZ ) const = 0;
         /**
          * @brief 타일 하나를 베이크합니다. 입력만 읽고 내비메시를 바꾸지 않으므로 워커 여럿이 같이 돌 수 있습니다.
-         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pExtraVolume(없어도 된다)은 깎은 높이장에 덧칠하는
+         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pExtraVolumes(없어도 된다)은 깎은 높이장에 덧칠하는
          *          부피다(움직이는 장애물은 정적 입력과 따로 든다). 걸을 곳이 없으면 바이트가 빈 결과로 true 를 반환한다.
          * @return 베이크하다가 실패(메모리나 정점 상한)하면 false 를 반환합니다.
          */
-        [[nodiscard]] virtual bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, int32 tileX, int32 tileZ,
+        [[nodiscard]] virtual bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
                                              NavTileData& outTile ) const = 0;
         /** @brief 타일을 바꿔 끼웁니다(바이트가 비면 그 타일을 뺀다). 게임 스레드에서, 질의가 없는 동안만 부릅니다. 옛 폴리곤 참조는 무효가 됩니다. */
         [[nodiscard]] virtual bool replaceTile( const NavTileData& tile ) = 0;
@@ -198,7 +198,7 @@ namespace sw
 
         /**
          * @brief 움직이는 장애물을 다루는 방식입니다(`initialize` 의 에이전트 종류 `_obstacleMode`).
-         * @details `TileCache` 면 타일 바이트(`bakeTile` · `replaceTile` · `collectTiles`)가 높이 층 묶음이고, `bakeTile` 은 덧칠 부피(@p pExtraVolume)를 받지 않는다 —
+         * @details `TileCache` 면 타일 바이트(`bakeTile` · `replaceTile` · `collectTiles`)가 높이 층 묶음이고, `bakeTile` 은 덧칠 부피(@p pExtraVolumes)를 받지 않는다 —
          *          장애물은 `addCacheObstacle` 로 넣는다. `RebakeTiles` 면 장애물 부피를 덧칠해 타일을 다시 베이크하고, 아래 세 함수는 오류다.
          */
         virtual NavObstacleMode getObstacleMode() const = 0;

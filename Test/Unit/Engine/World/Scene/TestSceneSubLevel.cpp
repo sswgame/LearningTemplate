@@ -32,17 +32,17 @@ namespace sw
 {
     /** @brief 따라잡기로 받은 시간을 상태 칸에 모으는 테스트 컴포넌트입니다. */
     REFLECT( HideInMenu )
-    class CatchUpProbeTestComponent : public Component
+    class CatchUpTestComponent : public Component
     {
     public:
         REFLECT_BODY();
 
         PROPERTY( Interface = ITimeCatchUp )
-        TimeCatchUpPort<CatchUpProbeTestComponent> _catchUpPort{ *this };
+        TimeCatchUpPort<CatchUpTestComponent> _catchUpPort{ *this };
         PROPERTY( RuntimeState )
         float32 _away{ 0.0f };
 
-        explicit CatchUpProbeTestComponent( GameObject& owner )
+        explicit CatchUpTestComponent( GameObject& owner )
             : Component{ owner }
         {
         }
@@ -647,7 +647,7 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     stand();
     GameObject* pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
     SW_REQUIRE_TRUE( pBox != nullptr );
-    SW_REQUIRE_NOT_NULL( pBox->addComponent<CatchUpProbeTestComponent>() );
+    SW_REQUIRE_NOT_NULL( pBox->addComponent<CatchUpTestComponent>() );
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
 
     SW_REQUIRE_TRUE( subLevels.stashSubLevel( "Shop", 0.5f ) );
@@ -670,9 +670,9 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
     SW_REQUIRE_TRUE( pBox != nullptr );
     SW_EXPECT_EQUAL( 5.0f, Util::worldPosition( objects, "Shop/Box" )._x );
-    const CatchUpProbeTestComponent* pProbe = pBox->getComponent<CatchUpProbeTestComponent>();
-    SW_REQUIRE_NOT_NULL( pProbe );
-    SW_EXPECT_NEAR( 4.0f, pProbe->_away, 0.001f );
+    const CatchUpTestComponent* pCatchUp = pBox->getComponent<CatchUpTestComponent>();
+    SW_REQUIRE_NOT_NULL( pCatchUp );
+    SW_EXPECT_NEAR( 4.0f, pCatchUp->_away, 0.001f );
 
     // 내리기 요청 뒤 갱신 전에 다시 더해도 상태를 잃지 않고, 떠 둔 것이 따로 남지 않는다
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 7.0f, 1.0f, 0.0f } );

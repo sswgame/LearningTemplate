@@ -35,7 +35,7 @@ namespace
     }
 
     /** @brief 백엔드 몸통에 닿을 때마다 이 스레드의 할당 태그를 적는 가짜 백엔드입니다. 실제 백엔드처럼 태그를 스스로 열지 않는다. */
-    class MemoryTagProbeDevice final : public test::FakeRHIDevice
+    class RecordingMemoryTagDevice final : public test::FakeRHIDevice
     {
     public:
         vector<MemoryTag> _nativeTags; /**< 생성 · 이름 · 등록 · 전송 · 등록 해제 · 자원 해제 몸통에 닿은 호출마다의 태그(닿은 순서) */
@@ -317,7 +317,7 @@ SW_TEST_CASE( RHIResourceFrontTest, ReleasingAnIndexTwiceIsReported )
  */
 SW_TEST_CASE( RHIResourceFrontTest, BackendRunsUnderTheDeviceMemoryTag )
 {
-    MemoryTagProbeDevice device;
+    RecordingMemoryTagDevice device;
     device._textureReadbackResult = RHISubmitResult::Accepted;
     RHIConstantBuffer constant;
     RHITextureSlot    slot;

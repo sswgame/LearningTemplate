@@ -306,7 +306,7 @@ SCOPE_SEPARATOR = "::"
 def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     """리플렉션 형식의 짧은 이름(씬 요소 이름) → 주인 키 집합. 주인 None 은 늘 있는 것(엔진 · 실행 파일)이다.
 
-    `inputs_path` 의 줄은 `<주인>\t<ReflectedTypes.list>`(CMake `sw_add_content_module_check`), 목록의 줄은 `<FQN>\t<모듈>`(파서)이다.
+    `inputs_path` 의 줄은 `<주인>\t<ReflectedTypes.list>`(CMake `sw_add_content_module_check`), 목록의 줄은 `<정규 이름>\t<모듈>`(파서)이다.
     목록 파일이 없거나 줄 꼴이 틀리면 멈춘다 — 빠진 목록의 타입을 "엔진 것" 으로 보면 검사가 조용히 통과한다.
     """
     owner_map: dict[str, set[str | None]] = {}
@@ -331,7 +331,7 @@ def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
                 continue
             fully_qualified_name, separator, module = type_line.partition("\t")
             if not separator or not fully_qualified_name or not module:
-                raise GeneratorError(path_list, f"'<FQN>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
+                raise GeneratorError(path_list, f"'<정규 이름>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
             owner_map.setdefault(fully_qualified_name.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
     return owner_map
 
@@ -427,7 +427,7 @@ class ContentModulesCommand(Command):
     쿠킹 · 배포에서도 서지 못하는데, 예전에는 헤드리스 쿠킹이 "등록하는 모듈 없음" 으로 멈출 때야 드러났다(Hub 의 넷 씬 둘, 2026-10-31). 씬은 데이터라
     형식으로 막을 수 없어서 콘텐츠와 매니페스트를 맞댄다. 상용 엔진: 언리얼은 콘텐츠가 쓰는 플러그인을 `.uproject` 에 켜야 하고, 켜지 않으면 에셋 로드가 실패한다.
 
-      - 형식 → 모듈: 리플렉션 대상마다 파서가 쓴 `ReflectedTypes.list`(`<FQN>       <모듈>`)와 CMake 가 적은 그 대상의 주인(`--inputs` 파일의
+      - 형식 → 모듈: 리플렉션 대상마다 파서가 쓴 `ReflectedTypes.list`(`<정규 이름>       <모듈>`)와 CMake 가 적은 그 대상의 주인(`--inputs` 파일의
         `<주인>       <목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
         이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
       - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`_read_pack_list`, C++ `ContentPackList`)의 공용 아닌 팩. 없으면 멈춘다.

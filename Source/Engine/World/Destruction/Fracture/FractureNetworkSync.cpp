@@ -12,7 +12,7 @@ namespace sw
 
     FractureNetworkSync::FractureNetworkSync()
         : _driveMutex{}
-        , _listPendingDrive{}
+        , _pendingDriveTargets{}
         , _mapPendingDriveSlot{}
         , _recentHashes{}
     {
@@ -41,13 +41,13 @@ namespace sw
         const auto        slotIt = _mapPendingDriveSlot.find( target._groupID );
         if ( slotIt != _mapPendingDriveSlot.end() )
         {
-            _listPendingDrive[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
+            _pendingDriveTargets[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
             return true;
         }
-        if ( _listPendingDrive.size() >= kMaxDriveTargets )
+        if ( _pendingDriveTargets.size() >= kMaxDriveTargets )
             return false;
-        _mapPendingDriveSlot.emplace( target._groupID, static_cast<uint32>( _listPendingDrive.size() ) );
-        _listPendingDrive.push_back( target );
+        _mapPendingDriveSlot.emplace( target._groupID, static_cast<uint32>( _pendingDriveTargets.size() ) );
+        _pendingDriveTargets.push_back( target );
         return true;
     }
 
@@ -55,7 +55,7 @@ namespace sw
     {
         outTargets.clear();
         ScopedLock<mutex> lock{ _driveMutex };
-        outTargets.swap( _listPendingDrive ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
+        outTargets.swap( _pendingDriveTargets ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
         _mapPendingDriveSlot.clear();
     }
 

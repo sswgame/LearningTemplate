@@ -197,9 +197,9 @@ namespace sw
         /** @brief 모프 메시의 풀 시작 오프셋(정점 단위)을 반환합니다. 풀에 없으면 `kInvalidPoolBase` 입니다. 스킨 결과는 칸마다라 칸 표(`getSkinResultOffsetBuffer`)로 찾는다. */
         uint32 getBaseOf( const Mesh* pMesh ) const;
         /** @brief 스킨 칸 → 결과 시작 표입니다(칸 하나가 `GPUSkinResultOffset`, 못 든 칸은 시작이 `kInvalidPoolBase`). 정점 셰이더가 t14(g_SwSkinResultOffsets)로 읽는다. 스킨 인스턴스가 없으면 비어 있습니다. */
-        const RHIStructuredBuffer& getSkinResultOffsetBuffer() const { return _skinResultOffsets; }
+        const RHIStructuredBuffer& getSkinResultOffsetBuffer() const { return _skinResultOffsetBuffer; }
         /** @brief 칸 표의 칸 수(가장 큰 칸 + 1)입니다. */
-        uint32 getSkinResultOffsetCount() const { return static_cast<uint32>( _skinResultOffsetList.size() ); }
+        uint32 getSkinResultOffsetCount() const { return static_cast<uint32>( _skinResultOffsets.size() ); }
         /** @brief 칸의 결과 시작입니다(진단 · 테스트 — 이번 프레임에 쓰는 벌). 없는 칸이거나 디스패치할 수 없으면 `kInvalidPoolBase` 입니다. */
         uint32 getSkinResultStartOf( uint32 skinSlot ) const;
         /**
@@ -337,7 +337,7 @@ namespace sw
         void recordUploadResult( RHISubmitResult result );
         /** @brief 스킨 원본 구간을 더 큰 새 버퍼로 다시 채웁니다. 살아 있는 원본을 앞에서부터 다시 잇습니다. */
         void repackSkinSources( IRHIDevice* pDevice );
-        /** @brief 스킨 원본을 맞추고 스킨 메시마다 인스턴스 행(결과 구간 · 원본 구간 · 팔레트 시작)과 `_skinResultOffsetList` 를 다시 만듭니다. `_vertexCount` 를 정합니다. */
+        /** @brief 스킨 원본을 맞추고 스킨 메시마다 인스턴스 행(결과 구간 · 원본 구간 · 팔레트 시작)과 `_skinResultOffsets` 를 다시 만듭니다. `_vertexCount` 를 정합니다. */
         void rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& skinMeshes, const vector<AnimationSkinAllocationKey>& skinSlots, const vector<uint32>& skinLODs,
                                       const vector<uint8>& skinOptionalList );
         /** @brief 놓은 스킨 인스턴스(줄 · 칸 표 · 팔레트 본 수)를 비웁니다. `placeSkinInstance` 를 처음부터 다시 돌리기 앞에 부릅니다. */
@@ -371,7 +371,7 @@ namespace sw
         RHIStructuredBuffer _skinInstance;
         RHIStructuredBuffer _skinPalette;
         RHIStructuredBuffer _deformProgram;
-        RHIStructuredBuffer _skinResultOffsets;
+        RHIStructuredBuffer _skinResultOffsetBuffer;
         /// @brief 풀에 든 모프 메시(칸 순서)입니다. 레스트 노멀의 w 가 이 번호 + 1 입니다. 나간 메시의 칸은 nullptr 이고 `_freeMorphSlot` 에 있습니다.
         vector<const Mesh*>                  _poolMorphs;
         IDAllocator<uint32, IDPolicy::Reuse> _freeMorphSlot;
@@ -383,8 +383,8 @@ namespace sw
         vector<uint64> _deformProgramGenerations;
         /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
         vector<float4> _scratchDeformPrograms;
-        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidPoolBase` 다. `_skinResultOffsets` 에 그대로 올린다. 모프 메시는 `_morphSpans` 에 있습니다.
-        vector<GPUSkinResultOffset> _skinResultOffsetList;
+        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidPoolBase` 다. `_skinResultOffsetBuffer` 에 그대로 올린다. 모프 메시는 `_morphSpans` 에 있습니다.
+        vector<GPUSkinResultOffset> _skinResultOffsets;
         /// @brief 지난 update 의 스킨 메시 · 칸 목록과 내용 번호입니다(받은 그대로이며 풀에 들어가지 못한 것도 포함합니다).
         vector<AnimationSkinAllocationKey> _builtSkinSlots;
         vector<uint32>                     _builtSkinLODs;

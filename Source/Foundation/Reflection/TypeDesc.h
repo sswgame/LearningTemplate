@@ -274,7 +274,7 @@ namespace sw
             return desc;
         }
 
-        /** @brief 내장 타입(`ReflectBuiltins.xxx`)의 서술자입니다 — 이름이 곧 FQN 이고 소멸 함수가 없다. */
+        /** @brief 내장 타입(`ReflectBuiltins.xxx`)의 서술자입니다 — 이름이 곧 정규 이름이고 소멸 함수가 없다. */
         static constexpr TypeDesc makePrimitive( const utf8* pName, const utf8* pModuleName, const size_t size )
         {
             return TypeDesc{ pName, pName, "", pModuleName, size }.withFlags( TypeDescFlag::Primitive );

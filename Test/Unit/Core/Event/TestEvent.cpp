@@ -41,43 +41,43 @@ SW_TEST_FILE_BEGIN( TestEvent )
 namespace
 {
     /** @brief 고정 ID 이벤트(`SW_REGISTER_EVENT_ID`) 테스트가 쓰는 엔진 예약 구간(1..255)의 번호입니다. */
-    constexpr sw::EventTypeID kActivateProbeEventID = 1;
-    constexpr sw::EventTypeID kCloseProbeEventID    = 2;
-    constexpr sw::EventTypeID kResizeProbeEventID   = 3;
+    constexpr sw::EventTypeID kActivateTestEventID = 1;
+    constexpr sw::EventTypeID kCloseTestEventID    = 2;
+    constexpr sw::EventTypeID kResizeTestEventID   = 3;
 
     /** @brief 고정 ID 이벤트 테스트용입니다 — 예약 ID 를 쓰는 값 타입의 모양(크기 페이로드)만 흉내 냅니다. */
-    struct ResizeProbeEvent final : sw::EventBase
+    struct ResizeTestEvent final : sw::EventBase
     {
         int32 _width{ 0 };
         int32 _height{ 0 };
 
-        SW_REGISTER_EVENT_ID( kResizeProbeEventID );
+        SW_REGISTER_EVENT_ID( kResizeTestEventID );
     };
 
     /** @brief 페이로드 없는 고정 ID 이벤트입니다. */
-    struct CloseProbeEvent final : sw::EventBase
+    struct CloseTestEvent final : sw::EventBase
     {
-        SW_REGISTER_EVENT_ID( kCloseProbeEventID );
+        SW_REGISTER_EVENT_ID( kCloseTestEventID );
     };
 
     /** @brief 불리언 하나를 싣는 고정 ID 이벤트입니다. */
-    struct ActivateProbeEvent final : sw::EventBase
+    struct ActivateTestEvent final : sw::EventBase
     {
         uint8 _bActive : 1;
 
-        ActivateProbeEvent()
+        ActivateTestEvent()
             : _bActive{ SW_FALSE }
         {
         }
 
-        SW_REGISTER_EVENT_ID( kActivateProbeEventID ); // 매크로가 private: 로 끝난다 — 생성자는 그 앞에 둔다
+        SW_REGISTER_EVENT_ID( kActivateTestEventID ); // 매크로가 private: 로 끝난다 — 생성자는 그 앞에 둔다
     };
 
     int32 s_LastResizeWidth{ 0 };
     int32 s_LastResizeHeight{ 0 };
 
     /** @brief 리사이즈 이벤트에서 너비·높이를 기록합니다. */
-    void onResizeProbe( const ResizeProbeEvent& e )
+    void onResizeTestEvent( const ResizeTestEvent& e )
     {
         s_LastResizeWidth  = e._width;
         s_LastResizeHeight = e._height;
@@ -87,13 +87,13 @@ namespace
     bool s_bActivateReceived{ false };
 
     /** @brief 닫기 이벤트를 받았음을 기록합니다. */
-    void onCloseProbe( const CloseProbeEvent& )
+    void onCloseTestEvent( const CloseTestEvent& )
     {
         s_bCloseReceived = true;
     }
 
     /** @brief 활성 이벤트의 값을 기록합니다. */
-    void onActivateProbe( const ActivateProbeEvent& e )
+    void onActivateTestEvent( const ActivateTestEvent& e )
     {
         s_bActivateReceived = e._bActive;
     }
@@ -120,7 +120,7 @@ namespace
     int32 DestructorCountingEvent::s_liveCount = 0;
 
     // 네임스페이스만 다른 같은 이름의 이벤트 둘 — 이름 글의 해시였던 ID 는 둘이 같아 한쪽 구독자가 다른 형식의 이벤트를 받았다.
-    namespace SameNameProbeA
+    namespace SameNameTestA
     {
         struct SameNameEvent final : sw::EventBase
         {
@@ -128,8 +128,8 @@ namespace
 
             SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
         };
-    } // namespace SameNameProbeA
-    namespace SameNameProbeB
+    } // namespace SameNameTestA
+    namespace SameNameTestB
     {
         struct SameNameEvent final : sw::EventBase
         {
@@ -137,7 +137,7 @@ namespace
 
             SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
         };
-    } // namespace SameNameProbeB
+    } // namespace SameNameTestB
 
     /** @brief `alignof` 가 64 인 이벤트 — 아레나를 넘친 블록도 정렬을 지키는지 본다. */
     struct alignas( 64 ) OverAlignedEvent final : sw::EventBase
@@ -156,7 +156,7 @@ namespace
         ~PushOnDestroyEvent() override
         {
             if ( s_pPushOnDestroyTarget != nullptr )
-                s_pPushOnDestroyTarget->push( CloseProbeEvent{} );
+                s_pPushOnDestroyTarget->push( CloseTestEvent{} );
         }
 
         SW_DECLARE_GAMEPLAY_EVENT( PushOnDestroyEvent );
@@ -168,14 +168,14 @@ namespace
  */
 SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
 {
-    const SameNameProbeA::SameNameEvent eventA;
-    const SameNameProbeB::SameNameEvent eventB;
+    const SameNameTestA::SameNameEvent eventA;
+    const SameNameTestB::SameNameEvent eventB;
     SW_EXPECT_TRUE( eventA.getEventType() != eventB.getEventType() );
     SW_EXPECT_TRUE( eventA.getEventType() >= sw::EventBase::kFirstGameplayTypeID );
 
     sw::EventDispatcherSubsystem dispatcher;
     uint32                       receivedCountA = 0;
-    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>( [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } );
+    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameTestA::SameNameEvent>( [&receivedCountA]( const SameNameTestA::SameNameEvent& ) { ++receivedCountA; } );
     dispatcher.publish( eventB );
     dispatcher.push( eventB );
     dispatcher.processEvents();
@@ -197,10 +197,10 @@ SW_TEST_CASE( EventTest, ProcessEventsRunsUnderDispatcherMemoryTag )
         const sw::Subscription       subscription = [&]()
         {
             const sw::ScopedMemoryTag subscribeScope{ sw::MemoryTag::Unknown };
-            return dispatcher.subscribe<CloseProbeEvent>( [&seenTag]( const CloseProbeEvent& ) { seenTag = sw::Memory::getCurrentMemoryTag(); } );
+            return dispatcher.subscribe<CloseTestEvent>( [&seenTag]( const CloseTestEvent& ) { seenTag = sw::Memory::getCurrentMemoryTag(); } );
         }();
         const sw::ScopedMemoryTag callerScope{ sw::MemoryTag::Audio };
-        dispatcher.push( CloseProbeEvent{} );
+        dispatcher.push( CloseTestEvent{} );
         dispatcher.processEvents();
         SW_EXPECT_TRUE( seenTag == sw::EventDispatcherSubsystem::kSubsystemMemoryTag );
         SW_EXPECT_TRUE( sw::Memory::getCurrentMemoryTag() == sw::MemoryTag::Audio );
@@ -216,9 +216,9 @@ SW_TEST_CASE( EventTest, DispatcherPushAndDispatch )
     s_LastResizeHeight = 0;
 
     sw::EventDispatcherSubsystem dispatcher;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( &onResizeProbe );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( &onResizeTestEvent );
 
-    ResizeProbeEvent event;
+    ResizeTestEvent event;
     event._width  = 1920;
     event._height = 1080;
     dispatcher.push( event );
@@ -243,11 +243,11 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
     s_bActivateReceived = false;
 
     sw::EventDispatcherSubsystem dispatcher;
-    const sw::Subscription       closeSubscription    = dispatcher.subscribe<CloseProbeEvent>( &onCloseProbe );
-    const sw::Subscription       activateSubscription = dispatcher.subscribe<ActivateProbeEvent>( &onActivateProbe );
+    const sw::Subscription       closeSubscription    = dispatcher.subscribe<CloseTestEvent>( &onCloseTestEvent );
+    const sw::Subscription       activateSubscription = dispatcher.subscribe<ActivateTestEvent>( &onActivateTestEvent );
 
-    CloseProbeEvent    closeEvt;
-    ActivateProbeEvent activateEvt;
+    CloseTestEvent    closeEvt;
+    ActivateTestEvent activateEvt;
     activateEvt._bActive = SW_TRUE;
 
     dispatcher.publish( closeEvt );
@@ -256,8 +256,8 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
     SW_EXPECT_TRUE( s_bCloseReceived );
     SW_EXPECT_TRUE( s_bActivateReceived );
 
-    SW_EXPECT_EQUAL( kCloseProbeEventID, closeEvt.getEventType() );
-    SW_EXPECT_EQUAL( kActivateProbeEventID, activateEvt.getEventType() );
+    SW_EXPECT_EQUAL( kCloseTestEventID, closeEvt.getEventType() );
+    SW_EXPECT_EQUAL( kActivateTestEventID, activateEvt.getEventType() );
 
     dispatcher.clear();
 }
@@ -271,9 +271,9 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
     s_LastResizeHeight = 0;
 
     sw::EventDispatcherSubsystem dispatcher;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( &onResizeProbe );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( &onResizeTestEvent );
 
-    ResizeProbeEvent event;
+    ResizeTestEvent event;
     event._width  = 2560;
     event._height = 1440;
 
@@ -295,11 +295,11 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
 {
     sw::EventDispatcherSubsystem dispatcher;
     sw::vector<int32>            widths;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeTestEvent>( [&widths]( const ResizeTestEvent& event ) { widths.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
-        ResizeProbeEvent event;
+        ResizeTestEvent event;
         event._width = width;
         dispatcher.push( event );
     }
@@ -325,12 +325,12 @@ SW_TEST_CASE( EventTest, QueuedEventsKeepPushOrderAcrossChannels )
     sw::vector<int32>            widths;
     const sw::hashed_string      firstChannel( "First_Channel" );
     const sw::hashed_string      secondChannel( "Second_Channel" );
-    sw::Subscription firstSubscription  = dispatcher.subscribe<ResizeProbeEvent>( firstChannel, [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
-    sw::Subscription secondSubscription = dispatcher.subscribe<ResizeProbeEvent>( secondChannel, [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
+    sw::Subscription firstSubscription  = dispatcher.subscribe<ResizeTestEvent>( firstChannel, [&widths]( const ResizeTestEvent& event ) { widths.push_back( event._width ); } );
+    sw::Subscription secondSubscription = dispatcher.subscribe<ResizeTestEvent>( secondChannel, [&widths]( const ResizeTestEvent& event ) { widths.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
-        ResizeProbeEvent event;
+        ResizeTestEvent event;
         event._width = width;
         dispatcher.push( width % 2 == 1 ? firstChannel : secondChannel, event );
     }
@@ -359,18 +359,18 @@ SW_TEST_CASE( EventTest, EventDispatcherChannelFiltering )
     sw::hashed_string uiChannel( "UI_Channel" );
     sw::hashed_string audioChannel( "Audio_Channel" );
 
-    const sw::Subscription uiSubscription    = dispatcher.subscribe<ResizeProbeEvent>( uiChannel, []( const ResizeProbeEvent& e ) { s_uiChannelReceived = e._width; } );
-    const sw::Subscription audioSubscription = dispatcher.subscribe<ResizeProbeEvent>( audioChannel, []( const ResizeProbeEvent& e ) { s_audioChannelReceived = e._height; } );
+    const sw::Subscription uiSubscription    = dispatcher.subscribe<ResizeTestEvent>( uiChannel, []( const ResizeTestEvent& e ) { s_uiChannelReceived = e._width; } );
+    const sw::Subscription audioSubscription = dispatcher.subscribe<ResizeTestEvent>( audioChannel, []( const ResizeTestEvent& e ) { s_audioChannelReceived = e._height; } );
 
-    ResizeProbeEvent event;
+    ResizeTestEvent event;
     event._width  = 1280;
     event._height = 720;
 
-    dispatcher.publish<ResizeProbeEvent>( uiChannel, event );
+    dispatcher.publish<ResizeTestEvent>( uiChannel, event );
     SW_EXPECT_EQUAL( 1280, s_uiChannelReceived );
     SW_EXPECT_EQUAL( 0, s_audioChannelReceived );
 
-    dispatcher.publish<ResizeProbeEvent>( audioChannel, event );
+    dispatcher.publish<ResizeTestEvent>( audioChannel, event );
     SW_EXPECT_EQUAL( 720, s_audioChannelReceived );
 
     dispatcher.clear();
@@ -386,7 +386,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
     int32 receivedCount{ 0 };
     int32 lastReceivedIndex{ -1 };
 
-    const sw::Subscription subscription = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
+    const sw::Subscription subscription = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         SW_EXPECT_EQUAL( lastReceivedIndex + 1, e._width );
@@ -397,7 +397,7 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
     constexpr int32 kTotalEvents = 3000;
     for ( int32 index = 0; index < kTotalEvents; ++index )
     {
-        ResizeProbeEvent evt;
+        ResizeTestEvent evt;
         evt._width  = index;
         evt._height = index * 2;
         dispatcher.push( evt );
@@ -452,7 +452,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
     sw::EventDispatcherSubsystem  dispatcher;
     int32                         receivedCount{ 0 };
     int32                         lastWidth{ -1 };
-    const sw::Subscription        subscription = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
+    const sw::Subscription        subscription = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         lastWidth = e._width;
@@ -465,7 +465,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
 
     for ( int32 index = 0; index < 3; ++index )
     {
-        ResizeProbeEvent evt;
+        ResizeTestEvent evt;
         evt._width = index;
         dispatcher.push( evt );
     }
@@ -565,7 +565,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 
     int32                  receivedCount = 0;
     int32                  widthSum      = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
+    const sw::Subscription subscription  = dispatcher.subscribe<ResizeTestEvent>( [&]( const ResizeTestEvent& e )
     {
         ++receivedCount;
         widthSum += e._width;
@@ -581,7 +581,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
         {
             for ( int32 eventIndex = 0; eventIndex < kEventsPerThread; ++eventIndex )
             {
-                ResizeProbeEvent resizeEvent;
+                ResizeTestEvent resizeEvent;
                 resizeEvent._width  = 1;
                 resizeEvent._height = 1;
                 dispatcher.push( resizeEvent );
@@ -635,19 +635,19 @@ SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
  */
 SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
 {
-    const CloseProbeEvent source{};
+    const CloseTestEvent source{};
 
-    alignas( CloseProbeEvent ) uint8 storages[sizeof( CloseProbeEvent )];
+    alignas( CloseTestEvent ) uint8 storages[sizeof( CloseTestEvent )];
     sw::Memory::set( storages, 0xFF, sizeof( storages ) );
-    CloseProbeEvent* pCopy = sw_placement_new( storages ) CloseProbeEvent( source );
+    CloseTestEvent* pCopy = sw_placement_new( storages ) CloseTestEvent( source );
     SW_EXPECT_TRUE( pCopy->_pNext == nullptr );
-    pCopy->~CloseProbeEvent();
+    pCopy->~CloseTestEvent();
 
     sw::Memory::set( storages, 0xFF, sizeof( storages ) );
-    CloseProbeEvent  moveSource{};
-    CloseProbeEvent* pMoved = sw_placement_new( storages ) CloseProbeEvent( std::move( moveSource ) );
+    CloseTestEvent  moveSource{};
+    CloseTestEvent* pMoved = sw_placement_new( storages ) CloseTestEvent( std::move( moveSource ) );
     SW_EXPECT_TRUE( pMoved->_pNext == nullptr );
-    pMoved->~CloseProbeEvent();
+    pMoved->~CloseTestEvent();
 }
 
 /**
@@ -673,7 +673,7 @@ SW_TEST_CASE( EventTest, DiscardingRunsEventDestructorsOutsideTheQueueLock )
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     uint32                 receivedCount = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseTestEvent>( [&receivedCount]( const CloseTestEvent& ) { ++receivedCount; } );
     dispatcher.processEvents();
     SW_EXPECT_EQUAL( 1u, receivedCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
@@ -686,13 +686,13 @@ SW_TEST_CASE( EventTest, PublishWithoutSubscribersLeavesNoChannelEntry )
 {
     sw::EventDispatcherSubsystem dispatcher;
     const sw::hashed_string      channel{ "EventTestUnsubscribedChannel" };
-    dispatcher.publish( channel, CloseProbeEvent{} );
+    dispatcher.publish( channel, CloseTestEvent{} );
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
 
     uint32                 receivedCount = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<CloseProbeEvent>( channel, [&receivedCount]( const CloseProbeEvent& ) { ++receivedCount; } );
+    const sw::Subscription subscription  = dispatcher.subscribe<CloseTestEvent>( channel, [&receivedCount]( const CloseTestEvent& ) { ++receivedCount; } );
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::EventDispatcherSubsystemTestAccess::getChannelCount( dispatcher ) );
-    dispatcher.publish( channel, CloseProbeEvent{} );
+    dispatcher.publish( channel, CloseTestEvent{} );
     SW_EXPECT_EQUAL( 1u, receivedCount );
 }
 

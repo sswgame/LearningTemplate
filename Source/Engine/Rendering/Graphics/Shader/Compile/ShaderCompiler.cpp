@@ -765,17 +765,17 @@ namespace sw
                 /** @brief 병렬 단계의 칸 창을 지금 칸으로 다시 잡습니다(한 스레드 — 단계 사이). */
                 void bindSlots()
                 {
-                    _slotSetup        = span<optional<CompileSetup>>( _setups.data(), _setups.size() );
-                    _slotActionKey    = span<uint64>( _actionKeys.data(), _actionKeys.size() );
-                    _slotPending      = span<optional<PendingCompile>>( _pendingList.data(), _pendingList.size() );
-                    _slotWritten      = span<WrittenResult>( _writtenList.data(), _writtenList.size() );
-                    _slotResult       = span<ShaderCompileResult>( _results.data(), _results.size() );
-                    _slotRequest      = span<const uint32>( _requests.data(), _requests.size() );
-                    _slotGroupIndex   = span<const uint32>( _groupIndices.data(), _groupIndices.size() );
-                    _slotGroup        = span<const Group>( _groups.data(), _groups.size() );
-                    _slotWinner       = span<const uint32>( _winners.data(), _winners.size() );
-                    _slotFollower     = span<const Follower>( _followers.data(), _followers.size() );
-                    _slotCompileOrder = span<const uint32>( _compileOrders.data(), _compileOrders.size() );
+                    _slotSetups          = span<optional<CompileSetup>>( _setups.data(), _setups.size() );
+                    _slotActionKeys      = span<uint64>( _actionKeys.data(), _actionKeys.size() );
+                    _slotPendingCompiles = span<optional<PendingCompile>>( _pendingList.data(), _pendingList.size() );
+                    _slotWrittenResults  = span<WrittenResult>( _writtenList.data(), _writtenList.size() );
+                    _slotResults         = span<ShaderCompileResult>( _results.data(), _results.size() );
+                    _slotRequests        = span<const uint32>( _requests.data(), _requests.size() );
+                    _slotGroupIndices    = span<const uint32>( _groupIndices.data(), _groupIndices.size() );
+                    _slotGroups          = span<const Group>( _groups.data(), _groups.size() );
+                    _slotWinners         = span<const uint32>( _winners.data(), _winners.size() );
+                    _slotFollowers       = span<const Follower>( _followers.data(), _followers.size() );
+                    _slotCompileOrder    = span<const uint32>( _compileOrders.data(), _compileOrders.size() );
                 }
 
                 /** @brief 같은 글을 다른 요청이 컴파일하는 요청 하나입니다. */
@@ -807,17 +807,17 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        expected<CompileSetup> opened = makeCompileSetup( _descs[_slotRequest[index]], &_session, SetupLog::Report );
+                        expected<CompileSetup> opened = makeCompileSetup( _descs[_slotRequests[index]], &_session, SetupLog::Report );
                         if ( opened.has_value() )
                         {
-                            opened->_bWriteRecord = _recordScope == ShaderRecordScope::Request;
-                            _slotActionKey[index] = opened->_action._actionKey;
-                            _slotSetup[index]     = std::move( *opened );
+                            opened->_bWriteRecord  = _recordScope == ShaderRecordScope::Request;
+                            _slotActionKeys[index] = opened->_action._actionKey;
+                            _slotSetups[index]     = std::move( *opened );
                             continue;
                         }
                         ShaderCompileResult result;
                         setError( opened.error(), result );
-                        _writeSlot( _slotRequest[index], result );
+                        _writeSlot( _slotRequests[index], result );
                     }
                 }
 
@@ -831,7 +831,7 @@ namespace sw
                         for ( size_t index = group._begin; index < group._end; ++index )
                         {
                             _groupIndices[index]                     = static_cast<uint32>( _groups.size() );
-                            const optional<CompileSetup>& setup      = _slotSetup[index];
+                            const optional<CompileSetup>& setup      = _slotSetups[index];
                             const bool                    bUsesCache = setup.has_value() && setup->_action._bUseCache;
                             if ( group._source._description.empty() && bUsesCache )
                                 group._source = findSourceRecord( *setup->_pCache, setup->_call._desc, setup->_action, _session );
@@ -843,11 +843,11 @@ namespace sw
                 /** @brief 요청 @p index 의 결과를 소스 기록에서 찾습니다. */
                 [[nodiscard]] bool tryGetInSourceRecord( uint32 index, ShaderCompileResult& outResult )
                 {
-                    if ( _recordScope != ShaderRecordScope::Source || _slotSetup[index]->_action._bUseCache == false )
+                    if ( _recordScope != ShaderRecordScope::Source || _slotSetups[index]->_action._bUseCache == false )
                         return false;
-                    if ( tryLoadFromSourceRecord( *_slotSetup[index], _slotGroup[_slotGroupIndex[index]]._source, outResult ) == false )
+                    if ( tryLoadFromSourceRecord( *_slotSetups[index], _slotGroups[_slotGroupIndices[index]]._source, outResult ) == false )
                         return false;
-                    _slotWritten[index] = WrittenResult{ outResult._record._inputs, _slotSetup[index]->_action._actionKey, outResult._record._outputHash, true };
+                    _slotWrittenResults[index] = WrittenResult{ outResult._record._inputs, _slotSetups[index]->_action._actionKey, outResult._record._outputHash, true };
                     return true;
                 }
 
@@ -856,8 +856,8 @@ namespace sw
                 {
                     const bool bRecorded = _recordScope == ShaderRecordScope::Source && result._bSuccess && result._record._inputs.empty() == false;
                     if ( bRecorded )
-                        _slotWritten[index] = WrittenResult{ result._record._inputs, _slotActionKey[index], result._record._outputHash, false };
-                    _writeSlot( _slotRequest[index], result );
+                        _slotWrittenResults[index] = WrittenResult{ result._record._inputs, _slotActionKeys[index], result._record._outputHash, false };
+                    _writeSlot( _slotRequests[index], result );
                 }
 
                 /** @brief 요청마다 DDC 를 보고, 없으면 전처리해 글 키를 구합니다. 글로 겹치지 않는 요청은 여기서 컴파일합니다. */
@@ -865,16 +865,16 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        if ( _slotSetup[index].has_value() == false )
+                        if ( _slotSetups[index].has_value() == false )
                             continue;
                         ShaderCompileResult result;
                         if ( tryGetInSourceRecord( index, result ) )
                         {
-                            _writeSlot( _slotRequest[index], result );
+                            _writeSlot( _slotRequests[index], result );
                             continue;
                         }
-                        optional<PendingCompile> pending = prepare( std::move( *_slotSetup[index] ), &_session, result );
-                        _slotSetup[index].reset();
+                        optional<PendingCompile> pending = prepare( std::move( *_slotSetups[index] ), &_session, result );
+                        _slotSetups[index].reset();
                         const bool bShared = pending.has_value() && pending->_sourceKey._key != 0 && pending->_setup._action._bUseCache;
                         if ( pending.has_value() && bShared == false )
                             compilePending( *pending, result );
@@ -883,7 +883,7 @@ namespace sw
                             deliver( index, result );
                             continue;
                         }
-                        _slotPending[index] = std::move( pending );
+                        _slotPendingCompiles[index] = std::move( pending );
                         claimText( index );
                     }
                 }
@@ -892,12 +892,12 @@ namespace sw
                 void claimText( uint32 index )
                 {
                     ScopedLock<mutex> lock{ _mutex };
-                    const auto [iter, bFirst] = _winnerMap.emplace( _slotPending[index]->_sourceKey._key, index );
+                    const auto [iter, bFirst] = _winnerMap.emplace( _slotPendingCompiles[index]->_sourceKey._key, index );
                     if ( bFirst )
                         return;
                     const uint32 loser = MathUtil::max( iter->second, index );
                     iter->second       = MathUtil::min( iter->second, index );
-                    _slotPending[loser]->releaseCompileInput(); // 앞서 넣은 쪽도 자기 준비를 마친 뒤다
+                    _slotPendingCompiles[loser]->releaseCompileInput(); // 앞서 넣은 쪽도 자기 준비를 마친 뒤다
                 }
 
                 /** @brief 글마다 컴파일할 요청과 그 결과를 함께 받을 요청을 가릅니다. */
@@ -906,9 +906,9 @@ namespace sw
                     unordered_map<uint64, uint32> resultIndexMap; // 글 키 → `_results` 자리. 컴파일할 요청이 같은 글의 나머지보다 앞선 번호다
                     for ( uint32 index = 0; index < static_cast<uint32>( _pendingList.size() ); ++index )
                     {
-                        if ( _slotPending[index].has_value() == false )
+                        if ( _slotPendingCompiles[index].has_value() == false )
                             continue;
-                        const auto [iter, bWinner] = resultIndexMap.emplace( _slotPending[index]->_sourceKey._key, static_cast<uint32>( _winners.size() ) );
+                        const auto [iter, bWinner] = resultIndexMap.emplace( _slotPendingCompiles[index]->_sourceKey._key, static_cast<uint32>( _winners.size() ) );
                         if ( bWinner )
                             _winners.push_back( index );
                         else
@@ -934,10 +934,10 @@ namespace sw
                           next        = _nextCompile.fetch_add( 1, std::memory_order_relaxed ) )
                     {
                         const uint32    winner  = _slotCompileOrder[next];
-                        PendingCompile& pending = *_slotPending[_slotWinner[winner]];
-                        compilePending( pending, _slotResult[winner] );
+                        PendingCompile& pending = *_slotPendingCompiles[_slotWinners[winner]];
+                        compilePending( pending, _slotResults[winner] );
                         pending.releaseCompileInput();
-                        deliver( _slotWinner[winner], _slotResult[winner] );
+                        deliver( _slotWinners[winner], _slotResults[winner] );
                     }
                 }
 
@@ -946,13 +946,13 @@ namespace sw
                 {
                     for ( uint32 follower = start; follower < end; ++follower )
                     {
-                        const PendingCompile& pending = *_slotPending[_slotFollower[follower]._index];
-                        ShaderCompileResult   result  = _slotResult[_slotFollower[follower]._resultIndex];
+                        const PendingCompile& pending = *_slotPendingCompiles[_slotFollowers[follower]._index];
+                        ShaderCompileResult   result  = _slotResults[_slotFollowers[follower]._resultIndex];
                         if ( result._bSuccess )
                             writeSharedRecord( pending, result._record._outputHash, result );
                         else
                             result._record = makeFailedRecord( pending );
-                        deliver( _slotFollower[follower]._index, result );
+                        deliver( _slotFollowers[follower]._index, result );
                     }
                 }
 
@@ -967,7 +967,7 @@ namespace sw
                         record.addFresh( group._source._record, group._source._freshList );
                         for ( size_t index = group._begin; index < group._end; ++index )
                         {
-                            const WrittenResult& written = _slotWritten[index];
+                            const WrittenResult& written = _slotWrittenResults[index];
                             if ( written._bytecodeHash == 0 )
                                 continue;
                             record.add( written._actionKey, written._bytecodeHash, written._inputs );
@@ -1001,17 +1001,17 @@ namespace sw
                 mutex                                                       _mutex;            ///< `_winnerMap` 와 진 요청의 글
                 ShaderRecordScope                                           _recordScope;
                 // 병렬 단계가 칸을 읽고 쓰는 창 — 워커마다 제 칸만 쓴다. `vector::operator[]` 를 워커에서 부르면 겹친 쓰기로 잡힌다(`RaceDetectContext`). 단계 앞에서(한 스레드) 다시 잡는다.
-                span<optional<CompileSetup>>   _slotSetup{};
-                span<uint64>                   _slotActionKey{};
-                span<optional<PendingCompile>> _slotPending{};
-                span<WrittenResult>            _slotWritten{};
-                span<ShaderCompileResult>      _slotResult{};
-                span<const uint32>             _slotRequest{};
-                span<const uint32>             _slotGroupIndex{};
-                span<const Group>              _slotGroup{};
-                span<const uint32>             _slotWinner{};
+                span<optional<CompileSetup>>   _slotSetups{};
+                span<uint64>                   _slotActionKeys{};
+                span<optional<PendingCompile>> _slotPendingCompiles{};
+                span<WrittenResult>            _slotWrittenResults{};
+                span<ShaderCompileResult>      _slotResults{};
+                span<const uint32>             _slotRequests{};
+                span<const uint32>             _slotGroupIndices{};
+                span<const Group>              _slotGroups{};
+                span<const uint32>             _slotWinners{};
                 span<const uint32>             _slotCompileOrder{};
-                span<const Follower>           _slotFollower{};
+                span<const Follower>           _slotFollowers{};
             };
 
 #if defined( SW_HAS_DXC_API )

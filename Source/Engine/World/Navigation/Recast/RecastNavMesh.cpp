@@ -676,7 +676,7 @@ namespace sw
         }
     }
 
-    bool RecastNavMesh::bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, int32 tileX, int32 tileZ,
+    bool RecastNavMesh::bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, int32 tileX, int32 tileZ,
                                   NavTileData& outTile ) const
     {
         using Internal = RecastNavMeshInternal;
@@ -686,7 +686,7 @@ namespace sw
         if ( _pNavMesh == nullptr || _grid.containsTile( tileX, tileZ ) == false )
             return false;
         // 장애물 캐시는 장애물을 층에 베이크하지 않는다(층이 정적 몫이라 장애물이 움직이면 낡는다) — 장애물은 `addCacheObstacle` 로 넣는다.
-        const bool bCacheWithObstacleVolumes = _pTileCache != nullptr && pExtraVolume != nullptr && pExtraVolume->empty() == false;
+        const bool bCacheWithObstacleVolumes = _pTileCache != nullptr && pExtraVolumes != nullptr && pExtraVolumes->empty() == false;
         if ( bCacheWithObstacleVolumes )
         {
             SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshUsesTileCache", "Navmesh '%#' uses the tile cache - obstacle volumes must go through addCacheObstacle, not the bake", _agentType._name.c_str() );
@@ -705,8 +705,8 @@ namespace sw
         Internal::BuildScratch scratch;
         if ( scratch.buildCompactHeightfield( context, geometry, triangles, config ) == false )
             return false;
-        if ( pExtraVolume != nullptr )
-            scratch.markConvexVolumes( context, *pExtraVolume, _agentType._radius, config );
+        if ( pExtraVolumes != nullptr )
+            scratch.markConvexVolumes( context, *pExtraVolumes, _agentType._radius, config );
 
         // 장애물 캐시 — 여기까지(복셀화 · 깎기 · 정적 부피 칠하기)가 층에 남는 정적 몫이다. 층으로 나눠 묶음으로 낸다. 폴리곤은 끼울 때 · 장애물이 바뀔 때 캐시가 짓는다.
         if ( _pTileCache != nullptr )

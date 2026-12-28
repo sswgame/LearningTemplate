@@ -40,7 +40,7 @@ namespace sw
                 context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", mode._modeID.c_str() );
                 return false;
             }
-            mode._roomRuleList = pRules->getAll();
+            mode._roomRuleDefs = pRules->getAll();
         }
         return GameDataXML::addUnique( mode, context, _modeCatalog );
     }

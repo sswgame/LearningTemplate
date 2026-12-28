@@ -92,7 +92,7 @@ namespace sw
                 // 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 정렬 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
                 engine::parallelFor(
                     static_cast<uint32>( inoutAmounts.size() ), ParallelSchedule::byCost(),
-                    [&part, &sources, &sortedList, sortAxis, falloffWidth]( uint32 start, uint32 end, span<float32> outAmount )
+                    [&part, &sources, &sortedList, sortAxis, falloffWidth]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
@@ -129,11 +129,11 @@ namespace sw
                             if ( offer( sortedList[lower - 1] ) == false )
                                 break;
                         }
-                        const float3& axis        = part._falloffAxes[vertex];
-                        const float3  offset      = position - part._bindPositions[nearest];
-                        const float32 axialSpan   = axis == float3::Zero ? offset.getLength() : MathUtil::abs( offset.dot( axis ) );
-                        const float32 weight      = CharacterGeometryUtil::computeFalloff( axialSpan / falloffWidth );
-                        outAmount[vertex - start] = sources[nearest] * weight;
+                        const float3& axis         = part._falloffAxes[vertex];
+                        const float3  offset       = position - part._bindPositions[nearest];
+                        const float32 axialSpan    = axis == float3::Zero ? offset.getLength() : MathUtil::abs( offset.dot( axis ) );
+                        const float32 weight       = CharacterGeometryUtil::computeFalloff( axialSpan / falloffWidth );
+                        outAmounts[vertex - start] = sources[nearest] * weight;
                     }
                 },
                     span<float32>( inoutAmounts ) );
@@ -225,7 +225,7 @@ namespace sw
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
                 engine::parallelFor(
                     static_cast<uint32>( amounts.size() ), ParallelSchedule::byCost(),
-                    [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outAmount )
+                    [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
                     vector<SlotHandle>     scratchList;
                     vector<GeometryRayHit> hits;
@@ -235,7 +235,7 @@ namespace sw
                         const float3 inward = -inner._normals[vertex];
                         surface.collectHits( inner._positions[vertex], inward, search, scratchList, hits, outerFilter );
                         if ( hits.empty() == false )
-                            outAmount[vertex - start] = hits.back()._distance + margin;
+                            outAmounts[vertex - start] = hits.back()._distance + margin;
                     }
                 },
                     span<float32>( amounts ) );
@@ -280,7 +280,7 @@ namespace sw
                 // 정점마다 광선 둘이라 구간으로 나눠 돌린다. 본문은 바깥 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
                 engine::parallelFor(
                     static_cast<uint32>( amounts.size() ), ParallelSchedule::byCost(),
-                    [&outer, &surface, innerFilter, search, distance]( uint32 start, uint32 end, span<float32> outAmount )
+                    [&outer, &surface, innerFilter, search, distance]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
                     vector<SlotHandle> scratchList;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
@@ -291,13 +291,13 @@ namespace sw
                         const optional<GeometryRayHit> insideHit = surface.findNearestHit( position, normal, search, scratchList, innerFilter );
                         if ( insideHit.has_value() && insideHit->_bFrontFace == SW_FALSE )
                         {
-                            outAmount[vertex - start] = insideHit->_distance + distance;
+                            outAmounts[vertex - start] = insideHit->_distance + distance;
                             continue;
                         }
                         // 밖에 있어도 거리보다 가까우면 그만큼 띄운다.
                         const optional<GeometryRayHit> outsideHit = surface.findNearestHit( position, -normal, distance, scratchList, innerFilter );
                         if ( outsideHit.has_value() && outsideHit->_bFrontFace == SW_TRUE )
-                            outAmount[vertex - start] = distance - outsideHit->_distance;
+                            outAmounts[vertex - start] = distance - outsideHit->_distance;
                     }
                 },
                     span<float32>( amounts ) );
@@ -405,7 +405,7 @@ namespace sw
                 vector<uint8>   foundList( tested._positions.size(), SW_FALSE );
                 engine::parallelFor(
                     static_cast<uint32>( signedDistances.size() ), ParallelSchedule::byCost(),
-                    [&tested, &surface, search, surfaceFilter]( uint32 start, uint32 end, span<float32> outSignedDistance, span<uint8> outFound )
+                    [&tested, &surface, search, surfaceFilter]( uint32 start, uint32 end, span<float32> outSignedDistances, span<uint8> outFound )
                 {
                     vector<SlotHandle> scratchList;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
@@ -414,8 +414,8 @@ namespace sw
                         const optional<GeometryClosestPoint> closest  = surface.findClosestPoint( position, search, scratchList, surfaceFilter );
                         if ( closest.has_value() == false )
                             continue;
-                        outSignedDistance[vertex - start] = ( position - closest->_point ).dot( closest->_normal );
-                        outFound[vertex - start]          = SW_TRUE;
+                        outSignedDistances[vertex - start] = ( position - closest->_point ).dot( closest->_normal );
+                        outFound[vertex - start]           = SW_TRUE;
                     }
                 },
                     span<float32>( signedDistances ), span<uint8>( foundList ) );

@@ -462,7 +462,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	else()
 		file(REMOVE "${flag_ops_header}")
 	endif()
-	# 대상의 타입 목록(`<FQN>\t<모듈>`) — 콘텐츠 모듈 검사가 읽는다. 파서가 실행마다 스탬프에서 다시 모아 쓴다.
+	# 대상의 타입 목록(`<정규 이름>\t<모듈>`) — 콘텐츠 모듈 검사가 읽는다. 파서가 실행마다 스탬프에서 다시 모아 쓴다.
 	set(reflected_types_list "${intermediate_dir}/${SW_FILE_REFLECTED_TYPES_LIST}")
 	list(APPEND generated_files "${reflected_types_list}")
 	set_property(GLOBAL APPEND PROPERTY SW_REFLECTED_TYPE_LISTS "${ARG_CONTENT_OWNER}|${TARGET_NAME}|${reflected_types_list}")

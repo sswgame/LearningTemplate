@@ -160,7 +160,7 @@ namespace sw
     struct MetricRegistry::SeriesType
     {
         const utf8* _pPrometheusName; ///< `# TYPE` 줄의 종류 이름(Prometheus 노출 형식 0.0.4)
-        void ( *_pCreateValue )( Series& series, const vector<float64>* pUpperBound );
+        void ( *_pCreateValue )( Series& series, const vector<float64>* pUpperBounds );
         void ( *_pAppendSamples )( string& outText, const Family& family, const Series& series );
 
         static void createCounter( Series& series, const vector<float64>* ) { series._counter = make_unique<MetricCounter>(); }
@@ -181,7 +181,7 @@ namespace sw
             outText.push_back( '\n' );
         }
 
-        static void createHistogram( Series& series, const vector<float64>* pUpperBound ) { series._histogram = sw::make_unique<MetricHistogram>( *pUpperBound ); }
+        static void createHistogram( Series& series, const vector<float64>* pUpperBounds ) { series._histogram = sw::make_unique<MetricHistogram>( *pUpperBounds ); }
 
         static void appendHistogram( string& outText, const Family& family, const Series& series )
         {
@@ -250,7 +250,7 @@ namespace sw
     }
 
     MetricRegistry::Series* MetricRegistry::getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& labels,
-                                                               const vector<float64>* pUpperBound )
+                                                               const vector<float64>* pUpperBounds )
     {
         if ( MetricRegistryInternal::isValidName( name, true ) == false )
         {
@@ -296,16 +296,16 @@ namespace sw
             {
                 pFamily->_labelNames.push_back( label._name );
             }
-            if ( pUpperBound != nullptr )
-                pFamily->_upperBounds = *pUpperBound;
+            if ( pUpperBounds != nullptr )
+                pFamily->_upperBounds = *pUpperBounds;
         }
         bool bSameShape = pFamily->_pType == &type && pFamily->_labelNames.size() == labels.size();
         for ( size_t labelIndex = 0; bSameShape && labelIndex < labels.size(); ++labelIndex )
         {
             bSameShape = pFamily->_labelNames[labelIndex] == labels[labelIndex]._name;
         }
-        if ( bSameShape && pUpperBound != nullptr )
-            bSameShape = pFamily->_upperBounds == *pUpperBound;
+        if ( bSameShape && pUpperBounds != nullptr )
+            bSameShape = pFamily->_upperBounds == *pUpperBounds;
         if ( bSameShape == false )
         {
             SW_LOG_ERROR_ID( "Metric.ShapeMismatch", "Metric '%#' was registered before with another type, label names or buckets", name );
@@ -318,7 +318,7 @@ namespace sw
         }
         Series* pSeries     = pFamily->_seriesList.emplace_back( make_unique<Series>() ).get();
         pSeries->_labelText = std::move( labelText );
-        type._pCreateValue( *pSeries, pUpperBound );
+        type._pCreateValue( *pSeries, pUpperBounds );
         return pSeries;
     }
 

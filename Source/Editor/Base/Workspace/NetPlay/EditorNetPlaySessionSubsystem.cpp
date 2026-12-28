@@ -194,7 +194,7 @@ namespace sw::editor
     EditorNetPlaySessionSubsystem::EditorNetPlaySessionSubsystem()
         : _childActivity{}
         , _processes{ *this }
-        , _processList{}
+        , _childProcesses{}
         , _stoppingProcesses{}
         , _pStopJob{ make_unique<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>>() }
         , _pRemoteInspector{ make_unique<EditorRemoteInspector>() }
@@ -405,7 +405,7 @@ namespace sw::editor
         pChild->_status._bRunning  = true; // 끝남은 다음 `pollChildLines` 가 옮긴다
         SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_status._processID, commandText );
         pChild->_reader = sw::thread( EditorThreadAccess::getKey(), "NetPlayChildOutput", &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
-        _processList.push_back( std::move( pChild ) );
+        _childProcesses.push_back( std::move( pChild ) );
         return true;
     }
 
@@ -578,9 +578,9 @@ namespace sw::editor
 
     void EditorNetPlaySessionSubsystem::update()
     {
-        for ( size_t processIndex = 0; processIndex < _processList.size(); ++processIndex )
+        for ( size_t processIndex = 0; processIndex < _childProcesses.size(); ++processIndex )
         {
-            ChildProcess& child = *_processList[processIndex];
+            ChildProcess& child = *_childProcesses[processIndex];
             pollChildLines( child, static_cast<int32>( processIndex ) );
             if ( child._exited.load() != 0 && child._bExitReported == false )
             {
@@ -682,7 +682,7 @@ namespace sw::editor
     {
         if ( processIndex < 0 || processIndex >= getProcessCount() )
             return false;
-        ChildProcess& child = *_processList[static_cast<size_t>( processIndex )];
+        ChildProcess& child = *_childProcesses[static_cast<size_t>( processIndex )];
         if ( child._exited.load() != 0 )
             return false;
         // 줄을 스택 버퍼에 다시 짓지 않는다 — 명령이 디버그 채널 토큰일 때 지우지 않은 사본이 남는다.
@@ -693,7 +693,7 @@ namespace sw::editor
     {
         if ( processIndex < 0 || processIndex >= getProcessCount() )
             return false;
-        ChildProcess& child         = *_processList[static_cast<size_t>( processIndex )];
+        ChildProcess& child         = *_childProcesses[static_cast<size_t>( processIndex )];
         child._objectHashMinTick    = minTick;
         child._objectHashRetryCount = 0;
         return sendProcessCommand( processIndex, kObjectHashCommand );
@@ -701,7 +701,7 @@ namespace sw::editor
 
     int32 EditorNetPlaySessionSubsystem::getConnectedClientCount() const
     {
-        return ContainerUtil::countIf( _processList, []( const unique_ptr<ChildProcess>& pChild )
+        return ContainerUtil::countIf( _childProcesses, []( const unique_ptr<ChildProcess>& pChild )
         { return pChild->_status._bConnected; } );
     }
 
@@ -710,7 +710,7 @@ namespace sw::editor
         static const EditorNetPlayProcessStatus s_noProcess{}; // 불변 — 없는 번호의 빈 상태
         if ( processIndex < 0 || processIndex >= getProcessCount() )
             return s_noProcess;
-        return _processList[static_cast<size_t>( processIndex )]->_status;
+        return _childProcesses[static_cast<size_t>( processIndex )]->_status;
     }
 
     void EditorNetPlaySessionSubsystem::requestStop()
@@ -718,20 +718,20 @@ namespace sw::editor
         // 디버그 채널은 프로세스가 하나도 뜨지 않은 실패한 시작(`start` 의 첫 `launchChild`)에서도 내놓는다 — 쓰지 않을 토큰을 메모리에 남기지 않는다.
         _debugChannelPort = 0;
         _debugChannelToken.secureZero();
-        if ( _processList.empty() )
+        if ( _childProcesses.empty() )
             return;
-        SW_ASSERT( _stopPhase == StopPhase::Idle ); // 거두는 중이면 `_processList` 는 비어 있다(`start` 가 거절한다)
+        SW_ASSERT( _stopPhase == StopPhase::Idle ); // 거두는 중이면 `_childProcesses` 는 비어 있다(`start` 가 거절한다)
         // 정상 종료한다. 클라이언트부터 끄면 서버 로그에 끊김이 남아 접속과 끊김을 한 줄로 확인할 수 있다. 이미 끝난 프로세스는 건너뛴다.
-        for ( size_t processIndex = _processList.size(); processIndex-- > 0; )
+        for ( size_t processIndex = _childProcesses.size(); processIndex-- > 0; )
         {
-            ChildProcess& child  = *_processList[processIndex];
+            ChildProcess& child  = *_childProcesses[processIndex];
             child._bExitReported = true; // 끄는 중의 끝남은 알리지 않는다
             if ( child._exited.load() == 0 && child._process.writeInput( "quit\n" ) == false )
                 SW_LOG_WARNING_ID( "NetPlay.CouldNotSendQuit", "Could not send quit to %# - it is terminated after the timeout", child._status._label );
         }
         // 프로세스는 거둘 때까지 따로 둔다 - 이때부터 세션은 돌지 않는다(`isRunning` 거짓 · 명령을 보내지 않는다 · 디버그 채널을 내놓는다).
-        _stoppingProcesses = std::move( _processList );
-        _processList.clear();
+        _stoppingProcesses = std::move( _childProcesses );
+        _childProcesses.clear();
         _stopDeadline = Deadline::after( ClockReference::realTime(), _activePlayParams._stopTimeout );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _stoppingProcesses.size() );

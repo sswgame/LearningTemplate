@@ -17,12 +17,12 @@ using namespace sw;
 
 namespace
 {
-    ActionResult runTraceProbe( ActionContext& /*context*/, const EmptyParams& /*params*/ )
+    ActionResult runTraceTestAction( ActionContext& /*context*/, const EmptyParams& /*params*/ )
     {
         return ActionResult::Succeeded;
     }
 
-    SW_GAME_ACTION( TraceProbe, "test.traceProbe", EmptyParams, &runTraceProbe );
+    SW_GAME_ACTION( TraceTestAction, "test.traceTestAction", EmptyParams, &runTraceTestAction );
 } // namespace
 
 /**
@@ -40,7 +40,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     SW_REQUIRE_TRUE( traceValue.isApplied() );
 
     GameActionCall call;
-    SW_REQUIRE_TRUE( GameActionCall::compileText( "test.traceProbe", "test", call ) );
+    SW_REQUIRE_TRUE( GameActionCall::compileText( "test.traceTestAction", "test", call ) );
     pTrace->clear();
     ActionContext context;
     SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
@@ -48,7 +48,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     pTrace->collect( entries );
     pTrace->clear();
     SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
-    SW_EXPECT_EQUAL( string( "test.traceProbe" ), entries.front()._name.toString() );
+    SW_EXPECT_EQUAL( string( "test.traceTestAction" ), entries.front()._name.toString() );
 }
 
 /**

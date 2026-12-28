@@ -81,7 +81,7 @@ namespace sw::editor
     {
         if ( _pState == nullptr || _pState->_selectedBuffer.has_value() == false )
             return 0;
-        return _pState->_bufferLayout.getRowCount( _pState->_bufferContent._byte.size() );
+        return _pState->_bufferLayout.getRowCount( _pState->_bufferContent._bytes.size() );
     }
 
     void RenderDebuggerPanel::drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() )
@@ -360,7 +360,7 @@ namespace sw::editor
 
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const BufferViewLayout& layout     = state._bufferLayout;
-        const uint32            rowCount   = layout.getRowCount( state._bufferContent._byte.size() );
+        const uint32            rowCount   = layout.getRowCount( state._bufferContent._bytes.size() );
         if ( state._bBufferReading != SW_FALSE )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "ReadingBuffer" ) );
         else if ( state._selectedBuffer.has_value() && rowCount == 0 )
@@ -383,7 +383,7 @@ namespace sw::editor
                 {
                     for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                     {
-                        if ( layout.formatRow( state._bufferContent._byte, static_cast<uint32>( row ), _bufferCells ) == false )
+                        if ( layout.formatRow( state._bufferContent._bytes, static_cast<uint32>( row ), _bufferCells ) == false )
                             continue;
                         ImGui::TableNextRow();
                         ImGui::TableNextColumn();

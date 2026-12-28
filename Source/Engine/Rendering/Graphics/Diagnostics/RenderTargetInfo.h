@@ -44,7 +44,7 @@ namespace sw
      */
     struct SW_API RenderTargetReadback
     {
-        vector<uint8>     _byte;                   ///< `_mip` 밉 첫 면의 픽셀(행 사이에 빈틈이 없습니다)
+        vector<uint8>     _bytes;                  ///< `_mip` 밉 첫 면의 픽셀(행 사이에 빈틈이 없습니다)
         RHITextureMipSpan _layout{};               ///< 크기와 행 바이트
         RHITextureHandle  _texture{ 0 };           ///< 읽은 텍스처
         uint32            _mip{ 0 };               ///< 읽은 밉
@@ -88,14 +88,14 @@ namespace sw
                 return true;
             }
         };
-        /** @brief @p byte(배치 @p layout)를 읽을 `TexelReader` 입니다. @p byte 보다 오래 들지 않습니다. */
-        [[nodiscard]] static TexelReader makeTexelReader( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth );
+        /** @brief @p bytes(배치 @p layout)를 읽을 `TexelReader` 입니다. @p bytes 보다 오래 들지 않습니다. */
+        [[nodiscard]] static TexelReader makeTexelReader( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth );
 
         /**
          * @brief 픽셀 (@p x, @p y) 의 값을 float4 로 풉니다. 없는 채널은 0, 없는 알파는 1 입니다. 여러 픽셀은 `makeTexelReader` 로 읽습니다.
          * @return 포맷을 풀 수 없거나 좌표나 바이트가 범위 밖이면 false 입니다.
          */
-        [[nodiscard]] static bool readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
+        [[nodiscard]] static bool readPixel( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
                                              float4& outValue );
     };
 } // namespace sw

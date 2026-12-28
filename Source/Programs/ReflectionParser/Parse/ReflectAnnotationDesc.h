@@ -1,6 +1,6 @@
 /**
  * @file ReflectAnnotationDesc.h
- * @brief ReflectionParser 가 소스에서 읽는 애노테이션 계약입니다 — `ReflectionMacros.h` · 생성 코드와 맞춰야 하는 매크로 철자 · 표식 · 정체 FQN 표.
+ * @brief ReflectionParser 가 소스에서 읽는 애노테이션 계약입니다 — `ReflectionMacros.h` · 생성 코드와 맞춰야 하는 매크로 철자 · 표식 · 정체 정규 이름 표.
  * @details clang 인자 · SDK 경로 · 컴포넌트 기반 타입은 Config/Environment/ParserConfig.json 에서, 설정 키 · CLI 플래그는 `ParserConfig.h` 에 있습니다.
  */
 #pragma once
@@ -104,8 +104,8 @@ namespace sw
     } // namespace annotation
 
     /**
-     * @brief 생성기가 정체로 가르는 형식의 FQN 입니다 — 형식 철자(`find( "AssetRef<" )`)가 아니라 clang 이 준 선언의 FQN(템플릿이면 기본 템플릿)과 견준다(`CursorReader::getTypeIdentity`).
-     * @details 철자로 가르면 별칭 · 이름공간 생략 · 템플릿 인자 안의 같은 낱말에 속는다. 인라인 이름공간(`std::__1` · `std::__cxx11`)은 FQN 에 넣지 않는다.
+     * @brief 생성기가 정체로 가르는 형식의 정규 이름입니다 — 형식 철자(`find( "AssetRef<" )`)가 아니라 clang 이 준 선언의 정규 이름(템플릿이면 기본 템플릿)과 견준다(`CursorReader::getTypeIdentity`).
+     * @details 철자로 가르면 별칭 · 이름공간 생략 · 템플릿 인자 안의 같은 낱말에 속는다. 인라인 이름공간(`std::__1` · `std::__cxx11`)은 정규 이름에 넣지 않는다.
      *          엔진 형식은 글로 적지 않고 표 `ReflectTypeIdentity.xxx` 에서만 온다 — 단위 테스트가 같은 줄을 실제 형식으로 펼쳐 개명을 컴파일 때 잡는다. `std::` 이름만 여기 적는다.
      */
     namespace typeidentity

@@ -89,10 +89,10 @@ namespace sw
      */
     struct AnimationPoseParams
     {
-        IAnimationPoseSampler*       _pSampler{ nullptr };      ///< 입력 클립을 샘플하는 쪽
-        const AnimationParameterSet* _pParameter{ nullptr };    ///< 노드가 읽는 상태 기계 파라미터(섞기 가중치 등)
-        const Skeleton*              _pSkeleton{ nullptr };     ///< 평가하는 스켈레톤(부모 · 레퍼런스 포즈)
-        const vector<uint32>*        _pMirroredBone{ nullptr }; ///< 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`) — 스켈레톤 옆 미러 표에서 만든다
+        IAnimationPoseSampler*       _pSampler{ nullptr };       ///< 입력 클립을 샘플하는 쪽
+        const AnimationParameterSet* _pParameter{ nullptr };     ///< 노드가 읽는 상태 기계 파라미터(섞기 가중치 등)
+        const Skeleton*              _pSkeleton{ nullptr };      ///< 평가하는 스켈레톤(부모 · 레퍼런스 포즈)
+        const vector<uint32>*        _pMirroredBones{ nullptr }; ///< 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`) — 스켈레톤 옆 미러 표에서 만든다
     };
 
     /**
@@ -153,7 +153,7 @@ namespace sw
     /**
      * @class MirrorPoseNode
      * @brief 입력 클립 하나의 포즈를 좌우로 뒤집습니다(그래프 XML `<pose_node type="Mirror" mirror_axis="X">`). 언리얼 Mirror 노드(`FAnimNode_Mirror` + `UMirrorDataTable`) 자리다.
-     * @details 본 i 는 짝 본 p(`AnimationPoseParams::_pMirroredBone`, 스켈레톤 옆 미러 표)의 모델 공간 변환을 축 면으로 비춘 것을 받는다. 짝의 본 축이 서로 거울상이 아닐 수 있어
+     * @details 본 i 는 짝 본 p(`AnimationPoseParams::_pMirroredBones`, 스켈레톤 옆 미러 표)의 모델 공간 변환을 축 면으로 비춘 것을 받는다. 짝의 본 축이 서로 거울상이 아닐 수 있어
      *          레퍼런스 포즈로 보정한다 — 레퍼런스 포즈를 넣으면 레퍼런스 포즈가 나온다. 결과는 부모 기준 로컬로 되돌린다. 길이 · 반복은 입력을 따른다.
      */
     class SW_API MirrorPoseNode final : public IAnimationPoseNode

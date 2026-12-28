@@ -290,7 +290,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
     params._pSkeleton     = &skeleton;
-    params._pMirroredBone = &mirroredList;
+    params._pMirroredBones = &mirroredList;
 
     const quaternion raise = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, 0.5f );
     sampler._pose.setToReference( skeleton );
@@ -314,7 +314,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     SW_EXPECT_TRUE( Util::isSameRotation( quaternion::Identity, pose.getBoneTransform( 2u )._rotation ) );
     SW_EXPECT_NEAR( -1.0f, pose.getBoneTransform( 2u )._translation._x, 1.0e-4f );
 
-    params._pMirroredBone = nullptr;
+    params._pMirroredBones = nullptr;
     SW_EXPECT_LOG( "AnimationPoseNode.MirrorNeedsSkeleton" );
     SW_EXPECT_FALSE( node.evaluatePose( params, 0.0f, pose ) );
 }
@@ -346,7 +346,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     AnimationPoseParams params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
-    params._pMirroredBone = &mirroredList;
+    params._pMirroredBones = &mirroredList;
 
     const MirrorPoseNode reused( clip, AnimationMirrorAxis::X );
     params._pSkeleton = &first;
@@ -497,7 +497,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
     params._pSkeleton     = &skeleton;
-    params._pMirroredBone = pMirrored;
+    params._pMirroredBones = pMirrored;
 
     // 레퍼런스 포즈는 거울상이라 그대로다.
     sampler._pose.setToReference( skeleton );

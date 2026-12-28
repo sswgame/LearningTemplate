@@ -105,12 +105,12 @@ namespace sw
         using Policy = TPolicy;
         using ID     = NetTableID<TPolicy>;
 
-        static constexpr uint32 kValueArray[] = { static_cast<uint32>( kValues )... };
-        static_assert( ID::isValidTable( kValueArray ), "번호가 겹치거나 정책 범위 밖이다" );
+        static constexpr uint32 kIDs[] = { static_cast<uint32>( kValues )... };
+        static_assert( ID::isValidTable( kIDs ), "번호가 겹치거나 정책 범위 밖이다" );
 
         static constexpr bool contains( uint32 value )
         {
-            for ( const uint32 listed : kValueArray )
+            for ( const uint32 listed : kIDs )
             {
                 if ( listed == value )
                     return true;
@@ -130,7 +130,7 @@ namespace sw
         static constexpr bool isDisjointWith()
         {
             static_assert( std::is_same_v<typename TOther::Policy, TPolicy>, "다른 번호 공간의 표와는 견주지 않는다" );
-            for ( const uint32 listed : kValueArray )
+            for ( const uint32 listed : kIDs )
             {
                 if ( TOther::contains( listed ) )
                     return false;

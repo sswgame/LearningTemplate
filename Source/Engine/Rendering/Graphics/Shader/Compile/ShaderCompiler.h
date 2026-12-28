@@ -434,10 +434,10 @@ namespace sw
         template <typename TValue>
         struct TransformSlots
         {
-            span<TValue>                          _slot;
+            span<TValue>                          _slots;
             const ShaderCompileTransform<TValue>* _pTransform{ nullptr };
 
-            void write( uint32 requestIndex, const ShaderCompileResult& result ) { _slot[requestIndex] = ( *_pTransform )( requestIndex, result ); }
+            void write( uint32 requestIndex, const ShaderCompileResult& result ) { _slots[requestIndex] = ( *_pTransform )( requestIndex, result ); }
         };
 
         /** @brief 묶음 컴파일의 본체입니다. 요청마다 @p writeSlot 을 꼭 한 번 부른다. */

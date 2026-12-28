@@ -177,11 +177,11 @@ namespace
     };
 
     /** @brief 게임 인스턴스 경계를 받은 차례를 적는 모듈 서브시스템입니다. 등록이 기본 생성하므로 기록은 정적 칸에 둔다. */
-    class BoundaryProbeSubsystem final : public Subsystem
+    class RecordingBoundarySubsystem final : public Subsystem
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState    = SubsystemSimulationState::presentation();
-        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundary", MemoryTag::EngineMisc );
 
         static inline uint32 s_endedCount{ 0 };
         static inline uint32 s_startingCount{ 0 };
@@ -317,13 +317,13 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
     SW_REQUIRE_NOT_NULL( pRegistrationHost );
 
     // 등록자는 만들 때 전역 사슬에 달린다 — 이 케이스의 것만 매달고 사슬은 처음대로 둔다.
-    constexpr string_view                        kProbeModuleName = "GameHostLoopTestModule";
+    constexpr string_view                        kTestModuleName = "GameHostLoopTestModule";
     RegistrationChain<ModuleSubsystemAutoRegister>& chain            = ModuleSubsystemAutoRegister::getChain();
     ModuleSubsystemAutoRegister* const              pSavedHead       = chain.getHead();
     chain.resetHead( nullptr );
-    ModuleSubsystemRegistration<BoundaryProbeSubsystem, BoundaryProbeSubsystem> autoRegister{ ModuleSubsystemScope::Engine };
+    ModuleSubsystemRegistration<RecordingBoundarySubsystem, RecordingBoundarySubsystem> autoRegister{ ModuleSubsystemScope::Engine };
     chain.resetHead( pSavedHead );
-    SW_REQUIRE_TRUE( pRegistrationHost->mountModule( kProbeModuleName, &autoRegister ) );
+    SW_REQUIRE_TRUE( pRegistrationHost->mountModule( kTestModuleName, &autoRegister ) );
 
     FakeDevToolsModule devTools;
     GameHostLoop       loop{ devTools };
@@ -336,14 +336,14 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
     const bool bRestarted        = loop.restartGame( SW_DELEGATE_LAMBDA( IHostLoop::GameInstanceEndedDelegate, [&endedCallCount, &bBoundariesBefore]()
     {
         ++endedCallCount;
-        bBoundariesBefore = BoundaryProbeSubsystem::s_endedCount == 1 && BoundaryProbeSubsystem::s_startingCount == 1;
+        bBoundariesBefore = RecordingBoundarySubsystem::s_endedCount == 1 && RecordingBoundarySubsystem::s_startingCount == 1;
     } ) );
     SW_EXPECT_TRUE( bRestarted );
     SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_destroyCount );
     SW_EXPECT_EQUAL( uint32( 1 ), endedCallCount );
     SW_EXPECT_TRUE( bBoundariesBefore );
-    SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bEndedAfterDestroy );
-    SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bStartingAfterEnded );
+    SW_EXPECT_TRUE( RecordingBoundarySubsystem::s_bEndedAfterDestroy );
+    SW_EXPECT_TRUE( RecordingBoundarySubsystem::s_bStartingAfterEnded );
     SW_EXPECT_FALSE( pScenes->isSaveBlocked() );
     vector<uint8> discardedList;
     SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, discardedList ) );
@@ -351,7 +351,7 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
     loop.beginFrame();
     loop.updateGameFrame( StepSeconds{ 0.02f }, 0, GameSeconds{ 0.02f } );
     SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_updateCount ); // 새 인스턴스가 돈다
-    pRegistrationHost->unmountModule( kProbeModuleName );
+    pRegistrationHost->unmountModule( kTestModuleName );
 }
 
 /** @brief [GameHostLoopTest] 게임이 없으면 다시 시작하지 않는다 — 씬을 닫지도 콜백을 부르지도 않고 오류로 답한다 */

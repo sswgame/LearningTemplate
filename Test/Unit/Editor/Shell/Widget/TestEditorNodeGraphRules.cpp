@@ -20,7 +20,7 @@ namespace
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 노드 id 가 곧 자리 번호인 그래프의 복사 정책입니다. 조각은 노드 id 목록이고, 넣은 명령과 거리를 기록합니다. */
-        struct ClipboardProbePolicy
+        struct ClipboardTestPolicy
         {
             using Fragment = vector<uint32>;
 
@@ -137,7 +137,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
     const float2 back     = EditorNodeGraphRules::minimapToCanvas( transform, mapPoint );
     SW_EXPECT_NEAR( 150.0f, back._x, EditorNodeGraphRulesTestInternal::kTolerance );
     SW_EXPECT_NEAR( 200.0f, back._y, EditorNodeGraphRulesTestInternal::kTolerance );
-    SW_EXPECT_TRUE( EditorNodeGraphRules::findNearestNode( rects, float2{ 170.0f, 240.0f } ) == 3 );
+    SW_EXPECT_TRUE( EditorNodeGraphRules::findNearestNode( rects, float2{ 170.0f, 240.0f } ) == 3u );
     SW_EXPECT_FALSE( EditorNodeGraphRules::fitMinimap( rects, float2{}, float2{}, float2{ 0.0f, 120.0f }, transform ) );
 }
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
 {
-    EditorNodeGraphRulesTestInternal::ClipboardProbePolicy policy{};
+    EditorNodeGraphRulesTestInternal::ClipboardTestPolicy policy{};
     policy._positions = {
         float2{100.0f, 50.0f},
         float2{ 40.0f, 80.0f},

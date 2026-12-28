@@ -28,12 +28,12 @@ namespace sw
 {
     /** @brief 걸어 둔 일을 다음 틱 본문에서 한 번 돌립니다. 틱 워커에서 닿는 길을 틱 표지가 선 채로 부르려고 쓴다. */
     REFLECT( HideInMenu )
-    struct TickProbeTestComponent : public Component
+    struct TickTestComponent : public Component
     {
         REFLECT_BODY();
         Delegate<void()> _onTick{};
 
-        explicit TickProbeTestComponent( GameObject& owner )
+        explicit TickTestComponent( GameObject& owner )
             : Component{ owner }
         {
         }
@@ -55,7 +55,7 @@ using namespace sw;
 namespace
 {
     /** @brief 발동한 채 머무는 어빌리티입니다. 끝난 까닭을 셉니다. */
-    class CombatProbeAbility final : public Ability
+    class CombatTestAbility final : public Ability
     {
     public:
         uint32 _activatedCount{ 0 };
@@ -262,8 +262,8 @@ SW_TEST_CASE( CombatAttributeSetTest, NonPositiveDamageIsIgnored )
 SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
 {
     CombatFixture                  fixture;
-    unique_ptr<CombatProbeAbility> pAbility = make_unique<CombatProbeAbility>();
-    CombatProbeAbility&            ability  = *pAbility;
+    unique_ptr<CombatTestAbility> pAbility = make_unique<CombatTestAbility>();
+    CombatTestAbility&            ability  = *pAbility;
     const AbilitySpecHandle        handle   = fixture._pAbilities->giveAbility( std::move( pAbility ) );
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
 
@@ -453,8 +453,8 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     CombatFixture           fixture;
     GameObject& owner = fixture._pAbilities->getOwner();
     GameObject*             pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
-    TickProbeTestComponent* pProbe    = owner.addComponent<TickProbeTestComponent>();
-    SW_REQUIRE_NOT_NULL( pProbe );
+    TickTestComponent* pTickTestComponent    = owner.addComponent<TickTestComponent>();
+    SW_REQUIRE_NOT_NULL( pTickTestComponent );
     fixture._manager.beginPlay();
 
     uint32             fatalCount = 0;
@@ -479,7 +479,7 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
     };
-    pProbe->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]() { tick(); } );
+    pTickTestComponent->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]() { tick(); } );
     fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( 0u, fatalCountInTick );
@@ -495,12 +495,12 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
 SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesAfterTheTick )
 {
     CombatFixture           fixture;
-    TickProbeTestComponent* pProbe = fixture._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickProbeTestComponent>();
-    SW_REQUIRE_NOT_NULL( pProbe );
+    TickTestComponent* pTickTestComponent = fixture._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickTestComponent>();
+    SW_REQUIRE_NOT_NULL( pTickTestComponent );
     fixture._manager.beginPlay();
 
     size_t eventCountInTick = 99;
-    pProbe->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
+    pTickTestComponent->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
             {
         AbilityEventData payload;
         payload._eventTag = CombatAttributeSet::getHitEventTag();

@@ -105,7 +105,7 @@ DIR_SOURCE_GAMES = "Source/Game/Samples"
 #: 데이터 카탈로그 참조 표 — 쿠커 · 인스펙터 콤보 · 린트 · 키트 생성기가 읽는다
 FILE_CATALOG_REFERENCE_TABLE = "Content/engine/resource/settings/data_catalog_references.xml"
 FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
-# 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
+# 리플렉션 대상마다 파서가 쓰는 타입 목록(`<정규 이름>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/build_steps.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"

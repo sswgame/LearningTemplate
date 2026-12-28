@@ -305,8 +305,8 @@ namespace sw
         vector<GPULocalFogVolume> _localFogVolumeUploadScratchList{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
         RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`executeVolumetricFogPass`(FogPassExecutor.cpp))
         LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
-        vector<float4x4>          _shadowTileViewList{};              ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
-        RHIStructuredBuffer       _shadowTileViews{};                 ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
+        vector<float4x4>          _shadowTileViews{};                 ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
+        RHIStructuredBuffer       _shadowTileViewBuffer{};            ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
         hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다

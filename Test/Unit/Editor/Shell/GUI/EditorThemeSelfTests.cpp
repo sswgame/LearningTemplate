@@ -66,8 +66,8 @@ namespace sw::editor
                     // 세 번째 스와치(Neon Violet)의 색은 대화상자와 같은 토큰에서 읽는다 — 숫자를 따로 적으면 토큰 값(#RRGGBB 반올림)이 바뀔 때 어긋났다.
                     const Color violet = SW_THEME_COLOR( "AccentSwatch", "NeonViolet" );
                     // 스와치를 조준하는 동안(`pressOnMark` 가 Hovering) 같은 단계에 머문다 — 조준에 쓴 프레임만큼 단계 번호를 뺀다.
-                    SwatchTestState& stepProbe = context.getTestState<SwatchTestState>();
-                    switch ( context.getStepIndex() - stepProbe._hoverSteps )
+                    SwatchTestState& stepTestState = context.getTestState<SwatchTestState>();
+                    switch ( context.getStepIndex() - stepTestState._hoverSteps )
                     {
                         case 0:
                         {
@@ -92,7 +92,7 @@ namespace sw::editor
                         }
                         case 3:
                         {
-                            if ( EditorSelfTestUtil::pressOnMark( context, "theme.swatch.violet", stepProbe._hoverSteps ) == PressStep::Failed )
+                            if ( EditorSelfTestUtil::pressOnMark( context, "theme.swatch.violet", stepTestState._hoverSteps ) == PressStep::Failed )
                                 break;
                             return test::TestStep::Continue;
                         }

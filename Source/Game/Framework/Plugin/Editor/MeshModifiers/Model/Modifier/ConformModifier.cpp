@@ -243,7 +243,7 @@ namespace sw::editor
             job._pSurface    = &_surface;
             job._pPosition   = inoutMesh._positions.data();
             job._pNormal     = inoutMesh.hasNormal() ? inoutMesh._normals.data() : nullptr;
-            job._pWeight     = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
+            job._pWeights    = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
             job._pChunkMoved = chunkMovedList.data();
             job._vertexCount = inoutMesh.getVertexCount();
             job._mode        = static_cast<ConformMode>( getInt( _modeParam ) );
@@ -285,7 +285,7 @@ namespace sw::editor
             const SurfaceBVH* _pSurface{ nullptr };
             float3*           _pPosition{ nullptr };   ///< 제자리에서 옮긴다
             const float3*     _pNormal{ nullptr };     ///< 없으면 nullptr(법선 방식은 주축 방향으로 대신한다)
-            const float32*    _pWeight{ nullptr };     ///< 선택 가중치. 없으면 nullptr(모두 1)
+            const float32*    _pWeights{ nullptr };    ///< 선택 가중치. 없으면 nullptr(모두 1)
             uint8*            _pChunkMoved{ nullptr }; ///< 덩어리마다 하나라도 옮겼는지(워커가 공유 플래그를 쓰지 않게 덩어리 칸에 쓴다)
             size_t            _vertexCount{ 0 };
             ConformMode       _mode{ ConformMode::Closest };
@@ -308,7 +308,7 @@ namespace sw::editor
                     float3 target{ 0.0f, 0.0f, 0.0f };
                     if ( tryConformPoint( *_pSurface, point, direction, _mode, _offset, _maxDistance, scratchList, target ) == false )
                         continue;
-                    const float32 weight                                  = _pWeight != nullptr ? _pWeight[index] : 1.0f;
+                    const float32 weight                                  = _pWeights != nullptr ? _pWeights[index] : 1.0f;
                     _pPosition[index]                                     = float3::lerp( point, target, MathUtil::saturate( _amount * weight ) );
                     _pChunkMoved[index / MeshModifier::kChunkVertexCount] = 1;
                 }

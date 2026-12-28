@@ -79,18 +79,18 @@ namespace sw::engine_registration_test
     };
 
     /** @brief 칸을 가진 서브시스템입니다 — 칸 길(`engine::getSubsystem`) 조회가 초기화 의존 검사를 지나는지 본다. */
-    class SlotProbeSubsystem final : public Subsystem
+    class SlotTestSubsystem final : public Subsystem
     {
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
 
-        const utf8* getSubsystemName() const override { return "SlotProbe"; }
+        const utf8* getSubsystemName() const override { return "SlotTest"; }
 
-        SW_SUBSYSTEM_SLOT( SlotProbeSubsystem, Required, GameVisible );
+        SW_SUBSYSTEM_SLOT( SlotTestSubsystem, Required, GameVisible );
     };
 
     /**
-     * @brief 초기화에서 칸 길로 `SlotProbeSubsystem` 을 찾는 서브시스템입니다(범위를 거치지 않는다). 의존 선언은 @p dependencies 입니다.
+     * @brief 초기화에서 칸 길로 `SlotTestSubsystem` 을 찾는 서브시스템입니다(범위를 거치지 않는다). 의존 선언은 @p dependencies 입니다.
      * @tparam TTag 한 범위에 둘을 걸 때 타입을 가른다 — 범위는 타입마다 하나만 등록한다.
      */
     template <int32 TTag>
@@ -106,7 +106,7 @@ namespace sw::engine_registration_test
         }
         SubsystemInitResult initializeSubsystem() override
         {
-            (void)engine::getSubsystem<SlotProbeSubsystem>();
+            (void)engine::getSubsystem<SlotTestSubsystem>();
             return SubsystemInitResult::Succeeded;
         }
         const utf8*             getSubsystemName() const override { return _pName; }
@@ -122,7 +122,7 @@ namespace sw
 {
     SubsystemSlot engine_registration_test::RequiredValue::s_subsystemSlot{ nullptr, nullptr };
     SubsystemSlot engine_registration_test::OptionalValue::s_subsystemSlot{ nullptr, nullptr };
-    SubsystemSlot engine_registration_test::SlotProbeSubsystem::s_subsystemSlot{ nullptr, nullptr };
+    SubsystemSlot engine_registration_test::SlotTestSubsystem::s_subsystemSlot{ nullptr, nullptr };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEngineSubsystemRegistration )
@@ -210,11 +210,11 @@ namespace
         }
     };
 
-    /** @brief 받기 판정(`resolveDependency<TProbe>`)의 결과를 앞 범위의 `ResolveLog` 에 적고 @p T 를 만드는 공장 등록입니다. 멈추는 `get` 대신 오류 길을 본다. */
-    template <class T, class TProbe>
-    struct ResolveProbeRegistration : engine::EngineSubsystemRegistration
+    /** @brief 받기 판정(`resolveDependency<TDependency>`)의 결과를 앞 범위의 `ResolveLog` 에 적고 @p T 를 만드는 공장 등록입니다. 멈추는 `get` 대신 오류 길을 본다. */
+    template <class T, class TDependency>
+    struct RecordingResolveRegistration : engine::EngineSubsystemRegistration
     {
-        ResolveProbeRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
+        RecordingResolveRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
             : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
@@ -222,7 +222,7 @@ namespace
         static void runFactory( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
         {
             (void)build;
-            const expected<void> resolved = scope.resolveDependency<TProbe>();
+            const expected<void> resolved = scope.resolveDependency<TDependency>();
             scope.get<ResolveLog>()._errors.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
             (void)scope.emplaceSubsystem<T>();
         }
@@ -262,9 +262,9 @@ SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsS
 {
     TestRegistrationChains                                  chains;
     engine::EngineRegistrationList                          list{ chains._slot, chains._subsystem };
-    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ chains };
+    const TestSubsystemSlotRegistration<SlotTestSubsystem> slotRecord{ chains };
     SubsystemCollection                                     scope;
-    (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
+    (void)scope.emplaceSubsystem<SlotTestSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{} );
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
 
@@ -272,7 +272,7 @@ SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsS
     const string& error        = scope.getError();
     SW_EXPECT_FALSE( bInitialized );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "'ZLookup' failed to initialize" ), error.c_str() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'SlotProbe' without declaring it as a dependency" ), error.c_str() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( error, "looked up 'SlotTest' without declaring it as a dependency" ), error.c_str() );
     list.unlinkSubsystemSlots( scope );
 }
 
@@ -281,10 +281,10 @@ SW_TEST_CASE( EngineRegistrationTest, DeclaredSlotLookupDuringInitializeIsAllowe
 {
     TestRegistrationChains                                  chains;
     engine::EngineRegistrationList                          list{ chains._slot, chains._subsystem };
-    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ chains };
+    const TestSubsystemSlotRegistration<SlotTestSubsystem> slotRecord{ chains };
     SubsystemCollection                                     scope;
-    (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
-    (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{ "SlotProbe" } );
+    (void)scope.emplaceSubsystem<SlotTestSubsystem>();
+    (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{ "SlotTest" } );
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
 
     SW_EXPECT_TRUE_MSG( scope.initializeAll( SubsystemHostMask::All ), scope.getError().c_str() );
@@ -396,7 +396,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         TestRegistrationChains                        chains;
         engine::EngineRegistrationList                list{ chains._slot, chains._subsystem };
         const TestSubsystemRegistration<Alpha, Bravo> alphaRecord{ chains, Util::kStartup };
-        const ResolveProbeRegistration<Bravo, Alpha>  bravoRecord{ chains, Util::kStartup }; // Alpha 가 받아 돌린 Bravo 가 다시 Alpha 를 받는다
+        const RecordingResolveRegistration<Bravo, Alpha>  bravoRecord{ chains, Util::kStartup }; // Alpha 가 받아 돌린 Bravo 가 다시 Alpha 를 받는다
         ResolveLog                                    log;
         SubsystemCollection                           parentScope;
         SubsystemCollection                           scope{ &parentScope };
@@ -408,7 +408,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
     {
         TestRegistrationChains                       chains;
         engine::EngineRegistrationList               list{ chains._slot, chains._subsystem };
-        const ResolveProbeRegistration<Alpha, Bravo> alphaRecord{ chains, Util::kShared };
+        const RecordingResolveRegistration<Alpha, Bravo> alphaRecord{ chains, Util::kShared };
         const TestSubsystemRegistration<Bravo>       bravoRecord{ chains, Util::kStartup }; // Shared 공장은 Startup 의 것을 받지 못한다
         ResolveLog                                   log;
         SubsystemCollection                          parentScope;
@@ -421,10 +421,10 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
     {
         TestRegistrationChains                                  chains;
         engine::EngineRegistrationList                          list{ chains._slot, chains._subsystem };
-        const ResolveProbeRegistration<Alpha, RequiredValue>    alphaRecord{ chains, Util::kStartup };   // 같은 범위에 등록 없이 걸렸다
-        const ResolveProbeRegistration<Bravo, OptionalValue>    bravoRecord{ chains, Util::kStartup };   // 어디에도 없다
-        const ResolveProbeRegistration<Charlie, ResolveLog>     charlieRecord{ chains, Util::kStartup }; // 앞 범위에 있다 — 통과
-        const ResolveProbeRegistration<Delta, const ResolveLog> deltaRecord{ chains, Util::kStartup };   // const 로 받아도 const 없이 건 칸을 찾는다 — 통과
+        const RecordingResolveRegistration<Alpha, RequiredValue>    alphaRecord{ chains, Util::kStartup };   // 같은 범위에 등록 없이 걸렸다
+        const RecordingResolveRegistration<Bravo, OptionalValue>    bravoRecord{ chains, Util::kStartup };   // 어디에도 없다
+        const RecordingResolveRegistration<Charlie, ResolveLog>     charlieRecord{ chains, Util::kStartup }; // 앞 범위에 있다 — 통과
+        const RecordingResolveRegistration<Delta, const ResolveLog> deltaRecord{ chains, Util::kStartup };   // const 로 받아도 const 없이 건 칸을 찾는다 — 통과
         ResolveLog                                              log;
         RequiredValue                                           required{ 1 };
         SubsystemCollection                                     parentScope;
@@ -533,15 +533,15 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     list.createSubsystems( Util::kStartup, clientScope, clientBuild );
     SW_EXPECT_EQUAL( string( "Alpha ClientOnly" ), Util::joinAddedNames( clientScope ) );
 
-    TestRegistrationChains                                      probeChains;
-    engine::EngineRegistrationList                              probeList{ probeChains._slot, probeChains._subsystem };
-    const TestSubsystemRegistration<ClientOnlySubsystem>        probeClient{ probeChains, Util::kStartup };
-    const ResolveProbeRegistration<Bravo, ClientOnlySubsystem>  bravoRecord{ probeChains, Util::kStartup }; // 서버에서 ClientOnly 를 받는다
+    TestRegistrationChains                                      testChains;
+    engine::EngineRegistrationList                              testList{ testChains._slot, testChains._subsystem };
+    const TestSubsystemRegistration<ClientOnlySubsystem>        clientOnlyRecord{ testChains, Util::kStartup };
+    const RecordingResolveRegistration<Bravo, ClientOnlySubsystem>  bravoRecord{ testChains, Util::kStartup }; // 서버에서 ClientOnly 를 받는다
     ResolveLog                                                  log;
     SubsystemCollection                                         parentScope;
-    SubsystemCollection                                         probeScope{ &parentScope };
+    SubsystemCollection                                         childScope{ &parentScope };
     SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
-    probeList.createSubsystems( Util::kStartup, probeScope, serverBuild );
+    testList.createSubsystems( Util::kStartup, childScope, serverBuild );
     SW_REQUIRE_EQUAL( size_t{ 1 }, log._errors.size() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( log._errors[0], "이 호스트에서 만들지 않는" ) && StringUtil::contains( log._errors[0], "ClientOnly" ), log._errors[0] );
 }

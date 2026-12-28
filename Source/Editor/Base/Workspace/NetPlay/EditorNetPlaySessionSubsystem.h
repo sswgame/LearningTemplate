@@ -196,7 +196,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool requestObjectHashes( int32 processIndex, uint64 minTick );
 
-        bool isRunning() const { return _processList.empty() == false; }
+        bool isRunning() const { return _childProcesses.empty() == false; }
         /** @brief `requestStop` 뒤 프로세스 거두기 · 트레이스 합치기가 아직 끝나지 않았으면 true 입니다. 이 동안 `isRunning` 은 거짓이고 `start` 는 거절한다. */
         bool isStopping() const { return _stopPhase != StopPhase::Idle; }
         /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`NetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
@@ -208,7 +208,7 @@ namespace sw::editor
         uint16 getDebugChannelPort() const { return _debugChannelPort; }
         /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. 보기는 세션이 쥔 값을 가리킨다(사본을 만들지 않는다). */
         string_view getDebugChannelToken() const { return _debugChannelToken.reveal(); }
-        int32       getProcessCount() const { return static_cast<int32>( _processList.size() ); }
+        int32       getProcessCount() const { return static_cast<int32>( _childProcesses.size() ); }
         /** @brief 세션을 시작할 때마다 오르는 번호입니다. 세션별 기록(Profiler 탭의 시계열)이 세션이 바뀌었는지 본다 — 포트는 프리셋이 고정하면 세션마다 같다. */
         uint32 getSessionSerial() const { return _sessionSerial; }
         /** @brief 프로세스 @p processIndex 의 상태를 빌려줍니다(사본 없음 — 다음 `update` 까지 유효하다). 없는 번호면 빈 상태입니다. */
@@ -313,7 +313,7 @@ namespace sw::editor
     private:
         EventCount                                                                       _childActivity; ///< 읽기 스레드가 줄 · 끝남을 적을 때 깨운다(`updateUntil` · `stopAndWait` 가 잠드는 곳). 맨 앞에 둔다 — 자식 목록보다 나중에 진다
         Processes                                                                        _processes;
-        vector<unique_ptr<ChildProcess>>                                                 _processList;
+        vector<unique_ptr<ChildProcess>>                                                 _childProcesses;
         vector<unique_ptr<ChildProcess>>                                                 _stoppingProcesses; ///< `requestStop` 이 옮긴 프로세스(멈춤이 끝날 때까지 산다 - 잡이 읽기 스레드를 원시 포인터로 합류한다)
         unique_ptr<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>> _pStopJob;          ///< 읽기 스레드 합류 · 트레이스 합치기 잡
         unique_ptr<EditorRemoteInspector>                                                _pRemoteInspector;

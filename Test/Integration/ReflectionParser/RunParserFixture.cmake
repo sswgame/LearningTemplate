@@ -7,8 +7,8 @@
 #   // EXPECT-NOT-GEN: <글>    <이름>.gen.cpp 에 이 글이 없다.
 #   // EXPECT-META: <글>       <이름>.gen.meta.cpp(개발 전용 에디터 메타데이터 단위)에 이 글이 있다.
 #   // EXPECT-NOT-ASSET-FIELD: <이름>  AssetReferenceFields.list 에 그 이름의 줄이 없다(대상 · 쓰임과 무관).
-#   // EXPECT-TYPE: <FQN>      ReflectedTypes.list 에 `<FQN>\t<모듈>` 줄이 있다.
-#   // EXPECT-NOT-TYPE: <FQN>  ReflectedTypes.list 에 `<FQN>\t<모듈>` 줄이 없다(개발 전용 형식은 배포 구성이 모르니 목록에 싣지 않는다).
+#   // EXPECT-TYPE: <정규 이름>      ReflectedTypes.list 에 `<정규 이름>\t<모듈>` 줄이 있다.
+#   // EXPECT-NOT-TYPE: <정규 이름>  ReflectedTypes.list 에 `<정규 이름>\t<모듈>` 줄이 없다(개발 전용 형식은 배포 구성이 모르니 목록에 싣지 않는다).
 #   // EXPECT-ASSET-FIELD: <이름> <대상> <쓰임>  AssetReferenceFields.list 에 `<이름>\t<대상>\t<쓰임>` 줄이 있다(쓰임은 read · write).
 #   // TARGET-DEFINE: <이름>=<값>  파서에 `-D<이름>=<값>` 을 대상 인자로 넘긴다(그 타깃의 컴파일 정의).
 #   // TARGET-OPTION: <옵션>     파서에 `--target-option <옵션>` 을 넘긴다(그 타깃의 컴파일 옵션).

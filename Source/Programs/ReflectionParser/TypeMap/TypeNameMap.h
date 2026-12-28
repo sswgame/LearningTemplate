@@ -25,7 +25,7 @@ namespace sw
         /** @brief `<>` · `()` 밖의 `,` 만 분할하고 각 토큰을 trim 합니다(`map<K, V>` · `f32(_x,_y)` 가 한 토큰). */
         static vector<string> splitCommaRespectingAngles( string_view inner );
 
-        /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */
+        /** @brief 정규 이름(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */
         static string_view getScopeLeaf( string_view fullyQualifiedName ) { return ReflectionNameUtil::getScopeLeaf( StringUtil::trim( fullyQualifiedName ) ); }
 
         /** @brief 바깥 범위와 잎을 `::` 로 잇습니다(`sw::Foo` + `_bar` → `sw::Foo::_bar`). 별칭 키 · 오류 글의 `타입::멤버` 가 함께 쓴다. */

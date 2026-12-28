@@ -161,7 +161,7 @@ namespace sw
 
     /**
      * @brief 입력 하나의 스탬프(`<.gen.cpp>.stamp`) 한 장 - 마지막으로 성공한 생성이 그 입력에 대해 안 사실입니다.
-     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flagenum <기반 타입>\t<FQN>`(비트 연산자를 켜는 ENUM(Flags) 마다), `type <FQN>\t<등록 이름>`(타입 · 열거형마다), `schema <FQN> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `dep <시각> <경로>`.
+     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flagenum <기반 타입>\t<정규 이름>`(비트 연산자를 켜는 ENUM(Flags) 마다), `type <정규 이름>\t<등록 이름>`(타입 · 열거형마다), `schema <정규 이름> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `dep <시각> <경로>`.
      *          FlagOps 우산 · `ReflectedTypes.list` · `LayoutSchemas.gen.txt` 는 이 사실만 읽는다 - 생성 글에서 표식 글자를 찾지 않는다.
      *          스탬프가 없으면 산출물은 자리 표시자다(CMake 가 자리 표시자를 심을 때 스탬프를 지운다).
      */

@@ -230,10 +230,10 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
 SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
 {
 
-    sw::array<int32, 4>                   arr = { 1, 2, 3, 4 };
+    sw::array<int32, 4>                   values = { 1, 2, 3, 4 };
     sw::ArrayWrapper<sw::array<int32, 4>> wrappers;
-    SW_EXPECT_EQUAL( 4u, wrappers.getSize( &arr ) );
-    SW_EXPECT_EQUAL( 3, *static_cast<int32*>( wrappers.getElement( &arr, 2 ) ) );
+    SW_EXPECT_EQUAL( 4u, wrappers.getSize( &values ) );
+    SW_EXPECT_EQUAL( 3, *static_cast<int32*>( wrappers.getElement( &values, 2 ) ) );
 
     sw::unordered_set<sw::string>                          uSet = { "alpha", "beta" };
     sw::UnorderedSetWrapper<sw::unordered_set<sw::string>> uSetWrapper;
@@ -736,23 +736,23 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
 {
-    sw::array<int32, 4>                   arr = { 1, 2, 3, 4 };
+    sw::array<int32, 4>                   values = { 1, 2, 3, 4 };
     sw::ArrayWrapper<sw::array<int32, 4>> wrappers;
 
     int32 nextValue{ 10 };
     for ( size_t elementIndex = 0; elementIndex < 4; ++elementIndex )
     {
-        const bool bAppended = wrappers.appendElement( &arr, elementIndex, SW_DELEGATE_LAMBDA( sw::ElementFillDelegate, [&]( void* pElement ) -> bool
+        const bool bAppended = wrappers.appendElement( &values, elementIndex, SW_DELEGATE_LAMBDA( sw::ElementFillDelegate, [&]( void* pElement ) -> bool
         {
             *static_cast<int32*>( pElement ) = nextValue++;
             return true;
         } ) );
         SW_EXPECT_TRUE( bAppended );
     }
-    SW_EXPECT_TRUE( arr[0] == 10 && arr[1] == 11 && arr[2] == 12 && arr[3] == 13 );
+    SW_EXPECT_TRUE( values[0] == 10 && values[1] == 11 && values[2] == 12 && values[3] == 13 );
 
     bool       bFillCalled = false;
-    const bool bOverflow   = wrappers.appendElement( &arr, 4, SW_DELEGATE_LAMBDA( sw::ElementFillDelegate, [&]( void* pElement ) -> bool
+    const bool bOverflow   = wrappers.appendElement( &values, 4, SW_DELEGATE_LAMBDA( sw::ElementFillDelegate, [&]( void* pElement ) -> bool
       {
         bFillCalled                      = true;
         *static_cast<int32*>( pElement ) = 999;
@@ -760,8 +760,8 @@ SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
     } ) );
     SW_EXPECT_FALSE_MSG( bOverflow, "고정 배열의 칸보다 많은 원소를 받았다고 답하면 안 됩니다" );
     SW_EXPECT_FALSE_MSG( bFillCalled, "거절했는데 읽기 콜백이 불렸습니다" );
-    SW_EXPECT_EQUAL( 13, arr[3] );
-    SW_EXPECT_EQUAL( 4u, wrappers.getSize( &arr ) );
+    SW_EXPECT_EQUAL( 13, values[3] );
+    SW_EXPECT_EQUAL( 4u, wrappers.getSize( &values ) );
 }
 
 /**

@@ -102,12 +102,12 @@ namespace sw
 
     // ── 리플렉션 인터페이스 표(`PROPERTY( Interface = I )`) ────────────────────────
     // 언리얼 `UClass::Interfaces`(`FImplementedInterface`: 인터페이스 클래스 + 포인터 오프셋)와 같은 자리다. 다른 점은 다중 상속 대신 포트 멤버라는 것 —
-    // "기반 하나" 규칙(CppStyle)을 지키고, 포트는 주인 포인터를 든다(`InterfacePortOwner`). 이름은 정규 FQN 이다 — 조상 표(`TypeCastHeader`)처럼
+    // "기반 하나" 규칙(CppStyle)을 지키고, 포트는 주인 포인터를 든다(`InterfacePortOwner`). 이름은 정규 이름이다 — 조상 표(`TypeCastHeader`)처럼
     // 포인터가 아니라 이름을 견줘 모듈을 다시 올려도 같은 칸이다. 이 헤더의 pch 밖 포함 상한(header-include-limits) 때문에 따로 떼지 않는다.
     /** @brief 표의 한 칸입니다. */
     struct TypeInterfaceEntry
     {
-        hashed_string _interfaceName{}; ///< 인터페이스 형식의 정규 FQN(`TypeInfo::_fullyQualifiedName`)
+        hashed_string _interfaceName{}; ///< 인터페이스 형식의 정규 이름(`TypeInfo::_fullyQualifiedName`)
         uint32        _portOffset{ 0 }; ///< 형식 시작에서 포트 멤버까지의 바이트
 
         bool operator==( const TypeInterfaceEntry& other ) const { return _interfaceName == other._interfaceName && _portOffset == other._portOffset; }
@@ -222,7 +222,7 @@ namespace sw
             vector<const PropertyInfo*>                       _properties;               ///< 기반부터, 파생이 같은 이름을 제자리에서 덮는다
             unordered_map<hashed_string, const PropertyInfo*> _nameToProperty;           ///< 이름과 별칭에서 항목으로. 뒤의 항목(파생)이 앞(기반)을 덮는다
             TypeInterfaceTable                                _interfaces;               ///< 조상부터 합친 인터페이스 표(`PROPERTY( Interface )`) — 찾기에 사슬 걷기가 없다
-            vector<hashed_string>                             _registeredComponentTypes; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 FQN(`SW_REGISTERED_COMPONENT`)
+            vector<hashed_string>                             _registeredComponentTypes; ///< 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식의 정규 이름(`SW_REGISTERED_COMPONENT`)
         };
 
     private:
@@ -350,17 +350,17 @@ namespace sw
         const TypeInfo* ( *_pFind )( const void* pContext, const hashed_string& name );
 
         const TypeInfo* find( const hashed_string& name ) const { return _pFind( _pContext, name ); }
-        /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 FQN, 못 찾으면 그 이름)으로 견준다. */
+        /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 네임스페이스까지 적은 이름, 못 찾으면 그 이름)으로 견준다. */
         bool isSameType( const hashed_string& name, const hashed_string& target ) const;
         /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 빈 이름 · 모르는 이름 · 원시 타입은 nullptr 입니다. */
         const TypeInfo* findStructType( const hashed_string& name ) const;
     };
 
-    /// @brief 등록된 타입의 정보입니다. FQN, 프로퍼티, 메서드, 생성 가능 여부를 담습니다.
+    /// @brief 등록된 타입의 정보입니다. 정규 이름, 프로퍼티, 메서드, 생성 가능 여부를 담습니다.
     struct SW_API TypeInfo
     {
         /**
-         * @brief 루트부터 자기까지의 이름(FQN 의 intern 인덱스) 을 깊이 순서로 적은 조상 테이블과 자기 깊이입니다. 맨 앞 멤버다 — `castTo` 가
+         * @brief 루트부터 자기까지의 이름(정규 이름의 intern 인덱스) 을 깊이 순서로 적은 조상 테이블과 자기 깊이입니다. 맨 앞 멤버다 — `castTo` 가
          *        이 타입을 전방 선언만 보고 그 주소에서 읽는다(`TypeCastHeader::of`, TypeInfo.cpp 의 `static_assert` 가 지킨다).
          * @details 캐스트의 핫패스는 이 테이블만 본다. `테이블[pTarget 의 깊이] == pTarget 의 이름` 이면 파생 관계다.
          *          포인터가 아니라 이름을 비교하므로, 레지스트리 밖 사본(테스트 목이 손으로 만든 `StaticType()`)도 이름이 같으면 같은 타입으로 본다.
@@ -379,7 +379,7 @@ namespace sw
          * @details 언리얼의 `UClass` 가 리플렉션 정보와 생성 함수(`ClassConstructor`)를 함께 가지는 것과 같다. 이름으로 컴포넌트를 만드는 경로
          *          (`GameObjectManager::addComponentByName` 이고, 씬 로드, 프리팹 로드, 에디터가 쓴다)는 이 함수 하나를 본다.
          *          코드젠이 추상이 아닌 컴포넌트 타입마다 채운다. 모듈 코드를 가리키므로 모듈을 해제할 때(`clearContent`) 비우고,
-         *          같은 FQN 을 다시 등록하면 새 이미지의 주소로 덮어쓴다.
+         *          같은 정규 이름을 다시 등록하면 새 이미지의 주소로 덮어쓴다.
          */
         void* ( *_addComponent )( void* pOwner ); // 불투명하다 — 리플렉션(1 층)은 Object 층(5 층)의 형식을 모른다. 부르는 쪽(Object 층)이 형을 되돌린다
         /** @brief `REFLECT( ReadValidate = fn )` 의 읽기 검사 함수입니다(배포에서도 돈다). 없으면 nullptr 입니다. 모듈 코드를 가리키므로 `clearContent` 가 비웁니다. */
@@ -424,7 +424,7 @@ namespace sw
         uint32           _typeID;
         /**
          * @brief 이 내용이 등록된 때의 타입 표 세대입니다(`TypeRegistry::registerClass` 가 적는다, 사본 · 미등록은 0).
-         * @details 같은 FQN 을 다시 등록하면(핫 리로드) 주소는 그대로 두고 목록을 바꾸므로 이 값이 바뀐다 — 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡았음을 안다.
+         * @details 같은 정규 이름을 다시 등록하면(핫 리로드) 주소는 그대로 두고 목록을 바꾸므로 이 값이 바뀐다 — 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡았음을 안다.
          */
         uint32 _contentGeneration;
         /** @brief 켜진 `TypeDescFlag` 비트입니다. 서술자(`TypeDesc::_flags`)를 그대로 옮긴다. */
@@ -556,7 +556,7 @@ namespace sw
         void rebuildDerivedCaches();
         /** @brief 레지스트리에 살아 있으면 true 입니다. 모듈을 해제하면 내려가고 다시 등록하면 올라갑니다. 사본은 항상 true 입니다. */
         bool isAlive() const { return _castHeader.isAlive(); }
-        /** @brief 짧은 이름이 있으면 그것, 없으면 FQN 입니다. 별칭 · 와이어 이름 표가 이 타입을 부르는 이름이다. */
+        /** @brief 짧은 이름이 있으면 그것, 없으면 정규 이름입니다. 별칭 · 와이어 이름 표가 이 타입을 부르는 이름이다. */
         const hashed_string& getCanonicalName() const { return _name.empty() ? _fullyQualifiedName : _name; }
         /**
          * @brief 묘비로 남길 때 모듈이 가지고 있던 내용을 비웁니다. 이름, id, 모듈만 남습니다.
@@ -578,7 +578,7 @@ namespace sw
          */
         const TypeInterfaceTable& getInterfaces( TypeScope scope = TypeScope::WithBase ) const;
         /**
-         * @brief 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식(`SW_REGISTERED_COMPONENT`)의 FQN 입니다 — 이 형식의 인스턴스가 오르는 목록들이다.
+         * @brief 조상부터 자신까지 씬 레지스트리 목록을 가지는 형식(`SW_REGISTERED_COMPONENT`)의 정규 이름입니다 — 이 형식의 인스턴스가 오르는 목록들이다.
          * @details `ComponentRegistry::addComponent` 가 등록마다 읽는다(지어 둔 판 하나 — 사슬을 걷지 않는다).
          */
         const vector<hashed_string>& getRegisteredComponentTypes() const;

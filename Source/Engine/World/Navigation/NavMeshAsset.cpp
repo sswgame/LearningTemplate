@@ -51,7 +51,7 @@ namespace sw
             {
                 const INavMesh*                _pNavMesh{ nullptr };
                 const NavMeshGeometry*         _pGeometry{ nullptr };
-                const vector<NavConvexVolume>* _pExtraVolume{ nullptr };
+                const vector<NavConvexVolume>* _pExtraVolumes{ nullptr };
                 int32                          _tileCountX{ 0 };
 
                 /** @brief 타일 @p tileIndex 를 구워 제 칸 @p outBake 에 씁니다(`parallelFor` 본문 — 타일 저장소 · 지오메트리는 읽기만 한다). */
@@ -59,7 +59,7 @@ namespace sw
                 {
                     const int32 tileX   = static_cast<int32>( tileIndex ) % _tileCountX;
                     const int32 tileZ   = static_cast<int32>( tileIndex ) / _tileCountX;
-                    outBake._bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pExtraVolume, tileX, tileZ, outBake._tile ) ? SW_TRUE : SW_FALSE;
+                    outBake._bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pExtraVolumes, tileX, tileZ, outBake._tile ) ? SW_TRUE : SW_FALSE;
                 }
             };
         };
@@ -279,7 +279,7 @@ namespace sw
             _entries.push_back( std::move( entry ) );
     }
 
-    bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats,
+    bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes, NavMeshBakeStats* pOutStats,
                                      vector<NavTileData>* pOutTiles )
     {
         const Stopwatch    stopwatch;
@@ -294,10 +294,10 @@ namespace sw
         SW_PROFILE_SCOPE( "Nav.bake.tiles" );
         vector<NavMeshAssetInternal::TileBake> bakes( tileCount );
         NavMeshAssetInternal::BakeJob          job{};
-        job._pNavMesh     = &navMesh;
-        job._pGeometry    = &geometry;
-        job._pExtraVolume = pExtraVolume;
-        job._tileCountX   = MathUtil::max( 1, grid._tileCountX );
+        job._pNavMesh      = &navMesh;
+        job._pGeometry     = &geometry;
+        job._pExtraVolumes = pExtraVolumes;
+        job._tileCountX    = MathUtil::max( 1, grid._tileCountX );
         engine::parallelFor( span<NavMeshAssetInternal::TileBake>( bakes ), ParallelSchedule::serialBelow( 2 ), job );
 
         uint32 failedCount = 0;

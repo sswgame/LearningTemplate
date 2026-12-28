@@ -223,10 +223,10 @@ namespace
             _ranCount.fetch_add( 1, std::memory_order_relaxed );
             if ( level + 1 < kDepth )
             {
-                DeepNestedWaitTestState* pProbe = this;
+                DeepNestedWaitTestState* pTestState = this;
                 sw::TaskGroupHandle  taskGroup  = _pManager->createTaskGroup();
-                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
-                        { pProbe->runLevel( level + 1 ); } ) );
+                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, level]()
+                        { pTestState->runLevel( level + 1 ); } ) );
                 taskGroup.addTask( next );
                 next.submit();
                 _pManager->waitTaskGroup( taskGroup );
@@ -2468,19 +2468,19 @@ SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
     constexpr uint32  kCount = 5000;
     sw::atomic<int32> nonEmptyAbsentCount{ 0 };
     sw::atomic<int32> wrongSliceCount{ 0 };
-    auto              fill = [&nonEmptyAbsentCount, &wrongSliceCount]( uint32 start, uint32 end, sw::span<uint32> outIndex, sw::span<float32> outHalf, sw::span<uint8> outAbsent )
+    auto              fill = [&nonEmptyAbsentCount, &wrongSliceCount]( uint32 start, uint32 end, sw::span<uint32> outIndices, sw::span<float32> outHalves, sw::span<uint8> outAbsent )
     {
         if ( outAbsent.empty() == false )
             nonEmptyAbsentCount.fetch_add( 1, std::memory_order_relaxed );
-        if ( outIndex.size() != end - start || outHalf.size() != end - start )
+        if ( outIndices.size() != end - start || outHalves.size() != end - start )
         {
             wrongSliceCount.fetch_add( 1, std::memory_order_relaxed );
             return;
         }
         for ( uint32 index = start; index < end; ++index )
         {
-            outIndex[index - start] += index + 1u;
-            outHalf[index - start] += static_cast<float32>( index ) * 0.5f;
+            outIndices[index - start] += index + 1u;
+            outHalves[index - start] += static_cast<float32>( index ) * 0.5f;
         }
     };
     for ( uint32 round = 0; round < 2; ++round )
@@ -2516,37 +2516,37 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
     QueueOverflowTestState  testState;
-    QueueOverflowTestState* pProbe   = &testState;
-    sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pProbe]()
+    QueueOverflowTestState* pTestState   = &testState;
+    sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pTestState]()
          {
         for ( int32 index = 0; index < QueueOverflowTestState::kHighCount; ++index )
         {
-            sw::TaskHandle high = manager.emplaceTask( "OverflowHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, index]()
+            sw::TaskHandle high = manager.emplaceTask( "OverflowHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, index]()
                  {
-                if ( pProbe->_highNext.fetch_add( 1, std::memory_order_relaxed ) != index )
-                    pProbe->_highOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
-                pProbe->finishOne();
+                if ( pTestState->_highNext.fetch_add( 1, std::memory_order_relaxed ) != index )
+                    pTestState->_highOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
+                pTestState->finishOne();
             } ) );
             high.setPriority( sw::Priority::High );
             high.submit();
         }
         for ( int32 index = 0; index < QueueOverflowTestState::kLowCount; ++index )
         {
-            sw::TaskHandle low = manager.emplaceTask( "OverflowLow", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, index]()
+            sw::TaskHandle low = manager.emplaceTask( "OverflowLow", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, index]()
                  {
-                if ( pProbe->_lowNext.fetch_add( 1, std::memory_order_relaxed ) != index )
-                    pProbe->_lowOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
-                pProbe->finishOne();
+                if ( pTestState->_lowNext.fetch_add( 1, std::memory_order_relaxed ) != index )
+                    pTestState->_lowOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
+                pTestState->finishOne();
             } ) );
             low.setPriority( sw::Priority::Low );
             low.submit();
         }
         for ( int32 index = 0; index < QueueOverflowTestState::kNormalCount; ++index )
         {
-            sw::TaskHandle normal = manager.emplaceTask( "OverflowNormal", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
+            sw::TaskHandle normal = manager.emplaceTask( "OverflowNormal", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState]()
                  {
-                pProbe->_normalRanCount.fetch_add( 1, std::memory_order_relaxed );
-                pProbe->finishOne();
+                pTestState->_normalRanCount.fetch_add( 1, std::memory_order_relaxed );
+                pTestState->finishOne();
             } ) );
             normal.submit();
         }
@@ -2706,11 +2706,11 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     DeepNestedWaitTestState  testState;
-    DeepNestedWaitTestState* pProbe   = &testState;
+    DeepNestedWaitTestState* pTestState   = &testState;
     testState._pManager               = &manager;
     sw::TaskGroupHandle rootGroup = manager.createTaskGroup();
-    sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
-              { pProbe->runLevel( 0 ); } ) );
+    sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState]()
+              { pTestState->runLevel( 0 ); } ) );
     rootGroup.addTask( root );
     root.submit();
     manager.waitTaskGroup( rootGroup );

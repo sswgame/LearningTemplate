@@ -170,7 +170,7 @@ SW_TEST_CASE( RenderDebugRegistryTest, BufferReadRequestIsReplaced )
     } );
     SW_REQUIRE_TRUE( registry.copyBufferContent( content ) );
     SW_EXPECT_EQUAL( serial, registry.getBufferContentSerial() );
-    SW_EXPECT_EQUAL( size_t{ 8 }, content._byte.size() );
+    SW_EXPECT_EQUAL( size_t{ 8 }, content._bytes.size() );
 }
 
 /**

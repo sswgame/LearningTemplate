@@ -24,7 +24,7 @@ using namespace sw;
 namespace
 {
     /** @brief 불린 횟수를 세는 어빌리티입니다. */
-    class ProbeAbility final : public Ability
+    class CountingAbility final : public Ability
     {
     public:
         uint32 _activatedCount{ 0 };
@@ -39,7 +39,7 @@ namespace
         uint8  _bCommitOnActivate : 1;
         uint8  _bReject           : 1;
 
-        ProbeAbility()
+        CountingAbility()
             : _bEndAtOnce{ SW_FALSE }
             , _bCommitOnActivate{ SW_FALSE }
             , _bReject{ SW_FALSE }
@@ -119,10 +119,10 @@ namespace
 
         ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
-        ProbeAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySpecHandle::kNoInputID ) const
+        CountingAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySpecHandle::kNoInputID ) const
         {
-            unique_ptr<ProbeAbility> pAbility = make_unique<ProbeAbility>();
-            ProbeAbility&            ability  = *pAbility;
+            unique_ptr<CountingAbility> pAbility = make_unique<CountingAbility>();
+            CountingAbility&            ability  = *pAbility;
             ability.setDef( config );
             (void)_pAbilities->giveAbility( std::move( pAbility ), 1, inputID );
             return ability;
@@ -760,7 +760,7 @@ SW_TEST_CASE( AbilityEffectTest, CostSumsModifiersOfTheSameAttribute )
 SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
 {
     AbilityFixture           fixture;
-    ProbeAbility& ability = fixture.give();
+    CountingAbility& ability = fixture.give();
     SW_EXPECT_EQUAL( 1u, ability._grantedCount );
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getAbilityCount() );
     const AbilitySpecHandle handle = ability.getSpecHandle();
@@ -789,7 +789,7 @@ SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
     uint32                  endedLater   = 0;
     Subscription            subscription = fixture._pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&]( const Ability&, bool bCancelled )
                { endedLater += bCancelled ? 1u : 0u; } ) );
-    ProbeAbility&           ability      = fixture.give();
+    CountingAbility&           ability      = fixture.give();
     const AbilitySpecHandle handle       = ability.getSpecHandle();
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     SW_EXPECT_TRUE( fixture._pAbilities->clearAbility( handle ) );
@@ -801,7 +801,7 @@ SW_TEST_CASE( AbilityTest, RetriggerRestartsARunningAbility )
     AbilityFixture        fixture;
     AbilityDef config;
     config._bRetriggerInstancedAbility = SW_TRUE;
-    ProbeAbility&           ability    = fixture.give( config );
+    CountingAbility&           ability    = fixture.give( config );
     const AbilitySpecHandle handle     = ability.getSpecHandle();
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
@@ -825,7 +825,7 @@ SW_TEST_CASE( AbilityTest, TagConditionsDecideActivation )
     AbilityDef  config;
     config._activationRequiredTags  = Util::makeTags( { armed } );
     config._activationBlockedTags   = Util::makeTags( { stunned } );
-    ProbeAbility&           ability = fixture.give( config );
+    CountingAbility&           ability = fixture.give( config );
     const AbilitySpecHandle handle  = ability.getSpecHandle();
     SW_EXPECT_TRUE( fixture._pAbilities->canActivateAbility( handle ) == AbilityActivationResult::MissingRequiredTag );
     fixture._pAbilities->getOwnedTagCounts().updateCount( armed, 1 );
@@ -844,13 +844,13 @@ SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
     const TagID casting = "Test.State.Casting"_tag;
     AbilityDef  meleeConfig;
     meleeConfig._abilityTags = Util::makeTags( { melee } );
-    ProbeAbility& swing      = fixture.give( meleeConfig );
+    CountingAbility& swing      = fixture.give( meleeConfig );
 
     AbilityDef spellConfig;
     spellConfig._activationOwnedTags     = Util::makeTags( { casting } );
     spellConfig._blockAbilitiesWithTags  = Util::makeTags( { melee } );
     spellConfig._cancelAbilitiesWithTags = Util::makeTags( { melee } );
-    ProbeAbility& spell                  = fixture.give( spellConfig );
+    CountingAbility& spell                  = fixture.give( spellConfig );
 
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( swing.getSpecHandle() ) == AbilityActivationResult::Activated );
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( spell.getSpecHandle() ) == AbilityActivationResult::Activated );
@@ -873,7 +873,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
     AbilityDef config;
     config._pCostEffect            = pCost;
     config._pCooldownEffect        = pCooldown;
-    ProbeAbility& ability          = fixture.give( config );
+    CountingAbility& ability          = fixture.give( config );
     ability._bCommitOnActivate     = SW_TRUE;
     ability._bEndAtOnce            = SW_TRUE;
     const AbilitySpecHandle handle = ability.getSpecHandle();
@@ -892,7 +892,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
 SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
 {
     AbilityFixture           fixture;
-    ProbeAbility& ability = fixture.give( AbilityDef{}, 3 );
+    CountingAbility& ability = fixture.give( AbilityDef{}, 3 );
     fixture._pAbilities->abilityInputPressed( 9 );
     SW_EXPECT_EQUAL( 0u, ability._activatedCount );
     fixture._pAbilities->abilityInputPressed( AbilitySpecHandle::kNoInputID );
@@ -911,7 +911,7 @@ SW_TEST_CASE( AbilityTest, EventsTriggerByTagHierarchy )
     AbilityFixture        fixture;
     AbilityDef config;
     config._triggerEventTags = Util::makeTags( { "Test.Event.Hit"_tag } );
-    ProbeAbility& ability    = fixture.give( config );
+    CountingAbility& ability    = fixture.give( config );
     ability._bEndAtOnce      = SW_TRUE;
 
     SW_EXPECT_EQUAL( 1, fixture._pAbilities->handleGameplayEvent( "Test.Event.Hit.Fire"_tag, AbilityEventData{} ) );
@@ -941,7 +941,7 @@ SW_TEST_CASE( AbilityTest, OwnedTagTriggersOnlyWhenItAppears )
     const TagID burning = "Test.State.Burning"_tag;
     AbilityDef  config;
     config._ownedTagTriggerTags = Util::makeTags( { burning } );
-    ProbeAbility& ability       = fixture.give( config );
+    CountingAbility& ability       = fixture.give( config );
     ability._bEndAtOnce         = SW_TRUE;
     fixture._pAbilities->getOwnedTagCounts().updateCount( burning, 1 );
     SW_EXPECT_EQUAL( 1u, ability._activatedCount );
@@ -955,7 +955,7 @@ SW_TEST_CASE( AbilityTest, ActivateByTagAndCancelAll )
     const TagID melee = "Test.Ability.Melee"_tag;
     AbilityDef  config;
     config._abilityTags   = Util::makeTags( { "Test.Ability.Melee.Swing"_tag } );
-    ProbeAbility& ability = fixture.give( config );
+    CountingAbility& ability = fixture.give( config );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbilitiesByTag( Util::makeTags( { melee } ) ) );
     SW_EXPECT_TRUE( ability.isActive() );
     SW_EXPECT_FALSE( fixture._pAbilities->tryActivateAbilitiesByTag( Util::makeTags( { "Test.Ability.Other"_tag } ) ) );
@@ -972,8 +972,8 @@ SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
     AbilityFixture                     fixture;
     AbilitySystemComponent* pAbilities   = fixture._pAbilities;
     uint32                  ends         = 0;
-    ProbeAbility&           first        = fixture.give();
-    ProbeAbility&           second       = fixture.give();
+    CountingAbility&           first        = fixture.give();
+    CountingAbility&           second       = fixture.give();
     const AbilitySpecHandle firstHandle  = first.getSpecHandle();
     const AbilitySpecHandle secondHandle = second.getSpecHandle();
     Subscription            subscription = pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&, pAbilities, secondHandle]( const Ability&, bool )
@@ -1007,7 +1007,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
 
-    ProbeAbility& ability = fixture.give();
+    CountingAbility& ability = fixture.give();
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() ); // 받기만 한 어빌리티는 돌지 않는다
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( ability.getSpecHandle() ) == AbilityActivationResult::Activated );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );

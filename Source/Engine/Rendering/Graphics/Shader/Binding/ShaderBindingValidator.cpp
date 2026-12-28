@@ -211,16 +211,16 @@ namespace sw
                 outList.push_back( std::move( reflected ) );
             }
 
-            static void report( vector<ShaderBindingValidator>* pOutIssue, string_view shaderLabel, const string& resource, string&& message, uint32& inoutCount )
+            static void report( vector<ShaderBindingValidator>* pOutIssues, string_view shaderLabel, const string& resource, string&& message, uint32& inoutCount )
             {
                 ++inoutCount;
                 SW_LOG_ERROR_ID( "ShaderBindingValidator.ContractViolated", "[Binding contract] %# - %#: %#", string( shaderLabel ).c_str(), resource.c_str(), message.c_str() );
-                if ( pOutIssue != nullptr )
+                if ( pOutIssues != nullptr )
                 {
                     ShaderBindingValidator issue{};
                     issue._resource = resource;
                     issue._message  = std::move( message );
-                    pOutIssue->push_back( std::move( issue ) );
+                    pOutIssues->push_back( std::move( issue ) );
                 }
             }
 
@@ -364,13 +364,13 @@ namespace sw
         {
             using Internal = ShaderBindingValidatorInternal;
 
-            vector<ShaderBindingValidator>* _pOutIssue{ nullptr };
+            vector<ShaderBindingValidator>* _pOutIssues{ nullptr };
             string_view                     _shaderLabel;
             string_view                     _shaderSource; ///< 셰이더 소스 에셋 경로 — 셰이더마다의 표 줄(루트 상수)을 찾는 열쇠
             RHIBackend                      _targetFormat{};
             uint32                          _issueCount{ 0 };
 
-            void report( const string& resource, string&& message ) { Internal::report( _pOutIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
+            void report( const string& resource, string&& message ) { Internal::report( _pOutIssues, _shaderLabel, resource, std::move( message ), _issueCount ); }
 
             /** @brief `StringBuilder::appendFormat` 서식으로 글을 지어 보고합니다. 서식이 있는 보고마다 빌더를 따로 적지 않게 한다. */
             template <typename... Args>
@@ -834,13 +834,13 @@ namespace sw
     }
 
     uint32 ShaderBindingValidator::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
-                                             vector<ShaderBindingValidator>* pOutIssue )
+                                             vector<ShaderBindingValidator>* pOutIssues )
     {
         vector<ShaderReflectedBinding> reflectedList;
         ShaderBindingValidatorInternal::collect( reflection, reflectedList );
 
         ShaderBindingRuleChecks checks{};
-        checks._pOutIssue    = pOutIssue;
+        checks._pOutIssues   = pOutIssues;
         checks._shaderLabel  = shaderLabel;
         checks._shaderSource = shaderSource;
         checks._targetFormat = targetFormat;

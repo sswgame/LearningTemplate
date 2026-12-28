@@ -46,7 +46,7 @@ namespace sw
         ValidationPropertyEdit _fix; ///< 안전한 고침. `_fix.isValid()` 가 false 면 손으로 고친다
         string                 _message;
         string                 _sourceLabel;  ///< 어느 오브젝트(이름 · 경로)에서 났는가 — 부르는 쪽이 정한다
-        hashed_string          _typeName;     ///< 검증 함수가 속한 타입(FQN)
+        hashed_string          _typeName;     ///< 검증 함수가 속한 타입(정규 이름)
         hashed_string          _propertyName; ///< 프로퍼티 검증이면 그 이름, 타입 검증이면 비어 있다
         uint64                 _sourceID{ 0 };
         uint64                 _componentID{ 0 };              ///< 출처 오브젝트 안에서 검증한 컴포넌트의 id(0 은 컴포넌트가 아님). 같은 타입 컴포넌트가 여럿이어도 고침이 그 컴포넌트에 간다

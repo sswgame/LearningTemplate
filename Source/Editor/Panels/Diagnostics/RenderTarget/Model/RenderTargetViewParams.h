@@ -78,7 +78,7 @@ namespace sw::editor
          * @details 자동 범위는 지운 값(깊이 1 이 배경)을 빼고 잡는다. 배경까지 넣으면 하늘이 범위를 차지해 장면이 한 색으로 뭉개진다. 배경은 흰색이다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 입니다.
          */
-        [[nodiscard]] static bool makePreviewImage( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
+        [[nodiscard]] static bool makePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
                                                     const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
 
         /**
@@ -94,7 +94,7 @@ namespace sw::editor
     /** @brief 미리보기 이미지와 그때 쓴 깊이 범위를 담습니다. */
     struct RenderTargetPreviewImage
     {
-        vector<uint8> _byte; ///< RGBA8 이며 행 사이에 빈틈이 없다
+        vector<uint8> _bytes; ///< RGBA8 이며 행 사이에 빈틈이 없다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
         float32       _depthLow{ 0.0f };  ///< 회색 0 에 대응하는 깊이. 선형화했으면 거리다
@@ -120,11 +120,11 @@ namespace sw::editor
         uint32  _peakCount{ 0 };    ///< 가장 많은 칸의 수(막대 높이의 기준)
 
         /**
-         * @brief 읽은 픽셀(@p byte · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewParams 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
+         * @brief 읽은 픽셀(@p bytes · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewParams 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
          *        행은 @p pTasks 로 나눠 돈다(nullptr 이면 부른 스레드가 차례로). 에디터 범위를 찾지 않아 워커에서 부를 수 있다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 이고 값은 비운다.
          */
-        [[nodiscard]] bool rebuild( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+        [[nodiscard]] bool rebuild( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
                                     TaskSubsystem* pTasks );
     };
 } // namespace sw::editor

@@ -100,7 +100,7 @@ namespace sw
             }
 
             /**
-             * @brief 서술자 공급자 특수화(`DescProvider<열쇠>`)의 열쇠입니다. 보통 FQN 이고, 숨은 중첩 형식이면 `DescProviderKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
+             * @brief 서술자 공급자 특수화(`DescProvider<열쇠>`)의 열쇠입니다. 보통 정규 이름이고, 숨은 중첩 형식이면 `DescProviderKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
              * @details 이름공간 범위의 특수화 머리 · 등록 변수는 바깥 형식의 friend 가 아니라 private 이름을 쓰면 C++17 에서 접근 오류다. 열쇠 구조체로 특수화하면 숨은 이름은
              *          구조체면 `DescProvider` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
              *          @p bEnum 이면 열쇠에 `revealHiddenEnum` friend 를 선언한다.
@@ -124,7 +124,7 @@ namespace sw
                 return string( builder.view().substr( keyStart, keyLength ) );
             }
 
-            /** @brief 이름 또는 FQN으로 enumerator 를 찾습니다. */
+            /** @brief 이름 또는 정규 이름으로 enumerator 를 찾습니다. */
             static const ParsedEnumeratorInfo* findEnumerator( const ParsedEnumInfo& enumInfo, string_view enumeratorText )
             {
                 if ( enumeratorText.empty() )
@@ -622,7 +622,7 @@ namespace sw
         // `StaticType()` 의 놓친 경로는 헤더 인라인이라 컴파일러가 잘라 낸 이름(`swStaticTypeName`)으로 레지스트리를 찾는다. 등록 이름과 어긋나면 여기서 컴파일이 멈춘다.
         if ( typeInfo.needsTypeAPI() )
         {
-            emit.linef( "static_assert( Self::swStaticTypeName().isSame( %# ), \"REFLECT_BODY type name of %# differs from its registered FQN - StaticType() would not find it\" );",
+            emit.linef( "static_assert( Self::swStaticTypeName().isSame( %# ), \"REFLECT_BODY type name of %# differs from its registered fully qualified name - StaticType() would not find it\" );",
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
         }
 
