@@ -1,5 +1,5 @@
 <!--
-	사격장 의 덮어쓰기 층 — 엔진 표면 종류 표(engine/environment/default.surfacekinds.xml)의 반응 표에 소리 이벤트와 탄 맞음 줄을 얹는다(종류 이름 · 줄 이름이 열쇠, 적은 칸만 바뀐다).
+	사격장 의 덮어쓰기 층 — 엔진 표면 종류 표(engine/environment/default.surfacetypes.xml)의 반응 표에 소리 이벤트와 탄 맞음 줄을 얹는다(종류 이름 · 줄 이름이 열쇠, 적은 칸만 바뀐다).
 	이벤트 라이브러리(audio/shooter3d.audioevents.xml)가 이 게임 것이라 엔진 표가 아니라 게임 층에 둔다. 효과 · 발자국 · 발 적시기는 엔진 표 그대로다 —
 	줄(step · wetStep)을 통째로 다시 적지 않고 _sound 한 칸만 적는다. 엔진 표에 없는 줄은 끝에 더해진다(젖은 줄이 먼저인 차례가 그대로다).
 	탄 맞음(ProjectileHit): 적의 몸은 Flesh, 상자 · 바닥은 Default 로 묻는다(ShooterPlayerComponent). 색 · 크기는 맞은 자리의 섬광이다. 소이탄 줄은 태그 줄이라 위에 적는다.

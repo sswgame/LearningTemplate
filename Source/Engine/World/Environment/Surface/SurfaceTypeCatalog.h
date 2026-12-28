@@ -206,7 +206,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `SurfaceTypeCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacekinds", AssetPathRule{ {}, {}, ".surfacekinds.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacetypes", AssetPathRule{ {}, {}, ".surfacetypes.xml" }, {} );
 
         PROPERTY( Required, Tooltip = "Surface kind a foot reports when it stands in water deeper than zero" )
         hashed_string _waterType{};
@@ -267,6 +267,6 @@ namespace sw
         mutable bool                                    _bWetnessRequested{ false };
     };
 
-    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacekinds", 인스턴스화는 `SurfaceTypeCatalog.cpp`). */
+    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacetypes", 인스턴스화는 `SurfaceTypeCatalog.cpp`). */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceTypeCatalog );
 } // namespace sw

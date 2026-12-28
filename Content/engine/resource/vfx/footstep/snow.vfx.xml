@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 발걸음 효과(표면 종류 표 engine/environment/default.surfacekinds.xml 의 반응 _effect) — 눈 가루 — 흰 가루가 발 앞으로 흩날리고 천천히 가라앉는다.
+<!-- 발걸음 효과(표면 종류 표 engine/environment/default.surfacetypes.xml 의 반응 _effect) — 눈 가루 — 흰 가루가 발 앞으로 흩날리고 천천히 가라앉는다.
      반복하지 않는 한 번 터지기다: 발걸음 반응(SurfaceFootprintSubsystem)이 효과 풀 오브젝트를 돌려 쓰며 발 자리에서 다시 튼다. 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
 	<_emitters>

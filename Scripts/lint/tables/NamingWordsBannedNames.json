@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_rules.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "surfacekinds": "surfacetypes — 데이터 종류 접미사 `.surfacetypes.xml`(NamingCpp: Kind 대신 Type)",
+    "socketkinds": "sockettypes — 데이터 종류 접미사 `.sockettypes.xml`(NamingCpp: Kind 대신 Type)",
+    "passkinds": "passtypes — 데이터 종류 접미사 `.passtypes.xml`(NamingCpp: Kind 대신 Type)",
+    "pass_kinds": "pass_types — 콘텐츠 폴더 `engine/render/pass_types/`(NamingCpp: Kind 대신 Type)",
     "ActionComboDef": "MoveComboDef — 콤보 정의는 기술 표(MoveCatalog)의 <Combo> 하나다(2026-12-24)",
     "findPlayableCombo": "MoveCatalog::findCombo — 콤보의 기술 이름은 기술 표 읽기가 본다(2026-12-24)",
     "canPlayCombo": "MoveCatalog::findCombo",
@@ -2726,8 +2730,8 @@
     "RenderPassKind": "RenderPassTypeKey — 패스 종류 열거를 지웠다. 종류의 정체는 종류 표(RenderPassTypeTable)의 줄 이름이고 코드는 이름을 적는다(RenderPassTypeInfo::find( \"GPUCull\" )) — 종류를 더할 때 고치는 곳이 표의 줄 하나다",
     "getRenderPassTypeInfo": "RenderPassTypeInfo::find — 패스 종류 표의 이름(…Kind…)을 따른다",
     "kRenderPassTypeCount": "RenderPassTypeTable::getLoaded( … )._types.size() — 종류 수는 기동이 읽은 표(XML)의 줄 수다",
-    "kRenderPassKindCount": "RenderPassTypeTable::getLoaded( … )._types.size() — 패스 종류 표는 데이터(default.passkinds.xml)라 종류 수가 컴파일 때 정해지지 않는다",
-    "kRenderPassKindTable": "RenderPassTypeTable::getLoaded( … )._types — 패스 종류 표는 데이터(default.passkinds.xml)다. 코드에 줄의 사본을 두지 않는다",
+    "kRenderPassKindCount": "RenderPassTypeTable::getLoaded( … )._types.size() — 패스 종류 표는 데이터(default.passtypes.xml)라 종류 수가 컴파일 때 정해지지 않는다",
+    "kRenderPassKindTable": "RenderPassTypeTable::getLoaded( … )._types — 패스 종류 표는 데이터(default.passtypes.xml)다. 코드에 줄의 사본을 두지 않는다",
     "checkAllowed": "validateAllowed — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkAnchor": "validateAnchor — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",
     "checkAnimal": "validateAnimal — 오류를 남기고 bool · expected · 문제 수 · 결과를 돌려주는 검사 — check* 는 술어가 아니다(NamingCpp), 언리얼 Validate",

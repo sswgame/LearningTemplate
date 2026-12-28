@@ -50,12 +50,12 @@
         ".fit.xml": "characters",
         ".partfit.xml": "characters",
         ".bodyshape.xml": "characters",
-        ".socketkinds.xml": "characters",
+        ".sockettypes.xml": "characters",
         ".surfacechannels.xml": "characters",
         ".physics.xml": "physics",
         ".cameras.xml": "cameras",
         ".weather.xml": "environment",
-        ".surfacekinds.xml": "environment",
+        ".surfacetypes.xml": "environment",
         ".bt.xml": "ai",
         ".schedules.xml": "ai",
         ".director.xml": "ai",
@@ -96,7 +96,7 @@
         ".renderfeature.xml": "render",
         ".pipelinebase.xml": "render",
         ".blendpresets.xml": "render",
-        ".passkinds.xml": "render"
+        ".passtypes.xml": "render"
     },
     "_defaultFormatFolder": "definitions",
     "_folders": {
