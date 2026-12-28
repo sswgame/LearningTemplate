@@ -21,9 +21,12 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr float32 kComponentColumnWidth = 140.0f; ///< 논리 px
-        constexpr float32 kPropertyColumnWidth  = 120.0f;
-        constexpr float32 kActionColumnWidth    = 80.0f;
+        struct PrefabOverridesPanelInternal
+        {
+            static constexpr float32 kComponentColumnWidth = 140.0f; ///< 논리 px
+            static constexpr float32 kPropertyColumnWidth  = 120.0f;
+            static constexpr float32 kActionColumnWidth    = 80.0f;
+        };
     } // namespace
 
     /**
@@ -164,13 +167,13 @@ namespace sw::editor
     {
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ kComponentColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kComponentColumnWidth }
                                                                                      ) ),
-                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ kPropertyColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kPropertyColumnWidth }
                                                                                      ) ),
                                                                                   { "Template Default", ImGuiTableColumnFlags_WidthStretch },
                                                                                   { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ kActionColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kActionColumnWidth }
                                                                                      ) )
         },
                                                                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )

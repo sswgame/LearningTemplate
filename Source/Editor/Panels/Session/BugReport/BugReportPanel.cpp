@@ -26,7 +26,10 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr float32 kActionColumnWidth = 96.0f; ///< 논리 px
+        struct BugReportPanelInternal
+        {
+            static constexpr float32 kActionColumnWidth = 96.0f; ///< 논리 px
+        };
     } // namespace
 
     /** @brief 메모 입력 · 지금 상태 모으기 · 지난 BugReport 폴더 목록을 보이는 도구 창입니다. */
@@ -108,7 +111,7 @@ namespace sw::editor
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
                                                                          { EditorTableColumn::stretch( "Folder", 1.0f ),
                                                                            EditorTableColumn::stretch( "Note", 2.0f ),
-                                                                           EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ kActionColumnWidth } ) ) },
+                                                                           EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ BugReportPanelInternal::kActionColumnWidth } ) ) },
                                                                          kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
