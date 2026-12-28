@@ -462,7 +462,7 @@ namespace sw
                 return waitInfo.completed ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
             if ( status == WGPUWaitStatus_TimedOut )
                 return isDeviceLost() ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Pending;
-            SW_LOG_ERROR_ID( "WebGPU.WaitFailed", "WebGPU: waiting for %# failed (the web build needs ASYNCIFY or JSPI - cmake/Toolchain/Platform/Web.cmake)", pWhat );
+            SW_LOG_ERROR_ID( "WebGPU.WaitFailed", "WebGPU: waiting for %# failed (the web build needs ASYNCIFY or JSPI - cmake/Toolchain/PlatformWeb.cmake)", pWhat );
             return RHIFenceWaitStep::DeviceLost;
         } );
     }

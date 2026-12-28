@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
 #   짓는 플랫폼 폴더: 그 플랫폼만 짓는 소스 폴더 이름이다. 모든 줄의 합이 플랫폼 폴더 전부이고, 줄에 없는 것이 그 플랫폼이 짓지 않는 폴더다(`sw_get_excluded_platform_patterns`).
 #     `LinuxKernel/` 은 Linux 커널 · bionic 이 함께 가진 것(epoll · eventfd · inotify)이라 데스크톱 Linux 와 Android 가 짓는다(언리얼 Android 가 Unix · Linux 코드를 나눠 쓰는 것과 같다).
 #     `Linux/` 는 데스크톱(X11 · Wayland · ALSA)만이다. 파이썬(`Scripts/common/host_platform.py` 의 `list_platform_folders`)도 이 줄들을 읽는다.
-#   플랫폼을 더하면 이 표의 한 줄과, 그 플랫폼의 플래그 모듈(`cmake/Toolchain/Platform/<이름>.cmake`) · 쿠킹 표의 백엔드 줄(`Config/Build/CookContract.json`)을 더한다.
+#   플랫폼을 더하면 이 표의 한 줄과, 그 플랫폼의 플래그 모듈(`cmake/Toolchain/Platform<이름>.cmake`) · 쿠킹 표의 백엔드 줄(`Config/Build/CookContract.json`)을 더한다.
 # ------------------------------------------------------------------------------
 function(sw_get_target_platform_rows_internal OUT_VAR)
 	set(${OUT_VAR}

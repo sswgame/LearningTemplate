@@ -24,7 +24,7 @@ include(cmake/Modules/Config/BuildOptions.cmake)
 include(cmake/Modules/Config/GenerateConfigConstants.cmake)
 include(cmake/Modules/Environment/DetectToolchain.cmake)
 # vcpkg 매니페스트 게이트 — 실제 툴체인은 그 안에서 CMAKE_TOOLCHAIN_FILE 로 확정한다(project() 전이어야 한다).
-include(cmake/Toolchain/Vcpkg/Vcpkg.cmake)
+include(cmake/Toolchain/Vcpkg.cmake)
 
 project(
 	${SW_WORKSPACE_NAME}

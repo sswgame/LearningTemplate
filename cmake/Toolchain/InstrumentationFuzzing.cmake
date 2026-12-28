@@ -1,9 +1,9 @@
 # ==============================================================================
-# @file cmake/Toolchain/Instrumentation/Fuzzing.cmake
+# @file cmake/Toolchain/InstrumentationFuzzing.cmake
 # @brief 커버리지 안내 퍼징 계측 (SW_ENABLE_FUZZING) — 모든 타깃에 `-fsanitize=fuzzer-no-link`, 퍼저 실행 파일만 `-fsanitize=fuzzer` 로 링크한다
 # ==============================================================================
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
 if(NOT SW_ENABLE_FUZZING)
 	return()

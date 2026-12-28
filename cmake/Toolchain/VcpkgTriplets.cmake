@@ -1,5 +1,5 @@
 # ==============================================================================
-# @file cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake
+# @file cmake/Toolchain/VcpkgTriplets.cmake
 # @brief vcpkg 오버레이 triplet · 포트 툴체인을 구성 단계가 빌드 폴더에 생성한다 — 포트 ABI 해시가 "포트 결과를 정하는 값" 만 보게 한다
 #
 # vcpkg 는 포트의 ABI 해시에 triplet 파일과 chainload 툴체인 파일의 **바이트**를 넣고, 그 파일이 include 한 파일은 보지 않는다.
@@ -13,9 +13,9 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/CMakeUtility.cmake") # sw_write_lines_if_changed
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/CMakeUtility.cmake") # sw_write_lines_if_changed
 
 # ------------------------------------------------------------------------------
 # 1) sw_resolve_vcpkg_windows_port_tools_internal — 포트 빌드 도구(고정 LLVM 키트 + 매니페스트 도구). 없으면 구성을 멈춘다(폴백 없음)
@@ -129,7 +129,7 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 		endforeach()
 	endif()
 
-	# 웹: 엔진은 pthread(공유 메모리)로 짓는다(Platform/Web.cmake) — 포트도 -pthread(atomics · bulk-memory)여야 링크된다. 기본 triplet 을 읽고 플래그만 더해
+	# 웹: 엔진은 pthread(공유 메모리)로 짓는다(PlatformWeb.cmake) — 포트도 -pthread(atomics · bulk-memory)여야 링크된다. 기본 triplet 을 읽고 플래그만 더해
 	# 도구 사슬 · 연결 방식은 vcpkg 기본을 따른다. -msimd128 은 엔진(Architecture.cmake)과 같게 — Jolt 의 벡터 형식이 v128 로 바뀌어 섞으면 ABI 가 갈린다.
 	sw_write_lines_if_changed("${dir}/wasm32-emscripten-pthread.cmake"
 		"include(\"\${VCPKG_ROOT_DIR}/triplets/community/wasm32-emscripten.cmake\")"

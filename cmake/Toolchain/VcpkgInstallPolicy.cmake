@@ -1,5 +1,5 @@
 # ==============================================================================
-# @file cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake
+# @file cmake/Toolchain/VcpkgInstallPolicy.cmake
 # @brief vcpkg 설치 폴더 정책 — 이 구성이 설치 폴더에 쓸 수 있는지(읽기 전용이면 그 까닭, 빈 값 = 설치해도 된다) · 설치 계획(dry-run) 읽기 · 오버레이 포트 해시
 #
 # 2026-11-10: 워크트리 구성에 `-DVCPKG_INSTALLED_DIR=<본 트리>/build/vcpkg_installed -DVCPKG_MANIFEST_INSTALL=OFF` 를 주었는데

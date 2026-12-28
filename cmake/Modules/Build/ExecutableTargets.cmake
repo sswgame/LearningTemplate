@@ -130,7 +130,7 @@ endfunction()
 #     고르지 않은 길(개발): 지연 로드(`/DELAYLOAD`)는 lld 썽크가 float 인자를 망가뜨렸고(LLVM #51941) 데이터 import 가 있는 DLL 은 지연 로드할 수 없다.
 #     정적 서드파티(static triplet)는 핫 리로드 모듈마다 서드파티 상태가 따로 생긴다.
 #   Windows 배포는 핫 리로드가 없어 부트스트랩 없이 `<이름>.exe` 하나에 정적으로 링크한다(언리얼 · 유니티의 monolithic shipping). 진입 `main` 은 같은 틀의
-#   `SW_HOST_STATIC_IMAGE` 갈래가 낸다(vcpkg 정적 triplet — Toolchain/Vcpkg/Vcpkg.cmake).
+#   `SW_HOST_STATIC_IMAGE` 갈래가 낸다(vcpkg 정적 triplet — Toolchain/Vcpkg.cmake).
 #   다른 플랫폼은 RPATH(리눅스) · 정적 링크(웹 · Android)라 실행 파일 자신이 코드 타깃이다.
 #   PREFER_DISCRETE_GPU: 하이브리드 그래픽 드라이버가 보는 내보내기(NvOptimusEnablement · AmdPowerXpressRequestHighPerformance)를 Windows 실행 파일에 둔다(App).
 # ------------------------------------------------------------------------------

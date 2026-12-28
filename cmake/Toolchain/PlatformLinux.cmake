@@ -1,11 +1,11 @@
 # ==============================================================================
-# @file cmake/Toolchain/Platform/Linux.cmake
+# @file cmake/Toolchain/PlatformLinux.cmake
 # @brief Linux 플랫폼 정의 (find_library, RPATH, INTERFACE)
 # @note GPU(OpenGL/GLX/Vulkan) → sw_graphics_libs
 # X11/xcb는 플랫폼(윈도잉/WSI)에 유지
 # ==============================================================================
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	return()

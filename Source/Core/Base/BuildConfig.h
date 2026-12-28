@@ -6,7 +6,7 @@
  *          기반 헤더(`MemoryTag.h` 등)도 읽힌다. 이름 상수(`kConfigName` · `kPlatformName` · `kTargetName`)는 세 매크로가 모두 있을 때만 생기고,
  *          sw_global_options 를 링크하지 않은 타깃에서 쓰면 그 자리가 컴파일 오류다(값을 지어내지 않는다).
  *          이름의 원본은 CMake 한 곳이다. `SW_BUILD_CONFIG_NAME` · `SW_TARGET_NAME` 은 `cmake/Modules/Build/OutputLayout.cmake`,
- *          `SW_PLATFORM_NAME` 은 `cmake/Toolchain/Platform/` 의 플랫폼 파일이 정의한다. 코드에서 `#if` 사슬로 다시 만들지 않는다.
+ *          `SW_PLATFORM_NAME` 은 `cmake/Toolchain/Platform*.cmake` 의 플랫폼 파일이 정의한다. 코드에서 `#if` 사슬로 다시 만들지 않는다.
  *          클라이언트 · 서버 코드를 담는지는 타깃 이름에서 만든 상수라 전처리 갈래(`#if`)로 클라이언트 구역을 두지 못한다(`TargetMacroCheck.h`).
  */
 #pragma once
@@ -31,7 +31,7 @@
 #endif
 
 // 플랫폼의 열거자(`build::Platform` · 사용자 설정의 `UserSettingPlatform`) · 데이터 이름(`build::kPlatformIDs`) · 이 빌드의 플랫폼(`build::kPlatform`)을 한 목록에서 낸다.
-// 셋째 칸은 그 플랫폼의 툴체인 파일(`cmake/Toolchain/Platform/`)이 정의하는 매크로다. 플랫폼을 더하면 여기 한 줄이다(그 플랫폼의 컴파일러 대조는 `TargetMacroCheck.h` 에 적는다).
+// 셋째 칸은 그 플랫폼의 툴체인 파일(`cmake/Toolchain/Platform*.cmake`)이 정의하는 매크로다. 플랫폼을 더하면 여기 한 줄이다(그 플랫폼의 컴파일러 대조는 `TargetMacroCheck.h` 에 적는다).
 #define SW_BUILD_PLATFORM_LIST( X )              \
     X( Windows, "windows", SW_PLATFORM_WINDOWS ) \
     X( Linux, "linux", SW_PLATFORM_LINUX )       \
@@ -100,7 +100,7 @@ namespace sw::build
 #define SW_BUILD_PLATFORM_COUNT( id, text, macro )  +( SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? 1 : 0 )
 #define SW_BUILD_PLATFORM_SELECT( id, text, macro ) SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? Platform::id:
     static_assert( ( 0 SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_COUNT ) ) == 1,
-                   "Exactly one platform macro of SW_BUILD_PLATFORM_LIST must be defined (cmake/Toolchain/Platform via sw_global_options)." );
+                   "Exactly one platform macro of SW_BUILD_PLATFORM_LIST must be defined (cmake/Toolchain/Platform*.cmake via sw_global_options)." );
     /** @brief 이 빌드의 플랫폼입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
     inline constexpr Platform kPlatform = SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_SELECT ) Platform::Count;
 #undef SW_BUILD_PLATFORM_SELECT

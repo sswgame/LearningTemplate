@@ -1,5 +1,5 @@
 # ==============================================================================
-# @file cmake/Toolchain/Platform/Windows.cmake
+# @file cmake/Toolchain/PlatformWindows.cmake
 # @brief Windows 플랫폼 정의 (OS + 소켓). GPU 라이브러리 → sw_graphics_*_libs
 # ==============================================================================
 

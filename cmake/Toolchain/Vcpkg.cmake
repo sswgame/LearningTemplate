@@ -1,5 +1,5 @@
 # ==============================================================================
-# @file cmake/Toolchain/Vcpkg/Vcpkg.cmake
+# @file cmake/Toolchain/Vcpkg.cmake
 # @brief vcpkg 통합 모듈: root 탐색 · triplet · manifest hash/stamp · install gate · INTERFACE
 #
 # 최상위 CMakeLists.txt 가 DetectToolchain 다음, project() 전에 include. 역할:
@@ -16,9 +16,9 @@
 # @note 런타임 헬퍼(sw_copy_vcpkg_*)는 cmake/Modules/Build/RuntimeDependencies.cmake
 # ==============================================================================
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/LoadConfigConstants.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/LoadConfigConstants.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgTriplets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/VcpkgInstallPolicy.cmake")
 
@@ -282,7 +282,7 @@ unset(ENV{VCPKG_OVERLAY_TRIPLETS})
 # vcpkg 가 기본 triplet(MSVC · 시스템 GCC)으로 조용히 지어 본 구성과 ABI 가 갈린다 — 생성기(VcpkgTriplets.cmake)에 더하기 전에는 멈춘다. Android · 웹 triplet 은 생성기가 vcpkg 것을 include 하고 깃발만 더한다.
 foreach(desktop_triplet IN ITEMS "${VCPKG_TARGET_TRIPLET}" "${VCPKG_HOST_TRIPLET}")
     if(desktop_triplet MATCHES "-(windows|linux)" AND NOT EXISTS "${generated_triplet_dir}/${desktop_triplet}.cmake")
-        sw_log(ThirdParty FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake) before building on this host")
+        sw_log(ThirdParty FATAL_ERROR "vcpkg: triplet '${desktop_triplet}' has no generated overlay in ${generated_triplet_dir} - add it to sw_write_vcpkg_overlay_triplets (cmake/Toolchain/VcpkgTriplets.cmake) before building on this host")
     endif()
 endforeach()
 

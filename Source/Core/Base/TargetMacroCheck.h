@@ -3,7 +3,7 @@
  * @brief CMake 가 정한 타깃 매크로(플랫폼 · 아키텍처 · 컴파일러)가 이 TU 를 컴파일하는 컴파일러와 맞는지 검사합니다.
  * @details 코드는 `SW_PLATFORM_*` · `SW_X64` / `SW_ARM64` · `SW_COMPILER_*` 만 읽습니다. 빌드 타깃 종류는 매크로가 아니라 상수(`sw::build::kWithClientCode` · `kWithServerCode`, `BuildConfig.h`)입니다. 컴파일러 내장 매크로(`_WIN32` · `_MSC_VER` ·
  *          `__clang__` · `__x86_64__` …)를 읽는 곳은 이 파일 하나뿐입니다. 판정은
- *          `cmake/Toolchain/` 의 `Platform/` · `Architecture.cmake` · `Compiler/` 가 하고, 여기서는 그 판정이 실제 컴파일러와 어긋나거나 빠지면 빌드를 세웁니다.
+ *          `cmake/Toolchain/` 의 `Platform*.cmake` · `Architecture.cmake` · `CompilerClang.cmake` 가 하고, 여기서는 그 판정이 실제 컴파일러와 어긋나거나 빠지면 빌드를 세웁니다.
  *
  *          - 컴파일러: clang-cl 은 `__clang__` 과 `_MSC_VER` 를 둘 다 정의하고 `SW_COMPILER_CLANG` 를 받습니다. `SW_COMPILER_MSVC` 는
  *            cl.exe 뿐입니다. 그러니 "MSVC 확장(`__forceinline` · `__FUNCSIG__` · `__debugbreak` · `__declspec`)을 쓸 수 있는가" 를
@@ -20,7 +20,7 @@
 // ------------------------------------------------------------------------------
 
 #if ( defined( SW_PLATFORM_WINDOWS ) + defined( SW_PLATFORM_POSIX ) ) != 1
-    #error "SW_PLATFORM_POSIX must be defined exactly on the non-Windows platforms (cmake/Toolchain/Platform via sw_global_options)."
+    #error "SW_PLATFORM_POSIX must be defined exactly on the non-Windows platforms (cmake/Toolchain/Platform*.cmake via sw_global_options)."
 #endif
 
 #if defined( SW_PLATFORM_WINDOWS ) && !defined( _WIN32 )
@@ -72,7 +72,7 @@
 // 3) 컴파일러 — Clang(clang-cl 포함) / MSVC(cl.exe) / GCC 중 정확히 하나
 // ------------------------------------------------------------------------------
 #if ( defined( SW_COMPILER_CLANG ) + defined( SW_COMPILER_MSVC ) + defined( SW_COMPILER_GCC ) ) != 1
-    #error "Exactly one of SW_COMPILER_CLANG / SW_COMPILER_MSVC / SW_COMPILER_GCC must be defined (cmake/Toolchain/Compiler via sw_global_options)."
+    #error "Exactly one of SW_COMPILER_CLANG / SW_COMPILER_MSVC / SW_COMPILER_GCC must be defined (cmake/Toolchain/CompilerClang.cmake via sw_global_options)."
 #endif
 
 #if defined( SW_COMPILER_CLANG ) && !defined( __clang__ )

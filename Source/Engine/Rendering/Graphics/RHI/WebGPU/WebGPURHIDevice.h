@@ -400,7 +400,7 @@ namespace sw
          *          다른 창은 `acquireSwapChainImage` 로 받은 것만 돌려준다(그래야 `endFrame` 의 표시 목록에 오른다).
          */
         [[nodiscard]] const WebGPURHISwapChain* useSwapChain( const IRHISwapChain* pSwapChain );
-        /** @brief 퓨처(어댑터 · 장치 요청, 큐 완료, 매핑)를 `waitForGPU` 로 기다립니다. 브라우저는 ASYNCIFY · JSPI 로 링크해야 이 대기가 된다(cmake/Toolchain/Platform/Web.cmake). */
+        /** @brief 퓨처(어댑터 · 장치 요청, 큐 완료, 매핑)를 `waitForGPU` 로 기다립니다. 브라우저는 ASYNCIFY · JSPI 로 링크해야 이 대기가 된다(cmake/Toolchain/PlatformWeb.cmake). */
         [[nodiscard]] bool waitForFuture( WGPUFuture future, const utf8* pWhat );
         /** @brief 어댑터를 받고 필수 기능 · 한도를 대조해 장치를 만듭니다. 필수 기능이 없으면 `DriverUnsupported` 로 멈춘다. */
         [[nodiscard]] bool createDeviceInternal( const RHIDeviceDesc& desc );

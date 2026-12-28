@@ -425,7 +425,7 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 #    문턱 `_stateMutatorMinFunctions` 과 예외 `_stateMutator`(`경로|타입` → 까닭)는 `Scripts/lint/tables/CppStyle.json`, 전체 실행은 낡은 예외도 센다.
 # 11. 브라우저 JS 는 C++ 안에 쓰지 않는다(`EM_JS` · `EM_ASYNC_JS` · `EM_ASM…`): 매크로 본문을 C++ 포맷터가 C++ 로 다뤄 `=>` · `!==` 를 띄우고, 브라우저 JS 가 링크 뒤
 #    문법 오류로 멈췄다(2026-11-09 — IDBFS 마운트 · URL 열기). 기능 옆 `Web/*.js` Emscripten 라이브러리(addToLibrary)에 두고 C++ 는 `extern "C"` 로 선언한다
-#    (Platform/Web.cmake 가 모두 링크에 넘긴다). 예외는 없다.
+#    (PlatformWeb.cmake 가 모두 링크에 넘긴다). 예외는 없다.
 # 12. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙인다(사용자 2026-11-20): 맨 `X::create<&f>()` · `X::create( 람다 )` 는
 #    종류마다 함수를 템플릿 인자로 주는지 생성자 인자로 주는지 달라 모양을 외워야 한다. 매크로가 그 공개 함수로 펼쳐지므로 접근 제어로 막지 못한다.
 #    `Core/Delegate/` (맨 API 의 정의 · 구현 · 그 테스트)만 뺀다.

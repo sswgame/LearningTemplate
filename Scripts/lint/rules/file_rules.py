@@ -467,7 +467,7 @@ _LOG_MODULE ="cmake/Modules/Config/Log.cmake"
 def _get_log_stage(path: str) -> str:
     """CMake 파일(저장소 기준 posix 경로)이 `sw_log` 에 적는 단계."""
     name = path.rsplit("/", 1)[-1]
-    if path.startswith(("ThirdParty/", "cmake/Toolchain/Vcpkg/")) or name == "ThirdPartyLibs.cmake":
+    if path.startswith(("ThirdParty/", "cmake/Toolchain/Vcpkg")) or name == "ThirdPartyLibs.cmake":
         return "ThirdParty"
     if path.startswith(("cmake/Toolchain/", "cmake/Modules/Environment/")):
         return "Toolchain"
@@ -508,7 +508,7 @@ class CMakeLogPrefixRule(LintRule):
         return [problem for problems in found.values() for problem in problems]
 
     def self_check(self) -> None:
-        assert _get_log_stage("cmake/Toolchain/Vcpkg/Vcpkg.cmake") == "ThirdParty" and _get_log_stage("Source/Engine/CMakeLists.txt") == "Module"
+        assert _get_log_stage("cmake/Toolchain/Vcpkg.cmake") == "ThirdParty" and _get_log_stage("Source/Engine/CMakeLists.txt") == "Module"
         assert [match.group(1) for match in _STAGE_RE.finditer('  sw_log(Build STATUS "a")\n')] == ["Build"]
         text = 'sw_log(Build STATUS "a")\nmessage(CHECK_PASS "found")\n  message("c")\nMessage(FATAL_ERROR\n  "d")\n'
         assert [match.group(0).strip() for match in _MESSAGE_RE.finditer(text)] == ["message(", "Message("], "CHECK_PASS 와 sw_log 는 통과한다"
@@ -517,7 +517,7 @@ class CMakeLogPrefixRule(LintRule):
 # ------------------------------------------------------------------------------
 # CMake 의 `include()` · `add_subdirectory()` 경로가 저장소의 실제 이름과 대소문자까지 같은지 본다.
 #
-# 왜 린트인가: C++ include 는 컴파일러가 본다(`-Werror=nonportable-include-path`, cmake/Toolchain/Compiler/Clang.cmake). CMake 경로는 컴파일러 · clang-tidy 가
+# 왜 린트인가: C++ include 는 컴파일러가 본다(`-Werror=nonportable-include-path`, cmake/Toolchain/CompilerClang.cmake). CMake 경로는 컴파일러 · clang-tidy 가
 # 보지 않고, Windows 는 대소문자를 가리지 않아 Linux 구성에서야 "없는 파일" 로 선다(`RhiBackends.cmake` 를 `RHIBackends.cmake` 로 부르던 결함). 형식으로 막을 수 없는 틈이다.
 # CMake 파일만이 아니라 이름 바꾸기도 참조를 깨므로 판정은 CMake 파일 전부의 색인(`repo_index`, 바뀐 파일만 다시 읽는다)으로 낸다.
 # ------------------------------------------------------------------------------

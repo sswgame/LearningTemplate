@@ -1,9 +1,9 @@
 # ==============================================================================
-# @file cmake/Toolchain/Compiler/Clang.cmake
+# @file cmake/Toolchain/CompilerClang.cmake
 # @brief Clang 컴파일러 플래그 INTERFACE
 # ==============================================================================
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
 add_library(sw_compiler_clang INTERFACE)
 

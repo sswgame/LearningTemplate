@@ -520,7 +520,7 @@ MAP_PLATFORM_PRESET: dict[str, dict[str, str]] = {
     ANDROID_PLATFORM: {"Client": ANDROID_SHIPPING_PRESET},
 }
 MAP_TARGET_EXECUTABLE: dict[str, str] = {"Client": executable_name("App"), "Server": executable_name("Server")}
-#: `ThirdParty/` 에서 담는 공유 라이브러리 확장자. Windows 배포는 정적 링크라 담는 DLL 이 없다(cmake/Toolchain/Vcpkg/Vcpkg.cmake).
+#: `ThirdParty/` 에서 담는 공유 라이브러리 확장자. Windows 배포는 정적 링크라 담는 DLL 이 없다(cmake/Toolchain/Vcpkg.cmake).
 LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared_library_suffix,)
 #: 쿠킹에만 쓰는 공유 라이브러리(파일 이름의 `lib` 를 뗀 줄기) — 셰이더 컴파일러(DXC). 개발 빌드만 `Bin/ThirdParty` 에 두고(`sw_deploy_runtime_dependencies`),
 #: 배포 App 은 미리 쿠킹한 셰이더만 읽어 패키지에는 넣지 않는다(옛 빌드 폴더 · 개발 Bin 을 스테이징할 때를 거른다).

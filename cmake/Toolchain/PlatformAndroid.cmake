@@ -1,12 +1,12 @@
 # ==============================================================================
-# @file cmake/Toolchain/Platform/Android.cmake
+# @file cmake/Toolchain/PlatformAndroid.cmake
 # @brief Android 플랫폼 정의 — 매크로 · 이름, NDK 시스템 라이브러리(android · log · vulkan), NativeActivity 글루.
 # @note `SW_PLATFORM_LINUX` 를 켜지 않는다. 켜면 `__linux__` 검사를 통과해 X11 · ALSA · epoll 가지로 조용히 간다(언리얼 `PLATFORM_ANDROID` 도 Linux 와 따로다, 기억).
 #       구성: `cmake --preset Android-Shipping` — 프리셋이 `Tools/Android/ndk/<판>`(설치 `py -3 -m Scripts setup --platform android`)을 가리킨다. 앱 실행 파일은 공유 라이브러리(libApp.so)로 짓고 NativeActivity 가 연다
 #       (sw_add_executable). APK 는 빌드 뒤 `py -3 -m Scripts build-package --platform Android`(매니페스트 틀 cmake/Templates/AndroidManifest.xml — Gradle 없이 aapt2 · zipalign · apksigner).
 # ==============================================================================
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/Log.cmake")
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
 	return()
