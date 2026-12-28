@@ -276,6 +276,64 @@ SW_TEST_CASE( SceneAssemblyTest, InstanceOverridesSurviveSavingAndLayerToggle )
     expectKept();
 }
 
+/**
+ * @brief [SceneAssemblyTest] 씬 인스턴스 멤버의 프리팹 부품은 내부 씬이 세운 부품과 견준다 — 내부 씬의 값은 바깥에 적지 않고, 되돌린 값은 되살아나지 않는다
+ * @details 변이: 프리팹 원형과 견주면 내부 씬의 `3,3,3` 이 바깥에 박히고, 차이가 없어진 부품에 읽은 `7,7,7` 을 통째로 다시 붙이면 되돌린 값이 살아난다.
+ */
+SW_TEST_CASE( SceneAssemblyTest, InstanceMemberPartsAreComparedWithTheInnerScene )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "wheel.prefab.xml",
+                 "<Prefab formatVersion=\"0\" name=\"Wheel\"><GameObject _schemaVersion=\"0\" _name=\"Wheel\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject></Prefab>" );
+    StringBuilder<constant::buffer::kMax1024> cart;
+    cart.appendFormat( "<Prefab formatVersion=\"0\" name=\"Cart\"><GameObject _schemaVersion=\"0\" _name=\"Cart\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" /></_components></GameObject>"
+                       "<PrefabInstance name=\"Wheel\" prefab=\"%#\" localID=\"#0000000000000001\" /></Prefab>",
+                       test::ScopedScratchDomain::makeID( "wheel.prefab.xml" ).str() );
+    Util::write( domain, "cart.prefab.xml", cart.toString() );
+    StringBuilder<constant::buffer::kMax1024> innerNode;
+    innerNode.appendFormat( "<node id=\"1\" name=\"Cart\" prefab=\"%#\"><PrefabOverrides><Part path=\"#0000000000000001\"><PrefabOverrides><Override key=\"#0000000000000001\">"
+                            "<SceneComponent _localPosition=\"3,3,3\" /></Override></PrefabOverrides></Part></PrefabOverrides></node>",
+                            test::ScopedScratchDomain::makeID( "cart.prefab.xml" ).str() );
+    Util::write( domain, "inner.scene.xml", Util::makeScene( "Inner", { innerNode.view() } ) );
+    const string attribute = Util::instanceAttribute( "inner.scene.xml" );
+    Util::write( domain, "outer.scene.xml",
+                 Util::makeScene( "Outer", { Util::makeGameObject( "1", "House", "0,0,0", attribute.c_str(),
+                                                                   "<PrefabOverrides><Part path=\"1\"><PrefabOverrides><Part path=\"#0000000000000001\"><PrefabOverrides><Override key=\"#0000000000000001\">"
+                                                                   "<SceneComponent _localPosition=\"7,7,7\" /></Override><Remove key=\"#00000000000000ee\" /></PrefabOverrides></Part></PrefabOverrides></Part>"
+                                                                   "</PrefabOverrides>" ) } ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    const GameObject*  pCart   = objects.findGameObjectByName( hashed_string( "House/Cart" ) );
+    SW_REQUIRE_TRUE( pCart != nullptr );
+    vector<uint64> partIDs;
+    objects.getSubsystem<PrefabInstanceRegistrySubsystem>().collectPartTreeOf( pCart->getObjectID(), partIDs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, partIDs.size() );
+    GameObject* pWheel = objects.findGameObjectByID( partIDs.front() );
+    SW_REQUIRE_TRUE( pWheel != nullptr && pWheel->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_NEAR( 7.0, pWheel->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
+
+    const auto saveHouseOverrides = [&scene]() -> string
+    {
+        SceneDocument written{};
+        SW_EXPECT_TRUE( scene.serializeToDocument( written ) );
+        return written._gameObjectNodes.empty() ? string{} : written._gameObjectNodes.front()._prefabOverrideXML;
+    };
+    const string edited = saveHouseOverrides();
+    SW_EXPECT_TRUE( edited.find( "7,7,7" ) != string::npos );
+    SW_EXPECT_TRUE( edited.find( "#00000000000000ee" ) != string::npos );
+    SW_EXPECT_TRUE( edited.find( "3,3,3" ) == string::npos );
+
+    pWheel->getPrimarySceneComponent()->setLocalPosition( float3{ 3.0f, 3.0f, 3.0f } ); // 내부 씬의 값으로 되돌린다
+    const string reverted = saveHouseOverrides();
+    SW_EXPECT_TRUE( reverted.find( "7,7,7" ) == string::npos );
+    SW_EXPECT_TRUE( reverted.find( "3,3,3" ) == string::npos );
+    SW_EXPECT_TRUE( reverted.find( "#00000000000000ee" ) != string::npos );
+}
+
 /** @brief [SceneAssemblyTest] 씬이 자기를 포함하면 오류다(곧바로든 다른 씬을 거치든) */
 SW_TEST_CASE( SceneAssemblyTest, SelfInclusionIsAnError )
 {

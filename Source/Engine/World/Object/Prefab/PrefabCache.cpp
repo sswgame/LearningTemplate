@@ -683,9 +683,8 @@ namespace sw
         const GameObjectManager* pManager = root.getManager();
         if ( pManager == nullptr )
             return true;
-        const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
-        vector<uint64>                         partIDs;
-        registry.collectPartTreeOf( root.getObjectID(), partIDs );
+        vector<uint64> partIDs;
+        pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().collectPartTreeOf( root.getObjectID(), partIDs );
         if ( partIDs.empty() && loadedParts.empty() )
             return true;
 
@@ -695,17 +694,37 @@ namespace sw
         // 기준에서 건너뛴 부품은 씬 인스턴스에서도 빠져 있다(같은 원본을 읽는다) — 비교할 짝이 없을 뿐 실패가 아니다.
         if ( pScratchRoot == nullptr || applySpawnState( *pScratchRoot, asset, asset.getName() ).has_value() == false )
             return false;
-        const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
-        vector<uint64>                         scratchPartIDs;
-        scratchRegistry.collectPartTreeOf( pScratchRoot->getObjectID(), scratchPartIDs );
-        const ObjectSaveParams        params = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리가 정한다
+        ObjectSaveParams partParams{ SerializePurpose::Authoring };
+        partParams._pSavedIDMap         = pSavedIDMap;
+        partParams._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
+        return collectPartDifferences( root, *pScratchRoot, partParams, ObjectSaveParams::makePrefabAuthoring(), outPartOverrides, loadedParts ); // 부모는 노드의 자리가 정한다
+    }
+
+    bool PrefabCache::collectPartDifferences( const GameObject& root, const GameObject& baseRoot, const ObjectSaveParams& partParams, const ObjectSaveParams& baseParams,
+                                              vector<PrefabPartOverride>& outPartOverrides, const vector<PrefabPartOverride>& loadedParts )
+    {
+        outPartOverrides.clear();
+        const GameObjectManager* pManager     = root.getManager();
+        const GameObjectManager* pBaseManager = baseRoot.getManager();
+        if ( pManager == nullptr || pBaseManager == nullptr )
+            return false;
+        const PrefabInstanceRegistrySubsystem& registry     = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        const PrefabInstanceRegistrySubsystem& baseRegistry = pBaseManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        vector<uint64>                         partIDs;
+        registry.collectPartTreeOf( root.getObjectID(), partIDs );
+        vector<uint64> basePartIDs;
+        baseRegistry.collectPartTreeOf( baseRoot.getObjectID(), basePartIDs );
         unordered_map<string, string> baseStateMap;
-        for ( const uint64 scratchPartID : scratchPartIDs )
+        for ( const uint64 basePartID : basePartIDs )
         {
-            string partPath;
-            if ( scratchRegistry.makePartPath( scratchPartID, pScratchRoot->getObjectID(), partPath ) == false )
+            string            partPath;
+            const GameObject* pBasePart = pBaseManager->findGameObjectByID( basePartID );
+            if ( pBasePart == nullptr || baseRegistry.makePartPath( basePartID, baseRoot.getObjectID(), partPath ) == false )
                 continue;
-            expected<string> baseState = ObjectStateSerializer::save( scratch.findGameObjectByID( scratchPartID ), SerializeFormat::XML, params );
+            ObjectSaveParams params = baseParams;
+            if ( params._pSavedIDMap != nullptr && pBasePart->getParent() != nullptr )
+                params._omitAttachToObjectID = pBasePart->getParent()->getObjectID();
+            expected<string> baseState = ObjectStateSerializer::save( pBasePart, SerializeFormat::XML, params );
             if ( baseState.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "PrefabAsset.NestedPartBaseNotSaved", "Nested part '%#' base state could not be saved: %#", partPath.c_str(), baseState.error() );
@@ -723,14 +742,12 @@ namespace sw
                 continue; // 지운 · 옮긴 부품, 키 없이 들인 부품은 이 인스턴스의 덮어쓴 것이 아니다
             const auto baseIt = baseStateMap.find( partPath );
             if ( baseIt == baseStateMap.end() )
-                continue; // 프리팹이 더는 스폰하지 않는 부품 — 다음 로드에 다시 생기지 않는다
+                continue; // 기준이 더는 스폰하지 않는 부품 — 다음 로드에 다시 생기지 않는다
             PrefabPartOverride part{ partPath, {} };
-            ObjectSaveParams   partParams{ SerializePurpose::Authoring };
-            partParams._pSavedIDMap         = pSavedIDMap;
-            partParams._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
+            ObjectSaveParams   params = partParams;
             if ( pPart->getParent() != nullptr )
-                partParams._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
-            const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, partParams );
+                params._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
+            const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, params );
             const expected<void>   overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
             if ( overrides.has_value() == false )
             {

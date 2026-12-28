@@ -24,6 +24,7 @@ namespace sw
 {
     class Component;
     class ObjectStateBatch;
+    struct ObjectSaveParams;
     class PrefabCache;
     template <typename TPolicy>
     class AssetLoadTable;
@@ -149,6 +150,13 @@ namespace sw
          */
         [[nodiscard]] bool collectPartOverrides( const GameObject& root, const PrefabAsset& asset, const unordered_map<uint64, uint64>* pSavedIDMap, vector<PrefabPartOverride>& outPartOverrides,
                                                  const vector<PrefabPartOverride>& loadedParts = {} );
+        /**
+         * @brief @p root 아래 부품을 @p baseRoot 아래 같은 경로의 부품과 견주어 덮어쓴 것을 모읍니다(비우고 채웁니다). @p loadedParts 의 대상 없는 것도 뒤에 담습니다.
+         * @details 기준 @p baseRoot 는 프리팹 인스턴스면 덮어쓴 것 없이 스폰한 것(`collectPartOverrides`), 씬 인스턴스 멤버면 내부 씬이 세운 것이다
+         *          (내부 씬이 부품에 덮어쓴 값은 바깥 씬의 차이가 아니다). 각 부품은 @p partParams · @p baseParams 로 저장하고 부모에 붙은 자리는 적지 않는다.
+         */
+        [[nodiscard]] static bool collectPartDifferences( const GameObject& root, const GameObject& baseRoot, const ObjectSaveParams& partParams, const ObjectSaveParams& baseParams,
+                                                          vector<PrefabPartOverride>& outPartOverrides, const vector<PrefabPartOverride>& loadedParts );
         /**
          * @brief @p inoutAsset 의 중첩 인스턴스를 쿠킹본 형식으로 펼칩니다 — 노드마다 원본에 오버라이드를 얹은 최종 상태를 싣고, 원본의 중첩 인스턴스를 뒤 노드로 덧붙입니다.
          * @details 쿠킹은 펼친다. 로드 시간 기준이다 — 참조를 남기면 배포본이 스폰할 때마다 원본 프리팹을 하나씩 열고 원형 상태를 만들어 오버라이드를

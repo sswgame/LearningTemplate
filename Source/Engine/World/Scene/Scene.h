@@ -461,9 +461,9 @@ namespace sw
          * @details 살아 있는 멤버는 내부 씬을 임시로 지어 같은 직렬화기로 쓴 상태와 비교합니다(프리팹 원형 `makeBaseState` 와 같은 까닭 — 손으로 쓴 글과 비교하면 값이 같아도 다르다).
          *          대상이 없는 항목(사라진 컴포넌트 · 부품 · 내부 씬 오브젝트)은 읽은 것을 그대로 다시 적습니다(프리팹 덮어쓰기와 같다).
          *          올리지 않은 멤버(끈 레이어 · 프리팹을 못 찾음)는 읽은 값을 그대로 다시 적습니다.
-         * @param nestedPartMap 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
+         *          멤버의 프리팹 부품도 내부 씬이 세운 부품과 견줘 멤버 항목 안의 `<Part>` 로 적습니다(`PrefabCache::collectPartDifferences`).
          */
-        void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& nestedPartMap, unordered_map<uint64, vector<PrefabPartOverride>>& outAnchorPartMap );
+        void collectSceneInstanceParts( unordered_map<uint64, vector<PrefabPartOverride>>& outAnchorPartMap );
         /** @brief 살아 있는 값이 없어 읽은 원문을 그대로 다시 쓸 씬 오브젝트를 모읍니다(비우고 채운다). 짓지 않은 레이어 묶음, 프리팹을 찾지 못한 것, 살아 있는 상태 보관 원문 순서입니다. */
         void collectDocumentOnlyNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const;
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
