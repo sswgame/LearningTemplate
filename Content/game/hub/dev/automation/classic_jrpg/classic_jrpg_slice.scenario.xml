@@ -92,7 +92,7 @@
 	<WaitUntil watch="JRPG.TimingStep" equals="4" timeoutFrames="30"/>
 	<WaitUntil watch="JRPG.TimingElapsed" atLeast="0.3" timeoutFrames="60"/>
 	<Action name="JRPG.Jump"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="240"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="240"/>
 	<Expect watch="JRPG.CounterCount" equals="1"/>
 	<Expect watch="JRPG.TimedCount" equals="1"/>
 	<ExpectLog id="JRPG.Victory" count="1"/>

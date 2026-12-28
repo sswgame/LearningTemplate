@@ -61,7 +61,7 @@
 	<Expect watch="Scavenger.Fulfilled" atLeast="40"/>
 	<ExpectLog id="Scavenger.Sold" count="1"/>
 	<Action name="CoopScavenger.Lever"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<Expect watch="Scavenger.Credits" atLeast="85"/>
 	<ExpectLog id="Scavenger.Ended" contains="quota met" count="1"/>
 	<!-- 결과를 보인 뒤 미니게임이 스스로 끝난다 -->

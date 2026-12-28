@@ -131,7 +131,7 @@
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
 	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
 	<DevCommand line="actionplatformer.clear_room BelfryGameMode"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="ActionPlatformer.RogueWon" count="1"/>
 	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="8"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
@@ -158,7 +158,7 @@
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>

@@ -71,7 +71,7 @@
 	<WaitUntil watch="ActionPlatformer.Lives" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
 	<DevCommand line="actionplatformer.kill"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Expect watch="ActionPlatformer.Lives" equals="0"/>
 	<Expect watch="ActionPlatformer.State" is="Finished"/>
 	<ExpectLog id="ActionPlatformer.GameOver" count="1"/>

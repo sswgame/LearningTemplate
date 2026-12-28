@@ -77,6 +77,6 @@
 	<Action name="BeastHunt.Tranq"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Captured" timeoutFrames="30"/>
 	<Expect watch="BeastHunt.Haul" equals="3"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

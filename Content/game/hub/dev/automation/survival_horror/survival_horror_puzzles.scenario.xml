@@ -77,7 +77,7 @@
 	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
 	<ExpectLog id="SurvivalHorror.PuzzleSolved" contains="gateDial" count="1"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>
-	<WaitUntil watch="Match.Result" is="Win" timeout="3"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeout="3"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>

@@ -78,7 +78,7 @@
 	<WaitUntil watch="Velmora.AttackReady" equals="1" timeout="1"/>
 	<Action name="Velmora.Attack"/>
 	<!-- 지성소가 깨지면 목표 디렉터가 판을 이긴 것으로 끝낸다. 보상: 게 6 + 상자 20 + 우상 10 + 퀘스트 40 -->
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="ActionCombatRoom.PatternPhase" count="1"/>
 	<ExpectLog id="Velmora.RegionCleared" count="2"/>
 	<Expect watch="Quest.Status" target="sunken_rite" is="Completed"/>
@@ -109,7 +109,7 @@
 	<Expect watch="Adventure.Health" atLeast="4"/> <!-- 일어선 몸은 체력이 있다 -->
 	<!-- 두 번째로 쓰러지면 진다 -->
 	<DevCommand line="adventure.hurt Shrine 100"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Expect watch="Session.Flag" key="sunkenshrine.falls" equals="2"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>

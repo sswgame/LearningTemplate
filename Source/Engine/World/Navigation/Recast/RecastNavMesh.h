@@ -72,6 +72,8 @@ namespace sw
         static void applyQueryFilter( const NavQueryFilter& filter, dtQueryFilter& outFilter );
 
     private:
+        friend struct RecastNavMeshTestAccess; ///< 테스트만 `_failingTileAddCount` 를 올린다
+
         /** @brief 질의 객체를 빌리고 범위 끝에서 돌려줍니다(`acquireQuery` · `releaseQuery` 짝 — 조기 반환마다 손으로 풀지 않는다). 객체가 없으면 `get` 이 nullptr 입니다. */
         class ScopedQuery
         {
@@ -117,5 +119,6 @@ namespace sw
         float32                               _minY;
         float32                               _maxY;
         uint32                                _revision;
+        uint32                                _failingTileAddCount{ 0 }; ///< 테스트만 올린다 — 이만큼의 타일 끼우기를 진 것으로 친다. 검사를 지난 바이트가 Detour 에서 지는 까닭은 할당 실패뿐이라 되돌리는 길을 이것으로 지난다
     };
 } // namespace sw

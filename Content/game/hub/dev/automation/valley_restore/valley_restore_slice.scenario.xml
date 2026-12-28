@@ -157,7 +157,7 @@
 	<DevCommand line="farm.goto FarmGameMode pickaxe_upgrade"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.ProjectsDone" equals="3" timeoutFrames="10"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
 
@@ -175,7 +175,7 @@
 	<Expect watch="Clock.Day" equals="27"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<AdvanceGameTime hours="24"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>

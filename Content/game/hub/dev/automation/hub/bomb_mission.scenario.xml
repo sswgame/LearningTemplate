@@ -27,7 +27,7 @@
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Defused" timeoutFrames="360"/>
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="0" timeoutFrames="60"/>
 	<!-- 결과를 보인 뒤 허브로 돌아간다 -->
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/> <!-- 결과는 돌아온 씬이 자리 잡은 뒤에 넘어온다 -->
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
@@ -43,7 +43,7 @@
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Planted" timeoutFrames="1200"/>
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._phase" is="Exploded" timeoutFrames="900"/>
 	<WaitUntil watch="Object.Property" target="BombSite" key="BombSiteComponent._matchWinner" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>

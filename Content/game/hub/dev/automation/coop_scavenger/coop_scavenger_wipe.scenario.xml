@@ -36,7 +36,7 @@
 	<Action name="CoopScavenger.Lever"/>
 	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
 	<DevCommand line="scavenger.skiptohour Expedition 23.9"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeout="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeout="10"/>
 	<Expect watch="Scavenger.Phase" is="InOrbit"/>
 	<Expect watch="Scavenger.Fulfilled" equals="0"/>
 	<ExpectLog id="Scavenger.Ended" contains="quota missed" count="1"/>

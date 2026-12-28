@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  법정 데모(maps/court, 그래프 game/dialogue/court/trial)를 개발 명령으로 끝까지 돈다. 판정은 감시 값이다(사진 없음).
+  법정 데모(maps/court, 그래프 game/dialogue/court/trial)를 끝까지 돈다(선택은 UI 입력, 나머지는 개발 명령). 판정은 감시 값이다(사진 없음).
   ① 타자 출력 · 확인 · 증거 · 제한 시간 선택 · 판정 ② Auto 가 증언 문장을 넘기지 않는다 ③ 추궁 · 틀린 제시 · 되돌리기 · 맞는 제시 · 끝
   ④ 선택을 두면 침묵으로 적힌다.
   실행: App -scenario=dev/game/automation/hub/court_trial.scenario.xml -unattended (체인: ctest -R Scenario.hub)
@@ -21,7 +21,10 @@
 	<Expect watch="Dialogue.State" target="CourtTrial" is="WaitingForChoice"/>
 	<Expect watch="Dialogue.ChoiceRemaining" target="CourtTrial" equals="5"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/> <!-- 고를 화면이 열린다 -->
-	<DevCommand line="dialogue.choose CourtTrial 0"/>
+	<Action name="UI.NavigateUp"/> <!-- 탐색 방식으로 바꿔 첫 줄에 포커스를 세운다 -->
+	<AdvanceSimulation frames="2"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Dialogue.Choices" target="CourtTrial" equals="1"/>
 	<Expect watch="Dialogue.Remembered" target="CourtTrial" equals="1"/>
 	<Expect watch="Dialogue.Silent" target="CourtTrial" equals="0"/>

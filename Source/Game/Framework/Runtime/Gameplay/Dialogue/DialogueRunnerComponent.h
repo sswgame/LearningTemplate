@@ -136,7 +136,7 @@ namespace sw
         /** @brief 글이 나오는 중이면 한 번에 다 보이고, 다 보였으면 넘깁니다(플레이어의 진행 입력). */
         FUNCTION( DevCommand = "dialogue.confirm", Tooltip = "Player confirm: finish typing, or advance" )
         bool confirm();
-        FUNCTION( DevCommand = "dialogue.choose", Tooltip = "Pick the choice with this index" )
+        /** @brief 선택지 @p choiceIndex 를 고릅니다(선택 화면 · 사건 화면). 선택을 기다리는 때가 아니거나 없는 번호면 false 입니다. */
         bool selectChoice( int32 choiceIndex );
         /** @brief 증언 문장을 추궁합니다. 추궁 핀이 없으면 false 입니다. */
         FUNCTION( DevCommand = "dialogue.press", Tooltip = "Press the current testimony statement" )

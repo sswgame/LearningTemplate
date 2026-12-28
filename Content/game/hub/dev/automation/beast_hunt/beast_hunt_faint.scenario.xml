@@ -33,6 +33,6 @@
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<AdvanceSimulation frames="130"/> <!-- 무적이 풀리는 시간(시간이 내용) -->
 	<DevCommand line="beasthunt.hurt Director 1000"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

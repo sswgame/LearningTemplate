@@ -276,9 +276,9 @@ namespace sw
         [[nodiscard]] bool setLinkSources( span<const StreamingSource> sources );
         /** @brief 이 거리 안에 닿는 것을 올립니다(월드 설정의 로딩 반경). `isStreaming` 이 false 이면 쓰지 않습니다. */
         float32 getLoadingRadius() const { return _settings._cellGrid._loadingRadius; }
-        /** @brief 셀이 오르거나(다 지어 드러남) 내려갈 때마다 오르는 번호입니다. 셀 구역의 입력을 따라 다시 재는 쪽(내비메시 타일)이 본다. */
+        /** @brief 셀(하위 레벨 격자의 것 포함)이 오르거나(다 지어 드러남) 내려갈 때마다 오르는 번호입니다. 셀 구역의 입력을 따라 다시 재는 쪽(내비메시 타일)이 본다. */
         uint64 getChangeSerial() const { return _changeSerial; }
-        /** @brief 번호 @p serial 뒤에 오르내린 조각의 경계(절대)를 @p outBoundsList 에 채웁니다(비우고 채운다, 조각마다 한 번). */
+        /** @brief 번호 @p serial 뒤에 오르내린 조각(하위 레벨 격자의 것 포함)의 경계(절대)를 @p outBoundsList 에 채웁니다(비우고 채운다, 조각마다 한 번). */
         void collectBoundsChangedSince( uint64 serial, vector<StreamingCellBounds>& outBoundsList ) const;
         /**
          * @brief 번호 @p serial 뒤에 올라 지금도 올라 있는 조각의 셀 키(좌표 x · z 를 32 비트씩 묶은 값)를 @p outCellKeys 에 채웁니다(비우고 채운다, 조각 순서).
@@ -373,6 +373,8 @@ namespace sw
         bool isSlotUnfinished( const CellSlot& slot ) const;
         /** @brief 문서의 셀(`_sourceCells`)로 조각을 처음 상태로 다시 만듭니다. 오브젝트 · 읽기는 부르는 쪽이 이미 놓았다. */
         void resetCells();
+        /** @brief 셀이 오르내렸다 — 새 `getChangeSerial` 번호를 냅니다. 하위 레벨 격자는 호스트의 번호를 씁니다. */
+        uint64 takeChangeSerial() { return ++_pChangeSerialOwner->_changeSerial; }
         /** @brief `getActiveSources` 가 돌려주는 목록(카메라 또는 바깥 원점 + 링크 원점)을 다시 만듭니다. */
         void rebuildActiveSources();
         /** @brief 좌표 @p cell · 레이어 집합 @p dataLayers 의 조각 번호입니다. 없으면 빈 조각(떠 둔 상태가 빈 목록)을 그 좌표의 끝 조각으로 만듭니다. */
@@ -458,6 +460,7 @@ namespace sw
         uint8                                 _bExternalSources : 1; ///< 바깥 원점을 쓴다
         uint64                                _floorSerial;          ///< 조각의 완료 여부(`isSlotUnfinished`)가 바뀐 번호(`getFloorSerial` — 레이어 번호를 더해 낸다)
         uint64                                _changeSerial;         ///< 셀이 오르내린 번호(`getChangeSerial`). 월드를 바꿔도 되돌리지 않는다 — 보는 쪽의 마지막 번호가 늘 지금 이하다
+        SceneStreamingSubsystem*              _pChangeSerialOwner;   ///< 번호를 내는 쪽 — 하위 레벨 격자는 호스트, 나머지는 자신
         vector<StreamingCellCoord>            _scratchCells;         ///< 갱신 중 범위 안 셀(프레임마다 다시 쓴다)
         vector<uint32>                        _scratchLoads;         ///< 갱신 중 범위 안의 올릴 셀 인덱스(가까운 순)
         vector<uint32>                        _scratchUnloads;       ///< 갱신 중 내릴 셀 인덱스

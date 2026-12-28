@@ -175,6 +175,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Armory" source="Armory" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="ArrivalCutA" source="ArrivalCutA" context="SequenceBinding._name">
 			<origins>
 				<item>game/cinematics/wild_west/arrival.seq.xml</item>
@@ -288,6 +293,11 @@
 				<item>game/definitions/frontier_town/frontier_town.rtsunits.xml</item>
 			</origins>
 		</entry>
+		<entry key="Battle" source="Battle" context="Room type">
+			<origins>
+				<item>game/definitions/kit_demos/kit_demos.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bazaar" source="Bazaar" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
@@ -314,6 +324,11 @@
 		<entry key="Beer" source="Beer" context="City name">
 			<origins>
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bell" source="Bell" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bell rope" source="Bell rope" context="InvestigationSpot._name">
@@ -405,6 +420,11 @@
 		<entry key="Borrowed Flame" source="Borrowed Flame" context="Upgrade name">
 			<origins>
 				<item>game/definitions/belfry_run/belfry_run.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Boss" source="Boss" context="Room type">
+			<origins>
+				<item>game/definitions/kit_demos/kit_demos.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Both fall under the moon - the duel is a draw"
@@ -735,6 +755,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Commerce" source="Commerce" context="Content rule category">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="Commerce.Bank" source="Savings {savings}   Debt {debt}">
 			<origins>
 				<item>Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp</item>
@@ -919,6 +944,11 @@
 		<entry key="Confront the clockmaker" source="Confront the clockmaker" context="InvestigationSpot._name">
 			<origins>
 				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Content" source="Content" context="Content rule category">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Cook level" source="Cook level" context="TextWidget._text">
@@ -1260,6 +1290,11 @@
 				<item>game/definitions/nile_city/nile_city.city.xml</item>
 			</origins>
 		</entry>
+		<entry key="Easy" source="Easy" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/hub.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="Eclipse Warden" source="Eclipse Warden" context="JRPG name">
 			<origins>
 				<item>game/definitions/star_road/star_road.jrpg.xml</item>
@@ -1284,6 +1319,11 @@
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/pixel_town/elder.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Elite" source="Elite" context="Room type">
+			<origins>
+				<item>game/definitions/kit_demos/kit_demos.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Elite Warden Helm" source="Elite Warden Helm" context="Item name">
@@ -1740,6 +1780,11 @@
 				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Foyer" source="Foyer" context="Room type">
+			<origins>
+				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Frag Grenade" source="Frag Grenade" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
@@ -1766,6 +1811,11 @@
 		<entry key="Fuel Can" source="Fuel Can" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Full" source="Full" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fullness" source="Fullness" context="TextWidget._text">
@@ -1798,7 +1848,17 @@
 		</entry>
 		<entry key="Gallery" source="Gallery" context="Area name">
 			<origins>
+				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
 				<item>game/definitions/metroidvania/caverns.areas.xml</item>
+			</origins>
+		</entry>
+		<entry key="Game" source="Game" context="ContentRuleDef._category">
+			<origins>
+				<item>game/maps/ability_arena/arena.scene.xml</item>
+				<item>game/maps/kit_demos/kit_demo_tactics.scene.xml</item>
+				<item>game/maps/lantern_deep/deep.scene.xml</item>
+				<item>game/maps/meadow_village/meadow.scene.xml</item>
+				<item>game/maps/metroidvania/caverns.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Game Meat" source="Game Meat" context="Item name">
@@ -1813,6 +1873,7 @@
 		</entry>
 		<entry key="Gate" source="Gate" context="RTS unit name">
 			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
 			</origins>
 		</entry>
@@ -2006,6 +2067,11 @@
 		<entry key="Harbor Stew" source="Harbor Stew" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hard" source="Hard" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/hub.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hay" source="Hay" context="Item name">
@@ -2942,6 +3008,11 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Kitchen" source="Kitchen" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Knight" source="Knight" context="SRPG name">
 			<origins>
 				<item>game/definitions/kit_demos/kit_demos.srpg.xml</item>
@@ -3439,6 +3510,11 @@
 				<item>game/definitions/metroidvania/caverns.metroidvania.xml</item>
 			</origins>
 		</entry>
+		<entry key="Normal" source="Normal" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/hub.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="North Gate" source="North Gate" context="Extraction raid name">
 			<origins>
 				<item>game/definitions/scrap_run/yard.extractionraid.xml</item>
@@ -3497,6 +3573,11 @@
 		       context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Off" source="Off" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ogre Mask" source="Ogre Mask" context="Action platformer name">
@@ -3657,6 +3738,11 @@
 				<item>game/definitions/voxel_craft/voxel_craft.voxelblocks.xml</item>
 			</origins>
 		</entry>
+		<entry key="Play" source="Play" context="Content rule category">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="Play time per day (minutes)" source="Play time per day (minutes)" context="Content rule name">
 			<origins>
 				<item>game/definitions/hub/rating.contentrules.xml</item>
@@ -3813,6 +3899,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Rafters" source="Rafters" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Raider" source="Raider" context="SRPG name">
 			<origins>
 				<item>game/definitions/iron_front/iron_front.srpg.xml</item>
@@ -3875,6 +3966,11 @@
 		<entry key="Red Shell" source="Red Shell" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Reduced" source="Reduced" context="Content rule choice">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Reed Delta" source="Reed Delta" context="City trade neighbor">
@@ -4027,6 +4123,11 @@
 		<entry key="Rock Pen" source="Rock Pen" context="Park name">
 			<origins>
 				<item>game/definitions/theme_park/theme_park.parklayout.xml</item>
+			</origins>
+		</entry>
+		<entry key="Room" source="Room" context="Content rule category">
+			<origins>
+				<item>game/definitions/hub/hub.contentrules.xml</item>
 			</origins>
 		</entry>
 		<entry key="Room difficulty" source="Room difficulty" context="Content rule name">
@@ -4431,6 +4532,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Social" source="Social" context="Content rule category">
+			<origins>
+				<item>game/definitions/hub/rating.contentrules.xml</item>
+			</origins>
+		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horror/hud.ui.xml</item>
@@ -4537,6 +4643,11 @@
 				<item>game/definitions/card_game/card_run.deckbattle.xml</item>
 			</origins>
 		</entry>
+		<entry key="Stage" source="Stage" context="Room type">
+			<origins>
+				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Stage 1" source="Stage 1" context="Song title">
 			<origins>
 				<item>game/definitions/rhythm/stage1.chart.xml</item>
@@ -4545,6 +4656,11 @@
 		<entry key="Stained cloth" source="Stained cloth" context="Dialogue evidence name">
 			<origins>
 				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Stairwell" source="Stairwell" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Stamina" source="Stamina" context="TextWidget._text">
@@ -4580,6 +4696,11 @@
 		<entry key="Stetson" source="Stetson" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Steward" source="Steward" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Stick" source="Stick" context="Item name">
@@ -5271,6 +5392,11 @@
 				<item>game/definitions/star_skirmish/star_skirmish.rtsunits.xml</item>
 			</origins>
 		</entry>
+		<entry key="Trapdoor" source="Trapdoor" context="Room type">
+			<origins>
+				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Traps set" source="Traps set" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -5381,6 +5507,11 @@
 				<item>game/definitions/mech_arena/mech_arena.mechs.xml</item>
 			</origins>
 		</entry>
+		<entry key="Vault" source="Vault" context="Room type">
+			<origins>
+				<item>game/definitions/belfry_run/belfry_run.actionplatformer.xml</item>
+			</origins>
+		</entry>
 		<entry key="Veil" source="Veil" context="Action platformer name">
 			<origins>
 				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
@@ -5475,6 +5606,11 @@
 		<entry key="Warden Helm" source="Warden Helm" context="Item name">
 			<origins>
 				<item>common/definitions/catalogs/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wardrobe" source="Wardrobe" context="Room type">
+			<origins>
+				<item>game/definitions/mask_relay/mask_relay.actionplatformer.xml</item>
 			</origins>
 		</entry>
 		<entry key="Warlord" source="Warlord" context="RTS unit name">

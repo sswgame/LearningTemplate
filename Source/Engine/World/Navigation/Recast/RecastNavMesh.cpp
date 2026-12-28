@@ -749,6 +749,11 @@ namespace sw
         }
         const auto addCopy = [this]( const vector<uint8>& bytes, dtTileRef lastRef ) -> bool
         {
+            if ( _failingTileAddCount > 0 )
+            {
+                --_failingTileAddCount;
+                return false;
+            }
             uint8* pData = static_cast<uint8*>( dtAlloc( bytes.size(), DT_ALLOC_PERM ) );
             if ( pData == nullptr )
                 return false;

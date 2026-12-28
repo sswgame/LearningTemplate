@@ -17,6 +17,6 @@
 	<DevCommand line="skirmish.spawnEnemy tank 19 14"/>
 	<!-- 노는 병사는 시야(10) 안의 적을 스스로 친다. 사령부 1500 은 여덟 대에 15 초쯤이다. -->
 	<WaitUntil watch="Skirmish.OwnedBuildingCount" equals="0" timeoutFrames="3600"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>

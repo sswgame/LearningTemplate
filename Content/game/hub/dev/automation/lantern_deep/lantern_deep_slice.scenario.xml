@@ -123,7 +123,7 @@
 	<WaitUntil watch="Metroidvania.EnemyHealth" atMost="10.5" timeoutFrames="30"/>
 	<WaitUntil watch="Metroidvania.AttackReady" equals="1" timeoutFrames="60"/>
 	<Action name="Metroidvania.Attack"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<Expect watch="Metroidvania.Currency" equals="50"/>
 	<ExpectLog id="Metroidvania.Won" count="1"/>
 	<!-- 결과를 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->
@@ -150,7 +150,7 @@
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<DevCommand line="metroidvania.hurt LanternGameMode 1000"/>
 	<WaitUntil watch="Metroidvania.DeathsLeft" equals="0" timeoutFrames="30"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="120"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="120"/>
 	<ExpectLog id="Metroidvania.Lost" count="1"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>

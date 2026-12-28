@@ -38,7 +38,7 @@
 	<DevCommand line="hiddenrole.downcrew Director"/>
 	<Expect watch="HiddenRole.Alive" equals="2"/>
 	<Expect watch="HiddenRole.Winner" is="Impostor"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="HiddenRole.Finished" count="1"/>
 	<Pass/>
 </Scenario>

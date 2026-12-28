@@ -119,7 +119,7 @@
 	<DevCommand line="fighting.health MoonDuelGameMode 1 8"/>
 	<AdvanceSimulation frames="2"/>
 	<Action name="MoonDuel.Medium"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<Expect watch="Fighting.PlayerRounds" equals="2"/>
 	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 0" count="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="1"/>
@@ -149,7 +149,7 @@
 	<DevCommand line="fighting.health MoonDuelGameMode 0 8"/>
 	<AdvanceSimulation frames="2"/>
 	<DevCommand line="fighting.dummy MoonDuelGameMode 5 2"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
 	<Expect watch="Fighting.PlayerRounds" equals="0"/>
 	<ExpectLog id="Fighting.Event" contains="Knockout - fighter 1" count="2"/>
 	<ExpectLog id="Fighting.MatchEnd" count="2"/>

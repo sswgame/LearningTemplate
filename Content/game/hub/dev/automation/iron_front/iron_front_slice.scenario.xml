@@ -127,7 +127,7 @@
 	<DevCommand line="srpg.confirm 2 1"/>
 	<Expect watch="SRPG.SelectedMoraleTier" equals="1"/>
 	<DevCommand line="srpg.confirm 3 1"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="SRPG.Victory" count="1"/>
 	<ExpectLog id="SRPG.ExtraAction" count="3"/>
 	<Expect watch="SRPG.Funds" equals="300"/> <!-- 3 작전의 무손실 200 -->
@@ -171,7 +171,7 @@
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<!-- 차례를 또 넘기면 거상의 다음 타격(2354 - 400 = 1954)에 지휘관인 선봉이 쓰러져 진다 -->
 	<DevCommand line="srpg.endPhase"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="600"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="600"/>
 	<ExpectLog id="SRPG.Defeat" count="1"/>
 	<Expect watch="SRPG.PlayersAlive" equals="2"/> <!-- 정비차와 노획한 약탈병은 남았지만 지휘관을 잃었다 -->
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>

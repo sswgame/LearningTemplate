@@ -102,7 +102,7 @@
 	<Expect watch="SRPG.CursorX" equals="3"/>
 	<Action name="KitDemo.Confirm"/>
 	<WaitUntil watch="SRPG.BurningCells" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="SRPG.Burned" contains="burned for 200 damage" count="1"/>
 	<ExpectLog id="SRPG.Destroyed" count="3"/>
 	<ExpectLog id="SRPG.Victory" count="1"/>
@@ -138,7 +138,7 @@
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="SRPG.PlayersAlive" equals="1"/>
 	<DevCommand line="srpg.endPhase"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="120"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="120"/>
 	<ExpectLog id="SRPG.Defeat" contains="defeat on turn 6" count="1"/>
 	<Expect watch="SRPG.PlayersAlive" equals="1"/> <!-- 기사는 살아 있다 — 턴 제한으로 졌다 -->
 	<Expect watch="SRPG.EnemiesAlive" equals="2"/>

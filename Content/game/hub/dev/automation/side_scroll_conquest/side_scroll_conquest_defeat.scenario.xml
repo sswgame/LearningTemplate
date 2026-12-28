@@ -30,7 +30,7 @@
 	<WaitUntil watch="Conquest.CommanderDown" equals="0" timeoutFrames="700"/> <!-- 부활 대기 10 초 -->
 	<Expect watch="Conquest.CommanderX" near="0" tolerance="0.5"/>
 	<DevCommand line="conquest.spawn 1 raider 20 6"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="1800"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="1800"/>
 	<Expect watch="Conquest.Territory" equals="0"/>
 	<ExpectLog id="Conquest.Lost" count="1"/>
 	<Pass/>

@@ -9,9 +9,19 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Recast/RecastNavMesh.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+
+namespace sw
+{
+    /** @brief Detour 가 타일 끼우기에서 지는 길(할당 실패)을 지나가는 테스트 창구입니다. */
+    struct RecastNavMeshTestAccess
+    {
+        static void failTileAdds( INavMesh& navMesh, uint32 count ) { static_cast<RecastNavMesh&>( navMesh )._failingTileAddCount = count; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRecastNavMesh )
 
@@ -159,6 +169,28 @@ SW_TEST_CASE( RecastNavMeshTest, RejectedTileKeepsTheOldTile )
         SW_EXPECT_FALSE( floor._pNavMesh->replaceTile( broken ) );
         SW_EXPECT_EQUAL( floor._polygonCount, floor._pNavMesh->getPolygonCount() );
     }
+}
+
+/**
+ * @brief [RecastNavMeshTest] 검사를 지난 바이트를 Detour 가 못 끼우면 뺀 옛 타일을 되돌린다. 되돌리기도 지면 그 자리가 비고 폴리곤 참조 번호가 오른다
+ */
+SW_TEST_CASE( RecastNavMeshTest, FailedTileAddPutsBackTheOldTile )
+{
+    SW_EXPECT_LOG( "RecastNavMesh.NavmeshRejectedTileBytes" );
+    SW_EXPECT_LOG( "RecastNavMesh.OldTileNotRestored" );
+    Util::BakedFloor floor{ NavObstacleMode::RebakeTiles };
+    SW_REQUIRE_TRUE( floor._polygonCount > 0u );
+    const uint32 revision = floor._pNavMesh->getRevision();
+
+    RecastNavMeshTestAccess::failTileAdds( *floor._pNavMesh, 1 ); // 새 타일만 진다
+    SW_EXPECT_FALSE( floor._pNavMesh->replaceTile( floor._tile ) );
+    SW_EXPECT_EQUAL( floor._polygonCount, floor._pNavMesh->getPolygonCount() );
+    SW_EXPECT_EQUAL( revision, floor._pNavMesh->getRevision() ); // 같은 참조로 돌아왔다
+
+    RecastNavMeshTestAccess::failTileAdds( *floor._pNavMesh, 2 ); // 되돌리기도 진다
+    SW_EXPECT_FALSE( floor._pNavMesh->replaceTile( floor._tile ) );
+    SW_EXPECT_TRUE( floor._pNavMesh->getPolygonCount() < floor._polygonCount );
+    SW_EXPECT_TRUE( floor._pNavMesh->getRevision() > revision );
 }
 
 /**

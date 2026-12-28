@@ -230,6 +230,26 @@ SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
     SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Ground" ) );
 }
 
+/** @brief [SceneSubLevelTest] 하위 레벨 셀의 오르내림은 호스트의 번호를 올리고, 경계는 놓은 자리((100,0,0))를 더한 호스트 좌표다 — 내비메시 타일이 그것으로 다시 잰다 */
+SW_TEST_CASE( SceneSubLevelTest, CellChangesCountOnTheHostWithPlacedBounds )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Scene                                    scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::addCellSubLevel( domain, scene );
+    const uint64 serial = streaming.getChangeSerial();
+    Util::stream( scene, float3{ 102.0f, 0.0f, 5.0f } ); // Near 셀 위
+    SW_REQUIRE_EQUAL( 1u, Util::countNamed( objects, "Annex/Near" ) );
+    SW_EXPECT_TRUE( streaming.getChangeSerial() > serial );
+    vector<StreamingCellBounds> bounds;
+    streaming.collectBoundsChangedSince( serial, bounds );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, bounds.size() );
+    SW_EXPECT_TRUE( bounds[0].contains( float3{ 102.0f, 0.0f, 5.0f } ) );
+}
+
 /** @brief [SceneSubLevelTest] 같은 씬을 다른 이름으로 두 번 더하면 파일 id 가 겹치지 않고 각자 자기 앵커 안에서 잇는다 — 같은 이름은 받지 않고 없는 씬은 읽은 뒤 실패한다 */
 SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
 {

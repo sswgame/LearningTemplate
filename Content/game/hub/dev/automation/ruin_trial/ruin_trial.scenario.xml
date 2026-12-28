@@ -90,7 +90,7 @@
 	<DevCommand line="ruintrial.boss Director 0"/>
 	<Action name="RuinTrial.Attack"/>
 	<WaitUntil watch="RuinTrial.Phase" is="Cleared" timeoutFrames="90"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<ExpectLog id="RuinTrial.Result" count="1"/>
 	<Pass/>
 </Scenario>

@@ -11,13 +11,8 @@
 ## 00. 진행 중인 물결
 
 - 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
-- 현지화 프로젝트 줄을 `TextList` 로 옮긴다(`App --gather-text` 로 출처를 다시 모은다. `reports/w-left10.md` 남긴 것 1).
-- 대화 시나리오가 개발 명령 대신 입력 액션으로 고르게 하고, `failIs` 를 판 결과 대기에 건다(`reports/w-left10.md` 남긴 것 2 · 3).
 - 익명 네임스페이스가 둘 이상 남은 33 파일을 하나로 모은다(구조를 손으로 바꿔야 한다. `reports/w-anon.md` 남긴 것 1, `#if` 갈래만 다른 6 파일은 빌드마다 하나라 대상이 아니다): `*PassExecutor.cpp` 23(익명 블록의 열쇠 형식 → `sw` 의 `PassExecutorBody` 특수화 → 익명 블록의 등록 순서) · 사이의 선언에 기대는 7(`DevToolsClientSubsystem` · `RenderDiagnosticsVariables` · `RenderFrameVariables` · `AssetPaths` · `AssetComposition` · `AssetRemap` · `TestSharedAssetCache`) · 바깥 이름공간이 `sw` · `sw::editor` 로 갈린 2(`SequenceNetSimulationGame` · `NetSimulationSampleGame`) · Linux 만 짓는 `ATSPIAccessibilityBridge`.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
-- 하위 레벨(`SceneSubLevelSubsystem`)의 기하를 주 씬의 내비에 반영한다.
-- 쿠킹 실행에서 세이브가 다른 레이어 구성을 얹으면 쿠킹본 내비가 거절되는 것을 타일별 입력 해시로 가른다.
-- `WaylandTextPainter` 가 글리프 크기를 검사하게 하고, Detour 되돌리기 길에 단위 테스트를 둔다.
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 
 ## 00-1. 병합 대기 갈래
@@ -176,7 +171,7 @@
 - 주기 검증(`0c5f0240298`)에서 진 결정성 20 건('혼자' 와 '두 번 이어' 의 바이트가 다르다)을 고친다: 에디터 4(screen_rect_view · mesh_modifiers · ui_capture · terrain_brush) · hdr_output(둘째 실행에 `Display.OutputUnsupported` 가 없다) · material_switch(둘째 실행에 그림이 바뀌지 않는다) · character_surface · hub_card_table_foil · hub_moving_floor · bone_lod · auto_exposure · wild_west 2(arrival_cut · sand) · shooter_3d 7(lens_blood · leaking_pane · lens_water · cctv_monitor · enemy_death · hit_decals · slice). `b613f3d5855` 의 주기 검증(2026-12-28 12:54 시작, 부하 없음) 결과로 다시 본다. 그 실행이 병렬 틱 파괴 단언(`병렬 틱(…)에서 … 을 파괴했다`)을 묶음 검증 범위 밖의 시나리오에서도 본다.
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 경주를 지은 뒤에 켠 자동 플레이가 카트의 사람 차에 닿지 않는 것(`KartGameModeComponent.cpp` 의 `addRacer` — 다른 디렉터는 걸음마다 `isAutoPlayOn` 을 읽는다)을 결함으로 볼지 정하고, `kart_battle` 의 `<Variable>` 을 `<Launch>` 로 맞춘다.
-- Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web`, `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h`.
+- Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web`, `InputSubsystemX11.cpp` · `WaylandTextPainter.cpp` · `WaylandSplashBackend.cpp`(뒤는 구문 검사도 하지 못했다) · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h`.
 - 리그 · 임포트를 다시 한다: `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다, 얼굴 클립 규칙에 허용 오차를 주고 다시 임포트한다, 계단 모프 가중치 원본을 다시 임포트한다, MToon 노멀 · 림 · 마스크 텍스처 임포트 뒤 골든을 본다.
 - `AnimationGraphParameterEditor.cpp` 의 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
 - 검증 시간을 본다: 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다(이번 묶음의 gpu-release 는 237 항목 30 분 33 초였다).
@@ -196,6 +191,7 @@
 - 익명 네임스페이스 모으기(`w-anon`)를 본다: 블록을 옮긴 147 파일은 구문 검사만 했다 — 묶음 안 컴파일(이름 겹침)과 전체 단위 테스트. `kInitialSize` · `kMipColumns` 를 클래스 상수로 옮긴 텍스처 미리보기 · 렌더 타깃 창과 ImGui 창 id `##EditorSelfTestWindow` 는 `editor.self_tests` 로 본다.
 - 검증 도구 고침(`w-verifytools`)을 본다: 바뀐 소스를 유니티 묶음 안에서 한 번 더 짓는 시간(로그 `verify.unity.build.log`, `_preflightBuildSeconds` 상한에 닿으면 그 값을 고친다), 규칙 줄을 지운 허브 현지화 프로젝트의 `App --gather-text` · `--check-text`(`reports/w-verifytools.md`).
 - 병렬 틱의 자기 상태와 RHI 잠금 계약(`w-selfstate`)을 본다: 처음 도는 새 테스트 다섯(`TickModesTest` 의 `ParallelFrameSystemsDeferInAttachOrder` · `NestedParallelForInTickDefersInItemOrder` · `DeferInsideDoublyNestedParallelForAsserts` · `MainEntriesStayInObjectIDOrder`, `SceneTeleportCursorTest.TeleportDuringTickShowsWithThePosition`)와 `RewindComponentTest` · `LootGrantTest` · `SmartObjectTest` · `RHIDescriptorRingMirrorTest` · 병렬 for · RHI 전송 테스트, Vulkan · DX12 의 텍스처 업로드 · 되읽기 시나리오와 종료 때 검증 레이어 오류(커맨드 풀을 놓는 차례가 바뀌었다), Main 틱이 오브젝트 id 순으로 바뀐 뒤의 골든 · 결정성 시나리오.
+- 진행 중이던 다섯 줄의 고침(`w-wave00`)을 본다(`reports/w-wave00.md`): 처음 도는 새 테스트 일곱(`LocalizationToolsTest.HubProjectGathersRuleChoicesAndRoomKinds` · `UIInputRouterTest.ActionLookupPrefersGameMapThenUIMap` · `SceneSubLevelTest.CellChangesCountOnTheHostWithPlacedBounds` · `SceneNavigationBakeTest` 의 `SubLevelGeometryRebakesTheTilesItTouches` · `CookedNavMeshWithOtherLayersRebakesOnlyTheChangedTiles` · `NavTileStreamingTest.SubLevelGeometryRebakesResidentTiles` · `RecastNavMeshTest.FailedTileAddPutsBackTheOldTile`), `spell_altar` · `court_persuade` · `court_trial` 의 입력 순서(방향 이동 횟수 · `AdvanceSimulation` 간격)와 판 결과 대기 79 곳의 `failIs`, 낡은 쿠킹본이 거절 대신 다른 타일만 다시 굽는지(정보 로그 `CookedNavmeshTilesRebaked`), 스트리밍 씬에서 경고 `SceneNavigationSubsystem.SceneGeometryOutsideNavmesh` 가 새로 나는지, 허브 번역 표의 `App --check-text`(지면 `--gather-text` 로 다시 짓는다).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

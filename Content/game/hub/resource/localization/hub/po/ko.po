@@ -194,6 +194,12 @@ msgctxt "Arming Sword"
 msgid "Arming Sword"
 msgstr "아밍 소드"
 
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Armory"
+msgid "Armory"
+msgstr "무기고"
+
 #. Context: SequenceBinding._name
 #: game/cinematics/wild_west/arrival.seq.xml
 msgctxt "ArrivalCutA"
@@ -322,6 +328,12 @@ msgctxt "Base"
 msgid "Base"
 msgstr "기지"
 
+#. Context: Room type
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Battle"
+msgid "Battle"
+msgstr "전투"
+
 #. Context: City name
 #: game/definitions/nile_city/nile_city.city.xml
 msgctxt "Bazaar"
@@ -354,6 +366,12 @@ msgstr "기반암"
 msgctxt "Beer"
 msgid "Beer"
 msgstr "맥주"
+
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Bell"
+msgid "Bell"
+msgstr "종"
 
 #. Context: InvestigationSpot._name
 #: game/maps/court/case.scene.xml
@@ -463,6 +481,12 @@ msgstr "부스터"
 msgctxt "Borrowed Flame"
 msgid "Borrowed Flame"
 msgstr "빌린 불꽃"
+
+#. Context: Room type
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Boss"
+msgid "Boss"
+msgstr "보스"
 
 #. Context: TextWidget._text
 #: game/ui/moon_duel/hud.ui.xml
@@ -841,6 +865,12 @@ msgctxt "Commander"
 msgid "Commander"
 msgstr "지휘관"
 
+#. Context: Content rule category
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Commerce"
+msgid "Commerce"
+msgstr "결제"
+
 #: Source/Game/Samples/Hub/FeatureDemo/CommerceDemoComponent.cpp
 msgctxt "Commerce.Bank"
 msgid "Savings {savings}   Debt {debt}"
@@ -1032,6 +1062,12 @@ msgstr "색종이 폭죽"
 msgctxt "Confront the clockmaker"
 msgid "Confront the clockmaker"
 msgstr "시계공을 추궁한다"
+
+#. Context: Content rule category
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Content"
+msgid "Content"
+msgstr "콘텐츠"
 
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
@@ -1424,6 +1460,12 @@ msgctxt "Earthquake"
 msgid "Earthquake"
 msgstr "지진"
 
+#. Context: Content rule choice
+#: game/definitions/hub/hub.contentrules.xml
+msgctxt "Easy"
+msgid "Easy"
+msgstr "쉬움"
+
 #. Context: JRPG name
 #: game/definitions/star_road/star_road.jrpg.xml
 msgctxt "Eclipse Warden"
@@ -1454,6 +1496,12 @@ msgstr "가지"
 msgctxt "Elder"
 msgid "Elder"
 msgstr "장로"
+
+#. Context: Room type
+#: game/definitions/kit_demos/kit_demos.actionplatformer.xml
+msgctxt "Elite"
+msgid "Elite"
+msgstr "정예"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -1967,6 +2015,12 @@ msgctxt "Forged Slug"
 msgid "Forged Slug"
 msgstr "단조 탄"
 
+#. Context: Room type
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Foyer"
+msgid "Foyer"
+msgstr "로비"
+
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
 msgctxt "Frag Grenade"
@@ -2000,6 +2054,12 @@ msgctxt "Fuel Can"
 msgid "Fuel Can"
 msgstr "연료통"
 
+#. Context: Content rule choice
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Full"
+msgid "Full"
+msgstr "모두"
+
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
 msgctxt "Fullness"
@@ -2032,10 +2092,21 @@ msgid "Gale Chase"
 msgstr "질풍 추격"
 
 #. Context: Area name
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
 #: game/definitions/metroidvania/caverns.areas.xml
 msgctxt "Gallery"
 msgid "Gallery"
 msgstr "회랑"
+
+#. Context: ContentRuleDef._category
+#: game/maps/ability_arena/arena.scene.xml
+#: game/maps/kit_demos/kit_demo_tactics.scene.xml
+#: game/maps/lantern_deep/deep.scene.xml
+#: game/maps/meadow_village/meadow.scene.xml
+#: game/maps/metroidvania/caverns.scene.xml
+msgctxt "Game"
+msgid "Game"
+msgstr "게임"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2050,6 +2121,7 @@ msgid "Garden"
 msgstr "정원"
 
 #. Context: RTS unit name
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
 #: game/definitions/star_skirmish/star_skirmish.rtsunits.xml
 msgctxt "Gate"
 msgid "Gate"
@@ -2279,6 +2351,12 @@ msgstr "항구 생선"
 msgctxt "Harbor Stew"
 msgid "Harbor Stew"
 msgstr "항구 스튜"
+
+#. Context: Content rule choice
+#: game/definitions/hub/hub.contentrules.xml
+msgctxt "Hard"
+msgid "Hard"
+msgstr "어려움"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
@@ -3264,6 +3342,12 @@ msgctxt "Kindled Start"
 msgid "Kindled Start"
 msgstr "불붙은 시작"
 
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Kitchen"
+msgid "Kitchen"
+msgstr "부엌"
+
 #. Context: SRPG name
 #: game/definitions/kit_demos/kit_demos.srpg.xml
 msgctxt "Knight"
@@ -3841,6 +3925,12 @@ msgctxt "None may pass while the warden sleeps."
 msgid "None may pass while the warden sleeps."
 msgstr "파수꾼이 잠든 동안에는 아무도 지나가지 못한다."
 
+#. Context: Content rule choice
+#: game/definitions/hub/hub.contentrules.xml
+msgctxt "Normal"
+msgid "Normal"
+msgstr "보통"
+
 #. Context: Extraction raid name
 #: game/definitions/scrap_run/yard.extractionraid.xml
 msgctxt "North Gate"
@@ -3907,6 +3997,12 @@ msgstr "이의 있소!"
 msgctxt "Objection! This receipt says otherwise."
 msgid "Objection! This receipt says otherwise."
 msgstr "이의 있음! 이 영수증은 다른 말을 합니다."
+
+#. Context: Content rule choice
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Off"
+msgid "Off"
+msgstr "끔"
 
 #. Context: Action platformer name
 #: game/definitions/mask_relay/mask_relay.actionplatformer.xml
@@ -4092,6 +4188,12 @@ msgctxt "Planks"
 msgid "Planks"
 msgstr "판자"
 
+#. Context: Content rule category
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Play"
+msgid "Play"
+msgstr "이용 시간"
+
 #. Context: Content rule name
 #: game/definitions/hub/rating.contentrules.xml
 msgctxt "Play time per day (minutes)"
@@ -4274,6 +4376,12 @@ msgctxt "Quota missed"
 msgid "Quota missed"
 msgstr "할당량을 채우지 못했습니다"
 
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Rafters"
+msgid "Rafters"
+msgstr "들보"
+
 #. Context: SRPG name
 #: game/definitions/iron_front/iron_front.srpg.xml
 #: game/definitions/sea_voyage/sea_voyage.seavoyage.xml
@@ -4347,6 +4455,12 @@ msgstr "빨간 열쇠"
 msgctxt "Red Shell"
 msgid "Red Shell"
 msgstr "빨간 껍데기"
+
+#. Context: Content rule choice
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Reduced"
+msgid "Reduced"
+msgstr "약하게"
 
 #. Context: City trade neighbor
 #: game/definitions/nile_city/nile_city.city.xml
@@ -4527,6 +4641,12 @@ msgstr "바위"
 msgctxt "Rock Pen"
 msgid "Rock Pen"
 msgstr "바위 우리"
+
+#. Context: Content rule category
+#: game/definitions/hub/hub.contentrules.xml
+msgctxt "Room"
+msgid "Room"
+msgstr "방"
 
 #. Context: Content rule name
 #: game/definitions/hub/hub.contentrules.xml
@@ -5008,6 +5128,12 @@ msgctxt "Snowroot"
 msgid "Snowroot"
 msgstr "눈뿌리"
 
+#. Context: Content rule category
+#: game/definitions/hub/rating.contentrules.xml
+msgctxt "Social"
+msgid "Social"
+msgstr "소셜"
+
 #. Context: TextWidget._text
 #: game/ui/survival_horror/hud.ui.xml
 msgctxt "Something fights back"
@@ -5135,6 +5261,12 @@ msgctxt "Squirrel"
 msgid "Squirrel"
 msgstr "다람쥐"
 
+#. Context: Room type
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Stage"
+msgid "Stage"
+msgstr "무대"
+
 #. Context: Song title
 #: game/definitions/rhythm/stage1.chart.xml
 msgctxt "Stage 1"
@@ -5146,6 +5278,12 @@ msgstr "스테이지 1"
 msgctxt "Stained cloth"
 msgid "Stained cloth"
 msgstr "얼룩진 천"
+
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Stairwell"
+msgid "Stairwell"
+msgstr "층계참"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -5188,6 +5326,12 @@ msgstr "필름 프레임 분석"
 msgctxt "Stetson"
 msgid "Stetson"
 msgstr "스테트슨 모자"
+
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Steward"
+msgid "Steward"
+msgstr "집사"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
@@ -5950,6 +6094,12 @@ msgctxt "Transport Ship"
 msgid "Transport Ship"
 msgstr "수송함"
 
+#. Context: Room type
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Trapdoor"
+msgid "Trapdoor"
+msgstr "뚜껑문"
+
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Traps set"
@@ -6069,6 +6219,12 @@ msgctxt "Vanguard"
 msgid "Vanguard"
 msgstr "뱅가드"
 
+#. Context: Room type
+#: game/definitions/belfry_run/belfry_run.actionplatformer.xml
+msgctxt "Vault"
+msgid "Vault"
+msgstr "금고"
+
 #. Context: Action platformer name
 #: game/definitions/mask_relay/mask_relay.actionplatformer.xml
 msgctxt "Veil"
@@ -6178,6 +6334,12 @@ msgstr "파수꾼 장화"
 msgctxt "Warden Helm"
 msgid "Warden Helm"
 msgstr "파수꾼 투구"
+
+#. Context: Room type
+#: game/definitions/mask_relay/mask_relay.actionplatformer.xml
+msgctxt "Wardrobe"
+msgid "Wardrobe"
+msgstr "의상실"
 
 #. Context: RTS unit name
 #: game/definitions/star_skirmish/star_skirmish.rtsunits.xml

@@ -10,20 +10,39 @@
 	<DevCommand line="dialogue.start CourtPorter"/>
 	<Expect watch="Dialogue.State" target="CourtPorter" is="WaitingForChoice"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d7e61971f0de455cb16e48d7216dd360" timeoutFrames="30"/> <!-- 고를 화면이 열린다 -->
-	<DevCommand line="dialogue.choose CourtPorter 0"/>
+	<Action name="UI.NavigateUp"/> <!-- 탐색 방식으로 바꿔 첫 줄에 포커스를 세운다 -->
+	<AdvanceSimulation frames="2"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="4"/>
-	<DevCommand line="dialogue.choose CourtPorter 0"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="4"/>
-	<DevCommand line="dialogue.choose CourtPorter 2"/>
+	<Action name="UI.NavigateDown" count="2"/>
+	<AdvanceSimulation frames="4"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="3"/>
-	<DevCommand line="dialogue.choose CourtPorter 1"/>
+	<Action name="UI.NavigateUp"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="5"/>
-	<DevCommand line="dialogue.choose CourtPorter 3"/>
+	<Action name="UI.NavigateDown" count="2"/>
+	<AdvanceSimulation frames="4"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="1"/>
 	<Expect watch="Dialogue.State" target="CourtPorter" is="WaitingForChoice"/>
-	<DevCommand line="dialogue.choose CourtPorter 1"/>
+	<Action name="UI.NavigateUp" count="2"/>
+	<AdvanceSimulation frames="4"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="7"/>
-	<DevCommand line="dialogue.choose CourtPorter 0"/>
+	<Action name="UI.NavigateUp"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="UI.Accept"/>
+	<AdvanceSimulation frames="2"/>
 	<Expect watch="Session.Flag" key="court.porterFavor" equals="10"/>
 	<Expect watch="Dialogue.State" target="CourtPorter" is="ShowingDialogue"/>
 	<Expect watch="Dialogue.Node" target="CourtPorter" equals="8"/>

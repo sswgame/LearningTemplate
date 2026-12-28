@@ -91,7 +91,7 @@ namespace sw
         return true;
     }
 
-    bool WaylandTextPainter::rasterizeGlyph( uint32 codepoint, Glyph& outGlyph )
+    bool WaylandTextPainter::rasterizeGlyph( uint32 codepoint, const uint32 maxSidePx, Glyph& outGlyph )
     {
         FontFaceID       face       = _latinFace;
         optional<uint32> glyphIndex = _pRasterizer->findGlyphIndex( face, codepoint );
@@ -107,6 +107,12 @@ namespace sw
         SDFRasterParams params{};
         params._pixelSize = _pixelSize;
         params._spreadPx  = WaylandTextPainterInternal::kSpreadPx;
+        // 시스템 글꼴도 바깥 파일이다 — 그리는 버퍼보다 큰 윤곽은 굽지 않는다(굽기는 넓이만큼 메모리를 잡는다).
+        if ( _pRasterizer->findOversizedOutline( face, *glyphIndex, params._pixelSize, params._spreadPx * 2, maxSidePx ).has_value() )
+        {
+            SW_LOG_WARNING_ID( "WaylandTextPainter.GlyphLargerThanBuffer", "Wayland 글: 코드 포인트 %# 의 윤곽이 그리는 버퍼(한 변 %#)보다 크다 - 그리지 않는다", codepoint, maxSidePx );
+            return false;
+        }
         SDFGlyphBitmap bitmap{};
         if ( _pRasterizer->rasterizeSDF( face, *glyphIndex, params, bitmap ) == false )
             return false;
@@ -127,13 +133,13 @@ namespace sw
         return true;
     }
 
-    const WaylandTextPainter::Glyph& WaylandTextPainter::findGlyph( uint32 codepoint )
+    const WaylandTextPainter::Glyph& WaylandTextPainter::findGlyph( uint32 codepoint, const uint32 maxSidePx )
     {
         const auto found = _glyphMap.find( codepoint );
         if ( found != _glyphMap.end() )
             return found->second;
         Glyph glyph{};
-        glyph._bAvailable = rasterizeGlyph( codepoint, glyph );
+        glyph._bAvailable = rasterizeGlyph( codepoint, maxSidePx, glyph );
         Glyph& slot       = _glyphMap[codepoint];
         slot              = std::move( glyph );
         return slot;
@@ -155,7 +161,7 @@ namespace sw
         while ( offset < text.size() )
         {
             const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-            const Glyph& glyph     = findGlyph( codepoint );
+            const Glyph& glyph     = findGlyph( codepoint, MathUtil::max( width, height ) );
             if ( glyph._bAvailable == false )
                 continue; // 글꼴에 없는 글자는 건너뛴다
             const int32 boxLeft = penX + glyph._left;

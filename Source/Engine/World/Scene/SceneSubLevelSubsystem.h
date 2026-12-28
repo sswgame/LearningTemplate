@@ -116,6 +116,11 @@ namespace sw
         /** @brief 짓던 하위 레벨을 버리고 짓기 대기로 되돌립니다 — 숨긴 오브젝트 · 배치가 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 짓는다. */
         void onModuleUnloading( string_view moduleName ) override;
 
+        /**
+         * @brief 하위 레벨의 오브젝트가 오르거나 내려갈 때마다 오르는 번호입니다(다 지음 · 내림 · 비움 · 복원). 셀 격자의 셀은 `SceneStreamingSubsystem::getChangeSerial` 이 센다.
+         * @details 씬에 놓인 것을 따라 다시 재는 쪽(내비메시 입력 — `SceneDataLayerSubsystem::getGroupSerial` 자리)이 본다.
+         */
+        uint64 getContentSerial() const { return _contentSerial; }
         /** @brief 하위 레벨 수입니다(빼는 중 포함). */
         uint32 getSubLevelCount() const { return static_cast<uint32>( _subLevels.size() ); }
         /** @brief 다 지어 드러난 하위 레벨 수입니다. */
@@ -287,5 +292,6 @@ namespace sw
         vector<unique_ptr<SubLevel>> _subLevels;
         vector<HeldSubLevel>         _heldSubLevels;   ///< 내려가 상태만 남은 것(이름마다 하나)
         GameObjectGroupTable<uint64> _objectSubLevels; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)
+        uint64                       _contentSerial;   ///< `getContentSerial`
     };
 } // namespace sw

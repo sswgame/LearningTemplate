@@ -46,6 +46,7 @@
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
+#include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
@@ -107,6 +108,38 @@ namespace sw
             static constexpr float32 kClusterLift      = 0.3f; ///< 걷는 면 테두리와 겹치지 않게 띄운다
             static constexpr float32 kClusterMarkSize  = 0.4f; ///< 클러스터 십자의 반 길이
             static constexpr float32 kClusterEdgeAlpha = 0.5f;
+
+            /** @brief 지금 기하가 내비메시 경계 밖이면 경고합니다 — 경계는 마련할 때 정해져 그 밖의 기하는 내비메시에 들지 못한다(표면에 경계 상자를 주면 지금 기하와 무관하게 선다). */
+            static void warnGeometryOutside( const NavMeshState& runtime, const NavMeshGeometry& geometry )
+            {
+                const AABB wanted   = NavGeometryCollector::computeBakeBounds( runtime._pSurface, geometry );
+                const bool bInsideX = runtime._bounds._min._x <= wanted._min._x && wanted._max._x <= runtime._bounds._max._x;
+                const bool bInsideZ = runtime._bounds._min._z <= wanted._min._z && wanted._max._z <= runtime._bounds._max._z;
+                const bool bInside  = geometry.isEmpty() || ( bInsideX && bInsideZ );
+                if ( bInside == false )
+                {
+                    SW_LOG_WARNING_ID( "SceneNavigationSubsystem.SceneGeometryOutsideNavmesh", "내비메시 '%#': 지금 기하(데이터 레이어 · 하위 레벨 · 셀)가 경계 밖이라 들지 않는다 - 표면에 경계 상자를 준다",
+                                       runtime._agentType.c_str() );
+                }
+            }
+
+            /** @brief 쿠킹 타일의 입력 해시와 지금 기하가 다른 타일을 재베이크 줄에 넣습니다. 쿠킹본에 없는 타일은 그때 입력이 비었다. */
+            static void addTilesWithOtherInput( NavMeshState& runtime, const NavMeshAssetEntry& entry, const NavMeshGeometry& geometry )
+            {
+                const NavTileGrid& grid      = runtime._pNavMesh->getTileGrid();
+                const uint64       emptyHash = NavMeshGeometry{}.computeRegionHash( AABB{} );
+                for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
+                {
+                    for ( int32 tileX = 0; tileX < grid._tileCountX; ++tileX )
+                    {
+                        const NavTileData* pTile      = VectorUtil::findIf( entry._tiles, [tileX, tileZ]( const NavTileData& tile )
+                        { return tile._tileX == tileX && tile._tileZ == tileZ; } );
+                        const uint64       cookedHash = pTile != nullptr ? entry._tileInputHashes[static_cast<size_t>( pTile - entry._tiles.data() )] : emptyHash;
+                        if ( geometry.computeRegionHash( runtime._pNavMesh->computeTileBakeRegion( tileX, tileZ ) ) != cookedHash )
+                            runtime.addDirtyTile( int2{ tileX, tileZ } );
+                    }
+                }
+            }
 
             /** @brief 런타임 베이크에 들어가는 입력(에이전트 값 · 기하 · 범위 · 덧칠 부피)의 해시입니다. */
             static uint64 computeBakeInputHash( const NavAgentTypeDef& agentType, const NavMeshGeometry& geometry, const AABB& bounds, const vector<NavConvexVolume>& volumes )
@@ -689,7 +722,7 @@ namespace sw
         return nullptr;
     }
 
-    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, const NavMeshGeometry& geometry )
+    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, NavMeshGeometry& geometry )
     {
         // 스트리밍 씬은 셀이 반경 안에서만 오르므로 지금 모은 기하가 씬 전체가 아니다 — 전체 입력 해시 대신 타일마다 그 영역의 입력 해시를 타일을 올릴 때 견준다
         // (`updateTileStreaming`). 머리만 읽어 타일을 원점 둘레로 올리고 내린다(언리얼 World Partition 의 내비 데이터 청크).
@@ -725,12 +758,18 @@ namespace sw
         if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) )
             return reject( "does not match the scene or the settings" );
         // 전체 입력 해시는 정점 · 번호를 모두 훑는다 — 쿠킹본이 없거나 설정이 다르거나 스트리밍 씬이면 견줄 것이 없으니 재지 않는다(소스 실행의 매 기동 비용).
+        // 세이브가 다른 구성(데이터 레이어 · 하위 레벨)을 얹으면 전체 해시가 다르다. 쿠킹본만 읽는 실행은 타일 해시로 가려 다른 타일만 굽고(스트리밍 타일과 같다), 소스 실행은
+        // 지금 기하의 경계로 새로 굽는다 — 쿠킹 뒤에 넓힌 씬이 옛 경계에 잘리지 않게.
+        bool bOtherInput = false;
         if ( bStreamTiles == false )
         {
             SW_PROFILE_SCOPE( "Nav.inputHash" );
-            if ( pEntry->_inputHash != geometry.computeHash() )
-                return reject( "does not match the scene or the settings" );
+            bOtherInput = pEntry->_inputHash != geometry.computeHash();
         }
+        const bool bHasTileInputs = pEntry->_tileInputHashes.empty() == false && pEntry->_tileInputHashes.size() == pEntry->_tiles.size();
+        const bool bTileByTile    = bHasTileInputs && AssetIO::getContentSource() == ContentSource::Cooked;
+        if ( bOtherInput && bTileByTile == false )
+            return reject( "does not match the scene or the settings" );
         const Stopwatch stopwatch;
         if ( bStreamTiles )
         {
@@ -777,6 +816,14 @@ namespace sw
         runtime._bakeStats._tileCount       = static_cast<uint32>( runtime._pNavMesh->getTileGrid().getTileCount() );
         runtime._bakeStats._filledTileCount = runtime._pNavMesh->getLoadedTileCount();
         runtime._bakeStats._polygonCount    = runtime._pNavMesh->getPolygonCount();
+        if ( bOtherInput )
+        {
+            geometry.rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( runtime._pNavMesh->getTileGrid()._tileWorldSize ) );
+            SceneNavigationSubsystemInternal::addTilesWithOtherInput( runtime, *pEntry, geometry );
+            SceneNavigationSubsystemInternal::warnGeometryOutside( runtime, geometry );
+            SW_LOG_INFO_ID( "SceneNavigationSubsystem.CookedNavmeshTilesRebaked", "내비메시 '%#': 씬 입력이 쿠킹 때와 달라 타일 %# 개를 다시 굽는다", agentType._name.c_str(),
+                            static_cast<uint32>( runtime._dirtyTiles.size() ) );
+        }
         return CookedInstall::Installed;
     }
 
@@ -1156,8 +1203,8 @@ namespace sw
             launchPathRequests();
             return;
         }
-        // 이미 마련한 내비메시의 입력을 오르내린 데이터 레이어 묶음에 맞춘다. 아래에서 새로 마련하는 것은 지금 기하로 서므로 그 앞에 둔다.
-        refreshDataLayerGeometry();
+        // 이미 마련한 내비메시의 입력을 오르내린 것(데이터 레이어 묶음 · 하위 레벨 · 셀)에 맞춘다. 아래에서 새로 마련하는 것은 지금 기하로 서므로 그 앞에 둔다.
+        refreshSceneContentGeometry();
         // 플레이 중이면 표면이 맡은 종류를 마련한다(처음 쓸 때 — 쿠킹본이 맞으면 읽고 아니면 베이크한다).
         if ( _pManager->hasBegunPlay() )
         {
@@ -1207,32 +1254,28 @@ namespace sw
         _tileRebaker.processDirtyAreas( _runtimes, _obstacles, *_pManager, _settings, _geometrySourceList.getItems(), arrival );
     }
 
-    void SceneNavigationSubsystem::refreshDataLayerGeometry()
+    void SceneNavigationSubsystem::refreshSceneContentGeometry()
     {
-        const uint64 groupSerial = _pManager->getSubsystem<SceneDataLayerSubsystem>().getGroupSerial();
-        if ( groupSerial == _dataLayerGroupSerial )
+        // 셋 다 줄지 않는 번호라 합이 같으면 셋 다 그대로다.
+        const uint64 contentSerial = _pManager->getSubsystem<SceneDataLayerSubsystem>().getGroupSerial() + _pManager->getSubsystem<SceneSubLevelSubsystem>().getContentSerial() +
+                                     _pManager->getSubsystem<SceneStreamingSubsystem>().getChangeSerial();
+        if ( contentSerial == _contentSerial )
             return;
-        SW_PROFILE_SCOPE( "GT.Navigation.layerGeometry" );
+        SW_PROFILE_SCOPE( "GT.Navigation.contentGeometry" );
         for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             NavMeshState& runtime = *pRuntime;
             if ( runtime._streamTiles.empty() == false || runtime._pGeometry == nullptr )
-                continue; // 스트리밍 타일은 셀 조각이 레이어를 싣는다(`updateTileStreaming`)
+                continue; // 스트리밍 타일은 `updateTileStreaming` 이 맞춘다
             shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
             const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySourceList.getItems(),
                                                                                                   NavPendingMeshPolicy::Defer, *pGeometry );
             if ( pendingMeshCount > 0 )
             {
-                _waitingMeshCount += pendingMeshCount; // 오른 묶음의 메시를 아직 읽는 중이다 — 덜 모인 기하로 견주지 않는다. 번호를 따라가지 않아 다음 갱신이 다시 모은다
+                _waitingMeshCount += pendingMeshCount; // 오른 것의 메시를 아직 읽는 중이다 — 덜 모인 기하로 견주지 않는다. 번호를 따라가지 않아 다음 갱신이 다시 모은다
                 return;
             }
-            // 격자(경계)는 마련할 때 정해져 그 밖에 오른 기하는 내비메시에 들지 못한다 — 표면에 경계 상자를 주면 격자가 레이어와 무관하게 선다.
-            const AABB wanted   = NavGeometryCollector::computeBakeBounds( runtime._pSurface, *pGeometry );
-            const bool bInsideX = runtime._bounds._min._x <= wanted._min._x && wanted._max._x <= runtime._bounds._max._x;
-            const bool bInsideZ = runtime._bounds._min._z <= wanted._min._z && wanted._max._z <= runtime._bounds._max._z;
-            const bool bInside  = pGeometry->isEmpty() || ( bInsideX && bInsideZ );
-            if ( bInside == false )
-                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.LayerGeometryOutsideNavmesh", "내비메시 '%#': 켠 데이터 레이어의 기하가 경계 밖이라 들지 않는다 - 표면에 경계 상자를 준다", runtime._agentType.c_str() );
+            SceneNavigationSubsystemInternal::warnGeometryOutside( runtime, *pGeometry );
             const NavTileGrid& grid = runtime._pNavMesh->getTileGrid();
             pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
             for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
@@ -1247,7 +1290,7 @@ namespace sw
             }
             runtime._pGeometry = std::move( pGeometry ); // 다시 베이크는 이 지금 기하를 읽는다(옛 일은 옛 사본을 끝까지 읽는다)
         }
-        _dataLayerGroupSerial = groupSerial;
+        _contentSerial = contentSerial;
     }
 
     void SceneNavigationSubsystem::updateTileStreaming( const NavMeshWriteAccess& /*access*/ )
@@ -1263,9 +1306,12 @@ namespace sw
 
         // 셀이 오르내렸으면 그 구역의 입력이 바뀌었다 — 기하를 다시 모으고 닿은 타일의 입력 해시를 다시 잰다(언리얼 내비 타일 무효화).
         vector<StreamingCellBounds> changedBoundsList;
-        const uint64                changeSerial = streaming.getChangeSerial();
+        const uint64                changeSerial   = streaming.getChangeSerial();
+        const uint64                subLevelSerial = _pManager->getSubsystem<SceneSubLevelSubsystem>().getContentSerial();
         if ( changeSerial != _streamingChangeSerial )
             streaming.collectBoundsChangedSince( _streamingChangeSerial, changedBoundsList );
+        if ( subLevelSerial != _streamingSubLevelSerial ) // 하위 레벨 멤버는 셀에 들지 않아 경계를 모른다 — 모든 타일의 입력 해시를 다시 잰다
+            changedBoundsList.push_back( StreamingCellBounds{ -MathUtil::kMaxFloat, -MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat } );
         bool       bChangeConsumed     = true;
         const auto overlapsChangedCell = [&changedBoundsList]( const AABB& region )
         {
@@ -1413,6 +1459,13 @@ namespace sw
                     continue;
                 }
                 tile._state = AsyncLoadState::Ready;
+                // 읽는 동안 입력이 바뀌었으면 그 변화는 이미 소비돼 다시 오지 않는다 — 끼운 뒤 지금 기하와 견줘 다시 굽는다.
+                const uint64 installedHash = runtime._pGeometry != nullptr ? runtime._pGeometry->computeRegionHash( region ) : 0;
+                if ( installedHash != tile._geometryHash )
+                {
+                    tile._geometryHash = installedHash;
+                    runtime.addDirtyTile( tileCoord );
+                }
                 // 쿠킹본에는 장애물이 없다 — 끼운 타일에 닿는 장애물이 있으면 그 타일을 다시 베이크한다(쿠킹본을 처음 끼울 때와 같다).
                 if ( runtime._pVolume == nullptr )
                     continue;
@@ -1429,7 +1482,10 @@ namespace sw
             }
         }
         if ( bChangeConsumed )
-            _streamingChangeSerial = changeSerial;
+        {
+            _streamingChangeSerial   = changeSerial;
+            _streamingSubLevelSerial = subLevelSerial;
+        }
     }
 
     void SceneNavigationSubsystem::flushTileBakes()

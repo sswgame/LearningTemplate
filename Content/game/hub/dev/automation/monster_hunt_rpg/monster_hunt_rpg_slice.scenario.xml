@@ -125,7 +125,7 @@
 	<WaitUntil watch="MonsterHunt.MonsterHP" equals="11" timeoutFrames="30"/>
 	<!-- 마무리는 폭탄(15 × 상성 1)이다 -->
 	<Action name="MonsterHunt.Bomb"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="30"/>
 	<ExpectLog id="MonsterHunt.BombThrown" count="1"/>
 	<Expect watch="MonsterHunt.KillCount" equals="1"/>
 	<Expect watch="MonsterHunt.MonsterHP" equals="0"/>
@@ -164,7 +164,7 @@
 	<Action name="MonsterHunt.Investigate"/>
 	<WaitUntil watch="MonsterHunt.Phase" is="Hunt" timeoutFrames="30"/>
 	<WaitUntil watch="MonsterHunt.PlayerHP" atMost="0" timeoutFrames="3600"/> <!-- 입력 없이 맞기만 한다 -->
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<ExpectLog id="MonsterHunt.Defeat" count="1"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Expect watch="Minigame.Active" is="none"/>

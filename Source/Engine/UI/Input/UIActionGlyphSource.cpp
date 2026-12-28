@@ -10,15 +10,22 @@
 
 namespace sw
 {
+    const InputMap* UIActionGlyphSource::findActionMap( const hashed_string& action ) const
+    {
+        if ( _pInput != nullptr && _pInput->getInputMap().hasAction( action ) )
+            return &_pInput->getInputMap();
+        if ( _pUIInputMap != nullptr && _pUIInputMap->hasAction( action ) )
+            return _pUIInputMap;
+        return nullptr;
+    }
+
     string UIActionGlyphSource::findGlyph( string_view action ) const
     {
         const hashed_string   name( action );
-        const InputGlyphStyle style = getStyle();
-        if ( _pInput != nullptr && _pInput->getInputMap().getActionHandle( name ).isValid() )
-            return InputGlyphResolver::findActionGlyph( _pInput->getInputMap(), name, style );
-        if ( _pUIInputMap != nullptr && _pUIInputMap->getActionHandle( name ).isValid() )
-            return InputGlyphResolver::findActionGlyph( *_pUIInputMap, name, style );
-        return "[ ? ]";
+        const InputMap* const pMap = findActionMap( name );
+        if ( pMap == nullptr )
+            return "[ ? ]";
+        return InputGlyphResolver::findActionGlyph( *pMap, name, getStyle() );
     }
 
     InputGlyphStyle UIActionGlyphSource::getStyle() const

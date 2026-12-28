@@ -86,7 +86,7 @@
 	<Action name="JRPG.Attack"/>
 	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
 	<Action name="JRPG.Attack"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="60"/>
 	<ExpectLog id="JRPG.Victory" count="1"/>
 	<Expect watch="JRPG.Gold" equals="49"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->
@@ -112,7 +112,7 @@
 	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="30"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Action name="JRPG.Attack"/> <!-- 남은 한 사람의 명령이 둘째 라운드를 돌린다 -->
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="60"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
 	<ExpectLog id="JRPG.Defeat" count="1"/>
 	<Expect watch="JRPG.FieldDone" equals="0"/>
 	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>

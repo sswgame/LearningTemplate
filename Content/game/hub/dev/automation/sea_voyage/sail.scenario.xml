@@ -17,7 +17,7 @@
 	<Expect watch="SeaVoyage.PlayerDeck" equals="1"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="SeaVoyage.Attack"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="2400"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="2400"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter seavoyage"/>
@@ -63,7 +63,7 @@
 
 	<!-- 침몰 -->
 	<DevCommand line="seavoyage.flood SeaVoyageGameMode 0.99"/>
-	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="30"/>
 	<Expect watch="SeaVoyage.PlayerFlood" atLeast="0.6"/>
 	<Pass/>
 </Scenario>
