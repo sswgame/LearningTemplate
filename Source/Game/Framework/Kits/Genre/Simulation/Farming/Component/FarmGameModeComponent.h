@@ -14,11 +14,13 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
@@ -54,6 +56,7 @@ namespace sw
         WateringCan ENUMERATOR( DisplayName = "Watering can" ), ///< 물 주기.
         Seeds       ENUMERATOR( DisplayName = "Seeds" ),        ///< 고른 씨앗 심기.
         Hand        ENUMERATOR( DisplayName = "Hand" ),         ///< 거두기.
+        Count,
     };
 
     /**
@@ -121,6 +124,8 @@ namespace sw
         // 밭의 판은 베이스의 판 번호다(`getViewRevision` — 판 열기 · 도구 사용 · 하루 넘김 · 복원에 오른다). 밭 뷰가 그 값이 같으면 칸을 다시 맞추지 않는다.
         /** @brief 마지막으로 끝낸 도구 사용의 도구입니다. */
         FarmTool getLastUsedTool() const { return _lastUsedTool; }
+        /** @brief 농부 몸이 그 도구를 쓸 때 거는 그래프 트리거입니다(`ubc_farmer.animgraph.xml` 의 매개변수 — UAL2 농사 클립). */
+        static const AnimationTriggerParameter& getToolTrigger( FarmTool tool );
         /** @brief 농부의 남은 기력(욕구 수치 "stamina")입니다. 판이 열리기 전에는 0 입니다. */
         FUNCTION( Watch = "Farm.Stamina", Tooltip = "Stamina the farmer has left" )
         int32                        getStamina() const;
@@ -169,6 +174,9 @@ namespace sw
         void serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 도구마다의 버튼 · 기력 · 동작 · 효과입니다(.cpp 의 줄 표). 도구를 더할 때는 `FarmTool` 의 열거 줄과 그 표의 줄 하나를 더합니다. */
+        struct ToolOps;
+
         /** @brief 지금 작물 카탈로그로 가방의 아이템 목록과 가게 씨앗 목록을 채웁니다(시작 · 다시 읽힌 카탈로그). */
         void applyCropCatalog();
         /** @brief 농부 폰의 이번 틱 의도를 처리합니다. 이동 축으로 걷고, 발동한 버튼(도구, 씨앗, 사용, 출하, 구매, 수면, 상태)을 규칙대로 실행합니다. */
@@ -273,7 +281,8 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _seeds; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( Transient )
-        vector<hashed_string> _buttonNames; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        vector<hashed_string>              _buttonNames;     ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        EnumArray<FarmTool, hashed_string> _toolButtonNames; ///< 도구를 고르는 폰 버튼의 해시 이름(생성자가 도구 표에서 짓는다)
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )

@@ -51,31 +51,6 @@ namespace sw
         uint32 _lastToolUseCount; ///< 몸이 동작으로 옮긴 마지막 도구 사용 수(디렉터의 수가 오르면 그 도구의 트리거를 건다)
     };
 
-    namespace
-    {
-        /**
-         * @brief 도구마다 농부 몸이 한 번 하는 동작의 그래프 트리거입니다(`ubc_farmer.animgraph.xml` 의 매개변수 — UAL2 농사 클립).
-         * @details 괭이질 클립이 묶음에 없어 괭이는 씨앗 심기와 같은 웅크린 동작을 쓴다.
-         */
-        const AnimationTriggerParameter& getToolTrigger( FarmTool tool )
-        {
-            static constexpr AnimationTriggerParameter kSow{ "Sow" };
-            static constexpr AnimationTriggerParameter kWater{ "Water" };
-            static constexpr AnimationTriggerParameter kHarvest{ "Harvest" };
-            switch ( tool )
-            {
-                case FarmTool::Hoe:
-                case FarmTool::Seeds:
-                    return kSow;
-                case FarmTool::WateringCan:
-                    return kWater;
-                case FarmTool::Hand:
-                    return kHarvest;
-            }
-            return kHarvest;
-        }
-    } // namespace
-
     FarmerViewComponent::FarmerViewComponent( GameObject& owner )
         : GameComponent{ owner }
         , _lastToolUseCount{ 0 }
@@ -98,7 +73,7 @@ namespace sw
             // 도구를 쓸 때마다 몸이 그 동작을 한 번 한다(그래프가 끝나면 이동으로 돌아간다). 애니메이터가 없는 몸(정적 메시)은 동작이 없다.
             SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
             if ( pAnimator != nullptr && pGameMode->getToolUseCount() != _lastToolUseCount )
-                pAnimator->getParameters().fire( getToolTrigger( pGameMode->getLastUsedTool() ) );
+                pAnimator->getParameters().fire( FarmGameModeComponent::getToolTrigger( pGameMode->getLastUsedTool() ) );
             _lastToolUseCount = pGameMode->getToolUseCount();
             return;
         }
