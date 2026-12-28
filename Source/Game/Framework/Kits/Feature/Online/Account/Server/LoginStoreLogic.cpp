@@ -545,20 +545,24 @@ namespace sw
         };
 
         /**
-         * @brief 묘비 백필의 쪽 하나입니다. 감사 줄을 훑어 탈퇴 줄(`kDeleteAction`)의 계정에 묘비도 프로필도 없으면 묘비 · 소각 대기 · 탈퇴 훅 대기열을 진행 줄과 한 트랜잭션에 붙인다.
+         * @brief 묘비 백필의 쪽 하나입니다. 계정 대상(`acct.`) 감사 줄을 훑어 탈퇴 줄(`kDeleteAction`)의 계정에 묘비도 프로필도 없으면 묘비 · 소각 대기 · 탈퇴 훅 대기열을 진행 줄과 한 트랜잭션에 붙인다.
          * @details 묘비와 키트 훅보다 먼저 지운 계정은 감사 줄만 남아, 묘비를 훑는 훅 다시 돌기가 닿지 못했다. 탈퇴 줄은 탈퇴 정리가 계정 지우기와 한 트랜잭션에 쓴 것이라 지운 증거다.
          *          프로필이 없어야 함은 커밋 조건이다. 그 id 로 살아 있는 계정에는 묘비를 세우지 않는다. 감사 보존 기간이 지나 탈퇴 줄이 지워진 계정은 찾지 못한다.
          */
         class LoginTombstoneBackfillStep final : public IServiceBackfillStep
         {
         public:
+            /// 쪽 하나가 읽는 감사 줄 상한. 줄마다 읽기 둘(묘비 · 프로필)까지 커밋 조건이 되고(`ServiceReadSetConnection`) 쪽 읽기와 진행 줄이 더 든다.
+            /// 탈퇴 정리 상한(`_deleteCount`)과 따로 상한까지 읽는다 — 감사 보존 기간 안에 표를 다 돌아야 옛 탈퇴 계정이 남지 않는다
+            static constexpr int32 kMaxLinesPerPage = ( ServiceTransaction::kMaxConditionCount - 2 ) / 2;
+
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
                                                       ServiceBackfillPage& outPage ) override
             {
                 using Internal = LoginStoreLogicInternal;
                 vector<ServiceRecord>   lines;
-                const ServiceRecordPage page =
-                    ServiceRecordReader::readPage( connection, ServiceAuditLog::getTable(), "", cursor, MathUtil::min( maxCount, kMaxLinesPerPage ), SortOrder::Ascending, lines );
+                const ServiceRecordPage page = ServiceRecordReader::readPage( connection, ServiceAuditLog::getTable(), ServiceAuditLog::kAccountPrefix, cursor,
+                                                                              MathUtil::min( maxCount, kMaxLinesPerPage ), SortOrder::Ascending, lines );
                 if ( page.isOk() == false )
                     return page._result;
                 bool   bStoppedEarly = false;
@@ -620,8 +624,6 @@ namespace sw
                 return ServiceAuditLog::getTable().decode( line, entry ) && string_view( entry._action ) == string_view( LoginStoreLogicInternal::kDeleteAction );
             }
 
-            /// 쪽 하나가 읽는 감사 줄 상한. 줄마다 읽기 둘(묘비 · 프로필)까지 커밋 조건이 되고(`ServiceReadSetConnection`) 쪽 읽기와 진행 줄이 더 든다
-            static constexpr int32 kMaxLinesPerPage = ( ServiceTransaction::kMaxConditionCount - 2 ) / 2;
             /// 쪽 하나가 대기열에 올리는 계정 상한. 계정마다 쓰기 셋(묘비 · 소각 대기 · 훅 대기열), 진행 줄 하나
             static constexpr int32 kMaxAccountsPerPage = ( ServiceTransaction::kMaxWriteCount - 1 ) / 3;
 
@@ -1322,7 +1324,7 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
             return 0;
-        backfillTombstone( now, maxCount ); // 묘비보다 먼저 지운 계정을 아래 훅 대기열 · 소각에 올린다. 읽기 집합이 빈 맨 앞에서 돌아 다른 읽기가 이 커밋의 조건으로 붙지 않는다
+        backfillTombstone( now ); // 묘비보다 먼저 지운 계정을 아래 훅 대기열 · 소각에 올린다
         // 지우지 못한 항목(깨진 키 · 실패)은 대기열에 남고 세지 않는다. 앞 maxCount 개만 읽으면 그런 항목이 쌓인 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
         int32 deletedCount = 0;
         (void)ServiceRecordReader::visitAll( _connection, Internal::getDeletionTable(), "", maxCount, [&]( const ServiceRecord& due ) -> bool
@@ -1349,7 +1351,7 @@ namespace sw
         return deletedCount;
     }
 
-    void LoginStoreLogic::backfillTombstone( UnixMilliseconds now, int32 maxCount )
+    void LoginStoreLogic::backfillTombstone( UnixMilliseconds now )
     {
         using Internal = LoginStoreLogicInternal;
         LoginTombstoneBackfillStep step;
@@ -1357,7 +1359,7 @@ namespace sw
         // 배포 창은 0 이다. 묘비 없는 탈퇴는 묘비보다 옛 빌드만 남겼고, 순차 배포 중인 옛 빌드도 묘비를 세운다.
         // 서버 여럿이 같은 쪽을 돌면 진행 줄의 버전 조건으로 하나만 이긴다. 진 쪽 · 저장소 문제는 다음 회차가 같은 쪽부터 다시 돈다
         const ServiceStoreResult ran = ServiceBackfillRecord::runPage( _connection, Internal::getBackfillTable(), Internal::kTombstoneBackfillKey, Internal::kTombstoneBackfillVersion,
-                                                                       Duration::zero(), now, maxCount, step, report );
+                                                                       Duration::zero(), now, LoginTombstoneBackfillStep::kMaxLinesPerPage, step, report );
         if ( ran == ServiceStoreResult::Ok && step.getStagedCount() > 0 )
             SW_LOG_INFO_ID( "LoginStoreLogic.TombstoneBackfilled", "묘비보다 먼저 탈퇴한 계정 %# 개에 묘비를 세우고 탈퇴 훅 대기열에 올렸다", step.getStagedCount() ); // 계정 id 는 남기지 않는다
     }

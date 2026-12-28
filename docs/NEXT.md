@@ -41,7 +41,6 @@
 - `Source/Game` 의 폴더를 규칙에 맞춘다: `Samples/Hub/Net` → `Network`, `Plugin/Editor/MeshModifiers/Model/Modifiers` → `Modifier`, `Runtime/Online` 의 파일 한두 개짜리 폴더, `Runtime/World/Water`, `Dev/Game` 에만 있는 폴더 셋.
 - 형식 하나짜리 폴더와 테스트 파일의 자리를 린트로 올린다(뒤는 위 46 개를 옮긴 뒤).
 - `cmake/Toolchain` 의 하위 폴더 넷(파일 1 ~ 4 개)을 FolderLayout 3 절의 기준에 맞춘다.
-- 함수 이름 + 인자 바이트를 제 손으로 적는 받는 쪽 2 곳(`CommerceDemoComponent` 의 `CommerceCommand` · `CaseViewComponent::receiveCommand`)을 `GameCommandCall` 로 합친다.
 - 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
@@ -63,7 +62,6 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
-- 독립 검토의 Medium 10 건을 고친다(`reports/verify2-review-a.md` 3 ~ 7 번 · `verify2-review-b.md`): 테스트가 닿지 않는 새 분기 둘(`PlayerStatsSubsystem::save` 의 읽지 못한 통계 · `RTSBattlefieldViewComponent` 의 색 모자람) · `LocalPlatformServices` 의 슬롯 읽기 판정 두 벌 · `SeaCrewInput` 의 축 양자화 식 두 벌 · 테스트의 `"_progressFile"` 두 곳 · LaneBattle 봇 생각 간격 하한과 걸음 길이 · 이름 → 반사 함수 길 세 벌과 줄 명령 받기 다섯 벌.
 - 감시 값의 글 칸이 "표의 글 / 그대로 보일 글" 을 형식으로 들게 한다(뷰모델 글 칸은 `UIBindingManager` 가 늘 풀고 그대로 보일 글은 `LocalizedMessage::literal` 이다. 감시 값은 지금 자리마다 손으로 푼다 — `Commerce.PanelLabel` · `Career.Summary` 두 곳이 push 뒤에 드러났다).
 - 기여 에디터 서브시스템의 초기화가 제 메모리 용도로 돌게 한다(지금은 부르는 쪽 용도 그대로다).
 - 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
@@ -77,7 +75,6 @@
 - 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
   - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
-- 독립 검토(`reports/verify3-review-a.md` · `verify3-review-b.md`)의 Medium 을 고친다: 묘비 백필이 감사 표 전체를 분당 32 줄로 훑는다(`LoginStoreLogic.cpp:561` — 접두를 `acct.` 로 좁히고 쪽 크기를 따로 준다) · 명령 함수 이름이 식별자와 글 리터럴 두 곳(`submitCommand( "moveItem", … )` 20 곳 — `__func__`) · 구매의 라이브 길이 적은 바이트를 되읽지 않는다 · 백필의 읽기 집합이 다음 커밋 조건에 붙는다 · 옛 세이브의 예약 자리 (0,0,0)(`SmartObjectScheduleSlotProvider.cpp:202-214`) · `AssetIO.cpp` 의 `CookJob` / `AssetReadTrace` 기록 두 벌 6 쌍 · `acquireRetained` 전제가 주석뿐(카탈로그 30 여 종 — `AssetTypeDesc` 에 적고 `static_assert`) · `MountMovementComponent.cpp:74` 줄 표가 빠진 열거자 컴파일 검사를 잃었다(`EnumArray::makeKeyed`) · 리플렉션 파서의 `ENUMERATOR( Text )` 검사와 w-switch 에 테스트가 없다. Optional 5 건은 `verify3-review-b.md`.
 - 이름 없는 네임스페이스에 구조체 밖으로 둔 같은 이름 상수 3 곳을 Internal 구조체로 옮긴다: `kInitialSize` · `kMipColumns`(`TexturePreviewPanel.cpp` · `RenderTargetPanel.cpp`), `kTriangleCornerCount`(`PrimitiveMeshBuilder.cpp` · `CharacterSurfaceState.cpp`) — 유니티 묶음 나누기가 바뀌면 재정의로 진다.
 - 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
 - 허브 현지화 프로젝트의 `.weapons.xml` `name` 규칙 줄이 데이터에 없는 속성을 가리킨다 — 지우거나 무기 이름의 출처에 맞춘다.

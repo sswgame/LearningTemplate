@@ -207,12 +207,21 @@ namespace sw
             uint64                        objectID = 0;
             const GameObjectResolveResult result   = GameObjectReference::resolveInScene( _scene, state._object, objectID );
             const ScheduleSlotKey         slot{ 0, state._slot, state._object._fileID };
-            float3                        position = state._position;
             // 살아 있는 오브젝트면 지금 슬롯 자리로 다시 잰다(슬롯이 사라졌으면 버린다). 내려간 오브젝트(`ObjectNotLoaded`)는 저장한 자리와 파일 id 로 든다 — 셀이 오르면 같은 열쇠로 이어진다.
-            // 지운 오브젝트 · 다른 씬의 참조는 버리고, 다시 세운 계획이 새 자리를 고른다.
-            const bool bLive = result == GameObjectResolveResult::Resolved && tryComputeSlotPosition( slot, position );
-            if ( bLive || result == GameObjectResolveResult::ObjectNotLoaded )
-                _reservationList.restore( state, slot, position ); // 깨진 저장의 id(0 · 최댓값 · 겹침)는 표가 버린다
+            // 지운 오브젝트 · 다른 씬의 참조 · 자리를 적지 않은 내려간 예약은 버리고, 다시 세운 계획이 새 자리를 고른다.
+            optional<float3> position{};
+            if ( result == GameObjectResolveResult::Resolved )
+            {
+                float3 live{};
+                if ( tryComputeSlotPosition( slot, live ) )
+                    position = live;
+            }
+            else if ( result == GameObjectResolveResult::ObjectNotLoaded )
+            {
+                position = state._position;
+            }
+            if ( position.has_value() )
+                _reservationList.restore( state, slot, *position ); // 깨진 저장의 id(0 · 최댓값 · 겹침)는 표가 버린다
         }
     }
 } // namespace sw

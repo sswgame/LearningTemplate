@@ -25,6 +25,7 @@ namespace sw
 {
     struct NetConnectCredentials;
     class OnlineServiceClient;
+    class OnlineSessionSubsystem;
 
     /** @brief 끝난 요청 하나입니다. 전송 오류나 공통 범주이면 `_errorCode`(`OnlineError`)가 0이 아니며 `_result` 도 그 범주입니다(`LoginServiceResult`). */
     struct AccountClientReply
@@ -85,10 +86,12 @@ namespace sw
         int32 pollReplies( vector<AccountClientReply>& outReplies );
         int32 pollEvents( vector<AccountRevokedPush>& outEvents );
 
-        bool                     isLoggedIn() const { return _bLoggedIn == SW_TRUE; }
-        const LoginSessionToken& getToken() const { return _token; }
-        void                     setToken( const LoginSessionToken& token ) { _token = token; }
-        const AccountIdentity&   getIdentity() const { return _identity; }
+        bool isLoggedIn() const { return _bLoggedIn == SW_TRUE; }
+        /** @brief 게임 범위의 온라인 세션이 로그인했으면 그 세션, 아니면 nullptr 입니다(클라이언트 창구가 요청을 낼 수 있는지). */
+        [[nodiscard]] static OnlineSessionSubsystem* findSignedSession();
+        const LoginSessionToken&                     getToken() const { return _token; }
+        void                                         setToken( const LoginSessionToken& token ) { _token = token; }
+        const AccountIdentity&                       getIdentity() const { return _identity; }
 
         /** @brief 접속 티켓으로 UDP 자격(티켓 64 B, 티켓 비밀)을 채웁니다. */
         static void makeConnectCredentials( const NetGameTicket& ticket, NetConnectCredentials& outCredentials );

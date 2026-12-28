@@ -62,10 +62,11 @@ namespace sw
         const hashed_string       name      = hashed_string::findInterned( functionName );
         const FunctionInfo* const pFunction = name.empty() ? nullptr : type.findMethod( name );
         const bool                bMember   = pFunction != nullptr && pFunction->_metadata->hasFlag( FunctionMetadataFlag::kStatic | FunctionMetadataFlag::kConstructor ) == false;
-        const bool                bCommand  = bMember && pFunction->_pReturnType != nullptr && pFunction->_pReturnType->_pGetTypeName() == resultTypeName;
+        const bool                bMarked   = bMember && pFunction->_metadata->hasFlag( FunctionMetadataFlag::kCommand );
+        const bool                bCommand  = bMarked && pFunction->_pReturnType != nullptr && pFunction->_pReturnType->_pGetTypeName() == resultTypeName;
         if ( bCommand == false )
         {
-            SW_LOG_ERROR_ID( "GameCommand.CallUnknown", "'%#' 에 명령 함수 '%#' 이 없습니다 — 결과 형식이 '%#' 인 `FUNCTION` 만 명령입니다", type._name.c_str(), functionName.c_str(), resultTypeName.c_str() );
+            SW_LOG_ERROR_ID( "GameCommand.CallUnknown", "'%#' 에 명령 함수 '%#' 이 없습니다 — 결과 형식이 '%#' 인 `FUNCTION( Command )` 만 명령입니다", type._name.c_str(), functionName.c_str(), resultTypeName.c_str() );
             return false;
         }
         vector<ReflectedValue> arguments;

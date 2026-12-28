@@ -57,7 +57,7 @@ namespace sw
     string ServiceAuditLog::makeAccountInstigator( uint64 accountID )
     {
         StringBuilder<constant::buffer::kMax64> instigator;
-        instigator.appendFormat( "acct.%#", ServiceKeyUtil::makeHex64( accountID ) );
+        instigator.appendFormat( "%#%#", kAccountPrefix, ServiceKeyUtil::makeHex64( accountID ) );
         return instigator.toString();
     }
 

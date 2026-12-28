@@ -27,6 +27,7 @@ namespace sw
      * @brief 화면의 한 줄입니다. `_command` 는 누르면 부를 함수의 이름이고 `_id` · `_argument` 가 그 인자입니다(`RowPanelScreen::runCommand`).
      * @details 명령 하나는 줄을 만든 컴포넌트의 반사 함수 하나(`FUNCTION() bool 이름( const hashed_string& id, int32 argument )`)다. 번호 상수 · 열거 · `switch` 를 두지 않는다 —
      *          명령을 더할 때 쓰는 것은 그 함수 하나이고, 줄 · 자동화 · 리플레이는 함수 이름을 싣는다(번호는 끼워 넣으면 뜻이 바뀐다). 언리얼의 `UFUNCTION` 이름 호출 자리다.
+     *          줄의 이름은 `SW_FUNCTION_NAME_TEXT` 로 적는다. 리플레이가 바이트로 다시 부르는 명령은 `FUNCTION( Command )` 를 더 단다(`GameCommandCall`).
      */
     struct PanelRow
     {
@@ -39,6 +40,9 @@ namespace sw
         int32         _argument{ 0 };
         bool          _bEnabled{ true };
         string        _iconPath{}; ///< 줄 앞의 그림(텍스처 참조). 비면 그림 칸을 접는다
+
+        /** @brief 함수 이름 @p pCommand 의 `_command` 입니다. nullptr 이면 누를 수 없는 줄의 빈 이름입니다. */
+        static hashed_string makeCommand( const utf8* pCommand ) { return pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}; }
     };
 
     /**
@@ -82,6 +86,11 @@ namespace sw
          *          (리플레이 바이트의 이름으로 다른 반사 함수를 부르지 못한다).
          */
         [[nodiscard]] static bool runCommand( Component& owner, const hashed_string& command, const hashed_string& id, int32 argument );
+        /**
+         * @brief 화면 없이 줄 @p row 를 누릅니다: 범위 안의 켜진 명령 줄이면 그 줄의 명령을 @p owner 에 부릅니다(`runCommand`).
+         * @return 누를 수 없는 줄이거나 명령이 거절하면 false 입니다. 명령이 @p rows 를 다시 만들어도 됩니다.
+         */
+        [[nodiscard]] static bool pressRow( Component& owner, const vector<PanelRow>& rows, int32 row );
 
         /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
         string getInputText() const;

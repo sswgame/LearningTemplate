@@ -41,6 +41,8 @@ namespace sw
         static constexpr const utf8* kSystemInstigator = "system";
         /** @brief 계정의 감사 이름 `acct.<16 진>` 입니다. 행위자(`_instigator`)와 대상(`_subject`)이 같은 모양을 쓴다. */
         static string makeAccountInstigator( uint64 accountID );
+        /** @brief 계정 감사 이름의 접두어입니다. 계정 대상 줄만 훑을 때 목록 접두어로 쓴다(거래 · 운영자 · 라이브 운영 줄이 빠진다). */
+        static constexpr const utf8* kAccountPrefix = "acct.";
         /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
         static string makeOperatorInstigator( uint64 operatorID );
         /** @brief 감사 줄 키 `<대상>/<시각 16 진 16>/<고유 위 16 진><고유 아래 16 진>` 입니다. 대상은 `liveops/<id>` 처럼 '/' 를 담는 경로 칸이다. 시각이 음수인 줄은 `isValidEntry` 가 막는다. */

@@ -28,6 +28,46 @@ namespace sw
     namespace
     {
         /**
+         * @brief 읽기 입구가 본 것을 두 기록 — 쿠킹 작업의 입력(`CookJob`)과 읽기 지문(`AssetReadTrace`) — 에 함께 적는 한 곳입니다.
+         * @details 입구마다 둘을 나란히 부르면 입구를 하나 더할 때 한쪽을 빠뜨려 쿠킹 기록이나 지문 한쪽이 그 입력을 모른다. 컴파일 · 테스트는 잡지 않는다.
+         */
+        struct AssetReadRecorder
+        {
+            /** @brief 에셋 @p id 를 통째로 읽었습니다. 해시는 지문이 적히거나 @p pOutContentHash 를 받을 때만 셉니다. 쿠킹 세션 안인데 작업 밖의 읽기면 false 입니다. */
+            [[nodiscard]] static bool recordContent( const AssetID& id, const vector<uint8>& bytes, uint64* pOutContentHash )
+            {
+                if ( pOutContentHash != nullptr || AssetReadTrace::isRecording() )
+                {
+                    const uint64 contentHash = ContentHash::computeBytesHash( bytes );
+                    AssetReadTrace::recordContent( id, contentHash );
+                    if ( pOutContentHash != nullptr )
+                        *pOutContentHash = contentHash;
+                }
+                return CookJob::recordReadInput( id, bytes.data(), bytes.size() );
+            }
+
+            /** @brief 에셋 @p id 가 있는지 봤습니다. "없음" 도 입력입니다 — 그 파일이 생기면 다시 굽고 지문이 낡습니다(있으면 뒤따르는 읽기가 내용을 적는다). */
+            static void recordPresence( const AssetID& id, bool bFound )
+            {
+                if ( bFound == false )
+                    CookJob::recordMissingRead( id );
+                AssetReadTrace::recordPresence( id, bFound );
+            }
+
+            /** @brief 디스크 파일 @p filePath 를 읽었습니다(@p pBytes 가 없으면 못 읽었다). 디스크 경로는 에셋 id 로 되짚지 않아 지문은 늘 낡습니다. */
+            [[nodiscard]] static bool recordDiskFile( const DiskPath& filePath, const vector<uint8>* pBytes )
+            {
+                AssetReadTrace::recordUntracked();
+                if ( pBytes == nullptr )
+                {
+                    CookJob::recordMissingDiskRead( filePath );
+                    return false;
+                }
+                return CookJob::recordDiskReadInput( filePath, pBytes->data(), pBytes->size() );
+            }
+        };
+
+        /**
          * @brief 마운트된 팩을 든 매니저입니다. 에셋 매니저가 소유하고 엔진 범위에 건 것을 서브시스템 칸으로 읽는다(선택 칸, `AssetManager.cpp` 의 등록).
          *        엔진 범위가 없으면(엔진 없이 도는 도구 · 쿠커 · 테스트) nullptr 이고, 그때는 마운트된 팩이 없다.
          * @details 낱개 파일 정책은 이 함수와 `isLooseFileAllowed` 한 곳에서만 본다 — 부르는 쪽이 `AssetIO` 가 실패한 뒤 디스크를 다시 읽지 않게.
@@ -156,46 +196,29 @@ namespace sw
             [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
         { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
-        // 찾지 못한 것도 입력이다(해시 없음) — 그 파일이 생기면 다시 베이크한다.
         if ( bRead == false )
         {
-            CookJob::recordMissingRead( id );
-            AssetReadTrace::recordPresence( id, false );
+            AssetReadRecorder::recordPresence( id, false );
             return false;
         }
         StringUtil::assignTextWithoutBom( outText, bytes );
-        if ( pOutContentHash != nullptr || AssetReadTrace::isRecording() )
-        {
-            const uint64 contentHash = ContentHash::computeBytesHash( bytes );
-            AssetReadTrace::recordContent( id, contentHash );
-            if ( pOutContentHash != nullptr )
-                *pOutContentHash = contentHash;
-        }
-        return CookJob::recordReadInput( id, bytes.data(), bytes.size() );
+        return AssetReadRecorder::recordContent( id, bytes, pOutContentHash );
     }
 
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
-        AssetReadTrace::recordUntracked(); // 디스크 경로는 에셋 id 로 되짚지 않는다
-        vector<uint8> bytes;               // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
+        vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
         if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
-        {
-            CookJob::recordMissingDiskRead( filePath );
-            return false;
-        }
+            return AssetReadRecorder::recordDiskFile( filePath, nullptr );
         StringUtil::assignTextWithoutBom( outText, bytes );
-        return CookJob::recordDiskReadInput( filePath, bytes.data(), bytes.size() );
+        return AssetReadRecorder::recordDiskFile( filePath, &bytes );
     }
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
     {
-        AssetReadTrace::recordUntracked();
         if ( FileUtil::readFile( filePath, outBytes ).has_value() == false )
-        {
-            CookJob::recordMissingDiskRead( filePath );
-            return false;
-        }
-        return CookJob::recordDiskReadInput( filePath, outBytes.data(), outBytes.size() );
+            return AssetReadRecorder::recordDiskFile( filePath, nullptr );
+        return AssetReadRecorder::recordDiskFile( filePath, &outBytes );
     }
 
     bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
@@ -217,14 +240,9 @@ namespace sw
         {
             outBytes.clear();
             if ( bWhole )
-            {
-                CookJob::recordMissingRead( id );
-                AssetReadTrace::recordPresence( id, false );
-            }
+                AssetReadRecorder::recordPresence( id, false );
             else
-            {
                 AssetReadTrace::recordUntracked(); // 없는 것과 구간이 파일 끝을 넘은 것을 가르지 못한다
-            }
             return false;
         }
         // 구간은 내용 해시를 만들 수 없다(쿠킹 기록과 같은 까닭) — 구간을 읽은 결과는 다시 대조하지 못한다.
@@ -233,9 +251,7 @@ namespace sw
             AssetReadTrace::recordUntracked();
             return true;
         }
-        if ( AssetReadTrace::isRecording() )
-            AssetReadTrace::recordContent( id, ContentHash::computeBytesHash( outBytes ) );
-        return CookJob::recordReadInput( id, outBytes.data(), outBytes.size() );
+        return AssetReadRecorder::recordContent( id, outBytes, nullptr );
     }
 
     bool AssetIO::readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes )
@@ -353,10 +369,7 @@ namespace sw
             id.view(), nullptr, []( const DiskPath& )
         { return true; }, []( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.hasFile( key ); } );
-        // "없음" 도 쿠킹의 입력이다(못 찾은 읽기와 같다) — 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 구워야 한다. 있으면 뒤따르는 읽기가 내용을 기록한다.
-        if ( bFound == false )
-            CookJob::recordMissingRead( id );
-        AssetReadTrace::recordPresence( id, bFound );
+        AssetReadRecorder::recordPresence( id, bFound ); // 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 굽는다
         return bFound;
     }
 

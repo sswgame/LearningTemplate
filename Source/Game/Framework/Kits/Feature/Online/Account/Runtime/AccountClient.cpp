@@ -7,7 +7,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 
@@ -53,6 +55,13 @@ namespace sw
         , _bResuming{ SW_FALSE }
         , _bAutomaticResume{ SW_FALSE }
     {
+    }
+
+    OnlineSessionSubsystem* AccountClient::findSignedSession()
+    {
+        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
+        return pAccount != nullptr && pAccount->isLoggedIn() ? pSession : nullptr;
     }
 
     void AccountClient::initialize( OnlineServiceClient* pClient, const AccountClientInfo& clientInfo )

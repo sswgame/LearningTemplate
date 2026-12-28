@@ -262,8 +262,8 @@ namespace sw
         float32 _campLeash{ 12.0f }; ///< 야생 몬스터가 자리에서 이보다 멀어지면 돌아간다
         PROPERTY( Min = 0.0 )
         float32 _campRespawn{ 30.0f }; ///< 캠프가 비고 다시 서기까지(초)
-        PROPERTY( Min = 0.05 )
-        float32 _botThink{ 0.5f }; ///< 봇이 다시 생각하는 간격(초). 한 걸음(`LaneBattleMatch::kStep`)보다 짧을 수 없다
+        PROPERTY( Min = 0.0 )
+        float32 _botThink{ 0.5f }; ///< 봇이 다시 생각하는 간격(초). 한 걸음(`LaneBattleMatch::kStep`)보다 짧으면 판을 열지 않는다
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _botLowHealth{ 0.3f }; ///< 봇이 물러나는 체력 비율
         PROPERTY( Min = 0.0 )

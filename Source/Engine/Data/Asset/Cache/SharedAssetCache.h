@@ -78,6 +78,8 @@ namespace sw
         [[nodiscard]] static uint32 getReloadEpoch();
         /** @brief 다시 읽기 판을 올립니다. 캐시의 다시 읽은 횟수를 올린 뒤에 부릅니다. */
         static void advanceReloadEpoch();
+        /** @brief 게임 스레드가 아니면 assert 합니다. 태스크 서브시스템이 서기 전(서비스 없는 테스트)에는 아무것도 하지 않습니다. */
+        static void ensureMainThread();
     };
 
     /** @brief 공유 에셋 로드 핸들입니다(`SharedAssetCache<에셋>::request`). 핸들이 살아 있는 동안 준비된 에셋도 살아 있습니다. */

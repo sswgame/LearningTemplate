@@ -106,20 +106,15 @@ namespace sw
             if ( bClaimable == false )
                 continue;
             const string claim = SW_LOCALIZED_MESSAGE( "Achievement", "Claim" ).addText( "item", achievement._rewardItem.c_str() ).addInteger( "count", achievement._rewardCount ).str();
-            outRows.push_back( PanelRow{ claim, achievement._id, hashed_string( "claimReward" ) } );
+            outRows.push_back( PanelRow{ claim, achievement._id, hashed_string( SW_FUNCTION_NAME_TEXT( AchievementScreenComponent, claimReward ) ) } );
         }
     }
 
     bool AchievementScreenComponent::pickAchievementRow( int32 row )
     {
-        AchievementRewardComponent* const pReward = getOwner().getComponent<AchievementRewardComponent>();
-        vector<PanelRow>                  rows;
+        vector<PanelRow> rows;
         populateRows( rows );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
-        if ( pReward == nullptr || bInRange == false )
-            return false;
-        const PanelRow& panelRow = rows[static_cast<size_t>( row )];
-        return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
+        return RowPanelScreen::pressRow( *this, rows, row );
     }
 
     bool AchievementScreenComponent::claimReward( const hashed_string& id, int32 /*argument*/ )

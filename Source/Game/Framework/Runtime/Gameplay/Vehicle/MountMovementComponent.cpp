@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -66,41 +67,34 @@ namespace sw
 
     struct MountMovementComponent::GaitTuning
     {
-        MountGait _gait;
-        float32 MountMovementComponent::* _pSpeed; ///< 목표 속도 칸. 서 있는 걸음새는 nullptr(0 m/s)
-        float32 MountMovementComponent::* _pTurnRate;
+        float32 MountMovementComponent::* _pSpeed{ nullptr }; ///< 목표 속도 칸. 서 있는 걸음새는 nullptr(0 m/s)
+        float32 MountMovementComponent::* _pTurnRate{ nullptr };
     };
 
-    const MountMovementComponent::GaitTuning* MountMovementComponent::findGaitTuning( MountGait gait )
+    const MountMovementComponent::GaitTuning& MountMovementComponent::getGaitTuning( MountGait gait )
     {
-        static constexpr GaitTuning kTunings[] = {
-            {  MountGait::Idle,                               nullptr,   &MountMovementComponent::_idleTurnRate},
-            {  MountGait::Walk,   &MountMovementComponent::_walkSpeed,   &MountMovementComponent::_walkTurnRate},
-            {  MountGait::Trot,   &MountMovementComponent::_trotSpeed,   &MountMovementComponent::_trotTurnRate},
-            {MountGait::Canter, &MountMovementComponent::_canterSpeed, &MountMovementComponent::_canterTurnRate},
-            {MountGait::Gallop, &MountMovementComponent::_gallopSpeed, &MountMovementComponent::_gallopTurnRate},
-        };
-        for ( const GaitTuning& tuning : kTunings )
-        {
-            if ( tuning._gait == gait )
-                return &tuning;
-        }
-        return nullptr;
+        static constexpr auto kTunings = EnumArray<MountGait, GaitTuning>::makeKeyed( {
+            {  MountGait::Idle,                                 { nullptr, &MountMovementComponent::_idleTurnRate }},
+            {  MountGait::Walk,     { &MountMovementComponent::_walkSpeed, &MountMovementComponent::_walkTurnRate }},
+            {  MountGait::Trot,     { &MountMovementComponent::_trotSpeed, &MountMovementComponent::_trotTurnRate }},
+            {MountGait::Canter, { &MountMovementComponent::_canterSpeed, &MountMovementComponent::_canterTurnRate }},
+            {MountGait::Gallop, { &MountMovementComponent::_gallopSpeed, &MountMovementComponent::_gallopTurnRate }},
+        } );
+        return kTunings[gait];
     }
 
     float32 MountMovementComponent::computeGaitSpeed( MountGait gait ) const
     {
-        const GaitTuning* pTuning = findGaitTuning( gait );
-        return pTuning != nullptr && pTuning->_pSpeed != nullptr ? this->*pTuning->_pSpeed : 0.0f;
+        const GaitTuning& tuning = getGaitTuning( gait );
+        return tuning._pSpeed != nullptr ? this->*tuning._pSpeed : 0.0f;
     }
 
     float32 MountMovementComponent::computeGaitTurnRate( MountGait gait ) const
     {
-        const GaitTuning* pTuning = findGaitTuning( gait );
-        return pTuning != nullptr ? this->*pTuning->_pTurnRate : 0.0f;
+        return this->*getGaitTuning( gait )._pTurnRate;
     }
 
-    static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "MountMoveState 의 걸음새 Max 를 열거의 끝 값과 맞춘다" );
+    static_assert( kEnumCount < MountGait > -1 == 4, "MountMoveState 의 걸음새 Max 를 열거의 끝 값과 맞춘다" );
 
     void MountMovementComponent::onTick( TickContext& context )
     {

@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
@@ -62,10 +63,10 @@ namespace sw
         /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 명령 함수 호출(`buy`)을 다시 냅니다. 화면 · 공급자 없이 가게에서 바로 산다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /**
-         * @brief 기록된 구매의 명령 함수입니다(이름은 `LocalShopPurchaseProvider::kBuyCommand`). 상품 @p productID 를 @p count 개 가게에서 사 캐릭터 가방에 넣습니다.
-         * @details 입구를 지난 기록을 다시 낼 때(`receiveCommand`)만 산다 — 그 밖에서 부르면 비어 있고 아무것도 바뀌지 않는다. 라이브 구매는 화면의 공급자가 입구를 거쳐 낸다.
+         * @brief 구매 명령 함수입니다. 상품 @p productID 를 @p count 개 가게에서 사 캐릭터 가방에 넣습니다. 화면의 공급자(`ShopPurchaseCommand`)와 재생이 같이 부릅니다.
+         * @details 처음 부르면 제 이름과 인자를 적어 명령 입구에 넣고, 입구를 지나 다시 불릴 때 삽니다. 캐릭터가 없거나 시작 전이면 비어 있고 아무것도 바뀌지 않는다.
          */
-        [[nodiscard]] FUNCTION()
+        [[nodiscard]] FUNCTION( Command )
         optional<ShopResult> buy( string_view productID, int32 count );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
@@ -94,6 +95,10 @@ namespace sw
          * @details 진열 잠금(`requires`)이 읽을 씬의 월드 플래그를 여기서 걸어 둔다 — 사기 · 화면 · 걸음이 모두 이 길을 지나 걸음마다 새로 걸린다.
          */
         ShopManager& requireShop();
+        /** @brief 명령 함수 @p function 의 호출을 적어 명령 입구에 넣고, 지나면 적은 바이트를 되읽어 부릅니다(`runRecordedPurchase`). */
+        [[nodiscard]] optional<ShopResult> submitPurchase( string_view function, string_view productID, int32 count );
+        /** @brief 입구를 지난 구매 호출 바이트를 캐릭터 가방을 빌려 냅니다. 가방을 빌릴 수 없거나 바이트가 깨졌으면 비어 있습니다. */
+        [[nodiscard]] optional<ShopResult> runRecordedPurchase( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 가게 알림 @p type 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
         const hashed_string& findSound( ShopEvent::Type type ) const;
 
@@ -136,7 +141,7 @@ namespace sw
         PROPERTY( Transient )
         UIOwnedScreen _shopScreen;
         PROPERTY( Transient )
-        Inventory* _pCommandBag{ nullptr }; ///< 기록된 구매를 다시 내는 동안만 캐릭터 가방을 가리킨다(`receiveCommand`)
+        Inventory* _pCommandBag{ nullptr }; ///< 입구를 지난 구매를 내는 동안만 캐릭터 가방을 가리킨다(`runRecordedPurchase`)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };
     };
@@ -266,22 +271,44 @@ namespace sw
 
     void InventoryShopDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
+        if ( runRecordedPurchase( reader, accepted ).has_value() == false )
+            SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", _characterName.c_str() );
+    }
+
+    optional<ShopResult> InventoryShopDemoComponent::runRecordedPurchase( BitReader& reader, const AcceptedGameCommand& accepted )
+    {
         CharacterEquipmentComponent* const pCharacter = findCharacter();
         const TypeInfo* const              pType      = getCachedTypeInfo();
         _pCommandBag                                  = pCharacter != nullptr && isStarted() ? pCharacter->getMutableBag( accepted ) : nullptr;
+        if ( _pCommandBag == nullptr || pType == nullptr )
+            return nullopt;
         // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
-        const bool bShopReady = _pCommandBag != nullptr && pType != nullptr;
-        const bool bReplayed  = bShopReady && GameCommandCall::invoke<ShopResult>( reader, *pType, this ).has_value();
-        _pCommandBag          = nullptr;
-        if ( bReplayed == false )
-            SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", _characterName.c_str() );
+        const optional<ShopResult> result = GameCommandCall::invoke<ShopResult>( reader, *pType, this );
+        _pCommandBag                      = nullptr;
+        return result;
+    }
+
+    optional<ShopResult> InventoryShopDemoComponent::submitPurchase( string_view function, string_view productID, int32 count )
+    {
+        const bool bCanBuy = isStarted() && findCharacter() != nullptr;
+        BitWriter  bytes;
+        if ( bCanBuy == false || GameCommandCall::write( bytes, function, productID, count ) == false )
+            return nullopt;
+        optional<ShopResult> result = nullopt;
+        // 라이브도 적은 바이트를 되읽어 부른다 — 기록이 싣는 것과 재생이 부르는 것이 같은 길이다.
+        (void)ControlSystem::acceptCommand( getOwner(), bytes, [this, &bytes, &result]( const AcceptedGameCommand& accepted )
+        {
+            BitReader reader( bytes.getBytes().data(), bytes.getByteCount() );
+            result = runRecordedPurchase( reader, accepted );
+        } );
+        return result;
     }
 
     optional<ShopResult> InventoryShopDemoComponent::buy( string_view productID, int32 count )
     {
         if ( _pCommandBag == nullptr )
-            return nullopt;
-        // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다. 기록의 글은 이름 표에 새로 넣지 않는다.
+            return submitPurchase( SW_CURRENT_FUNCTION_NAME, productID, count );
+        // 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다. 기록의 글은 이름 표에 새로 넣지 않는다.
         return requireShop().buy( _shopID, hashed_string::findInterned( productID ), count, _wallet, *_pCommandBag );
     }
 
@@ -304,7 +331,8 @@ namespace sw
         if ( bCanOpen == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
-        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, pCharacter->requireBag().getCatalog(), requireShop(), _wallet, *pCharacter, _shopID, getOwner() );
+        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, pCharacter->requireBag().getCatalog(), requireShop(), _wallet, *pCharacter, _shopID,
+                                                              SW_DELEGATE_METHOD( ShopPurchaseCommand, &InventoryShopDemoComponent::buy, this ) );
         _shopScreen = UIOwnedScreen( *pUI, ShopScreen::open( *pUI, _shopDocument.path(), *_provider ) );
         return _shopScreen.isHeld();
     }

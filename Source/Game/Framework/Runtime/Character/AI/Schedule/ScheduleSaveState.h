@@ -8,6 +8,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -73,7 +74,7 @@ namespace sw
         PROPERTY()
         GameObjectReference _object{};
         PROPERTY()
-        float3 _position{}; ///< 씬 오브젝트 슬롯의 자리(절대). 불러올 때 그 오브젝트가 내려가 있으면(스트리밍 셀 · 데이터 레이어) 예약이 이 자리로 답한다
+        optional<float3> _position{}; ///< 씬 오브젝트 슬롯의 자리(절대). 불러올 때 그 오브젝트가 내려가 있으면(스트리밍 셀 · 데이터 레이어) 예약이 이 자리로 답한다. 없으면 그 예약은 버린다(원점으로 답하지 않는다)
         PROPERTY()
         hashed_string _spot{};
         PROPERTY()

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -43,6 +44,26 @@ namespace
                 return nullopt;
             return committed == ServiceStoreResult::Ok ? ProbeServiceResult{ ProbeResult::Ok } : ProbeServiceResult::fail( OnlineError::kUnavailable );
         } );
+    }
+
+    /** @brief 레코드 하나를 읽고 지는 백필 단계입니다(쪽 실패). */
+    class FailingBackfillStep final : public IServiceBackfillStep
+    {
+    public:
+        [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view /*cursor*/, int32 /*maxCount*/, ServiceTransaction& /*inoutTransaction*/,
+                                                  ServiceBackfillPage& /*outPage*/ ) override
+        {
+            ServiceRecord record;
+            (void)connection.readRecord( kTable, "page", record );
+            return ServiceStoreResult::Unavailable;
+        }
+    };
+
+    void touchRow( MemoryServiceDatabase& database, const utf8* pKey )
+    {
+        ServiceTransaction transaction;
+        ServiceStoreTestAccess::putBytes( transaction, kTable, pKey, vector<uint8>{ 1 } );
+        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
     }
 
     size_t readRowSize( MemoryServiceDatabase& database )
@@ -118,6 +139,27 @@ SW_TEST_CASE( ServiceCommitRunnerTest, EveryAttemptReadsAgain )
     SW_EXPECT_TRUE( result == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, attemptCount );
     SW_EXPECT_EQUAL( size_t{ 3 }, readRowSize( database ) );
+}
+
+/** @brief [ServiceCommitRunnerTest] 백필 쪽은 앞 일의 읽기를 끌고 오지 않고, 커밋 없이 진 쪽의 읽기도 다음 커밋의 조건이 되지 않는다 */
+SW_TEST_CASE( ServiceCommitRunnerTest, BackfillPageReadsStayInThePage )
+{
+    MemoryServiceDatabase    database;
+    ServiceReadSetConnection connection( database );
+    ServiceRecord            record;
+    (void)connection.readRecord( kTable, "before", record ); // 커밋 없이 끝난 앞 일의 읽기
+    touchRow( database, "before" );
+
+    const ServiceRecordTable<ServiceBackfillRecord> progressTable{ "runner_backfill" };
+    FailingBackfillStep                             step;
+    ServiceBackfillReport                           report;
+    SW_EXPECT_TRUE( ServiceBackfillRecord::runPage( connection, progressTable, "job", 1, Duration::zero(), UnixMilliseconds{ 1 }, 8, step, report ) ==
+                    ServiceStoreResult::Unavailable );
+    touchRow( database, "page" );
+
+    ServiceTransaction transaction;
+    ServiceStoreTestAccess::putBytes( transaction, kTable, "after", vector<uint8>{ 1 } );
+    SW_EXPECT_TRUE( ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok );
 }
 
 SW_TEST_FILE_END()

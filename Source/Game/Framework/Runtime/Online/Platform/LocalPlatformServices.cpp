@@ -84,16 +84,11 @@ namespace sw
         slot.append( fileName.data(), fileName.size() );
         if ( ILocalStore::isValidSlotName( slot ) == false )
             return ReadResult::Invalid;
-        LocalStoreCompletion completion = readSlot( slot );
-        if ( completion._result == LocalStoreResult::Ok )
-        {
-            outBytes = std::move( completion._bytes );
-            return ReadResult::Read;
-        }
-        if ( completion._result == LocalStoreResult::NotFound )
-            return ReadResult::Missing;
-        SW_LOG_WARNING_ID( "LocalPlatformServices.CloudFileUnreadable", "Local platform: cloud slot '%#' exists but could not be read (result %#)", slot, static_cast<uint32>( completion._result ) );
-        return ReadResult::Invalid;
+        LocalStoreResult storeResult{};
+        const ReadResult result = readSlotBytes( slot, outBytes, storeResult );
+        if ( result == ReadResult::Invalid )
+            SW_LOG_WARNING_ID( "LocalPlatformServices.CloudFileUnreadable", "Local platform: cloud slot '%#' exists but could not be read (result %#)", slot, static_cast<uint32>( storeResult ) );
+        return result;
     }
 
     void LocalPlatformServices::update()
@@ -144,30 +139,38 @@ namespace sw
         }
     }
 
-    bool LocalPlatformServices::readSlotBytes( const utf8* pSlot, vector<uint8>& outBytes )
+    ReadResult LocalPlatformServices::readSlotBytes( string_view slot, vector<uint8>& outBytes, LocalStoreResult& outStoreResult )
     {
         outBytes.clear();
-        LocalStoreCompletion completion = readSlot( pSlot );
+        LocalStoreCompletion completion = readSlot( slot );
+        outStoreResult                  = completion._result;
         if ( completion._result == LocalStoreResult::NotFound )
-            return true; // 처음 실행이다
+            return ReadResult::Missing;
         if ( completion._result != LocalStoreResult::Ok )
+            return ReadResult::Invalid;
+        outBytes = std::move( completion._bytes );
+        return ReadResult::Read;
+    }
+
+    ReadResult LocalPlatformServices::readPlayerSlot( const utf8* pSlot, vector<uint8>& outBytes )
+    {
+        LocalStoreResult storeResult{};
+        const ReadResult result = readSlotBytes( pSlot, outBytes, storeResult );
+        if ( result == ReadResult::Invalid )
         {
             SW_LOG_ERROR_ID( "LocalPlatformServices.SlotUnreadable", "Local platform: slot '%#' exists but could not be read (result %#) - it is left untouched and changes of this run are not saved",
-                             pSlot, static_cast<uint32>( completion._result ) );
-            return false;
+                             pSlot, static_cast<uint32>( storeResult ) );
         }
-        outBytes = std::move( completion._bytes );
-        return true;
+        return result;
     }
 
     bool LocalPlatformServices::loadAchievements()
     {
         using Internal = LocalPlatformServicesInternal;
-        vector<uint8> bytes;
-        if ( readSlotBytes( kAchievementsSlot, bytes ) == false )
-            return false;
-        if ( bytes.empty() )
-            return true; // 처음 실행이다
+        vector<uint8>    bytes;
+        const ReadResult result = readPlayerSlot( kAchievementsSlot, bytes );
+        if ( result != ReadResult::Read )
+            return result == ReadResult::Missing; // 없으면 처음 실행이다
         ByteReader reader{ bytes.data(), bytes.size() };
         if ( Internal::kAchievementsFormat.read( reader, kAchievementsSlot ) == false )
             return false;
@@ -190,11 +193,10 @@ namespace sw
     bool LocalPlatformServices::loadStats()
     {
         using Internal = LocalPlatformServicesInternal;
-        vector<uint8> bytes;
-        if ( readSlotBytes( kStatsSlot, bytes ) == false )
-            return false;
-        if ( bytes.empty() )
-            return true; // 처음 실행이다
+        vector<uint8>    bytes;
+        const ReadResult result = readPlayerSlot( kStatsSlot, bytes );
+        if ( result != ReadResult::Read )
+            return result == ReadResult::Missing; // 없으면 처음 실행이다
         ByteReader reader{ bytes.data(), bytes.size() };
         if ( Internal::kStatsFormat.read( reader, kStatsSlot ) == false )
             return false;

@@ -18,6 +18,13 @@ namespace sw
     {
     }
 
+    void ServiceReadSetConnection::discardReadSet()
+    {
+        _reads.clear();
+        _rangeReads.clear();
+        _inner.discardReadSet();
+    }
+
     ServiceStoreResult ServiceReadSetConnection::readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord )
     {
         const ServiceStoreResult read = _inner.readRecord( table, key, outRecord );
