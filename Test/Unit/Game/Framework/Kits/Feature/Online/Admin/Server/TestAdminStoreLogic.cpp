@@ -634,6 +634,38 @@ SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( workshop ) == LedgerRevertBlockReason::ItemInstance );
 }
 
+/** @brief [AdminStoreLogicTest] 막힌 분개는 미리 보기 · 적용 모두 Blocked 와 원장의 까닭을 싣고 원장은 그대로다 */
+SW_TEST_CASE( AdminStoreLogicTest, BlockedRollbackCarriesTheLedgerReason )
+{
+    Fixture fixture;
+    adjustAt( fixture.database, 100, 57, 0 );
+    LedgerTransferRequest escrow = LedgerTransferRequest::makeWithoutPolicy();
+    escrow._journalKey           = "test-escrow-1";
+    escrow._reason               = "test.escrow";
+    escrow._time                 = kNow + Duration::fromSeconds( 2 );
+    escrow.addPosting( LedgerHolder::makeAccount( kPlayer ), LedgerHolder::makeEscrow( "mail", "tok1" ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 40 );
+    LedgerTransferResult moved;
+    SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture.database, escrow, moved ) == LedgerResult::Ok );
+
+    AdminCommand command    = makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 58 );
+    command._request._start = kNow + Duration::fromSeconds( 1 ); // 맡김만 고른다
+    AdminReply preview;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, command, preview ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._rollbacks.size() ) );
+    SW_EXPECT_TRUE( preview._rollbacks[0]._status == AdminRollbackStatus::Blocked );
+    SW_EXPECT_TRUE( preview._rollbacks[0]._blockReason == LedgerRevertBlockReason::Escrow );
+
+    command._method                 = AdminMethod::ApplyRollback::kID;
+    command._keyLow                 = 59;
+    command._request._previewDigest = preview._previewDigest;
+    AdminReply applied;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, command, applied ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._rollbacks.size() ) );
+    SW_EXPECT_TRUE( applied._rollbacks[0]._status == AdminRollbackStatus::Blocked );
+    SW_EXPECT_TRUE( applied._rollbacks[0]._blockReason == LedgerRevertBlockReason::Escrow );
+    SW_EXPECT_EQUAL( int64( 60 ), getGoldOf( fixture.database ) );
+}
+
 /** @brief [AdminStoreLogicTest] GM 장비 지급은 개체를 발행한다. 새 난수를 뽑은 재전송은 같은 답이고 개체가 늘지 않는다 */
 SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantIssuesInstancesOnce )
 {

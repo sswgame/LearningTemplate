@@ -95,9 +95,7 @@ namespace sw
         Ready = 0,         ///< 미리 보기 — 되돌릴 수 있다
         Reverted,          ///< 이번에 되돌렸다
         AlreadyReverted,   ///< 앞서 되돌렸다
-        AccountDeletion,   ///< 탈퇴 소각
-        Escrow,            ///< 맡김 다리(우편 · 거래 · 창고)
-        ItemInstance,      ///< 인스턴스 아이템
+        Blocked,           ///< 원장이 거꾸로 적지 않는 분개다. 까닭은 `AdminRollbackLine::_blockReason` 이다
         SelfTarget,        ///< 운영자 자신에게 자산이 생긴다
         ProtectedTarget,   ///< 자산이 줄어드는 계정의 GM 등급이 같거나 높다
         InsufficientFunds, ///< 이미 써서 잔액이 모자란다(빚을 만들지 않는다)
@@ -204,6 +202,8 @@ namespace sw
         UnixMilliseconds _time{};
         PROPERTY()
         AdminRollbackStatus _status{ AdminRollbackStatus::Ready };
+        PROPERTY()
+        LedgerRevertBlockReason _blockReason{ LedgerRevertBlockReason::None }; ///< `Blocked` 일 때만 None 이 아니다
     };
 
     /** @brief 조회 결과의 분개 한 줄입니다. 그 계정 쪽의 자산별 순변화입니다. */
