@@ -101,6 +101,22 @@ namespace sw
             return kRead( pManager, value ) ? static_cast<uint64>( value ) : 0u;
         }
 
+        /**
+         * @brief 프로파일러 구간 @p pScopeName 의 마지막 프레임 시간(@p bPeak 면 측정 창의 p100)을 밀리초로 냅니다. 프로파일러가 없거나 꺼져 있으면 값이 없습니다.
+         * @details p100 은 분포의 칸 아래 끝이다(약 12% 안, `FrameProfilerSubsystem::getPercentileNanos`). 마지막 프레임 값은 구간이 돈 프레임이 지나면 0 이다.
+         */
+        [[nodiscard]] SW_DEV_ENGINE_API static bool tryGetScopeMilliseconds( const utf8* pScopeName, bool bPeak, float64& outValue );
+
+        /**
+         * @brief 엔진 카운터 @p TCounter 의 `read()` 를 활동 수로 냅니다.
+         * @details GPU 가 프레임을 넘겨야 오는 값의 벽시계 감시 값은 `RenderPresentCounter` 를 넘긴다. 형식을 받으므로 이 헤더(서버 빌드에도 든다)가 렌더러 헤더를 끌어오지 않는다.
+         */
+        template <typename TCounter>
+        [[nodiscard]] static uint64 readCounterActivity( const GameObjectManager* /*pManager*/ )
+        {
+            return TCounter::read();
+        }
+
         /** @brief getter 값 하나를 감시 값의 수로 바꿉니다. bool 은 1 · 0, 셈 형식(`get()` 을 가진 것)은 그 값입니다. */
         template <typename TValue>
         [[nodiscard]] static float64 toWatchNumber( const TValue& value )

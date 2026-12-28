@@ -2,6 +2,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
+#include "Core/Algorithm/SampleStats.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/span.h"
@@ -16,6 +17,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -84,6 +87,17 @@ namespace sw
     } // namespace
 
     SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion )
+
+    bool AutomationWatchUtil::tryGetScopeMilliseconds( const utf8* pScopeName, bool bPeak, float64& outValue )
+    {
+        FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+        if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
+            return false;
+        const uint32 slot = pProfiler->registerScope( pScopeName );
+        outValue          = bPeak ? static_cast<float64>( pProfiler->getPercentileNanos( slot, SampleStats::kPercentMax ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond )
+                                  : pProfiler->getLastFrameMilliseconds( slot );
+        return true;
+    }
 
     void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outWatches )
     {

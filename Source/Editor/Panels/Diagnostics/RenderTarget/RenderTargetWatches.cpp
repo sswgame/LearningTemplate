@@ -25,16 +25,10 @@ namespace sw::editor
                 return true;
             } );
         }
-
-        /** @brief `Editor.RenderTargetSnapshotReady` 의 활동 수, 곧 그린 프레임 수입니다. 되읽기는 GPU 가 프레임을 넘겨야 도착하므로 그리기가 멈추면 스냅숏도 오지 않는다. */
-        [[nodiscard]] uint64 getRenderTargetActivity( const GameObjectManager* /*pManager*/ )
-        {
-            return RenderPresentCounter::read();
-        }
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( editorRenderTargetSnapshotReady, "Editor.RenderTargetSnapshotReady", "1 when the Render Targets panel holds a CPU snapshot of the picked target",
-                              (&EditorPanelWatch::readGetter<RenderTargetPanel, &RenderTargetPanel::hasSnapshot>), &getRenderTargetActivity, Render );
+                              (&EditorPanelWatch::readGetter<RenderTargetPanel, &RenderTargetPanel::hasSnapshot>), &AutomationWatchUtil::readCounterActivity<RenderPresentCounter>, Render );
     SW_AUTOMATION_PANEL_WATCH( editorRenderTargetSelectedDepth, "Editor.RenderTargetSelectedDepth", "1 when the Render Targets panel shows a depth attachment",
                                RenderTargetPanel, &RenderTargetPanel::isSelectedDepth, Render );
     SW_AUTOMATION_PANEL_WATCH( editorRenderTargetChannel, "Editor.RenderTargetChannel", "RenderTargetChannel name of the channel the Render Targets panel shows",

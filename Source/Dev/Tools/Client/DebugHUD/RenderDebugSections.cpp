@@ -21,6 +21,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -43,8 +44,6 @@ namespace sw
     {
         struct RenderDebugSectionsInternal
         {
-            /** @brief 바이트를 메가바이트로 보이는 배율입니다. */
-            static constexpr float64 kBytesPerMegabyte = static_cast<float64>( constant::memory::kBytesPerMegabyte );
             /** @brief 섹션 순서 값입니다 — 엔진 `draw`(20) 와 `memory`(30) 사이. */
             static constexpr int32 kCullViewsOrder       = 21;
             static constexpr int32 kOcclusionOrder       = 22;
@@ -58,15 +57,6 @@ namespace sw
             static constexpr size_t kMaxGPUAllocations  = 6;
             static constexpr size_t kMaxRenderTargets   = 12;
             static constexpr size_t kMaxMaterialChanges = 8;
-
-            static float64 toMegabytes( uint64 bytes ) { return static_cast<float64>( bytes ) / kBytesPerMegabyte; }
-
-            /** @brief 프로파일러 카운터 @p key 의 마지막 프레임 값입니다. */
-            static uint64 readCounter( ProfileKey key )
-            {
-                FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                return profiler.getLastFrameCount( profiler.registerScope( key.c_str() ) );
-            }
 
             static void writeOcclusion( DebugHUDSectionWriter& writer )
             {
@@ -100,17 +90,16 @@ namespace sw
 
             static void writeStreaming( DebugHUDSectionWriter& writer )
             {
-                const uint64 textureCount = readCounter( ProfileKey::kTextureStreamingTextures );
-                const uint64 belowWanted  = readCounter( ProfileKey::kTextureStreamingBelowWanted );
-                writer.addLineFormat( "textures", "%# streaming", textureCount );
+                const TextureStreamingCounters streaming = TextureStreamingCounters::read( engine::getSubsystem<FrameProfilerSubsystem>() );
+                writer.addLineFormat( "textures", "%# streaming", streaming._textureCount );
                 // 원하는 밉보다 거친 밉만 올라온 텍스처(요청 밉 대 올라온 밉) — 0 이 아니면 스트리밍이 따라오는 중이거나 예산이 모자라다.
                 StringBuilder<constant::buffer::kMax64> belowWantedText;
-                belowWantedText.appendFormat( "%# (%# mips)", belowWanted, readCounter( ProfileKey::kTextureStreamingMissingMips ) );
-                writer.addLine( "below wanted mip", belowWantedText.view(), belowWanted > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
-                writer.addLineFormat( "uploads waiting", "%#", readCounter( ProfileKey::kTextureUploadWaiting ) );
-                writer.addLineFormat( "resident", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingResidentBytes ) ) / kBytesPerMegabyte );
-                writer.addLineFormat( "pool", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingPoolBytes ) ) / kBytesPerMegabyte );
-                writer.addLineFormat( "in flight", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingBytesInFlight ) ) / kBytesPerMegabyte );
+                belowWantedText.appendFormat( "%# (%# mips)", streaming._belowWantedCount, streaming._missingMipCount );
+                writer.addLine( "below wanted mip", belowWantedText.view(), streaming._belowWantedCount > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
+                writer.addLineFormat( "uploads waiting", "%#", streaming._uploadsWaiting );
+                writer.addLineFormat( "resident", "%.1f MB", DebugHUDSectionWriter::toMegabytes( streaming._residentBytes ) );
+                writer.addLineFormat( "pool", "%.1f MB", DebugHUDSectionWriter::toMegabytes( streaming._poolBytes ) );
+                writer.addLineFormat( "in flight", "%.1f MB", DebugHUDSectionWriter::toMegabytes( streaming._bytesInFlight ) );
             }
 
             static void writeFrameDebugger( DebugHUDSectionWriter& writer )
@@ -165,21 +154,21 @@ namespace sw
                     return;
                 const RHIMemoryTracker& tracker = pRHI->getDevice().getMemoryTracker();
                 const RHIMemorySummary  summary = tracker.makeSummary();
-                writer.addLineFormat( "tracked", "%.1f MB in %# resources", toMegabytes( summary._trackedBytes ), summary._liveCount );
+                writer.addLineFormat( "tracked", "%.1f MB in %# resources", DebugHUDSectionWriter::toMegabytes( summary._trackedBytes ), summary._liveCount );
                 if ( summary._budget._bUsageKnown != 0 && summary._budget._bBudgetKnown != 0 )
                 {
                     const bool                             bOver = summary._budget._usageBytes > summary._budget._budgetBytes;
                     fixed_string<constant::buffer::kMax64> text;
-                    formatTruncated( text, "%.1f / %.1f MB", toMegabytes( summary._budget._usageBytes ), toMegabytes( summary._budget._budgetBytes ) );
+                    formatTruncated( text, "%.1f / %.1f MB", DebugHUDSectionWriter::toMegabytes( summary._budget._usageBytes ), DebugHUDSectionWriter::toMegabytes( summary._budget._budgetBytes ) );
                     writer.addLine( "driver usage / budget", text.view(), bOver ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 }
                 if ( summary._bOutsideKnown != SW_FALSE )
-                    writer.addLineFormat( "outside engine", "%.1f MB", static_cast<float64>( summary._outsideBytes ) / kBytesPerMegabyte );
+                    writer.addLineFormat( "outside engine", "%.1f MB", DebugHUDSectionWriter::toMegabytes( summary._outsideBytes ) );
                 for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
                 {
                     const RHIMemoryTypeStats stats = tracker.getStats( type );
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )
-                        writer.addLineFormat( getEnumName( type ), "%.1f MB (%#)", toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
+                        writer.addLineFormat( getEnumName( type ), "%.1f MB (%#)", DebugHUDSectionWriter::toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
                 }
                 vector<RHIMemoryResourceEntry> allocations;
                 tracker.collectResources( allocations );
@@ -187,7 +176,7 @@ namespace sw
                 for ( size_t index = 0; index < writer.getShownCount( allocations.size(), kMaxGPUAllocations ); ++index )
                 {
                     const RHIMemoryResourceEntry& allocation = allocations[index];
-                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", toMegabytes( allocation._bytes ), getEnumName( allocation._type ) );
+                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", DebugHUDSectionWriter::toMegabytes( allocation._bytes ), getEnumName( allocation._type ) );
                 }
             }
 

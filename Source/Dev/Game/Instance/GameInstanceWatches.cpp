@@ -5,14 +5,10 @@
  */
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 namespace sw
@@ -21,23 +17,14 @@ namespace sw
     {
         struct GameInstanceWatchesInternal
         {
-            /** @brief `Save.CapturePeakMs` 가 읽는 백분위입니다 — p100(창 안 최대). */
-            static constexpr uint32 kPeakPercent = 100;
-
             /**
              * @brief 감시 값 `Save.CaptureMs` · `Save.CapturePeakMs` 입니다 — 세이브 찍기 구간의 마지막 프레임 시간 · 측정 창 p100(밀리초).
-             * @details 프로파일러가 없거나 꺼져 있으면 값이 없다(`Scene.ComponentTickMs` 와 같은 길). 마지막 프레임 값은 찍은 프레임이 지나면 0 이다.
+             * @details 읽기 규칙은 `AutomationWatchUtil::tryGetScopeMilliseconds` 다.
              */
             template <bool bPeak>
             [[nodiscard]] static bool tryGetCaptureMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                FrameProfilerSubsystem* const pProfiler = game::findSubsystem<FrameProfilerSubsystem>();
-                if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
-                    return false;
-                const uint32 slot  = pProfiler->registerScope( GameInstance::kSaveCaptureScopeName );
-                const uint64 nanos = bPeak ? pProfiler->getPercentileNanos( slot, kPeakPercent ) : pProfiler->getLastFrameNanos( slot );
-                outValue           = static_cast<float64>( nanos ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
-                return true;
+                return AutomationWatchUtil::tryGetScopeMilliseconds( GameInstance::kSaveCaptureScopeName, bPeak, outValue );
             }
         };
     } // namespace

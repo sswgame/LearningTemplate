@@ -13,26 +13,6 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 트레이스 값(`which` 0 스레드 수, 1 검색 일치 수)입니다. 배포 구성에는 트레이스가 없어 0 입니다. */
-        [[nodiscard]] bool tryGetProfilerTraceValue( uint32 which, float64& outValue )
-        {
-            return EditorPanelWatch::readPanel<ProfilerPanel>( [which, &outValue]( const ProfilerPanel& panel )
-            {
-                outValue = static_cast<float64>( which == 0 ? panel.getLoadedTraceThreadCount() : panel.getTraceSearchMatchCount() );
-                return true;
-            } );
-        }
-
-        [[nodiscard]] bool tryGetProfilerLoadedTraceThreads( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerTraceValue( 0, outValue );
-        }
-
-        [[nodiscard]] bool tryGetProfilerTraceSearchMatches( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetProfilerTraceValue( 1, outValue );
-        }
-
         /** @brief 프로파일러 타임라인이 최근 4프레임에 이벤트를 남긴 스레드 수입니다. 녹화를 켜지 않았으면 0 입니다. */
         [[nodiscard]] bool tryGetProfilerTimelineThreadCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -55,11 +35,11 @@ namespace sw::editor
                                ProfilerPanel, &ProfilerPanel::isCapturePaused, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorProfilerCapturedFrames, "Editor.ProfilerCapturedFrames", "Frames the profiler panel captured (or the opened capture holds)",
                                ProfilerPanel, &ProfilerPanel::getCapturedFrameCount, Simulation );
-    SW_AUTOMATION_WATCH( editorProfilerLoadedTraceThreads, "Editor.ProfilerLoadedTraceThreads", "Threads of the trace file loaded into the profiler Timeline tab (0 when none)",
-                         &tryGetProfilerLoadedTraceThreads, Simulation );
-    SW_AUTOMATION_WATCH( editorProfilerTraceSearchMatches, "Editor.ProfilerTraceSearchMatches",
-                         "Timeline events whose scope name matches the search text, counted over the last drawn timeline (all events when the text is empty)",
-                         &tryGetProfilerTraceSearchMatches, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerLoadedTraceThreads, "Editor.ProfilerLoadedTraceThreads", "Threads of the trace file loaded into the profiler Timeline tab (0 when none)",
+                               ProfilerPanel, &ProfilerPanel::getLoadedTraceThreadCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorProfilerTraceSearchMatches, "Editor.ProfilerTraceSearchMatches",
+                               "Timeline events whose scope name matches the search text, counted over the last drawn timeline (all events when the text is empty)",
+                               ProfilerPanel, &ProfilerPanel::getTraceSearchMatchCount, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerTimelineThreadCount, "Editor.ProfilerTimelineThreadCount",
                          "Threads with profile scopes in the profiler timeline over the last 4 frames (0 while not recording)",
                          &tryGetProfilerTimelineThreadCount, Simulation );

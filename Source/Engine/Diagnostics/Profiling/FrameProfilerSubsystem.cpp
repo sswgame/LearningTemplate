@@ -30,8 +30,6 @@ namespace sw
     {
         [[maybe_unused]] constexpr int32 kScopeNameColumnWidth = 32;
         [[maybe_unused]] constexpr int32 kProfileTenthScale    = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
-        constexpr int32                  kMedianPercentile     = 50;
-        constexpr int32                  kTailPercentile       = 99;
 
         /** @brief 이 스레드에서 지금 열린 계측 구간 수입니다(타임라인의 겹). */
         thread_local uint16 t_profileScopeDepth = 0;
@@ -217,6 +215,11 @@ namespace sw
         return pScope != nullptr ? pScope->_lastNanos.load( std::memory_order_relaxed ) : 0;
     }
 
+    float64 FrameProfilerSubsystem::getLastFrameMilliseconds( uint32 slot ) const
+    {
+        return static_cast<float64>( getLastFrameNanos( slot ) ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
+    }
+
     uint64 FrameProfilerSubsystem::getLastFrameCount( uint32 slot ) const
     {
         const ScopedProfile* pScope = findScope( slot );
@@ -385,8 +388,8 @@ namespace sw
             FrameProfileScopeSummary summary;
             summary._name             = pScopeName;
             summary._avgMicro         = toMicro( scope._totalNanos / scope._sampledFrames );
-            summary._p50Micro         = toMicro( getPercentileNanos( index, kMedianPercentile ) );
-            summary._p99Micro         = toMicro( getPercentileNanos( index, kTailPercentile ) );
+            summary._p50Micro         = toMicro( getPercentileNanos( index, SampleStats::kPercentMedian ) );
+            summary._p99Micro         = toMicro( getPercentileNanos( index, SampleStats::kPercentTail ) );
             summary._minMicro         = toMicro( scope._minNanos );
             summary._maxMicro         = toMicro( scope._maxNanos );
             summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * kProfileTenthScale ) / scope._sampledFrames );

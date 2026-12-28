@@ -9315,6 +9315,7 @@
   },
   "_timingAccessorKeep": {
     "getDurationNanoseconds": "ProfilerTimeline — 구간 기록 하나의 길이를 단위로 돌려준다(시계로 재는 자리는 프로파일러 자신이다)",
+    "getLastFrameMilliseconds": "FrameProfilerSubsystem — 이미 잰 구간(SW_PROFILE_SCOPE)의 마지막 프레임 값을 단위를 바꿔 돌려준다(시계로 재는 자리는 프로파일러 자신이다)",
     "getExpectedEvaluationMicroseconds": "AnimationSubsystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
   },
   "_bannedPhrases": {

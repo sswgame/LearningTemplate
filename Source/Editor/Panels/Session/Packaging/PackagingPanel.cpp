@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
@@ -203,7 +204,7 @@ namespace sw::editor
             }
             case PackagingState::Succeeded:
             {
-                formatstring( overlay, "Done - %# MB", progress._byteCount / constant::memory::kBytesPerMegabyte );
+                formatTruncated( overlay, "Done - %#", StringUtil::formatByteSize( progress._byteCount ) );
                 break;
             }
             case PackagingState::Failed:
