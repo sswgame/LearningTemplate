@@ -21,7 +21,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestGamepadGyroInternal
+    struct GamepadGyroTestInternal
     {
         static constexpr uint32 kSwitchReportSize = 49;
 
@@ -190,7 +190,7 @@ SW_TEST_CASE( GamepadGyroTest, SensorRateFlipsYawAndClearsOnDisconnect )
 SW_TEST_CASE( GamepadGyroTest, DualSenseReportsParseWithCalibration )
 {
     uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
-    TestGamepadGyroInternal::fillSonyCalibration( calibrations, 0x05, false );
+    GamepadGyroTestInternal::fillSonyCalibration( calibrations, 0x05, false );
     SonyPadProtocol protocol;
     SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, SonyPadProtocol::kCalibrationSize ) ) );
     SonyPadProtocol rejected;
@@ -203,7 +203,7 @@ SW_TEST_CASE( GamepadGyroTest, DualSenseReportsParseWithCalibration )
     inputs[1] = 255;                                             // 왼 스틱 오른쪽 끝
     inputs[2] = 0;                                               // 위 끝
     inputs[8] = 0x28;                                            // 해트 놓음(8) + 가위표
-    TestGamepadGyroInternal::writeInt16( inputs + 16 + 2, 100 ); // 요
+    GamepadGyroTestInternal::writeInt16( inputs + 16 + 2, 100 ); // 요
 
     HidPadState state;
     SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, SonyPadProtocol::kUsbReportSize ), state ) );
@@ -230,7 +230,7 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         protocol._bBluetooth = bBluetooth;
 
         uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
-        TestGamepadGyroInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), bBluetooth );
+        GamepadGyroTestInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), bBluetooth );
         SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, protocol.getCalibrationReportSize() ) ) );
 
         uint8        inputs[SonyPadProtocol::kBluetoothReportSize]{};
@@ -239,7 +239,7 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         inputs[0]          = protocol.getInputReportID();
         pCommon[4]           = 0x28; // 해트 놓음 + 가위표
         pCommon[7]           = 255;  // 왼 트리거
-        TestGamepadGyroInternal::writeInt16( pCommon + 12 + 2, 100 );
+        GamepadGyroTestInternal::writeInt16( pCommon + 12 + 2, 100 );
 
         HidPadState state;
         if ( bBluetooth )
@@ -283,13 +283,13 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4DongleReportsAbsentPad )
     protocol._bDongle = true;
 
     uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
-    TestGamepadGyroInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), true );
+    GamepadGyroTestInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), true );
     SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, protocol.getCalibrationReportSize() ) ) );
 
     uint8 inputs[SonyPadProtocol::kUsbReportSize]{};
     inputs[0]  = SonyPadProtocol::kUsbReportID;
     inputs[31] = 0x04;
-    TestGamepadGyroInternal::writeInt16( inputs + 1 + 12 + 2, 100 );
+    GamepadGyroTestInternal::writeInt16( inputs + 1 + 12 + 2, 100 );
     const span<const uint8> report( inputs, SonyPadProtocol::kUsbReportSize );
 
     HidPadState state;
@@ -313,21 +313,21 @@ SW_TEST_CASE( GamepadGyroTest, SwitchProInitializesAndParses )
     for ( const bool bUsb : { true, false } )
     {
         SwitchPadProtocol protocol;
-        uint8             inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+        uint8             inputs[GamepadGyroTestInternal::kSwitchReportSize]{};
         inputs[0] = 0x30;
         inputs[3] = 0x04; // 아래 얼굴 버튼(닌텐도 B) — 자리대로 A
-        TestGamepadGyroInternal::writePair( inputs + 6, 3500, 500 );
+        GamepadGyroTestInternal::writePair( inputs + 6, 3500, 500 );
         for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
         {
-            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 ); // 패드 Z 축 1000 도/초
+            GamepadGyroTestInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 ); // 패드 Z 축 1000 도/초
         }
 
         HidPadState state;
-        SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) ); // 준비 전
+        SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( inputs, GamepadGyroTestInternal::kSwitchReportSize ), state ) ); // 준비 전
 
-        TestGamepadGyroInternal::runSwitchHandshake( protocol, bUsb );
+        GamepadGyroTestInternal::runSwitchHandshake( protocol, bUsb );
         SW_REQUIRE_TRUE( protocol.isReady() );
-        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
+        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, GamepadGyroTestInternal::kSwitchReportSize ), state ) );
         SW_EXPECT_EQUAL( 1u << static_cast<uint32>( GamepadButton::A ), state._buttonMask );
         SW_EXPECT_NEAR( 1.0f, state._leftStick._x, 1e-3f );
         SW_EXPECT_NEAR( -1.0f, state._leftStick._y, 1e-3f );
@@ -339,26 +339,26 @@ SW_TEST_CASE( GamepadGyroTest, SwitchProInitializesAndParses )
 /** @brief [GamepadGyroTest] Switch 사용자 보정은 매직이 있을 때 공장 보정을 덮고, 읽기에 답이 없어도 초기화가 끝난다 */
 SW_TEST_CASE( GamepadGyroTest, SwitchUserCalibrationOverridesFactory )
 {
-    using UserFlash = TestGamepadGyroInternal::UserFlash;
-    uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+    using UserFlash = GamepadGyroTestInternal::UserFlash;
+    uint8 inputs[GamepadGyroTestInternal::kSwitchReportSize]{};
     inputs[0] = 0x30;
-    TestGamepadGyroInternal::writePair( inputs + 6, 2500, 1500 );
+    GamepadGyroTestInternal::writePair( inputs + 6, 2500, 1500 );
     for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
     {
-        TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
+        GamepadGyroTestInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
     }
-    const span<const uint8> report( inputs, TestGamepadGyroInternal::kSwitchReportSize );
+    const span<const uint8> report( inputs, GamepadGyroTestInternal::kSwitchReportSize );
 
     HidPadState       state;
     SwitchPadProtocol written;
-    TestGamepadGyroInternal::runSwitchHandshake( written, true, UserFlash::Written );
+    GamepadGyroTestInternal::runSwitchHandshake( written, true, UserFlash::Written );
     SW_REQUIRE_TRUE( written.parseInput( report, state ) );
     SW_EXPECT_NEAR( 0.5f, state._leftStick._x, 1e-3f );
     SW_EXPECT_NEAR( -0.5f, state._leftStick._y, 1e-3f );
     SW_EXPECT_NEAR( 14000.0f * ( 13618.0f / 13371.0f ) * ( 1000.0f / 14247.0f ), state._sensorGyro._y, 1e-2f );
 
     SwitchPadProtocol silent;
-    TestGamepadGyroInternal::runSwitchHandshake( silent, true, UserFlash::Silent );
+    GamepadGyroTestInternal::runSwitchHandshake( silent, true, UserFlash::Silent );
     SW_REQUIRE_TRUE( silent.parseInput( report, state ) );
     SW_EXPECT_NEAR( 1.0f / 3.0f, state._leftStick._x, 1e-3f ); // 기본 중심 2000 · 폭 1500
     SW_EXPECT_NEAR( 1000.0f, state._sensorGyro._y, 1e-2f );
@@ -376,22 +376,22 @@ SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
         const bool        bLeft = side == 0;
         SwitchPadProtocol protocol;
         protocol.reset( bLeft ? SwitchPadType::JoyConLeft : SwitchPadType::JoyConRight );
-        TestGamepadGyroInternal::runSwitchHandshake( protocol, false );
+        GamepadGyroTestInternal::runSwitchHandshake( protocol, false );
         SW_REQUIRE_TRUE( protocol.isReady() );
 
-        uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+        uint8 inputs[GamepadGyroTestInternal::kSwitchReportSize]{};
         inputs[0] = 0x30;
         if ( bLeft )
             inputs[5] = 0x11; // 아래 방향 · SR
         else
             inputs[3] = 0x28; // A · SL
-        TestGamepadGyroInternal::writePair( inputs + ( bLeft ? 6 : 9 ), 2000, 3500 );
+        GamepadGyroTestInternal::writePair( inputs + ( bLeft ? 6 : 9 ), 2000, 3500 );
         for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
         {
-            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6, 14247 );
-            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
+            GamepadGyroTestInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6, 14247 );
+            GamepadGyroTestInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
         }
-        const span<const uint8> report( inputs, TestGamepadGyroInternal::kSwitchReportSize );
+        const span<const uint8> report( inputs, GamepadGyroTestInternal::kSwitchReportSize );
 
         HidPadState& state = states[side];
         SW_REQUIRE_TRUE( protocol.parseInput( report, state ) );
@@ -433,7 +433,7 @@ SW_TEST_CASE( GamepadGyroTest, SwitchVibrationEncodesAndRefreshes )
     SW_EXPECT_EQUAL( 0x72, motors[3] );
 
     SwitchPadProtocol protocol;
-    TestGamepadGyroInternal::runSwitchHandshake( protocol, true );
+    GamepadGyroTestInternal::runSwitchHandshake( protocol, true );
     SW_REQUIRE_TRUE( protocol.isReady() );
     uint8               commands[SwitchPadProtocol::kMaxCommandSize]{};
     const span<uint8>   command( commands, SwitchPadProtocol::kMaxCommandSize );
@@ -465,25 +465,25 @@ SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
 
     SwitchPadProtocol protocol;
     protocol.reset( SwitchPadType::ChargingGrip );
-    TestGamepadGyroInternal::runSwitchHandshake( protocol, true, TestGamepadGyroInternal::UserFlash::Erased, 2 );
+    GamepadGyroTestInternal::runSwitchHandshake( protocol, true, GamepadGyroTestInternal::UserFlash::Erased, 2 );
     SW_REQUIRE_TRUE( protocol.isReady() );
     SW_EXPECT_TRUE( protocol.getType() == SwitchPadType::JoyConRight );
 
-    uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+    uint8 inputs[GamepadGyroTestInternal::kSwitchReportSize]{};
     inputs[0] = 0x30;
-    TestGamepadGyroInternal::writePair( inputs + 9, 2000, 3500 );
+    GamepadGyroTestInternal::writePair( inputs + 9, 2000, 3500 );
     HidPadState state;
-    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
+    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, GamepadGyroTestInternal::kSwitchReportSize ), state ) );
     SW_EXPECT_NEAR( 1.0f, state._rightStick._y, 1e-3f ); // 그립에 꽂힌 Joy-Con 은 가로로 돌려 읽지 않는다
 
     SwitchPadProtocol unknownDevice;
     unknownDevice.reset( SwitchPadType::ChargingGrip );
-    TestGamepadGyroInternal::runSwitchHandshake( unknownDevice, true, TestGamepadGyroInternal::UserFlash::Erased, 3 ); // Pro 는 그립에 꽂히지 않는다
+    GamepadGyroTestInternal::runSwitchHandshake( unknownDevice, true, GamepadGyroTestInternal::UserFlash::Erased, 3 ); // Pro 는 그립에 꽂히지 않는다
     SW_EXPECT_TRUE( unknownDevice.hasFailed() );
 
     SwitchPadProtocol emptySlot;
     emptySlot.reset( SwitchPadType::ChargingGrip );
-    TestGamepadGyroInternal::runSwitchHandshake( emptySlot, false );
+    GamepadGyroTestInternal::runSwitchHandshake( emptySlot, false );
     SW_EXPECT_TRUE( emptySlot.hasFailed() );
 }
 

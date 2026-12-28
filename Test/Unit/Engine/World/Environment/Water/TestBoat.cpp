@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestBoatInternal
+    struct BoatTestInternal
     {
         /** @brief 잔잔한 물 하나를 세웁니다(수면 y = 0). 강이면 +x 로 흐르는 넓은 띠입니다. */
         static WaterBodyComponent* spawnWater( GameObjectManager& manager, bool bRiver, float32 flowSpeed )
@@ -137,7 +137,7 @@ SW_TEST_CASE( BoatTest, RudderAndSailMath )
  */
 SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
 {
-    using Internal = TestBoatInternal;
+    using Internal = BoatTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, false, 0.0f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Boat", float3{ 0.0f, 0.3f, -150.0f }, 0.0f );
@@ -179,7 +179,7 @@ SW_TEST_CASE( BoatTest, OarsDriveForwardAndRudderTurnsRight )
  */
 SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
 {
-    using Internal = TestBoatInternal;
+    using Internal = BoatTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, true, 1.5f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Drifter", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
@@ -196,7 +196,7 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
 /** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고(매 프레임 같은 값을 넣어도), 올리면 떠내려간다 */
 SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
 {
-    using Internal = TestBoatInternal;
+    using Internal = BoatTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, true, 1.5f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Anchored", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
@@ -220,7 +220,7 @@ SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
  */
 SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
 {
-    using Internal = TestBoatInternal;
+    using Internal = BoatTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, false, 0.0f ) );
     GameObject* pWindObject = manager.createGameObject( hashed_string( "Wind" ) );
@@ -253,7 +253,7 @@ SW_TEST_CASE( BoatTest, SailRunsBeforeTheWindButNotIntoIt )
 /** @brief [BoatTest] 바람 컴포넌트가 없는 씬에서는 돛을 펴도 나아가지 않는다(천과 같은 규칙 — 엔진 기본 바람을 쓰지 않는다) */
 SW_TEST_CASE( BoatTest, SailWithoutWindComponentGivesNoForce )
 {
-    using Internal = TestBoatInternal;
+    using Internal = BoatTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, false, 0.0f ) );
     BoatComponent* pBoat = Internal::spawnBoat( manager, "Becalmed", float3{ 0.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );

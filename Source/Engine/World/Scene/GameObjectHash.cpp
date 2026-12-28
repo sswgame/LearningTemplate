@@ -33,7 +33,9 @@ namespace sw
 {
     namespace
     {
-        struct SceneStateHashInternal
+
+        /** @brief 이력 줄(`StateHashHistorySubsystem::Ring` — 실행 중 용량 `RingBuffer`)을 읽는 도우미입니다. 줄 형식은 이력의 비공개 이름이라 템플릿으로 받는다. */
+        struct GameObjectHashInternal
         {
             static constexpr int32 kLastControlByte = 0x20; ///< 공백과 그 아래 바이트는 퍼센트로 적는다
             static constexpr int32 kDeleteByte      = 0x7F;
@@ -66,11 +68,7 @@ namespace sw
             {
                 return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= kLastControlByte || static_cast<uint8>( ch ) == kDeleteByte ) == false;
             }
-        };
 
-        /** @brief 이력 줄(`StateHashHistorySubsystem::Ring` — 실행 중 용량 `RingBuffer`)을 읽는 도우미입니다. 줄 형식은 이력의 비공개 이름이라 템플릿으로 받는다. */
-        struct StateHashHistoryInternal
-        {
             /** @brief 가장 새 표본입니다. 비었으면 false 입니다. */
             template <typename TRing>
             [[nodiscard]] static bool tryGetLatest( const TRing& ring, StateHashSample& outSample )
@@ -132,7 +130,7 @@ namespace sw
             GameObjectHash& object = objectCount < outObjects.size() ? outObjects[objectCount] : outObjects.emplace_back();
             ++objectCount;
             object._name = pObject->getName().c_str();
-            object._hash = SceneStateHashInternal::hashObject( *pObject );
+            object._hash = GameObjectHashInternal::hashObject( *pObject );
         } );
         outObjects.resize( objectCount );
         SW_PROFILE_COUNT( "GT.StateHash.objects", static_cast<uint32>( outObjects.size() ) );
@@ -162,10 +160,10 @@ namespace sw
             if ( line.empty() )
                 return true;
             GameObjectHash object;
-            bValid = line.size() > SceneStateHashInternal::kHashTextSize + 1 && line[SceneStateHashInternal::kHashTextSize] == ' ' && Hash::tryParseText( line.substr( 0, SceneStateHashInternal::kHashTextSize ), object._hash );
+            bValid = line.size() > GameObjectHashInternal::kHashTextSize + 1 && line[GameObjectHashInternal::kHashTextSize] == ' ' && Hash::tryParseText( line.substr( 0, GameObjectHashInternal::kHashTextSize ), object._hash );
             if ( bValid )
             {
-                object._name = string( line.substr( SceneStateHashInternal::kHashTextSize + 1 ) );
+                object._name = string( line.substr( GameObjectHashInternal::kHashTextSize + 1 ) );
                 outObjects.push_back( std::move( object ) );
             }
             return bValid;
@@ -217,7 +215,7 @@ namespace sw
                 outLine += ',';
             HexUtil::appendUint64( outLine, objects[index]._hash );
             outLine += ':';
-            PercentUtil::appendEncoded( outLine, objects[index]._name, &SceneStateHashInternal::isKeptNameChar );
+            PercentUtil::appendEncoded( outLine, objects[index]._name, &GameObjectHashInternal::isKeptNameChar );
         }
         if ( DebugReplyLine::canFit( outLine.size() ) == false )
         {
@@ -249,7 +247,7 @@ namespace sw
             {
                 const size_t   colon = item.find( ':' );
                 GameObjectHash object;
-                const bool     bHasHash = colon == SceneStateHashInternal::kHashTextSize && Hash::tryParseText( item.substr( 0, colon ), object._hash );
+                const bool     bHasHash = colon == GameObjectHashInternal::kHashTextSize && Hash::tryParseText( item.substr( 0, colon ), object._hash );
                 const bool     bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {
@@ -302,7 +300,7 @@ namespace sw
     {
         for ( const GameObjectHash& object : objects )
         {
-            ByteOrderCodec::appendUint32( outBytes, SceneStateHashInternal::hashDigestName( object._name ) );
+            ByteOrderCodec::appendUint32( outBytes, GameObjectHashInternal::hashDigestName( object._name ) );
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( object._hash ) );
         }
     }
@@ -322,7 +320,7 @@ namespace sw
             GameObjectHash& replayed = replayedList.emplace_back();
             replayed._name           = object._name;
             replayed._hash           = static_cast<uint32>( object._hash );
-            nameHashToIndex.emplace( SceneStateHashInternal::hashDigestName( object._name ), replayedList.size() - 1 );
+            nameHashToIndex.emplace( GameObjectHashInternal::hashDigestName( object._name ), replayedList.size() - 1 );
         }
         vector<GameObjectHash> recordedList;
         recordedList.reserve( digest.size() / kDigestEntryBytes );
@@ -374,7 +372,7 @@ namespace sw
             if ( channel._pProvider == nullptr || channel._pProvider->trySampleStateHash( hostTick, sample ) == false )
                 continue;
             StateHashSample channelLatest;
-            if ( StateHashHistoryInternal::tryGetLatest( channel._ring, channelLatest ) && channelLatest._tick == sample._tick )
+            if ( GameObjectHashInternal::tryGetLatest( channel._ring, channelLatest ) && channelLatest._tick == sample._tick )
                 continue;
             channel._ring.push( sample );
         }
@@ -409,12 +407,12 @@ namespace sw
 
     bool StateHashHistorySubsystem::tryGetLatest( StateHashSample& outSample ) const
     {
-        return StateHashHistoryInternal::tryGetLatest( _scene, outSample );
+        return GameObjectHashInternal::tryGetLatest( _scene, outSample );
     }
 
     void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const
     {
-        StateHashHistoryInternal::collect( _scene, fromTick, count, outSamples );
+        GameObjectHashInternal::collect( _scene, fromTick, count, outSamples );
     }
 
     bool StateHashHistorySubsystem::isValidChannelName( string_view name )
@@ -494,7 +492,7 @@ namespace sw
     bool StateHashHistorySubsystem::tryGetLatestChannel( string_view name, StateHashSample& outSample ) const
     {
         const Ring* const pRing = findRing( name );
-        return pRing != nullptr && StateHashHistoryInternal::tryGetLatest( *pRing, outSample );
+        return pRing != nullptr && GameObjectHashInternal::tryGetLatest( *pRing, outSample );
     }
 
     void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const
@@ -502,7 +500,7 @@ namespace sw
         outSamples.clear();
         const Ring* const pRing = findRing( name );
         if ( pRing != nullptr )
-            StateHashHistoryInternal::collect( *pRing, fromTick, count, outSamples );
+            GameObjectHashInternal::collect( *pRing, fromTick, count, outSamples );
     }
 
     void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& samples, string& outText )

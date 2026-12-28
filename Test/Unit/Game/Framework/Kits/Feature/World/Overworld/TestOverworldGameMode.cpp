@@ -27,7 +27,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestOverworldGameModeInternal
+    struct OverworldGameModeTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -199,7 +199,7 @@ namespace
 /** @brief [OverworldGameModeTest] 러너가 줄을 보이는 중에 뜬 판을 다시 열면 첫 걸음에서 그 주민과의 대화로 다시 잇는다. 러너가 대화 밖이면 대화 밖이다 */
 SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     Internal::Town saved;
     SW_REQUIRE_TRUE( saved.build() );
     saved._manager.beginPlay();
@@ -233,7 +233,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 /** @brief [OverworldGameModeTest] 선택 화면이 걸린 주민이 물으면 고를 때까지 걷지도 넘기지도 못하고, 고른 줄의 대사로 이어져 끝난 뒤 다시 걷는다 */
 SW_TEST_CASE( OverworldGameModeTest, ChoiceHoldsTheHeroUntilALineIsPicked )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     Internal::QuestionTown rig;
     SW_REQUIRE_TRUE( rig.build( true ) );
     const OverworldGameModeComponent& gameMode = *rig._town._pGameMode;
@@ -275,7 +275,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceHoldsTheHeroUntilALineIsPicked )
 /** @brief [OverworldGameModeTest] 고른 줄이 바로 대화를 끝내면 다음 걸음이 대화를 닫고 한 번만 센다 */
 SW_TEST_CASE( OverworldGameModeTest, ChoiceThatEndsTheDialogueClosesTheTalkOnce )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     Internal::QuestionTown rig;
     SW_REQUIRE_TRUE( rig.build( true ) );
     const int32* const pEnded = PropertyTestUtil::findValue<int32>( *rig._town._pGameMode, "_finishedTalkCount" );
@@ -292,7 +292,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceThatEndsTheDialogueClosesTheTalkOnce 
 /** @brief [OverworldGameModeTest] 선택 화면이 없는 주민이 물으면 오류로 알리고 대화를 닫는다(열어 두면 주인공이 멈춘다) */
 SW_TEST_CASE( OverworldGameModeTest, ChoiceWithoutAViewClosesTheTalk )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.VillagerAsksChoiceBut" );
     Internal::QuestionTown rig;
     SW_REQUIRE_TRUE( rig.build( false ) );
@@ -305,7 +305,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceWithoutAViewClosesTheTalk )
 /** @brief [OverworldGameModeTest] 다른 맵에서 워프해 온 주인공은 그 맵의 판에서만 도착 칸에 선다. 다른 맵 · 막힌 칸이면 스폰 칸에 남는다 */
 SW_TEST_CASE( OverworldGameModeTest, WarpArrivalPlacesTheHeroOnlyOnItsMapsWalkableTile )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.ArrivalMapMismatch" );
     SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
     Internal::Town town;
@@ -331,7 +331,7 @@ SW_TEST_CASE( OverworldGameModeTest, WarpArrivalPlacesTheHeroOnlyOnItsMapsWalkab
 /** @brief [OverworldGameModeTest] 타격 번쩍임만 단 표적(허수아비)도 상호작용 상대라 선 칸에 걸어 들어가지 못한다 */
 SW_TEST_CASE( OverworldGameModeTest, FlashTargetBlocksItsTile )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
     Internal::Town town;
     SW_REQUIRE_TRUE( town.build() );
@@ -350,7 +350,7 @@ SW_TEST_CASE( OverworldGameModeTest, FlashTargetBlocksItsTile )
 /** @brief [OverworldGameModeTest] 조우율이 0 보다 큰데 전투 미니게임이 비었으면 판을 열지 않는다(조우가 들어갈 곳이 없다) */
 SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart )
 {
-    using Internal = TestOverworldGameModeInternal;
+    using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.EncounterNoMinigame" );
     Internal::Town town;
     SW_REQUIRE_TRUE( town.build() );

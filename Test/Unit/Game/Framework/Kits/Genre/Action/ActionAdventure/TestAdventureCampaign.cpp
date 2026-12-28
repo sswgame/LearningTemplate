@@ -51,7 +51,7 @@ namespace
   </Quest>
 </QuestCatalog>)";
 
-    struct TestAdventureCampaignInternal
+    struct AdventureCampaignTestInternal
     {
         static AdventureVitalsRules makeVitals()
         {
@@ -74,7 +74,7 @@ namespace
 SW_TEST_CASE( AdventureCampaignTest, RegionCatalogReadsAndRejects )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
+    SW_REQUIRE_TRUE( AdventureCampaignTestInternal::loadRegions( regions ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, regions.getCount() );
     const AdventureRegionDef* pRidge = regions.find( hashed_string( "ridge" ) );
     SW_REQUIRE_TRUE( pRidge != nullptr );
@@ -108,13 +108,13 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
+    SW_REQUIRE_TRUE( AdventureCampaignTestInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log{ quests };
     GameFlags flags;
     Wallet    wallet;
     AdventureCampaign campaign;
-    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
+    SW_REQUIRE_TRUE( campaign.initialize( AdventureCampaignTestInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& hearth = *regions.find( hashed_string( "hearth" ) );
     const AdventureRegionDef& ridge  = *regions.find( hashed_string( "ridge" ) );
 
@@ -141,7 +141,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
 /** @brief [AdventureCampaignTest] 퀘스트 보상의 지구력 그릇 · 두 배 마법이 몸에 들어가고, 더 늘릴 수 없으면 경고한다 */
 SW_TEST_CASE( AdventureCampaignTest, StaminaAndMagicRewardsGrowTheBody )
 {
-    AdventureVitalsRules settings = TestAdventureCampaignInternal::makeVitals();
+    AdventureVitalsRules settings = AdventureCampaignTestInternal::makeVitals();
     settings._staminaVesselMax    = settings._staminaVessel * 2.0f;
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( settings, hashed_string( "hearth" ) ) );
@@ -165,12 +165,12 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
 {
     AdventureRegionCatalog regions;
     QuestCatalog           quests;
-    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
+    SW_REQUIRE_TRUE( AdventureCampaignTestInternal::loadRegions( regions ) );
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( kBaseQuestXML, "AdventureCampaignTest" ) );
     QuestLog  log{ quests };
     GameFlags flags;
     AdventureCampaign campaign;
-    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "hearth" ) ) );
+    SW_REQUIRE_TRUE( campaign.initialize( AdventureCampaignTestInternal::makeVitals(), hashed_string( "hearth" ) ) );
     const AdventureRegionDef& ridge = *regions.find( hashed_string( "ridge" ) );
     SW_EXPECT_TRUE( ridge._clearedFlag.getName() == hashed_string( "adventureTest.cleared.ridge" ) );
     campaign.clearEncounter( ridge, log, flags );
@@ -217,9 +217,9 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
 SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
 {
     AdventureRegionCatalog regions;
-    SW_REQUIRE_TRUE( TestAdventureCampaignInternal::loadRegions( regions ) );
+    SW_REQUIRE_TRUE( AdventureCampaignTestInternal::loadRegions( regions ) );
     AdventureCampaign campaign;
-    SW_REQUIRE_TRUE( campaign.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ) ) );
+    SW_REQUIRE_TRUE( campaign.initialize( AdventureCampaignTestInternal::makeVitals(), hashed_string( "ridge" ) ) );
     const int32 fullQuarters = campaign.getVitals().getMaxHealthQuarters();
     SW_EXPECT_FALSE( campaign.getVitals().applyDamage( 5 ) );
     SW_EXPECT_EQUAL( fullQuarters - 5, campaign.getVitals().computeHealthQuarters() );
@@ -237,7 +237,7 @@ SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
     Archive archive;
     campaign.writeState( archive );
     AdventureCampaign restored;
-    SW_REQUIRE_TRUE( restored.initialize( TestAdventureCampaignInternal::makeVitals(), hashed_string( "ridge" ) ) );
+    SW_REQUIRE_TRUE( restored.initialize( AdventureCampaignTestInternal::makeVitals(), hashed_string( "ridge" ) ) );
     Archive reading( archive.getData(), archive.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( fullQuarters - 3, restored.getVitals().computeHealthQuarters() );

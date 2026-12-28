@@ -24,7 +24,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestFixedStepBatchInternal
+    struct FixedStepBatchTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -113,8 +113,8 @@ SW_TEST_CASE( FixedStepBatchTest, BuoyancySceneIsDeterministic )
 {
     vector<float3> firstList;
     vector<float3> seconds;
-    TestFixedStepBatchInternal::simulate( 90, firstList );
-    TestFixedStepBatchInternal::simulate( 90, seconds );
+    FixedStepBatchTestInternal::simulate( 90, firstList );
+    FixedStepBatchTestInternal::simulate( 90, seconds );
     SW_REQUIRE_EQUAL( size_t{ 6 }, firstList.size() );
     SW_REQUIRE_EQUAL( firstList.size(), seconds.size() );
     for ( size_t index = 0; index < firstList.size(); ++index )

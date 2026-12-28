@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct ChatTextNormalizerInternal
+        struct ChatWordFilterInternal
         {
             static constexpr uint32 kFullwidthASCIIFirst  = 0xFF01u; ///< 전각 `!`
             static constexpr uint32 kFullwidthASCIILast   = 0xFF5Eu; ///< 전각 `~`
@@ -34,6 +34,23 @@ namespace sw
                         callback( line );
                 } );
             }
+
+            static constexpr uint32 kMaskCodepoint = '*';
+
+            /** @brief 글을 코드 포인트로 분해합니다. 잘못된 UTF-8 이면 false 를 반환하며, 글에 그대로 적힌 U+FFFD 는 받아들입니다. */
+            static bool decode( string_view text, vector<uint32>& outCodepoints )
+            {
+                size_t offset = 0;
+                while ( offset < text.size() )
+                {
+                    const size_t start     = offset;
+                    const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
+                    if ( codepoint == CharUtil::kReplacementCodepoint && text.substr( start, offset - start ) != "\xEF\xBF\xBD" )
+                        return false;
+                    outCodepoints.push_back( codepoint );
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -48,7 +65,7 @@ namespace sw
         }
         vector<uint32> codepoints;
         bool           bValid = true;
-        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
+        ChatWordFilterInternal::forEachEntryLine( content, [&]( string_view line )
         {
             uint32 codepoint{ 0 };
             if ( StringUtil::tryParseCodepointNotation( line, codepoint ) == false || codepoint == 0 )
@@ -73,8 +90,8 @@ namespace sw
 
     uint32 ChatTextNormalizer::normalize( uint32 codepoint ) const
     {
-        if ( ChatTextNormalizerInternal::kFullwidthASCIIFirst <= codepoint && codepoint <= ChatTextNormalizerInternal::kFullwidthASCIILast )
-            codepoint -= ChatTextNormalizerInternal::kFullwidthToASCIIDiff; // 전각 ASCII 를 반각으로 바꾼다
+        if ( ChatWordFilterInternal::kFullwidthASCIIFirst <= codepoint && codepoint <= ChatWordFilterInternal::kFullwidthASCIILast )
+            codepoint -= ChatWordFilterInternal::kFullwidthToASCIIDiff; // 전각 ASCII 를 반각으로 바꾼다
         codepoint = CharUtil::toLower( codepoint );
         return std::binary_search( _ignoredList.begin(), _ignoredList.end(), codepoint ) ? 0u : codepoint;
     }
@@ -92,29 +109,6 @@ namespace sw
         }
         return hasher.finish();
     }
-
-    namespace
-    {
-        struct ChatWordFilterInternal
-        {
-            static constexpr uint32 kMaskCodepoint = '*';
-
-            /** @brief 글을 코드 포인트로 분해합니다. 잘못된 UTF-8 이면 false 를 반환하며, 글에 그대로 적힌 U+FFFD 는 받아들입니다. */
-            static bool decode( string_view text, vector<uint32>& outCodepoints )
-            {
-                size_t offset = 0;
-                while ( offset < text.size() )
-                {
-                    const size_t start     = offset;
-                    const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
-                    if ( codepoint == CharUtil::kReplacementCodepoint && text.substr( start, offset - start ) != "\xEF\xBF\xBD" )
-                        return false;
-                    outCodepoints.push_back( codepoint );
-                }
-                return true;
-            }
-        };
-    } // namespace
 
     ChatWordFilter::ChatWordFilter()
         : _nodes{}
@@ -208,7 +202,7 @@ namespace sw
             return false;
         }
         vector<string> words;
-        ChatTextNormalizerInternal::forEachEntryLine( content, [&]( string_view line )
+        ChatWordFilterInternal::forEachEntryLine( content, [&]( string_view line )
         { words.emplace_back( line ); } );
         initialize( words, mode, normalizer );
         return true;

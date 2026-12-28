@@ -98,7 +98,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestTriggerOverlapContractInternal
+    struct TriggerOverlapContractTestInternal
     {
         /** @brief 반 크기 2 인 정적 3D 트리거와 기록 컴포넌트를 원점에 둡니다. */
         static OverlapRecorderTestComponent* addTrigger3D( GameObjectManager& manager, RigidBodyComponent** ppOutBody = nullptr )
@@ -157,7 +157,7 @@ namespace
 /** @brief [TriggerOverlapContractTest] 3D: 트리거 안에서 생긴 대상은 진입 한 번(다음 물리 스텝), 안에서 지우면 이탈 한 번 — 언리얼 생성 시 겹침 갱신 · 유니티 함정(파괴에 Exit 없음)을 피한다 */
 SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
@@ -185,7 +185,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
  */
 SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithoutSteps3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
@@ -236,7 +236,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithout
 /** @brief [TriggerOverlapContractTest] 3D: 대상을 끄면 이탈, 다시 켜면 진입. 트리거를 끄면 안의 대상이 이탈, 다시 켜면 진입 — 한 번씩 */
 SW_TEST_CASE( TriggerOverlapContractTest, DeactivateAndToggleTrigger3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     RigidBodyComponent*           pTriggerBody = nullptr;
     OverlapRecorderTestComponent* pRecorder    = Internal::addTrigger3D( manager, &pTriggerBody );
@@ -266,7 +266,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, DeactivateAndToggleTrigger3D )
 /** @brief [TriggerOverlapContractTest] 3D: 순간 이동으로 트리거를 건너뛰면 아무 이벤트도 없다(언리얼 Teleport · 유니티와 같다). 안으로 옮기면 진입, 밖으로 옮기면 이탈 */
 SW_TEST_CASE( TriggerOverlapContractTest, TeleportAcrossAndInto3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     GameObject*                   pHero     = Internal::addVisitor3D( manager, "Hero", float3{ -10.0f, 0.0f, 0.0f } );
@@ -289,7 +289,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, TeleportAcrossAndInto3D )
 /** @brief [TriggerOverlapContractTest] 3D: 몸이 둘인 오브젝트는 진입 한 번, 몸 하나를 떼어도 이탈 없음, 오브젝트를 지우면 이탈 한 번 */
 SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     GameObject*                   pCart     = manager.createGameObject( hashed_string( "Cart" ) );
@@ -315,7 +315,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
 /** @brief [TriggerOverlapContractTest] 3D: 같은 프레임에 한 대상이 나가고 다른 대상이 들면 이탈이 먼저 온다 */
 SW_TEST_CASE( TriggerOverlapContractTest, ExitBeforeEnterInOneFrame3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     GameObject*                   pHero     = Internal::addVisitor3D( manager, "Hero", float3{ 0.0f, 0.0f, 0.0f } );
@@ -337,7 +337,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, ExitBeforeEnterInOneFrame3D )
 /** @brief [TriggerOverlapContractTest] 3D: 진입 처리 안에서 상대를 지워도 안전하고, 그 대상의 이탈은 다음 프레임에 한 번 온다(상대는 이미 없다) */
 SW_TEST_CASE( TriggerOverlapContractTest, DestroyInsideCallback3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger3D( manager );
     pRecorder->_bDestroyOtherOnBegin        = true;
@@ -353,7 +353,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, DestroyInsideCallback3D )
 /** @brief [TriggerOverlapContractTest] 2D(Box2D 센서): 안에서 생성 → 진입 한 번, 몸 둘 → 한 번, 끄면 이탈, 파괴 → 이탈 한 번 */
 SW_TEST_CASE( TriggerOverlapContractTest, SpawnToggleAndDestroy2D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager             manager;
     OverlapRecorderTestComponent* pRecorder = Internal::addTrigger2D( manager );
     SW_REQUIRE_NOT_NULL( pRecorder );
@@ -385,7 +385,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnToggleAndDestroy2D )
  */
 SW_TEST_CASE( TriggerOverlapContractTest, CollisionStaysPerBodyPair3D )
 {
-    using Internal = TestTriggerOverlapContractInternal;
+    using Internal = TriggerOverlapContractTestInternal;
     GameObjectManager   manager;
     GameObject*         pFloor = manager.createGameObject( hashed_string( "Floor" ) );
     RigidBodyComponent* pBody  = pFloor->addComponent<RigidBodyComponent>();

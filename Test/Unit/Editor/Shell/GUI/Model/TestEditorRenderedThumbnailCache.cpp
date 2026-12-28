@@ -29,7 +29,7 @@ using namespace sw::editor;
 
 namespace
 {
-    struct TestEditorRenderedThumbnailCacheInternal
+    struct EditorRenderedThumbnailCacheTestInternal
     {
         /** @brief 색인 없이 캐시를 한 프레임 돌립니다. */
         static void update( EditorRenderedThumbnailCache& cache, uint64 sourceRevision, MonotonicNanoseconds now = {} )
@@ -66,7 +66,7 @@ namespace
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyVisibleSubjectsArePending )
 {
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     EditorRenderedThumbnailCache cache;
     Internal::update( cache, 0 );
     SW_EXPECT_TRUE( cache.findTexture( {}, EditorThumbnailSubject::Mesh ) == nullptr );
@@ -83,7 +83,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyVisibleSubjectsArePending )
 /** @brief [EditorRenderedThumbnailCacheTest] 콘텐츠 번호를 알기 전에는 씬을 만들지 않고, 그릴 것이 있는 동안만 씬 하나를 들며, 접기 · 화면에서 사라짐 · 종료가 그 씬을 놓습니다. */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, PreviewSceneLivesOnlyWhileRendering )
 {
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
@@ -118,7 +118,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, PreviewSceneLivesOnlyWhileRender
 /** @brief [EditorRenderedThumbnailCacheTest] 끝나지 않는 카드는 시한이 지나면 비켜 다음 카드가 시작되고, 비킨 카드는 예약으로 남아 돌아가며 다시 해 봅니다. */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, StuckCardYieldsAfterTheDeadline )
 {
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
@@ -147,7 +147,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, StuckCardYieldsAfterTheDeadline 
 /** @brief [EditorRenderedThumbnailCacheTest] 다시 해 볼 카드보다 해 본 적이 없는 카드가 먼저입니다 — 콘텐츠가 이어서 바뀌어도 뒤 카드가 굶지 않습니다. */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, UntriedCardComesFirst )
 {
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
@@ -167,7 +167,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, UntriedCardComesFirst )
  */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyChangedSourcesAreRetried )
 {
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
@@ -228,7 +228,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, DrawnFramesMustAgreeBeforeTheyCo
 /** @brief [EditorRenderedThumbnailCacheTest] 모듈이 내려가면 그리던 씬을 놓고, 다시 오르면 끝난 프리팹을 다시 예약합니다. */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, ModuleReloadReleasesTheSceneAndRetriesPrefabs )
 {
-    using Internal = TestEditorRenderedThumbnailCacheInternal;
+    using Internal = EditorRenderedThumbnailCacheTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );

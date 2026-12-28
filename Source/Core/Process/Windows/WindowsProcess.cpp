@@ -257,6 +257,74 @@ namespace sw
                         CoUninitialize();
                 }
             };
+
+            /** @brief 표준 입력 핸들이 무엇인가 — 기다리는 방법이 종류마다 다르다. */
+            enum class InputType : uint8
+            {
+                None,    ///< 핸들이 없다(서비스) — 바로 EOF
+                Console, ///< 콘솔 — 키 입력을 기다렸다 읽는다
+                Pipe,    ///< 파이프 — 쌓인 바이트를 들여다보고 읽는다(읽기가 막히면 멈춤 요청을 못 본다)
+                File,    ///< 파일 · NUL — 끝까지 읽는다
+            };
+
+            static InputType classify( HANDLE hInput )
+            {
+                if ( hInput == nullptr || hInput == INVALID_HANDLE_VALUE )
+                    return InputType::None;
+                const DWORD fileType = GetFileType( hInput );
+                DWORD       mode     = 0;
+                if ( fileType == FILE_TYPE_CHAR && GetConsoleMode( hInput, &mode ) != FALSE )
+                    return InputType::Console;
+                if ( fileType == FILE_TYPE_PIPE )
+                    return InputType::Pipe;
+                return InputType::File;
+            }
+
+            /** @brief 콘솔에 친 글자를 되돌려 보여 줍니다. 입력 레코드를 직접 읽으면 콘솔이 메아리를 하지 않는다. 표준 출력이 콘솔이 아니면(돌림) 실패하고 메아리만 빠진다. */
+            static void echo( HANDLE hOutput, const utf16* pText, DWORD count )
+            {
+                DWORD written = 0;
+                (void)WriteConsoleW( hOutput, pText, count, &written, nullptr );
+            }
+
+            /**
+             * @brief 키 입력 하나(@p character)를 줄 조각 @p inoutLine 에 엮습니다. Enter 는 개행, Backspace 는 이 줄의 마지막 글자 지우기, 글자 없는 키(화살표 · Shift)는 버린다.
+             * @details 서로게이트 쌍은 두 레코드로 온다. 앞 절반은 @p inoutPendingHigh 에 두었다가 뒤 절반과 이어 바꾼다(따로 바꾸면 쌍이 깨진다).
+             */
+            static void appendConsoleCharacter( utf16 character, string& inoutLine, utf16& inoutPendingHigh, HANDLE hOutput )
+            {
+                if ( character == 0 )
+                    return;
+                if ( character == L'\r' )
+                {
+                    inoutLine.push_back( '\n' );
+                    echo( hOutput, L"\r\n", 2 );
+                    return;
+                }
+                if ( character == L'\b' )
+                {
+                    const bool bLineHasCharacter = inoutLine.empty() == false && inoutLine.back() != '\n';
+                    if ( bLineHasCharacter )
+                    {
+                        inoutLine.resize( CharUtil::floorToUTF8Boundary( inoutLine.data(), inoutLine.size() - 1 ) );
+                        echo( hOutput, L"\b \b", 3 );
+                    }
+                    return;
+                }
+                utf16        units[3]{};
+                const size_t prefixCount   = inoutPendingHigh != 0 ? 1 : 0;
+                units[0]                   = inoutPendingHigh;
+                units[prefixCount]         = character;
+                inoutPendingHigh           = 0;
+                const size_t completeCount = StringUtil::findUTF16CompleteLength( units, prefixCount + 1 );
+                if ( completeCount < prefixCount + 1 )
+                    inoutPendingHigh = units[completeCount];
+                if ( completeCount == 0 )
+                    return;
+                units[completeCount] = L'\0';
+                inoutLine += StringUtil::utf16ToUTF8( units );
+                echo( hOutput, units, static_cast<DWORD>( completeCount ) );
+            }
         };
     } // namespace
 
@@ -655,84 +723,10 @@ namespace sw
     // StandardInputReader
     // ------------------------------------------------------------------------------
 
-    namespace
-    {
-        struct WindowsStandardInputReaderInternal
-        {
-            /** @brief 표준 입력 핸들이 무엇인가 — 기다리는 방법이 종류마다 다르다. */
-            enum class InputType : uint8
-            {
-                None,    ///< 핸들이 없다(서비스) — 바로 EOF
-                Console, ///< 콘솔 — 키 입력을 기다렸다 읽는다
-                Pipe,    ///< 파이프 — 쌓인 바이트를 들여다보고 읽는다(읽기가 막히면 멈춤 요청을 못 본다)
-                File,    ///< 파일 · NUL — 끝까지 읽는다
-            };
-
-            static InputType classify( HANDLE hInput )
-            {
-                if ( hInput == nullptr || hInput == INVALID_HANDLE_VALUE )
-                    return InputType::None;
-                const DWORD fileType = GetFileType( hInput );
-                DWORD       mode     = 0;
-                if ( fileType == FILE_TYPE_CHAR && GetConsoleMode( hInput, &mode ) != FALSE )
-                    return InputType::Console;
-                if ( fileType == FILE_TYPE_PIPE )
-                    return InputType::Pipe;
-                return InputType::File;
-            }
-
-            /** @brief 콘솔에 친 글자를 되돌려 보여 줍니다. 입력 레코드를 직접 읽으면 콘솔이 메아리를 하지 않는다. 표준 출력이 콘솔이 아니면(돌림) 실패하고 메아리만 빠진다. */
-            static void echo( HANDLE hOutput, const utf16* pText, DWORD count )
-            {
-                DWORD written = 0;
-                (void)WriteConsoleW( hOutput, pText, count, &written, nullptr );
-            }
-
-            /**
-             * @brief 키 입력 하나(@p character)를 줄 조각 @p inoutLine 에 엮습니다. Enter 는 개행, Backspace 는 이 줄의 마지막 글자 지우기, 글자 없는 키(화살표 · Shift)는 버린다.
-             * @details 서로게이트 쌍은 두 레코드로 온다. 앞 절반은 @p inoutPendingHigh 에 두었다가 뒤 절반과 이어 바꾼다(따로 바꾸면 쌍이 깨진다).
-             */
-            static void appendConsoleCharacter( utf16 character, string& inoutLine, utf16& inoutPendingHigh, HANDLE hOutput )
-            {
-                if ( character == 0 )
-                    return;
-                if ( character == L'\r' )
-                {
-                    inoutLine.push_back( '\n' );
-                    echo( hOutput, L"\r\n", 2 );
-                    return;
-                }
-                if ( character == L'\b' )
-                {
-                    const bool bLineHasCharacter = inoutLine.empty() == false && inoutLine.back() != '\n';
-                    if ( bLineHasCharacter )
-                    {
-                        inoutLine.resize( CharUtil::floorToUTF8Boundary( inoutLine.data(), inoutLine.size() - 1 ) );
-                        echo( hOutput, L"\b \b", 3 );
-                    }
-                    return;
-                }
-                utf16        units[3]{};
-                const size_t prefixCount   = inoutPendingHigh != 0 ? 1 : 0;
-                units[0]                   = inoutPendingHigh;
-                units[prefixCount]         = character;
-                inoutPendingHigh           = 0;
-                const size_t completeCount = StringUtil::findUTF16CompleteLength( units, prefixCount + 1 );
-                if ( completeCount < prefixCount + 1 )
-                    inoutPendingHigh = units[completeCount];
-                if ( completeCount == 0 )
-                    return;
-                units[completeCount] = L'\0';
-                inoutLine += StringUtil::utf16ToUTF8( units );
-                echo( hOutput, units, static_cast<DWORD>( completeCount ) );
-            }
-        };
-    } // namespace
-
     bool StandardInputReader::readLinePlatform( const StopToken& stopToken, string& outLine )
     {
-        const HANDLE                                        hInput = GetStdHandle( STD_INPUT_HANDLE );
-        const WindowsStandardInputReaderInternal::InputType type   = WindowsStandardInputReaderInternal::classify( hInput );
+        const HANDLE                            hInput = GetStdHandle( STD_INPUT_HANDLE );
+        const WindowsProcessInternal::InputType type   = WindowsProcessInternal::classify( hInput );
         for ( ;; )
         {
             if ( Process::takeBufferedLine( _partialLine, false, outLine ) )
@@ -742,12 +736,12 @@ namespace sw
             bool bEndOfInput = false;
             switch ( type )
             {
-                case WindowsStandardInputReaderInternal::InputType::None:
+                case WindowsProcessInternal::InputType::None:
                 {
                     bEndOfInput = true;
                     break;
                 }
-                case WindowsStandardInputReaderInternal::InputType::Console:
+                case WindowsProcessInternal::InputType::Console:
                 {
                     // Enter 까지 막히는 ReadConsoleW 를 쓰지 않는다. 그 읽기는 `stop` 의 취소가 듣지 않아 Enter 없이 두면 종료가 5 초 뒤 치명 오류로 멈췄다.
                     // 신호가 선 뒤 쌓인 입력 레코드만 읽어 줄을 직접 엮으므로 막히지 않고, 멈춤 요청은 대기 시한(100 ms)마다 본다.
@@ -768,13 +762,13 @@ namespace sw
                             continue; // 포커스 · 마우스 · 창 크기 · 키 뗌
                         for ( WORD repeatIndex = 0; repeatIndex < record.Event.KeyEvent.wRepeatCount; ++repeatIndex )
                         {
-                            WindowsStandardInputReaderInternal::appendConsoleCharacter( record.Event.KeyEvent.uChar.UnicodeChar, _partialLine, _pendingHighSurrogate, hOutput );
+                            WindowsProcessInternal::appendConsoleCharacter( record.Event.KeyEvent.uChar.UnicodeChar, _partialLine, _pendingHighSurrogate, hOutput );
                         }
                     }
                     break;
                 }
-                case WindowsStandardInputReaderInternal::InputType::Pipe:
-                case WindowsStandardInputReaderInternal::InputType::File:
+                case WindowsProcessInternal::InputType::Pipe:
+                case WindowsProcessInternal::InputType::File:
                 {
                     // 파이프는 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`). 파일 · NUL 은 막히지 않는다.
                     utf8  bufferArray[constant::buffer::kMax512];
@@ -809,7 +803,7 @@ namespace sw
     {
         // 막히는 것은 파이프 읽기뿐이다. 콘솔은 쌓인 입력 레코드만 읽고 대기 시한마다 멈춤 요청을 보며, 파일 읽기는 막히지 않는다.
         const HANDLE hInput = GetStdHandle( STD_INPUT_HANDLE );
-        if ( WindowsStandardInputReaderInternal::classify( hInput ) == WindowsStandardInputReaderInternal::InputType::Pipe )
+        if ( WindowsProcessInternal::classify( hInput ) == WindowsProcessInternal::InputType::Pipe )
             (void)CancelIoEx( hInput, nullptr ); // 걸린 읽기가 없으면 ERROR_NOT_FOUND 다 — `stop` 이 읽기 스레드가 끝날 때까지 다시 부른다
     }
 } // namespace sw

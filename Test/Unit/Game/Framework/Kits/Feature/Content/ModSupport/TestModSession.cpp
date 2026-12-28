@@ -51,7 +51,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestModSessionInternal
+    struct ModSessionTestInternal
     {
         static constexpr const utf8* kBasePath = "testproject/data/welcome.xml";
 
@@ -125,7 +125,7 @@ namespace
 
 SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
@@ -155,7 +155,7 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
  */
 SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseMetaApplies )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeAsset( domain.makeDiskPath( "data/welcome.xml" ), "5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b", "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModGUIDRoot" );
@@ -175,7 +175,7 @@ SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseMetaApplies )
  */
 SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
@@ -205,7 +205,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
 // 같은 내용이면 소스 모드와 묶은 모드가 같은 구성 해시다 — 서버(묶은 팩)와 제작자(소스 폴더)가 대조된다.
 SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
@@ -261,7 +261,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
  */
 SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath root    = test::makeScratchPath( "ModServerRoot" );
@@ -284,7 +284,7 @@ SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
 // 설치 폴더는 바깥 입력이다 — 경로 탈출 id · 없는 모드 · 모양이 둘인 모드 · 밝히지 않은 항목 · 경로 탈출 항목 · 한계를 넘는 팩은 하나도 올리지 않는다.
 SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath root     = test::makeScratchPath( "ModRoot" );
@@ -292,7 +292,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     const auto         tryApply = [&assets, &root]( vector<string> ids )
     {
         ModSession session( assets );
-        const bool bApplied = session.apply( ContentPreparationTestAccess::getToken(), TestModSessionInternal::makeRequest( root, std::move( ids ) ), TestModSessionInternal::makeSettings() );
+        const bool bApplied = session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( root, std::move( ids ) ), ModSessionTestInternal::makeSettings() );
         return bApplied || assets.getPackManager().hasPatchPacks(); // 실패한 적용은 아무것도 남기지 않는다
     };
     const AbsolutePath installFolder = Internal::makeRequest( root, {} )._installFolder;
@@ -311,7 +311,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     // 밝히지 않은 기본 에셋을 덮어쓰는 항목.
     const auto writePack = [&installFolder]( string_view id, const vector<pair<string, string>>& entries )
     {
-        return TestModSessionInternal::writeManifest( installFolder, id ) &&
+        return ModSessionTestInternal::writeManifest( installFolder, id ) &&
                PackTestUtil::writeTextPack( installFolder.join( id ).join( ModPackBuilder::kPackFileName ), "", entries );
     };
     SW_REQUIRE_TRUE( writePack( "sneaky", {
@@ -357,7 +357,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 // 항목마다 한계 안이어도 풀린 크기의 합이 한계를 넘는 팩은 올리지 않는다(항목 수 × 항목 한계만 보면 수십 GB 를 받는다).
 SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root          = test::makeScratchPath( "ModUnpackedRoot" );
@@ -388,7 +388,7 @@ SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
  */
 SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AnimationRawClip rawClip = test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 8u, 30.0f, 0.5f );
@@ -423,7 +423,7 @@ SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
 // 층 폴더에 밝히지 않은 파일이 있으면(정책을 지나지 않고 기본 에셋을 바꾼다) 하나도 올리지 않는다.
 SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     const string              basePath = "testproject/data/quests.xml";
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/quests.xml" ),
@@ -471,7 +471,7 @@ SW_TEST_CASE( ModSessionTest, NoModsChangesNothing )
 {
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     ModSession    session( assets );
-    SW_EXPECT_TRUE( session.apply( ContentPreparationTestAccess::getToken(), TestModSessionInternal::makeRequest( test::makeScratchPath( "ModRoot" ), {} ), TestModSessionInternal::makeSettings() ) );
+    SW_EXPECT_TRUE( session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, session.getDigest()._configHash );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
@@ -481,7 +481,7 @@ SW_TEST_CASE( ModSessionTest, NoModsChangesNothing )
  */
 SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModIndexRoot" );
@@ -505,7 +505,7 @@ SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
  */
 SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     SW_EXPECT_LOG( "ModSession.IndexRedirectsAsset" );
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
@@ -532,7 +532,7 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
  */
 SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModGUIDClaimRoot" );
@@ -558,7 +558,7 @@ SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
  */
 SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
 {
-    using Internal = TestModSessionInternal;
+    using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModMaterialIndexRoot" );
@@ -595,7 +595,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
 // 변이: 빌더가 저장 방식을 Blocks 로 고정하면(예전 길) 첫 단언이 진다.
 SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
 {
-    using Internal                 = TestModSessionInternal;
+    using Internal                 = ModSessionTestInternal;
     const AbsolutePath root        = test::makeScratchPath( "ModPackStorage" );
     const AbsolutePath source      = root.join( ModPackBuilder::kSourceFolderName );
     const AbsolutePath packPath    = root.join( ModPackBuilder::kPackFileName );

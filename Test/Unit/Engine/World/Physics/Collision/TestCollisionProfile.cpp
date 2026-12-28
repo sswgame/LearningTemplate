@@ -26,7 +26,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestCollisionProfileInternal
+    struct CollisionProfileTestInternal
     {
         static constexpr float32 kStep = 1.0f / 60.0f;
 
@@ -125,7 +125,7 @@ SW_TEST_CASE( CollisionProfileTest, ResponseTableIsSymmetricAndWeakerWins )
 /** @brief [CollisionProfileTest] 프로필 쌍은 서로의 오브젝트 채널에 준 응답 중 약한 쪽, 적지 않은 채널은 채널 기본 응답, 물리가 꺼진 프로필은 모두 무시. 트레이스 마스크는 막는 프로필만(질의 꺼짐 제외) */
 SW_TEST_CASE( CollisionProfileTest, ProfilesResolveWeakerResponseAndTraceMasks )
 {
-    using Internal = TestCollisionProfileInternal;
+    using Internal = CollisionProfileTestInternal;
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const CollisionLayers layers    = settings.makeCollisionLayers();
@@ -243,7 +243,7 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
 /** @brief [CollisionProfileTest] 3D: 바닥 위에 떨어진 상자 — 막음 프로필은 바닥에 서고(막는 접촉), 겹침 프로필은 지나가며 겹침 이벤트를 내고, 무시 프로필은 이벤트 없이 지나간다 */
 SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
 {
-    using Internal = TestCollisionProfileInternal;
+    using Internal = CollisionProfileTestInternal;
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
@@ -282,7 +282,7 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
  */
 SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore2D )
 {
-    using Internal = TestCollisionProfileInternal;
+    using Internal = CollisionProfileTestInternal;
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
     const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
@@ -336,7 +336,7 @@ SW_TEST_CASE( CollisionProfileTest, TraceChannelFiltersRaycast )
     (void)addBox( "Hero", float3{ 0.0f, 0.0f, 0.0f }, "Character" );
     (void)addBox( "Wall", float3{ 5.0f, 0.0f, 0.0f }, "Static" );
     manager.beginPlay();
-    manager.update( GameSeconds{ TestCollisionProfileInternal::kStep } );
+    manager.update( GameSeconds{ CollisionProfileTestInternal::kStep } );
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     const IPhysicsScene3D* pScene  = physics.findScene3D();
     SW_REQUIRE_NOT_NULL( pScene );
@@ -377,7 +377,7 @@ SW_TEST_CASE( CollisionProfileTest, EmptyOrUnknownProfileMakesNoBody )
     pUnknown->setLayer( hashed_string( "Nowhere" ) );
     manager.beginPlay();
     SW_EXPECT_LOG( "ScenePhysicsSubsystem.UnknownPhysicsLayer" );
-    manager.update( GameSeconds{ TestCollisionProfileInternal::kStep } );
+    manager.update( GameSeconds{ CollisionProfileTestInternal::kStep } );
     SW_EXPECT_TRUE( pKnown->getBodyHandle().isValid() );
     SW_EXPECT_FALSE( pUnknown->getBodyHandle().isValid() );
 

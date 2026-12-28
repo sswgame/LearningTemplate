@@ -27,7 +27,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestTerrainColliderInternal
+    struct TerrainColliderTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
         /** @brief 해상도 — 청크 칸 기본값(32)의 청크 하나다. 크기 32 m 라 칸 하나가 1 m 다. */
@@ -52,7 +52,7 @@ namespace
  */
 SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
 {
-    using Internal = TestTerrainColliderInternal;
+    using Internal = TerrainColliderTestInternal;
     const test::ScopedScratchDomain domain;
     const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, Internal::kResolution );
     const test::TerrainTestServices services;

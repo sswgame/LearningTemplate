@@ -109,22 +109,6 @@ namespace sw
             }
         };
 
-        struct X11ErrorInternal
-        {
-            /**
-             * @brief 프로세스의 X 프로토콜 오류 처리기입니다. 기본 처리기(`_XDefaultError`)는 오류를 찍고 `exit(1)` 한다 — 먼저 닫힌 상대 창에 보낸 답(클립보드 INCR · XDND 의
-             *        BadWindow) 하나로 엔진이 끝난다. 남기고 이어 간다(GLFW · SDL 도 같은 처리기를 건다). GLX 컨텍스트가 잠깐 거는 처리기는 앞 처리기(이것)를 되돌린다(`GLXPlatformContext`).
-             * @details 처리기 안에서는 요청을 만드는 Xlib 호출을 하지 않는다(Xlib `XSetErrorHandler` 규약). 숫자만 남긴다.
-             *          출처: https://www.x.org/releases/current/doc/libX11/libX11/libX11.html#Using_the_Default_Error_Handlers
-             */
-            static int onXError( Display* /*pDisplay*/, XErrorEvent* pEvent )
-            {
-                SW_LOG_WARNING_ONCE_ID( "X11Window.ProtocolError", "X 프로토콜 오류 %#(요청 %#.%#, 자원 %#)를 무시하고 잇는다 - 프로세스마다 한 번 남긴다", static_cast<uint32>( pEvent->error_code ),
-                                        static_cast<uint32>( pEvent->request_code ), static_cast<uint32>( pEvent->minor_code ), static_cast<uint64>( pEvent->resourceid ) );
-                return 0;
-            }
-        };
-
         struct X11ClipboardWait
         {
             /** @brief `XChangeProperty` 한 번에 보낼 수 있는 바이트입니다(요청 최대 크기는 4 바이트 단위이고, 요청 머리 몫을 뺀다). */
@@ -210,8 +194,21 @@ namespace sw
             }
         };
 
-        struct X11FrameExtentsInternal
+        struct X11WindowInternal
         {
+            /**
+             * @brief 프로세스의 X 프로토콜 오류 처리기입니다. 기본 처리기(`_XDefaultError`)는 오류를 찍고 `exit(1)` 한다 — 먼저 닫힌 상대 창에 보낸 답(클립보드 INCR · XDND 의
+             *        BadWindow) 하나로 엔진이 끝난다. 남기고 이어 간다(GLFW · SDL 도 같은 처리기를 건다). GLX 컨텍스트가 잠깐 거는 처리기는 앞 처리기(이것)를 되돌린다(`GLXPlatformContext`).
+             * @details 처리기 안에서는 요청을 만드는 Xlib 호출을 하지 않는다(Xlib `XSetErrorHandler` 규약). 숫자만 남긴다.
+             *          출처: https://www.x.org/releases/current/doc/libX11/libX11/libX11.html#Using_the_Default_Error_Handlers
+             */
+            static int onXError( Display* /*pDisplay*/, XErrorEvent* pEvent )
+            {
+                SW_LOG_WARNING_ONCE_ID( "X11Window.ProtocolError", "X 프로토콜 오류 %#(요청 %#.%#, 자원 %#)를 무시하고 잇는다 - 프로세스마다 한 번 남긴다", static_cast<uint32>( pEvent->error_code ),
+                                        static_cast<uint32>( pEvent->request_code ), static_cast<uint32>( pEvent->minor_code ), static_cast<uint64>( pEvent->resourceid ) );
+                return 0;
+            }
+
             /** @brief 창 관리자가 `_NET_REQUEST_FRAME_EXTENTS` 에 답하기를 기다리는 한도입니다(GLFW `glfwGetWindowFrameSize` 의 기다림과 같다). */
             static constexpr Duration kReplyTimeout = Duration::fromMilliseconds( 500 );
 
@@ -278,7 +275,7 @@ namespace sw
         // 두 번째 부름은 이미 만든 잠금을 보고 1 을 돌려준다(libX11 src/locking.c 의 `if (_Xglobal_lock) return 1;`). 부르는 곳(주 창 · 스플래시 initialize)은 모두 기동 스레드다.
         if ( XInitThreads() != 0 )
         {
-            (void)XSetErrorHandler( &X11ErrorInternal::onXError ); // 기본 처리기는 오류 하나에 프로세스를 끝낸다. 주 창 · 스플래시가 모두 여기를 지난다
+            (void)XSetErrorHandler( &X11WindowInternal::onXError ); // 기본 처리기는 오류 하나에 프로세스를 끝낸다. 주 창 · 스플래시가 모두 여기를 지난다
             return true;
         }
         SW_LOG_ERROR_ID( "X11Window.XlibThreadsFailed", "XInitThreads failed - Xlib cannot be used from several threads" );
@@ -413,7 +410,7 @@ namespace sw
         if ( _pX11Display == nullptr )
             return false;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        return X11FrameExtentsInternal::hasEWMHWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
+        return X11WindowInternal::hasEWMHWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
     }
 
     bool X11Window::setMinimized( bool bMinimized )
@@ -475,7 +472,7 @@ namespace sw
 
     bool X11Window::tryGetFrameExtents( WindowFrameExtents& outExtents ) const
     {
-        using Internal = X11FrameExtentsInternal;
+        using Internal = X11WindowInternal;
         outExtents     = WindowFrameExtents{};
         if ( _pX11Display == nullptr || _x11Window == 0 )
         {

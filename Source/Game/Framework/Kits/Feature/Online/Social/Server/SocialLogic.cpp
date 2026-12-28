@@ -54,6 +54,7 @@ namespace sw
         using SocialPresenceKey  = ServiceKey<SocialPresenceKeyLayout>;
         using SocialCountKey     = ServiceKey<SocialCountKeyLayout>;
 
+        /** @brief 탈퇴 정리의 저장 부분입니다. */
         struct SocialLogicInternal
         {
             static constexpr Duration kPresenceTTL          = Duration::fromMilliseconds( 90000 );
@@ -154,11 +155,7 @@ namespace sw
                 addCounts( counts, delta );
                 inoutTransaction.put( SocialLogic::getCountTable(), key, counts, record._version );
             }
-        };
 
-        /** @brief 탈퇴 정리의 저장 부분입니다. */
-        struct SocialDeleteAccountInternal
-        {
             /** @brief 상대 @p otherID 의 상태가 나를 향해 @p otherState 일 때 상대 개수의 변화입니다. */
             static SocialCounts makeOtherDelta( SocialLinkState otherState )
             {
@@ -508,12 +505,12 @@ namespace sw
     ServiceStoreResult SocialLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/, vector<AccountID>* pOutCounterparts )
     {
         // 내 줄과 상대 쪽 짝 줄
-        const ServiceStoreResult links = SocialDeleteAccountInternal::removeListedPairs<SocialLinkKey>( connection, SocialLogic::getLinkTable(), accountID, true, pOutCounterparts );
+        const ServiceStoreResult links = SocialLogicInternal::removeListedPairs<SocialLinkKey>( connection, SocialLogic::getLinkTable(), accountID, true, pOutCounterparts );
         if ( links != ServiceStoreResult::Ok )
             return links;
         // 나를 막은 사람 — 내 쪽 줄이 없어 역색인으로 찾는다
         const ServiceStoreResult blockers =
-            SocialDeleteAccountInternal::removeListedPairs<SocialBlockedByKey>( connection, SocialLogic::getBlockedByTable(), accountID, false, pOutCounterparts );
+            SocialLogicInternal::removeListedPairs<SocialBlockedByKey>( connection, SocialLogic::getBlockedByTable(), accountID, false, pOutCounterparts );
         if ( blockers != ServiceStoreResult::Ok )
             return blockers;
         ServiceTransaction counts;

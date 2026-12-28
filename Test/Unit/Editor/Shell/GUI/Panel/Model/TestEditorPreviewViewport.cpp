@@ -26,7 +26,7 @@ using namespace sw::editor;
 
 namespace
 {
-    struct TestEditorPreviewViewportInternal
+    struct EditorPreviewViewportTestInternal
     {
         static EditorPointerState makeDrag( EditorMouseButton button, const float2& delta )
         {
@@ -76,7 +76,7 @@ namespace
 /** @brief [EditorPreviewViewportTest] 왼쪽 끌기는 회전만 하고(거리는 그대로) 피치는 한계에서 멈춥니다. */
 SW_TEST_CASE( EditorPreviewViewportTest, LeftDragOrbitsAndClampsPitch )
 {
-    using Internal = TestEditorPreviewViewportInternal;
+    using Internal = EditorPreviewViewportTestInternal;
     EditorPreviewViewport viewport;
     viewport.setOrbit( float3{ 0.0f, 0.0f, 0.0f }, 3.0f, 0.0f, 0.0f );
     const float3 before = Internal::computeForward( viewport );
@@ -91,7 +91,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, LeftDragOrbitsAndClampsPitch )
 /** @brief [EditorPreviewViewportTest] 휠은 오빗 거리를 줄이되 최소 거리에서 멈추고, 자유 카메라에서는 거리를 두고 눈을 시선 방향으로 옮깁니다. */
 SW_TEST_CASE( EditorPreviewViewportTest, WheelDolliesOrbitAndMovesFreeCamera )
 {
-    using Internal = TestEditorPreviewViewportInternal;
+    using Internal = EditorPreviewViewportTestInternal;
     EditorPreviewViewport viewport;
     viewport.setOrbit( float3{ 0.0f, 0.0f, 0.0f }, 3.0f, 0.0f, 0.0f );
     viewport.processPointerInput( Internal::makeWheel( 1.0f ) );
@@ -131,7 +131,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, FramesSmallAndHugeSubjects )
         return farPlane >= ( viewport.getOrbitDistance() + radius ) * 0.99f; // 행렬에서 되짚은 값의 반올림 여유
     };
     SW_EXPECT_TRUE( containsBack() );
-    viewport.processPointerInput( TestEditorPreviewViewportInternal::makeWheel( 1000.0f ) );
+    viewport.processPointerInput( EditorPreviewViewportTestInternal::makeWheel( 1000.0f ) );
     SW_EXPECT_TRUE( viewport.getOrbitDistance() < radius );
     SW_EXPECT_TRUE( containsBack() );
 }
@@ -154,7 +154,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, TakenRenderTargetIsReplaced )
 /** @brief [EditorPreviewViewportTest] 환경 하늘을 프리팹으로 바꾸고 빈 경로로 되돌려도 켜진 하늘은 하나이고, 대상이 제 하늘을 가진 동안은 환경 하늘이 꺼집니다. */
 SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
 {
-    using Internal = TestEditorPreviewViewportInternal;
+    using Internal = EditorPreviewViewportTestInternal;
     SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sky.prefab.xml" ),

@@ -50,6 +50,52 @@ namespace sw
                 }
                 return CardPile::isPileSetValid( { &holes, &deck, &board }, &CardPile::isStandardCard );
             }
+
+            static constexpr int32 kTieBreakBits     = 4;  ///< 동률을 가르는 숫자 하나의 비트 수
+            static constexpr int32 kTieBreakTopShift = 16; ///< 첫 숫자의 자리 — 다섯 숫자가 위에서부터 `kTieBreakBits` 씩 놓인다
+            static constexpr int32 kHandSize         = 5;
+
+            /** @brief 숫자별 장수를 (장수 내림, 숫자 내림) 순서로 늘어놓고, 서로 다른 숫자의 개수를 반환합니다. */
+            static int32 makeGroups( const uint8* pRank, uint8* pOutGroupRank, uint8* pOutGroupCount )
+            {
+                uint8 counts[PokerHandValue::kAceHigh + 1]{};
+                for ( int32 index = 0; index < kHandSize; ++index )
+                {
+                    ++counts[pRank[index]];
+                }
+                int32 groupCount = 0;
+                for ( int32 count = 4; count >= 1; --count )
+                {
+                    for ( int32 rank = PokerHandValue::kAceHigh; rank >= 2; --rank )
+                    {
+                        if ( counts[rank] != count )
+                            continue;
+                        pOutGroupRank[groupCount]  = static_cast<uint8>( rank );
+                        pOutGroupCount[groupCount] = static_cast<uint8>( count );
+                        ++groupCount;
+                    }
+                }
+                return groupCount;
+            }
+
+            /** @brief 스트레이트의 높은 카드를 반환합니다(휠은 5). 스트레이트가 아니면 0 입니다. @p pRank 는 서로 다른 숫자 5개(내림차순)입니다. */
+            static uint8 findStraightHigh( const uint8* pSortedRank )
+            {
+                if ( pSortedRank[0] - pSortedRank[4] == 4 )
+                    return pSortedRank[0];
+                const bool bWheel = pSortedRank[0] == PokerHandValue::kAceHigh && pSortedRank[1] == 5 && pSortedRank[4] == 2;
+                return bWheel ? 5 : 0;
+            }
+
+            static uint32 makeScore( PokerHandRank rank, const uint8* pTieBreak )
+            {
+                uint32 score = static_cast<uint32>( rank ) << 20;
+                for ( int32 index = 0; index < kHandSize; ++index )
+                {
+                    score |= static_cast<uint32>( pTieBreak[index] ) << ( kTieBreakTopShift - index * kTieBreakBits );
+                }
+                return score;
+            }
         };
     } // namespace
 
@@ -573,77 +619,25 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    namespace
-    {
-        struct PokerHandInternal
-        {
-            static constexpr int32 kTieBreakBits     = 4;  ///< 동률을 가르는 숫자 하나의 비트 수
-            static constexpr int32 kTieBreakTopShift = 16; ///< 첫 숫자의 자리 — 다섯 숫자가 위에서부터 `kTieBreakBits` 씩 놓인다
-            static constexpr int32 kHandSize         = 5;
-
-            /** @brief 숫자별 장수를 (장수 내림, 숫자 내림) 순서로 늘어놓고, 서로 다른 숫자의 개수를 반환합니다. */
-            static int32 makeGroups( const uint8* pRank, uint8* pOutGroupRank, uint8* pOutGroupCount )
-            {
-                uint8 counts[PokerHandValue::kAceHigh + 1]{};
-                for ( int32 index = 0; index < kHandSize; ++index )
-                {
-                    ++counts[pRank[index]];
-                }
-                int32 groupCount = 0;
-                for ( int32 count = 4; count >= 1; --count )
-                {
-                    for ( int32 rank = PokerHandValue::kAceHigh; rank >= 2; --rank )
-                    {
-                        if ( counts[rank] != count )
-                            continue;
-                        pOutGroupRank[groupCount]  = static_cast<uint8>( rank );
-                        pOutGroupCount[groupCount] = static_cast<uint8>( count );
-                        ++groupCount;
-                    }
-                }
-                return groupCount;
-            }
-
-            /** @brief 스트레이트의 높은 카드를 반환합니다(휠은 5). 스트레이트가 아니면 0 입니다. @p pRank 는 서로 다른 숫자 5개(내림차순)입니다. */
-            static uint8 findStraightHigh( const uint8* pSortedRank )
-            {
-                if ( pSortedRank[0] - pSortedRank[4] == 4 )
-                    return pSortedRank[0];
-                const bool bWheel = pSortedRank[0] == PokerHandValue::kAceHigh && pSortedRank[1] == 5 && pSortedRank[4] == 2;
-                return bWheel ? 5 : 0;
-            }
-
-            static uint32 makeScore( PokerHandRank rank, const uint8* pTieBreak )
-            {
-                uint32 score = static_cast<uint32>( rank ) << 20;
-                for ( int32 index = 0; index < kHandSize; ++index )
-                {
-                    score |= static_cast<uint32>( pTieBreak[index] ) << ( kTieBreakTopShift - index * kTieBreakBits );
-                }
-                return score;
-            }
-        };
-    } // namespace
-
     PokerHandValue PokerHandValue::evaluateFive( const Card* pCard )
     {
         PokerHandValue value;
-        uint8          ranks[PokerHandInternal::kHandSize]{};
+        uint8          ranks[PokerTableInternal::kHandSize]{};
         bool           bFlush = true;
-        for ( int32 index = 0; index < PokerHandInternal::kHandSize; ++index )
+        for ( int32 index = 0; index < PokerTableInternal::kHandSize; ++index )
         {
             value._bestArray[index] = pCard[index];
             ranks[index]            = toPokerRank( pCard[index]._rank );
             if ( pCard[index]._suit != pCard[0]._suit )
                 bFlush = false;
         }
-        uint8       groupRanks[PokerHandInternal::kHandSize]{};
-        uint8       groupCounts[PokerHandInternal::kHandSize]{};
-        const int32 groupCount = PokerHandInternal::makeGroups( ranks, groupRanks, groupCounts );
+        uint8       groupRanks[PokerTableInternal::kHandSize]{};
+        uint8       groupCounts[PokerTableInternal::kHandSize]{};
+        const int32 groupCount = PokerTableInternal::makeGroups( ranks, groupRanks, groupCounts );
 
         uint8 straightHigh = 0;
-        if ( groupCount == PokerHandInternal::kHandSize )
-            straightHigh = PokerHandInternal::findStraightHigh( groupRanks );
+        if ( groupCount == PokerTableInternal::kHandSize )
+            straightHigh = PokerTableInternal::findStraightHigh( groupRanks );
 
         if ( straightHigh > 0 )
         {
@@ -671,14 +665,14 @@ namespace sw
             else
                 value._rank = PokerHandRank::HighCard;
         }
-        value._score = PokerHandInternal::makeScore( value._rank, value._tieBreaks );
+        value._score = PokerTableInternal::makeScore( value._rank, value._tieBreaks );
         return value;
     }
 
     PokerHandValue PokerHandValue::evaluateBest( const Card* pCard, int32 count )
     {
         PokerHandValue best;
-        if ( count < PokerHandInternal::kHandSize )
+        if ( count < PokerTableInternal::kHandSize )
             return best;
         // 7장이면 21가지 조합이므로, 고를 5장을 비트로 센다.
         const uint32 maskEnd = 1u << count;
@@ -690,9 +684,9 @@ namespace sw
             {
                 bitCount += static_cast<int32>( ( mask >> bit ) & 1u );
             }
-            if ( bitCount != PokerHandInternal::kHandSize )
+            if ( bitCount != PokerTableInternal::kHandSize )
                 continue;
-            Card  picks[PokerHandInternal::kHandSize]{};
+            Card  picks[PokerTableInternal::kHandSize]{};
             int32 pickCount = 0;
             for ( int32 bit = 0; bit < count; ++bit )
             {

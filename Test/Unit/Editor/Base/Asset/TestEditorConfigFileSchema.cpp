@@ -34,7 +34,7 @@ SW_TEST_FILE_BEGIN( TestEditorConfigFileSchema )
 
 namespace
 {
-    struct EditorConfigFileSchemaInternal
+    struct EditorConfigFileSchemaTestInternal
     {
         /** @brief 개발 정책 파일의 섹션 하나 — 이름과 그 형식의 엄격 읽기입니다. 읽기가 nullptr 이면 다른 테스트가 맡는다(까닭을 적는다). */
         struct DevSection
@@ -161,8 +161,8 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", filePaths, sw::ScanDepth::Recursive ) );
         for ( const sw::AbsolutePath& filePath : filePaths )
         {
-            const EditorConfigFileSchemaInternal::ConfigType* pType = nullptr;
-            for ( const EditorConfigFileSchemaInternal::ConfigType& type : EditorConfigFileSchemaInternal::kTypes )
+            const EditorConfigFileSchemaTestInternal::ConfigType* pType = nullptr;
+            for ( const EditorConfigFileSchemaTestInternal::ConfigType& type : EditorConfigFileSchemaTestInternal::kTypes )
             {
                 if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( type._pPath ).str() ) )
                     pType = &type;

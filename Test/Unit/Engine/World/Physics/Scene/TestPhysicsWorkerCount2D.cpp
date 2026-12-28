@@ -18,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPhysicsWorkerCount2DInternal
+    struct PhysicsWorkerCount2DTestInternal
     {
         static constexpr float32 kStep      = 1.0f / 60.0f;
         static constexpr uint32  kStepCount = 120;
@@ -101,7 +101,7 @@ namespace
 /** @brief [PhysicsWorkerCount2DTest] 일꾼 넷으로 돌린 상자 더미가 한 스레드로 돌린 것과 비트까지 같다(2D 백엔드의 결정성 + 워커 대기열이 조각을 잃거나 두 번 내지 않음) */
 SW_TEST_CASE( PhysicsWorkerCount2DTest, StepIsDeterministicAcrossWorkerCounts )
 {
-    using Internal                     = TestPhysicsWorkerCount2DInternal;
+    using Internal                     = PhysicsWorkerCount2DTestInternal;
     const vector<float32> singleList   = Internal::simulatePile( 1 );
     const vector<float32> parallelList = Internal::simulatePile( 4 );
     SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kColumn * Internal::kRow * 3 ), singleList.size() );

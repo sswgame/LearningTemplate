@@ -25,6 +25,7 @@ namespace sw
 {
     namespace
     {
+
         struct NetSecurityInternal
         {
             /** @brief PEM 파일을 지우는 그릇에 읽습니다. 읽은 글 사본은 옮긴 뒤 지운다. */
@@ -97,10 +98,7 @@ namespace sw
                     return unexpected( Error{ ErrorType::InvalidArgument, "a client TLS context needs a server name or a pinned certificate - the trust file is not one certificate", sourceLabel } );
                 return provider.createTLSContext( settings );
             }
-        };
 
-        struct NetSecurityDevOnlineInternal
-        {
             static constexpr int32 kDevCertificateValidDays = 825; ///< 브라우저 상한과 같은 값 — 개발 PC 에서 2 년 남짓 쓰고 지워 다시 만든다
 
             [[nodiscard]] static expected<void> ensureDevCertificate( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile )
@@ -222,5 +220,5 @@ namespace sw
         return NetSecurityInternal::makeClientContext( provider, pem, trustAsset.get(), false, serverName, {} );
     }
 
-    SW_REGISTER_DEV_ONLINE_EXTENSION( NetSecurityDevExtension, NetSecurityDevOnlineInternal::kDevExtension );
+    SW_REGISTER_DEV_ONLINE_EXTENSION( NetSecurityDevExtension, NetSecurityInternal::kDevExtension );
 } // namespace sw

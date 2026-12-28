@@ -101,6 +101,18 @@ namespace sw
                     remaining -= lapStepCount;
                 }
             }
+
+            static constexpr float32 kAxisScale    = 127.0f;
+            static constexpr int32   kButtonBits   = 4;
+            static constexpr int32   kMinBoostBits = 16; ///< 부스트 하나는 가변 길이 수 둘이라 적어도 2 바이트다
+
+            static int8 encodeAxis( float32 value )
+            {
+                const float32 clamped = MathUtil::clamp( value, -1.0f, 1.0f );
+                return MathUtil::roundToInt<int8>( clamped * kAxisScale );
+            }
+
+            static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }
         };
     } // namespace
 
@@ -1231,24 +1243,6 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    namespace
-    {
-        struct KartGhostInternal
-        {
-            static constexpr float32 kAxisScale    = 127.0f;
-            static constexpr int32   kButtonBits   = 4;
-            static constexpr int32   kMinBoostBits = 16; ///< 부스트 하나는 가변 길이 수 둘이라 적어도 2 바이트다
-
-            static int8 encodeAxis( float32 value )
-            {
-                const float32 clamped = MathUtil::clamp( value, -1.0f, 1.0f );
-                return MathUtil::roundToInt<int8>( clamped * kAxisScale );
-            }
-
-            static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }
-        };
-    } // namespace
-
     KartGhost::KartGhost()
         : _frames{}
         , _boosts{}
@@ -1262,8 +1256,8 @@ namespace sw
     KartGhostFrame KartGhost::encodeInput( const KinematicVehicleInput& input, bool bUseItem )
     {
         KartGhostFrame frame;
-        frame._throttle = KartGhostInternal::encodeAxis( input._throttle );
-        frame._steer    = KartGhostInternal::encodeAxis( input._steer );
+        frame._throttle = KartRaceInternal::encodeAxis( input._throttle );
+        frame._steer    = KartRaceInternal::encodeAxis( input._steer );
         if ( input._bDriftHeld != SW_FALSE )
             frame._buttons |= kButtonDrift;
         if ( input._bBoostPressed != SW_FALSE )
@@ -1278,8 +1272,8 @@ namespace sw
     KinematicVehicleInput KartGhost::decodeInput( const KartGhostFrame& frame )
     {
         KinematicVehicleInput input;
-        input._throttle      = KartGhostInternal::decodeAxis( frame._throttle );
-        input._steer         = KartGhostInternal::decodeAxis( frame._steer );
+        input._throttle      = KartRaceInternal::decodeAxis( frame._throttle );
+        input._steer         = KartRaceInternal::decodeAxis( frame._steer );
         input._bDriftHeld    = ( frame._buttons & kButtonDrift ) != 0 ? SW_TRUE : SW_FALSE;
         input._bBoostPressed = ( frame._buttons & kButtonBoost ) != 0 ? SW_TRUE : SW_FALSE;
         input._bJumpPressed  = ( frame._buttons & kButtonJump ) != 0 ? SW_TRUE : SW_FALSE;
@@ -1291,7 +1285,7 @@ namespace sw
         const bool bAxesWritten = writer.writeInt( frame._throttle, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit ) && writer.writeInt( frame._steer, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( bAxesWritten == false )
             return false;
-        writer.writeBits( frame._buttons, KartGhostInternal::kButtonBits );
+        writer.writeBits( frame._buttons, KartRaceInternal::kButtonBits );
         return true;
     }
 
@@ -1303,7 +1297,7 @@ namespace sw
         steer    = reader.readInt( -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( reader.hasFailed() )
             return false;
-        const uint8 buttons = static_cast<uint8>( reader.readBits( KartGhostInternal::kButtonBits ) );
+        const uint8 buttons = static_cast<uint8>( reader.readBits( KartRaceInternal::kButtonBits ) );
         if ( reader.hasFailed() )
             return false;
         outFrame._throttle = static_cast<int8>( throttle );
@@ -1372,7 +1366,7 @@ namespace sw
         if ( bFinite == false )
             return false;
         const uint64 frameCount        = reader.readVarUint();
-        const int32  frameBits         = 8 + 8 + KartGhostInternal::kButtonBits;
+        const int32  frameBits         = 8 + 8 + KartRaceInternal::kButtonBits;
         const bool   bCountFits        = frameCount <= static_cast<uint64>( reader.getBitsRemaining() / frameBits );
         const bool   bInvalidGhostData = reader.hasFailed() || bCountFits == false || step < kMinStep || finishTime < 0.0f;
         if ( bInvalidGhostData )
@@ -1387,7 +1381,7 @@ namespace sw
             frames.push_back( frame );
         }
         const uint64 boostCount = reader.readVarUint();
-        const bool   bBoostFits = reader.hasFailed() == false && boostCount <= static_cast<uint64>( reader.getBitsRemaining() / KartGhostInternal::kMinBoostBits );
+        const bool   bBoostFits = reader.hasFailed() == false && boostCount <= static_cast<uint64>( reader.getBitsRemaining() / KartRaceInternal::kMinBoostBits );
         if ( bBoostFits == false )
             return false;
         vector<KartGhostBoost> boosts;

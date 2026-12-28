@@ -60,159 +60,6 @@ namespace sw
             node._execute( passContext );
         }
 
-        /**
-         * @brief `RenderGraph::compile` 의 단계들입니다. 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알립니다.
-         */
-        struct RenderGraphCompileInternal
-        {
-            /** @brief 생산자에서 소비자로 향하는 인접 목록과 노드별 진입 차수입니다. */
-            struct DependencyGraph
-            {
-                vector<vector<size_t>> _adjacentList; ///< 노드 번호 → 소비자 번호들(노드 번호가 0 부터 이어져 해시 표 대신 배열이다)
-                vector<uint32>         _inDegreeList; ///< 노드 번호 → 진입 차수
-
-                void addEdge( size_t from, size_t to )
-                {
-                    if ( from == to )
-                        return;
-                    if ( VectorUtil::addUnique( _adjacentList[from], to ) )
-                        ++_inDegreeList[to];
-                }
-            };
-
-            /** @brief 간선을 모읍니다 — 1) 같은 리소스의 쓰기 사슬(WAW), 2) 읽기와 그 생산자(RAW), 3) 그 읽기와 생산자 다음 쓰기(WAR). */
-            static void collectDependencyEdges( const vector<RenderGraphNode>& nodes, const unordered_map<hashed_string, RenderGraphResourceType>& resourceTypeMap,
-                                                DependencyGraph& outGraph )
-            {
-                // 1. 리소스마다 그것을 쓰는 패스를 등록 순서대로 모두 모은다.
-                unordered_map<hashed_string, vector<size_t>> resourceWriterMap;
-                for ( size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
-                {
-                    for ( const hashed_string& output : nodes[nodeIndex]._outputs )
-                    {
-                        resourceWriterMap[output].push_back( nodeIndex );
-                    }
-                }
-
-                outGraph._adjacentList.assign( nodes.size(), vector<size_t>{} );
-                outGraph._inDegreeList.assign( nodes.size(), 0u );
-
-                // 2. 같은 리소스를 잇따라 쓰는 패스들을 사슬로 연결한다(Write-after-Write 순서).
-                for ( const auto& [resource, writers] : resourceWriterMap )
-                {
-                    for ( size_t writerIndex = 0; writerIndex + 1 < writers.size(); ++writerIndex )
-                    {
-                        outGraph.addEdge( writers[writerIndex], writers[writerIndex + 1] );
-                    }
-                }
-
-                // 3. 입력을 읽는 소비자마다 맞는 생산자를 찾는다.
-                for ( size_t consumerIndex = 0; consumerIndex < nodes.size(); ++consumerIndex )
-                {
-                    for ( const hashed_string& input : nodes[consumerIndex]._inputs )
-                    {
-                        auto it = resourceWriterMap.find( input );
-                        if ( it == resourceWriterMap.end() || it->second.empty() )
-                            continue;
-
-                        const vector<size_t>& writers       = it->second;
-                        size_t                producerIndex = writers.front();
-                        bool                  bWrittenAhead = false;
-                        for ( size_t writerIndex : writers )
-                        {
-                            if ( writerIndex < consumerIndex )
-                            {
-                                producerIndex = writerIndex;
-                                bWrittenAhead = true;
-                            }
-                        }
-                        // 프레임을 넘는 자원을 앞서 쓰는 패스 없이 읽으면 지난 프레임 값을 읽는 것이다(히스토리) — 이번 프레임의 첫 쓰기보다 앞에 와야 한다(WAR).
-                        // 첫 쓰기를 생산자로 잡으면 "읽고 → 쓰는" 히스토리가 순환이 된다.
-                        const auto typeIt      = resourceTypeMap.find( input );
-                        const bool bPersistent = typeIt != resourceTypeMap.end() && typeIt->second == RenderGraphResourceType::Persistent;
-                        if ( bWrittenAhead == false && bPersistent )
-                        {
-                            outGraph.addEdge( consumerIndex, writers.front() );
-                            continue;
-                        }
-                        outGraph.addEdge( producerIndex, consumerIndex );
-
-                        // 이 읽기가 본 버전(생산자) 다음에 같은 자원을 덮어쓰는 패스는 이 읽기 뒤에 와야 한다(Write-after-Read). 이
-                        // 간선이 없으면 W 가 쓰고 A 가 읽고 B 가 다시 쓸 때 A 와 B 가 같은 레벨에 들어간다. 직렬로는 B 가 먼저 돌아 A 가 B 의 출력을
-                        // 읽고, 병렬로는 둘이 경합한다. 기준은 선언 순서가 아니라 **쓰기 사슬에서 생산자
-                        // 다음**이다. 소비자를 생산자보다 먼저 선언해도 되는 그래프라(앞에 쓰는 이가 없으면 첫 쓰기가 생산자), 선언 순서로 고르면
-                        // 생산자 자신을 골라 순환이 된다.
-                        for ( size_t chainIndex = 0; chainIndex + 1 < writers.size(); ++chainIndex )
-                        {
-                            if ( writers[chainIndex] == producerIndex )
-                            {
-                                outGraph.addEdge( consumerIndex, writers[chainIndex + 1] );
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            /**
-             * @brief Kahn 위상 정렬을 BFS 레벨 단위로 묶어 처리합니다.
-             * @details 같은 레벨에 들어온 노드들은 서로 입출력 의존이 없어(동시에 in-degree 가 0이 됨) 안전하게 병렬 기록할 수 있다.
-             */
-            static void scheduleLevels( const vector<RenderGraphNode>& nodes, DependencyGraph& graph, vector<vector<hashed_string>>& outLevels )
-            {
-                deque<size_t> queueReady;
-                for ( size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
-                {
-                    if ( graph._inDegreeList[nodeIndex] == 0 )
-                        queueReady.push_back( nodeIndex );
-                }
-
-                while ( queueReady.empty() == false )
-                {
-                    const size_t           levelSize = queueReady.size();
-                    vector<hashed_string>& levels    = outLevels.emplace_back();
-                    levels.reserve( levelSize );
-
-                    for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
-                    {
-                        const size_t nodeIndex = queueReady.front();
-                        queueReady.pop_front();
-                        levels.push_back( nodes[nodeIndex]._name );
-
-                        for ( size_t consumerIndex : graph._adjacentList[nodeIndex] )
-                        {
-                            uint32& degree = graph._inDegreeList[consumerIndex];
-                            if ( degree > 0 )
-                                --degree;
-                            if ( degree == 0 )
-                                queueReady.push_back( consumerIndex );
-                        }
-                    }
-                }
-            }
-
-            /**
-             * @brief 순환을 이름으로 알립니다. 남은 패스는 진입 차수가 0이 되지 못한 것이고, 그 사이의 간선이 순환(과 그 뒤에 매달린 패스)이다.
-             * @details "몇 개 중 몇 개" 만으로는 파이프라인 XML 의 입출력을 손으로 따라가야 하므로 무엇이 무엇을 기다리다 남았는지 적는다.
-             */
-            static void reportCycle( const vector<RenderGraphNode>& nodes, DependencyGraph& graph, size_t scheduledCount, size_t activeCount )
-            {
-                StringBuilder<constant::buffer::kMax4096> waits;
-                for ( size_t producerIndex = 0; producerIndex < graph._adjacentList.size(); ++producerIndex )
-                {
-                    if ( graph._inDegreeList[producerIndex] == 0 )
-                        continue;
-                    for ( size_t consumerIndex : graph._adjacentList[producerIndex] )
-                    {
-                        if ( graph._inDegreeList[consumerIndex] > 0 )
-                            waits.appendFormat( "\n  '%#' waits on '%#'", nodes[consumerIndex]._name.c_str(), nodes[producerIndex]._name.c_str() );
-                    }
-                }
-                SW_LOG_ERROR_ID( "Renderer.GraphCycle", "Render graph has a cycle - %#/%# active passes scheduled; these wait on each other "
-                                                        "(a pass reads what a later pass writes, which reads this one's output):%#",
-                                 static_cast<uint32>( scheduledCount ), static_cast<uint32>( activeCount ), waits.c_str() );
-            }
-        };
     } // namespace
 
     /**
@@ -452,8 +299,160 @@ namespace sw
         } );
 
         /** @brief 패스 문맥의 표 항목 찾기입니다 — 핸들 · SRV · UAV 가 모두 표 항목 하나에서 나오므로 조회는 한 번이다. 문맥의 비공개 값은 부르는 멤버가 인자로 넘긴다. */
-        struct RenderGraphPassContextInternal
+        struct RenderGraphInternal
         {
+            /**
+             * @brief `RenderGraph::compile` 의 단계들입니다. 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알립니다.
+             */
+
+            /** @brief 생산자에서 소비자로 향하는 인접 목록과 노드별 진입 차수입니다. */
+            struct DependencyGraph
+            {
+                vector<vector<size_t>> _adjacentList; ///< 노드 번호 → 소비자 번호들(노드 번호가 0 부터 이어져 해시 표 대신 배열이다)
+                vector<uint32>         _inDegreeList; ///< 노드 번호 → 진입 차수
+
+                void addEdge( size_t from, size_t to )
+                {
+                    if ( from == to )
+                        return;
+                    if ( VectorUtil::addUnique( _adjacentList[from], to ) )
+                        ++_inDegreeList[to];
+                }
+            };
+
+            /** @brief 간선을 모읍니다 — 1) 같은 리소스의 쓰기 사슬(WAW), 2) 읽기와 그 생산자(RAW), 3) 그 읽기와 생산자 다음 쓰기(WAR). */
+            static void collectDependencyEdges( const vector<RenderGraphNode>& nodes, const unordered_map<hashed_string, RenderGraphResourceType>& resourceTypeMap,
+                                                DependencyGraph& outGraph )
+            {
+                // 1. 리소스마다 그것을 쓰는 패스를 등록 순서대로 모두 모은다.
+                unordered_map<hashed_string, vector<size_t>> resourceWriterMap;
+                for ( size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
+                {
+                    for ( const hashed_string& output : nodes[nodeIndex]._outputs )
+                    {
+                        resourceWriterMap[output].push_back( nodeIndex );
+                    }
+                }
+
+                outGraph._adjacentList.assign( nodes.size(), vector<size_t>{} );
+                outGraph._inDegreeList.assign( nodes.size(), 0u );
+
+                // 2. 같은 리소스를 잇따라 쓰는 패스들을 사슬로 연결한다(Write-after-Write 순서).
+                for ( const auto& [resource, writers] : resourceWriterMap )
+                {
+                    for ( size_t writerIndex = 0; writerIndex + 1 < writers.size(); ++writerIndex )
+                    {
+                        outGraph.addEdge( writers[writerIndex], writers[writerIndex + 1] );
+                    }
+                }
+
+                // 3. 입력을 읽는 소비자마다 맞는 생산자를 찾는다.
+                for ( size_t consumerIndex = 0; consumerIndex < nodes.size(); ++consumerIndex )
+                {
+                    for ( const hashed_string& input : nodes[consumerIndex]._inputs )
+                    {
+                        auto it = resourceWriterMap.find( input );
+                        if ( it == resourceWriterMap.end() || it->second.empty() )
+                            continue;
+
+                        const vector<size_t>& writers       = it->second;
+                        size_t                producerIndex = writers.front();
+                        bool                  bWrittenAhead = false;
+                        for ( size_t writerIndex : writers )
+                        {
+                            if ( writerIndex < consumerIndex )
+                            {
+                                producerIndex = writerIndex;
+                                bWrittenAhead = true;
+                            }
+                        }
+                        // 프레임을 넘는 자원을 앞서 쓰는 패스 없이 읽으면 지난 프레임 값을 읽는 것이다(히스토리) — 이번 프레임의 첫 쓰기보다 앞에 와야 한다(WAR).
+                        // 첫 쓰기를 생산자로 잡으면 "읽고 → 쓰는" 히스토리가 순환이 된다.
+                        const auto typeIt      = resourceTypeMap.find( input );
+                        const bool bPersistent = typeIt != resourceTypeMap.end() && typeIt->second == RenderGraphResourceType::Persistent;
+                        if ( bWrittenAhead == false && bPersistent )
+                        {
+                            outGraph.addEdge( consumerIndex, writers.front() );
+                            continue;
+                        }
+                        outGraph.addEdge( producerIndex, consumerIndex );
+
+                        // 이 읽기가 본 버전(생산자) 다음에 같은 자원을 덮어쓰는 패스는 이 읽기 뒤에 와야 한다(Write-after-Read). 이
+                        // 간선이 없으면 W 가 쓰고 A 가 읽고 B 가 다시 쓸 때 A 와 B 가 같은 레벨에 들어간다. 직렬로는 B 가 먼저 돌아 A 가 B 의 출력을
+                        // 읽고, 병렬로는 둘이 경합한다. 기준은 선언 순서가 아니라 **쓰기 사슬에서 생산자
+                        // 다음**이다. 소비자를 생산자보다 먼저 선언해도 되는 그래프라(앞에 쓰는 이가 없으면 첫 쓰기가 생산자), 선언 순서로 고르면
+                        // 생산자 자신을 골라 순환이 된다.
+                        for ( size_t chainIndex = 0; chainIndex + 1 < writers.size(); ++chainIndex )
+                        {
+                            if ( writers[chainIndex] == producerIndex )
+                            {
+                                outGraph.addEdge( consumerIndex, writers[chainIndex + 1] );
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            /**
+             * @brief Kahn 위상 정렬을 BFS 레벨 단위로 묶어 처리합니다.
+             * @details 같은 레벨에 들어온 노드들은 서로 입출력 의존이 없어(동시에 in-degree 가 0이 됨) 안전하게 병렬 기록할 수 있다.
+             */
+            static void scheduleLevels( const vector<RenderGraphNode>& nodes, DependencyGraph& graph, vector<vector<hashed_string>>& outLevels )
+            {
+                deque<size_t> queueReady;
+                for ( size_t nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
+                {
+                    if ( graph._inDegreeList[nodeIndex] == 0 )
+                        queueReady.push_back( nodeIndex );
+                }
+
+                while ( queueReady.empty() == false )
+                {
+                    const size_t           levelSize = queueReady.size();
+                    vector<hashed_string>& levels    = outLevels.emplace_back();
+                    levels.reserve( levelSize );
+
+                    for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
+                    {
+                        const size_t nodeIndex = queueReady.front();
+                        queueReady.pop_front();
+                        levels.push_back( nodes[nodeIndex]._name );
+
+                        for ( size_t consumerIndex : graph._adjacentList[nodeIndex] )
+                        {
+                            uint32& degree = graph._inDegreeList[consumerIndex];
+                            if ( degree > 0 )
+                                --degree;
+                            if ( degree == 0 )
+                                queueReady.push_back( consumerIndex );
+                        }
+                    }
+                }
+            }
+
+            /**
+             * @brief 순환을 이름으로 알립니다. 남은 패스는 진입 차수가 0이 되지 못한 것이고, 그 사이의 간선이 순환(과 그 뒤에 매달린 패스)이다.
+             * @details "몇 개 중 몇 개" 만으로는 파이프라인 XML 의 입출력을 손으로 따라가야 하므로 무엇이 무엇을 기다리다 남았는지 적는다.
+             */
+            static void reportCycle( const vector<RenderGraphNode>& nodes, DependencyGraph& graph, size_t scheduledCount, size_t activeCount )
+            {
+                StringBuilder<constant::buffer::kMax4096> waits;
+                for ( size_t producerIndex = 0; producerIndex < graph._adjacentList.size(); ++producerIndex )
+                {
+                    if ( graph._inDegreeList[producerIndex] == 0 )
+                        continue;
+                    for ( size_t consumerIndex : graph._adjacentList[producerIndex] )
+                    {
+                        if ( graph._inDegreeList[consumerIndex] > 0 )
+                            waits.appendFormat( "\n  '%#' waits on '%#'", nodes[consumerIndex]._name.c_str(), nodes[producerIndex]._name.c_str() );
+                    }
+                }
+                SW_LOG_ERROR_ID( "Renderer.GraphCycle", "Render graph has a cycle - %#/%# active passes scheduled; these wait on each other "
+                                                        "(a pass reads what a later pass writes, which reads this one's output):%#",
+                                 static_cast<uint32>( scheduledCount ), static_cast<uint32>( activeCount ), waits.c_str() );
+            }
+
             /** @brief 표에 등록된 접근 @p access 의 항목입니다(선언 검사 · 오류 없음). 없으면 nullptr 입니다. */
             static const RenderGraphImportedResourceTable::Entry* findRegisteredEntry( const RenderGraphImportedResourceTable* pTable, const RenderGraphResourceAccess& access, uint32 slot )
             {
@@ -509,25 +508,25 @@ namespace sw
 
     uint64 RenderGraphPassContext::findRegisteredHandle( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findRegisteredEntry( _pResourceTable, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphInternal::findRegisteredEntry( _pResourceTable, access, slot );
         return pEntry != nullptr ? pEntry->_handle : 0;
     }
 
     uint64 RenderGraphPassContext::findDeclaredHandle( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
         return pEntry != nullptr ? pEntry->_handle : 0;
     }
 
     RHIBufferSRVIndex RenderGraphPassContext::findDeclaredSRV( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
         return pEntry != nullptr ? pEntry->_srv : kInvalidDescriptorIndex;
     }
 
     RHIUnorderedAccessIndex RenderGraphPassContext::getBufferUAV( RenderGraphBufferUAV handle, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( handle ), _passName, handle, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphInternal::findDeclaredEntry( _pResourceTable, isDeclared( handle ), _passName, handle, slot );
         return pEntry != nullptr ? pEntry->_uav : kInvalidDescriptorIndex;
     }
 
@@ -903,7 +902,7 @@ namespace sw
      */
     bool RenderGraph::compile()
     {
-        using Internal = RenderGraphCompileInternal;
+        using Internal = RenderGraphInternal;
         resetCompiledState();
         if ( _nodes.empty() )
             return false;

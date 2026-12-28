@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestModManifestInternal
+    struct ModManifestTestInternal
     {
         /** @brief 끝 두 바이트가 @p value 인 내용 요약입니다(`0xABCD` 의 글은 `000…000abcd`, 64 자리). */
         static PackDigest makeDigest( uint16 value )
@@ -133,14 +133,14 @@ SW_TEST_CASE( ModManifestTest, ReadsLayersUnderTheOverrideRules )
         ModManifest::parseXMLText( R"(<Mod id="a" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Layer path="mods/b/data/q.xml"/></Mod>)", "test", manifest ) );
 
     // 정책 밖의 층은 거절, 두 모드가 같은 표에 얹는 것은 충돌이 아니다.
-    vector<ModManifest> manifests{ TestModManifestInternal::makeManifest( "outside", 0 ) };
+    vector<ModManifest> manifests{ ModManifestTestInternal::makeManifest( "outside", 0 ) };
     manifests[0]._layers.push_back( "game/test/database.xml" );
     SW_EXPECT_LOG( "ModResolver.LayerNotAllowed" );
-    SW_EXPECT_EQUAL( string( "<rejected>" ), TestModManifestInternal::resolveIDs( manifests ) );
-    manifests = { TestModManifestInternal::makeManifest( "first", 0 ), TestModManifestInternal::makeManifest( "second", 1 ) };
+    SW_EXPECT_EQUAL( string( "<rejected>" ), ModManifestTestInternal::resolveIDs( manifests ) );
+    manifests = { ModManifestTestInternal::makeManifest( "first", 0 ), ModManifestTestInternal::makeManifest( "second", 1 ) };
     manifests[0]._layers.push_back( "game/data/test/quests.xml" );
     manifests[1]._layers.push_back( "game/data/test/quests.xml" );
-    SW_EXPECT_EQUAL( string( "first,second" ), TestModManifestInternal::resolveIDs( manifests ) );
+    SW_EXPECT_EQUAL( string( "first,second" ), ModManifestTestInternal::resolveIDs( manifests ) );
 }
 
 // id 는 폴더 이름과 에셋 경로가 된다 — 구분자 · `..` · 대문자 · 드라이브는 형식에서 막는다.
@@ -187,7 +187,7 @@ SW_TEST_CASE( ModManifestTest, RejectsMalformedManifests )
 // 덮어쓰기는 정규형 기본 에셋 id 만 — 경로 탈출 · 절대 경로 · 대문자 · 다른 모드의 에셋은 거절한다.
 SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseContent )
 {
-    using Internal = TestModManifestInternal;
+    using Internal = ModManifestTestInternal;
     SW_EXPECT_LOG( "ModManifest.BadOverride" );
     SW_EXPECT_FALSE( Internal::parseOverride( "game/test/../../secret.xml" ) );
     SW_EXPECT_FALSE( Internal::parseOverride( "C:/Windows/system.ini" ) );
@@ -201,7 +201,7 @@ SW_TEST_CASE( ModManifestTest, RejectsOverridesOutsideBaseContent )
 // 같은 집합이면 넣은 순서와 상관없이 같은 순서 — 의존이 아래, 그다음 우선순위 · id.
 SW_TEST_CASE( ModResolverTest, OrderIsDeterministic )
 {
-    using Internal  = TestModManifestInternal;
+    using Internal  = ModManifestTestInternal;
     ModManifest top = Internal::makeManifest( "top", -10 );
     Internal::addDependency( top, "base", false );
     Internal::addDependency( top, "absent", true ); // 켜지 않은 선택 의존은 무시한다
@@ -215,7 +215,7 @@ SW_TEST_CASE( ModResolverTest, OrderIsDeterministic )
 
 SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
 {
-    using Internal        = TestModManifestInternal;
+    using Internal        = ModManifestTestInternal;
     ModManifest needsBase = Internal::makeManifest( "needs_base", 0 );
     Internal::addDependency( needsBase, "base", false );
     SW_EXPECT_LOG( "ModResolver.MissingDependency" );
@@ -257,7 +257,7 @@ SW_TEST_CASE( ModResolverTest, RejectsBrokenSets )
 // 두 모드가 같은 기본 에셋을 덮어쓰면 우선순위 숫자의 우연으로 정하지 않는다 — 뒤 모드가 앞 모드에 의존할 때만 받는다.
 SW_TEST_CASE( ModResolverTest, OverrideCollisionNeedsADependency )
 {
-    using Internal  = TestModManifestInternal;
+    using Internal  = ModManifestTestInternal;
     ModManifest red = Internal::makeManifest( "red", 0 );
     red._overrides.push_back( "game/data/test/welcome.xml" );
     ModManifest blue = Internal::makeManifest( "blue", 1 );
@@ -283,13 +283,13 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     SW_EXPECT_EQUAL( 0x1234u, foldWireVersion( empty ) ); // 모드 없는 실행의 와이어 버전은 그대로다
 
     const ModSetDigest one   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest again = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } );
     const ModSetDigest other = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCE ) }
     } );
     SW_EXPECT_EQUAL( one._configHash, again._configHash );
     SW_EXPECT_TRUE( one._configHash != other._configHash ); // 같은 판의 다른 내용
@@ -328,15 +328,15 @@ SW_TEST_CASE( ModSetDigestTest, ForgedTextWithDuplicatesOrTooManyEntriesIsRefuse
 SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 {
     const ModSetDigest saved   = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 1 ) }
     } );
     const ModSetDigest none    = ModSetDigest::make( {} );
     const ModSetDigest more    = ModSetDigest::make( {
-        ModDigestEntry{"lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 2 )},
-        ModDigestEntry{  "extra", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 3 )}
+        ModDigestEntry{"lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 2 )},
+        ModDigestEntry{  "extra", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 3 )}
     } );
     const ModSetDigest updated = ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 2, 0, 0 }, TestModManifestInternal::makeDigest( 1 ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 2, 0, 0 }, ModManifestTestInternal::makeDigest( 1 ) }
     } );
     SW_EXPECT_TRUE( none.validateSaveCompatible( none ) ); // 모드 없는 세이브 · 실행은 그대로다
     SW_EXPECT_TRUE( more.validateSaveCompatible( saved ) );
@@ -351,16 +351,16 @@ SW_TEST_CASE( ModAllowListTest, AllowsOnlyListedContent )
     ModAllowList list;
     SW_REQUIRE_TRUE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {} ) ) );
     SW_EXPECT_LOG( "ModAllowList.Mismatch" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCE ) }
+        ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCE ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.NotAllowed" );
     SW_EXPECT_FALSE( list.validateDigest( ModSetDigest::make( {
-        ModDigestEntry{ "cheat", ModuleVersion{ 1, 0, 0 }, TestModManifestInternal::makeDigest( 0xABCD ) }
+        ModDigestEntry{ "cheat", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.BadEntry" );
     SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="abcd"/></ModAllowList>)", "test", list ) );

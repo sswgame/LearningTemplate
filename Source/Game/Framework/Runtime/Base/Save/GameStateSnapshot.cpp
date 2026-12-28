@@ -45,7 +45,49 @@ namespace sw
 {
     namespace
     {
-        struct StateEnvelopeInternal
+        /**
+         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::recordSpawnedChild`). id 는 둘 다 그 실행의 것입니다.
+         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`SpawnedChildState::_key`)와 같다.
+         */
+        struct SpawnedChildID
+        {
+            uint64 _objectID{ 0 };
+            uint64 _spawnerID{ 0 };      ///< 세운 주인 오브젝트
+            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`SpawnedChildRecord::_key`, 저장 값)
+            uint32 _componentIndex{ 0 }; ///< 주인 오브젝트 안에서 세운 컴포넌트의 차례
+
+            /** @brief (주인, 컴포넌트 차례, 차례 열쇠, id) 차례입니다. 같은 자리끼리 붙는다. */
+            static bool lessSlot( const SpawnedChildID& lhs, const SpawnedChildID& rhs )
+            {
+                if ( lhs._spawnerID != rhs._spawnerID )
+                    return lhs._spawnerID < rhs._spawnerID;
+                if ( lhs._componentIndex != rhs._componentIndex )
+                    return lhs._componentIndex < rhs._componentIndex;
+                if ( lhs._orderKey != rhs._orderKey )
+                    return lhs._orderKey < rhs._orderKey;
+                return lhs._objectID < rhs._objectID;
+            }
+            bool isSameSlot( const SpawnedChildID& other ) const
+            {
+                return _spawnerID == other._spawnerID && _componentIndex == other._componentIndex && _orderKey == other._orderKey;
+            }
+        };
+
+        /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
+        struct ScenePart
+        {
+            vector<Scene::SavedFileID>         _fileIDs;     ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
+            vector<SpawnedChildID>             _derivedList; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
+            SceneStreamingSubsystem::SaveState _streaming;
+            SceneDataLayerSubsystem::SaveState _dataLayers;
+            SceneSubLevelSubsystem::SaveState  _subLevels;
+            double3                            _worldOrigin{}; ///< 씬 섹션 오브젝트의 자리가 기준한 월드 원점(`Scene::getWorldOrigin`) — 오브젝트를 만들기 전에 돌린다(셀 · 레이어 · 하위 레벨의 떠 둔 상태는 엔티티마다 원점을 든다)
+
+            /** @brief 쓰기 · 읽기(검증 — 씬을 건드리지 않는다) 한 선언입니다. 잘렸거나 셀 · 레이어 · 하위 레벨 몫을 풀지 못하면 읽기가 진다. */
+            SW_DECLARE_STATE_IO();
+        };
+
+        struct GameStateSnapshotInternal
         {
             /**
              * @brief 스냅샷 봉투의 형식입니다.
@@ -160,52 +202,7 @@ namespace sw
                                  savedText.c_str() );
                 return false;
             }
-        };
 
-        /**
-         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::recordSpawnedChild`). id 는 둘 다 그 실행의 것입니다.
-         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`SpawnedChildState::_key`)와 같다.
-         */
-        struct SpawnedChildID
-        {
-            uint64 _objectID{ 0 };
-            uint64 _spawnerID{ 0 };      ///< 세운 주인 오브젝트
-            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`SpawnedChildRecord::_key`, 저장 값)
-            uint32 _componentIndex{ 0 }; ///< 주인 오브젝트 안에서 세운 컴포넌트의 차례
-
-            /** @brief (주인, 컴포넌트 차례, 차례 열쇠, id) 차례입니다. 같은 자리끼리 붙는다. */
-            static bool lessSlot( const SpawnedChildID& lhs, const SpawnedChildID& rhs )
-            {
-                if ( lhs._spawnerID != rhs._spawnerID )
-                    return lhs._spawnerID < rhs._spawnerID;
-                if ( lhs._componentIndex != rhs._componentIndex )
-                    return lhs._componentIndex < rhs._componentIndex;
-                if ( lhs._orderKey != rhs._orderKey )
-                    return lhs._orderKey < rhs._orderKey;
-                return lhs._objectID < rhs._objectID;
-            }
-            bool isSameSlot( const SpawnedChildID& other ) const
-            {
-                return _spawnerID == other._spawnerID && _componentIndex == other._componentIndex && _orderKey == other._orderKey;
-            }
-        };
-
-        /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
-        struct ScenePart
-        {
-            vector<Scene::SavedFileID>         _fileIDs;     ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
-            vector<SpawnedChildID>             _derivedList; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
-            SceneStreamingSubsystem::SaveState _streaming;
-            SceneDataLayerSubsystem::SaveState _dataLayers;
-            SceneSubLevelSubsystem::SaveState  _subLevels;
-            double3                            _worldOrigin{}; ///< 씬 섹션 오브젝트의 자리가 기준한 월드 원점(`Scene::getWorldOrigin`) — 오브젝트를 만들기 전에 돌린다(셀 · 레이어 · 하위 레벨의 떠 둔 상태는 엔티티마다 원점을 든다)
-
-            /** @brief 쓰기 · 읽기(검증 — 씬을 건드리지 않는다) 한 선언입니다. 잘렸거나 셀 · 레이어 · 하위 레벨 몫을 풀지 못하면 읽기가 진다. */
-            SW_DECLARE_STATE_IO();
-        };
-
-        struct ScenePartInternal
-        {
             /**
              * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 모두에 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)를 매겨 @p outDerivedList 에 채웁니다(먼저 비운다).
              * @details 바디 유무로 거르지 않는다. 물리 말고도 내비 군중 · 애니메이션이 씬 서브시스템 상태를 오브젝트 id 로 싣는다(아레나 유닛 몸은 바디 없이 군중 에이전트를 든다).
@@ -392,6 +389,16 @@ namespace sw
                     }
                 }
             }
+
+            /**
+             * @brief 개발 구성의 결함 주입이 교체 단계를 지게 하라는지 봅니다(`ISnapshotFaultHook` — 배포는 창구가 없어 늘 false).
+             * @details 깨진 복원 뒤 세이브 막기 · 씬 다시 열기를 시나리오가 밟는 길이다. 런타임은 창구만 묻고 테스트 변수는 개발 전용 모듈(`Dev/Game` — GameFrameworkDev)이 든다.
+             */
+            static bool shouldBreakReplace()
+            {
+                const ISnapshotFaultHook* const pFaultHook = ISnapshotFaultHook::find();
+                return pFaultHook != nullptr && pFaultHook->shouldBreakReplace();
+            }
         };
 
         void ScenePart::serializeState( StateIO& io )
@@ -404,9 +411,9 @@ namespace sw
             io.value( _worldOrigin._x );
             io.value( _worldOrigin._y );
             io.value( _worldOrigin._z );
-            ScenePartInternal::serializeSubsystemPart( io, _streaming, &SceneStreamingSubsystem::readSaveState );
-            ScenePartInternal::serializeSubsystemPart( io, _dataLayers, &SceneDataLayerSubsystem::readSaveState );
-            ScenePartInternal::serializeSubsystemPart( io, _subLevels, &SceneSubLevelSubsystem::readSaveState );
+            GameStateSnapshotInternal::serializeSubsystemPart( io, _streaming, &SceneStreamingSubsystem::readSaveState );
+            GameStateSnapshotInternal::serializeSubsystemPart( io, _dataLayers, &SceneDataLayerSubsystem::readSaveState );
+            GameStateSnapshotInternal::serializeSubsystemPart( io, _subLevels, &SceneSubLevelSubsystem::readSaveState );
             io.list( _derivedList, sizeof( uint64 ) * 3 + sizeof( uint32 ), [&io]( SpawnedChildID& entry )
             {
                 io.value( entry._objectID );
@@ -417,18 +424,6 @@ namespace sw
             io.end();
         }
 
-        struct GameStateSnapshotInternal
-        {
-            /**
-             * @brief 개발 구성의 결함 주입이 교체 단계를 지게 하라는지 봅니다(`ISnapshotFaultHook` — 배포는 창구가 없어 늘 false).
-             * @details 깨진 복원 뒤 세이브 막기 · 씬 다시 열기를 시나리오가 밟는 길이다. 런타임은 창구만 묻고 테스트 변수는 개발 전용 모듈(`Dev/Game` — GameFrameworkDev)이 든다.
-             */
-            static bool shouldBreakReplace()
-            {
-                const ISnapshotFaultHook* const pFaultHook = ISnapshotFaultHook::find();
-                return pFaultHook != nullptr && pFaultHook->shouldBreakReplace();
-            }
-        };
     } // namespace
 
     GameStateSnapshot::GameStateSnapshot()
@@ -520,7 +515,7 @@ namespace sw
                                            vector<uint8>& outBytes )
     {
         Archive arch;
-        StateEnvelopeInternal::writeHeader( arch, StateEnvelopeInternal::makeHeader( purpose, playTime, minigameBytes ) );
+        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( purpose, playTime, minigameBytes ) );
         if ( writeBody( purpose, pStateType, pStateInstance, arch ) == false )
             return false;
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() ); // 봉투는 한 번 써서 그대로 넘긴다
@@ -539,7 +534,7 @@ namespace sw
     SaveEnvelope GameStateSnapshot::wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body )
     {
         Archive arch;
-        StateEnvelopeInternal::writeHeader( arch, StateEnvelopeInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes ) );
+        GameStateSnapshotInternal::writeHeader( arch, GameStateSnapshotInternal::makeHeader( SerializePurpose::SaveGame, playTime, minigameBytes ) );
         arch.writeBytes( body._bytes.data(), body._bytes.size() );
         SaveEnvelope envelope;
         envelope._bytes.assign( arch.getData(), arch.getData() + arch.getSize() );
@@ -588,7 +583,7 @@ namespace sw
         if ( bytesScene.empty() == false )
         {
             SW_PROFILE_SCOPE( "GT.StateCapture.scenePart" );
-            if ( ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::ActiveSceneUtil::findActiveScene(), bytesScenePart ) == false )
+            if ( GameStateSnapshotInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::ActiveSceneUtil::findActiveScene(), bytesScenePart ) == false )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartWriteFailed", "The scene part (file ids, streaming cells, data layers, sub-levels) could not be written - the snapshot is not made" );
                 return false;
@@ -605,12 +600,12 @@ namespace sw
         const unexpected<SnapshotRestoreFailure> rejected{ SnapshotRestoreFailure::Rejected };
 
         // ---- 1 단계: 검증. 봉투를 끝까지 읽고 분리된 사본에 풀어 본다 — 지금 씬과 상태 인스턴스는 건드리지 않는다. ----
-        Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
-        StateEnvelopeInternal::Header header;
-        if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
+        Archive                           arch( static_cast<const uint8*>( pInBuffer ), size );
+        GameStateSnapshotInternal::Header header;
+        if ( GameStateSnapshotInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return rejected;
-        if ( StateEnvelopeInternal::validateContent( header._contentText ) == false ||
-             StateEnvelopeInternal::validateScene( header._sceneID, findActiveSceneID() ) == false )
+        if ( GameStateSnapshotInternal::validateContent( header._contentText ) == false ||
+             GameStateSnapshotInternal::validateScene( header._sceneID, findActiveSceneID() ) == false )
             return rejected;
         const bool             bSameProcess = ( header._processToken == ObjectStateSerializer::getProcessToken() );
         const GameObjectFormat format       = bSameProcess ? GameObjectFormat::RestoreIdentity : GameObjectFormat::WithIdentity;
@@ -623,7 +618,7 @@ namespace sw
         if ( bSectionsRead == false )
             return rejected;
         ScenePart scenePart;
-        if ( bytesScenePart.empty() == false && ScenePartInternal::read( bytesScenePart, scenePart ) == false )
+        if ( bytesScenePart.empty() == false && GameStateSnapshotInternal::read( bytesScenePart, scenePart ) == false )
         {
             SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartNotRead", "State snapshot scene part (file ids, streaming cells) could not be read - the save is not used" );
             return rejected;
@@ -703,7 +698,7 @@ namespace sw
                 return broken;
             if ( bActiveScene )
             {
-                ScenePartInternal::apply( *pActiveScene, scenePart, objectIDMap );
+                GameStateSnapshotInternal::apply( *pActiveScene, scenePart, objectIDMap );
                 pPartScene = pActiveScene;
             }
         }
@@ -729,7 +724,7 @@ namespace sw
             }
             // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
             if ( pPartScene != nullptr )
-                ScenePartInternal::restoreHeldContent( *pPartScene, scenePart._fileIDs, objectIDMap );
+                GameStateSnapshotInternal::restoreHeldContent( *pPartScene, scenePart._fileIDs, objectIDMap );
         }
         // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
         // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
@@ -752,7 +747,7 @@ namespace sw
             pLiveManager->getSubsystem<SceneSpatialGridSubsystem>().refreshFrontBuffer();
         }
         if ( pPartScene != nullptr )
-            ScenePartInternal::mapDerived( *pLiveManager, scenePart._derivedList, objectIDMap );
+            GameStateSnapshotInternal::mapDerived( *pLiveManager, scenePart._derivedList, objectIDMap );
         if ( pOutObjectIDMap != nullptr )
             *pOutObjectIDMap = std::move( objectIDMap );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
@@ -760,7 +755,7 @@ namespace sw
 
     bool GameStateSnapshot::upgradeEnvelope( vector<uint8>& inoutBytes )
     {
-        constexpr const StateFormatDesc& kFormat = StateEnvelopeInternal::kFormat;
+        constexpr const StateFormatDesc& kFormat = GameStateSnapshotInternal::kFormat;
         ByteReader                       reader{ inoutBytes.data(), inoutBytes.size() };
         const uint32                     tag            = reader.readUint32();
         const uint32                     version        = reader.readUint32();
@@ -778,9 +773,9 @@ namespace sw
 
     optional<GameStateSnapshot::SaveHeader> GameStateSnapshot::readSaveHeader( const void* pInBuffer, uint32 size )
     {
-        Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
-        StateEnvelopeInternal::Header header;
-        if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
+        Archive                           arch( static_cast<const uint8*>( pInBuffer ), size );
+        GameStateSnapshotInternal::Header header;
+        if ( GameStateSnapshotInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return nullopt;
         return SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) },
                            header._processToken == ObjectStateSerializer::getProcessToken() };

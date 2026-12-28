@@ -105,6 +105,13 @@ namespace sw
             {
                 return MathUtil::min( maxValue, minValue + static_cast<float32>( index ) * step );
             }
+
+            static StringBuilder<constant::buffer::kMax256> makeName( const utf8* pTypeFqn, uint64 fromSchemaHash )
+            {
+                StringBuilder<constant::buffer::kMax256> name;
+                name.appendFormat( "%#:%#", pTypeFqn != nullptr ? pTypeFqn : "", fromSchemaHash );
+                return name;
+            }
         };
     } // namespace
 
@@ -1000,27 +1007,14 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion )
 
-    namespace
-    {
-        struct LayoutSchemaMigrationInternal
-        {
-            static StringBuilder<constant::buffer::kMax256> makeName( const utf8* pTypeFqn, uint64 fromSchemaHash )
-            {
-                StringBuilder<constant::buffer::kMax256> name;
-                name.appendFormat( "%#:%#", pTypeFqn != nullptr ? pTypeFqn : "", fromSchemaHash );
-                return name;
-            }
-        };
-    } // namespace
-
     string LayoutSchemaMigration::getEntryName() const
     {
-        return string( LayoutSchemaMigrationInternal::makeName( _pTypeFqn, _fromSchemaHash ).view() );
+        return string( LayoutSerializerInternal::makeName( _pTypeFqn, _fromSchemaHash ).view() );
     }
 
     const LayoutSchemaMigration* LayoutSchemaMigration::find( const hashed_string& typeFqn, const uint64 fromSchemaHash )
     {
-        return getEntries().findByName( LayoutSchemaMigrationInternal::makeName( typeFqn.c_str(), fromSchemaHash ).view() ); // 읽기 길에서 할당하지 않는다(스택 글)
+        return getEntries().findByName( LayoutSerializerInternal::makeName( typeFqn.c_str(), fromSchemaHash ).view() ); // 읽기 길에서 할당하지 않는다(스택 글)
     }
 
     bool LayoutSerializer::writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )

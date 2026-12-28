@@ -24,6 +24,9 @@ namespace sw::editor
             static constexpr string_view kStoreKey = "editor.undoHistory";
             /** @brief 설정의 MB 를 바이트로 바꾸는 배수입니다. */
             static constexpr uint64 kBytesPerMegabyte = uint64{ 1 } << 20;
+
+            /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
         };
     } // namespace
 
@@ -110,14 +113,5 @@ namespace sw::editor
         _stack.clear();
     }
 
-    namespace
-    {
-        struct EditorUndoHistoryStepInternal
-        {
-            /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
-            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
-        };
-    } // namespace
-
-    SW_EDITOR_GAME_STEP( UndoHistory, "undoHistory", EditorGameStepOrder::kUndoHistory, &EditorUndoHistoryStepInternal::run );
+    SW_EDITOR_GAME_STEP( UndoHistory, "undoHistory", EditorGameStepOrder::kUndoHistory, &EditorUndoHistorySubsystemInternal::run );
 } // namespace sw::editor

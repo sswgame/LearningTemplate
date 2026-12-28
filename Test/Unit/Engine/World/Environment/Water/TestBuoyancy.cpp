@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestBuoyancyInternal
+    struct BuoyancyTestInternal
     {
         static BuoyancyPontoon makePontoon( float32 radius )
         {
@@ -70,17 +70,17 @@ namespace
  */
 SW_TEST_CASE( BuoyancyTest, SubmergedFractionIsTheSphereCapVolume )
 {
-    SW_EXPECT_NEAR( 0.0f, TestBuoyancyInternal::makePontoon( 1.0f ).computeSubmergedFraction( -2.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, TestBuoyancyInternal::makePontoon( 1.0f ).computeSubmergedFraction( -1.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, TestBuoyancyInternal::makePontoon( 1.0f ).computeSubmergedFraction( 0.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, TestBuoyancyInternal::makePontoon( 1.0f ).computeSubmergedFraction( 1.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, TestBuoyancyInternal::makePontoon( 1.0f ).computeSubmergedFraction( 5.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 5.0f / 32.0f, TestBuoyancyInternal::makePontoon( 2.0f ).computeSubmergedFraction( -1.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, TestBuoyancyInternal::makePontoon( 0.0f ).computeSubmergedFraction( 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, BuoyancyTestInternal::makePontoon( 1.0f ).computeSubmergedFraction( -2.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, BuoyancyTestInternal::makePontoon( 1.0f ).computeSubmergedFraction( -1.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, BuoyancyTestInternal::makePontoon( 1.0f ).computeSubmergedFraction( 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, BuoyancyTestInternal::makePontoon( 1.0f ).computeSubmergedFraction( 1.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, BuoyancyTestInternal::makePontoon( 1.0f ).computeSubmergedFraction( 5.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 5.0f / 32.0f, BuoyancyTestInternal::makePontoon( 2.0f ).computeSubmergedFraction( -1.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, BuoyancyTestInternal::makePontoon( 0.0f ).computeSubmergedFraction( 0.0f ), 1.0e-6f );
 
     // 반지름 0.5 구가 다 잠기면 1000 × 9.81 × (4/3)π(0.125) ≈ 5136.3 N.
-    SW_EXPECT_NEAR( 5136.3f, TestBuoyancyInternal::makePontoon( 0.5f ).computeBuoyantForce( 1.0f, 1000.0f, 9.81f ), 0.5f );
-    SW_EXPECT_NEAR( 2568.2f, TestBuoyancyInternal::makePontoon( 0.5f ).computeBuoyantForce( 0.5f, 1000.0f, 9.81f ), 0.5f );
+    SW_EXPECT_NEAR( 5136.3f, BuoyancyTestInternal::makePontoon( 0.5f ).computeBuoyantForce( 1.0f, 1000.0f, 9.81f ), 0.5f );
+    SW_EXPECT_NEAR( 2568.2f, BuoyancyTestInternal::makePontoon( 0.5f ).computeBuoyantForce( 0.5f, 1000.0f, 9.81f ), 0.5f );
 }
 
 /**
@@ -90,7 +90,7 @@ SW_TEST_CASE( BuoyancyTest, SubmergedFractionIsTheSphereCapVolume )
  */
 SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
     SW_REQUIRE_NOT_NULL( pLake );
@@ -119,7 +119,7 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
 /** @brief [BuoyancyTest] 침수 비율이 1 인 폰툰은 부력을 잃어 상자가 가라앉고, 0 으로 되돌리면 다시 뜬다 */
 SW_TEST_CASE( BuoyancyTest, FloodedPontoonSinksTheBody )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
     SW_REQUIRE_NOT_NULL( pLake );
@@ -146,7 +146,7 @@ SW_TEST_CASE( BuoyancyTest, FloodedPontoonSinksTheBody )
 /** @brief [BuoyancyTest] 저항 계수가 아주 커도 속도가 뒤집혀 커지지 않고 평형 높이에 멈춘다(저항 충격량 상한) */
 SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
     SW_REQUIRE_NOT_NULL( pLake );
@@ -174,7 +174,7 @@ SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
  */
 SW_TEST_CASE( BuoyancyTest, DriftFollowsTheRiverBendAndStopsAtAWall )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pRiverObject = manager.createGameObject( hashed_string( "River" ) );
     SW_REQUIRE_NOT_NULL( pRiverObject );
@@ -217,7 +217,7 @@ SW_TEST_CASE( BuoyancyTest, DriftFollowsTheRiverBendAndStopsAtAWall )
  */
 SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pRiverObject = manager.createGameObject( hashed_string( "Upper" ) );
     GameObject*       pPoolObject  = manager.createGameObject( hashed_string( "Pool" ) );
@@ -329,7 +329,7 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     pPool->setFlow( 1.0f, 0.0f );
     for ( WaterBodyComponent* pWater : { pRiver, pPool } )
     {
-        TestBuoyancyInternal::buildStillSurface( *pWater );
+        BuoyancyTestInternal::buildStillSurface( *pWater );
     }
 
     PhysicsShapeDesc3D ball;
@@ -351,7 +351,7 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 900; ++frame )
     {
-        manager.update( GameSeconds{ TestBuoyancyInternal::kFrame } );
+        manager.update( GameSeconds{ BuoyancyTestInternal::kFrame } );
     }
     SW_EXPECT_TRUE( bodies[0]->getWorldPosition()._x > 25.0f );
     SW_EXPECT_NEAR( 0.0f, bodies[0]->getWorldPosition()._y, 0.15f );
@@ -361,7 +361,7 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
 /** @brief [BuoyancyTest] 물보다 무거운 상자는 바닥에 앉아 잠든 채 남고, 가벼운 상자는 떠 있다 */
 SW_TEST_CASE( BuoyancyTest, SunkenBodyStaysAsleepOnTheBottom )
 {
-    using Internal = TestBuoyancyInternal;
+    using Internal = BuoyancyTestInternal;
     GameObjectManager manager;
     GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
     SW_REQUIRE_NOT_NULL( pLake );

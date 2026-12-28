@@ -41,6 +41,35 @@ namespace sw
             /** @brief `submitCommand` 결과(0 보다 크면 받은 유닛 수, 음수면 서버로 보냄, 0 이면 거절)를 로그 글로 바꿉니다. */
             static const utf8* describeSubmit( int32 count ) { return count > 0 ? "ok" : count < 0 ? "sent"
                                                                                                    : "refused"; }
+
+            /** @brief 유닛이 사각형과 겹치는지 반환합니다. 유닛은 몸 기준이고 건물은 중심 기준입니다. */
+            static bool isInRect( const RTSUnit& unit, const float3& minCorner, const float3& maxCorner )
+            {
+                const float32 radius = unit.isMobile() ? unit._pDef->_radius : 0.0f;
+                return unit._position._x + radius >= minCorner._x && unit._position._x - radius <= maxCorner._x && unit._position._z + radius >= minCorner._z &&
+                       unit._position._z - radius <= maxCorner._z;
+            }
+
+            /** @brief 유닛 id 목록을 명령과 같은 꼴(`RTSCommand::serializeState`)로 싣고, 읽을 때 겹친 id 를 거절합니다. */
+            static void serializeList( StateIO& io, vector<RTSUnitID>& units )
+            {
+                vector<RTSUnitID> reads = units; // 읽다 거절하면 원래 목록을 지킨다
+                io.list( reads, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
+                { io.value( unitID ); } );
+                if ( io.isWriting() || io.isOk() == false )
+                    return;
+                // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
+                vector<RTSUnitID> sortedList = reads;
+                VectorUtil::sort( sortedList );
+                if ( io.validate( std::adjacent_find( sortedList.begin(), sortedList.end() ) == sortedList.end() ) )
+                    units = std::move( reads );
+            }
+
+            static void sortCorners( const float3& cornerA, const float3& cornerB, float3& outMin, float3& outMax )
+            {
+                outMin = float3{ MathUtil::min( cornerA._x, cornerB._x ), 0.0f, MathUtil::min( cornerA._z, cornerB._z ) };
+                outMax = float3{ MathUtil::max( cornerA._x, cornerB._x ), 0.0f, MathUtil::max( cornerA._z, cornerB._z ) };
+            }
         };
     } // namespace
 
@@ -644,48 +673,13 @@ namespace sw
         }
     }
 
-    namespace
-    {
-        struct RTSSelectionInternal
-        {
-            /** @brief 유닛이 사각형과 겹치는지 반환합니다. 유닛은 몸 기준이고 건물은 중심 기준입니다. */
-            static bool isInRect( const RTSUnit& unit, const float3& minCorner, const float3& maxCorner )
-            {
-                const float32 radius = unit.isMobile() ? unit._pDef->_radius : 0.0f;
-                return unit._position._x + radius >= minCorner._x && unit._position._x - radius <= maxCorner._x && unit._position._z + radius >= minCorner._z &&
-                       unit._position._z - radius <= maxCorner._z;
-            }
-
-            /** @brief 유닛 id 목록을 명령과 같은 꼴(`RTSCommand::serializeState`)로 싣고, 읽을 때 겹친 id 를 거절합니다. */
-            static void serializeList( StateIO& io, vector<RTSUnitID>& units )
-            {
-                vector<RTSUnitID> reads = units; // 읽다 거절하면 원래 목록을 지킨다
-                io.list( reads, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
-                { io.value( unitID ); } );
-                if ( io.isWriting() || io.isOk() == false )
-                    return;
-                // 선택과 부대는 유닛마다 한 번이다(`addUnit`). 꾸민 바이트의 긴 목록이 제곱 시간을 쓰지 않게 정렬해 본다.
-                vector<RTSUnitID> sortedList = reads;
-                VectorUtil::sort( sortedList );
-                if ( io.validate( std::adjacent_find( sortedList.begin(), sortedList.end() ) == sortedList.end() ) )
-                    units = std::move( reads );
-            }
-
-            static void sortCorners( const float3& cornerA, const float3& cornerB, float3& outMin, float3& outMax )
-            {
-                outMin = float3{ MathUtil::min( cornerA._x, cornerB._x ), 0.0f, MathUtil::min( cornerA._z, cornerB._z ) };
-                outMax = float3{ MathUtil::max( cornerA._x, cornerB._x ), 0.0f, MathUtil::max( cornerA._z, cornerB._z ) };
-            }
-        };
-    } // namespace
-
     void RTSSelection::serializeState( StateIO& io )
     {
-        RTSSelectionInternal::serializeList( io, _selectedList );
+        RTSCommandInputComponentInternal::serializeList( io, _selectedList );
         io.validate( _maxCount <= 0 || static_cast<int32>( _selectedList.size() ) <= _maxCount );
         for ( vector<RTSUnitID>& groups : _groups )
         {
-            RTSSelectionInternal::serializeList( io, groups );
+            RTSCommandInputComponentInternal::serializeList( io, groups );
         }
     }
 
@@ -709,13 +703,13 @@ namespace sw
     {
         float3 minCorner{};
         float3 maxCorner{};
-        RTSSelectionInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
+        RTSCommandInputComponentInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
         vector<RTSUnitID> mobileList;
         RTSUnitID         ownBuilding{};
         RTSUnitID         otherUnit{};
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            if ( unit.isContained() || RTSSelectionInternal::isInRect( unit, minCorner, maxCorner ) == false )
+            if ( unit.isContained() || RTSCommandInputComponentInternal::isInRect( unit, minCorner, maxCorner ) == false )
                 return;
             const bool bFirstVisibleOtherUnit = unit._owner != _player && otherUnit.isValid() == false && world.isVisibleTo( _player, unit );
             if ( unit._owner == _player && unit.isMobile() )
@@ -786,13 +780,13 @@ namespace sw
         }
         float3 minCorner{};
         float3 maxCorner{};
-        RTSSelectionInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
+        RTSCommandInputComponentInternal::sortCorners( cornerA, cornerB, minCorner, maxCorner );
         const hashed_string defID = pUnit->_pDef->_id;
         _selectedList.clear();
         addUnit( unitID );
         world.forEachUnit( [&]( const RTSUnit& unit )
         {
-            const bool bSameDefInRect = unit._owner == _player && unit.isContained() == false && unit._pDef->_id == defID && RTSSelectionInternal::isInRect( unit, minCorner, maxCorner );
+            const bool bSameDefInRect = unit._owner == _player && unit.isContained() == false && unit._pDef->_id == defID && RTSCommandInputComponentInternal::isInRect( unit, minCorner, maxCorner );
             if ( bSameDefInRect )
                 addUnit( unit._id );
         } );

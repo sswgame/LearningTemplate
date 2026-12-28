@@ -73,7 +73,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestContactStayListenerInternal
+    struct ContactStayListenerTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -100,7 +100,7 @@ namespace
         }
     };
 
-    thread_local uint32 TestContactStayListenerInternal::t_collisionStayCount = 0;
+    thread_local uint32 ContactStayListenerTestInternal::t_collisionStayCount = 0;
 } // namespace
 
 /**
@@ -109,7 +109,7 @@ namespace
  */
 SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
 {
-    using Internal                 = TestContactStayListenerInternal;
+    using Internal                 = ContactStayListenerTestInternal;
     Internal::t_collisionStayCount = 0;
     GameObjectManager   manager;
     RigidBodyComponent* pFloorA = Internal::addBox( manager, "FloorA", float3{ 0.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
@@ -157,7 +157,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
  */
 SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
 {
-    using Internal = TestContactStayListenerInternal;
+    using Internal = ContactStayListenerTestInternal;
     GameObjectManager   manager;
     RigidBodyComponent* pFloor = Internal::addBox( manager, "Floor", float3{ 0.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
     RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );
@@ -201,7 +201,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
  */
 SW_TEST_CASE( ContactStayListenerTest, RemovingListenerDuringStayIsDeferred )
 {
-    using Internal = TestContactStayListenerInternal;
+    using Internal = ContactStayListenerTestInternal;
     GameObjectManager   manager;
     RigidBodyComponent* pFloor = Internal::addBox( manager, "Floor", float3{ 0.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
     RigidBodyComponent* pCrate = Internal::addBox( manager, "Crate", float3{ 0.0f, 0.99f, 0.0f }, PhysicsBodyType::Dynamic );

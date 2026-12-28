@@ -18,7 +18,7 @@ SW_TEST_FILE_BEGIN( TestFileWindows )
 
 namespace
 {
-    struct TestFileWindowsInternal
+    struct FileWindowsTestInternal
     {
         /** @brief 마운트 지점 재분석 버퍼의 머리입니다(`REPARSE_DATA_BUFFER` 의 `MountPointReparseBuffer` 갈래, ntifs.h 에만 있어 여기 적는다). */
         struct MountPointHeader
@@ -109,16 +109,16 @@ SW_TEST_CASE( FileWindowsTest, RemovingAJunctionKeepsTheTarget )
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, target ) );
-    TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( link, target ) );
+    FileWindowsTestInternal::expectRemovingLinkKeepsTarget( root, link, target );
 
     const sw::AbsolutePath goneTarget = root.join( "gone" );
     const sw::AbsolutePath brokenLink = root.join( "brokenLink" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( goneTarget ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( brokenLink, goneTarget ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( brokenLink, goneTarget ) );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( goneTarget ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( brokenLink ).has_value() );
-    SW_EXPECT_FALSE( TestFileWindowsInternal::hasEntry( brokenLink ) );
+    SW_EXPECT_FALSE( FileWindowsTestInternal::hasEntry( brokenLink ) );
 }
 
 /**
@@ -133,7 +133,7 @@ SW_TEST_CASE( FileWindowsTest, MissingPathUnderAJunctionToOutsideIsNotInside )
     const sw::AbsolutePath outside = root.join( "outside" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( folder.join( "link" ), outside ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( folder.join( "link" ), outside ) );
 
     const sw::AbsolutePath throughLink = folder.join( "link/new/file.txt" );
     SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, throughLink ) );
@@ -145,7 +145,7 @@ SW_TEST_CASE( FileWindowsTest, MissingPathUnderAJunctionToOutsideIsNotInside )
 
     const sw::AbsolutePath goneTarget = root.join( "gone" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( goneTarget ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( folder.join( "broken" ), goneTarget ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( folder.join( "broken" ), goneTarget ) );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( goneTarget ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::resolveRealPath( folder.join( "broken/file.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, folder.join( "broken/file.txt" ) ) );
@@ -167,7 +167,7 @@ SW_TEST_CASE( FileWindowsTest, SwappingAJunctionAfterTheCheckKeepsChangesInside 
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( inside.join( "victim.txt" ), "inside" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( outside.join( "victim.txt" ), "outside" ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, inside ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( link, inside ) );
 
     const sw::expected<sw::FileWriteTarget> removal  = sw::FileWriteTarget::open( link.join( "victim.txt" ) );
     const sw::expected<sw::FileWriteTarget> creation = sw::FileWriteTarget::open( link.join( "new.txt" ) );
@@ -179,7 +179,7 @@ SW_TEST_CASE( FileWindowsTest, SwappingAJunctionAfterTheCheckKeepsChangesInside 
 
     // 판정이 끝난 뒤 정션을 밖으로 바꾼다
     SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( link ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, outside ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( link, outside ) );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( *removal ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::exists( inside.join( "victim.txt" ) ) );
@@ -204,7 +204,7 @@ SW_TEST_CASE( FileWindowsTest, ResolvedJunctionFolderKeepsItsRealPath )
     const sw::AbsolutePath guarded = root.join( "guarded" ); // 지킬 폴더 — `content` 를 가리키는 정션
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( content ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( other ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( guarded, content ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( guarded, content ) );
 
     const sw::ResolvedFolder                resolved = sw::ResolvedFolder::resolve( guarded );
     const sw::expected<sw::FileWriteTarget> direct   = sw::FileWriteTarget::open( content.join( "asset.txt" ) ); // 글은 지킬 폴더 밖, 실제 자리는 그 대상 아래
@@ -215,7 +215,7 @@ SW_TEST_CASE( FileWindowsTest, ResolvedJunctionFolderKeepsItsRealPath )
 
     // 정션을 다른 곳으로 바꾼다 — 경로 판은 지금 자리로 다시 풀고, 미리 푼 판은 만든 때의 자리 그대로다
     SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( guarded ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( guarded, other ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( guarded, other ) );
     SW_EXPECT_FALSE( direct->canReach( guarded, sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_TRUE( direct->canReach( resolved, sw::RootInclusion::ExcludeRoot ) );
 }
@@ -241,7 +241,7 @@ SW_TEST_CASE( FileWindowsTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInsi
 
     // 판정이 끝난 뒤 쥔 폴더를 옮기고 옛 이름이 밖을 가리키게 한다
     SW_REQUIRE_TRUE( sw::FileUtil::renamePath( inside, moved ).has_value() );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( inside, outside ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeMountPoint( inside, outside ) );
 
     FILE* const pFile = sw::PlatformFileSystem::createChildFile( target->getFolder(), target->getName(), sw::PlatformFileSystem::kDefaultFileMode );
     SW_REQUIRE_TRUE( pFile != nullptr );
@@ -268,15 +268,15 @@ SW_TEST_CASE( FileWindowsTest, RemovingADirectorySymlinkKeepsTheTarget )
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
-    if ( TestFileWindowsInternal::makeSymlink( link, target, true ) == false )
+    if ( FileWindowsTestInternal::makeSymlink( link, target, true ) == false )
         SW_TEST_SKIP( "creating a symbolic link needs Developer Mode or SeCreateSymbolicLinkPrivilege" );
-    TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
+    FileWindowsTestInternal::expectRemovingLinkKeepsTarget( root, link, target );
 
     const sw::AbsolutePath fileLink = root.join( "file-link.txt" );
     const sw::AbsolutePath moved    = root.join( "moved-link.txt" );
-    SW_REQUIRE_TRUE( TestFileWindowsInternal::makeSymlink( fileLink, target.join( "keep.txt" ), false ) );
+    SW_REQUIRE_TRUE( FileWindowsTestInternal::makeSymlink( fileLink, target.join( "keep.txt" ), false ) );
     SW_REQUIRE_TRUE( sw::FileUtil::renamePath( fileLink, moved ).has_value() );
-    SW_EXPECT_FALSE( TestFileWindowsInternal::hasEntry( fileLink ) );
+    SW_EXPECT_FALSE( FileWindowsTestInternal::hasEntry( fileLink ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( target.join( "keep.txt" ) ) );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( moved, text ).has_value() );

@@ -85,6 +85,10 @@ namespace sw
                 Memory::secureZero( proofKeys, sizeof( proofKeys ) );
                 return bComputed;
             }
+
+            static constexpr utf8  kSessionLabel[] = "sw-net-v1";
+            static constexpr utf8  kProofLabel[]   = "sw-net-proof-v1";
+            static constexpr int32 kKeyBlockSize   = 2 * ( NetSecurityConstant::kAEADKeySize + NetSecurityConstant::kAEADNonceSize );
         };
     } // namespace
 
@@ -280,16 +284,6 @@ namespace sw
         _bits[slot / kBitsPerWord] |= 1ull << ( slot % kBitsPerWord );
     }
 
-    namespace
-    {
-        struct NetSessionKeysInternal
-        {
-            static constexpr utf8  kSessionLabel[] = "sw-net-v1";
-            static constexpr utf8  kProofLabel[]   = "sw-net-proof-v1";
-            static constexpr int32 kKeyBlockSize   = 2 * ( NetSecurityConstant::kAEADKeySize + NetSecurityConstant::kAEADNonceSize );
-        };
-    } // namespace
-
     void NetSessionKeys::secureZero()
     {
         Memory::secureZero( this, sizeof( NetSessionKeys ) );
@@ -298,7 +292,7 @@ namespace sw
     bool NetSessionKeys::computeSessionKeys( INetSecurityProvider& provider, const uint8* pSharedSecret, const NetSessionSecret* pSessionSecret, uint64 clientSalt,
                                              uint64 serverSalt, uint32 protocolID, NetSessionKeys& outKeys )
     {
-        using Internal             = NetSessionKeysInternal;
+        using Internal             = NetPacketSealerInternal;
         constexpr int32 kLabelSize = static_cast<int32>( sizeof( Internal::kSessionLabel ) - 1 );
         uint8           infos[kLabelSize + sizeof( clientSalt ) + sizeof( serverSalt ) + sizeof( protocolID )];
         Memory::copy( infos, Internal::kSessionLabel, static_cast<size_t>( kLabelSize ) );
@@ -326,7 +320,7 @@ namespace sw
 
     bool NetSessionKeys::computeProofKey( INetSecurityProvider& provider, const NetSessionSecret& secret, uint8* pOutKey )
     {
-        using Internal = NetSessionKeysInternal;
+        using Internal = NetPacketSealerInternal;
         return provider.tryComputeHKDFSHA256( secret._byteArray, NetSecurityConstant::kSHA256Size, nullptr, 0, reinterpret_cast<const uint8*>( Internal::kProofLabel ),
                                               static_cast<int32>( sizeof( Internal::kProofLabel ) - 1 ), pOutKey, NetSecurityConstant::kAEADKeySize );
     }

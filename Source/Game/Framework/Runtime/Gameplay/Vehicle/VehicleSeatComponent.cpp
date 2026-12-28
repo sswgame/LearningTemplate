@@ -68,6 +68,58 @@ namespace sw
 
             /** @brief 로컬 단위 축 @p localAxis 를 @p matrix 로 옮긴 월드 단위 축입니다(배율을 걷는다). */
             static float3 makeAxis( const float4x4& matrix, const float3& localAxis ) { return float3::transformVector( localAxis, matrix ).normalizedOr( float3{}, MathUtil::kEpsilon ); }
+
+            /** @brief 하차 위치가 막혔을 때 둘러보는 방향 수입니다. 45° 간격입니다. */
+            static constexpr int32 kExitProbeCount = 8;
+
+            /** @brief 탑승 자세 파라미터를 켜거나 끕니다. 애니메이터가 없거나 이름이 비어 있으면 아무것도 하지 않습니다. */
+            static void setRiderPose( GameObject& rider, const hashed_string& parameter, bool bSeated )
+            {
+                if ( parameter.empty() )
+                    return;
+                SkeletalAnimatorComponent* pAnimator = rider.getComponent<SkeletalAnimatorComponent>();
+                if ( pAnimator != nullptr )
+                    (void)pAnimator->getParameters().setNumberByName( parameter, bSeated ? 1.0f : 0.0f );
+            }
+
+            /** @brief 탑승자의 걷기를 멈추는 구독입니다. 쥔 동안 물리 캡슐이 사라져서 탈것과 부딪치지 않습니다. 컨트롤러가 없으면 빈 구독입니다. */
+            [[nodiscard]] static Subscription suspendRider( GameObject& rider )
+            {
+                CharacterControllerComponent* pController = rider.getComponent<CharacterControllerComponent>();
+                return pController != nullptr ? pController->suspend() : Subscription{};
+            }
+
+            /** @brief 탑승자 캡슐을 @p feet 에 두어도 겹치지 않는지 봅니다. 컨트롤러가 없으면 비어 있는 것으로 봅니다. */
+            static bool isSpotFree( const GameObject& rider, const float3& feet )
+            {
+                const CharacterControllerComponent* pController = rider.getComponent<CharacterControllerComponent>();
+                return pController == nullptr || pController->isSpotFree( feet );
+            }
+
+            /** @brief 내릴 위치를 구합니다. 좌석의 하차 위치를 쓰고, 막혀 있으면 탈것 둘레 여덟 방향(같은 거리) 중 처음 빈 곳을 쓰고, 다 막혀 있으면 하차 위치를 그대로 씁니다. */
+            static float3 findExitSpot( const GameObject& rider, const VehicleSeatComponent& seat, const SceneComponent& vehicleRoot )
+            {
+                const float4x4 vehicleWorld = vehicleRoot.getWorldMatrix();
+                const float3   preferred    = float3::transform( seat.getExitOffset(), vehicleWorld );
+                float3         result       = preferred;
+                if ( isSpotFree( rider, preferred ) )
+                    return result;
+                const float3  offset   = seat.getExitOffset();
+                const float32 distance = offset.getHorizontal().getLength();
+                const float32 baseYaw  = OrientationUtil::computeYaw( offset );
+                for ( int32 probeIndex = 1; probeIndex < kExitProbeCount; ++probeIndex )
+                {
+                    const float32 yaw = baseYaw + MathUtil::kTwoPi * static_cast<float32>( probeIndex ) / static_cast<float32>( kExitProbeCount );
+                    const float3  probe{ MathUtil::sin( yaw ) * distance, offset._y, MathUtil::cos( yaw ) * distance };
+                    const float3  spot = float3::transform( probe, vehicleWorld );
+                    if ( isSpotFree( rider, spot ) )
+                    {
+                        result = spot;
+                        return result;
+                    }
+                }
+                return result;
+            }
         };
     } // namespace
 
@@ -354,67 +406,9 @@ namespace sw
         _pendingBumpShake       = 0.0f;
     }
 
-    namespace
-    {
-        struct VehicleSeatMountInternal
-        {
-            /** @brief 하차 위치가 막혔을 때 둘러보는 방향 수입니다. 45° 간격입니다. */
-            static constexpr int32 kExitProbeCount = 8;
-
-            /** @brief 탑승 자세 파라미터를 켜거나 끕니다. 애니메이터가 없거나 이름이 비어 있으면 아무것도 하지 않습니다. */
-            static void setRiderPose( GameObject& rider, const hashed_string& parameter, bool bSeated )
-            {
-                if ( parameter.empty() )
-                    return;
-                SkeletalAnimatorComponent* pAnimator = rider.getComponent<SkeletalAnimatorComponent>();
-                if ( pAnimator != nullptr )
-                    (void)pAnimator->getParameters().setNumberByName( parameter, bSeated ? 1.0f : 0.0f );
-            }
-
-            /** @brief 탑승자의 걷기를 멈추는 구독입니다. 쥔 동안 물리 캡슐이 사라져서 탈것과 부딪치지 않습니다. 컨트롤러가 없으면 빈 구독입니다. */
-            [[nodiscard]] static Subscription suspendRider( GameObject& rider )
-            {
-                CharacterControllerComponent* pController = rider.getComponent<CharacterControllerComponent>();
-                return pController != nullptr ? pController->suspend() : Subscription{};
-            }
-
-            /** @brief 탑승자 캡슐을 @p feet 에 두어도 겹치지 않는지 봅니다. 컨트롤러가 없으면 비어 있는 것으로 봅니다. */
-            static bool isSpotFree( const GameObject& rider, const float3& feet )
-            {
-                const CharacterControllerComponent* pController = rider.getComponent<CharacterControllerComponent>();
-                return pController == nullptr || pController->isSpotFree( feet );
-            }
-
-            /** @brief 내릴 위치를 구합니다. 좌석의 하차 위치를 쓰고, 막혀 있으면 탈것 둘레 여덟 방향(같은 거리) 중 처음 빈 곳을 쓰고, 다 막혀 있으면 하차 위치를 그대로 씁니다. */
-            static float3 findExitSpot( const GameObject& rider, const VehicleSeatComponent& seat, const SceneComponent& vehicleRoot )
-            {
-                const float4x4 vehicleWorld = vehicleRoot.getWorldMatrix();
-                const float3   preferred    = float3::transform( seat.getExitOffset(), vehicleWorld );
-                float3         result       = preferred;
-                if ( isSpotFree( rider, preferred ) )
-                    return result;
-                const float3  offset   = seat.getExitOffset();
-                const float32 distance = offset.getHorizontal().getLength();
-                const float32 baseYaw  = OrientationUtil::computeYaw( offset );
-                for ( int32 probeIndex = 1; probeIndex < kExitProbeCount; ++probeIndex )
-                {
-                    const float32 yaw = baseYaw + MathUtil::kTwoPi * static_cast<float32>( probeIndex ) / static_cast<float32>( kExitProbeCount );
-                    const float3  probe{ MathUtil::sin( yaw ) * distance, offset._y, MathUtil::cos( yaw ) * distance };
-                    const float3  spot = float3::transform( probe, vehicleWorld );
-                    if ( isSpotFree( rider, spot ) )
-                    {
-                        result = spot;
-                        return result;
-                    }
-                }
-                return result;
-            }
-        };
-    } // namespace
-
     MountResult VehicleSeatComponent::mount( PawnComponent& riderPawn, VehicleSeatComponent& seat )
     {
-        using Internal                   = VehicleSeatMountInternal;
+        using Internal                   = VehicleSeatComponentInternal;
         GameObject&        owner         = riderPawn.getOwner();
         GameObject&        ownerObject   = seat.getOwner();
         GameObjectManager* pManager      = riderPawn.findMutableManager();
@@ -507,7 +501,7 @@ namespace sw
 
     bool VehicleSeatComponent::releaseRider( PawnComponent& riderPawn, bool bForced )
     {
-        using Internal                        = VehicleSeatMountInternal;
+        using Internal                        = VehicleSeatComponentInternal;
         GameObject&        owner              = riderPawn.getOwner();
         GameObjectManager* pManager           = riderPawn.findMutableManager();
         const bool         bMissingMountParts = pManager == nullptr;
@@ -556,7 +550,7 @@ namespace sw
 
     void VehicleSeatComponent::restoreRider()
     {
-        using Internal                = VehicleSeatMountInternal;
+        using Internal                = VehicleSeatComponentInternal;
         _bRestorePending              = SW_FALSE;
         GameObjectManager* pManager   = findMutableManager();
         GameObject*        pRider     = pManager != nullptr ? pManager->resolveGameObject( _occupant ) : nullptr;

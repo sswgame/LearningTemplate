@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPrimitiveRegistryInternal
+    struct PrimitiveRegistryTestInternal
     {
         /** @brief 배치 하나의 항목 수입니다(1 ~ 19 개 — 평균 10 개라 배치 천 개가 항목 약 1 만 개다). */
         static uint32 getEntryCountOf( uint32 batchIndex ) { return 1u + batchIndex % 19u; }
@@ -71,19 +71,19 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     vector<unique_ptr<MeshInstanceBatch>> singleBatches;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        bulkBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
-        singleBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        bulkBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        singleBatches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
         bulkRegistry.addInstanceBatch( bulkBatches.back().get() );
         singleRegistry.addInstanceBatch( singleBatches.back().get() );
     }
-    SW_REQUIRE_TRUE( TestPrimitiveRegistryInternal::isConsistent( bulkRegistry, bulkBatches ) );
+    SW_REQUIRE_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
     const uint32 entryTotal = bulkRegistry.getSlotCount();
     SW_EXPECT_TRUE( 5000u < entryTotal );
 
     vector<PrimitiveBatch*> bulkRemovedList;
     for ( uint32 batchIndex = kBatchCount; batchIndex > 0; --batchIndex )
     {
-        if ( TestPrimitiveRegistryInternal::isRemoved( batchIndex - 1 ) )
+        if ( PrimitiveRegistryTestInternal::isRemoved( batchIndex - 1 ) )
             bulkRemovedList.push_back( bulkBatches[batchIndex - 1].get() );
     }
     bulkRemovedList.push_back( nullptr );                // 널은 건너뛴다
@@ -93,17 +93,17 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     SW_EXPECT_EQUAL( generationBefore + 1, bulkRegistry.getSetGeneration() );
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        if ( TestPrimitiveRegistryInternal::isRemoved( batchIndex ) )
+        if ( PrimitiveRegistryTestInternal::isRemoved( batchIndex ) )
             singleRegistry.removeInstanceBatch( singleBatches[batchIndex].get() );
     }
 
     SW_EXPECT_EQUAL( singleRegistry.getSlotCount(), bulkRegistry.getSlotCount() );
-    SW_EXPECT_TRUE( TestPrimitiveRegistryInternal::isConsistent( bulkRegistry, bulkBatches ) );
-    SW_EXPECT_TRUE( TestPrimitiveRegistryInternal::isConsistent( singleRegistry, singleBatches ) );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( singleRegistry, singleBatches ) );
     bool bSameLayout = true;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        const bool bRemoved = TestPrimitiveRegistryInternal::isRemoved( batchIndex );
+        const bool bRemoved = PrimitiveRegistryTestInternal::isRemoved( batchIndex );
         bSameLayout         = bSameLayout && bulkBatches[batchIndex]->isRegistered() == singleBatches[batchIndex]->isRegistered() &&
                       bulkBatches[batchIndex]->isRegistered() == ( bRemoved == false );
         if ( bRemoved == false )
@@ -116,7 +116,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     bulkRegistry.removeInstanceBatches( bulkRemovedList );
     SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
     bulkRegistry.addInstanceBatch( bulkBatches[0].get() );
-    SW_EXPECT_TRUE( TestPrimitiveRegistryInternal::isConsistent( bulkRegistry, bulkBatches ) );
+    SW_EXPECT_TRUE( PrimitiveRegistryTestInternal::isConsistent( bulkRegistry, bulkBatches ) );
     SW_EXPECT_EQUAL( slotCount, bulkRegistry.getSlotCount() );
     SW_EXPECT_EQUAL( 0u, bulkBatches[0]->getFirstEntrySlot() );
 }
@@ -250,7 +250,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
     vector<unique_ptr<MeshInstanceBatch>> batches;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        batches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        batches.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, PrimitiveRegistryTestInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
     }
 
     vector<SlotContent> trackedList;

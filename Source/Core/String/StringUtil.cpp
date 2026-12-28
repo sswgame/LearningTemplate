@@ -406,6 +406,47 @@ namespace sw
                 outValue = static_cast<SignedType>( magnitude );
                 return true;
             }
+
+            /** @brief 잘못된 UTF-8 바이트를 대신하는 글자(U+FFFD)입니다. */
+            static constexpr string_view kReplacement = "\\ufffd";
+
+            /** @brief 따로 적는 이스케이프가 있는 제어 문자이면 그 글자(`n` 등), 없으면 0 입니다. */
+            static utf8 getShortEscape( utf8 character )
+            {
+                switch ( character )
+                {
+                    case '\b':
+                        return 'b';
+                    case '\f':
+                        return 'f';
+                    case '\n':
+                        return 'n';
+                    case '\r':
+                        return 'r';
+                    case '\t':
+                        return 't';
+                    case '"':
+                        return '"';
+                    case '\\':
+                        return '\\';
+                    default:
+                        return 0;
+                }
+            }
+
+            static void appendToString( void* pContext, string_view piece ) { static_cast<string*>( pContext )->append( piece ); }
+
+            /** @brief UTF-8 BOM 세 바이트입니다. */
+            static constexpr uint8  kUTF8BomByte0 = 0xEF;
+            static constexpr uint8  kUTF8BomByte1 = 0xBB;
+            static constexpr uint8  kUTF8BomByte2 = 0xBF;
+            static constexpr size_t kUTF8BomSize  = 3;
+
+            /** @brief @p pData 의 앞 @p size 바이트가 BOM 으로 시작하는지 봅니다. */
+            static bool hasUTF8Bom( const uint8* pData, size_t size )
+            {
+                return pData != nullptr && size >= kUTF8BomSize && pData[0] == kUTF8BomByte0 && pData[1] == kUTF8BomByte1 && pData[2] == kUTF8BomByte2;
+            }
         };
 
         /** @brief 패턴 마디 @p patternIndex 부터가 경로 마디 @p textIndex 부터에 모두 맞는지 봅니다. 마디 `**` 만 폴더를 넘습니다. */
@@ -1230,44 +1271,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     // JSON 문자열 이스케이프
     // ------------------------------------------------------------------------------
-    namespace
-    {
-        struct StringUtilJSONInternal
-        {
-            /** @brief 잘못된 UTF-8 바이트를 대신하는 글자(U+FFFD)입니다. */
-            static constexpr string_view kReplacement = "\\ufffd";
-
-            /** @brief 따로 적는 이스케이프가 있는 제어 문자이면 그 글자(`n` 등), 없으면 0 입니다. */
-            static utf8 getShortEscape( utf8 character )
-            {
-                switch ( character )
-                {
-                    case '\b':
-                        return 'b';
-                    case '\f':
-                        return 'f';
-                    case '\n':
-                        return 'n';
-                    case '\r':
-                        return 'r';
-                    case '\t':
-                        return 't';
-                    case '"':
-                        return '"';
-                    case '\\':
-                        return '\\';
-                    default:
-                        return 0;
-                }
-            }
-
-            static void appendToString( void* pContext, string_view piece ) { static_cast<string*>( pContext )->append( piece ); }
-        };
-    } // namespace
 
     void StringUtil::escapeJSON( string_view text, JSONAppendFunction pAppend, void* pContext )
     {
-        using Internal  = StringUtilJSONInternal;
+        using Internal  = StringUtilInternal;
         size_t runBegin = 0;
         size_t offset   = 0;
         while ( offset < text.size() )
@@ -1312,40 +1319,22 @@ namespace sw
 
     void StringUtil::appendJSONEscaped( string& inoutText, string_view text )
     {
-        escapeJSON( text, &StringUtilJSONInternal::appendToString, &inoutText );
+        escapeJSON( text, &StringUtilInternal::appendToString, &inoutText );
     }
-
-    namespace
-    {
-        struct StringUtilBomInternal
-        {
-            /** @brief UTF-8 BOM 세 바이트입니다. */
-            static constexpr uint8  kUTF8BomByte0 = 0xEF;
-            static constexpr uint8  kUTF8BomByte1 = 0xBB;
-            static constexpr uint8  kUTF8BomByte2 = 0xBF;
-            static constexpr size_t kUTF8BomSize  = 3;
-
-            /** @brief @p pData 의 앞 @p size 바이트가 BOM 으로 시작하는지 봅니다. */
-            static bool hasUTF8Bom( const uint8* pData, size_t size )
-            {
-                return pData != nullptr && size >= kUTF8BomSize && pData[0] == kUTF8BomByte0 && pData[1] == kUTF8BomByte1 && pData[2] == kUTF8BomByte2;
-            }
-        };
-    } // namespace
 
     string_view StringUtil::skipUTF8Bom( string_view text )
     {
-        if ( StringUtilBomInternal::hasUTF8Bom( reinterpret_cast<const uint8*>( text.data() ), text.size() ) )
-            return text.substr( StringUtilBomInternal::kUTF8BomSize );
+        if ( StringUtilInternal::hasUTF8Bom( reinterpret_cast<const uint8*>( text.data() ), text.size() ) )
+            return text.substr( StringUtilInternal::kUTF8BomSize );
         return text;
     }
 
     void StringUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
     {
-        if ( StringUtilBomInternal::hasUTF8Bom( pData, size ) )
+        if ( StringUtilInternal::hasUTF8Bom( pData, size ) )
         {
-            pData += StringUtilBomInternal::kUTF8BomSize;
-            size -= StringUtilBomInternal::kUTF8BomSize;
+            pData += StringUtilInternal::kUTF8BomSize;
+            size -= StringUtilInternal::kUTF8BomSize;
         }
     }
 
