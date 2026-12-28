@@ -8,7 +8,7 @@
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
+#include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
 
 #include <limits>
 

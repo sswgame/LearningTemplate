@@ -9,7 +9,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
-#include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
+#include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
 
 SW_TEST_FILE_BEGIN( TestSQLConnectionPool )
 

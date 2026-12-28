@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/FakeSQLDriver.h"
+#include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSQLServiceStore )
