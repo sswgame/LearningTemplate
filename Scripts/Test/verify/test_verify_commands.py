@@ -98,7 +98,7 @@ class CollectAbsentNamesTest(unittest.TestCase):
 
 
 class FindNamesLeftTest(unittest.TestCase):
-    DATA = b"\x00\x01dev.spawnCrate\x00xx\x00Use dev.clearScene here\x00\x10\x00Net\x00g_testValue_long\x00"
+    DATA = b"\x00\x01dev.spawnCrate\x00xx\x00Use dev.clearScene here\x00\x10\x00Net\x00gv_testValue_long\x00"
 
     def test_whole_string_matches_only_a_c_string_of_its_own(self) -> None:
         self.assertEqual(find_names_left(self.DATA, ["dev.spawnCrate", "dev.clearScene", "Net", "Missing"], True), ["Net", "dev.spawnCrate"])
@@ -231,7 +231,7 @@ class BuildFolderCheckTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             binary_list = [root / "App.exe", root / "Server.exe"]
-            binary_list[0].write_bytes(b"\x00g_testOnly\x00plain\x00")
+            binary_list[0].write_bytes(b"\x00gv_testOnly\x00plain\x00")
             binary_list[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
             names = AbsentNames(["gv_testOnly"], ["dev.command"])
             original_read = Path.read_bytes

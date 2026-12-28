@@ -98,7 +98,6 @@ namespace sw
                 return static_cast<size_t>( type ) < kEnumCount<LedgerHolderType> ? &kHolderRows[type] : nullptr;
             }
 
-            // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
             /** @brief @p name 이 인스턴스 아이템 이름 `<정의>-<16 진 16>` 이면 정의의 길이입니다. */
             static optional<size_t> findInstanceDefSize( string_view name )
             {
