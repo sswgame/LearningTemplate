@@ -175,6 +175,7 @@ namespace sw::editor
         UpperLimit, ///< 주축 위 비율 상한 평면(Float, [0,1])
         Center,     ///< 모디파이어 공간 점(Vector3)
         Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
+        Count,
     };
 
     /**
