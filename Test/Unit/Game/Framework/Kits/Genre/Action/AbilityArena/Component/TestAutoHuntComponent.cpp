@@ -107,6 +107,7 @@ SW_TEST_CASE( AutoHuntTest, StopsOnDeathAndLeash )
 SW_TEST_CASE( AutoHuntTest, LootsAndStopsWhenBagIsFull )
 {
     SW_EXPECT_LOG( "Pickup.NotGranted" );
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 시험 주제는 줍기라 토글 액션(씬이 적는 필수 칸) 없이 플레이를 시작한다
     TestAutoHuntComponentInternal::World world;
     AutoHuntComponent&                   hunt = *world._pHunt;
     SW_REQUIRE_TRUE( world.initializeBag() );

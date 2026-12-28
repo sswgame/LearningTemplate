@@ -25,10 +25,10 @@ function readShaderLayout(layoutText, constantsText) {
     if (typeof layout._contentFolder !== 'string' || authored === undefined)
         throw new Error(`${kLayoutTablePath}: '_contentFolder' 나 '_typeFolders' 의 authored 줄이 없다`);
     const mapConstant = new Map(Array.from(constantsText.matchAll(/\bconst utf8\*\s*(k\w+)\s*=\s*"([^"]*)"/g), (match) => [match[1], match[2]]));
-    const packMatch = /\bkArrSharedPack\[\]\s*=\s*\{([^}]*)\}/.exec(constantsText);
+    const packMatch = /\bkSharedPacks\[\]\s*=\s*\{([^}]*)\}/.exec(constantsText);
     const listPack = packMatch === null ? [] : packMatch[1].split(',').map((name) => mapConstant.get(name.trim()));
     if (listPack.length === 0 || listPack.includes(undefined) || !mapConstant.has('kShaderFolder'))
-        throw new Error(`${kEngineConstantsPath}: kArrSharedPack · kShaderFolder 를 읽지 못했다`);
+        throw new Error(`${kEngineConstantsPath}: kSharedPacks · kShaderFolder 를 읽지 못했다`);
     return { contentFolder: layout._contentFolder, listIncludeRoot: listPack.map((pack) => `${layout._contentFolder}/${pack}/${authored._folder}/${mapConstant.get('kShaderFolder')}`) };
 }
 

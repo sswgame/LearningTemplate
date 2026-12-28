@@ -83,7 +83,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "QuietProbeSubsystem", MemoryTag::Scene );
+        const utf8* getSubsystemName() const override { return "QuietProbeSubsystem"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
         void        onSceneCleared() override {}
     };
 
@@ -92,7 +92,7 @@ namespace
     {
     public:
         explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "UndeclaredProbeSubsystem", MemoryTag::Scene );
+        const utf8* getSubsystemName() const override { return "UndeclaredProbeSubsystem"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
         void        onSceneCleared() override {}
     };
 
@@ -103,7 +103,7 @@ namespace
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
 
         explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
-        SW_SUBSYSTEM_NAME( "MismatchedProbeSubsystem", MemoryTag::Scene );
+        const utf8* getSubsystemName() const override { return "MismatchedProbeSubsystem"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
         void        onSceneCleared() override {}
         bool        writeSimulationState( vector<uint8>& outBytes ) const
         {

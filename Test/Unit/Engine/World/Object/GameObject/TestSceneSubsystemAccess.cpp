@@ -51,14 +51,14 @@ SW_TEST_CASE( SceneSubsystemAccessTest, UpdateInsideFrameJobWindowIsChecked )
     SW_REQUIRE_TRUE( jobScope.isActive() );
     {
         const SceneSubsystemRegistration  quietLine{ "AccessProbeSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
-                                                    SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState }, SceneDataTypeSet{}, SceneDataTypeSet{} ), SceneFrameStep::Count, SceneFrameAccess{} };
+                                                    SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState }, SceneDataTypeSet{}, SceneDataTypeSet{} ), nullopt, SceneFrameAccess{} };
         const Subscription quietScope = SceneSubsystemRegistry::subscribeEntry( &quietLine );
         SW_REQUIRE_TRUE( quietScope.isActive() );
         GameObjectManager                 manager; // 겹치지 않는다 — 로그가 없다
     }
     {
         const SceneSubsystemRegistration  racingLine{ "AccessProbeSubsystem", &SceneSubsystemRegistration::createSubsystem<AccessProbeSubsystem>, SceneFrameStep::Animation,
-                                                     SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::HitRecord } ), SceneFrameStep::Count, SceneFrameAccess{} };
+                                                     SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::HitRecord } ), nullopt, SceneFrameAccess{} };
         const Subscription racingScope = SceneSubsystemRegistry::subscribeEntry( &racingLine );
         SW_REQUIRE_TRUE( racingScope.isActive() );
         SW_EXPECT_LOG( "GameObjectManager.ServiceUpdateDuringFrameJob" );

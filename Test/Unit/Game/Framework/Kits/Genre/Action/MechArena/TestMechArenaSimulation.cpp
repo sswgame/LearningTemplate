@@ -92,7 +92,7 @@ namespace
     constexpr size_t kMechFieldParticipant = 37; ///< 개수(uint32) 뒤에 번호들
     constexpr size_t kMechPositionsSize    = 48; ///< 위치, 속도, 앞, 대시 방향
     constexpr size_t kMechTimersSize       = 12; ///< 대시, 경직, 변형 쿨다운
-    constexpr size_t kMechInputSize        = 20; ///< 이동 둘, 스킬 슬롯, 깃발 여덟
+    constexpr size_t kMechInputSize        = 13; ///< 이동 둘, 스킬 슬롯, 버튼 비트 한 바이트
     // 탄 한 줄(정의 이름 "missile" 7 글자). 칸 자리는 줄 끝에서 잰 `StateOffsetFromEnd` 를 줄 앞에서 잰 자리로 바꿔 쓴다.
     using ProjectileAt                          = ProjectileSimulation::StateOffsetFromEnd;
     constexpr size_t kMechProjectileSize        = ProjectileAt::kNameLength + 7;

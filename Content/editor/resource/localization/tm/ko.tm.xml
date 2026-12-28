@@ -1111,6 +1111,7 @@
 		<entry source="Item Name" text="아이템 이름" />
 		<entry source="Jitter (ms)" text="흔들림(ms)" />
 		<entry source="Joints" text="관절" />
+		<entry source="Kart Item Table Editor" text="카트 아이템 표 편집기" />
 		<entry source="Kart Track Editor" text="카트 트랙 편집기" />
 		<entry source="Keep" text="남기기" />
 		<entry source="Keep Simulation Changes" text="시뮬레이션 변경 유지" />

@@ -38,6 +38,7 @@
 		<EditorPanelTitles _title="History" _label="History" _icon="History" />
 		<EditorPanelTitles _title="Input Map Editor" _label="Input Map Editor" _icon="Keyboard" />
 		<EditorPanelTitles _title="Inspector" _label="Inspector" _icon="Info" />
+		<EditorPanelTitles _title="Kart Item Table Editor" _label="Kart Item Table Editor" _icon="Table" />
 		<EditorPanelTitles _title="Kart Track Editor" _label="Kart Track Editor" _icon="Vehicle" />
 		<EditorPanelTitles _title="Keyboard Shortcuts" _label="Keyboard Shortcuts" _icon="Keyboard" />
 		<EditorPanelTitles _title="Leaderboard Editor" _label="Leaderboard Editor" _icon="ListChecks" />

@@ -53,6 +53,8 @@
 	<WaitUntil watch="CardRun.Step" is="Room" timeoutWall="60"/>
 	<Expect watch="CardRun.Cartridges" equals="1"/>
 	<Expect watch="CardRun.DeckSize" equals="7"/>
+	<!-- 돌아온 장면이 서고 미니게임 결과가 넘어온 바로 다음 프레임의 누름은 발동으로 잡히지 않는다(누른 채 두어도 같다) — 그 프레임을 지난 뒤에 누른다 -->
+	<AdvanceSimulation frames="2"/>
 	<Action name="Card.EndTurn"/>
 	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="30"/>
 	<Pass/>

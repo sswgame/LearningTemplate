@@ -92,6 +92,16 @@ def list_unfinished_ctest(list_line: Iterable[str]) -> list[str]:
     return list(map_running)
 
 
+def is_failed_ctest_kind(kind: str | None, has_skipped_stages: bool) -> bool:
+    """
+    ctest 의 끝난 항목 줄(`CTEST_DONE_LINE`)의 종류 @p kind 가 진 것인가. 통과 줄은 종류가 없다(None).
+    범위가 체인의 단계를 뺀 실행(@p has_skipped_stages)에서 `Skipped`(App 종료 13)는 그 항목에 돌 단계가 남지 않았다는 뜻이라 진 것이 아니다 —
+    진 체인의 진 단계를 같은 커밋의 changed 가 통과시키면 그 체인은 돌 것 없이 끝난다. 진 것으로 적으면 다음 실행도 같은 항목을 돌 것 없이 다시 띄워 끝나지 않는다.
+    범위 없이 도는 실행의 `Skipped` 는 그대로 진 것이다(전제를 못 맞춰 아무 단계도 돌지 못했다).
+    """
+    return kind is not None and not (has_skipped_stages and kind.strip() == "Skipped")
+
+
 def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
     """ctest 끝 요약(`The following tests FAILED:` 아래 `<번호> - <이름> (<까닭>)` 줄)의 이름. 시한 · Not Run 도 든다. 요약이 여럿이면 마지막 것."""
     list_name: list[str] = []
@@ -438,7 +448,7 @@ class StageContext:
             match = CTEST_DONE_LINE.match(line)
             if match is None:
                 return
-            if match.group(4) is None:
+            if not is_failed_ctest_kind(match.group(4), bool(skip_scenarios)):
                 if on_passed is not None:
                     on_passed(match.group(3))
                 return

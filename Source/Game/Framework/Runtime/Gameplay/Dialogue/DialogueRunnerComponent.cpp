@@ -122,7 +122,7 @@ namespace sw
         const bool bChoiceState = _state == DialogueRunnerState::WaitingForChoice;
         const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeType::Dialogue || pNode->_type == DialogueAssetNodeType::Statement );
         const bool bNodeMatches = bChoiceState ? pNode != nullptr && pNode->_type == DialogueAssetNodeType::Choice : bLineNode;
-        const bool bNodeUsable  = bWaiting == false || bNodeMatches;
+        const bool bNodeUsable  = isWaiting() == false || bNodeMatches;
         if ( io.validate( bNodeUsable ) == false || io.validate( _record.isConsistent() ) == false )
             return;
         removePostedSubtitle();

@@ -23,12 +23,12 @@
 		<Learn level="1" spell="cinder_wave"/>
 		<Require job="wick_mage" level="1"/>
 	</Class>
-	<Spell id="spark" name="Spark" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
-	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" type="Fire" target="All" castSound="JRPGSpark"/>
+	<Spell id="spark" name="Spark" mp="4" power="30" damageType="Fire" castSound="JRPGSpark"/>
+	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" damageType="Fire" target="All" castSound="JRPGSpark"/>
 	<Spell id="balm" name="Balm" type="Heal" mp="3" power="30" castSound="JRPGBalm"/>
-	<Spell id="gloom" name="Gloom" power="24" type="Dark" target="All"/>
-	<Spell id="lantern_overcharge" name="Lantern Overcharge" power="20" type="Sword" resource="1" resourceBonus="0.5" castSound="JRPGBlade"/>
-	<Spell id="wick_flare" name="Wick Flare" mp="2" power="20" type="Fire" resource="2" resourceBonus="0.5" castSound="JRPGSpark"/>
+	<Spell id="gloom" name="Gloom" power="24" damageType="Dark" target="All"/>
+	<Spell id="lantern_overcharge" name="Lantern Overcharge" power="20" damageType="Sword" resource="1" resourceBonus="0.5" castSound="JRPGBlade"/>
+	<Spell id="wick_flare" name="Wick Flare" mp="2" power="20" damageType="Fire" resource="2" resourceBonus="0.5" castSound="JRPGSpark"/>
 	<!-- 패시브: 장신구(item)나 직업(class)이 주고, 단 채로(직업 것은 그 직업으로) battles 번 이기면 영구히 익혀 cost 만큼 예산(디렉터 _passiveBudget) 안에서 단다. -->
 	<Passive id="gale_chase" name="Gale Chase" effect="FollowUp" value="0.5" cost="3" battles="1" item="charm_gale"/>
 	<Passive id="kindled_start" name="Kindled Start" effect="BoostStart" value="1" cost="2" battles="2" class="wick_mage"/>
@@ -37,8 +37,8 @@
 		<Stage proficiency="0" technique="ember_lash"/>
 		<Stage proficiency="6" technique="ember_burst"/>
 	</Manual>
-	<Spell id="ember_lash" name="Ember Lash" mp="2" power="28" type="Fire" manual="ember_lore" proficiency="3"/>
-	<Spell id="ember_burst" name="Ember Burst" mp="5" power="40" type="Fire" target="All" manual="ember_lore" proficiency="3"/>
+	<Spell id="ember_lash" name="Ember Lash" mp="2" power="28" damageType="Fire" manual="ember_lore" proficiency="3"/>
+	<Spell id="ember_burst" name="Ember Burst" mp="5" power="40" damageType="Fire" target="All" manual="ember_lore" proficiency="3"/>
 	<!-- 두 사람의 합동기 — 기본 공격 한 타마다 콤보 포인트가 1 오르고(최대 9) 이 기술은 2 를 쓴다. 두 사람의 이번 라운드 행동을 대신한다. -->
 	<Combo id="lantern_cinder" name="Lantern Cinder" members="lantern_guard,wick_mage" types="Sword,Fire" points="2" power="30"/>
 	<Enemy id="bramble_sprite" name="Bramble Sprite" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>

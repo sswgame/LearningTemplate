@@ -77,6 +77,15 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
             self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fieldList": ["A._x"]}])
 
+    def test_table_of_older_key_shape_is_rebuilt(self) -> None:
+        """키 이름을 바꾸기 전 빌드가 남긴 표(`listOwner` · `listField`)는 읽다 멈추지 않고 이 구성의 줄로 다시 쓴다."""
+        with tempfile.TemporaryDirectory() as folder:
+            table_path = Path(folder) / "table.json"
+            for old_table in ({"listOwner": [{"owner": "game:a", "listField": ["A._old"]}]}, {"owners": [{"owner": "game:a", "listField": ["A._old"]}]}):
+                table_path.write_text(json.dumps(old_table) + "\n", encoding="utf-8")
+                self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
+                self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["owners"], [{"owner": "game:a", "fieldList": ["A._x"]}])
+
     def test_table_carries_the_generated_marker(self) -> None:
         """표는 머리 칸 `_generated` 로 생성물임을 적는다 — 편집기 · 훅이 파일 이름 대신 이 칸을 본다."""
         with tempfile.TemporaryDirectory() as folder:

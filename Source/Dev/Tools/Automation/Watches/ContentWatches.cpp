@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 

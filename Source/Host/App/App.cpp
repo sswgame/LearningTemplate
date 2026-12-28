@@ -62,16 +62,19 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#if defined( SW_PLATFORM_WEB )
-    #include <emscripten/emscripten.h>
-
 namespace
 {
     constexpr float32 kSplashConfigProgress = 0.40f; ///< 스플래시 진행 막대의 단계 값
     constexpr float32 kSplashWindowProgress = 0.60f;
     constexpr float32 kSplashModuleProgress = 0.75f;
     constexpr float32 kSplashFinalProgress  = 0.95f;
+} // namespace
 
+#if defined( SW_PLATFORM_WEB )
+    #include <emscripten/emscripten.h>
+
+namespace
+{
     /** @brief 웹 영속 폴더입니다 — IndexedDB 를 비추는 IDBFS 마운트(유니티 WebGL 의 /idbfs 와 같은 모양). */
     constexpr const char* kWebPersistentRoot = "/persistent";
 } // namespace

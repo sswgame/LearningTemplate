@@ -4546,6 +4546,7 @@
 		<entry key="History" text="기록" sourceHash="58c754018ec47b5f" />
 		<entry key="Input Map Editor" text="입력 맵 편집기" sourceHash="d29a6ef6f835031a" />
 		<entry key="Inspector" text="인스펙터" sourceHash="5f1dcc2e38de612e" />
+		<entry key="Kart Item Table Editor" text="카트 아이템 표 편집기" sourceHash="f8dc2fd7a1f846b3" />
 		<entry key="Kart Track Editor" text="카트 트랙 편집기" sourceHash="2198bcd57d6d97fd" />
 		<entry key="Keep Simulation Changes" text="시뮬레이션 변경 유지" sourceHash="2eafcb6b3964d6ea" />
 		<entry key="Keep the selected objects' play state after Stop"

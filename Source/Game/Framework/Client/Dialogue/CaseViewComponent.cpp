@@ -494,7 +494,7 @@ namespace sw
             {
                 // 칸 줄: 도구 이름(열거자의 보일 글)과 칸 자리. 드러난 칸은 표가 붙은 글이다.
                 LocalizedMessage label = VectorUtil::contains( pForensic->getRevealed(), cell ) ? SW_LOCALIZED_MESSAGE( "Case", "ForensicCellShown" ) : SW_LOCALIZED_MESSAGE( "Case", "ForensicCell" );
-                label.addKey( "type", LocalizedText::makeEnumKey( pTest->_type ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
+                label.addKey( "kind", LocalizedText::makeEnumKey( pTest->_type ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
                 Internal::addRow( outRows, label.str(), "applyTest", hashed_string{}, cell );
             }
             for ( const hashed_string& candidate : pTest->_candidates )

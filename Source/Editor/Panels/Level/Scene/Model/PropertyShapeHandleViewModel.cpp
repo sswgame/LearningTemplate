@@ -338,8 +338,8 @@ namespace sw::editor
                 value.collectHandles( componentID, decl._pProperty->_name, rangeName, outHandles );
                 for ( size_t index = first; index < outHandles.size(); ++index )
                 {
-                    outHandles[index]._propertyList = owner._list;
-                    outHandles[index]._indexList    = owner._index;
+                    outHandles[index]._listProperty = owner._list;
+                    outHandles[index]._listIndex    = owner._index;
                 }
             }
 
@@ -654,19 +654,19 @@ namespace sw::editor
         const TypeInfo*     pTargetType = &type;
         PropertyEditRequest request{};
         request._path._root = handle.getRootProperty();
-        if ( handle._propertyList.empty() == false )
+        if ( handle._listProperty.empty() == false )
         {
-            const PropertyInfo*              pListProp = type.findProperty( handle._propertyList );
+            const PropertyInfo*              pListProp = type.findProperty( handle._listProperty );
             const ISequenceContainerWrapper* pSequence = pListProp != nullptr ? pListProp->findFlatSequence() : nullptr;
             if ( pListProp == nullptr )
                 return false;
             if ( pSequence != nullptr )
             {
                 void* pList = pListProp->getRawPointer( root.get() );
-                if ( pList == nullptr || handle._indexList >= pSequence->getSize( pList ) )
+                if ( pList == nullptr || handle._listIndex >= pSequence->getSize( pList ) )
                     return false; // 끄는 사이 원소가 사라졌다
-                pTarget = pSequence->getElement( pList, handle._indexList );
-                request._path._nodes.push_back( PropertyPathNode{ hashed_string{}, handle._indexList, PropertyPathStep::Element } );
+                pTarget = pSequence->getElement( pList, handle._listIndex );
+                request._path._nodes.push_back( PropertyPathNode{ hashed_string{}, handle._listIndex, PropertyPathStep::Element } );
             }
             else
             {
@@ -769,8 +769,8 @@ namespace sw::editor
         GameObject*         pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         const Component*    pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
-        const bool          bElement   = command._handle._propertyList.empty() == false;
-        const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findProperty( command._handle._propertyList ) : nullptr;
+        const bool          bElement   = command._handle._listProperty.empty() == false;
+        const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findProperty( command._handle._listProperty ) : nullptr;
         const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeHandleViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
         const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findProperty( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};

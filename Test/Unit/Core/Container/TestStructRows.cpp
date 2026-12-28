@@ -62,8 +62,8 @@ SW_TEST_CASE( StructRowsTest, MembersAreRowsInDeclarationOrder )
     SW_EXPECT_EQUAL( size_t{ 1 }, PaletteRows::getIndex( palette, &StructRowsPalette::_ember ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, PaletteRows::getIndex( palette, &StructRowsPalette::_water ) );
 
-    const StructRowsLabels labels{};
-    const sw::span<const utf8* const> labels = sw::StructRows<StructRowsLabels, const utf8*>::view( labels );
+    const StructRowsLabels source{};
+    const sw::span<const utf8* const> labels = sw::StructRows<StructRowsLabels, const utf8*>::view( source );
     SW_EXPECT_EQUAL( sw::string_view( "second" ), sw::string_view( labels[1] ) );
 }
 

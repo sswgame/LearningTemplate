@@ -84,6 +84,12 @@ namespace sw
         [[nodiscard]] static bool isSpelledInSource( CXCursor cursor, const string& name );
 
         /**
+         * @brief 커서 선언이 통째로 매크로 전개 하나에서 나왔는지 봅니다(목록 매크로의 줄이 낸 칸 — `SW_AUTOMATION_WATCH_RULE_LIST`).
+         * @details 그런 선언은 범위의 시작과 이름이 같은 전개 위치로 모인다. 형식 · 이름을 소스에 적은 선언은 형식이 이름 앞에 있어 두 자리가 다르다.
+         */
+        [[nodiscard]] static bool isDeclaredByMacro( CXCursor cursor );
+
+        /**
          * @brief 인자 선언 하나의 기본 인자(`= 식`)를 C++ 글 그대로 읽습니다. 없으면 빈 문자열입니다.
          * @details 기본 인자는 타입에 남지 않아 AST 의 인자 커서 범위를 토큰으로 읽는다. 괄호 밖의 첫 `=` 뒤가 식이다.
          */

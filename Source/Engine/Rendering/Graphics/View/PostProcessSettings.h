@@ -409,7 +409,7 @@ namespace sw
         PROPERTY()
         uint8 _bScreenSpaceReflectionMaxRoughness : 1;
         PROPERTY()
-        uint8 _bListBlendable : 1;
+        uint8 _bBlendableList : 1;
 
         /** @brief 모든 칸을 끈 표시로 만듭니다. */
         PostProcessOverrides();

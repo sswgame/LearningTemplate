@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.kart_racing.kart_split" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kartsplit"/>
-	<Variable name="gv_hubAutoPlay" value="1"/>
+	<Launch variable="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.PlayerCount" equals="2"/>
 	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="600"/>

@@ -397,7 +397,7 @@ namespace sw::editor
                 reportEdit( _model.setNotifyTime( notifyIndex, time ) );
             EditorAutomationTags::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kNarrowFieldColumns );
+            EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kRoleComboColumns );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
                 for ( const PairedAnimationRoleDef& role : content._roles )

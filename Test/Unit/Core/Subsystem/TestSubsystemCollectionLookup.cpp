@@ -72,7 +72,7 @@ namespace
     class ScopeHalfInstanceSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeHalfInstance", MemoryTag::EngineMisc );
+        const utf8* getSubsystemName() const override { return "ScopeHalfInstance"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
 
@@ -80,7 +80,7 @@ namespace
     class ScopeUndeclaredInstanceSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeUndeclaredInstance", MemoryTag::EngineMisc );
+        const utf8* getSubsystemName() const override { return "ScopeUndeclaredInstance"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
         const utf8*         findGameInstanceStateName() const override { return nullptr; }
     };
@@ -95,7 +95,7 @@ namespace
     class ScopeUndeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "ScopeUndeclaredDerived", MemoryTag::EngineMisc );
+        const utf8* getSubsystemName() const override { return "ScopeUndeclaredDerived"; } // 만들지 않는 형식이라 할당 용도는 적지 않는다
     };
     class ScopeDeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
     {

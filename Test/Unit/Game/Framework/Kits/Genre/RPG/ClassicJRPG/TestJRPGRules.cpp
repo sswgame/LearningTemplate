@@ -60,15 +60,15 @@ namespace
   <Class id="sage" name="Sage" hp="50" requires="sagebook"/>
   <Class id="elder" name="Elder" hp="50"><Require job="mage" level="1"/></Class>
   <Class id="adept" name="Adept" hp="100" mp="20" str="40" agi="60" attackType="Sword" resourceMax="2" resourceOnAttack="1"><Learn level="1" spell="surge"/></Class>
-  <Spell id="surge" name="Surge" power="20" type="Fire" resource="1" resourceBonus="1"/>
+  <Spell id="surge" name="Surge" power="20" damageType="Fire" resource="1" resourceBonus="1"/>
   <Passive id="chase" name="Chase" effect="FollowUp" value="1" cost="3" battles="2" item="charm"/>
   <Passive id="kindle" name="Kindle" effect="BoostStart" value="2" cost="2" battles="1" class="mage"/>
   <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" element="Steel" shield="1"/>
-  <Spell id="flare" name="Flare" mp="5" power="100" type="Fire"/>
-  <Spell id="blaze" name="Blaze" mp="5" power="100" type="Fire" target="All"/>
+  <Spell id="flare" name="Flare" mp="5" power="100" damageType="Fire"/>
+  <Spell id="blaze" name="Blaze" mp="5" power="100" damageType="Fire" target="All"/>
   <Spell id="mend" name="Mend" type="Heal" mp="3" power="20"/>
   <Spell id="raise" name="Raise" type="Revive" mp="8"/>
-  <Spell id="pine_cut" name="PineCut" manual="pine" inner="20" power="20" type="Sword" proficiency="10"/>
+  <Spell id="pine_cut" name="PineCut" manual="pine" inner="20" power="20" damageType="Sword" proficiency="10"/>
   <Spell id="pine_mend" name="PineMend" type="Heal" manual="pine" power="5" proficiency="30"/>
   <Spell id="pine_storm" name="PineStorm" manual="pine" power="50"/>
   <Combo id="eclipse" name="Eclipse" members="hero,mage" points="3" power="40" types="Sun,Moon"/>

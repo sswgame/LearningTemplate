@@ -27,7 +27,7 @@ function appendRowInternal(mapRow, name, row) {
 /** @brief 파이프라인 XML 에서 `_permutations` 의 줄마다 @p handle( 이름, 줄 )을 부릅니다. `_op="Remove"` 는 켜는 것이 아닙니다. */
 function readPermutationsInternal(element, handle) {
     for (const child of element.listChild) {
-        if (element.name === '_listpermutation' && child.text !== '' && (child.mapAttribute.get('_op') || {}).value !== 'Remove')
+        if (element.name === '_permutations' && child.text !== '' && (child.mapAttribute.get('_op') || {}).value !== 'Remove')
             handle(child.text.split('=')[0].trim(), child.line);
         readPermutationsInternal(child, handle);
     }

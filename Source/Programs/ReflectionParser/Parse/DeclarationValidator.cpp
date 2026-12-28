@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
@@ -271,6 +272,24 @@ namespace sw
         bool                              bValid     = true;
         const vector<ParsedPropertyInfo>& properties = type._propertyList;
         vector<string_view>               seenAliases{};
+        // 직접 적은 이름(`PROPERTY( Name = "type" )`)이 다른 칸의 속성 이름(`_type` → `type`)과 겹치면 속성으로 읽는 문서(`XMLFields`)에서 한 속성이 두 칸으로 읽힌다.
+        // 칸 이름끼리(`_glide` 와 `_bGlide`)는 보지 않는다 — 씬 · 프리팹 문서는 `_` 를 떼지 않은 이름으로 적어 겹치지 않는다.
+        vector<string> keys{};
+        for ( const ParsedPropertyInfo& prop : properties )
+        {
+            string key = prop._externalKey.empty() ? ReflectionNameUtil::makePropertyAttributeName( prop._name ) : prop._name;
+            for ( size_t otherIndex = 0; otherIndex < keys.size(); ++otherIndex )
+            {
+                const bool bNamedByHand = prop._name != prop._memberName || properties[otherIndex]._name != properties[otherIndex]._memberName;
+                if ( bNamedByHand && StringUtil::equals( key, keys[otherIndex], TextCase::IgnoreCase ) )
+                {
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYKeyDeclared", type._site, "PROPERTY() '%#' and '%#' in '%#' are both written as '%#' in data files - rename one of the two.",
+                                            properties[otherIndex]._memberName, prop._memberName, type._fullyQualifiedName, key );
+                    bValid = false;
+                }
+            }
+            keys.push_back( std::move( key ) );
+        }
         for ( const ParsedPropertyInfo& prop : properties )
         {
             for ( const string& alias : prop._aliases )
