@@ -305,7 +305,7 @@ namespace sw
         if ( AnnotationLookup::parseReflectContainer( marker._spelling, category, wrapperStem ) )
             return;
         StringBuilder<constant::buffer::kMax256> reason;
-        reason.appendFormat( "on '%#' needs a container kind (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),
+        reason.appendFormat( "on '%#' needs a container type (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),
                              AnnotationLookup::annotationArgumentText( marker._spelling, annotation::kReflectContainer._pPrefix ) );
         reportMarker( marker, reason.view() );
     }
