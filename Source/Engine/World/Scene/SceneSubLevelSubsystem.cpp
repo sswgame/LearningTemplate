@@ -794,6 +794,8 @@ namespace sw
 
     void SceneSubLevelSubsystem::restoreState( Scene& scene, State state )
     {
+        // 앞뒤로 하위 레벨이 없으면 오르내린 것이 없다 — 번호를 올리면 플레이를 멈출 때마다 내비메시가 되돌린 씬을 플레이 때의 경계와 견준다.
+        const bool bChanged = _subLevels.empty() == false || state._subLevels.empty() == false;
         _pManager->getSubsystem<SceneStreamingSubsystem>().clearWorlds();
         _subLevels.clear();
         _heldSubLevels.clear(); // 캡처가 싣지 않는다 — 플레이 중에 생긴 것이 다음 플레이로 넘어가지 않는다
@@ -806,6 +808,7 @@ namespace sw
             subLevel._state          = SubLevelState::Loaded;
         }
         rebuildObjectMap();
-        ++_contentSerial;
+        if ( bChanged )
+            ++_contentSerial;
     }
 } // namespace sw
