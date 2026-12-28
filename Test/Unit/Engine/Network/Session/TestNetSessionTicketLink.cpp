@@ -12,6 +12,7 @@
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
@@ -20,6 +21,21 @@
 SW_TEST_FILE_BEGIN( TestNetSessionTicketLink )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 두 세션을 번갈아 갱신하며 @p isDone 이 참이 될 때까지 기다립니다. 시한이 지나면 false 입니다. */
+    template <typename FPredicate>
+    bool pollUntil( NetSessionSubsystem& server, NetSessionSubsystem& client, const FPredicate& isDone )
+    {
+        return test::waitUntil( [&server, &client, &isDone]()
+        {
+            server.update();
+            client.update();
+            return isDone();
+        } );
+    }
+} // namespace
 
 /** @brief [NetSessionTicketLinkTest] 접속 티켓을 켠 서버 설정으로 연 세션만 링크가 티켓을 요구한다고 알리고, 닫으면 남지 않는다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
@@ -165,17 +181,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = NetAddress::makeLoopback( server.getListenPort() );
     SW_REQUIRE_TRUE( client.initialize( clientParams ) );
-    const auto waitFor = [&server, &client]( const auto& isDone )
-    {
-        for ( int32 turn = 0; turn < 2000 && isDone() == false; ++turn )
-        {
-            server.update();
-            client.update();
-            ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
-        }
-        return isDone();
-    };
-    SW_REQUIRE_TRUE( waitFor( [&server, &client]()
+    SW_REQUIRE_TRUE( pollUntil( server, client, [&server, &client]()
     { return server.getConnectedCount() == 1 && client.getConnectedCount() == 1; } ) );
     SW_EXPECT_FALSE( client.getLostReason().has_value() );
 
@@ -183,11 +189,11 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     notification._reason = NetShutdownReason::Maintenance;
     server.sendShutdownNotification( notification );
     NetShutdownNotification received;
-    SW_REQUIRE_TRUE( waitFor( [&client, &received]()
+    SW_REQUIRE_TRUE( pollUntil( server, client, [&client, &received]()
     { return client.tryGetShutdownNotification( received ); } ) );
     SW_EXPECT_TRUE( received._reason == NetShutdownReason::Maintenance );
     server.disconnectPeers();
-    SW_REQUIRE_TRUE( waitFor( [&client]()
+    SW_REQUIRE_TRUE( pollUntil( server, client, [&client]()
     { return client.getLostReason().has_value(); } ) );
     SW_EXPECT_TRUE( *client.getLostReason() == NetDisconnectReason::Remote );
     client.shutdown();
@@ -323,16 +329,8 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     SW_EXPECT_FALSE( client.getLostReason().has_value() );
 
     SW_REQUIRE_TRUE( server.startListening() );
-    bool bConnected = false;
-    for ( int32 turn = 0; turn < 2000 && bConnected == false; ++turn )
-    {
-        server.update();
-        client.update();
-        bConnected = server.getConnectedCount() == 1 && client.getConnectedCount() == 1;
-        if ( bConnected == false )
-            ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
-    }
-    SW_EXPECT_TRUE( bConnected );
+    SW_EXPECT_TRUE( pollUntil( server, client, [&server, &client]()
+    { return server.getConnectedCount() == 1 && client.getConnectedCount() == 1; } ) );
     client.shutdown();
     server.shutdown();
 }
