@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
 namespace sw
@@ -42,5 +43,14 @@ namespace sw
         LightComponent* const pLight    = getOwner().getComponent<LightComponent>();
         if ( pLight != nullptr )
             pLight->setIntensity( _peakIntensity * _strength );
+        const bool bSilent = _sound.empty() || _strength <= 0.0f;
+        if ( bSilent || _soundPeriod <= Duration{} )
+            return;
+        _soundCharge += _strength * kTickInterval.toSecondsFloat32() / _soundPeriod.toSecondsFloat32();
+        if ( _soundCharge < 1.0f )
+            return;
+        _soundCharge = 0.0f;
+        ++_burstCount;
+        (void)GameSound::postEvent( _sound, pScene->getWorldPosition() ); // 소리 창구가 없는 구성에서는 0 이다
     }
 } // namespace sw

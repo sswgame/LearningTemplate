@@ -1,12 +1,13 @@
 /**
  * @file ThreatProximityComponent.h
- * @brief 적이 가까울수록 잡음이 커지는 라디오입니다(사일런트 힐). 세기(0..1)를 내고, 같은 오브젝트에 빛이 있으면 그 세기로 켭니다.
+ * @brief 적이 가까울수록 잡음이 커지는 라디오입니다(사일런트 힐). 세기(0..1)를 내고, 같은 오브젝트에 빛이 있으면 그 세기로 켜고, 잡음 소리를 세기만큼 잦게 냅니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -48,9 +49,18 @@ namespace sw
         float32 _range{ 15.0f };
         PROPERTY( Category = "Proximity Static", DisplayName = "Peak Light", Min = 0.0, Tooltip = "Light intensity at full static" )
         float32 _peakIntensity{ 5.0f };
+        PROPERTY( Category = "Proximity Static", DisplayName = "Sound", Tooltip = "Audio event of one static burst (empty = silent)" )
+        hashed_string _sound{};
+        PROPERTY( Category = "Proximity Static", DisplayName = "Sound Period", Min = 0.05, Units = s, Tooltip = "Time between bursts at full static; weaker static spaces them further apart" )
+        Duration _soundPeriod{ Duration::fromSeconds( 0.4 ) };
 
         PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Strength", Tooltip = "Runtime, 0..1" )
         float32 _strength{ 0.0f };
+        /// 다음 잡음까지 찬 몫(0..1)이다. 세기만큼 빨리 찬다.
+        PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Sound Charge", Tooltip = "Runtime, 0..1" )
+        float32 _soundCharge{ 0.0f };
+        PROPERTY( RuntimeState, Category = "Proximity Static", DisplayName = "Burst Count", Tooltip = "Runtime, static bursts played" )
+        int32 _burstCount{ 0 };
         PROPERTY( Transient )
         vector<GameObject*> _taggedList{};
     };
