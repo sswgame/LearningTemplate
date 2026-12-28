@@ -1,0 +1,26 @@
+<!-- 가라앉은 사원의 황혼 늑대 — 황혼에서 변한 플레이어의 몸(AdventureViewComponent._transformedPrefab). 자리 · 방향 · 걸음 파라미터(Speed)는 뷰가 정한다. -->
+<Prefab formatVersion="0" name="DuskWolf">
+	<GameObject _schemaVersion="0" _name="DuskWolf" _bActive="true">
+		<_components>
+			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
+			                       _bActive="true"
+			                       _localPosition="0,0,0"
+			                       _localRotation="0,0,0"
+			                       _localScale="0.15,0.15,0.15"
+			                       _attachOwner="None"
+			                       _attachOwnerID="0"
+			                       _attachComponent="None"
+			                       _meshID="guid:ff33c92ec9314d20a0d45921e68cc713"
+			                       _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
+			                       _boundsRadius="2.4"
+			                       _gpuSpinSeed="0"
+			                       _bVisible="true"
+			                       _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
+			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
+			                           _bActive="true"
+			                           _animationGraphPath="guid:e4b2c8d17a9f4c3bb5e06a1d2f8c9b34"
+			                           _animationSetPath="guid:87956771c22c4413917706969fbae2de"
+			                           _bPlayOnBegin="true" />
+		</_components>
+	</GameObject>
+</Prefab>

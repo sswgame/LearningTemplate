@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  황혼 늑대의 걸음새 그래프 — AdventureViewComponent 가 애니메이터 Float 파라미터 Speed(걸음 입력 길이 0 ~ 1)를 매 프레임 쓰고,
+  블렌드 스페이스 하나가 서기 · 걷기 클립(models/wild_west/wolf/wolf.animset.xml)을 섞는다.
+-->
+<AnimationGraphAsset entry="Speed">
+	<parameters>
+		<parameter name="Speed" type="Float" />
+	</parameters>
+	<nodes>
+		<node id="1" name="Speed" x="40.0" y="40.0" loopMode="Loop">
+			<blend_space x="Speed" min_x="0" max_x="1">
+				<samples>
+					<sample clip="wolfarmature_idle" x="0" />
+					<sample clip="wolfarmature_walking" x="1" />
+				</samples>
+			</blend_space>
+		</node>
+	</nodes>
+	<links />
+</AnimationGraphAsset>

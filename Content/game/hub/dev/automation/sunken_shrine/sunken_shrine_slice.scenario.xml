@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  가라앉은 사원 미니게임(maps/sunken_shrine)의 두 판 — 이기는 판: 유물고의 개흙게 → 상자의 물결 소리굽쇠 → 물막이에 막힘 → 수문 바퀴 → 물막이 통과 → 수렁 우상. 지는 판: 치지 않고 서서 게에게 쓰러지고(패턴의 집게질), 한 번 더 쓰러진다.
+  가라앉은 사원 미니게임(maps/sunken_shrine)의 두 판 — 이기는 판: 황혼의 틈에서 늑대가 되어 조각 셋(앞뜰 둘 · 유물고 하나)을 모아 부적을 되찾고 → 유물고의 개흙게 → 상자의 물결 소리굽쇠 → 물막이에 막힘 → 수문 바퀴 → 물막이 통과 → 수렁 우상. 지는 판: 치지 않고 서서 게에게 쓰러지고(패턴의 집게질), 한 번 더 쓰러진다.
   플레이어와 같은 입력 맵 액션(Move · Velmora.Use · Velmora.Attack)을 쓴다. 지는 판의 둘째 쓰러짐만 개발 명령(adventure.hurt)이다.
-  자리: 6 m/s 는 프레임마다 0.1 m 라 걸음은 프레임 수로 적는다. 앞뜰(0,0) → 동 90 프레임(x 9, 유물고에 들어서 게이트가 닫힌다) → 동 225(x 31.5) → 동 12(물막이 32.25 앞 32.2 에서 막힌다)
-        → 서 42(x 28) → 북 30(z 3, 바퀴 28,4 곁) → 남 30 → 동 70(x 35, 물막이를 지나 지성소). 게(10.5, ±0.6)는 두 번, 우상(36.3, 0)은 다섯 번(공격 34 - 방어 4 = 30).
+  자리: 6 m/s 는 프레임마다 0.1 m 라 걸음은 프레임 수로 적는다. 앞뜰(0,0) → 틈(0,3) → 조각 (-5,0) · (5,-4) → x 9(유물고에 들어서 게이트가 닫힌다) → 조각 (13,0) → 틈 → x 9(상자) → 동 225(x 31.5) → 동 12(물막이 32.25 앞 32.2 에서 막힌다)
+        → 서 42(x 28) → 북 30(z 3, 바퀴 28,4 곁) → 남 30 → 동 70(x 35, 물막이를 지나 지성소). 게(10.5, ±0.6)는 늑대로 두 번(30 - 4 = 26), 우상(36.3, 0)은 칼로 다섯 번(34 - 4 = 30). 지성소 어귀의 황혼 장막은 부적이 연다.
   틈: 게는 2.5 초 잠복하고, 우상은 2 초 일어선 뒤 체력 절반에서 1.5 초 물을 빨아들인다 — 이기는 판의 공격은 그 안에 끝난다.
-  감시 값: Adventure.Region · PlayerX/Z · Health(4분의 1 하트) · Falls · Treasures · Velmora.Phase · Alive · AttackReady · Session.Flag · Session.Money · Quest.Status · Match.Result.
+  감시 값: Adventure.Region · PlayerX/Z · World · Transformed · ShownTrail · Fragments · Health(4분의 1 하트) · Falls · Treasures · Velmora.Phase · Alive · AttackReady · Session.Flag · Session.Money · Quest.Status · Match.Result.
   실행: App -scenario=dev/game/automation/sunken_shrine/sunken_shrine_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.sunken_shrine)
 -->
-<Scenario name="game.sunken_shrine.sunken_shrine_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.sunken_shrine.sunken_shrine_slice" fixedDelta="0.0166667" timeoutFrames="8400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="sunkenshrine"/>
 	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutFrames="120"/>
 	<Expect watch="Quest.Status" target="sunken_rite" is="Active"/>
@@ -18,9 +18,34 @@
 	<Expect watch="Session.Money" equals="0"/>
 	<Expect watch="Adventure.MapAreas" equals="2"/> <!-- 앞뜰을 방문하고 이웃 유물고가 지도에 보인다 -->
 
+	<!-- 황혼의 틈(0,3): 쓰기로 넘어가면 부적이 없어 늑대가 된다. 쓰기를 누르고 있으면 조각으로 이어지는 냄새 자국이 보인다 -->
+	<ActionAxis name="Move" y="1" frames="30"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="3" tolerance="0.05" timeout="1.5"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.World" is="Shadow" timeoutFrames="10"/>
+	<Expect watch="Adventure.Transformed" equals="1"/>
+	<ActionAxis name="Move" y="-1" frames="20"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="1" tolerance="0.05" timeout="1"/>
+	<ActionPress name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.ShownTrail" atLeast="1" timeoutFrames="30"/>
+	<ActionRelease name="Velmora.Use"/>
+	<!-- 앞뜰의 조각 둘: 서쪽 갈대(-5,0)와 남동쪽 계단(5,-4) -->
+	<ActionAxis name="Move" y="-1" frames="10"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeout="1"/>
+	<ActionAxis name="Move" x="-1" frames="50"/>
+	<WaitUntil watch="Adventure.PlayerX" near="-5" tolerance="0.05" timeout="2"/>
+	<Expect watch="Adventure.Fragments" equals="1"/>
+	<ActionAxis name="Move" x="1" frames="100"/>
+	<WaitUntil watch="Adventure.PlayerX" near="5" tolerance="0.05" timeout="2.5"/>
+	<ActionAxis name="Move" y="-1" frames="40"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.05" timeout="2"/>
+	<Expect watch="Adventure.Fragments" equals="2"/>
+	<ActionAxis name="Move" y="1" frames="40"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeout="2"/>
+
 	<!-- 유물고: 들어서면 게이트가 닫히고 개흙게 둘이 잠복한다. 잠복하는 동안 두 번 휘둘러 둘 다 쓰러뜨린다 -->
-	<ActionAxis name="Move" x="1" frames="90"/>
-	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2.5"/>
+	<ActionAxis name="Move" x="1" frames="40"/>
+	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2"/>
 	<Expect watch="Adventure.Region" is="reliquary"/>
 	<Expect watch="Velmora.Phase" is="Hall"/>
 	<Expect watch="Velmora.Alive" equals="2"/>
@@ -32,6 +57,26 @@
 	<ExpectLog id="Velmora.MonsterDefeated" count="2"/>
 	<Expect watch="Session.Money" equals="6"/>
 	<Expect watch="Adventure.Health" equals="12"/> <!-- 잠복이 끝나기 전에 끝냈다 -->
+	<!-- 유물고 안의 셋째 조각(13,0): 다 모으면 부적을 되찾아 제 모습이 된다. 틈(0,3)으로 돌아가 빛 세계에 나온다 -->
+	<Expect watch="Session.Flag" key="sunkenshrine.tool.dusk_charm" equals="0"/>
+	<ActionAxis name="Move" x="1" frames="40"/>
+	<WaitUntil watch="Adventure.PlayerX" near="13" tolerance="0.05" timeout="2"/>
+	<Expect watch="Adventure.Fragments" equals="3"/>
+	<WaitUntil watch="Session.Flag" key="sunkenshrine.tool.dusk_charm" atLeast="1" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.Transformed" equals="0" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.FragmentCollected" count="3"/>
+	<ActionAxis name="Move" x="-1" frames="130"/>
+	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.05" timeout="3"/>
+	<ActionAxis name="Move" y="1" frames="30"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="3" tolerance="0.05" timeout="1.5"/>
+	<Action name="Velmora.Use"/>
+	<WaitUntil watch="Adventure.World" is="Light" timeoutFrames="10"/>
+	<ExpectLog id="Adventure.WorldShift" count="2"/>
+	<ActionAxis name="Move" y="-1" frames="30"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeout="1.5"/>
+	<ActionAxis name="Move" x="1" frames="90"/>
+	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2.5"/>
+	<Expect watch="Velmora.Phase" is="Explore"/>
 	<!-- 깬 유물고에서 쓰기를 눌러 상자를 연다 — 물결 소리굽쇠(도구 플래그)와 금 20 -->
 	<Expect watch="Session.Flag" key="sunkenshrine.tool.tide_fork" equals="0"/>
 	<Action name="Velmora.Use"/>
@@ -64,6 +109,7 @@
 	<ActionAxis name="Move" x="1" frames="70"/>
 	<WaitUntil watch="Adventure.PlayerX" near="35" tolerance="0.05" timeout="2.5"/>
 	<Expect watch="Session.Flag" key="sunkenshrine.opened.flood_gate" equals="1"/>
+	<Expect watch="Session.Flag" key="sunkenshrine.opened.dusk_veil" equals="1"/>
 	<Expect watch="Adventure.Region" is="sanctum"/>
 	<WaitUntil watch="Velmora.Phase" is="Boss" timeoutFrames="120"/>
 	<Expect watch="Velmora.Alive" equals="1"/>

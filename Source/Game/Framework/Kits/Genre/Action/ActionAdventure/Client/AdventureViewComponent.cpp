@@ -7,9 +7,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
@@ -48,6 +50,8 @@ namespace sw
         /** @brief 이번 프레임에 그린 겹세계 표시의 수입니다 — `wall:<지금 겹의 벽> portal:<틈> lamp:<등불>`. */
         FUNCTION( Watch = "Adventure.ShownLayer", Tooltip = "Layered world marks drawn this frame: walls of the current layer, light portals, shadow lamps" )
         string getShownLayerText() const;
+        FUNCTION( Watch = "Adventure.ShownTrail", Tooltip = "Trail marks drawn this frame while the transformed player senses" )
+        int32 getShownTrailMarkCount() const { return _shownTrailMarkCount; }
 
     protected:
         /** @brief 세운 모습을 지웁니다. */
@@ -69,6 +73,10 @@ namespace sw
         static constexpr float32 kUpdraftWidth     = 0.08f; ///< 상승 기류를 보이는 기둥의 굵기
         static constexpr float32 kShadowGroundTop  = 0.04f; ///< 어둠 겹의 땅 판 윗면 높이. 발판(0.1)보다 낮다
         static constexpr float32 kZoneThickness    = 0.2f;  ///< 틈 · 등불이 듣는 자리를 보이는 납작한 구의 두께
+        static constexpr float32 kFragmentSize     = 0.5f;
+        static constexpr float32 kFragmentHeight   = 0.6f;
+        static constexpr float32 kTrailMarkSize    = 0.25f;
+        static constexpr float32 kTrailMarkHeight  = 0.2f;
 
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 그립니다. */
         void updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director );
@@ -79,8 +87,10 @@ namespace sw
         void showElements( const AdventureGameModeComponent& director, GameObjectManager& manager );
         /** @brief 유물 능력의 물체 · 폭탄 · 안 풀린 발판 · 주민을 보입니다. */
         void showRelicState( const AdventureGameModeComponent& director, const AdventureRegionCatalog& regions, const GameStateComponent& state, GameObjectManager& manager );
-        /** @brief 지금 겹에만 선 벽과, 빛 세계면 틈 · 돌아갈 틈, 어둠이면 등불이 지키는 자리를 보입니다. */
+        /** @brief 지금 겹에만 선 벽과, 빛 세계면 틈 · 돌아갈 틈, 어둠이면 등불이 지키는 자리 · 남은 조각(감각을 켜면 냄새 자국)을 보입니다. */
         void showShadowWorld( const AdventureGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 플레이어 몸을 그립니다 — 변한 모습이고 `_transformedPrefab` 이 있으면 그 몸, 아니면 구입니다. */
+        void showPlayer( const AdventureGameModeComponent& director, GameObjectManager& manager );
         /** @brief 평면 사각 @p min ~ @p max 위에 높이 @p height 의 상자를 앉힙니다. 그렸으면 true 입니다. */
         bool showBlock( const float2& min, const float2& max, float32 height, const SRGBColor& color, GameObjectManager& manager );
         /** @brief 반지름 @p radius 의 자리를 납작한 구로 보입니다. 그렸으면 true 입니다. */
@@ -149,6 +159,14 @@ namespace sw
         SRGBColor _layerWallColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Portal Color", Tooltip = "Area around a light world portal where the mirror works" )
         SRGBColor _portalColor{};
+        PROPERTY( Category = "View", DisplayName = "Fragment Color", Tooltip = "Uncollected fragment in the shadow world" )
+        SRGBColor _fragmentColor{ 1.0f, 0.85f, 0.35f, 1.0f };
+        PROPERTY( Category = "View", DisplayName = "Trail Color", Tooltip = "Trail marks the transformed player senses" )
+        SRGBColor _trailColor{ 0.95f, 0.45f, 0.2f, 1.0f };
+        PROPERTY( Category = "View", DisplayName = "Transformed Prefab", Tooltip = "Body shown while the player is transformed in the shadow world; empty keeps the sphere" )
+        AssetRef<PrefabAsset> _transformedPrefab{};
+        PROPERTY( DefaultName, Category = "View", DisplayName = "Transformed Speed Parameter", Tooltip = "Animator parameter of the transformed body that takes the walk input length (0-1)" )
+        hashed_string _transformedSpeedParameter{ "Speed" };
         PROPERTY( Category = "View", DisplayName = "Burn Height", Min = 0.01, Units = m )
         float32 _burnHeight{ 0.6f };
         PROPERTY( Category = "View", DisplayName = "Burn Fill", Tooltip = "Share of a cell's side the burning box covers", Min = 0.1, Max = 1.0 )
@@ -158,6 +176,8 @@ namespace sw
         PrefabViewPool _cubeViews;
         PROPERTY( Transient )
         PrefabViewPool _sphereViews;
+        PROPERTY( Transient )
+        PrefabViewPool _transformedViews;
         PROPERTY( Transient )
         IdentityToken _burningRevision; ///< `_burningCells` 를 모은 때의 `AdventureElementGrid::getRevision` — 같으면 격자를 다시 훑지 않는다
         PROPERTY( Transient )
@@ -170,12 +190,15 @@ namespace sw
         int32 _shownPortalCount{ 0 };
         PROPERTY( Transient )
         int32 _shownLampCount{ 0 };
+        PROPERTY( Transient )
+        int32 _shownTrailMarkCount{ 0 };
     };
 
     AdventureViewComponent::AdventureViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&AdventureViewComponent::updateAvatar, &AdventureViewComponent::submitInput>() )
         , _cubeViews{ *this }
         , _sphereViews{ *this }
+        , _transformedViews{ *this }
         , _burningRevision{}
         , _burningCells{}
         , _updraftCells{}
@@ -196,9 +219,10 @@ namespace sw
         _burningRevision.reset();
         _burningCells.clear();
         _updraftCells.clear();
-        _shownWallCount   = 0;
-        _shownPortalCount = 0;
-        _shownLampCount   = 0;
+        _shownWallCount      = 0;
+        _shownPortalCount    = 0;
+        _shownLampCount      = 0;
+        _shownTrailMarkCount = 0;
     }
 
     void AdventureViewComponent::updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director )
@@ -212,7 +236,7 @@ namespace sw
         const AdventurePlayerCommand command{ input.getVector2D( _moveAction ), input.wasActionTriggered( _useAction ), input.wasActionTriggered( _cookAction ),
                                               input.wasActionTriggered( _torchAction ),
                                               input.wasActionTriggered( _powerNextAction ), input.wasActionTriggered( _powerUseAction ), input.wasActionTriggered( _stowAction ),
-                                              input.wasActionTriggered( _orbRewardAction ), input.wasActionTriggered( _sprintAction ) };
+                                              input.wasActionTriggered( _orbRewardAction ), input.wasActionTriggered( _sprintAction ), input.isActionDown( _useAction ) };
         (void)director.submitPlayerInput( command ); // 열린 판인지는 위에서 보았다
     }
 
@@ -253,9 +277,32 @@ namespace sw
         }
         showRelicState( director, *pRegions, *pState, manager );
         showShadowWorld( director, manager );
+        showPlayer( director, manager );
+    }
+
+    void AdventureViewComponent::showPlayer( const AdventureGameModeComponent& director, GameObjectManager& manager )
+    {
         const float2& position   = director.getPlayerPosition();
-        const float32 bodyHeight = _playerHeight + director.getRelicState().getAltitude();
-        (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, bodyHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
+        const float32 altitude   = director.getRelicState().getAltitude();
+        const float32 bodyHeight = _playerHeight + altitude;
+        if ( director.getShadowWorld().isTransformed() && _transformedPrefab.empty() == false )
+        {
+            const float2 facing{ static_cast<float32>( FacingDirectionInfo::getStepX( director.getFacing() ) ), static_cast<float32>( FacingDirectionInfo::getStepY( director.getFacing() ) ) };
+            const float2 move = director.getCommandMove();
+            // 걷는 동안은 걷는 쪽을, 서 있으면 마지막으로 본 좌우를 본다(`_facing` 은 x 축 걸음만 돌린다)
+            const float2      heading = move.getLength() > FacingDirectionInfo::kAxisDeadZone ? move : facing;
+            const float32     yaw     = OrientationUtil::computeYaw( float3::fromHorizontal( heading ) );
+            GameObject* const pBody   = _transformedViews.showBody( manager, _transformedPrefab, AbsolutePosition::fromGround( position, altitude ), yaw );
+            if ( pBody != nullptr )
+            {
+                if ( SkeletalAnimatorComponent* const pAnimator = pBody->getComponent<SkeletalAnimatorComponent>() )
+                    (void)pAnimator->getParameters().setNumberByName( _transformedSpeedParameter, move.getLength() );
+            }
+        }
+        else
+        {
+            (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, bodyHeight ), float3{ _playerRadius * 2.0f }, 0.0f, _playerColor );
+        }
         if ( director.getRelicState().isSparking() )
             (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( position, bodyHeight + _playerRadius * 2.0f ), float3{ _playerRadius }, 0.0f, _burnColor );
     }
@@ -359,6 +406,7 @@ namespace sw
         _shownWallCount                        = 0;
         _shownPortalCount                      = 0;
         _shownLampCount                        = 0;
+        _shownTrailMarkCount                   = 0;
         for ( const AdventureLayerWallDef& wall : rules._walls )
         {
             if ( wall._layer == world.getLayer() && showBlock( wall._min, wall._max, kBarrierHeight, _layerWallColor, manager ) )
@@ -370,6 +418,19 @@ namespace sw
             {
                 if ( showZone( lamp, rules._lampRadius, _litBeaconColor, manager ) )
                     ++_shownLampCount;
+            }
+            for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+            {
+                if ( world.hasFragment( fragment._id ) )
+                    continue;
+                (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( fragment._at, kFragmentHeight ), float3{ kFragmentSize }, 0.0f, _fragmentColor );
+                if ( director.isSenseActive() == false )
+                    continue;
+                for ( const float2& mark : fragment._trail )
+                {
+                    if ( _sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( mark, kTrailMarkHeight ), float3{ kTrailMarkSize }, 0.0f, _trailColor ) )
+                        ++_shownTrailMarkCount;
+                }
             }
             return;
         }

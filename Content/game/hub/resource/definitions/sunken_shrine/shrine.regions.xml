@@ -5,7 +5,7 @@
   - reliquary(유물고): 들어서면 게이트가 닫히고 개흙게 둘이 잠복했다 덤빈다. 깬 뒤 쓰기를 누르면 상자에서 물결 소리굽쇠를 얻는다(shrine.dungeons.xml).
     게는 시나리오가 걸어 멈추는 x 9 에서 1.5 m 앞 양옆이다 — 한 번 휘두르면 둘 다 맞는다(공격 34 - 방어 4 = 30, 두 번에 쓰러진다).
   - sluice(수문실): 수문 바퀴(장치)를 소리굽쇠로 돌리면 20 초 동안 물이 빠지고(sunkenshrine.device.drained), 그 사이에 동쪽 물막이(Barrier)에 닿으면 길이 열린다.
-  - sanctum(지성소): 우두머리 수렁 우상. 쓰러뜨리면 clearedFlag 가 켜져 씬의 목표 디렉터가 판을 이긴 것으로 끝낸다.
+  - sanctum(지성소): 황혼 장막(부적이 있어야 지난다) 너머의 우두머리 수렁 우상. 쓰러뜨리면 clearedFlag 가 켜져 씬의 목표 디렉터가 판을 이긴 것으로 끝낸다.
   깃발(visitedFlag · clearedFlag · Barrier 의 flag)은 판 상태에 남는 진행이고 shrine.flags.xml 에 선언한다.
 -->
 <AdventureRegionCatalog>
@@ -22,6 +22,8 @@
 		<Barrier id="flood_gate" min="32.25,-6" max="34,6" flag="sunkenshrine.opened.flood_gate" needs="sunkenshrine.device.drained"/>
 	</Region>
 	<Region id="sanctum" name="지성소" min="34,-6" max="48,6" respawn="35,0" visitedFlag="sunkenshrine.visited.sanctum" clearedFlag="sunkenshrine.cleared.sanctum">
+		<!-- 지성소 어귀의 황혼 장막 — 황혼에서 조각을 모아 되찾은 부적(needs)을 지녀야 지난다. -->
+		<Barrier id="dusk_veil" min="34,-6" max="34.3,6" flag="sunkenshrine.opened.dusk_veil" needs="sunkenshrine.tool.dusk_charm"/>
 		<Boss monster="mire_idol" at="36.3,0"/>
 	</Region>
 </AdventureRegionCatalog>
