@@ -47,7 +47,7 @@ namespace
             probe._type        = PhysicsShapeType3D::Box;
             probe._halfExtents = float3{ 0.05f, 0.05f, 0.05f };
             vector<PhysicsBodyHandle> bodies;
-            (void)scene.overlapShape( probe, position, quaternion{}, PhysicsQueryFilter{}, bodies );
+            (void)scene.overlapShape( probe, position, quaternion{}, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, bodies );
             return contains( bodies, body );
         }
 
@@ -57,7 +57,7 @@ namespace
             probe._type        = PhysicsShapeType2D::Box;
             probe._halfExtents = float2{ 0.05f, 0.05f };
             vector<PhysicsBodyHandle> bodies;
-            (void)scene.overlapShape( probe, position, 0.0f, PhysicsQueryFilter{}, bodies );
+            (void)scene.overlapShape( probe, position, 0.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, bodies );
             return contains( bodies, body );
         }
 

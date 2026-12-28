@@ -69,9 +69,8 @@ namespace sw
                 const float32 length    = segment.getLength();
                 if ( length <= MathUtil::kEpsilon )
                     return false;
-                PhysicsQueryFilter filter;
-                filter._layerMask = layerMask;
-                PhysicsCastHit3D hit;
+                const PhysicsQueryFilter filter{ PhysicsLayerMask::makeFromBits( layerMask ) }; // 층은 이펙트 데이터(`VFXCollisionDef::_layerMask`)가 적는다
+                PhysicsCastHit3D         hit;
                 if ( _scene.raycast( worldFrom, segment * ( 1.0f / length ), length, filter, hit ) == false )
                     return false;
                 outHit._point  = float3::transform( hit._point, _inverseWorld );

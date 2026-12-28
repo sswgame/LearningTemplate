@@ -403,9 +403,8 @@ namespace sw
 
         // 레이어 행렬이 이 콜라이더와 부딪히게 둔 레이어만, 트리거까지 본다(트리거도 겹침을 받는다). 자기 바디는 뺀다.
         const CollisionLayers& layers = pScene->getLayerCollision();
-        PhysicsQueryFilter     filter;
+        PhysicsQueryFilter     filter{ PhysicsLayerMask::makeFromBits( layers.getLayerMask( _bodyLayer ) ) };
         filter._ignoreBody       = _body;
-        filter._layerMask        = layers.getLayerMask( _bodyLayer );
         filter._bIncludeTriggers = SW_TRUE;
 
         SweepScratch2D&         scratch   = physics.getSweepScratch2D();

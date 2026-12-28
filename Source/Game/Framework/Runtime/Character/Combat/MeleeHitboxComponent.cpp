@@ -204,7 +204,7 @@ namespace sw
         vector<float3>& currentList = _bladeScratchList;
         currentList.clear();
         collectBlade( currentList );
-        MeleeHitParams params;
+        MeleeHitParams params{ PhysicsLayerMask::makeAll() }; // 칼날은 몸 · 부술 것을 가리지 않고 맞힌다(`HitWindow` 와 같다)
         params._radius = _bladeRadius;
         params._damage = static_cast<float32>( _damage );
         params._bIs2D  = true;

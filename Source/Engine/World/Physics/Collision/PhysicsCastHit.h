@@ -14,26 +14,59 @@
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 #include "Engine/World/Physics/PhysicsBodyType.h"
 
+#include <limits>
+
 namespace sw
 {
     /**
-     * @brief 질의가 무엇을 볼지 정합니다. 레이어는 비트 마스크(비트 n = 레이어 n)이고, 기본은 모든 레이어를 보며 트리거는 제외합니다.
-     * @details 레이어 테이블(`PhysicsSettings`)은 바디끼리의 충돌만 정한다. 질의는 이 마스크만 본다(유니티의 `layerMask` 와 같다).
+     * @class PhysicsLayerMask
+     * @brief 물리 질의가 볼 레이어의 집합입니다(비트 n = 레이어 n). 기본값이 없고 정수에서 저절로 바뀌지 않아, 질의를 쓰는 쪽이 볼 층을 반드시 고른다.
+     * @details 유니티의 `layerMask` 는 빠뜨릴 수 있는 인자라 빠뜨리면 모든 층을 본다 — 땅 · 지붕을 찾는 광선이 캐릭터 몸을 맞히는 결함이 거기서 나온다. 언리얼의 채널 질의
+     *          (`LineTraceByChannel`)처럼 필수로 둔다. 땅은 `ScenePhysicsSubsystem::getGroundQueryLayerMask`, 트레이스 채널은 `ScenePhysicsSubsystem::makeTraceFilter`,
+     *          프로필 하나는 `PhysicsSettings::findLayerMask` 가 준다.
+     */
+    class PhysicsLayerMask
+    {
+    public:
+        /** @brief 아무 층도 보지 않습니다(층을 모으는 시작 값). */
+        static constexpr PhysicsLayerMask makeEmpty() { return PhysicsLayerMask{ 0u }; }
+        /** @brief 모든 층입니다. 캐릭터 · 래그돌 · 파편도 맞으니 땅 · 지붕을 찾는 질의에는 쓰지 않습니다. */
+        static constexpr PhysicsLayerMask makeAll() { return PhysicsLayerMask{ ~0u }; }
+        /** @brief 데이터가 든 비트를 그대로 옮깁니다(VFX 충돌 층 · 응답 표의 행). */
+        static constexpr PhysicsLayerMask makeFromBits( uint32 bits ) { return PhysicsLayerMask{ bits }; }
+        /** @brief 레이어 하나입니다. 마스크 폭 밖 번호는 아무 층도 아닙니다. */
+        static constexpr PhysicsLayerMask makeLayer( uint8 layer ) { return PhysicsLayerMask{ layer < std::numeric_limits<uint32>::digits ? 1u << layer : 0u }; }
+
+        /** @brief 레이어가 들어 있으면 true 입니다. 마스크 폭 밖 번호는 false 입니다. */
+        constexpr bool contains( uint8 layer ) const { return ( _bits & makeLayer( layer )._bits ) != 0; }
+        /** @brief 볼 층이 하나도 없으면 true 입니다. */
+        constexpr bool isEmpty() const { return _bits == 0; }
+        /** @brief 비트입니다(비트 n = 레이어 n). */
+        constexpr uint32 getBits() const { return _bits; }
+
+        constexpr PhysicsLayerMask operator|( PhysicsLayerMask other ) const { return PhysicsLayerMask{ _bits | other._bits }; }
+        constexpr bool             operator==( PhysicsLayerMask other ) const { return _bits == other._bits; }
+
+    private:
+        explicit constexpr PhysicsLayerMask( uint32 bits )
+            : _bits{ bits }
+        {
+        }
+
+    private:
+        uint32 _bits;
+    };
+
+    /**
+     * @brief 질의가 무엇을 볼지 정합니다. 볼 층은 만들 때 반드시 적고(`PhysicsQueryFilter{ 층 }` — 빈 필터는 컴파일되지 않는다), 트리거는 켜야 봅니다.
+     * @details 레이어 테이블(`PhysicsSettings`)은 바디끼리의 충돌만 정한다. 질의는 이 마스크만 본다.
      */
     struct PhysicsQueryFilter
     {
-        /** @brief 모든 레이어를 보는 `_layerMask` 입니다(유니티 `Physics.AllLayers`). 질의 인자의 `layerMask` 도 이 값을 쓴다. */
-        static constexpr uint32 kAllLayers = MathUtil::kMaxUInt32;
-
-        static constexpr uint8 kLayerCount = 32; ///< 레이어 마스크가 uint32 다
-
+        PhysicsLayerMask  _layerMask;           ///< 볼 층. 기본값이 없다(`PhysicsLayerMask`)
         PhysicsBodyHandle _ignoreBody{};        ///< 이 바디는 보지 않는다(쏘는 쪽 자신).
         uint64            _ignoreUserData{ 0 }; ///< 0 이 아니면 사용자 값이 이것인 바디는 모두 보지 않는다(쏘는 오브젝트의 래그돌 뼈와 무기 전부).
-        uint32            _layerMask{ kAllLayers };
         bool              _bIncludeTriggers{ SW_FALSE };
-
-        /** @brief 레이어가 마스크에 포함되는지 반환합니다. */
-        bool canAcceptLayer( uint8 layer ) const { return layer < kLayerCount && ( _layerMask & ( 1u << layer ) ) != 0; }
     };
 
     /** @brief 레이나 셰이프 캐스트가 처음 닿은 지점입니다. */

@@ -16,12 +16,7 @@ namespace sw
     {
     }
 
-    bool ScenePhysicsRaycastQuery::raycast( const float3& from, const float3& to, uint64 ignoreObjectID, WorldRayHit& outHit ) const
-    {
-        return raycastLayers( from, to, ignoreObjectID, PhysicsQueryFilter::kAllLayers, outHit );
-    }
-
-    bool ScenePhysicsRaycastQuery::raycastLayers( const float3& from, const float3& to, uint64 ignoreObjectID, uint32 layerMask, WorldRayHit& outHit ) const
+    bool ScenePhysicsRaycastQuery::raycast( const float3& from, const float3& to, PhysicsLayerMask layerMask, uint64 ignoreObjectID, WorldRayHit& outHit ) const
     {
         outHit               = WorldRayHit{};
         const float3  delta  = to - from;
@@ -73,7 +68,7 @@ namespace sw
         if ( length <= kTargetSkin )
             return true;
         WorldRayHit hit;
-        if ( raycastLayers( from, to - path * ( kTargetSkin / length ), viewerObjectID, filter->_layerMask, hit ) == false )
+        if ( raycast( from, to - path * ( kTargetSkin / length ), filter->_layerMask, viewerObjectID, hit ) == false )
             return true;
         return targetObjectID != 0 && hit._objectID == targetObjectID;
     }

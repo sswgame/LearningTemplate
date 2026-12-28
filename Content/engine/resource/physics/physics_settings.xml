@@ -19,6 +19,8 @@
 		<CollisionChannelDef _name="Projectile" _type="Object" _defaultResponse="Ignore" />
 		<CollisionChannelDef _name="Visibility" _type="Trace" _defaultResponse="Block" />
 		<CollisionChannelDef _name="Camera" _type="Trace" _defaultResponse="Ignore" />
+		<!-- 하늘 · 해를 가리는 것(지붕 · 그늘) — 세상만 막는다. 곁의 캐릭터 · 래그돌 · 파편은 비를 막지도 그늘을 드리우지도 않는다 -->
+		<CollisionChannelDef _name="Sky" _type="Trace" _defaultResponse="Ignore" />
 	</_channels>
 	<!-- 프로필 — 차례가 바디의 레이어 번호(0..31), 바디 · 콜라이더는 이름으로 고른다. 두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽이다. -->
 	<_profiles>
@@ -32,6 +34,7 @@
 				<CollisionResponseDef _channel="Trigger" _response="Overlap" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
 				<CollisionResponseDef _channel="Camera" _response="Block" />
+				<CollisionResponseDef _channel="Sky" _response="Block" />
 			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Static" _objectChannel="WorldStatic">
@@ -42,6 +45,7 @@
 				<CollisionResponseDef _channel="Debris" _response="Block" />
 				<CollisionResponseDef _channel="Projectile" _response="Block" />
 				<CollisionResponseDef _channel="Camera" _response="Block" />
+				<CollisionResponseDef _channel="Sky" _response="Block" />
 			</_responses>
 		</CollisionProfileDef>
 		<CollisionProfileDef _name="Character" _objectChannel="Pawn">

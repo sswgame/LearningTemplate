@@ -14,6 +14,7 @@
 namespace sw
 {
     class GameObjectManager;
+    class PhysicsLayerMask;
 
     /** @brief 광선이 처음 맞은 것입니다. */
     struct WorldRayHit
@@ -36,8 +37,8 @@ namespace sw
         IRaycastQuery( const IRaycastQuery& )            = default;
         IRaycastQuery& operator=( const IRaycastQuery& ) = default;
 
-        /** @brief @p from 에서 @p to 까지의 선분이 처음 맞는 막는 바디를 구합니다. @p ignoreObjectID 의 바디는 건너뛰며, 맞으면 true 입니다. */
-        virtual bool raycast( const float3& from, const float3& to, uint64 ignoreObjectID, WorldRayHit& outHit ) const = 0;
+        /** @brief @p from 에서 @p to 까지의 선분이 처음 맞는 막는 바디를 @p layerMask 의 층에서 구합니다. @p ignoreObjectID 의 바디는 건너뛰며, 맞으면 true 입니다. */
+        virtual bool raycast( const float3& from, const float3& to, PhysicsLayerMask layerMask, uint64 ignoreObjectID, WorldRayHit& outHit ) const = 0;
     };
 
     /**
@@ -50,16 +51,12 @@ namespace sw
     public:
         explicit ScenePhysicsRaycastQuery( const GameObjectManager& manager );
 
-        bool raycast( const float3& from, const float3& to, uint64 ignoreObjectID, WorldRayHit& outHit ) const override;
+        bool raycast( const float3& from, const float3& to, PhysicsLayerMask layerMask, uint64 ignoreObjectID, WorldRayHit& outHit ) const override;
         /**
          * @brief @p from 에서 @p to 가 보이면 true 입니다. 보는 쪽(@p viewerObjectID)은 건너뛰고, 처음 맞은 것이 없거나 대상(@p targetObjectID) 자신이면 보이는 것으로 봅니다.
-         * @details `raycast` 와 달리 트레이스 채널 `Visibility` 를 막는 바디만 가린다(언리얼 `LineOfSightTo`). 손에 든 무기 · 파편은 그 채널을 무시한다(`physics_settings.xml` 의 `Debris`).
+         * @details 층을 받지 않고 트레이스 채널 `Visibility` 를 막는 바디만 가린다(언리얼 `LineOfSightTo`). 손에 든 무기 · 파편은 그 채널을 무시한다(`physics_settings.xml` 의 `Debris`).
          */
         bool hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const;
-
-    private:
-        /** @brief @p layerMask 에 든 레이어의 바디만 보는 `raycast` 입니다. */
-        bool raycastLayers( const float3& from, const float3& to, uint64 ignoreObjectID, uint32 layerMask, WorldRayHit& outHit ) const;
 
     private:
         const GameObjectManager& _manager;

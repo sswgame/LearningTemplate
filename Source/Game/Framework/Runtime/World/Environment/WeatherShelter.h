@@ -19,7 +19,12 @@ namespace sw
         /** @brief 지붕을 찾는 기본 거리(m)입니다. */
         static constexpr float32 kShelterDistance = 20.0f;
 
-        /** @brief @p position 바로 위 @p distance 안에 바디가 있으면 true 입니다. @p ignoreObjectID 의 바디는 건너뜁니다(0 이면 건너뛰지 않는다). 3D 물리가 없으면 false 입니다. */
+        /**
+         * @brief @p position 에서 @p direction 으로 @p distance 안의 하늘 · 해가 가려졌으면 true 입니다. @p ignoreObjectID 의 바디는 건너뜁니다(0 이면 건너뛰지 않는다). 3D 물리가 없으면 false 입니다.
+         * @details 트레이스 채널 `Sky` 를 막는 프로필(`physics_settings.xml` 의 Default · Static)만 가린다 — 곁의 캐릭터 · 래그돌 · 파편은 지붕도 그늘도 아니다.
+         */
+        [[nodiscard]] static bool isSkyBlocked( const GameObjectManager& manager, const float3& position, const float3& direction, float32 distance, uint64 ignoreObjectID );
+        /** @brief @p position 바로 위 @p distance 안에 지붕이 있으면 true 입니다(위로 쏜 `isSkyBlocked`). */
         [[nodiscard]] static bool isSheltered( const GameObjectManager& manager, const float3& position, float32 distance, uint64 ignoreObjectID );
         /** @brief @p position 에서 하늘이 열린 비율(0 = 실내, 1 = 트인 하늘)입니다. 위 하나와 고도 45 도 네 방향을 쏘아 열린 광선의 비율을 냅니다. */
         [[nodiscard]] static float32 computeSkyOpenness( const GameObjectManager& manager, const float3& position, float32 distance );

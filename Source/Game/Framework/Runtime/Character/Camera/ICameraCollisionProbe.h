@@ -65,8 +65,8 @@ namespace sw
         void collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& layers, vector<uint64>& inoutObjectIDs ) const override;
 
     private:
-        /** @brief 프리셋 레이어 이름을 물리 레이어 마스크로 바꿉니다. 물리 설정이 없는 씬은 모든 레이어이고, 맞는 레이어가 하나도 없으면 0 입니다. */
-        uint32 computeLayerMask( const vector<hashed_string>& layers ) const;
+        /** @brief 프리셋 레이어 이름을 물리 레이어 마스크로 바꿉니다. 물리 설정이 없는 씬이거나 맞는 레이어가 하나도 없으면 빈 마스크입니다. */
+        PhysicsLayerMask computeLayerMask( const vector<hashed_string>& layers ) const;
 
     private:
         const GameObjectManager*         _pManager;

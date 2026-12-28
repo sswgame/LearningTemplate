@@ -415,13 +415,12 @@ namespace sw
                     static const hashed_string s_damage( kParamDamage );
                     static const hashed_string s_impulse( kParamImpulse );
                     static const hashed_string s_foliage( kParamFoliage );
-                    MeleeHitParams             params;
-                    params._type      = context._fired._name;
-                    params._radius    = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
-                    params._damage    = context._entry.getFloatParam( s_damage );
-                    params._impulse   = context._entry.getFloatParam( s_impulse );
-                    params._layerMask = PhysicsQueryFilter::kAllLayers;
-                    params._bIs2D     = context._component.is2D();
+                    MeleeHitParams             params{ PhysicsLayerMask::makeAll() }; // 칼날은 몸 · 래그돌 · 부술 것을 가리지 않고 맞힌다
+                    params._type    = context._fired._name;
+                    params._radius  = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
+                    params._damage  = context._entry.getFloatParam( s_damage );
+                    params._impulse = context._entry.getFloatParam( s_impulse );
+                    params._bIs2D   = context._component.is2D();
                     (void)MeleeHit::sweep( context._owner, state._previousPoints, currentList, params, MeleeHit::getProcessAuthority(),
                                            state._hitTargets, state._sweepScratch );
                     // 칼날이 지난 풀을 벤다 — 보이는 효과라 권위와 상관없이 각자의 씬에서 벤다.

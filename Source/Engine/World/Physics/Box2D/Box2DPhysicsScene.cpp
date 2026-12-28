@@ -569,7 +569,7 @@ namespace sw
     {
         b2QueryFilter queryFilter = b2DefaultQueryFilter();
         queryFilter.categoryBits  = ~kSolidShapeBit;
-        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask );
+        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask.getBits() );
         return queryFilter;
     }
 

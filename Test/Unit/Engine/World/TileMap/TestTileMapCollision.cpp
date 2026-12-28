@@ -91,7 +91,7 @@ namespace
                 probe._type        = PhysicsShapeType2D::Box;
                 probe._halfExtents = float2{ 0.05f, 0.05f };
                 vector<PhysicsBodyHandle> bodies;
-                (void)_pScene->overlapShape( probe, world, 0.0f, PhysicsQueryFilter{}, bodies );
+                (void)_pScene->overlapShape( probe, world, 0.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, bodies );
                 return bodies;
             }
 

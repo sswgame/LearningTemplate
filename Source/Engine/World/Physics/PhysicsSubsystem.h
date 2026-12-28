@@ -74,16 +74,29 @@ namespace sw
         static float3 getConfiguredGravity();
         /** @brief `getConfiguredGravity()` 의 크기(m/s²)입니다. 아래(-Y) 방향만 쓰는 계산이 읽습니다. */
         static float32 getConfiguredGravityMagnitude();
-        /** @brief 땅 광선의 층 마스크입니다(`PhysicsSettings::_groundQueryLayers`). 엔진 서비스가 없는 실행(손수 만든 테스트)에는 씬도 없어 모든 층이다. */
-        static uint32 getGroundQueryLayerMask();
+        /** @brief 땅 광선의 층 마스크입니다(`PhysicsSettings::_groundQueryLayers`). 설정을 적용할 때 한 번 만든다. 질의하는 쪽은 `ScenePhysicsSubsystem::getGroundQueryLayerMask` 로 읽는다. */
+        PhysicsLayerMask getGroundQueryLayerMask() const { return _groundQueryLayerMask; }
+        /** @brief 트레이스 채널의 층 마스크입니다. 설정을 적용할 때 채널마다 한 번 만든다. 모르는 이름 · 오브젝트 채널이면 오류를 남기고 없음입니다. */
+        [[nodiscard]] optional<PhysicsLayerMask> findTraceLayerMask( const hashed_string& traceChannel ) const;
 
     private:
+        /** @brief 트레이스 채널 하나와 그 채널을 막는 층입니다. */
+        struct TraceLayerMask
+        {
+            hashed_string    _channel;
+            PhysicsLayerMask _layers;
+        };
+
+        /** @brief 검사를 지난 설정을 들이고 거기서 나오는 층 마스크를 다시 만듭니다. 설정이 바뀌는 유일한 길이다. */
+        void applySettings( const PhysicsSettings& settings );
         /** @brief 씬을 만들 수 있는지 봅니다(초기화 · 설정 검사). 아니면 @p pCaller 이름으로 알리고 false 입니다. */
         [[nodiscard]] bool canCreateScene( const PhysicsSettings& settings, const utf8* pCaller ) const;
 
     private:
-        PhysicsSettings _settings;
-        uint8           _bInitialized : 1;
+        PhysicsSettings        _settings;
+        PhysicsLayerMask       _groundQueryLayerMask; ///< `_settings` 에서 만든 값(`applySettings`)
+        vector<TraceLayerMask> _traceLayerMasks;      ///< 위와 같다 — 트레이스 채널마다 하나
+        uint8                  _bInitialized : 1;
 
         SW_SUBSYSTEM_SLOT( PhysicsSubsystem, Required, GameVisible );
     };

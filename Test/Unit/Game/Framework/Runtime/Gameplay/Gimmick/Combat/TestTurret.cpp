@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/SubLevelMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -48,7 +49,7 @@ namespace
         {
         }
 
-        bool raycast( const float3& from, const float3& to, uint64 /*ignoreObjectID*/, WorldRayHit& outHit ) const override
+        bool raycast( const float3& from, const float3& to, PhysicsLayerMask /*layerMask*/, uint64 /*ignoreObjectID*/, WorldRayHit& outHit ) const override
         {
             const bool bStaysOnOneSide = from._z >= _wallZ || to._z < _wallZ;
             if ( _bWall == SW_FALSE || bStaysOnOneSide )

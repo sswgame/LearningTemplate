@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -31,7 +32,7 @@ namespace sw
         const float3  origin    = pRoot->getWorldPosition();
         const float3  direction = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() ).normalized();
         WorldRayHit   hit;
-        const bool    bHit   = ScenePhysicsRaycastQuery{ context.getManager() }.raycast( origin, origin + direction * _maxLength, getOwnerObjectID(), hit );
+        const bool    bHit   = ScenePhysicsRaycastQuery{ context.getManager() }.raycast( origin, origin + direction * _maxLength, PhysicsLayerMask::makeAll(), getOwnerObjectID(), hit );
         const float32 length = bHit ? _maxLength * hit._fraction : _maxLength;
         if ( MathUtil::abs( length - _length ) <= kResizeTolerance )
             return;

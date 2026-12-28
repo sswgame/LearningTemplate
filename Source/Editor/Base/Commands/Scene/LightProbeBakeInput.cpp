@@ -40,7 +40,7 @@ namespace sw
             {
                 const float32    maxDistance = ( distance < 0.0f ) ? kMaxRayDistance : MathUtil::max( distance - kSurfaceOffset, 0.0f );
                 PhysicsCastHit3D hit;
-                return maxDistance > 0.0f && physics.raycast( origin, toLight, maxDistance, PhysicsQueryFilter{}, hit );
+                return maxDistance > 0.0f && physics.raycast( origin, toLight, maxDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ); // 정적 콜라이더만 든 씬이다(`collectInput`)
             }
         };
     } // namespace
@@ -113,7 +113,7 @@ namespace sw
             {
                 PhysicsCastHit3D hit;
                 float3           radiance{ 0.0f, 0.0f, 0.0f };
-                if ( physics.raycast( probePosition, direction, Internal::kMaxRayDistance, PhysicsQueryFilter{}, hit ) )
+                if ( physics.raycast( probePosition, direction, Internal::kMaxRayDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) )
                 {
                     // 닿은 면이 튕겨 보내는 빛 — 반사율 × 그 면이 받는 직접광(조명 식과 같은 단위).
                     const float3 surface = hit._point + hit._normal * Internal::kSurfaceOffset;

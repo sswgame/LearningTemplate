@@ -243,6 +243,8 @@ namespace sw
          * @details 설정이 없거나 모르는 · 오브젝트 채널이면 오류를 남기고 nullopt 입니다(모두 맞는 필터로 대신하지 않는다). 쏘는 쪽 무시 칸은 부르는 쪽이 채운다.
          */
         [[nodiscard]] optional<PhysicsQueryFilter> makeTraceFilter( const hashed_string& traceChannel ) const;
+        /** @brief 땅 · 발밑을 찾는 질의가 볼 층(걸을 수 있는 세계, 데이터 `PhysicsSettings::_groundQueryLayers`)입니다. 물리 서비스가 없으면 맞을 바디도 없어 빈 층입니다. */
+        PhysicsLayerMask getGroundQueryLayerMask() const;
 
         /**
          * @brief 이 씬의 고정 스텝(초)을 엔진 설정 대신 @p seconds 로 둡니다. 0 이면 엔진 설정으로 돌아갑니다. 다음 스텝 전에 누적기를 다시 맞춥니다.

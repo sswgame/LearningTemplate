@@ -393,12 +393,12 @@ namespace sw
         const IAudioOcclusionQuery* pQuery = _pOcclusionOverride;
         if ( pQuery == nullptr && pScene3D != nullptr )
         {
-            physicsQuery.setScene( pScene3D, MathUtil::kMaxUInt32 );
+            physicsQuery.setScene( pScene3D, PhysicsLayerMask::makeAll() );
             pQuery = &physicsQuery;
         }
         else if ( pQuery == nullptr && pScene2D != nullptr )
         {
-            physicsQuery.setScene( pScene2D, MathUtil::kMaxUInt32 );
+            physicsQuery.setScene( pScene2D, PhysicsLayerMask::makeAll() );
             pQuery = &physicsQuery;
         }
         const uint32 emitterCount = static_cast<uint32>( _emitterSnapshots.size() );

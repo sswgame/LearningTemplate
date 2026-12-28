@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
@@ -32,15 +33,15 @@ namespace sw
         ~PhysicsAudioOcclusionQuery() override = default;
 
         /** @brief 쏠 3D 씬과 레이어 마스크입니다(2D 씬은 놓습니다). */
-        void setScene( const IPhysicsScene3D* pScene, uint32 layerMask );
+        void setScene( const IPhysicsScene3D* pScene, PhysicsLayerMask layerMask );
         /** @brief 쏠 2D 씬과 레이어 마스크입니다(3D 씬은 놓습니다). */
-        void setScene( const IPhysicsScene2D* pScene, uint32 layerMask );
+        void setScene( const IPhysicsScene2D* pScene, PhysicsLayerMask layerMask );
         /** @brief 가림은 막힌 레이의 비율(0, 1/3, 2/3, 1)입니다. 레이로는 길을 모르므로 회절과 겉보기 위치는 없습니다. */
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;
 
     private:
         const IPhysicsScene3D* _pScene3D;  /**< 쏠 3D 씬입니다. */
         const IPhysicsScene2D* _pScene2D;  /**< 쏠 2D 씬입니다(3D 씬이 없을 때만). */
-        uint32                 _layerMask; /**< 볼 레이어입니다. */
+        PhysicsLayerMask       _layerMask; /**< 볼 레이어입니다. */
     };
 } // namespace sw

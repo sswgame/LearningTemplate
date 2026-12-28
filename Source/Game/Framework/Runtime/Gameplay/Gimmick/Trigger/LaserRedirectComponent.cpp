@@ -5,6 +5,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -25,7 +26,7 @@ namespace sw
         for ( uint32 bounce = 0; bounce <= kMaxBounce; ++bounce )
         {
             WorldRayHit hit;
-            if ( query.raycast( from, from + heading * remaining, ignore, hit ) == false )
+            if ( query.raycast( from, from + heading * remaining, PhysicsLayerMask::makeAll(), ignore, hit ) == false )
                 return false;
             const GameObject* const     pHit   = manager.findGameObjectByID( hit._objectID );
             const bool                  bCube  = pHit != nullptr && pHit->getComponent<LaserRedirectComponent>() != nullptr;

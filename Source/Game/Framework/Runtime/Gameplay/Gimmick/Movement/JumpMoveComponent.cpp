@@ -10,6 +10,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
@@ -142,9 +143,10 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        const float3       origin = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
-        CharacterHitResult hit;
-        const bool         bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, PhysicsQueryFilter::kAllLayers, getOwner().getObjectID(), hit );
+        const float3           origin      = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
+        const PhysicsLayerMask groundLayer = manager.getSubsystem<ScenePhysicsSubsystem>().getGroundQueryLayerMask(); // 발밑에 낀 다른 몸 · 파편이 상자를 가리지 않는다
+        CharacterHitResult     hit;
+        const bool             bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, groundLayer, getOwner().getObjectID(), hit );
         if ( bHit == false || hit._pObject == nullptr )
             return;
         GameObject* const       pObject = manager.findGameObjectByID( hit._pObject->getObjectID() );

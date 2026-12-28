@@ -3,6 +3,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/LaserRedirectComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -19,7 +20,7 @@ namespace
         uint64 _cubeID{ 0 };
         bool       _bWall{ false };
 
-        bool raycast( const sw::float3& from, const sw::float3& to, uint64, sw::WorldRayHit& outHit ) const override
+        bool raycast( const sw::float3& from, const sw::float3& to, sw::PhysicsLayerMask, uint64, sw::WorldRayHit& outHit ) const override
         {
             const sw::float3 delta = to - from;
             outHit                 = sw::WorldRayHit{};

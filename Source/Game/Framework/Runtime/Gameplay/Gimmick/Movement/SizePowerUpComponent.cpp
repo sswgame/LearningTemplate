@@ -58,7 +58,7 @@ namespace sw
         {
             const float3       top = pRoot->getWorldPosition() + float3{ 0.0f, _bodyHeight, 0.0f };
             CharacterHitResult hit;
-            if ( CharacterHitResult::raycast3D( *pManager, top, float3{ 0.0f, 1.0f, 0.0f }, _bodyHeight * ( _grownScale - 1.0f ), PhysicsQueryFilter::kAllLayers, getOwner().getObjectID(), hit ) )
+            if ( CharacterHitResult::raycast3D( *pManager, top, float3{ 0.0f, 1.0f, 0.0f }, _bodyHeight * ( _grownScale - 1.0f ), PhysicsLayerMask::makeAll(), getOwner().getObjectID(), hit ) )
                 return false;
         }
         pRoot->setLocalScale( pRoot->getLocalScale() * _grownScale );

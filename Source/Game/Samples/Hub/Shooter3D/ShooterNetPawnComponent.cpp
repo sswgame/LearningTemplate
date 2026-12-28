@@ -1371,7 +1371,7 @@ namespace sw
         }
     }
 
-    bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
+    bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask,
                                                         vector<PhysicsCastHit3D>& inoutCastScratchList, CharacterHitResult& outHit )
     {
         const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
@@ -1386,9 +1386,8 @@ namespace sw
         const WorldOrigin& origin      = manager.getWorldOrigin();
         Ray                absoluteRay = ray;
         absoluteRay._origin            = origin.toAbsolute( ray._origin );
-        PhysicsQueryFilter filter;
-        filter._layerMask = layerMask;
-        bool bHit         = false;
+        const PhysicsQueryFilter filter{ layerMask };
+        bool                     bHit = false;
         for ( size_t bodyIndex = 0; bodyIndex < nowList.size(); ++bodyIndex )
         {
             // 과거 자세의 바디를 쏜 광선을 지금 자세의 바디로 옮겨 실제 셰이프에 묻는다. 다른 바디에 먼저 닿아도 이 바디만 본다.
@@ -1414,7 +1413,7 @@ namespace sw
         return bHit;
     }
 
-    bool ShooterNetPawnComponent::raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick,
+    bool ShooterNetPawnComponent::raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask, uint64 ignoreObjectID, ControlViewTick viewTick,
                                                   CharacterHitResult& outHit )
     {
         if ( findServerPawn( shooter.getHandle() ) == nullptr || findGameMode() == nullptr )
@@ -1432,7 +1431,7 @@ namespace sw
         return presentTick - viewTick.getServerTick( presentTick );
     }
 
-    bool ShooterNetPawnComponent::traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks,
+    bool ShooterNetPawnComponent::traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, PhysicsLayerMask layerMask, uint64 ignoreObjectID, float64 rewindTicks,
                                                 CharacterHitResult& outHit )
     {
         const ServerPawn* const         pShooter  = findServerPawn( shooter.getHandle() );

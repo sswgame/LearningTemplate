@@ -29,7 +29,7 @@ namespace sw::editor
             if ( query._pPhysics != nullptr )
             {
                 PhysicsCastHit3D physicsHit{};
-                if ( query._pPhysics->raycast( ray._origin, ray._direction, maxReach, PhysicsQueryFilter{}, physicsHit ) )
+                if ( query._pPhysics->raycast( ray._origin, ray._direction, maxReach, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, physicsHit ) )
                 {
                     best._position = physicsHit._point;
                     best._normal   = physicsHit._normal;

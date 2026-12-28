@@ -35,7 +35,7 @@ namespace sw
                 const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
                 if ( pScene == nullptr )
                     return false;
-                PhysicsQueryFilter filter;
+                PhysicsQueryFilter filter{ PhysicsLayerMask::makeAll() }; // 움직이는 것은 아래에서 바디 종류로 거른다
                 filter._ignoreUserData = ignoreObjectID;
                 inoutScratchList.clear();
                 (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutScratchList ); // 가까운 순서다

@@ -5,6 +5,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
@@ -48,7 +49,7 @@ SW_TEST_CASE( ScenePhysicsRaycastQueryTest, DebrisDoesNotBlockLineOfSight )
     SW_EXPECT_TRUE( query.hasLineOfSight( float3{ 0.0f, 3.0f, 10.0f }, float3{ 3.0f, 0.5f, 10.0f }, 0, 0 ) ); // 벽 윗면에 선 대상은 그 윗면이 가리지 않는다
 
     WorldRayHit hit;
-    SW_REQUIRE_TRUE( query.raycast( openEye, float3{ 6.0f, 0.0f, 0.0f }, 0, hit ) );
+    SW_REQUIRE_TRUE( query.raycast( openEye, float3{ 6.0f, 0.0f, 0.0f }, PhysicsLayerMask::makeAll(), 0, hit ) );
     SW_EXPECT_EQUAL( weaponID,hit._objectID );
 }
 

@@ -55,16 +55,15 @@ namespace sw
                 SceneGroundQuery( GameObjectManager& manager, bool bPlanar, uint64 ownerObjectID )
                     : _manager{ manager }
                     , _ownerObjectID{ ownerObjectID }
-                    , _layerMask{ PhysicsSubsystem::getGroundQueryLayerMask() }
+                    , _layerMask{ manager.getSubsystem<sw::ScenePhysicsSubsystem>().getGroundQueryLayerMask() }
                     , _bPlanar{ bPlanar }
                 {
                 }
 
                 bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, RigGroundHit& outHit ) const override
                 {
-                    PhysicsQueryFilter filter{};
+                    PhysicsQueryFilter filter{ _layerMask }; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
                     filter._ignoreUserData               = _ownerObjectID;
-                    filter._layerMask                    = _layerMask; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
                     const ScenePhysicsSubsystem& physics = _manager.getSubsystem<sw::ScenePhysicsSubsystem>();
                     if ( _bPlanar )
                     {
@@ -88,7 +87,7 @@ namespace sw
             private:
                 GameObjectManager& _manager;
                 uint64             _ownerObjectID; ///< 이 사용자 값의 바디는 보지 않는다(리그를 가진 오브젝트)
-                uint32             _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_groundQueryLayers`)
+                PhysicsLayerMask   _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_groundQueryLayers`)
                 uint8              _bPlanar : 1;
             };
         };

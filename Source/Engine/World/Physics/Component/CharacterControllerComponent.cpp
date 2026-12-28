@@ -823,8 +823,8 @@ namespace sw
             return true;
         const PhysicsShapeDesc3D capsule = getScaledCapsule();
         const float3             center{ feet._x, feet._y + kSpotGroundClearance + capsule._radius + capsule._halfHeight, feet._z };
-        PhysicsQueryFilter       filter;
-        filter._ignoreUserData = getOwner().getObjectID(); // 제 속 바디
+        PhysicsQueryFilter       filter{ PhysicsLayerMask::makeAll() }; // 다른 캐릭터가 선 자리도 빈 자리가 아니다
+        filter._ignoreUserData = getOwner().getObjectID();              // 제 속 바디
         scratchList.clear();
         return pScene->overlapShape( capsule, center, quaternion{}, filter, scratchList ) == 0;
     }
