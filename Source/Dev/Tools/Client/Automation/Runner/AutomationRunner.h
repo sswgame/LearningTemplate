@@ -18,6 +18,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationFrameStats.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStallDetector.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"

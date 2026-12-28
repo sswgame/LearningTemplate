@@ -7,6 +7,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationStallDetector.h"
+
 #include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 namespace sw
