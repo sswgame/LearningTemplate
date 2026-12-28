@@ -87,7 +87,7 @@ namespace sw
             static void collectValue( AnnotationOutput& outOutput, const string_view member, const string& value )
             {
                 if ( value.empty() == false )
-                    outOutput._texts.emplace_back( makeOutputName( member, "_" ), value );
+                    outOutput._texts.emplace_back( string( member ), value );
             }
 
             static void collectValue( AnnotationOutput& outOutput, const string_view, const vector<pair<string, string>>& pairs )
@@ -586,6 +586,10 @@ namespace sw
         {
             if ( AnnotationLookupInternal::isEditorBlock( field._emit ) )
                 field._pCollect( output, parsed );
+        }
+        for ( auto& [name, text] : output._texts )
+        {
+            name = AnnotationLookupInternal::makeOutputName( name, "_" ); // 에디터 줄은 멤버 포인터가 아니라 `EditorMetadataField` 로 칸을 고른다
         }
         return output;
     }

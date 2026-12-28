@@ -248,9 +248,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
 {
     static constexpr sw::PropertyMetadataText kText[] = {
-        {sw::PropertyMetadataTextType::DefaultValue,     "7"},
-        {   sw::PropertyMetadataTextType::AssetType, "Atlas"},
-        {   sw::PropertyMetadataTextType::RepNotify, "onRep"},
+        {&sw::PropertyMetadata::_defaultValue,     "7"},
+        {   &sw::PropertyMetadata::_assetType, "Atlas"},
+        {   &sw::PropertyMetadata::_repNotify, "onRep"},
     };
     static constexpr sw::PropertyMetadataDesc kDesc{ sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f,
                                                      sw::ReflectUnitType::None, 12u, kText, 3u };

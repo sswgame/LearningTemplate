@@ -75,28 +75,11 @@ namespace sw
         outMetadata._pEditCondition = _pEditCondition;
         for ( uint32 index = 0; index < _textCount; ++index )
         {
-            const utf8* const pText = _pText[index]._pText;
-            switch ( _pText[index]._type )
-            {
-                case PropertyMetadataTextType::DefaultValue:
-                    outMetadata._defaultValue = pText;
-                    break;
-                case PropertyMetadataTextType::AssetType:
-                    outMetadata._assetType = pText;
-                    break;
-                case PropertyMetadataTextType::CatalogKeyTag:
-                    outMetadata._catalogKeyTag = pText;
-                    break;
-                case PropertyMetadataTextType::RepNotify:
-                    outMetadata._repNotify = hashed_string{ pText };
-                    break;
-                case PropertyMetadataTextType::NameSource:
-                    outMetadata._nameSource = hashed_string{ pText };
-                    break;
-                case PropertyMetadataTextType::ItemElement:
-                    outMetadata._itemElement = pText;
-                    break;
-            }
+            const PropertyMetadataText& text = _pText[index];
+            if ( text._pString != nullptr )
+                outMetadata.*text._pString = text._pText;
+            else
+                outMetadata.*text._pName = hashed_string{ text._pText };
         }
     }
 
