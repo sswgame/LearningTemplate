@@ -4,8 +4,8 @@
  * @details 엔진 수명의 주인(입력 맵 · 오디오 창구)이 읽어 둔 정의를 게임 인스턴스가 다시 설 때 그대로 쓰려면 "그때 읽은 것이 지금도 같은가" 를 알아야 한다.
  *          읽는 쪽이 기댄 파일을 손으로 적으면 빠뜨리므로(부모 · 덮어쓰기 층 · 있을 때만 읽는 파일) 입구가 적는다. 쿠킹 기록(`CookJob`)과 같은 자리다 —
  *          저것은 디스크에 남는 출력의 입력을, 이것은 프로세스 안에 든 결과의 입력을 적는다(언리얼 DDC 키 · 유니티 `AssetDatabase` 의 의존 해시).
- *          파일 밖의 입력은 합성 문맥(로드 축 태그 · 덮어쓰기 층)이 바뀐 횟수 하나로 본다(`AssetPaths::getReadContextRevision`). 문맥을 본 읽기만 그 횟수를 대조한다 —
- *          문맥을 내주는 자리(`AssetTags::capture` · `AssetComposition::getLayers`)가 적으므로(`recordContextRead`) 읽는 쪽이 고르지 않는다. 경로 교체는 대조가 지금 표로 다시 풀어 줄마다 드러난다.
+ *          파일 밖의 입력은 합성 문맥의 키(물은 태그 `축.값`, 덮어쓰기 층 목록)다. 기록한 뒤 그 키가 바뀌었으면 낡는다(`AssetPaths::isReadContextChanged`) — 묻지 않은 태그가 바뀐 것은 상관없다.
+ *          문맥에 답하는 자리(`AssetTags::capture` 로 뜬 태그 집합의 질의 · `AssetComposition::getLayers`)가 적으므로(`recordContextRead`) 읽는 쪽이 고르지 않는다. 경로 교체는 대조가 지금 표로 다시 풀어 줄마다 드러난다.
  *          대조는 내용 해시다(`AssetIO::findContentHash` — 낱개 파일은 도장이 그대로면 열지 않는다). 파싱 · 검증은 다시 하지 않는다.
  */
 #pragma once
@@ -45,8 +45,8 @@ namespace sw
 
         /**
          * @brief 적힌 것을 지금 다시 봐도 모두 같으면 true 입니다(게임 스레드).
-         * @details 하나라도 다르거나, 문맥을 본 읽기인데 읽기 문맥 번호가 올랐거나, 되짚을 수 없는 읽기(구간 · 비동기 · 디스크 경로)가 섞였거나, 읽은 것이 하나도 없으면 false 다 —
-         *          false 는 "다시 읽어라" 일 뿐이라 모르는 경우는 모두 이쪽으로 접는다. 문맥을 보지 않은 읽기(글 그대로 읽은 현지화 표)는 태그가 바뀌어도 줄 대조로 족하다.
+         * @details 하나라도 다르거나, 물은 문맥 키가 그 뒤에 바뀌었거나, 되짚을 수 없는 읽기(구간 · 비동기 · 디스크 경로)가 섞였거나, 읽은 것이 하나도 없으면 false 다 —
+         *          false 는 "다시 읽어라" 일 뿐이라 모르는 경우는 모두 이쪽으로 접는다. 조건이 없는 읽기(글 그대로 읽은 현지화 표)는 언어를 바꿔도 줄 대조로 족하다.
          */
         [[nodiscard]] bool isCurrent() const;
         /** @brief 적힌 읽기가 하나도 없으면 true 입니다 — 기록이 감싼 일이 이 스레드에서 아무것도 읽지 않았다(든 값을 그대로 받았다). */
@@ -65,9 +65,9 @@ namespace sw
         };
 
         vector<Entry>    _entryList;
+        vector<string>   _contextKeyList;      ///< 읽는 동안 물은 문맥 키(태그 · `kLayerListKey` · `kAllTagsKey`, 겹치지 않게)
         optional<uint64> _readContextRevision; ///< 기록을 시작할 때의 읽기 문맥 번호(`AssetPaths::getReadContextRevision`). 경로 서비스가 없는 호스트(도구)는 비었다
-        uint8            _bComplete    : 1;    ///< 적힌 줄만으로 대조할 수 있다(기록이 만든 지문이고 되짚을 수 없는 읽기가 없었다)
-        uint8            _bContextRead : 1;    ///< 읽는 동안 합성 문맥(태그 · 층)을 봤다 — 문맥 번호가 오르면 낡는다
+        uint8            _bComplete : 1;       ///< 적힌 줄만으로 대조할 수 있다(기록이 만든 지문이고 되짚을 수 없는 읽기가 없었다)
     };
 
     /**
@@ -98,9 +98,11 @@ namespace sw
         /** @brief 폴더 @p folderID 를 @p extension 으로 걸러 나열했습니다. */
         static void recordListing( const AssetID& folderID, string_view extension, AssetFolderListing listing, const vector<AssetID>& ids );
         /** @brief 되짚을 수 없는 읽기(구간 · 비동기 · 크기만 · 디스크 경로)가 있었습니다. 이 기록의 지문은 늘 낡은 것으로 답한다. */
-        static void recordUntracked();
-        /** @brief 합성 문맥(로드 축 태그 · 덮어쓰기 층)을 봤습니다. 문맥을 내주는 자리가 부른다 — 이 기록의 지문은 문맥 번호가 오르면 낡는다. */
-        static void recordContextRead();
+        static void                  recordUntracked();
+        static constexpr const utf8* kLayerListKey = "*layers"; ///< 덮어쓰기 층 목록. 태그(`축.값`)와 겹치지 않는 모양이다
+        static constexpr const utf8* kAllTagsKey   = "*tags";   ///< 태그 집합 전체 — 어느 태그가 바뀌어도 낡는다
+        /** @brief 합성 문맥의 @p key(태그 `축.값` · `kLayerListKey` · `kAllTagsKey`)를 물었습니다. 문맥에 답하는 자리가 부른다 — 이 기록의 지문은 그 키가 바뀌면 낡는다. */
+        static void recordContextRead( string_view key );
         /** @brief 읽지 않고 내준 결과의 지문 @p digest 를 이 스레드의 기록에 다시 적습니다. */
         static void replay( const AssetReadDigest& digest );
 

@@ -82,15 +82,15 @@ namespace sw
             }
 
             /**
-             * @brief 읽기 문맥이 바뀌었음을 에셋 입구 쪽에 올립니다(`AssetPaths::advanceReadContextRevision`). 변경 알림마다 잠금 밖에서 부른다.
-             * @details 읽어 둔 결과를 든 쪽(입력 맵 · 오디오 이벤트 · 쥐어 둔 카탈로그)은 캐시 레지스트리에 없어 다시 읽을 목록이 닿지 않는다. 그쪽은 이 횟수로 낡음을 안다(`AssetReadDigest`).
-             *          엔진 범위 없이 도는 도구 · 제 기록을 따로 세운 테스트는 올릴 곳이 없다.
+             * @brief 읽기 문맥의 키 @p keyList 가 바뀌었음을 에셋 입구 쪽에 올립니다(`AssetPaths::markReadContextChanged`). 태그 · 층 변경 알림이 잠금 밖에서 부른다.
+             * @details 읽어 둔 결과를 든 쪽(입력 맵 · 오디오 이벤트 · 쥐어 둔 카탈로그)은 캐시 레지스트리에 없어 다시 읽을 목록이 닿지 않는다. 그쪽은 물은 키가 바뀌었는지로 낡음을 안다(`AssetReadDigest`).
+             *          경로 교체는 올리지 않는다 — 지문 대조가 읽기 입구를 다시 지나며 지금 표로 푼다. 엔진 범위 없이 도는 도구 · 제 기록을 따로 세운 테스트는 올릴 곳이 없다.
              */
-            static void advanceReadContext()
+            static void markReadContextChanged( const vector<string>& keyList )
             {
                 AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
                 if ( pAssetPaths != nullptr )
-                    pAssetPaths->advanceReadContextRevision();
+                    pAssetPaths->markReadContextChanged( keyList );
             }
 
             /**
@@ -185,7 +185,7 @@ namespace sw
 
     vector<string> AssetComposition::getLayers() const
     {
-        AssetReadTrace::recordContextRead(); // 층 목록을 본 읽기의 결과는 목록이 바뀌면 달라진다(새 뿌리의 층 파일은 기록에 없다)
+        AssetReadTrace::recordContextRead( AssetReadTrace::kLayerListKey ); // 층 목록을 본 읽기의 결과는 목록이 바뀌면 달라진다(새 뿌리의 층 파일은 기록에 없다)
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
         return state._layerRoots;
@@ -275,7 +275,9 @@ namespace sw
             return ContainerUtil::containsIf( tags, [&changedTags]( const string& tag )
             { return VectorUtil::contains( changedTags, tag ); } );
         };
-        AssetCompositionInternal::advanceReadContext();
+        vector<string> changedKeyList = changedTags;
+        changedKeyList.emplace_back( AssetReadTrace::kAllTagsKey );
+        AssetCompositionInternal::markReadContextChanged( changedKeyList );
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;
         for ( const auto& [assetID, record] : state._recordMap )
@@ -295,7 +297,7 @@ namespace sw
 
     void AssetComposition::notifyLayersChanged( const vector<string>& roots )
     {
-        AssetCompositionInternal::advanceReadContext();
+        AssetCompositionInternal::markReadContextChanged( { string{ AssetReadTrace::kLayerListKey } } );
         // 층 파일이 있는지는 잠금 밖에서 본다(파일 · 팩 색인을 읽는다). 후보는 에셋 id 로 합성한 적이 있는 것 — 읽지 않은 에셋은 다음 읽기가 새 층을 본다.
         vector<string> candidates;
         {
@@ -332,7 +334,6 @@ namespace sw
 
     void AssetComposition::notifyRemapChanged( const vector<string>& assetIDs )
     {
-        AssetCompositionInternal::advanceReadContext();
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;

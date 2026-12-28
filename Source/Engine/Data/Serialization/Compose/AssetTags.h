@@ -90,13 +90,16 @@ namespace sw
          */
         void overrideAxes( const AssetTagSet& overrideTags );
         /** @brief 켜진 태그가 모두 같으면 true 입니다. */
-        bool operator==( const AssetTagSet& other ) const { return _tagList == other._tagList; }
+        bool operator==( const AssetTagSet& other ) const;
         bool operator!=( const AssetTagSet& other ) const { return ( *this == other ) == false; }
         /** @brief 켜진 태그입니다(이름 순). */
-        const vector<string>& getTags() const { return _tagList; }
+        const vector<string>& getTags() const;
 
     private:
+        friend class AssetTags; ///< `capture` 만 `_bCaptured` 를 켠다
+
         vector<string> _tagList;
+        uint8          _bCaptured : 1; ///< 엔진 태그를 뜬 사본이다. 여기에 묻는 것은 읽기 기록(`AssetReadTrace`)에 남는다
     };
 
     /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
@@ -232,7 +235,7 @@ namespace sw
          * @return 모양이 틀렸거나 · 모르는 축 · 여러 값 축 · 닫힌 목록 밖의 값이면 오류를 남기고 false 입니다(값을 바꾸지 않는다).
          */
         [[nodiscard]] bool setAxisTags( const AssetTagSet& tags );
-        /** @brief 지금 켜진 태그의 사본입니다. 태그를 읽는 길은 이것 하나라, 읽기 기록 중이면 문맥을 본 읽기로 적는다(`AssetReadTrace::recordContextRead`). */
+        /** @brief 지금 켜진 태그의 사본입니다. 태그를 읽는 길은 이것 하나라, 이 사본(과 그 복사본)에 묻는 태그가 읽기 기록에 남는다(`AssetReadTrace::recordContextRead`). */
         [[nodiscard]] AssetTagSet capture() const;
         /** @brief 지금 켜진 태그에 @p overrideTags 의 축을 바꿔 끼운 사본입니다(`AssetTagSet::overrideAxes`). 엔진 값은 그대로입니다. */
         [[nodiscard]] AssetTagSet captureWith( const AssetTagSet& overrideTags ) const;

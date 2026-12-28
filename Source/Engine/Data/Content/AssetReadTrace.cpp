@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Content/AssetReadTrace.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/FatalFormat.h"
 
@@ -28,9 +29,9 @@ namespace sw
 
     AssetReadDigest::AssetReadDigest()
         : _entryList{}
+        , _contextKeyList{}
         , _readContextRevision{}
         , _bComplete{ SW_FALSE }
-        , _bContextRead{ SW_FALSE }
     {
     }
 
@@ -38,12 +39,18 @@ namespace sw
     {
         if ( _bComplete == SW_FALSE || _entryList.empty() )
             return false;
-        // 태그 · 층을 본 읽기는 그것이 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 기댔는지 따지지 않고 낡은 것으로 본다.
-        // 보지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
-        const optional<uint64> revision        = AssetReadTraceInternal::findReadContextRevision();
-        const bool             bContextChanged = revision.has_value() != _readContextRevision.has_value() || ( revision.has_value() && *revision != *_readContextRevision );
-        if ( _bContextRead == SW_TRUE && bContextChanged )
-            return false;
+        // 물은 태그 · 층이 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 물었는지 따지지 않고 낡은 것으로 본다.
+        // 묻지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
+        if ( _contextKeyList.empty() == false )
+        {
+            const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
+            if ( ( pAssetPaths != nullptr ) != _readContextRevision.has_value() )
+                return false;
+            const auto isChanged = [this, pAssetPaths]( const string& key )
+            { return pAssetPaths->isReadContextChanged( key, *_readContextRevision ); };
+            if ( pAssetPaths != nullptr && ContainerUtil::containsIf( _contextKeyList, isChanged ) )
+                return false;
+        }
         for ( const Entry& entry : _entryList )
         {
             const AssetID id{ entry._source };
@@ -148,11 +155,11 @@ namespace sw
         }
     }
 
-    void AssetReadTrace::recordContextRead()
+    void AssetReadTrace::recordContextRead( string_view key )
     {
         for ( AssetReadTrace* pTrace = AssetReadTraceInternal::t_pCurrent; pTrace != nullptr; pTrace = pTrace->_pOuter )
         {
-            pTrace->_digest._bContextRead = SW_TRUE;
+            VectorUtil::addUnique( pTrace->_digest._contextKeyList, string( key ) );
         }
     }
 
@@ -163,8 +170,10 @@ namespace sw
             return;
         if ( digest._bComplete == SW_FALSE )
             recordUntracked();
-        if ( digest._bContextRead == SW_TRUE )
-            recordContextRead();
+        for ( const string& key : digest._contextKeyList )
+        {
+            recordContextRead( key );
+        }
         for ( const AssetReadDigest::Entry& entry : digest._entryList )
         {
             pTrace->addEntry( entry );
