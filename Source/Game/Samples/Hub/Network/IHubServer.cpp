@@ -44,7 +44,7 @@ namespace sw
 
     bool HubPlayerController::validateInviteToParty( uint32 avatarID ) const
     {
-        return HubNetIDs::kHubAvatarIDs.contains( avatarID ) && avatarID != _avatarID;
+        return kHubNetIDRanges._avatars.contains( avatarID ) && avatarID != _avatarID;
     }
 
     void HubPlayerController::acceptPartyInvite( uint32 leaderAvatarID )
@@ -55,7 +55,7 @@ namespace sw
 
     bool HubPlayerController::validateAcceptPartyInvite( uint32 leaderAvatarID ) const
     {
-        return HubNetIDs::kHubAvatarIDs.contains( leaderAvatarID ) && leaderAvatarID != _avatarID;
+        return kHubNetIDRanges._avatars.contains( leaderAvatarID ) && leaderAvatarID != _avatarID;
     }
 
     void HubPlayerController::leaveParty()
@@ -91,7 +91,7 @@ namespace sw
     HubClientLink::HubClientLink()
         : _agent{}
         , _remoteCalls{}
-        , _view{ HubNetObjectTypeID::kMMOTypes }
+        , _view{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::MMOView>() }
         , _bagUpdates{ *this }
         , _bag{}
         , _rejectScratchList{}

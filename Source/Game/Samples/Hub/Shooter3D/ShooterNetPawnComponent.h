@@ -43,7 +43,7 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -179,16 +179,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterNetPawnComponent );
 
-        // 번호는 `HubNetTypes`, 범위는 `HubNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr uint32           kPawnNetObjectID        = HubNetIDs::kShooterPawnIDs._first;     ///< 자리 0 의 몸 복제 객체 id. 자리 n 의 몸은 이 수 + n 이다
-        static constexpr uint32           kMaxSeat                = HubNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
-        static constexpr uint32           kEnemyNetObjectIDBase   = HubNetIDs::kShooterEnemyIDs._first;
-        static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kShooterGimmickIDs._first;
-        static constexpr NetObjectTypeID  kPawnTypeID             = HubNetTypes::get<HubNetObjectType::ShooterPawn>();        ///< 플레이어 몸의 복제 객체 타입
-        static constexpr NetObjectTypeID  kEnemyTypeID            = HubNetTypes::get<HubNetObjectType::ShooterEnemy>();       ///< 적의 복제 객체 타입
-        static constexpr NetObjectTypeID  kOwnerStateSchemaID     = HubNetTypes::get<HubNetObjectType::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(복제 객체 타입이 아니다)
-        static constexpr NetObjectTypeID  kGimmickTypeID          = HubNetTypes::get<HubNetObjectType::ShooterGimmick>();     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
-        static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kEnemyTypeID, kGimmickTypeID };                        ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
+        static constexpr uint32 kPawnNetObjectID        = kShooterNetIDRanges._pawns._first;     ///< 자리 0 의 몸 복제 객체 id. 자리 n 의 몸은 이 수 + n 이다
+        static constexpr uint32 kMaxSeat                = kShooterNetIDRanges._pawns.getCount(); ///< 한 서버의 자리 상한
+        static constexpr uint32 kEnemyNetObjectIDBase   = kShooterNetIDRanges._enemies._first;
+        static constexpr uint32 kGimmickNetObjectIDBase = kShooterNetIDRanges._gimmicks._first;
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;
 

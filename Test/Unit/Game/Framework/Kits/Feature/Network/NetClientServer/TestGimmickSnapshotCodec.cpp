@@ -8,7 +8,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestType.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
@@ -25,8 +25,8 @@ namespace
     struct GimmickSnapshotCodecTestInternal
     {
         static constexpr uint32          kFirstNetObjectID = 1000;
-        static constexpr NetObjectTypeID kTypeID           = test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>();
-        static constexpr NetObjectTypeID kOtherTypeID      = test::ReplicationTestTypes::get<test::ReplicationTestType::Other>();
+        static constexpr NetObjectTypeID kTypeID           = test::ReplicationTestTypeTable::get<test::GimmickTestNetType>();
+        static constexpr NetObjectTypeID kOtherTypeID      = test::ReplicationTestTypeTable::get<test::OtherTestNetType>();
 
         /** @brief 노드 @p nodeCount 개짜리 회로 상태입니다. 노드마다 값이 달라 바이트가 조각 경계를 넘는다. */
         static GimmickStateEntry makeEntry( uint64 ownerKey, uint32 stepIndex, uint32 nodeCount )

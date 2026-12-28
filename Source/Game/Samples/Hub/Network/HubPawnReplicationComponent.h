@@ -38,7 +38,7 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Network/HubPickupReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
@@ -122,16 +122,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
-        // 번호는 `HubNetTypes`, 범위는 `HubNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr NetObjectTypeID  kOwnerStateSchemaID = HubNetTypes::get<HubNetObjectType::HubPawnOwnerSchema>();             ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
-        static constexpr NetObjectTypeID  kPawnTypeID         = HubNetTypes::get<HubNetObjectType::HubPawn>();                        ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
-        static constexpr NetObjectTypeID  kMountTypeID        = HubNetTypes::get<HubNetObjectType::HubMount>();                       ///< 말 복제 객체(`HubPawnPose`)
-        static constexpr NetObjectTypeID  kGimmickTypeID      = HubNetTypes::get<HubNetObjectType::HubGimmick>();                     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
-        static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kMountTypeID, kGimmickTypeID, HubPickupReplication::kTypeID }; ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
-        static constexpr uint32           kMaxMount               = HubNetIDs::kHubMountIDs.getCount();                               ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32           kMaxFloor               = 16;                                                               ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        static constexpr uint32           kMountNetObjectIDBase   = HubNetIDs::kHubMountIDs._first;                                   ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
-        static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kHubGimmickIDs._first;                                 ///< 기믹 조각 복제 객체 id 범위의 시작
+        static constexpr uint32 kMaxMount               = kHubNetIDRanges._mounts.getCount(); ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
+        static constexpr uint32 kMaxFloor               = 16;                                 ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
+        static constexpr uint32 kMountNetObjectIDBase   = kHubNetIDRanges._mounts._first;     ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
+        static constexpr uint32 kGimmickNetObjectIDBase = kHubNetIDRanges._gimmicks._first;   ///< 기믹 조각 복제 객체 id 범위의 시작
 
         explicit HubPawnReplicationComponent( GameObject& owner );
         ~HubPawnReplicationComponent() override;

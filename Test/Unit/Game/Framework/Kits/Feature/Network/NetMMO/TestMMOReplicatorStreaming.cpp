@@ -16,7 +16,7 @@
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestType.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
 
 #include <limits>
 

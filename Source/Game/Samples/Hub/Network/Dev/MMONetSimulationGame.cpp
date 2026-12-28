@@ -5,7 +5,7 @@
  *          - 서버 월드: 복제기 하나. 연결마다 아바타 하나를 원점에 두어 그 연결의 관찰자로 삼고, 생물 `kCreatureCount` 마리가 관심 반경 안의 원을 돈다 — 틱마다 모든 생물의 자리가 바뀌어
  *            갱신 예산(`MMOReplicatorDesc::_updateBudgetBytes`)보다 보낼 것이 많다(우선도 누적이 고르게 돌린다).
  *          - 클라이언트 월드: 보기(`MMOClientView`) 하나. 스트리밍하지 않으므로 월드를 걸지 않는다(새로 보인 복제 객체가 곧바로 보인다).
- *          - 타입 번호는 허브의 표(`HubNetTypes`)에서 받는다. 격자는 스트리밍하지 않는 게임의 자기 데이터다(`kCellSize` · `kLoadingRadius`).
+ *          - 타입 번호는 허브의 표(`HubNetTypeTable`)에서 받는다. 격자는 스트리밍하지 않는 게임의 자기 데이터다(`kCellSize` · `kLoadingRadius`).
  *          - 읽을 값(`Editor.NetSimulationValue`): 서버 `NetObjects`(올린 복제 객체 수) · `Visible`(첫 연결에 보이는 수), 클라이언트 `NetObjects`(보이는 수) · `Updates`(받은 갱신 수).
  */
 #include "pch.h"
@@ -24,7 +24,7 @@
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 
 namespace sw
 {
@@ -48,8 +48,8 @@ namespace sw
 
     namespace
     {
-        constexpr NetObjectTypeID  kAvatarType   = HubNetTypes::get<HubNetObjectType::HubAvatar>();
-        constexpr NetObjectTypeID  kCreatureType = HubNetTypes::get<HubNetObjectType::HubCreature>();
+        constexpr NetObjectTypeID  kAvatarType   = HubNetTypeTable::get<HubAvatarNetType>();
+        constexpr NetObjectTypeID  kCreatureType = HubNetTypeTable::get<HubCreatureNetType>();
         constexpr NetObjectTypeSet kAcceptedTypes{ kAvatarType, kCreatureType };
 
         /** @brief 서버 월드의 세션입니다 — 연결마다 관찰자를 두고 생물을 돌려 복제기에 올린다. */

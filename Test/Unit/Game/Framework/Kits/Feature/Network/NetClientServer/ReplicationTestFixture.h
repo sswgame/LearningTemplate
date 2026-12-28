@@ -12,7 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestType.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 
 namespace sw::test
 {

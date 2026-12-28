@@ -161,7 +161,7 @@ namespace sw
 
     ShooterNetPawnComponent::ShooterNetPawnComponent( GameObject& owner )
         : Component{ owner }
-        , _session{ kSnapshotTypes }
+        , _session{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::ShooterSnapshot>() }
         , _predictedPawn{}
         , _bytesScratch{}
         , _claims{}
@@ -484,7 +484,7 @@ namespace sw
         }
         recordBodies( manager );
         publishPawnStates( manager );
-        GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, kGimmickTypeID );
+        GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, HubNetTypeTable::get<ShooterGimmickNetType>() );
         _session.getServer().endTick();
         sendOwnerStates( manager );
         _session.getInterest().updateRelevancy();
@@ -655,7 +655,7 @@ namespace sw
                 state._floorNumber = floorNumber;
             }
             if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )
-                _session.getServer().setNetObject( netObjectID, kPawnTypeID, _bytesScratch );
+                _session.getServer().setNetObject( netObjectID, HubNetTypeTable::get<ShooterPawnNetType>(), _bytesScratch );
             else
                 SW_LOG_ERROR_ID( "ShooterNetPawn.StateOutOfRange", "Pawn state is outside the replicated range (%#, %#, %#) - not replicated this tick", move._position._x, move._position._y, move._position._z );
             _session.getInterest().setNetObjectPosition( netObjectID, AbsolutePosition{ move._position } );
@@ -860,7 +860,7 @@ namespace sw
         const bool                      bHasParts = pMovement != nullptr && pGameMode != nullptr;
         if ( _session.isClient() == false || bHasParts == false )
             return;
-        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
+        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, HubNetTypeTable::get<ShooterGimmickNetType>() );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepClient( manager, *pMovement, *pGameMode );
@@ -1037,7 +1037,7 @@ namespace sw
                 collectBodyPoses( manager, enemyObject, record._bodies );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, pEnemy->getHealthReading(), _bytesScratch ) )
                 {
-                    _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
+                    _session.getServer().setNetObject( view._netObjectID, HubNetTypeTable::get<ShooterEnemyNetType>(), _bytesScratch );
                 }
                 else
                 {
@@ -1211,7 +1211,7 @@ namespace sw
         _session.getClient().collectVisibleNetObjects( netObjects );
         for ( const uint32 netObjectID : netObjects )
         {
-            const optional<NetStateSample<ShooterEnemyNetState>> sample = _session.getClient().sampleState<ShooterEnemyNetState>( netObjectID, kEnemyTypeID );
+            const optional<NetStateSample<ShooterEnemyNetState>> sample = _session.getClient().sampleState<ShooterEnemyNetState>( netObjectID, HubNetTypeTable::get<ShooterEnemyNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const ShooterEnemyNetState& from  = sample->_from;
@@ -1242,7 +1242,7 @@ namespace sw
         const ShooterPlayerComponent* const pSelf = findPlayer();
         // 내 몸을 알기 전에는 남을 가리지 못한다.
         const bool                                          bRemote = pSelf != nullptr && _session.isClient() && _pawnNetObjectID != 0 && netObjectID != _pawnNetObjectID;
-        const optional<NetStateSample<ShooterPawnNetState>> sample  = bRemote ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
+        const optional<NetStateSample<ShooterPawnNetState>> sample  = bRemote ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, HubNetTypeTable::get<ShooterPawnNetType>() ) : nullopt;
         if ( sample.has_value() == false )
             return false;
         const ShooterPawnNetState& from  = sample->_from;

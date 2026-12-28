@@ -482,7 +482,7 @@ namespace sw
         // 매 틱 모두를 다시 싣지 않는다 — 위치 · 상태 값이 지난번 올린 것과 다른 복제 객체만 올린다(가만히 있는 아바타 · 짐승 · 버섯은 건너뛴다).
         _world.forEachAvatar( [this]( const HubAvatar& avatar )
         {
-            publishNetObject( avatar._avatarID, HubPublishedNetObject{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetObjectTypeID::kAvatar }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
+            publishNetObject( avatar._avatarID, HubPublishedNetObject{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetTypeTable::get<HubAvatarNetType>() }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
         } );
         for ( const HubPlacementState& spawn : _world.getPlacements() )
         {
@@ -491,7 +491,7 @@ namespace sw
                 removePublishedNetObject( spawn._placementID );
                 continue;
             }
-            const NetObjectTypeID typeID = spawn._def._type == HubPlacementType::Creature ? HubNetObjectTypeID::kCreature : HubNetObjectTypeID::kHerb;
+            const NetObjectTypeID typeID = spawn._def._type == HubPlacementType::Creature ? HubNetTypeTable::get<HubCreatureNetType>() : HubNetTypeTable::get<HubHerbNetType>();
             publishNetObject( spawn._placementID, HubPublishedNetObject{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
         }
     }

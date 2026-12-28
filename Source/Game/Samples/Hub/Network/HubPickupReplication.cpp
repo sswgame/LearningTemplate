@@ -15,6 +15,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 
 namespace sw
@@ -37,7 +38,7 @@ namespace sw
             const bool              bGone   = pObject == nullptr || pObject->isDestroyed();
             if ( slot._objectID == 0 || bGone == false )
                 continue;
-            session.getInterest().removeNetObject( HubNetIDs::kHubPickupIDs._first + static_cast<uint32>( slotIndex ) );
+            session.getInterest().removeNetObject( kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex ) );
             slot._objectID = 0;
             ++slot._teleportCount;
         }
@@ -59,8 +60,8 @@ namespace sw
             state._teleportCount = slot._teleportCount;
             if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) == false )
                 continue; // 월드 범위 밖으로 떨어졌다. 폰도 닿지 못하는 자리라 보이지 않아도 된다
-            const uint32 netObjectID = HubNetIDs::kHubPickupIDs._first + static_cast<uint32>( slotIndex );
-            session.getServer().setNetObject( netObjectID, kTypeID, _bytesScratch );
+            const uint32 netObjectID = kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex );
+            session.getServer().setNetObject( netObjectID, HubNetTypeTable::get<HubPickupNetType>(), _bytesScratch );
             session.getInterest().setNetObjectPosition( netObjectID, AbsolutePosition{ state._position } );
         }
     }
@@ -76,12 +77,12 @@ namespace sw
             if ( bNew == false || object.isDestroyed() )
                 continue;
             ServerSlot* pSlot = VectorUtil::findBy<&ServerSlot::_objectID>( _slots, uint64{ 0 } );
-            if ( pSlot == nullptr && _slots.size() < HubNetIDs::kHubPickupIDs.getCount() )
+            if ( pSlot == nullptr && _slots.size() < kHubNetIDRanges._pickups.getCount() )
                 pSlot = &_slots.emplace_back();
             if ( pSlot == nullptr )
             {
                 if ( _bOverflowReported == SW_FALSE )
-                    SW_LOG_ERROR_ID( "Hub.TooManyPickups", "[Hub] 바닥에 놓인 것이 상한 %# 개를 넘어, 칸이 빌 때까지 넘은 것을 클라이언트에 보이지 않습니다", HubNetIDs::kHubPickupIDs.getCount() );
+                    SW_LOG_ERROR_ID( "Hub.TooManyPickups", "[Hub] 바닥에 놓인 것이 상한 %# 개를 넘어, 칸이 빌 때까지 넘은 것을 클라이언트에 보이지 않습니다", kHubNetIDRanges._pickups.getCount() );
                 _bOverflowReported = SW_TRUE;
                 return;
             }
@@ -96,9 +97,9 @@ namespace sw
         { manager.destroyGameObject( remote._object ); } );
         for ( const uint32 netObjectID : visibleNetObjectIDs )
         {
-            if ( HubNetIDs::kHubPickupIDs.contains( netObjectID ) == false )
+            if ( kHubNetIDRanges._pickups.contains( netObjectID ) == false )
                 continue;
-            const optional<NetStateSample<HubPickupState>> sample = client.sampleState<HubPickupState>( netObjectID, kTypeID );
+            const optional<NetStateSample<HubPickupState>> sample = client.sampleState<HubPickupState>( netObjectID, HubNetTypeTable::get<HubPickupNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const HubPickupState& state   = sample->_from; // 놓인 것은 서 있다. 사이를 보간하지 않는다

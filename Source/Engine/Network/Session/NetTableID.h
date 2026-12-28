@@ -7,6 +7,8 @@
  *          와이어에서 읽은 정수를 번호로 바꾸는 길은 `NetTableIDSet::tryFromWire` 하나이고, 모음에 없는 번호는 거절한다.
  *          언리얼은 복제 클래스를 NetGUID 표에 등록해 번호를 받고 표에 없는 GUID 가 오면 그 묶음을 버린다. Mirror · NGO 는 메시지 형식 이름의 해시를 메시지 id 로 쓴다.
  *          여기는 번호를 사람이 적은 표에 두어 겹침을 실행 중 해시 충돌로 찾지 않고 컴파일에서 잡는다.
+ *          표의 줄 하나(`NetReplicatedTypeDesc`)가 번호 · 상태 형식 · 받는 쪽을 함께 적고, 핸드셰이크 등록(`NetMessageChannel::registerReplicatedTypes`)과 받는 모음(`makeReceivedSet`)은
+ *          그 줄에서 나온다. 타입을 더할 때 고치는 곳은 그 줄이다(언리얼은 `UCLASS` 선언 하나가 복제 등록까지 낸다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -36,7 +38,7 @@ namespace sw
         static constexpr uint32 kMax = 0xFFu;
     };
 
-    template <typename TPolicy, typename TEnum, TEnum... kValues>
+    template <typename TPolicy, typename... TDesc>
     struct NetIDTable;
     template <typename TPolicy>
     class NetTableIDSet;
@@ -76,7 +78,7 @@ namespace sw
         }
 
     private:
-        template <typename TOtherPolicy, typename TEnum, TEnum... kValues>
+        template <typename TOtherPolicy, typename... TDesc>
         friend struct NetIDTable;
         friend class NetTableIDSet<TPolicy>;
 
@@ -90,22 +92,44 @@ namespace sw
     };
 
     /**
+     * @struct NetIDDesc
+     * @brief 표의 줄 하나입니다. 와이어 번호 @p kWireValue 에 이름표 @p TKey 를 붙인다. 이름표는 이 줄에서 처음 선언하는 빈 형식이고(`struct MyPawnNetType`) 정의는 없다.
+     */
+    template <typename TKey, uint32 kWireValue>
+    struct NetIDDesc
+    {
+        using Key                      = TKey;
+        static constexpr uint32 kValue = kWireValue;
+    };
+
+    /**
+     * @struct NetReplicatedTypeDesc
+     * @brief 복제 타입 표의 줄 하나입니다. 번호에 상태 형식 @p TState 와 받는 쪽 @p kReceivedBy(게임이 정한 열거)를 함께 적는다.
+     * @tparam TState `Replicated` 칸이 있는 구조체. 이름으로만 찾으므로 여기서 앞 선언해도 된다. 스스로 스키마 해시를 싣는 코덱의 타입은 void 이고 핸드셰이크에 올리지 않는다
+     */
+    template <typename TKey, uint32 kWireValue, typename TState, auto kReceivedBy>
+    struct NetReplicatedTypeDesc : NetIDDesc<TKey, kWireValue>
+    {
+        using State                     = TState;
+        static constexpr auto kReceiver = kReceivedBy;
+    };
+
+    /**
      * @struct NetIDTable
-     * @brief 열거 @p TEnum 의 값 @p kValues 를 정책 @p TPolicy 공간의 번호로 내주는 표입니다. 열거자를 더하면 이 목록에도 넣어야 `get` 이 컴파일된다.
+     * @brief 줄 @p TDesc 의 번호를 정책 @p TPolicy 공간의 번호로 내주는 표입니다. 이름 · 번호는 그 줄 하나에만 적는다.
+     * @details 줄을 멤버로 선언하는 `StructRows` 대신 형식 묶음이다. 줄마다 상태 형식이 다르고, 겹침을 상수식에서 봐야 한다(넷 메시지 표 `NetMessageTable` 과 같은 꼴이다).
      * @code
-     *     enum class MyType : uint8 { A = 1, B = 1 };
-     *     using MyTypes = NetObjectTypeTable<MyType, MyType::A, MyType::B>; // 컴파일 실패: "번호가 겹치거나 정책 범위 밖이다"
+     *     using MyTypes = NetObjectTypeTable<NetIDDesc<struct MyPawnNetType, 1>, NetIDDesc<struct MyCrateNetType, 1>>; // 컴파일 실패: "번호가 겹치거나 정책 범위 밖이다"
+     *     constexpr NetObjectTypeID kPawnType = MyTypes::get<MyPawnNetType>();
      * @endcode
      */
-    template <typename TPolicy, typename TEnum, TEnum... kValues>
+    template <typename TPolicy, typename... TDesc>
     struct NetIDTable
     {
-        static_assert( std::is_enum_v<TEnum>, "NetIDTable 은 열거 값으로 정의한다" );
-
         using Policy = TPolicy;
         using ID     = NetTableID<TPolicy>;
 
-        static constexpr uint32 kIDs[] = { static_cast<uint32>( kValues )... };
+        static constexpr uint32 kIDs[] = { TDesc::kValue... };
         static_assert( ID::isValidTable( kIDs ), "번호가 겹치거나 정책 범위 밖이다" );
 
         static constexpr bool contains( uint32 value )
@@ -118,11 +142,22 @@ namespace sw
             return false;
         }
 
-        template <TEnum kValue>
+        /** @brief 이름표 @p TKey 줄의 번호입니다. */
+        template <typename TKey>
         static constexpr ID get()
         {
-            static_assert( contains( static_cast<uint32>( kValue ) ), "표 목록에 없는 열거자다 - NetIDTable 의 값 목록에 넣어야 겹침 검사를 받는다" );
-            return ID{ static_cast<typename ID::Value>( kValue ) };
+            static_assert( ( 0u + ... + ( std::is_same_v<TKey, typename TDesc::Key> ? 1u : 0u ) ) == 1u, "표에 없거나 두 줄이 나눠 쓴 이름표다" );
+            return ID{ static_cast<typename ID::Value>( ( 0u + ... + ( std::is_same_v<TKey, typename TDesc::Key> ? TDesc::kValue : 0u ) ) ) };
+        }
+
+        /** @brief 받는 쪽이 @p kReceiver 인 줄(`NetReplicatedTypeDesc`)의 번호 모음입니다. 그런 줄이 없으면 컴파일되지 않는다. */
+        template <auto kReceiver>
+        static constexpr NetTableIDSet<TPolicy> makeReceivedSet()
+        {
+            static_assert( ( ( TDesc::kReceiver == kReceiver ) || ... ), "받는 번호가 하나도 없는 쪽이다" );
+            NetTableIDSet<TPolicy> received{};
+            ( ( TDesc::kReceiver == kReceiver ? received.add( get<typename TDesc::Key>() ) : void() ), ... );
+            return received;
         }
 
         /** @brief 같은 세션에 함께 올라가는 같은 공간의 표 @p TOther 와 번호가 겹치지 않으면 true 입니다. */
@@ -160,10 +195,11 @@ namespace sw
         {
             for ( const ID id : ids )
             {
-                _masks[id._value / kWordBits] |= 1u << ( id._value % kWordBits );
+                add( id );
             }
         }
 
+        constexpr void add( ID id ) { _masks[id._value / kWordBits] |= 1u << ( id._value % kWordBits ); }
         constexpr bool contains( ID id ) const { return containsValue( id._value ); }
 
         /** @brief 와이어에서 읽은 @p wireValue 가 모음에 있으면 그 번호, 없으면 nullopt 입니다. 거절 로그는 무엇을 읽다 거절했는지 아는 부르는 쪽이 남긴다. */
@@ -185,12 +221,12 @@ namespace sw
     using NetObjectTypeSet  = NetTableIDSet<NetObjectTypePolicy>;
     using NetMessageTypeID  = NetTableID<NetMessageTypePolicy>;
     using NetMessageTypeSet = NetTableIDSet<NetMessageTypePolicy>;
-    template <typename TEnum, TEnum... kValues>
-    using NetObjectTypeTable = NetIDTable<NetObjectTypePolicy, TEnum, kValues...>;
-    template <typename TEnum, TEnum... kValues>
-    using NetMessageTypeTable = NetIDTable<NetMessageTypePolicy, TEnum, kValues...>;
+    template <typename... TDesc>
+    using NetObjectTypeTable = NetIDTable<NetObjectTypePolicy, TDesc...>;
+    template <typename... TDesc>
+    using NetMessageTypeTable = NetIDTable<NetMessageTypePolicy, TDesc...>;
 
-    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 `isDisjoint` 를 static_assert 로 건다. */
+    /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 구조체 하나의 멤버로 선언하고 `isDisjoint( StructRows<…>::copy( … )._rows )` 를 static_assert 로 건다(구간을 더할 때 목록을 따로 고치지 않는다). */
     struct NetObjectIDRange
     {
         uint32 _first;

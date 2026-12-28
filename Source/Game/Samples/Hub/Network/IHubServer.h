@@ -25,7 +25,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 #include "Game/Samples/Hub/Network/HubBagMessage.h"
-#include "Game/Samples/Hub/Network/HubNetIDs.h"
+#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -109,16 +109,6 @@ namespace sw
         /** @brief 서버가 판정한 행동 결과와, 공격 재사용 대기가 끝나는 월드 서버 틱입니다(대기가 없으면 지금 틱). */
         FUNCTION( Client, Reliable )
         void receiveActionResult( HubActionResult result, uint32 attackReadyTick );
-    };
-
-    /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
-    struct HubNetObjectTypeID
-    {
-        static constexpr NetObjectTypeID kAvatar   = HubNetTypes::get<HubNetObjectType::HubAvatar>();
-        static constexpr NetObjectTypeID kCreature = HubNetTypes::get<HubNetObjectType::HubCreature>();
-        static constexpr NetObjectTypeID kHerb     = HubNetTypes::get<HubNetObjectType::HubHerb>();
-        /** @brief 허브 클라이언트의 MMO 보기(`MMOClientView`)가 받는 타입 번호입니다. 폰 · 사격장 번호는 같은 표에 있어도 MMO 새로 보임으로는 받지 않는다. */
-        static constexpr NetObjectTypeSet kMMOTypes{ kAvatar, kCreature, kHerb };
     };
 
     /**
