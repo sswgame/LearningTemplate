@@ -46,7 +46,6 @@
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록과 건별 까닭은 `reports/w-extpoints5.md` 「남긴 것」): 같은 모듈이 열거와 표를 따로 적은 39 곳(대부분 딸린 값이 구조체 · 함수 포인터 — 종류를 줄 주소로 드는 구조 변경이 자리마다 필요하다) · 다른 주인의 열거에 값을 주는 손 표 24 곳(위층이 아래층 결과를 옮기는 9 · 다른 모듈의 열거에 제 값 · 위젯 · 글을 주는 13 · 셰이더 컴파일러의 백엔드 줄 2) · CSS 커서 이름(`CursorShape`)과 `ImageUse` · 카탈로그 칸 줄 150(39 형식 — 생성기가 `PROPERTY( Element = … )` 에서 줄을 낸다. 형식 하나로 먼저 돌려 본다. 설계는 보고 3 번. 그 칸이 생기면 Game 편집 모델의 원소 이름 상수 33 개도 칸에서 얻는다 — 지금은 런타임 쪽이 `loadRoot` 안의 글자라 얻을 칸이 없다, `reports/w-names.md`) · `Test/` 의 손 표 3 곳. RHI 백엔드 · 플랫폼 OS · 서드파티 라이브러리 값 대응(ImGui 커서 · Box2D · Jolt)은 예외다(CommonStructures).
 - 우리 열거에 값을 더할 때 고쳐야 하는 switch · `== 열거자` 분기를 표 한 줄로 모은다(전수 `reports/w-switch-census.tsv`, 판정 `reports/w-switch2-verdicts.tsv`. push 뒤 새 작업자 여럿이 맡는다). Source 473 곳 가운데 Engine · Core 의 switch 309 · `==` 82 는 모두 판정했고 남은 몫은 아래다. 외부 API 94 곳은 예외다.
-  - Engine · Core 밖에 남은 열거 switch 8 곳(자리는 `reports/w-switch3.md` 「남긴 것」 3): `BindingType`(Dev `ActionAutomationSteps.cpp`) · Dev `ScenarioRecorder.cpp` 2 · `UserSettingType`(Editor `UserSettingsViewModel.cpp` · `UserSettingsPanel.cpp`) · `ReflectBuiltinLayout`(Foundation `PropertyInfo.cpp` 2) · Game `RemoteCallCodec.h` 1.
   - "분기가 옳다" 로 둔 54 곳을 다시 본다(이중 디스패치 19 · 상태 · 결과 35 — `PropertyFieldCategory` 6 · `SerializeFormat` 6 포함).
   - Editor · Game · Dev · Foundation · Host · Programs 의 몫(앞 조사의 남은 460 가운데 Engine · Core 밖 — 흩어진 열거 · 값 한 곳으로 기계 분류만 했고, 몸통이 한 곳인 233 은 읽지 않았다). if / else 사슬 · 열거자 하나만 견주는 if · Test 의 switch 는 세지 않았다.
   - 열거자와 줄 두 곳을 고치는 표 셋을 한 곳으로 줄인다(`reports/w-tables.md` 남긴 것 1): 스텝 규칙(`ElementGrid.cpp` 의 `StepRuleOps`) · 자동 저장 계기(`AutosaveController.cpp`) · 컨테이너 읽기 결과(`ContainerVisitor.cpp`).
@@ -207,6 +206,7 @@
 - TU 도우미 구조체 개명(`w-internal`)을 본다: Linux 만 짓는 `X11Window.cpp` · `TestFilePosix.cpp` · `TestServiceManagerChannelSocket.cpp` 의 첫 컴파일.
 - 잠금 계약과 거절한 통계 창(`w-contracts`)을 본다: `RefusedStatsDialogTest` · `ProgressFileRefusalTest` · `RHIBindlessStateTest`. 사용자 설정 폴더에 깨진 `stats.bin` 이 남은 기계는 기동 때 모달 창이 떠 시나리오의 입력 단계가 질 수 있다.
 - 값 표 정리(`w-tables`)를 본다: `PhysicsShapeScaleTest` · `BuoyancyTest` · `CompressionTest` · `CompressionCodecTest` · 기믹 · 원소 규칙 · 입력 맵 · 로컬 저장소 계약 테스트, 입력을 쓰는 시나리오(`source="Key"` 가 `source="Keyboard"` 로 바뀌었고 저장해 둔 사용자 바인딩은 기본값으로 돌아간다).
+- 남은 열거 줄 표(`w-switch4`)를 본다: 시나리오 녹화 · 재생(`ActionAxis` · `device=`) · 설정 창 · 원격 호출 인자 · 범위 성분(Min · Max) 단위 테스트. `device="Any"` 는 이제 거절한다(쓰는 콘텐츠 0 곳).
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

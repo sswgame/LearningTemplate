@@ -135,8 +135,8 @@ namespace sw
         static optional<int32> findOwnerButton( const Component& component, const hashed_string& name );
         /** @brief 아날로그 이름의 인덱스입니다. 없거나 `ControlIntent::kAnalogCount` 번째 뒤면 비어 있습니다. */
         optional<int32> findAnalog( const hashed_string& name ) const;
-        bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( std::move( buttonIndex ) ); }
-        bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( std::move( buttonIndex ) ); }
+        bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( buttonIndex ); }
+        bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( buttonIndex ); }
         /**
          * @brief 버튼 @p name 을 누르고 있는지 · 이번에 눌렸는지입니다. 빈 이름과 스키마에 없는 이름은 false 이고, 없는 이름은 이름마다 한 번 알립니다.
          * @details 버튼을 쓰는 컴포넌트는 이름 칸(`PROPERTY` `hashed_string`) 하나만 두고 이것으로 묻는다 — 찾은 번호 칸과 시작할 때 찾는 줄을 버튼마다 따로 적지 않는다.

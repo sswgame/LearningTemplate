@@ -258,7 +258,7 @@ namespace sw
         binding._deviceIndex      = padIndex;
         binding._stick            = stick;
         binding._stickAxis        = axis;
-        binding._stickDeadzone    = std::move( deadzone );
+        binding._stickDeadzone    = deadzone;
         binding._outerDeadzone    = outerDeadzone;
         binding._responseExponent = responseExponent;
         binding._axisScale        = axisScale;

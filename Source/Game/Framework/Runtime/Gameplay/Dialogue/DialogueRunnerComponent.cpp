@@ -924,7 +924,7 @@ namespace sw
     void DialogueRunnerComponent::executeNode( optional<uint32> startNodeID )
     {
         // 재귀로 따라가면 깊이 제한에 닿기 전에 스택이 넘친다(Debug 에서 프레임이 크다) — 지나가는 노드는 반복으로 돈다.
-        optional<uint32> nodeID = std::move( startNodeID );
+        optional<uint32> nodeID = startNodeID;
         for ( int32 chainedCount = 0; chainedCount <= kMaxChainedNodes; ++chainedCount )
         {
             if ( runNode( nodeID, nodeID ) == false )

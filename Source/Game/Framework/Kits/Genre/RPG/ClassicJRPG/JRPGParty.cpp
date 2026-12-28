@@ -497,7 +497,7 @@ namespace sw
     {
         JRPGPartyEvent event;
         event._type        = type;
-        event._memberIndex = std::move( memberIndex );
+        event._memberIndex = memberIndex;
         event._value       = value;
         event._id          = id;
         _eventBuffer.push( event );

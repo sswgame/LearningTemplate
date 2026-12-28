@@ -14,6 +14,7 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Platform/Input/IInputDevice.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -249,16 +250,6 @@ namespace sw
         string _backend{};
     };
 
-    /** @brief 액션 단계가 고를 입력 장치입니다. `Any` 면 입력 맵의 첫 바인딩입니다. */
-    ENUM()
-    enum class AutomationActionDevice : uint8
-    {
-        Any,
-        Keyboard,
-        Mouse,
-        Gamepad,
-    };
-
     /** @brief `ActionPress` · `ActionRelease` 의 인자입니다. */
     REFLECT()
     struct SW_DEV_ENGINE_API AutomationActionButtonParams
@@ -268,7 +259,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY()
-        AutomationActionDevice _device{ AutomationActionDevice::Any };
+        optional<InputDeviceType> _device{}; ///< 고를 입력 장치. 비면 입력 맵의 첫 바인딩이다
     };
 
     /** @brief `Action` 의 인자입니다. 누르는 길이와 간격은 프레임 또는 초 둘 중 하나로 적습니다(적지 않은 칸은 비어 있다). */
@@ -290,7 +281,7 @@ namespace sw
         PROPERTY( Min = 0, Units = s )
         optional<Duration> _intervalTime{};
         PROPERTY()
-        AutomationActionDevice _device{ AutomationActionDevice::Any };
+        optional<InputDeviceType> _device{};
     };
 
     /** @brief `ActionAxis` 의 인자입니다. 길이는 프레임 또는 초 둘 중 하나로 적습니다. */
@@ -310,7 +301,7 @@ namespace sw
         PROPERTY( Min = 0, Units = s )
         optional<Duration> _holdTime{};
         PROPERTY()
-        AutomationActionDevice _device{ AutomationActionDevice::Any };
+        optional<InputDeviceType> _device{};
     };
 
     /** @brief `RebuildModule` 의 인자입니다. 다시 지을 모듈 타깃(실린 모듈 이름)과 판(`Config/Dev/DevConfig.json:_moduleRebuildVariants` 의 이름, 비우면 지금 소스 그대로 다시 짓는다). */

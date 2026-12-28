@@ -63,21 +63,52 @@ namespace sw
             return pLevels;
         }
 
-        /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 길이를 세는 형식(string · DynamicBitset)이면 그 형식, 아니면 None 입니다. */
-        enum class MaxCountTextType : uint8
+        /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 세는 길이를 읽습니다. */
+        using MaxCountLengthReadFunction = size_t ( * )( const void* pValue );
+
+        template <typename TText>
+        size_t readTextLength( const void* pValue )
         {
-            None,
-            String,
-            Bitset,
+            return static_cast<const TText*>( pValue )->size();
+        }
+
+        /** @brief 성분 @p index 하나를 실수로 읽습니다. */
+        using RangeComponentReadFunction = float64 ( * )( const void* pValue, uint8 index );
+
+        /** @brief 성분 형식 @p TComponent 의 읽기입니다. 성분 범위가 없는 모양(`void`)은 nullptr 입니다. */
+        template <typename TComponent>
+        struct RangeComponentReader
+        {
+            static float64                              read( const void* pValue, uint8 index ) { return static_cast<float64>( static_cast<const TComponent*>( pValue )[index] ); }
+            static constexpr RangeComponentReadFunction kRead = &read;
         };
 
-        MaxCountTextType findMaxCountTextType( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
+        template <>
+        struct RangeComponentReader<void>
+        {
+            static constexpr RangeComponentReadFunction kRead = nullptr;
+        };
+
+        /** @brief `ReflectBuiltinLayout` 순서의 성분 읽기 표입니다(열거와 같은 목록으로 펼칩니다). ticks 의 int64 는 표준 배치 틱 수 하나입니다(`ReflectedValue.cpp` 가 컴파일 때 봅니다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없습니다. */
+        constexpr RangeComponentReadFunction kRangeComponentReaders[] = {
+#define SW_PROPERTY_RANGE_READER_ROW( id, spelling, componentCount, stateForm, bInterp, bMembers, rangeType ) RangeComponentReader<rangeType>::kRead,
+            SW_REFLECT_BUILTIN_LAYOUT_LIST( SW_PROPERTY_RANGE_READER_ROW )
+#undef SW_PROPERTY_RANGE_READER_ROW
+        };
+
+        /** @brief 내장 타입의 모양이 가진 성분 읽기입니다. 성분 범위가 없으면 nullptr 입니다. */
+        RangeComponentReadFunction findRangeComponentReader( const ReflectBuiltinIndex builtinIndex )
+        {
+            return kRangeComponentReaders[static_cast<size_t>( ReflectBuiltinTraitTable::get( builtinIndex )._layout )];
+        }
+
+        MaxCountLengthReadFunction findMaxCountLengthReader( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
         {
             // 형식 이름은 파서가 정규화해 싣는다(`sw::` 없음). DynamicBitset 은 원소 주소가 없어 컨테이너 래퍼가 아닌 글 핸들러로 읽힌다.
             static const hashed_string kBitsetTypeName( "DynamicBitset" );
             if ( builtinIndex == ReflectBuiltinIndex::kstring )
-                return MaxCountTextType::String;
-            return typeName == kBitsetTypeName ? MaxCountTextType::Bitset : MaxCountTextType::None;
+                return &readTextLength<string>;
+            return typeName == kBitsetTypeName ? &readTextLength<DynamicBitset> : nullptr;
         }
     } // namespace
 
@@ -196,29 +227,11 @@ namespace sw
     {
         if ( isNumber( builtinIndex ) )
             return 1;
-        const uint8 componentCount = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
-        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
-        {
-            case ReflectBuiltinLayout::Ticks:
-            {
-                return 1;
-            }
-            case ReflectBuiltinLayout::Float32:
-            {
-                if ( builtinIndex == ReflectBuiltinIndex::kEulerAngles )
-                    return 0;
-                return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
-            }
-            case ReflectBuiltinLayout::Int32:
-            {
-                return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
-            }
-            default: // 나머지 모양은 성분 범위가 없다(수 칸은 위에서 답했다)
-            {
-                break;
-            }
-        }
-        return 0;
+        if ( builtinIndex == ReflectBuiltinIndex::kEulerAngles || findRangeComponentReader( builtinIndex ) == nullptr )
+            return 0;
+        // 성분 수 칸이 없는 모양(ticks)은 값 하나다
+        const uint8 componentCount = MathUtil::max<uint8>( ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), 1 );
+        return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
     }
 
     uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outComponents )[kMaxRangeComponentCount] ) const
@@ -232,36 +245,12 @@ namespace sw
                 return 0;
             return 1;
         }
-        switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
+        const RangeComponentReadFunction pRead = findRangeComponentReader( builtinIndex ); // count != 0 이면 있다
+        for ( uint8 index = 0; index < count; ++index )
         {
-            case ReflectBuiltinLayout::Ticks:
-            {
-                // ticks 줄은 int64 틱 수 하나인 표준 배치 형식이다(`ReflectedValue.cpp` 가 컴파일 때 본다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없다.
-                outComponents[0] = static_cast<float64>( *static_cast<const int64*>( pValue ) );
-                return 1;
-            }
-            case ReflectBuiltinLayout::Float32:
-            {
-                for ( uint8 index = 0; index < count; ++index )
-                {
-                    outComponents[index] = static_cast<float64>( static_cast<const float32*>( pValue )[index] ); // f32 는 빈틈 없는 float32 성분이다
-                }
-                return count;
-            }
-            case ReflectBuiltinLayout::Int32:
-            {
-                for ( uint8 index = 0; index < count; ++index )
-                {
-                    outComponents[index] = static_cast<float64>( static_cast<const int32*>( pValue )[index] );
-                }
-                return count;
-            }
-            default: // 나머지 모양은 성분 범위가 없다(수 칸은 위에서 답했다)
-            {
-                break;
-            }
+            outComponents[index] = pRead( pValue, index ); // f32 · i32 는 빈틈 없는 성분이다
         }
-        return 0;
+        return count;
     }
 
     bool PropertyInfo::isDeclaredRangeReadable( const TypeRegistry& registry ) const
@@ -287,24 +276,11 @@ namespace sw
             outLength = _container._pWrapper->getSize( pValue );
             return true;
         }
-        switch ( findMaxCountTextType( builtinIndex, _typeName ) )
-        {
-            case MaxCountTextType::String:
-            {
-                outLength = static_cast<const string*>( pValue )->size();
-                return true;
-            }
-            case MaxCountTextType::Bitset:
-            {
-                outLength = static_cast<const DynamicBitset*>( pValue )->size();
-                return true;
-            }
-            case MaxCountTextType::None:
-            {
-                break;
-            }
-        }
-        return false;
+        const MaxCountLengthReadFunction pRead = findMaxCountLengthReader( builtinIndex, _typeName );
+        if ( pRead == nullptr )
+            return false;
+        outLength = pRead( pValue );
+        return true;
     }
 
     bool PropertyInfo::isDeclaredMaxCountReadable( const TypeRegistry& registry ) const
@@ -315,7 +291,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
             return _container._pWrapper != nullptr;
-        return findMaxCountTextType( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != MaxCountTextType::None; // 등록 때 한 번이라 이름으로 찾는다
+        return findMaxCountLengthReader( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != nullptr; // 등록 때 한 번이라 이름으로 찾는다
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit )

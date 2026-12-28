@@ -408,7 +408,7 @@ namespace sw
         event._type      = type;
         event._questID   = progress._questID;
         event._stageID   = progress._stageID;
-        event._objective = std::move( objective );
+        event._objective = objective;
         event._value     = value;
         event._pReward   = pReward;
         _eventBuffer.push( event );

@@ -23,7 +23,7 @@ namespace sw::test
 
         /** @brief 깊이 상한 @p maxDepth 를 싣습니다. `nullopt` 는 상한이 실려 오지 않은 읽기다(`DataInheritance.NoDepthLimit`). */
         explicit MapDataInheritanceSource( optional<uint32> maxDepth = kConfigMaxDepth )
-            : DataInheritanceSource{ std::move( maxDepth ) }
+            : DataInheritanceSource{ maxDepth }
             , _textMap{}
         {
         }

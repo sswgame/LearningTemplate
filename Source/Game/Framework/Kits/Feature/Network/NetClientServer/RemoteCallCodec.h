@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -44,6 +45,7 @@ namespace sw
             Float64,  ///< 실수 목록(유한만)
             Text,     ///< 글 목록(string · hashed_string)
             Enum,     ///< 정수 목록 — 부를 때 인자 변환이 등록된 열거자만 받는다
+            Count,    ///< 끝 표식(꼴 수). 값으로 쓰지 않는다
         };
 
         /** @brief 호출 쓰기의 결과입니다. */
@@ -63,102 +65,18 @@ namespace sw
             const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
             if ( builtinIndex == ReflectBuiltinIndex::kNone )
                 return parameter._pType->_bEnum == SW_TRUE ? ArgumentType::Enum : ArgumentType::None;
-            switch ( ReflectBuiltinInfo::getBuiltinType( builtinIndex ) )
-            {
-                case ReflectBuiltinType::Bool:
-                {
-                    return ArgumentType::Bool;
-                }
-                case ReflectBuiltinType::Text:
-                {
-                    return ArgumentType::Text;
-                }
-                case ReflectBuiltinType::Number:
-                {
-                    if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
-                        return ArgumentType::Unsigned;
-                    if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
-                        return ArgumentType::Integer;
-                    return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentType::Float64 : ArgumentType::Float32;
-                }
-                default: // 그 밖의 갈래는 인자로 싣지 않는다
-                {
-                    break;
-                }
-            }
-            return ArgumentType::None;
-        }
-
-        /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
-        [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
-        {
-            const ArgumentType type = findArgumentType( parameter );
-            TaskValue          value;
-            if ( type == ArgumentType::None || parameter._pType->_pConvert( argument, value ) == false )
-                return false;
-            const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
-            switch ( type )
-            {
-                case ArgumentType::Bool:
-                {
-                    inoutBody._integers.push_back( *value.getPointer<bool>() ? 1 : 0 );
-                    return true;
-                }
-                case ArgumentType::Integer:
-                {
-                    int64 integer = 0;
-                    if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPointer(), integer ) == false )
-                        return false;
-                    inoutBody._integers.push_back( integer );
-                    return true;
-                }
-                case ArgumentType::Unsigned:
-                {
-                    inoutBody._unsignedList.push_back( *value.getPointer<uint64>() );
-                    return true;
-                }
-                case ArgumentType::Float32:
-                {
-                    float64 number = 0.0;
-                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
-                        return false;
-                    inoutBody._numbers.push_back( number );
-                    return true;
-                }
-                case ArgumentType::Float64:
-                {
-                    const float64 number = *value.getPointer<float64>();
-                    if ( MathUtil::isFinite( number ) == false )
-                        return false;
-                    inoutBody._numbers.push_back( number );
-                    return true;
-                }
-                case ArgumentType::Text:
-                {
-                    RemoteCallText text;
-                    text._text       = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPointer() );
-                    const bool bFits = text._text.size() <= static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes );
-                    // 받는 쪽 스키마가 거절할 글(깨진 UTF-8 · NUL)은 보내지 않는다 — 보내면 이쪽 연결이 깨진 메시지를 보낸 것으로 세인다.
-                    const bool bCleanText = StringUtil::isValidUTF8( text._text ) && text._text.find( '\0' ) == string::npos;
-                    if ( bFits == false || bCleanText == false )
-                        return false;
-                    inoutBody._texts.push_back( std::move( text ) );
-                    return true;
-                }
-                case ArgumentType::Enum:
-                {
-                    const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
-                    if ( pEnumInfo == nullptr )
-                        return false;
-                    inoutBody._integers.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
-                    return true;
-                }
-                case ArgumentType::None:
-                {
-                    break;
-                }
-            }
-            return false;
+            const ReflectBuiltinType builtinType = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
+            if ( builtinType == ReflectBuiltinType::Bool )
+                return ArgumentType::Bool;
+            if ( builtinType == ReflectBuiltinType::Text )
+                return ArgumentType::Text;
+            if ( builtinType != ReflectBuiltinType::Number )
+                return ArgumentType::None; // 그 밖의 갈래는 인자로 싣지 않는다
+            if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
+                return ArgumentType::Unsigned;
+            if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
+                return ArgumentType::Integer;
+            return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentType::Float64 : ArgumentType::Float32;
         }
 
         /** @brief 본문의 인자 목록마다 다음에 꺼낼 자리입니다. */
@@ -170,65 +88,158 @@ namespace sw
             size_t _text{ 0 };
         };
 
+        /** @brief 인자 꼴 하나의 넣기 · 꺼내기입니다(`getArgumentOps`). */
+        struct ArgumentOps
+        {
+            bool ( *_pAdd )( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value ); ///< 그 타입으로 바꾼 @p value 를 목록에 넣는다
+            bool ( *_pTake )( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue );
+        };
+
+        static bool addBool( RemoteCallBody& inoutBody, const FunctionParameterInfo& /*parameter*/, TaskValue& value )
+        {
+            inoutBody._integers.push_back( *value.getPointer<bool>() ? 1 : 0 );
+            return true;
+        }
+
+        static bool addInteger( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value )
+        {
+            int64 integer = 0;
+            if ( ReflectBuiltinInfo::readInteger( parameter._pType->_builtinIndex, value.getRawPointer(), integer ) == false )
+                return false;
+            inoutBody._integers.push_back( integer );
+            return true;
+        }
+
+        static bool addUnsigned( RemoteCallBody& inoutBody, const FunctionParameterInfo& /*parameter*/, TaskValue& value )
+        {
+            inoutBody._unsignedList.push_back( *value.getPointer<uint64>() );
+            return true;
+        }
+
+        static bool addFloat32( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value )
+        {
+            float64 number = 0.0;
+            if ( ReflectBuiltinInfo::readNumber( parameter._pType->_builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
+                return false;
+            inoutBody._numbers.push_back( number );
+            return true;
+        }
+
+        static bool addFloat64( RemoteCallBody& inoutBody, const FunctionParameterInfo& /*parameter*/, TaskValue& value )
+        {
+            const float64 number = *value.getPointer<float64>();
+            if ( MathUtil::isFinite( number ) == false )
+                return false;
+            inoutBody._numbers.push_back( number );
+            return true;
+        }
+
+        static bool addText( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value )
+        {
+            RemoteCallText text;
+            text._text       = ReflectBuiltinInfo::formatBuiltin( parameter._pType->_builtinIndex, value.getRawPointer() );
+            const bool bFits = text._text.size() <= static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes );
+            // 받는 쪽 스키마가 거절할 글(깨진 UTF-8 · NUL)은 보내지 않는다 — 보내면 이쪽 연결이 깨진 메시지를 보낸 것으로 세인다.
+            const bool bCleanText = StringUtil::isValidUTF8( text._text ) && text._text.find( '\0' ) == string::npos;
+            if ( bFits == false || bCleanText == false )
+                return false;
+            inoutBody._texts.push_back( std::move( text ) );
+            return true;
+        }
+
+        static bool addEnum( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value )
+        {
+            const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
+            if ( pEnumInfo == nullptr )
+                return false;
+            inoutBody._integers.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 넣기 전의 변환이 이미 이 열거형의 값으로 담았다
+            return true;
+        }
+
+        static bool takeBool( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._integer >= body._integers.size() )
+                return false;
+            const int64 flag = body._integers[inoutCursor._integer++];
+            outValue         = ReflectedValue::make( flag != 0 );
+            return flag == 0 || flag == 1;
+        }
+
+        static bool takeInteger( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._integer >= body._integers.size() )
+                return false;
+            outValue = ReflectedValue::make( body._integers[inoutCursor._integer++] );
+            return true;
+        }
+
+        static bool takeUnsigned( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._unsigned >= body._unsignedList.size() )
+                return false;
+            outValue = ReflectedValue::make( body._unsignedList[inoutCursor._unsigned++] );
+            return true;
+        }
+
+        static bool takeFloat32( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._number >= body._numbers.size() )
+                return false;
+            const float64 number = body._numbers[inoutCursor._number++];
+            // 이 범위 밖의 float64 는 float32 로 바꾸는 것이 정의되지 않는다 — 보내는 쪽은 float32 값만 넣는다.
+            if ( MathUtil::abs( number ) > static_cast<float64>( std::numeric_limits<float32>::max() ) )
+                return false;
+            outValue = ReflectedValue::make( static_cast<float32>( number ) );
+            return true;
+        }
+
+        static bool takeFloat64( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._number >= body._numbers.size() )
+                return false;
+            outValue = ReflectedValue::make( body._numbers[inoutCursor._number++] );
+            return true;
+        }
+
+        static bool takeText( const RemoteCallBody& body, ArgumentCursor& inoutCursor, ReflectedValue& outValue )
+        {
+            if ( inoutCursor._text >= body._texts.size() )
+                return false;
+            outValue = ReflectedValue::makeText( body._texts[inoutCursor._text++]._text );
+            return true;
+        }
+
+        /** @brief 인자 꼴 @p type 의 넣기 · 꺼내기 줄입니다. 실을 수 없는 꼴(`None`)은 둘 다 nullptr 입니다. */
+        static const ArgumentOps& getArgumentOps( ArgumentType type )
+        {
+            static constexpr auto kArgumentOps = EnumArray<ArgumentType, ArgumentOps>::makeKeyed( {
+                {    ArgumentType::None,            { nullptr, nullptr }},
+                {    ArgumentType::Bool,         { &addBool, &takeBool }},
+                { ArgumentType::Integer,   { &addInteger, &takeInteger }},
+                {ArgumentType::Unsigned, { &addUnsigned, &takeUnsigned }},
+                { ArgumentType::Float32,   { &addFloat32, &takeFloat32 }},
+                { ArgumentType::Float64,   { &addFloat64, &takeFloat64 }},
+                {    ArgumentType::Text,         { &addText, &takeText }},
+                {    ArgumentType::Enum,      { &addEnum, &takeInteger }},
+            } );
+            return kArgumentOps[type];
+        }
+
+        /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
+        [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
+        {
+            const ArgumentType type = findArgumentType( parameter );
+            TaskValue          value;
+            if ( type == ArgumentType::None || parameter._pType->_pConvert( argument, value ) == false )
+                return false;
+            return getArgumentOps( type )._pAdd( inoutBody, parameter, value );
+        }
+
         /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
         [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
         {
-            switch ( findArgumentType( parameter ) )
-            {
-                case ArgumentType::Bool:
-                {
-                    if ( inoutCursor._integer >= body._integers.size() )
-                        return false;
-                    const int64 flag = body._integers[inoutCursor._integer++];
-                    outValue         = ReflectedValue::make( flag != 0 );
-                    return flag == 0 || flag == 1;
-                }
-                case ArgumentType::Integer:
-                case ArgumentType::Enum:
-                {
-                    if ( inoutCursor._integer >= body._integers.size() )
-                        return false;
-                    outValue = ReflectedValue::make( body._integers[inoutCursor._integer++] );
-                    return true;
-                }
-                case ArgumentType::Unsigned:
-                {
-                    if ( inoutCursor._unsigned >= body._unsignedList.size() )
-                        return false;
-                    outValue = ReflectedValue::make( body._unsignedList[inoutCursor._unsigned++] );
-                    return true;
-                }
-                case ArgumentType::Float32:
-                {
-                    if ( inoutCursor._number >= body._numbers.size() )
-                        return false;
-                    const float64 number = body._numbers[inoutCursor._number++];
-                    // 이 범위 밖의 float64 는 float32 로 바꾸는 것이 정의되지 않는다 — 보내는 쪽은 float32 값만 넣는다.
-                    if ( MathUtil::abs( number ) > static_cast<float64>( std::numeric_limits<float32>::max() ) )
-                        return false;
-                    outValue = ReflectedValue::make( static_cast<float32>( number ) );
-                    return true;
-                }
-                case ArgumentType::Float64:
-                {
-                    if ( inoutCursor._number >= body._numbers.size() )
-                        return false;
-                    outValue = ReflectedValue::make( body._numbers[inoutCursor._number++] );
-                    return true;
-                }
-                case ArgumentType::Text:
-                {
-                    if ( inoutCursor._text >= body._texts.size() )
-                        return false;
-                    outValue = ReflectedValue::makeText( body._texts[inoutCursor._text++]._text );
-                    return true;
-                }
-                case ArgumentType::None:
-                {
-                    break;
-                }
-            }
-            return false;
+            const ArgumentOps& ops = getArgumentOps( findArgumentType( parameter ) );
+            return ops._pTake != nullptr && ops._pTake( body, inoutCursor, outValue );
         }
 
         /** @brief 받는 쪽이 이 역할의 함수를 받는지 봅니다 — 서버는 `Server`, 클라이언트는 `Client` · `Multicast` 다. */

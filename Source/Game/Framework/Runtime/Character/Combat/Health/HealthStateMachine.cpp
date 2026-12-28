@@ -293,7 +293,7 @@ namespace sw
     {
         if ( _state == LifeState::Dead )
             return;
-        enterDead( std::move( instigatorID ) );
+        enterDead( instigatorID );
     }
 
     void HealthStateMachine::pollEvents( vector<HealthEvent>& outEvents )
@@ -322,7 +322,7 @@ namespace sw
         _poiseBreak.clear();
         clearRevive( false );
         ++_downCount;
-        pushEvent( HealthEventType::Downed, 0.0f, std::move( instigatorID ) );
+        pushEvent( HealthEventType::Downed, 0.0f, instigatorID );
     }
 
     void HealthStateMachine::enterDead( optional<int32> instigatorID )
@@ -333,7 +333,7 @@ namespace sw
         _downedHealth = 0.0f;
         _poiseBreak.clear();
         clearRevive( false );
-        pushEvent( HealthEventType::Died, 0.0f, std::move( instigatorID ) );
+        pushEvent( HealthEventType::Died, 0.0f, instigatorID );
     }
 
     void HealthStateMachine::finishRevive()
@@ -356,7 +356,7 @@ namespace sw
         HealthEvent event;
         event._type         = type;
         event._amount       = amount;
-        event._instigatorID = std::move( instigatorID );
+        event._instigatorID = instigatorID;
         _eventBuffer.push( event );
     }
 

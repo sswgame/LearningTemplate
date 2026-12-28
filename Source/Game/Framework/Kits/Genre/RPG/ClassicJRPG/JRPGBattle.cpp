@@ -932,7 +932,7 @@ namespace sw
         JRPGBattleEvent event;
         event._type          = type;
         event._combatantTeam = combatantTeam;
-        event._combatant     = std::move( combatant );
+        event._combatant     = combatant;
         event._target        = std::move( target );
         event._value         = value;
         event._id            = id;

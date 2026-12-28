@@ -226,7 +226,7 @@ namespace sw
         KinematicVehicleInput input{};
         input._throttle      = localMove._y;
         input._steer         = localMove._x;
-        input._bDriftHeld    = intent.isDown( std::move( driftIndex ) ) ? SW_TRUE : SW_FALSE;
+        input._bDriftHeld    = intent.isDown( driftIndex ) ? SW_TRUE : SW_FALSE;
         input._bBoostPressed = intent.wasTriggered( std::move( boostIndex ) ) ? SW_TRUE : SW_FALSE;
         input._bJumpPressed  = intent.wasTriggered( std::move( jumpIndex ) ) ? SW_TRUE : SW_FALSE;
         return input;
