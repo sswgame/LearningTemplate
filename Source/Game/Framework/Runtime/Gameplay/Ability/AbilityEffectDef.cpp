@@ -16,27 +16,49 @@ namespace sw
 
     float32 EvaluatedModifier::applyToBase( float32 baseValue, float32 stackScale ) const
     {
-        switch ( _op )
+        AttributeAggregation aggregation;
+        aggregation.accumulate( *this, stackScale );
+        return aggregation.evaluate( baseValue );
+    }
+
+    void AttributeAggregation::accumulate( const EvaluatedModifier& modifier, float32 stackScale )
+    {
+        switch ( modifier._op )
         {
             case AttributeModOp::Add:
             {
-                return baseValue + _magnitude * stackScale;
+                _additive += modifier._magnitude * stackScale;
+                break;
             }
             case AttributeModOp::Multiply:
             {
-                return baseValue * ( 1.0f + ( _magnitude - 1.0f ) * stackScale );
+                _multiplyBonus += ( modifier._magnitude - 1.0f ) * stackScale;
+                break;
             }
             case AttributeModOp::Divide:
             {
-                const float32 denominator = 1.0f + ( _magnitude - 1.0f ) * stackScale;
-                return MathUtil::abs( denominator ) > kMinDenominator ? baseValue / denominator : baseValue;
+                if ( modifier._magnitude != 0.0f )
+                    _divideBonus += ( modifier._magnitude - 1.0f ) * stackScale;
+                break;
             }
             case AttributeModOp::Override:
             {
-                return _magnitude;
+                _overrideValue = modifier._magnitude;
+                _bHasOverride  = true;
+                break;
             }
         }
-        return baseValue;
+    }
+
+    float32 AttributeAggregation::evaluate( float32 baseValue ) const
+    {
+        if ( _bHasOverride )
+            return _overrideValue;
+        float32       value       = ( baseValue + _additive ) * ( 1.0f + _multiplyBonus );
+        const float32 denominator = 1.0f + _divideBonus;
+        if ( MathUtil::abs( denominator ) > EvaluatedModifier::kMinDenominator )
+            value /= denominator;
+        return value;
     }
 
     Duration AbilityEffectSpec::computeDuration() const
