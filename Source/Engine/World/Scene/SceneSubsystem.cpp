@@ -50,6 +50,38 @@ namespace sw
         constexpr int32 kRegisterBudgetMicrosecondsBase = 4000; ///< 받은 씬의 등록에 프레임마다 쓰는 기본 시간(60 fps 프레임의 4 분의 1)
         constexpr int32 kPreloadAheadCount              = 4;    ///< 함께 미리 읽어 두는 씬의 기본 수
         constexpr int32 kMaxPreloadAheadCount           = 64;
+
+        /** @brief @p pScene 의 미리보기 칸입니다(const 여부는 목록을 따른다). 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
+        template <typename TList>
+        auto findPreviewEntry( TList& previewSceneList, const Scene* pScene ) -> decltype( &previewSceneList[0] )
+        {
+            if ( pScene == nullptr )
+                return nullptr;
+            return VectorUtil::findIf( previewSceneList, [pScene]( const PreviewSceneEntry& entry )
+            { return entry._scene.get() == pScene; } );
+        }
+
+        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 방식은 `updatePreviewScenes` 가 읽는다. */
+        void applyPreviewPolicy( Scene& scene, const ScenePreviewPolicy& policy )
+        {
+            if ( scene.getObjectManager() != nullptr )
+            {
+                scene.getObjectManager()->setPhysicsStepEnabled( policy._bPhysics );
+                scene.getObjectManager()->applyPreviewPolicy( policy ); // 오디오 켜고 끄기 · 물리 고정 스텝은 그 서비스가 읽는다
+            }
+        }
+
+        /** @brief 정책의 플레이 설정에 맞춰 씬의 플레이 상태를 맞춥니다. */
+        void syncPreviewPlay( Scene& scene, bool bPlay )
+        {
+            GameObjectManager* pObjects = scene.getObjectManager();
+            if ( pObjects == nullptr || pObjects->hasBegunPlay() == bPlay )
+                return;
+            if ( bPlay )
+                pObjects->beginPlay();
+            else
+                pObjects->endPlay();
+        }
     } // namespace
 
     /**
@@ -969,41 +1001,6 @@ namespace sw
         ++_activeUpdateHoldCount;
         return _activeUpdateHolds.issue( 0 );
     }
-
-    namespace
-    {
-        /** @brief @p pScene 의 미리보기 칸입니다(const 여부는 목록을 따른다). 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
-        template <typename TList>
-        auto findPreviewEntry( TList& previewSceneList, const Scene* pScene ) -> decltype( &previewSceneList[0] )
-        {
-            if ( pScene == nullptr )
-                return nullptr;
-            return VectorUtil::findIf( previewSceneList, [pScene]( const PreviewSceneEntry& entry )
-            { return entry._scene.get() == pScene; } );
-        }
-
-        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 방식은 `updatePreviewScenes` 가 읽는다. */
-        void applyPreviewPolicy( Scene& scene, const ScenePreviewPolicy& policy )
-        {
-            if ( scene.getObjectManager() != nullptr )
-            {
-                scene.getObjectManager()->setPhysicsStepEnabled( policy._bPhysics );
-                scene.getObjectManager()->applyPreviewPolicy( policy ); // 오디오 켜고 끄기 · 물리 고정 스텝은 그 서비스가 읽는다
-            }
-        }
-
-        /** @brief 정책의 플레이 설정에 맞춰 씬의 플레이 상태를 맞춥니다. */
-        void syncPreviewPlay( Scene& scene, bool bPlay )
-        {
-            GameObjectManager* pObjects = scene.getObjectManager();
-            if ( pObjects == nullptr || pObjects->hasBegunPlay() == bPlay )
-                return;
-            if ( bPlay )
-                pObjects->beginPlay();
-            else
-                pObjects->endPlay();
-        }
-    } // namespace
 
     Scene* SceneSubsystem::createPreviewScene( string_view name, const ScenePreviewPolicy& policy )
     {

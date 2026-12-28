@@ -253,58 +253,7 @@ namespace sw
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
         };
-    } // namespace
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinCube()
-    {
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> verts;
-        verts.reserve( kCubeVertexCount );
-
-        // 면마다 색을 달리한다. 어느 면을 보고 있는지가 그림에서 바로 읽혀야 검증이 된다.
-        // 노멀 · UV 는 `appendFlatTriangle` 이 면에서 만든다.
-        struct CubeFace
-        {
-            float3 _corner0;
-            float3 _corner1;
-            float3 _corner2;
-            float3 _corner3;
-            float4 _color;
-        };
-        constexpr float32 kHalf    = 0.5f;
-        const CubeFace    faces[6] = {
-            // +Z
-            { { -kHalf, -kHalf, kHalf },   { kHalf, -kHalf, kHalf },   { kHalf, kHalf, kHalf },  { -kHalf, kHalf, kHalf }, { 0.92f, 0.35f, 0.28f, 1.0f }},
-            // -Z
-            { { kHalf, -kHalf, -kHalf }, { -kHalf, -kHalf, -kHalf }, { -kHalf, kHalf, -kHalf },  { kHalf, kHalf, -kHalf }, { 0.28f, 0.45f, 0.92f, 1.0f }},
-            // +X
-            {  { kHalf, -kHalf, kHalf },  { kHalf, -kHalf, -kHalf },  { kHalf, kHalf, -kHalf },   { kHalf, kHalf, kHalf }, { 0.32f, 0.82f, 0.40f, 1.0f }},
-            // -X
-            {{ -kHalf, -kHalf, -kHalf },  { -kHalf, -kHalf, kHalf },  { -kHalf, kHalf, kHalf }, { -kHalf, kHalf, -kHalf }, { 0.95f, 0.72f, 0.22f, 1.0f }},
-            // +Y
-            {  { -kHalf, kHalf, kHalf },    { kHalf, kHalf, kHalf },  { kHalf, kHalf, -kHalf }, { -kHalf, kHalf, -kHalf }, { 0.95f, 0.95f, 0.95f, 1.0f }},
-            // -Y
-            {{ -kHalf, -kHalf, -kHalf },  { kHalf, -kHalf, -kHalf },  { kHalf, -kHalf, kHalf }, { -kHalf, -kHalf, kHalf }, { 0.45f, 0.45f, 0.50f, 1.0f }},
-        };
-
-        for ( const CubeFace& face : faces )
-        {
-            const size_t firstVertex = verts.size();
-            appendFlatTriangle( verts, face._corner0, face._corner1, face._corner2 );
-            appendFlatTriangle( verts, face._corner0, face._corner2, face._corner3 );
-            // 면 색은 노멀에서 뽑은 음영 대신 이 색을 쓴다. 큐브는 면별 색이 곧 검증 수단이다.
-            for ( size_t slot = firstVertex; slot < verts.size(); ++slot )
-            {
-                verts[slot].setColor( face._color );
-            }
-        }
-
-        mesh->setTriangleListWelded( std::move( verts ) );
-        return mesh;
-    }
-
-    namespace
-    {
         /**
          * @brief 원점 중심 UV 구입니다(지름 1). @p stackCount 는 위아래 분할 수(2 이상), @p sliceCount 는 둘레 분할 수(3 이상)입니다.
          * @details 큐브 하나만으로는 검증이 부족합니다. 삼각형이 12개뿐이고 면이 축에 정렬돼 있어서 래스터화, 보간, 컬링 어느 것도 제대로 검증하지 못합니다.
@@ -489,51 +438,7 @@ namespace sw
             mesh->setTriangleListWelded( std::move( verts ) );
             return mesh;
         }
-    } // namespace
 
-    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinPlane( uint32 segmentCount )
-    {
-        segmentCount = MathUtil::max( segmentCount, 1u );
-
-        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
-        vector<MeshVertex> verts;
-        verts.reserve( static_cast<size_t>( segmentCount ) * segmentCount * 6 );
-
-        // 면은 로컬 y = 0 이다(`makePlaneCorner`). 노멀은 정점이 들고 다닌다(+Y).
-        constexpr float3 kUp{ 0.0f, 1.0f, 0.0f };
-        const float32    step = 1.0f / static_cast<float32>( segmentCount );
-
-        for ( uint32 iz = 0; iz < segmentCount; ++iz )
-        {
-            for ( uint32 ix = 0; ix < segmentCount; ++ix )
-            {
-                const float3 p00 = makePlaneCorner( ix, iz, step );
-                const float3 p10 = makePlaneCorner( ix + 1, iz, step );
-                const float3 p11 = makePlaneCorner( ix + 1, iz + 1, step );
-                const float3 p01 = makePlaneCorner( ix, iz + 1, step );
-
-                // 체크무늬로 칠한다. 단색이면 그림자 경계는 보여도 면이 어디까지인지가 안 보여서,
-                // 그림자가 맞는 자리에 졌는지 판단할 기준이 사라진다.
-                const bool    bDark = ( ( ix + iz ) & 1u ) != 0u;
-                const float32 tone  = bDark ? kCheckerDarkTone : kCheckerLightTone;
-                const float4  color{ tone, tone, tone * kCheckerBlueTint, 1.0f };
-
-                // 위에서 내려다볼 때 앞면이 되도록 감는다(이 엔진의 앞면 규약). 노멀은 모두 +Y 다.
-                // UV 는 격자 칸이 아니라 평면 전체에 0..1 로 편다. 칸마다 0..1 을 주면
-                // 텍스처가 칸마다 반복돼 "바닥 한 장" 이 아니라 타일이 된다.
-                for ( const float3& position : { p00, p01, p11, p00, p11, p10 } )
-                {
-                    verts.push_back( MeshVertex::make( position, kUp, float2{ position._x + 0.5f, position._z + 0.5f }, color ) );
-                }
-            }
-        }
-
-        mesh->setTriangleListWelded( std::move( verts ) );
-        return mesh;
-    }
-
-    namespace
-    {
         /**
          * @brief 풀 한 포기입니다. 뿌리가 원점(y = 0)에 있고 끝으로 갈수록 가는 잎 @p bladeCount 장으로 이루어집니다(반지름 약 0.25, 높이 약 0.5..0.8).
          * @details 잎은 양면(두 감김)입니다. 패스의 후면 컬링 아래에서도 어느 쪽에서나 보입니다. 노멀은 잎 면보다 위쪽으로 기울여(풀밭이 하늘
@@ -631,6 +536,95 @@ namespace sw
             return nullptr;
         }
     } // namespace
+
+    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinCube()
+    {
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+        vector<MeshVertex> verts;
+        verts.reserve( kCubeVertexCount );
+
+        // 면마다 색을 달리한다. 어느 면을 보고 있는지가 그림에서 바로 읽혀야 검증이 된다.
+        // 노멀 · UV 는 `appendFlatTriangle` 이 면에서 만든다.
+        struct CubeFace
+        {
+            float3 _corner0;
+            float3 _corner1;
+            float3 _corner2;
+            float3 _corner3;
+            float4 _color;
+        };
+        constexpr float32 kHalf    = 0.5f;
+        const CubeFace    faces[6] = {
+            // +Z
+            { { -kHalf, -kHalf, kHalf },   { kHalf, -kHalf, kHalf },   { kHalf, kHalf, kHalf },  { -kHalf, kHalf, kHalf }, { 0.92f, 0.35f, 0.28f, 1.0f }},
+            // -Z
+            { { kHalf, -kHalf, -kHalf }, { -kHalf, -kHalf, -kHalf }, { -kHalf, kHalf, -kHalf },  { kHalf, kHalf, -kHalf }, { 0.28f, 0.45f, 0.92f, 1.0f }},
+            // +X
+            {  { kHalf, -kHalf, kHalf },  { kHalf, -kHalf, -kHalf },  { kHalf, kHalf, -kHalf },   { kHalf, kHalf, kHalf }, { 0.32f, 0.82f, 0.40f, 1.0f }},
+            // -X
+            {{ -kHalf, -kHalf, -kHalf },  { -kHalf, -kHalf, kHalf },  { -kHalf, kHalf, kHalf }, { -kHalf, kHalf, -kHalf }, { 0.95f, 0.72f, 0.22f, 1.0f }},
+            // +Y
+            {  { -kHalf, kHalf, kHalf },    { kHalf, kHalf, kHalf },  { kHalf, kHalf, -kHalf }, { -kHalf, kHalf, -kHalf }, { 0.95f, 0.95f, 0.95f, 1.0f }},
+            // -Y
+            {{ -kHalf, -kHalf, -kHalf },  { kHalf, -kHalf, -kHalf },  { kHalf, -kHalf, kHalf }, { -kHalf, -kHalf, kHalf }, { 0.45f, 0.45f, 0.50f, 1.0f }},
+        };
+
+        for ( const CubeFace& face : faces )
+        {
+            const size_t firstVertex = verts.size();
+            appendFlatTriangle( verts, face._corner0, face._corner1, face._corner2 );
+            appendFlatTriangle( verts, face._corner0, face._corner2, face._corner3 );
+            // 면 색은 노멀에서 뽑은 음영 대신 이 색을 쓴다. 큐브는 면별 색이 곧 검증 수단이다.
+            for ( size_t slot = firstVertex; slot < verts.size(); ++slot )
+            {
+                verts[slot].setColor( face._color );
+            }
+        }
+
+        mesh->setTriangleListWelded( std::move( verts ) );
+        return mesh;
+    }
+
+    shared_ptr<Mesh> PrimitiveMeshBuilder::createBuiltinPlane( uint32 segmentCount )
+    {
+        segmentCount = MathUtil::max( segmentCount, 1u );
+
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
+        vector<MeshVertex> verts;
+        verts.reserve( static_cast<size_t>( segmentCount ) * segmentCount * 6 );
+
+        // 면은 로컬 y = 0 이다(`makePlaneCorner`). 노멀은 정점이 들고 다닌다(+Y).
+        constexpr float3 kUp{ 0.0f, 1.0f, 0.0f };
+        const float32    step = 1.0f / static_cast<float32>( segmentCount );
+
+        for ( uint32 iz = 0; iz < segmentCount; ++iz )
+        {
+            for ( uint32 ix = 0; ix < segmentCount; ++ix )
+            {
+                const float3 p00 = makePlaneCorner( ix, iz, step );
+                const float3 p10 = makePlaneCorner( ix + 1, iz, step );
+                const float3 p11 = makePlaneCorner( ix + 1, iz + 1, step );
+                const float3 p01 = makePlaneCorner( ix, iz + 1, step );
+
+                // 체크무늬로 칠한다. 단색이면 그림자 경계는 보여도 면이 어디까지인지가 안 보여서,
+                // 그림자가 맞는 자리에 졌는지 판단할 기준이 사라진다.
+                const bool    bDark = ( ( ix + iz ) & 1u ) != 0u;
+                const float32 tone  = bDark ? kCheckerDarkTone : kCheckerLightTone;
+                const float4  color{ tone, tone, tone * kCheckerBlueTint, 1.0f };
+
+                // 위에서 내려다볼 때 앞면이 되도록 감는다(이 엔진의 앞면 규약). 노멀은 모두 +Y 다.
+                // UV 는 격자 칸이 아니라 평면 전체에 0..1 로 편다. 칸마다 0..1 을 주면
+                // 텍스처가 칸마다 반복돼 "바닥 한 장" 이 아니라 타일이 된다.
+                for ( const float3& position : { p00, p01, p11, p00, p11, p10 } )
+                {
+                    verts.push_back( MeshVertex::make( position, kUp, float2{ position._x + 0.5f, position._z + 0.5f }, color ) );
+                }
+            }
+        }
+
+        mesh->setTriangleListWelded( std::move( verts ) );
+        return mesh;
+    }
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::createPrimitive( string_view meshID, PrimitiveVertexColor vertexColor )
     {

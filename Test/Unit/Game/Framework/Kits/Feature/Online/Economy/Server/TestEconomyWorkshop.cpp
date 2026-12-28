@@ -121,27 +121,26 @@ namespace
             return state;
         }
     };
-    using Rig = WorkshopFixture;
 } // namespace
 
 /** @brief [EconomyWorkshopTest] 강화는 값 · 재료를 한 번 내고 단계를 올린다. 같은 키의 재시도는 저장된 답이고, 표의 끝에서는 거절한다 */
 SW_TEST_CASE( EconomyWorkshopTest, EnhanceChargesOnce )
 {
-    Rig rig;
-    rig.mint( kCap, Rig::makeState( 40.0f ) );
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kCap, 1 ) ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._reply._enhance == EnhanceResult::Success );
-    SW_EXPECT_EQUAL( int32( 1 ), rig._reply._item._state._enhanceLevel );
-    SW_EXPECT_EQUAL( int32( 1 ), rig.readState( kCap )._enhanceLevel );
-    SW_EXPECT_EQUAL( int64( 90 ), rig.getBalanceOf( "cur.gold" ) );
-    SW_EXPECT_EQUAL( int64( 2 ), rig.getBalanceOf( "item.shard" ) );
+    WorkshopFixture fixture;
+    fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 1 ) ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reply._enhance == EnhanceResult::Success );
+    SW_EXPECT_EQUAL( int32( 1 ), fixture._reply._item._state._enhanceLevel );
+    SW_EXPECT_EQUAL( int32( 1 ), fixture.readState( kCap )._enhanceLevel );
+    SW_EXPECT_EQUAL( int64( 90 ), fixture.getBalanceOf( "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 2 ), fixture.getBalanceOf( "item.shard" ) );
 
-    const uint64 hashAfterFirst = rig._database.computeContentHash();
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kCap, 1, 99 ) ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._reply._bReplayed == SW_TRUE );
-    SW_EXPECT_EQUAL( int32( 1 ), rig._reply._item._state._enhanceLevel );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kCap, 2 ) ) == EconomyResult::ActionNotAllowed );
-    SW_EXPECT_EQUAL( hashAfterFirst, rig._database.computeContentHash() );
+    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 1, 99 ) ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reply._bReplayed == SW_TRUE );
+    SW_EXPECT_EQUAL( int32( 1 ), fixture._reply._item._state._enhanceLevel );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 2 ) ) == EconomyResult::ActionNotAllowed );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
 }
 
 /**
@@ -150,106 +149,106 @@ SW_TEST_CASE( EconomyWorkshopTest, EnhanceChargesOnce )
  */
 SW_TEST_CASE( EconomyWorkshopTest, RetryNeverRollsAgain )
 {
-    Rig rig;
-    rig.mint( kCoin, {} );
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, 1 ) ) == EconomyResult::Ok );
-    const EnhanceResult first          = rig._reply._enhance;
-    const uint64        hashAfterFirst = rig._database.computeContentHash();
+    WorkshopFixture fixture;
+    fixture.mint( kCoin, {} );
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, 1 ) ) == EconomyResult::Ok );
+    const EnhanceResult first          = fixture._reply._enhance;
+    const uint64        hashAfterFirst = fixture._database.computeContentHash();
     for ( uint64 roll = 2; roll < 34; ++roll )
     {
-        SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, roll ) ) == EconomyResult::Ok );
-        SW_EXPECT_TRUE( rig._reply._enhance == first );
+        SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCoin, 1, roll ) ) == EconomyResult::Ok );
+        SW_EXPECT_TRUE( fixture._reply._enhance == first );
     }
-    SW_EXPECT_EQUAL( hashAfterFirst, rig._database.computeContentHash() );
-    SW_EXPECT_EQUAL( int64( 99 ), rig.getBalanceOf( "cur.gold" ) );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( int64( 99 ), fixture.getBalanceOf( "cur.gold" ) );
 }
 
 /** @brief [EconomyWorkshopTest] 위조 요청: 남의 장비와 없는 장비는 같은 답이고, 개체가 아닌 id · 모르는 일 · 규칙 밖 마모 · 빈 키 · 고를 수 없는 진화 대상은 거절하며 아무것도 바뀌지 않는다 */
 SW_TEST_CASE( EconomyWorkshopTest, ForgedRequestsChangeNothing )
 {
-    Rig rig;
-    rig.mint( kCap, Rig::makeState( 40.0f ) );
-    rig.mint( kGlass, {}, kStranger );
-    const uint64 hashBefore = rig._database.computeContentHash();
+    WorkshopFixture fixture;
+    fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
+    fixture.mint( kGlass, {}, kStranger );
+    const uint64 hashBefore = fixture._database.computeContentHash();
 
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::ItemNotOwned );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, "item.cap-00000000000000ff", 2 ) ) == EconomyResult::ItemNotOwned );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, "item.cap", 3 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, "cur.gold", 4 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Count, kCap, 5 ) ).hasError( OnlineError::kInvalidRequest ) );
-    EconomyWorkshopJob noKey = Rig::makeInput( EconomyWorkshopAction::Enhance, kCap, 6 );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::ItemNotOwned );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, "item.cap-00000000000000ff", 2 ) ) == EconomyResult::ItemNotOwned );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, "item.cap", 3 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, "cur.gold", 4 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Count, kCap, 5 ) ).hasError( OnlineError::kInvalidRequest ) );
+    EconomyWorkshopJob noKey = WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 6 );
     noKey._idempotencyKey      = NetIdempotencyKey{};
-    SW_EXPECT_TRUE( rig.run( noKey ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.run( noKey ).hasError( OnlineError::kInvalidRequest ) );
 
     for ( const float32 wear : { 0.0f, -5.0f, 20.5f, std::numeric_limits<float32>::infinity(), std::numeric_limits<float32>::quiet_NaN() } )
     {
-        SW_EXPECT_TRUE( rig.wear( kCap, wear, 7 ).hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( fixture.wear( kCap, wear, 7 ).hasError( OnlineError::kInvalidRequest ) );
     }
-    SW_EXPECT_TRUE( rig.evolve( kCap, "item.glass", 8 ) == EconomyResult::ActionNotAllowed );     // 분기가 없는 대상
-    SW_EXPECT_TRUE( rig.evolve( kCap, "item.cap_elite", 9 ) == EconomyResult::ActionNotAllowed ); // 서버가 아는 강화 단계가 모자라다
-    SW_EXPECT_TRUE( rig.evolve( kCap, "cur.gold", 10 ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Devolve, kCap, 11 ) ) == EconomyResult::ActionNotAllowed );
-    EconomyWorkshopJob noRandom = Rig::makeInput( EconomyWorkshopAction::Enhance, kCap, 12 );
+    SW_EXPECT_TRUE( fixture.evolve( kCap, "item.glass", 8 ) == EconomyResult::ActionNotAllowed );     // 분기가 없는 대상
+    SW_EXPECT_TRUE( fixture.evolve( kCap, "item.cap_elite", 9 ) == EconomyResult::ActionNotAllowed ); // 서버가 아는 강화 단계가 모자라다
+    SW_EXPECT_TRUE( fixture.evolve( kCap, "cur.gold", 10 ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Devolve, kCap, 11 ) ) == EconomyResult::ActionNotAllowed );
+    EconomyWorkshopJob noRandom = WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kCap, 12 );
     noRandom._bRandomReady        = SW_FALSE;
-    SW_EXPECT_TRUE( rig.run( noRandom ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    SW_EXPECT_TRUE( fixture.run( noRandom ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 }
 
 /** @brief [EconomyWorkshopTest] 끝난 요청의 키를 다른 내용에 다시 쓰면 거절한다 — 앞 답을 돌려주지도 새 일을 하지도 않는다 */
 SW_TEST_CASE( EconomyWorkshopTest, KeyReusedForAnotherRequestIsRefused )
 {
-    Rig rig;
-    rig.mint( kCap, Rig::makeState( 40.0f ) );
-    SW_REQUIRE_TRUE( rig.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
-    const uint64 hashAfterFirst = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.wear( kCap, 6.0f, 1 ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Repair, kCap, 1 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig._reply._item._assetID.isEmpty() );
-    SW_EXPECT_EQUAL( hashAfterFirst, rig._database.computeContentHash() );
+    WorkshopFixture fixture;
+    fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
+    SW_REQUIRE_TRUE( fixture.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
+    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.wear( kCap, 6.0f, 1 ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 1 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture._reply._item._assetID.isEmpty() );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
 }
 
 /** @brief [EconomyWorkshopTest] 마모는 내구도를 줄이기만 하고 0 에서 멈춘다. 수리는 모자란 만큼 값을 받고, 온전하거나 닳지 않는 장비 · 모자란 골드는 거절한다 */
 SW_TEST_CASE( EconomyWorkshopTest, WearLowersAndRepairIsPaid )
 {
-    Rig rig;
-    rig.mint( kCap, Rig::makeState( 40.0f ) );
-    rig.mint( kGlass, {} );
-    SW_REQUIRE_TRUE( rig.wear( kCap, 15.5f, 1 ) == EconomyResult::Ok );
-    SW_EXPECT_NEAR( 24.5f, rig.readState( kCap )._durability, 1.0e-6f );
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Repair, kCap, 2 ) ) == EconomyResult::Ok );
-    SW_EXPECT_NEAR( 40.0f, rig.readState( kCap )._durability, 1.0e-6f );
-    SW_EXPECT_EQUAL( int64( 84 ), rig.getBalanceOf( "cur.gold" ) ); // 15.5 를 올림해 16
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Repair, kCap, 3 ) ) == EconomyResult::ActionNotAllowed );
-    SW_EXPECT_TRUE( rig.wear( kGlass, 1.0f, 4 ) == EconomyResult::ActionNotAllowed );
+    WorkshopFixture fixture;
+    fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
+    fixture.mint( kGlass, {} );
+    SW_REQUIRE_TRUE( fixture.wear( kCap, 15.5f, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_NEAR( 24.5f, fixture.readState( kCap )._durability, 1.0e-6f );
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 2 ) ) == EconomyResult::Ok );
+    SW_EXPECT_NEAR( 40.0f, fixture.readState( kCap )._durability, 1.0e-6f );
+    SW_EXPECT_EQUAL( int64( 84 ), fixture.getBalanceOf( "cur.gold" ) ); // 15.5 를 올림해 16
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 3 ) ) == EconomyResult::ActionNotAllowed );
+    SW_EXPECT_TRUE( fixture.wear( kGlass, 1.0f, 4 ) == EconomyResult::ActionNotAllowed );
 
     for ( uint64 report = 0; report < 3; ++report )
     {
-        SW_REQUIRE_TRUE( rig.wear( kCap, 20.0f, 10 + report ) == EconomyResult::Ok );
+        SW_REQUIRE_TRUE( fixture.wear( kCap, 20.0f, 10 + report ) == EconomyResult::Ok );
     }
-    SW_EXPECT_NEAR( 0.0f, rig.readState( kCap )._durability, 1.0e-6f );
-    test::LedgerTestUtil::spend( rig._database, kSmith, "cur.gold", 45, "test/spend/gold" ); // 39 남는다 — 수리는 40
-    const uint64 hashBefore = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Repair, kCap, 20 ) ).hasError( OnlineError::kInsufficientFunds ) );
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    SW_EXPECT_NEAR( 0.0f, fixture.readState( kCap )._durability, 1.0e-6f );
+    test::LedgerTestUtil::spend( fixture._database, kSmith, "cur.gold", 45, "test/spend/gold" ); // 39 남는다 — 수리는 40
+    const uint64 hashBefore = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Repair, kCap, 20 ) ).hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 }
 
 /** @brief [EconomyWorkshopTest] 부서진 장비는 소각되고 끼운 것은 돌아온다. 재시도는 같은 답이고 새 키로는 더 할 장비가 없다 */
 SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
 {
-    Rig             rig;
+    WorkshopFixture             fixture;
     LedgerItemState state;
     state._socketedList = { LedgerAssetID::parseOrEmpty( "item.gem" ) };
-    rig.mint( kGlass, state );
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._reply._enhance == EnhanceResult::Destroyed );
-    SW_EXPECT_TRUE( rig._reply._item._assetID.isEmpty() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kGlass ) );
-    SW_EXPECT_EQUAL( int64( 1 ), rig.getBalanceOf( "item.gem" ) );
-    const uint64 hashAfterFirst = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1, 9 ) ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._reply._enhance == EnhanceResult::Destroyed );
-    SW_EXPECT_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Enhance, kGlass, 2 ) ) == EconomyResult::ItemNotOwned );
-    SW_EXPECT_EQUAL( hashAfterFirst, rig._database.computeContentHash() );
+    fixture.mint( kGlass, state );
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1 ) ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reply._enhance == EnhanceResult::Destroyed );
+    SW_EXPECT_TRUE( fixture._reply._item._assetID.isEmpty() );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kGlass ) );
+    SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( "item.gem" ) );
+    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 1, 9 ) ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reply._enhance == EnhanceResult::Destroyed );
+    SW_EXPECT_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Enhance, kGlass, 2 ) ) == EconomyResult::ItemNotOwned );
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
 }
 
 /**
@@ -258,66 +257,66 @@ SW_TEST_CASE( EconomyWorkshopTest, DestroyedItemIsBurnedOnce )
  */
 SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
 {
-    Rig             rig;
-    LedgerItemState state = Rig::makeState( 12.0f );
+    WorkshopFixture             fixture;
+    LedgerItemState state = WorkshopFixture::makeState( 12.0f );
     state._enhanceLevel   = 1;
     state._transferLeft   = 3;
     state._bBound         = SW_TRUE;
-    rig.mint( kCap, state );
-    SW_REQUIRE_TRUE( rig.evolve( kCap, "item.cap_elite", 1, 5 ) == EconomyResult::Ok );
-    const string evolvedID = rig._reply._item._assetID.getText();
-    SW_EXPECT_EQUAL( string( "item.cap_elite" ), rig._reply._item._assetID.getDefinitionID().getText() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kCap ) );
-    SW_EXPECT_EQUAL( int64( 1 ), rig.getBalanceOf( evolvedID ) );
-    SW_EXPECT_EQUAL( int64( 1 ), rig.getBalanceOf( "item.shard" ) );
-    const LedgerItemState evolved = rig.readState( evolvedID );
+    fixture.mint( kCap, state );
+    SW_REQUIRE_TRUE( fixture.evolve( kCap, "item.cap_elite", 1, 5 ) == EconomyResult::Ok );
+    const string evolvedID = fixture._reply._item._assetID.getText();
+    SW_EXPECT_EQUAL( string( "item.cap_elite" ), fixture._reply._item._assetID.getDefinitionID().getText() );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kCap ) );
+    SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( evolvedID ) );
+    SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( "item.shard" ) );
+    const LedgerItemState evolved = fixture.readState( evolvedID );
     SW_EXPECT_EQUAL( int32( 1 ), evolved._enhanceLevel );
     SW_EXPECT_EQUAL( int32( 1 ), evolved._transferLeft );
     SW_EXPECT_TRUE( evolved._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 60.0f, evolved._durability, 1.0e-6f );
     const LedgerAssetID cap = LedgerAssetID::parseOrEmpty( kCap );
     LedgerItemTrace     trace;
-    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( rig._database, cap, trace ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( fixture._database, cap, trace ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( evolvedID, trace._currentID.getText() );
     SW_EXPECT_TRUE( trace._bModified == SW_TRUE );
 
-    const uint64 hashAfterFirst = rig._database.computeContentHash();
-    SW_REQUIRE_TRUE( rig.evolve( kCap, "item.cap_elite", 1, 6 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( evolvedID, rig._reply._item._assetID.getText() ); // 재시도의 새 난수로 둘째 개체를 내지 않는다
-    SW_EXPECT_EQUAL( hashAfterFirst, rig._database.computeContentHash() );
+    const uint64 hashAfterFirst = fixture._database.computeContentHash();
+    SW_REQUIRE_TRUE( fixture.evolve( kCap, "item.cap_elite", 1, 6 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( evolvedID, fixture._reply._item._assetID.getText() ); // 재시도의 새 난수로 둘째 개체를 내지 않는다
+    SW_EXPECT_EQUAL( hashAfterFirst, fixture._database.computeContentHash() );
 
-    SW_REQUIRE_TRUE( rig.run( Rig::makeInput( EconomyWorkshopAction::Devolve, evolvedID, 2, 7 ) ) == EconomyResult::Ok );
-    const string          revertedID = rig._reply._item._assetID.getText();
-    const LedgerItemState reverted   = rig.readState( revertedID );
-    SW_EXPECT_EQUAL( string( "item.cap" ), rig._reply._item._assetID.getDefinitionID().getText() );
+    SW_REQUIRE_TRUE( fixture.run( WorkshopFixture::makeInput( EconomyWorkshopAction::Devolve, evolvedID, 2, 7 ) ) == EconomyResult::Ok );
+    const string          revertedID = fixture._reply._item._assetID.getText();
+    const LedgerItemState reverted   = fixture.readState( revertedID );
+    SW_EXPECT_EQUAL( string( "item.cap" ), fixture._reply._item._assetID.getDefinitionID().getText() );
     SW_EXPECT_EQUAL( int32( 1 ), reverted._transferLeft );
     SW_EXPECT_TRUE( reverted._bBound == SW_TRUE );
     SW_EXPECT_TRUE( reverted._pastForms.empty() );
-    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( rig._database, cap, trace ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItemTrace( fixture._database, cap, trace ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( revertedID, trace._currentID.getText() );
-    SW_EXPECT_EQUAL( int64( 1 ), rig.getBalanceOf( "item.shard" ) );
-    SW_EXPECT_EQUAL( 1, test::LedgerTestUtil::countAccountItems( rig._database, kSmith ) );
+    SW_EXPECT_EQUAL( int64( 1 ), fixture.getBalanceOf( "item.shard" ) );
+    SW_EXPECT_EQUAL( 1, test::LedgerTestUtil::countAccountItems( fixture._database, kSmith ) );
 }
 
 /** @brief [EconomyWorkshopTest] 개체 상태 쓰기는 이전 규칙(귀속 · 남은 횟수)을 저장된 값으로 지키고, 마지막 주인이 아닌 계정과 없는 개체는 거절한다 */
 SW_TEST_CASE( EconomyWorkshopTest, ItemStateWriteKeepsTransferRules )
 {
-    Rig             rig;
+    WorkshopFixture             fixture;
     LedgerItemState state;
     state._transferLeft = 2;
     state._bBound       = SW_TRUE;
-    rig.mint( kCap, state );
+    fixture.mint( kCap, state );
     LedgerItemState tampered;
     tampered._enhanceLevel = 1;
     tampered._transferLeft = LedgerItemState::kUnlimitedTransfer;
     ServiceTransaction  transaction;
     const LedgerAssetID cap = LedgerAssetID::parseOrEmpty( kCap );
-    SW_EXPECT_TRUE( LedgerStore::stageItemState( rig._database, kStranger, cap, tampered, transaction ) == ServiceStoreResult::Invalid );
-    SW_EXPECT_TRUE( LedgerStore::stageItemState( rig._database, kSmith, LedgerAssetID::parseOrEmpty( kGlass ), tampered, transaction ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( LedgerStore::stageItemState( fixture._database, kStranger, cap, tampered, transaction ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( LedgerStore::stageItemState( fixture._database, kSmith, LedgerAssetID::parseOrEmpty( kGlass ), tampered, transaction ) == ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( transaction.isEmpty() );
-    SW_REQUIRE_TRUE( LedgerStore::stageItemState( rig._database, kSmith, cap, tampered, transaction ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
-    const LedgerItemState stored = rig.readState( kCap );
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture._database, kSmith, cap, tampered, transaction ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._database.commit( transaction ) == ServiceStoreResult::Ok );
+    const LedgerItemState stored = fixture.readState( kCap );
     SW_EXPECT_EQUAL( int32( 1 ), stored._enhanceLevel );
     SW_EXPECT_EQUAL( int32( 2 ), stored._transferLeft );
     SW_EXPECT_TRUE( stored._bBound == SW_TRUE );
@@ -326,14 +325,14 @@ SW_TEST_CASE( EconomyWorkshopTest, ItemStateWriteKeepsTransferRules )
 /** @brief [EconomyWorkshopTest] 설정이 없는 서버는 작업장을 열지 않는다. 탈퇴한 계정의 응답 기록은 지워진다 */
 SW_TEST_CASE( EconomyWorkshopTest, ClosedWorkshopAndAccountDeletion )
 {
-    Rig rig;
-    rig.mint( kCap, Rig::makeState( 40.0f ) );
-    SW_REQUIRE_TRUE( rig.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceIdempotency::getTable().getName() ) );
-    rig._policy = EconomyWorkshopSettings{};
-    SW_EXPECT_TRUE( rig.wear( kCap, 5.0f, 2 ) == EconomyResult::WorkshopClosed );
-    SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( rig._database, kSmith, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    WorkshopFixture fixture;
+    fixture.mint( kCap, WorkshopFixture::makeState( 40.0f ) );
+    SW_REQUIRE_TRUE( fixture.wear( kCap, 5.0f, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    fixture._policy = EconomyWorkshopSettings{};
+    SW_EXPECT_TRUE( fixture.wear( kCap, 5.0f, 2 ) == EconomyResult::WorkshopClosed );
+    SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture._database, kSmith, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
 }
 
 SW_TEST_FILE_END()

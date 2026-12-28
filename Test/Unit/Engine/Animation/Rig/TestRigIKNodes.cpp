@@ -460,17 +460,17 @@ SW_TEST_CASE( RigIKChainTest, ChainsReachAndKeepSegmentLengths )
 {
     for ( const utf8* pType : { "FABRIKChain", "CCDChain" } )
     {
-        RigIKTest                                rig;
+        RigIKTest                                fixture;
         StringBuilder<constant::buffer::kMax512> xml;
         xml.appendFormat( R"(<item type="%#" name="Arm" target="Goal" iterations="64" tolerance="0.0005">%#</item>)", pType, kArmBones );
-        SW_REQUIRE_TRUE( rig.load( xml.view() ) );
-        const float32 foreLength = rig.segment( kFore, kHand );
+        SW_REQUIRE_TRUE( fixture.load( xml.view() ) );
+        const float32 foreLength = fixture.segment( kFore, kHand );
         const float3  goal{ 0.3f, 1.7f, 0.2f };
-        rig.setBone( kGoal, goal );
-        rig.run();
-        SW_EXPECT_TRUE( ( rig.position( kTip ) - goal ).getLength() < 5.0e-3f );
-        SW_EXPECT_NEAR( rig.segment( kFore, kHand ), foreLength, 1.0e-3f );
-        SW_EXPECT_NEAR( rig.position( kArm )._y, 1.5f, 1.0e-4f ); // 사슬 뿌리는 그 자리다
+        fixture.setBone( kGoal, goal );
+        fixture.run();
+        SW_EXPECT_TRUE( ( fixture.position( kTip ) - goal ).getLength() < 5.0e-3f );
+        SW_EXPECT_NEAR( fixture.segment( kFore, kHand ), foreLength, 1.0e-3f );
+        SW_EXPECT_NEAR( fixture.position( kArm )._y, 1.5f, 1.0e-4f ); // 사슬 뿌리는 그 자리다
     }
 }
 
@@ -479,14 +479,14 @@ SW_TEST_CASE( RigIKChainTest, ChainsDoNotStretch )
 {
     for ( const utf8* pType : { "FABRIKChain", "CCDChain" } )
     {
-        RigIKTest                                rig;
+        RigIKTest                                fixture;
         StringBuilder<constant::buffer::kMax512> xml;
         xml.appendFormat( R"(<item type="%#" name="Arm" target="Goal" iterations="64">%#</item>)", pType, kArmBones );
-        SW_REQUIRE_TRUE( rig.load( xml.view() ) );
-        rig.setBone( kGoal, float3{ 3.0f, 1.5f, 0.0f } );
-        rig.run();
-        SW_EXPECT_TRUE( rig.segment( kArm, kTip ) <= 0.8f + 1.0e-3f );
-        SW_EXPECT_TRUE( rig.position( kTip )._x > 0.7f );
+        SW_REQUIRE_TRUE( fixture.load( xml.view() ) );
+        fixture.setBone( kGoal, float3{ 3.0f, 1.5f, 0.0f } );
+        fixture.run();
+        SW_EXPECT_TRUE( fixture.segment( kArm, kTip ) <= 0.8f + 1.0e-3f );
+        SW_EXPECT_TRUE( fixture.position( kTip )._x > 0.7f );
     }
 }
 
@@ -609,15 +609,15 @@ SW_TEST_CASE( RigIKChainTest, PlanarAimIgnoresTheOffsetOutOfThePlane )
 {
     const auto aimHand = []( const utf8* pOffset )
     {
-        RigIKTest                                rig;
+        RigIKTest                                fixture;
         StringBuilder<constant::buffer::kMax512> xml;
         xml.appendFormat( R"(<RigAsset planar="true"><targets><item name="Goal" bone="goal" /></targets><nodes><item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="1,0,0" offset="%#" /></nodes></RigAsset>)", pOffset );
         shared_ptr<RigAsset> asset = make_shared<RigAsset>();
         SW_EXPECT_TRUE( asset->loadFromDetachedText( xml.view(), "planar.rig.xml" ) );
-        SW_EXPECT_TRUE( rig._instance.initialize( asset, rig._skeleton, nullptr, "planar" ) );
-        rig.setBone( kGoal, rig.position( kHand ) + float3{ 0.3f, 0.4f, 0.0f } );
-        rig.run();
-        return rig.rotation( kHand );
+        SW_EXPECT_TRUE( fixture._instance.initialize( asset, fixture._skeleton, nullptr, "planar" ) );
+        fixture.setBone( kGoal, fixture.position( kHand ) + float3{ 0.3f, 0.4f, 0.0f } );
+        fixture.run();
+        return fixture.rotation( kHand );
     };
     const float3 inPlane    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0" ) );
     const float3 outOfPlane = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0.2" ) );
@@ -1101,8 +1101,8 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     const auto parses = []( string_view line )
     {
-        RigIKTest rig;
-        return rig.load( line );
+        RigIKTest fixture;
+        return fixture.load( line );
     };
     SW_EXPECT_FALSE( parses( R"(<item type="FABRIKChain" name="A" target="Goal"><bones><item>arm</item></bones></item>)" ) );
     SW_EXPECT_FALSE( parses( R"(<item type="FootPlacement" name="A" pelvis="pelvis" trace_up="1" trace_down="1" max_pelvis_drop="1" max_raise="1"><feet /></item>)" ) );
@@ -1152,15 +1152,15 @@ SW_TEST_CASE( RigIKChainTest, SpringJointWithoutGravityUsesTheChainOverride )
 {
     const auto simulateTip = []( const utf8* pJoints )
     {
-        RigIKTest                                rig;
+        RigIKTest                                fixture;
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.appendFormat( R"(<item type="SpringChain" name="Arm" stiffness="0" gravity="20,0,0">%#%#</item>)", kArmBones, pJoints );
-        SW_EXPECT_TRUE( rig.load( xml.view() ) );
+        SW_EXPECT_TRUE( fixture.load( xml.view() ) );
         for ( uint32 frame = 0; frame < 30; ++frame )
         {
-            rig.run();
+            fixture.run();
         }
-        return rig.position( kTip );
+        return fixture.position( kTip );
     };
     const float3 chainOnly = simulateTip( "" );
     const float3 withJoint = simulateTip( R"(<joints><item stiffness="0" /><item stiffness="0" /><item stiffness="0" /></joints>)" );
@@ -1175,8 +1175,8 @@ SW_TEST_CASE( RigIKChainTest, ContactTargetParseRefusesBadShapes )
     SW_EXPECT_LOG( "RigAsset.RigTargetMustName" );
     const auto loadTarget = []( const string& target )
     {
-        RigIKTest rig;
-        return rig.load( R"(<item type="TwoBoneIK" name="T" root="hip.l" mid="knee.l" end="foot.l" target="Wall" />)", target );
+        RigIKTest fixture;
+        return fixture.load( R"(<item type="TwoBoneIK" name="T" root="hip.l" mid="knee.l" end="foot.l" target="Wall" />)", target );
     };
     SW_EXPECT_FALSE( loadTarget( R"(<item name="Wall" trace_from="hip.l" trace_direction="0,0,1" />)" ) );                                 // 길이 없음
     SW_EXPECT_FALSE( loadTarget( R"(<item name="Wall" trace_from="hip.l" trace_distance="1" />)" ) );                                      // 방향 없음

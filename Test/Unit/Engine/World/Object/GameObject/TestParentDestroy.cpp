@@ -41,24 +41,24 @@ namespace
 
 SW_TEST_CASE( ParentDestroyTest, ChildrenGoWithTheirParentByDefault )
 {
-    ParentDestroyFixture   rig;
-    const GameObjectHandle child = rig._pChild->getHandle();
-    rig._manager.destroyGameObject( rig._pParent );
-    rig.flush();
-    SW_EXPECT_TRUE( rig._manager.resolveGameObject( child ) == nullptr );
+    ParentDestroyFixture   fixture;
+    const GameObjectHandle child = fixture._pChild->getHandle();
+    fixture._manager.destroyGameObject( fixture._pParent );
+    fixture.flush();
+    SW_EXPECT_TRUE( fixture._manager.resolveGameObject( child ) == nullptr );
 }
 
 // 표시한 자식은 루트가 되어 있던 자리에 남는다.
 SW_TEST_CASE( ParentDestroyTest, KeptChildStaysWhereItWas )
 {
-    ParentDestroyFixture rig;
-    rig._pChild->setKeptWhenParentDestroyed( true );
-    const GameObjectHandle child = rig._pChild->getHandle();
-    rig._manager.destroyGameObject( rig._pParent );
-    rig.flush();
-    SW_REQUIRE_TRUE( rig._manager.resolveGameObject( child ) == rig._pChild );
-    SW_EXPECT_TRUE( rig._pChildScene->getParent() == nullptr );
-    const float3 world = rig._pChildScene->getWorldPosition();
+    ParentDestroyFixture fixture;
+    fixture._pChild->setKeptWhenParentDestroyed( true );
+    const GameObjectHandle child = fixture._pChild->getHandle();
+    fixture._manager.destroyGameObject( fixture._pParent );
+    fixture.flush();
+    SW_REQUIRE_TRUE( fixture._manager.resolveGameObject( child ) == fixture._pChild );
+    SW_EXPECT_TRUE( fixture._pChildScene->getParent() == nullptr );
+    const float3 world = fixture._pChildScene->getWorldPosition();
     SW_EXPECT_NEAR( 6.0f, world._x, 1e-3f );
     SW_EXPECT_NEAR( 2.0f, world._y, 1e-3f );
     SW_EXPECT_NEAR( 3.0f, world._z, 1e-3f );
@@ -67,12 +67,12 @@ SW_TEST_CASE( ParentDestroyTest, KeptChildStaysWhereItWas )
 // 자식만 지워도 부모는 그대로다.
 SW_TEST_CASE( ParentDestroyTest, DestroyingAChildLeavesTheParent )
 {
-    ParentDestroyFixture   rig;
-    const GameObjectHandle parent = rig._pParent->getHandle();
-    rig._manager.destroyGameObject( rig._pChild );
-    rig.flush();
-    SW_EXPECT_TRUE( rig._manager.resolveGameObject( parent ) == rig._pParent );
-    SW_EXPECT_TRUE( rig._pParent->getPrimarySceneComponent()->getChildren().empty() );
+    ParentDestroyFixture   fixture;
+    const GameObjectHandle parent = fixture._pParent->getHandle();
+    fixture._manager.destroyGameObject( fixture._pChild );
+    fixture.flush();
+    SW_EXPECT_TRUE( fixture._manager.resolveGameObject( parent ) == fixture._pParent );
+    SW_EXPECT_TRUE( fixture._pParent->getPrimarySceneComponent()->getChildren().empty() );
 }
 
 // 가운데 자식을 떼면 마지막 자식이 그 자리로 온다. 옮겨 온 자식의 자리도 함께 바뀌어야 그다음 떼기가 맞는 칸을 지운다.

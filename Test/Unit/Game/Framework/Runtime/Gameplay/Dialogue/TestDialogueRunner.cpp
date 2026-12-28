@@ -206,8 +206,8 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
+    DialogueTestState           testState;
+    testState.attach( runner );
     runner.setGraph( makeConversation() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Idle );
     SW_EXPECT_FALSE( runner.advance() );
@@ -217,13 +217,13 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::ShowingDialogue );
     SW_EXPECT_EQUAL( kLine, runner.getCurrentNodeID() );
     SW_EXPECT_EQUAL( string( "Hello" ), runner.getCurrentText() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), probe._lines.size() );
-    SW_EXPECT_EQUAL( string( "Elder:Hello" ), probe._lines[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), testState._lines.size() );
+    SW_EXPECT_EQUAL( string( "Elder:Hello" ), testState._lines[0] );
     SW_EXPECT_FALSE( runner.selectChoice( 0 ) ); // 아직 선택지가 아니다
 
     SW_REQUIRE_TRUE( runner.advance() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_EXPECT_EQUAL( size_t( 2 ), probe._choiceList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), testState._choiceList.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), runner.getCurrentChoices().size() );
     SW_EXPECT_FALSE( runner.advance() ); // 선택을 기다린다
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
     SW_EXPECT_EQUAL( string( "Went left" ), runner.getCurrentText() );
     SW_REQUIRE_TRUE( runner.advance() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
-    SW_EXPECT_EQUAL( 1, probe._finishCount );
+    SW_EXPECT_EQUAL( 1, testState._finishCount );
 }
 
 /** @brief [DialogueRunnerTest] 없는 선택지 번호는 거절하고 선택을 계속 기다린다. 이어지지 않은 선택지는 대화를 끝낸다 */
@@ -239,8 +239,8 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
+    DialogueTestState           testState;
+    testState.attach( runner );
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
     SW_REQUIRE_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
@@ -248,11 +248,11 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
     SW_EXPECT_FALSE( runner.selectChoice( 2 ) );
     SW_EXPECT_FALSE( runner.selectChoice( -1 ) );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_EXPECT_EQUAL( 0, probe._finishCount );
+    SW_EXPECT_EQUAL( 0, testState._finishCount );
 
     SW_EXPECT_FALSE( runner.selectChoice( 1 ) ); // 있는 선택지인데 잇지 않았다
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Idle );
-    SW_EXPECT_EQUAL( 1, probe._finishCount );
+    SW_EXPECT_EQUAL( 1, testState._finishCount );
 }
 
 /** @brief [DialogueRunnerTest] 조건 분기는 선언된 월드 플래그로 갈린다. 플래그 값 표가 없으면 선언한 이름도 0 이다 */
@@ -326,15 +326,15 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
+    DialogueTestState           testState;
+    testState.attach( runner );
     GameFlags flags;
     flags.setFlag( sw::test::declareTestFlag( "gone" ) );
     runner.setFlags( &flags );
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
-    SW_EXPECT_EQUAL( size_t( 5 ), probe._events.size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), testState._events.size() );
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "plain" ) ) );
     SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::declareTestFlag( "count" ) ) );
     SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "gone" ) ) );
@@ -366,13 +366,13 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
-    probe._stopOnEventCount = 1;
+    DialogueTestState           testState;
+    testState.attach( runner );
+    testState._stopOnEventCount = 1;
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Idle );
-    SW_EXPECT_TRUE( probe._lines.empty() );
+    SW_EXPECT_TRUE( testState._lines.empty() );
 }
 
 /** @brief [DialogueRunnerTest] 줄 핸들러가 바로 다음으로 넘겨도 받은 글은 그대로다 */
@@ -380,14 +380,14 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayAdvanceDuringLine )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
-    probe._bAdvanceOnLine = SW_TRUE;
+    DialogueTestState           testState;
+    testState.attach( runner );
+    testState._bAdvanceOnLine = SW_TRUE;
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_REQUIRE_EQUAL( size_t( 2 ), probe._lines.size() );
-    SW_EXPECT_EQUAL( string( "after:Hello" ), probe._lines[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), testState._lines.size() );
+    SW_EXPECT_EQUAL( string( "after:Hello" ), testState._lines[1] );
 }
 
 /** @brief [DialogueRunnerTest] 끊긴 그래프 · 순환 · 빈 그래프는 멈춘 채 남지 않는다 */
@@ -403,8 +403,8 @@ SW_TEST_CASE( DialogueRunnerTest, BrokenGraphsFinish )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
+    DialogueTestState           testState;
+    testState.attach( runner );
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue( 999 ) ); // 없는 노드
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
@@ -426,19 +426,19 @@ SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueTestState           probe;
-    probe.attach( runner );
+    DialogueTestState           testState;
+    testState.attach( runner );
     runner.setGraph( makeConversation() );
     runner.stopDialogue();
-    SW_EXPECT_EQUAL( 0, probe._finishCount );
+    SW_EXPECT_EQUAL( 0, testState._finishCount );
 
     SW_REQUIRE_TRUE( runner.startDialogue() );
     runner.stopDialogue();
-    SW_EXPECT_EQUAL( 1, probe._finishCount );
+    SW_EXPECT_EQUAL( 1, testState._finishCount );
     SW_EXPECT_TRUE( runner.getCurrentText().empty() );
     SW_EXPECT_EQUAL( 0u, runner.getCurrentNodeID() );
     runner.stopDialogue();
-    SW_EXPECT_EQUAL( 1, probe._finishCount );
+    SW_EXPECT_EQUAL( 1, testState._finishCount );
 }
 
 /**

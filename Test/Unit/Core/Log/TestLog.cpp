@@ -175,6 +175,94 @@ namespace
         sw::vector<uint32> _orders SW_GUARDED_BY( _mutex );
     };
 
+    /** @brief 이 날짜 · 시각의 레코드 하나. 연도를 먼 미래로 두어 실제 로그 파일과 이름이 겹치지 않게 한다. */
+    sw::LogRecord makeProbeRecord( int32 hour, sw::LogLevel level, const utf8* pText )
+    {
+        sw::LogRecord record{};
+        record._formatted = pText;
+        record._year      = 2099;
+        record._month     = 1;
+        record._day       = 2;
+        record._hour      = hour;
+        record._level     = level;
+        return record;
+    }
+
+    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutputFolder`), 케이스 폴더는 테스트 틀이 치운다. */
+    struct FileLogOutputTest
+    {
+        /** @brief 그 시각에 쓰는 파일의 경로(`LOG_<연>-<월>-<일>-<시>_<세션>.txt`)입니다. */
+        static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
+        {
+            sw::fixed_string<sw::constant::buffer::kMax256> fileName;
+            formatTruncated( fileName, "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
+            return output.getLogFolderPath().join( fileName.view() );
+        }
+    };
+
+    /** @brief 자식 하나의 시한(초) — 기동 몇 초에 교착 판정 몫을 더한다. */
+    constexpr sw::Duration kLogChildTimeout = sw::Duration::fromSeconds( 120 );
+
+    /**
+     * @class BlockedFolderLogOutput
+     * @brief 열 때 폴더를 만드는 장치입니다. 길을 파일이 막고 있으면 `FileUtil` 이 열다가 오류 로그를 남깁니다(`FileLogOutput` 이 로그 폴더를 못 만들 때와 같은 모양).
+     */
+    class BlockedFolderLogOutput final : public sw::ILogOutput
+    {
+    public:
+        sw::AbsolutePath       _blockedFolder;
+        sw::vector<sw::string> _formattedList;
+        uint8                  _bFolderReady : 1;
+        explicit BlockedFolderLogOutput( sw::AbsolutePath blockedFolder )
+            : _blockedFolder{ std::move( blockedFolder ) }
+            , _bFolderReady{ SW_TRUE }
+        {
+        }
+
+        [[nodiscard]] bool open() override
+        {
+            _bFolderReady = sw::FileUtil::ensureFolderExists( _blockedFolder ).has_value();
+            return _bFolderReady;
+        }
+        void close() override {}
+        void write( const sw::LogRecord& record ) override { _formattedList.push_back( sw::string( record._formatted.view() ) ); }
+    };
+
+    /** @class SelfLoggingLogOutput @brief `open` 이나 첫 `write` 안에서 로그를 남기는 장치입니다 — 장치가 부르는 쪽으로 로그를 되돌리는 모양을 만듭니다. */
+    class SelfLoggingLogOutput final : public sw::ILogOutput
+    {
+    public:
+        uint32 _openCount{ 0 };
+        uint32 _writeCount{ 0 };
+        uint8  _bLogInOpen  : 1;
+        uint8  _bLogInWrite : 1;
+        SelfLoggingLogOutput( bool bLogInOpen, bool bLogInWrite )
+            : _bLogInOpen{ bLogInOpen }
+            , _bLogInWrite{ bLogInWrite }
+        {
+        }
+
+        [[nodiscard]] bool open() override
+        {
+            ++_openCount;
+            if ( _bLogInOpen )
+                SW_LOG_WARNING_ID( "Test.LogProbe", "[Probe] a log written while the device is opening" );
+            return true;
+        }
+        void close() override {}
+        void write( const sw::LogRecord& ) override
+        {
+            ++_writeCount;
+            if ( _bLogInWrite && _writeCount == 1 )
+                SW_LOG_WARNING_ID( "Test.LogProbe", "[Probe] a log written from inside write" );
+        }
+    };
+
+    /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
+    sw::test::ChildRunResult runDeadlockScenario( const utf8* pScenario )
+    {
+        return sw::test::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeout );
+    }
 } // namespace
 
 /**
@@ -727,33 +815,6 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
 // ------------------------------------------------------------------------------
 // 출력 장치 — 실제 파일
 // ------------------------------------------------------------------------------
-namespace
-{
-    /** @brief 이 날짜 · 시각의 레코드 하나. 연도를 먼 미래로 두어 실제 로그 파일과 이름이 겹치지 않게 한다. */
-    sw::LogRecord makeProbeRecord( int32 hour, sw::LogLevel level, const utf8* pText )
-    {
-        sw::LogRecord record{};
-        record._formatted = pText;
-        record._year      = 2099;
-        record._month     = 1;
-        record._day       = 2;
-        record._hour      = hour;
-        record._level     = level;
-        return record;
-    }
-
-    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutputFolder`), 케이스 폴더는 테스트 틀이 치운다. */
-    struct FileLogOutputTest
-    {
-        /** @brief 그 시각에 쓰는 파일의 경로(`LOG_<연>-<월>-<일>-<시>_<세션>.txt`)입니다. */
-        static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
-        {
-            sw::fixed_string<sw::constant::buffer::kMax256> fileName;
-            formatTruncated( fileName, "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
-            return output.getLogFolderPath().join( fileName.view() );
-        }
-    };
-} // namespace
 
 /**
  * @brief [LogTest] FileLogOutput 은 레코드를 그 시각 · 세션의 파일에 쓰고, 시각이 바뀌면 새 파일을 열며, Error 는 닫기 전에 비워 읽힌다
@@ -812,72 +873,6 @@ SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
 // 자식 역할 — 교착(같은 프로세스에서 돌면 실행 전체가 멈춘다) · 표준 출력 · 표준 에러 · 전역 백엔드 떼기(프로세스 전역)를 자식 프로세스에서 본다.
 // 자식 App 기동이 Debug 에서 몇 초라 부모 케이스의 시한을 넉넉히 둔다.
 // ------------------------------------------------------------------------------
-namespace
-{
-    /** @brief 자식 하나의 시한(초) — 기동 몇 초에 교착 판정 몫을 더한다. */
-    constexpr sw::Duration kLogChildTimeout = sw::Duration::fromSeconds( 120 );
-
-    /**
-     * @class BlockedFolderLogOutput
-     * @brief 열 때 폴더를 만드는 장치입니다. 길을 파일이 막고 있으면 `FileUtil` 이 열다가 오류 로그를 남깁니다(`FileLogOutput` 이 로그 폴더를 못 만들 때와 같은 모양).
-     */
-    class BlockedFolderLogOutput final : public sw::ILogOutput
-    {
-    public:
-        sw::AbsolutePath       _blockedFolder;
-        sw::vector<sw::string> _formattedList;
-        uint8                  _bFolderReady : 1;
-        explicit BlockedFolderLogOutput( sw::AbsolutePath blockedFolder )
-            : _blockedFolder{ std::move( blockedFolder ) }
-            , _bFolderReady{ SW_TRUE }
-        {
-        }
-
-        [[nodiscard]] bool open() override
-        {
-            _bFolderReady = sw::FileUtil::ensureFolderExists( _blockedFolder ).has_value();
-            return _bFolderReady;
-        }
-        void close() override {}
-        void write( const sw::LogRecord& record ) override { _formattedList.push_back( sw::string( record._formatted.view() ) ); }
-    };
-
-    /** @class SelfLoggingLogOutput @brief `open` 이나 첫 `write` 안에서 로그를 남기는 장치입니다 — 장치가 부르는 쪽으로 로그를 되돌리는 모양을 만듭니다. */
-    class SelfLoggingLogOutput final : public sw::ILogOutput
-    {
-    public:
-        uint32 _openCount{ 0 };
-        uint32 _writeCount{ 0 };
-        uint8  _bLogInOpen  : 1;
-        uint8  _bLogInWrite : 1;
-        SelfLoggingLogOutput( bool bLogInOpen, bool bLogInWrite )
-            : _bLogInOpen{ bLogInOpen }
-            , _bLogInWrite{ bLogInWrite }
-        {
-        }
-
-        [[nodiscard]] bool open() override
-        {
-            ++_openCount;
-            if ( _bLogInOpen )
-                SW_LOG_WARNING_ID( "Test.LogProbe", "[Probe] a log written while the device is opening" );
-            return true;
-        }
-        void close() override {}
-        void write( const sw::LogRecord& ) override
-        {
-            ++_writeCount;
-            if ( _bLogInWrite && _writeCount == 1 )
-                SW_LOG_WARNING_ID( "Test.LogProbe", "[Probe] a log written from inside write" );
-        }
-    };
-
-    /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
-    sw::test::ChildRunResult runDeadlockScenario( const utf8* pScenario )
-    {
-        return sw::test::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeout );
-    }
-} // namespace
 
 /**
  * @brief [LogTest] 자식 역할: 교착 시나리오 하나(인자가 이름)를 돌린다.

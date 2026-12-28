@@ -66,6 +66,31 @@ namespace
     {
         return sw::unexpected( Error{ ErrorType::Unsupported, "never used" } );
     }
+
+    /** @brief 키 파일 @p keyBytes 를 두고 장치 키를 얻은 뒤, 풀리지 않던 파일이 옆에 남고 새 키가 다음 기동에도 같은지 봅니다. */
+    void expectUnreadableKeyFileIsReplaced( string_view caseName, const string& keyBytes )
+    {
+        OpenSSLNetSecurityProvider provider;
+        const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( keyPath, keyBytes ).has_value() );
+
+        uint8 keys[ILocalStoreKeyProvider::kKeySize]{};
+        {
+            LocalDeviceKeyProvider keyProvider{ keyPath, &provider };
+            SW_EXPECT_LOG( "LocalDeviceKeyProvider.UnreadableKeyReplaced" );
+            SW_REQUIRE_TRUE( keyProvider.tryGetSealKey( keys ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
+        }
+        StringBuilder<constant::buffer::kMax512> setAsidePath;
+        setAsidePath.appendFormat( "%#%#", keyPath.str(), LocalDeviceKeyProvider::kUnreadableKeySuffix );
+        string keptBytes;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( setAsidePath.view() ), keptBytes ).has_value() );
+        SW_EXPECT_TRUE( keptBytes == keyBytes ); // 지우지 않는다 — 다른 사용자의 파일이었으면 되돌려 놓을 수 있다
+
+        uint8                  reloadedKeys[ILocalStoreKeyProvider::kKeySize]{};
+        LocalDeviceKeyProvider restarted{ keyPath, &provider };
+        SW_REQUIRE_TRUE( restarted.tryGetSealKey( reloadedKeys ) );
+        SW_EXPECT_TRUE( Memory::compare( keys, reloadedKeys, sizeof( keys ) ) == 0 );
+    }
 } // namespace
 
 SW_LOCAL_STORE_CONTRACT_SUITE( LocalStoreMemoryTest, MemoryLocalFixture )
@@ -169,34 +194,6 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
     }
     SW_EXPECT_TRUE( LocalStoreBackendDesc::createLocalStore( "UnitGame", settings, context ) ); // 거절된 등록이 사라져도 기반 백엔드는 남는다
 }
-
-namespace
-{
-    /** @brief 키 파일 @p keyBytes 를 두고 장치 키를 얻은 뒤, 풀리지 않던 파일이 옆에 남고 새 키가 다음 기동에도 같은지 봅니다. */
-    void expectUnreadableKeyFileIsReplaced( string_view caseName, const string& keyBytes )
-    {
-        OpenSSLNetSecurityProvider provider;
-        const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
-        SW_REQUIRE_TRUE( FileUtil::writeFile( keyPath, keyBytes ).has_value() );
-
-        uint8 keys[ILocalStoreKeyProvider::kKeySize]{};
-        {
-            LocalDeviceKeyProvider keyProvider{ keyPath, &provider };
-            SW_EXPECT_LOG( "LocalDeviceKeyProvider.UnreadableKeyReplaced" );
-            SW_REQUIRE_TRUE( keyProvider.tryGetSealKey( keys ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
-        }
-        StringBuilder<constant::buffer::kMax512> setAsidePath;
-        setAsidePath.appendFormat( "%#%#", keyPath.str(), LocalDeviceKeyProvider::kUnreadableKeySuffix );
-        string keptBytes;
-        SW_REQUIRE_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( setAsidePath.view() ), keptBytes ).has_value() );
-        SW_EXPECT_TRUE( keptBytes == keyBytes ); // 지우지 않는다 — 다른 사용자의 파일이었으면 되돌려 놓을 수 있다
-
-        uint8                  reloadedKeys[ILocalStoreKeyProvider::kKeySize]{};
-        LocalDeviceKeyProvider restarted{ keyPath, &provider };
-        SW_REQUIRE_TRUE( restarted.tryGetSealKey( reloadedKeys ) );
-        SW_EXPECT_TRUE( Memory::compare( keys, reloadedKeys, sizeof( keys ) ) == 0 );
-    }
-} // namespace
 
 /** @brief [LocalDeviceKeyTest] 0 바이트 키 파일(전원이 나간 쓰기)로 기동해도 옆에 남기고 새 키를 만든다 */
 SW_TEST_CASE( LocalDeviceKeyTest, ZeroByteKeyFileIsKeptAsideAndReplaced )

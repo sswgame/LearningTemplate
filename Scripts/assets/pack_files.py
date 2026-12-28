@@ -329,10 +329,10 @@ def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
         for type_line in list_type_line:
             if not type_line.strip():
                 continue
-            fqn, separator, module = type_line.partition("\t")
-            if not separator or not fqn or not module:
+            fully_qualified_name, separator, module = type_line.partition("\t")
+            if not separator or not fully_qualified_name or not module:
                 raise GeneratorError(list_path, f"'<FQN>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
-            map_owner.setdefault(fqn.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
+            map_owner.setdefault(fully_qualified_name.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
     return map_owner
 
 

@@ -87,6 +87,172 @@ namespace
             grant( database, "cur.gem_paid", 100 );
         }
     };
+
+    constexpr uint64 kOtherAccount = 43;
+
+    /** @brief 칸 1 개에서 시작해 100 골드로 한 번(1 칸) 늘리는 창고 정책입니다. */
+    EconomyStashSettings makeStashPolicy()
+    {
+        EconomyStashSettings policy;
+        policy._baseSlotCount     = 1;
+        policy._slotsPerExpansion = 1;
+        policy._maxExpansionCount = 1;
+        policy._expansionCurrency = "cur.gold";
+        policy._expansionPrice    = 100;
+        return policy;
+    }
+
+    EconomyServiceResult moveStash( Fixture& fixture, uint64 accountID, string_view assetID, int64 amount, bool bDeposit, uint64 idempotencyLow, EconomyStashReply& outReply )
+    {
+        EconomyStashMoveInput input;
+        input._assetID    = LedgerAssetID::parseOrEmpty( assetID );
+        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 9, idempotencyLow );
+        input._amount     = amount;
+        input._accountID  = accountID;
+        input._now        = kNow;
+        input._bDeposit   = bDeposit ? SW_TRUE : SW_FALSE;
+        return EconomyStoreLogic::moveStash( fixture.database, fixture.currencies.getLedgerPolicy(), makeStashPolicy(), input, outReply );
+    }
+
+    EconomyServiceResult expandStash( Fixture& fixture, uint64 idempotencyLow, EconomyStashReply& outReply )
+    {
+        EconomyStashExpandInput input;
+        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 10, idempotencyLow );
+        input._accountID  = kBuyer;
+        input._now        = kNow;
+        return EconomyStoreLogic::expandStash( fixture.database, fixture.currencies, makeStashPolicy(), input, outReply );
+    }
+
+    const utf8* const kShopOfferXML = R"(<OfferCatalog>
+  <Offer id="hat" refundDays="7" giftable="true"><Price asset="cur.gold" amount="30"/><Grant asset="item.hat" amount="1"/></Offer>
+  <Offer id="kept"><Price asset="cur.gold" amount="1"/><Grant asset="item.stone" amount="1"/></Offer>
+  <Offer id="core" refundDays="7"><Price asset="cur.gold" amount="10"/><Grant asset="item.core" amount="1"/></Offer>
+</OfferCatalog>)";
+
+    struct ShopFixture : Fixture
+    {
+        OfferCatalog shop;
+
+        ShopFixture()
+        {
+            SW_EXPECT_TRUE( shop.loadFromDetachedText( kShopOfferXML, "test" ) );
+            grant( database, "cur.gold", 100 );
+        }
+    };
+
+    string makeKey( uint64 accountID, uint64 idempotencyLow )
+    {
+        return LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 11, idempotencyLow );
+    }
+
+    EconomyServiceResult refund( ShopFixture& fixture, uint64 accountID, const string& purchaseKey, UnixMilliseconds now )
+    {
+        EconomyRefundInput input;
+        input._purchaseKey = purchaseKey;
+        input._accountID   = accountID;
+        input._now         = now;
+        EconomyPurchaseReply reply;
+        return EconomyStoreLogic::refundPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
+    }
+
+    EconomyServiceResult gift( ShopFixture& fixture, string_view offerID, uint64 recipientID, uint64 idempotencyLow )
+    {
+        EconomyGiftInput input;
+        input._offerID     = string( offerID );
+        input._journalKey  = makeKey( kBuyer, idempotencyLow );
+        input._accountID   = kBuyer;
+        input._recipientID = recipientID;
+        input._now         = kNow;
+        EconomyPurchaseReply reply;
+        return EconomyStoreLogic::giftPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
+    }
+
+    /** @brief 장비 `core` 를 사고 받은 개체 id 를 돌려줍니다. 구매 키는 `makeKey( kBuyer, idempotencyLow )` 입니다. */
+    LedgerAssetID buyCore( ShopFixture& fixture, uint64 idempotencyLow )
+    {
+        ItemCatalog items;
+        SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "test" ) );
+        EconomyPurchaseInput input;
+        input._offerID      = "core";
+        input._journalKey   = makeKey( kBuyer, idempotencyLow );
+        input._accountID    = kBuyer;
+        input._now          = kNow;
+        input._pItemCatalog = &items;
+        input._randomRoll   = 0x1000 + idempotencyLow;
+        input._bRandomReady = SW_TRUE;
+        EconomyPurchaseReply reply;
+        SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, fixture.shop, input, reply ) == EconomyResult::Ok );
+        for ( const LedgerBalance& balance : reply._balances )
+        {
+            if ( balance._assetID.getType() == LedgerAssetType::ItemInstance )
+                return balance._assetID;
+        }
+        return LedgerAssetID{};
+    }
+
+    /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
+    EconomyMarketSettings makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
+    {
+        EconomyMarketSettings policy;
+        policy._scope               = scope;
+        policy._worldName           = string( world );
+        policy._channelName         = string( channel );
+        policy._priceCurrency       = "cur.gold";
+        policy._feePercent          = 5;
+        policy._minPrice            = 1;
+        policy._maxPrice            = 1000;
+        policy._maxListingCount     = 1;
+        policy._listingDuration     = Duration::fromHours( 1 );
+        policy._expirySweepInterval = Duration::fromSeconds( 60 );
+        policy._expirySweepMaxCount = 64;
+        return policy;
+    }
+
+    /** @brief 요청마다 다른 @p idempotencyLow 를 준다. 같은 값이면 원장이 재시도로 본다. */
+    EconomyMarketInput makeMarketInput( uint64 accountID, string_view listingID, uint64 idempotencyLow )
+    {
+        EconomyMarketInput input;
+        input._listingID  = string( listingID );
+        input._journalKey = makeKey( accountID, idempotencyLow );
+        input._accountID  = accountID;
+        input._now        = kNow;
+        return input;
+    }
+
+    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketSettings& policy, string_view listingID, int64 price, uint64 idempotencyLow )
+    {
+        EconomyMarketInput input = makeMarketInput( kBuyer, listingID, idempotencyLow );
+        input._assetID           = LedgerAssetID::parseOrEmpty( "item.hat" );
+        input._amount            = 1;
+        input._price             = price;
+        EconomyPurchaseReply reply;
+        return EconomyMarketLogic::sell( fixture.database, fixture.currencies, policy, input, reply );
+    }
+
+    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
+    {
+        const EconomyMarketInput input = makeMarketInput( accountID, listingID, idempotencyLow );
+        EconomyPurchaseReply     reply;
+        uint64                   sellerID = 0;
+        vector<LedgerBalance>    sellerChanges;
+        return EconomyMarketLogic::buy( fixture.database, fixture.currencies, policy, input, reply, sellerID, sellerChanges );
+    }
+
+    EconomyMarketSweepStats sweepListings( ShopFixture& fixture, UnixMilliseconds now, int32 maxCount = 64, const ServiceTTLDuePass& pass = {} )
+    {
+        EconomyMarketSweepStats stats;
+        EconomyMarketLogic::sweepExpired( fixture.database, fixture.currencies, now, maxCount, pass, stats );
+        return stats;
+    }
+
+    int32 countExpiryRows( ShopFixture& fixture ) { return fixture.database.countRecords( EconomyMarketLogic::getExpiryTable() ); }
+
+    size_t countListings( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID )
+    {
+        EconomyMarketReply reply;
+        SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, accountID, EconomyMarketRequest{}, kNow, reply ) == EconomyResult::Ok );
+        return reply._listings.size();
+    }
 } // namespace
 
 /** @brief [EconomyPurchaseTest] 가상 화폐 가격은 무상 재원부터 쓰고 모자란 만큼 유상에서 낸다 — 지급은 모두 들어온다 */
@@ -258,44 +424,6 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionErasesPurchaseCounts )
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
 }
-
-namespace
-{
-    constexpr uint64 kOtherAccount = 43;
-
-    /** @brief 칸 1 개에서 시작해 100 골드로 한 번(1 칸) 늘리는 창고 정책입니다. */
-    EconomyStashSettings makeStashPolicy()
-    {
-        EconomyStashSettings policy;
-        policy._baseSlotCount     = 1;
-        policy._slotsPerExpansion = 1;
-        policy._maxExpansionCount = 1;
-        policy._expansionCurrency = "cur.gold";
-        policy._expansionPrice    = 100;
-        return policy;
-    }
-
-    EconomyServiceResult moveStash( Fixture& fixture, uint64 accountID, string_view assetID, int64 amount, bool bDeposit, uint64 idempotencyLow, EconomyStashReply& outReply )
-    {
-        EconomyStashMoveInput input;
-        input._assetID    = LedgerAssetID::parseOrEmpty( assetID );
-        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 9, idempotencyLow );
-        input._amount     = amount;
-        input._accountID  = accountID;
-        input._now        = kNow;
-        input._bDeposit   = bDeposit ? SW_TRUE : SW_FALSE;
-        return EconomyStoreLogic::moveStash( fixture.database, fixture.currencies.getLedgerPolicy(), makeStashPolicy(), input, outReply );
-    }
-
-    EconomyServiceResult expandStash( Fixture& fixture, uint64 idempotencyLow, EconomyStashReply& outReply )
-    {
-        EconomyStashExpandInput input;
-        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 10, idempotencyLow );
-        input._accountID  = kBuyer;
-        input._now        = kNow;
-        return EconomyStoreLogic::expandStash( fixture.database, fixture.currencies, makeStashPolicy(), input, outReply );
-    }
-} // namespace
 
 /**
  * @brief [EconomyPurchaseTest] 창고에 넣은 것은 원장에서 계정을 떠난다. 같은 키의 재시도는 한 번만 옮기고, 새 키로 이미 넣은 재화를 또 넣거나 든 것보다 많이 빼면 아무것도 바꾸지 않는다
@@ -655,140 +783,6 @@ SW_TEST_CASE( EconomyPurchaseTest, ShopOnlyAttributesAreRefusedWhereTheyWouldBeA
     OfferCatalog randomRefund;
     SW_EXPECT_FALSE( randomRefund.loadFromDetachedText( R"(<OfferCatalog><Offer id="b" refundDays="7"><Price asset="cur.gold" amount="1"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
 }
-
-namespace
-{
-    const utf8* const kShopOfferXML = R"(<OfferCatalog>
-  <Offer id="hat" refundDays="7" giftable="true"><Price asset="cur.gold" amount="30"/><Grant asset="item.hat" amount="1"/></Offer>
-  <Offer id="kept"><Price asset="cur.gold" amount="1"/><Grant asset="item.stone" amount="1"/></Offer>
-  <Offer id="core" refundDays="7"><Price asset="cur.gold" amount="10"/><Grant asset="item.core" amount="1"/></Offer>
-</OfferCatalog>)";
-
-    struct ShopFixture : Fixture
-    {
-        OfferCatalog shop;
-
-        ShopFixture()
-        {
-            SW_EXPECT_TRUE( shop.loadFromDetachedText( kShopOfferXML, "test" ) );
-            grant( database, "cur.gold", 100 );
-        }
-    };
-
-    string makeKey( uint64 accountID, uint64 idempotencyLow )
-    {
-        return LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 11, idempotencyLow );
-    }
-
-    EconomyServiceResult refund( ShopFixture& fixture, uint64 accountID, const string& purchaseKey, UnixMilliseconds now )
-    {
-        EconomyRefundInput input;
-        input._purchaseKey = purchaseKey;
-        input._accountID   = accountID;
-        input._now         = now;
-        EconomyPurchaseReply reply;
-        return EconomyStoreLogic::refundPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
-    }
-
-    EconomyServiceResult gift( ShopFixture& fixture, string_view offerID, uint64 recipientID, uint64 idempotencyLow )
-    {
-        EconomyGiftInput input;
-        input._offerID     = string( offerID );
-        input._journalKey  = makeKey( kBuyer, idempotencyLow );
-        input._accountID   = kBuyer;
-        input._recipientID = recipientID;
-        input._now         = kNow;
-        EconomyPurchaseReply reply;
-        return EconomyStoreLogic::giftPurchase( fixture.database, fixture.currencies, fixture.shop, input, reply );
-    }
-
-    /** @brief 장비 `core` 를 사고 받은 개체 id 를 돌려줍니다. 구매 키는 `makeKey( kBuyer, idempotencyLow )` 입니다. */
-    LedgerAssetID buyCore( ShopFixture& fixture, uint64 idempotencyLow )
-    {
-        ItemCatalog items;
-        SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "test" ) );
-        EconomyPurchaseInput input;
-        input._offerID      = "core";
-        input._journalKey   = makeKey( kBuyer, idempotencyLow );
-        input._accountID    = kBuyer;
-        input._now          = kNow;
-        input._pItemCatalog = &items;
-        input._randomRoll   = 0x1000 + idempotencyLow;
-        input._bRandomReady = SW_TRUE;
-        EconomyPurchaseReply reply;
-        SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, fixture.shop, input, reply ) == EconomyResult::Ok );
-        for ( const LedgerBalance& balance : reply._balances )
-        {
-            if ( balance._assetID.getType() == LedgerAssetType::ItemInstance )
-                return balance._assetID;
-        }
-        return LedgerAssetID{};
-    }
-
-    /** @brief 수수료 5%, 값 1..1000, 계정당 1 건, 1 시간 동안 파는 거래소입니다. */
-    EconomyMarketSettings makeMarketPolicy( EconomyMarketScope scope, string_view world, string_view channel )
-    {
-        EconomyMarketSettings policy;
-        policy._scope               = scope;
-        policy._worldName           = string( world );
-        policy._channelName         = string( channel );
-        policy._priceCurrency       = "cur.gold";
-        policy._feePercent          = 5;
-        policy._minPrice            = 1;
-        policy._maxPrice            = 1000;
-        policy._maxListingCount     = 1;
-        policy._listingDuration     = Duration::fromHours( 1 );
-        policy._expirySweepInterval = Duration::fromSeconds( 60 );
-        policy._expirySweepMaxCount = 64;
-        return policy;
-    }
-
-    /** @brief 요청마다 다른 @p idempotencyLow 를 준다. 같은 값이면 원장이 재시도로 본다. */
-    EconomyMarketInput makeMarketInput( uint64 accountID, string_view listingID, uint64 idempotencyLow )
-    {
-        EconomyMarketInput input;
-        input._listingID  = string( listingID );
-        input._journalKey = makeKey( accountID, idempotencyLow );
-        input._accountID  = accountID;
-        input._now        = kNow;
-        return input;
-    }
-
-    EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketSettings& policy, string_view listingID, int64 price, uint64 idempotencyLow )
-    {
-        EconomyMarketInput input = makeMarketInput( kBuyer, listingID, idempotencyLow );
-        input._assetID           = LedgerAssetID::parseOrEmpty( "item.hat" );
-        input._amount            = 1;
-        input._price             = price;
-        EconomyPurchaseReply reply;
-        return EconomyMarketLogic::sell( fixture.database, fixture.currencies, policy, input, reply );
-    }
-
-    EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
-    {
-        const EconomyMarketInput input = makeMarketInput( accountID, listingID, idempotencyLow );
-        EconomyPurchaseReply     reply;
-        uint64                   sellerID = 0;
-        vector<LedgerBalance>    sellerChanges;
-        return EconomyMarketLogic::buy( fixture.database, fixture.currencies, policy, input, reply, sellerID, sellerChanges );
-    }
-
-    EconomyMarketSweepStats sweepListings( ShopFixture& fixture, UnixMilliseconds now, int32 maxCount = 64, const ServiceTTLDuePass& pass = {} )
-    {
-        EconomyMarketSweepStats stats;
-        EconomyMarketLogic::sweepExpired( fixture.database, fixture.currencies, now, maxCount, pass, stats );
-        return stats;
-    }
-
-    int32 countExpiryRows( ShopFixture& fixture ) { return fixture.database.countRecords( EconomyMarketLogic::getExpiryTable() ); }
-
-    size_t countListings( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID )
-    {
-        EconomyMarketReply reply;
-        SW_EXPECT_TRUE( EconomyMarketLogic::browse( fixture.database, policy, accountID, EconomyMarketRequest{}, kNow, reply ) == EconomyResult::Ok );
-        return reply._listings.size();
-    }
-} // namespace
 
 /** @brief [EconomyPurchaseTest] 상점 구매는 기한 안에 한 번만 거꾸로 낸다. 기한이 지났거나 남의 구매이거나 환불 기한이 없는 상품이면 아무것도 바꾸지 않는다 */
 SW_TEST_CASE( EconomyPurchaseTest, RefundReversesOnceWithinTheWindow )

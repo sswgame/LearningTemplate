@@ -172,71 +172,71 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 4; // 서버 전체 창은 2 번이다
-    LoginFixture rig( database, settings );
+    LoginFixture fixture( database, settings );
 
-    SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
     const uint64 commitsBefore = database.getCommitCount();
 
     const uint64 tag = 90;
-    rig._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, kNow, tag );
-    const LoginCompletion limited = rig.take( tag );
+    fixture._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, kNow, tag );
+    const LoginCompletion limited = fixture.take( tag );
     SW_EXPECT_TRUE( limited._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( limited._grant._retryAfter > sw::Duration::zero() );
     SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() ); // 비싼 해시도 저장도 돌지 않았다
 
-    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 공격 주소에서 남의 이름으로 틀린 비밀번호를 쌓으면 그 (이름, 주소) 쌍만 막히고(kRateLimited), 다른 주소의 본인은 들어온다. 쌍 창이 끊은 시도는 계정 창에 세지 않아 계정은 잠기지 않는다 */
 SW_TEST_CASE( LoginLogicTest, PairLimitDoesNotLockTheOwnerOut )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
+    LoginFixture          fixture( database );
     constexpr uint64      kAttackerKey = 9001;
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    for ( int32 attempt = 0; attempt < LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount; ++attempt )
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    for ( int32 attempt = 0; attempt < LoginLogicTestAccess::getSettings( fixture._service )._maxFailedCount; ++attempt )
     {
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
-    const LoginCompletion blocked = rig.login( "ALICE", AccountClientInfo{}, kAttackerKey, "password123" ); // 정규형이 같은 이름은 같은 쌍이다
+    const LoginCompletion blocked = fixture.login( "ALICE", AccountClientInfo{}, kAttackerKey, "password123" ); // 정규형이 같은 이름은 같은 쌍이다
     SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( blocked._grant._retryAfter == LoginLogicTestAccess::getSettings( rig._service )._lockout );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( blocked._grant._retryAfter == LoginLogicTestAccess::getSettings( fixture._service )._lockout );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 있는 이름과 없는 이름은 틀릴 때도, 쌍이 막힐 때도 같은 답(결과 · 기다릴 시간)이다. 막힌 쌍이 있는 계정의 표시가 되지 않는다 */
 SW_TEST_CASE( LoginLogicTest, KnownAndUnknownNamesAnswerAlike )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
     constexpr uint64 kKnownKey   = 9101;
     constexpr uint64 kUnknownKey = 9102;
-    for ( int32 attempt = 0; attempt <= LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount; ++attempt )
+    for ( int32 attempt = 0; attempt <= LoginLogicTestAccess::getSettings( fixture._service )._maxFailedCount; ++attempt )
     {
-        const LoginCompletion known   = rig.login( "alice", AccountClientInfo{}, kKnownKey, "wrong pass!" );
-        const LoginCompletion unknown = rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" );
+        const LoginCompletion known   = fixture.login( "alice", AccountClientInfo{}, kKnownKey, "wrong pass!" );
+        const LoginCompletion unknown = fixture.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" );
         SW_EXPECT_TRUE( known._result._result == unknown._result._result && known._result._errorCode == unknown._result._errorCode );
         SW_EXPECT_TRUE( known._grant._retryAfter == unknown._grant._retryAfter );
     }
-    SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" )._result.hasError( OnlineError::kRateLimited ) ); // 없는 이름도 센다
+    SW_EXPECT_TRUE( fixture.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" )._result.hasError( OnlineError::kRateLimited ) ); // 없는 이름도 센다
 }
 
 /** @brief [LoginLogicTest] 맞는 비밀번호로 들어오면 그 쌍의 셈이 지워진다. 같은 주소(NAT)의 본인이 앞선 오타 때문에 창 끝까지 막히지 않는다 */
 SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsThePairCount )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    const int32 maxFailedCount = LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount;
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    const int32 maxFailedCount = LoginLogicTestAccess::getSettings( fixture._service )._maxFailedCount;
     for ( int32 attempt = 0; attempt + 1 < maxFailedCount; ++attempt )
     {
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
 }
 
 /**
@@ -247,41 +247,41 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsThePairCount )
 SW_TEST_CASE( LoginLogicTest, AccountLimitSpansAddresses )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_REQUIRE_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
-    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( rig._service );
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
+    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( fixture._service );
     constexpr uint64      kFirstAttackerKey = 9301;
     for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
     {
         const uint64 attackerKey = kFirstAttackerKey + static_cast<uint64>( attempt ); // 주소마다 한 번 — 쌍 창 · 주소 창은 걸리지 않는다
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
-        SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
-    const LoginCompletion known   = rig.login( "alice" );
-    const LoginCompletion unknown = rig.login( "nobody" );
+    const LoginCompletion known   = fixture.login( "alice" );
+    const LoginCompletion unknown = fixture.login( "nobody" );
     SW_EXPECT_TRUE( known._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( known._grant._retryAfter == settings._accountLockout );
     SW_EXPECT_TRUE( known._result._result == unknown._result._result && known._result._errorCode == unknown._result._errorCode );
     SW_EXPECT_TRUE( known._grant._retryAfter == unknown._grant._retryAfter );
-    SW_EXPECT_TRUE( rig.login( "bob", AccountClientInfo{}, kClientKey + 1 )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "bob", AccountClientInfo{}, kClientKey + 1 )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 맞는 비밀번호로 들어오면 계정 창의 셈도 지워진다. 여러 주소의 오타 뒤에 본인이 들어오면 처음부터 다시 센다 */
 SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsTheAccountCount )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    const int32 maxAccountFailedCount = LoginLogicTestAccess::getSettings( rig._service )._maxAccountFailedCount;
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    const int32 maxAccountFailedCount = LoginLogicTestAccess::getSettings( fixture._service )._maxAccountFailedCount;
     for ( int32 attempt = 0; attempt + 1 < maxAccountFailedCount; ++attempt )
     {
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9401 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, 9401 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
     for ( int32 attempt = 0; attempt + 1 < maxAccountFailedCount; ++attempt )
     {
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9501 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, 9501 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials ); // 지우지 않았으면 상한을 넘었다
     }
 }
 
@@ -293,25 +293,25 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsTheAccountCount )
 SW_TEST_CASE( LoginLogicTest, SmartLockoutKeepsTheOwnerAtAFamiliarAddress )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_REQUIRE_TRUE( rig.login( "alice" )._result == LoginResult::Ok ); // kClientKey 가 alice 의 낯익은 곳이 된다
-    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( rig._service );
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( fixture.login( "alice" )._result == LoginResult::Ok ); // kClientKey 가 alice 의 낯익은 곳이 된다
+    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( fixture._service );
     constexpr uint64      kFirstAttackerKey = 9701;
     for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
     {
         const uint64 attackerKey = kFirstAttackerKey + static_cast<uint64>( attempt ); // 주소마다 한 번 — 쌍 창 · 주소 창은 걸리지 않는다
-        SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
-        SW_EXPECT_TRUE( rig.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+        SW_EXPECT_TRUE( fixture.login( "nobody", AccountClientInfo{}, attackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
     constexpr uint64      kNewAddressKey = 9801;
-    const LoginCompletion stranger       = rig.login( "alice", AccountClientInfo{}, kNewAddressKey );
-    const LoginCompletion unknown        = rig.login( "nobody", AccountClientInfo{}, kNewAddressKey );
+    const LoginCompletion stranger       = fixture.login( "alice", AccountClientInfo{}, kNewAddressKey );
+    const LoginCompletion unknown        = fixture.login( "nobody", AccountClientInfo{}, kNewAddressKey );
     SW_EXPECT_TRUE( stranger._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( stranger._grant._retryAfter == settings._accountLockout );
     SW_EXPECT_TRUE( stranger._result._result == unknown._result._result && stranger._result._errorCode == unknown._result._errorCode );
     SW_EXPECT_TRUE( stranger._grant._retryAfter == unknown._grant._retryAfter );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok ); // 낯익은 곳의 창은 따로 센다
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok ); // 낯익은 곳의 창은 따로 센다
 }
 
 /**
@@ -324,18 +324,18 @@ SW_TEST_CASE( LoginLogicTest, AddressPasswordLimitSpansNames )
     LoginLogicDesc        settings   = makeLoginLogicSettings();
     settings._attemptBurst           = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
     settings._maxAddressAttemptCount = 4;
-    LoginFixture     rig( database, settings );
+    LoginFixture     fixture( database, settings );
     constexpr uint64 kAttackerKey = 9601;
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kAttackerKey )._result == LoginResult::Ok );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, kAttackerKey )._result == LoginResult::Ok );
     for ( const utf8* pName : { "bob_1", "bob_2", "bob_3" } )
     {
-        SW_EXPECT_TRUE_MSG( rig.login( pName, AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials, pName );
+        SW_EXPECT_TRUE_MSG( fixture.login( pName, AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials, pName );
     }
-    const LoginCompletion blocked = rig.login( "alice", AccountClientInfo{}, kAttackerKey );
+    const LoginCompletion blocked = fixture.login( "alice", AccountClientInfo{}, kAttackerKey );
     SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( blocked._grant._retryAfter == settings._addressLockout );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 한 주소가 이름을 바꿔 가며 훑으면 쌍마다 셈이 새로 시작해도 주소 창(서버 전체)이 막는다. 다른 주소는 그대로 들어온다 */
@@ -346,16 +346,16 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
     settings._attemptBurst         = 100; // 짧은 시도 창은 걸리지 않고 주소 창이 막는 것을 본다
     settings._sharedAttemptLimit   = 3;
     settings._sharedAttemptSpan    = Duration::fromMilliseconds( 60000 );
-    LoginFixture     rig( database, settings );
+    LoginFixture     fixture( database, settings );
     constexpr uint64 kAttackerKey = 9201;
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "bob_1", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( rig.login( "bob_2", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( rig.login( "bob_3", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
-    const LoginCompletion swept = rig.login( "bob_4", AccountClientInfo{}, kAttackerKey, "wrong pass!" );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "bob_1", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( fixture.login( "bob_2", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( fixture.login( "bob_3", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
+    const LoginCompletion swept = fixture.login( "bob_4", AccountClientInfo{}, kAttackerKey, "wrong pass!" );
     SW_EXPECT_TRUE( swept._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( swept._grant._retryAfter == settings._sharedAttemptSpan );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 서버가 스스로 만드는 시드 계정은 시도 제한을 쓰지 않는다 — 많이 넣어도 빠지지 않는다 */
@@ -364,14 +364,14 @@ SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 2; // 창 하나에 한 번
-    LoginFixture rig( database, settings );
+    LoginFixture fixture( database, settings );
     for ( int32 index = 0; index < 5; ++index )
     {
         const uint64                            tag = static_cast<uint64>( index ) + 1;
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "seed%#", index );
-        rig._service.seedAccount( LoginCredential{ loginName.toString(), "password123" }, kNow, tag );
-        SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::Ok );
+        fixture._service.seedAccount( LoginCredential{ loginName.toString(), "password123" }, kNow, tag );
+        SW_EXPECT_TRUE( fixture.take( tag )._result == LoginResult::Ok );
     }
 }
 
@@ -379,8 +379,8 @@ SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
 SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    LoginFixture          fixture( database );
+    SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
 
     RemoteConfig config;
     const auto   setText = [&]( string_view key, string_view text, int64 version )
@@ -393,29 +393,29 @@ SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
         audit._action     = "config.set";
         audit._subject    = "config";
         audit._time       = UnixMilliseconds{ static_cast<int64>( version ) };
-        config.submitSet( rig._store, key, value, audit );
-        rig.poll();
+        config.submitSet( fixture._store, key, value, audit );
+        fixture.poll();
     };
     setText( "account.minimum_build.windows", "1.2.0", 1 );
     setText( "account.recommended_build.windows", "1.4.0", 2 );
     setText( "account.store_url.windows", "https://store.example/x", 3 );
-    rig._service.setRemoteConfig( &config );
+    fixture._service.setRemoteConfig( &config );
 
     AccountClientInfo clientInfo;
     clientInfo._platform         = "windows";
     clientInfo._build            = "1.1.9";
-    const LoginCompletion tooOld = rig.login( "alice", clientInfo );
+    const LoginCompletion tooOld = fixture.login( "alice", clientInfo );
     SW_EXPECT_TRUE( tooOld._result.hasError( OnlineError::kUpdateRequired ) );
     SW_EXPECT_EQUAL( string( "https://store.example/x" ), tooOld._grant._storeURL );
 
     clientInfo._build                 = "1.3.0";
-    const LoginCompletion recommended = rig.login( "alice", clientInfo );
+    const LoginCompletion recommended = fixture.login( "alice", clientInfo );
     SW_EXPECT_TRUE( recommended._result == LoginResult::Ok );
     SW_EXPECT_TRUE( recommended._grant._bUpdateRecommended == SW_TRUE );
     SW_EXPECT_EQUAL( string( "https://store.example/x" ), recommended._grant._storeURL );
 
     clientInfo._build             = "1.4.0";
-    const LoginCompletion current = rig.login( "alice", clientInfo );
+    const LoginCompletion current = fixture.login( "alice", clientInfo );
     SW_EXPECT_TRUE( current._result == LoginResult::Ok );
     SW_EXPECT_TRUE( current._grant._bUpdateRecommended == SW_FALSE );
     SW_EXPECT_TRUE( current._grant._storeURL.empty() );
@@ -425,69 +425,69 @@ SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
 SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_EXPECT_TRUE( rig.registerAccount( "Alice" ) == LoginResult::Ok );
+    LoginFixture          fixture( database );
+    SW_EXPECT_TRUE( fixture.registerAccount( "Alice" ) == LoginResult::Ok );
     AccountIdentity identity;
-    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) ); // 가입만으로는 접속이 아니다
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentityByDisplayName( "alice", identity ) ); // 가입만으로는 접속이 아니다
 
-    const LoginGrant   grant     = rig.login( "Alice" )._grant;
-    vector<LoginEvent> events = rig.takeEvents();
+    const LoginGrant   grant     = fixture.login( "Alice" )._grant;
+    vector<LoginEvent> events = fixture.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
     SW_EXPECT_TRUE( events[0]._type == LoginEvent::Type::LoggedIn );
 
     const AccountID accountID = grant._identity._accountID;
-    SW_EXPECT_TRUE( rig._service.isAccountOnline( accountID ) );
-    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( rig._service ) );
-    SW_EXPECT_TRUE( rig._service.findOnlineSessionID( accountID ) != 0 );
-    SW_REQUIRE_TRUE( rig._service.tryGetIdentityByDisplayName( "ALICE", identity ) );
+    SW_EXPECT_TRUE( fixture._service.isAccountOnline( accountID ) );
+    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( fixture._service ) );
+    SW_EXPECT_TRUE( fixture._service.findOnlineSessionID( accountID ) != 0 );
+    SW_REQUIRE_TRUE( fixture._service.tryGetIdentityByDisplayName( "ALICE", identity ) );
     SW_EXPECT_EQUAL( accountID, identity._accountID );
-    SW_REQUIRE_TRUE( rig._service.tryGetIdentity( accountID, identity ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetIdentity( accountID, identity ) );
 
-    rig._service.logout( grant._token, kNow, 50 );
-    SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentity( accountID, identity ) );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
-    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( rig._service ) );
+    fixture._service.logout( grant._token, kNow, 50 );
+    SW_EXPECT_TRUE( fixture.take( 50 )._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._service.isAccountOnline( accountID ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentity( accountID, identity ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentityByDisplayName( "alice", identity ) );
+    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( fixture._service ) );
 }
 
 /** @brief [LoginLogicTest] 신원 정리: 다른 계정의 로그아웃과 밀린 앞 세션의 해지는 세션이 남은 계정의 신원을 지우지 않고, 마지막 세션이 끝나야 이름 키까지 함께 사라진다 */
 SW_TEST_CASE( LoginLogicTest, IdentityIsRemovedOnlyWhenTheLastSessionEnds )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      aliceFirst = rig.signIn( "alice" );
-    const LoginGrant      bob        = rig.signIn( "bob" );
-    const LoginGrant      aliceLast  = rig.login( "alice" )._grant; // 앞 세션이 밀려 해지된다
-    (void)rig.takeEvents();
+    LoginFixture          fixture( database );
+    const LoginGrant      aliceFirst = fixture.signIn( "alice" );
+    const LoginGrant      bob        = fixture.signIn( "bob" );
+    const LoginGrant      aliceLast  = fixture.login( "alice" )._grant; // 앞 세션이 밀려 해지된다
+    (void)fixture.takeEvents();
 
     const AccountID aliceID = aliceFirst._identity._accountID;
     AccountIdentity identity;
-    SW_EXPECT_TRUE( rig._service.tryGetIdentity( aliceID, identity ) );
-    SW_EXPECT_TRUE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
+    SW_EXPECT_TRUE( fixture._service.tryGetIdentity( aliceID, identity ) );
+    SW_EXPECT_TRUE( fixture._service.tryGetIdentityByDisplayName( "alice", identity ) );
 
-    rig._service.logout( bob._token, kNow, 60 );
-    SW_EXPECT_TRUE( rig.take( 60 )._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentity( bob._identity._accountID, identity ) );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "bob", identity ) );
-    SW_EXPECT_TRUE( rig._service.tryGetIdentity( aliceID, identity ) ); // 다른 계정이 나가도 남는다
+    fixture._service.logout( bob._token, kNow, 60 );
+    SW_EXPECT_TRUE( fixture.take( 60 )._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentity( bob._identity._accountID, identity ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentityByDisplayName( "bob", identity ) );
+    SW_EXPECT_TRUE( fixture._service.tryGetIdentity( aliceID, identity ) ); // 다른 계정이 나가도 남는다
 
-    rig._service.logout( aliceLast._token, kNow, 61 );
-    SW_EXPECT_TRUE( rig.take( 61 )._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentity( aliceID, identity ) );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( "alice", identity ) );
+    fixture._service.logout( aliceLast._token, kNow, 61 );
+    SW_EXPECT_TRUE( fixture.take( 61 )._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentity( aliceID, identity ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentityByDisplayName( "alice", identity ) );
 }
 
 /** @brief [LoginLogicTest] 중복 로그인: 새 로그인이 앞 세션을 민다. 앞 토큰은 Revoked 이고, 밀린 세션을 알리는 이벤트가 난다 */
 SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      first        = rig.signIn( "alice" );
-    const uint64          firstSession = rig._service.findOnlineSessionID( first._identity._accountID );
+    LoginFixture          fixture( database );
+    const LoginGrant      first        = fixture.signIn( "alice" );
+    const uint64          firstSession = fixture._service.findOnlineSessionID( first._identity._accountID );
 
-    const LoginGrant         second    = rig.login( "alice" )._grant;
-    const vector<LoginEvent> events = rig.takeEvents();
+    const LoginGrant         second    = fixture.login( "alice" )._grant;
+    const vector<LoginEvent> events = fixture.takeEvents();
     bool                     bRevoked  = false;
     for ( const LoginEvent& event : events )
     {
@@ -498,40 +498,40 @@ SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
         }
     }
     SW_EXPECT_TRUE( bRevoked );
-    SW_EXPECT_TRUE( rig._service.findOnlineSessionID( first._identity._accountID ) != firstSession );
-    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( rig._service ) );
+    SW_EXPECT_TRUE( fixture._service.findOnlineSessionID( first._identity._accountID ) != firstSession );
+    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( fixture._service ) );
 
-    rig._service.validateSession( first._token, kNow, 50 );
-    SW_EXPECT_TRUE( rig.take( 50 )._result != LoginResult::Ok );
-    rig._service.validateSession( second._token, kNow, 51 );
-    SW_EXPECT_TRUE( rig.take( 51 )._result == LoginResult::Ok );
+    fixture._service.validateSession( first._token, kNow, 50 );
+    SW_EXPECT_TRUE( fixture.take( 50 )._result != LoginResult::Ok );
+    fixture._service.validateSession( second._token, kNow, 51 );
+    SW_EXPECT_TRUE( fixture.take( 51 )._result == LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 끊김: 재접속 유예에 들어가 접속 테이블에서 빠지고, 유예 안에 토큰으로 돌아오면 같은 세션이다. 이전 토큰은 무효가 된다 */
 SW_TEST_CASE( LoginLogicTest, DisconnectThenResume )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant     = rig.signIn( "alice" );
+    LoginFixture          fixture( database );
+    const LoginGrant      grant     = fixture.signIn( "alice" );
     const AccountID       accountID = grant._identity._accountID;
-    const uint64          sessionID = rig._service.findOnlineSessionID( accountID );
+    const uint64          sessionID = fixture._service.findOnlineSessionID( accountID );
 
-    rig._service.markDisconnected( sessionID, kNow );
-    vector<LoginEvent> events = rig.takeEvents();
+    fixture._service.markDisconnected( sessionID, kNow );
+    vector<LoginEvent> events = fixture.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
     SW_EXPECT_TRUE( events[0]._type == LoginEvent::Type::Disconnected );
-    SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
+    SW_EXPECT_FALSE( fixture._service.isAccountOnline( accountID ) );
 
-    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 1 ), 50 );
-    const LoginCompletion resumed = rig.take( 50 );
+    fixture._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 1 ), 50 );
+    const LoginCompletion resumed = fixture.take( 50 );
     SW_EXPECT_TRUE( resumed._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( sessionID, rig._service.findOnlineSessionID( accountID ) );
-    events = rig.takeEvents();
+    SW_EXPECT_EQUAL( sessionID, fixture._service.findOnlineSessionID( accountID ) );
+    events = fixture.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
     SW_EXPECT_TRUE( events[0]._type == LoginEvent::Type::Resumed );
 
-    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 2 ), 51 );
-    SW_EXPECT_TRUE( rig.take( 51 )._result != LoginResult::Ok );
+    fixture._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 2 ), 51 );
+    SW_EXPECT_TRUE( fixture.take( 51 )._result != LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 서버 둘: 다른 서버의 로그인이 민 세션은 버스 알림(또는 주기 읽기)으로 알아채 접속 테이블에서 뺀다. 지난 세션의 늦은 알림은 새 세션을 건드리지 않는다 */
@@ -581,72 +581,72 @@ SW_TEST_CASE( LoginLogicTest, RefreshFindsMissedRevocation )
 SW_TEST_CASE( LoginLogicTest, RevokeByOperator )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant     = rig.signIn( "alice" );
+    LoginFixture          fixture( database );
+    const LoginGrant      grant     = fixture.signIn( "alice" );
     const AccountID       accountID = grant._identity._accountID;
-    rig._service.revokeAccountSessions( accountID, LoginRevokeReason::Administrative, kNow, 50 );
-    SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
-    const vector<LoginEvent> events = rig.takeEvents();
+    fixture._service.revokeAccountSessions( accountID, LoginRevokeReason::Administrative, kNow, 50 );
+    SW_EXPECT_TRUE( fixture.take( 50 )._result == LoginResult::Ok );
+    const vector<LoginEvent> events = fixture.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
     SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Administrative );
-    SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
-    rig._service.validateSession( grant._token, kNow, 51 );
-    SW_EXPECT_TRUE( rig.take( 51 )._result != LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._service.isAccountOnline( accountID ) );
+    fixture._service.validateSession( grant._token, kNow, 51 );
+    SW_EXPECT_TRUE( fixture.take( 51 )._result != LoginResult::Ok );
 }
 
 /** @brief [LoginLogicTest] 외부 로그인: 제공자 확인 뒤 들어오고 같은 주체는 같은 계정이다. 거절 · 닿지 못함 · 없는 제공자 · 빈 티켓을 나눠 답한다 */
 SW_TEST_CASE( LoginLogicTest, PlatformLoginGoesThroughProvider )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginCompletion first = rig.platformLogin( "subject:sub1:Hero" );
+    LoginFixture          fixture( database );
+    const LoginCompletion first = fixture.platformLogin( "subject:sub1:Hero" );
     SW_EXPECT_TRUE( first._result == LoginResult::Ok );
     SW_EXPECT_TRUE( first._grant._identity._accountID != kInvalidAccountID );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
-    SW_EXPECT_EQUAL( first._grant._identity._accountID, rig.platformLogin( "subject:sub1:Hero" )._grant._identity._accountID );
-    SW_EXPECT_TRUE( rig.platformLogin( "subject:sub2:Other" )._grant._identity._accountID != first._grant._identity._accountID );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
+    SW_EXPECT_EQUAL( first._grant._identity._accountID, fixture.platformLogin( "subject:sub1:Hero" )._grant._identity._accountID );
+    SW_EXPECT_TRUE( fixture.platformLogin( "subject:sub2:Other" )._grant._identity._accountID != first._grant._identity._accountID );
 
-    SW_EXPECT_TRUE( rig.platformLogin( "garbage" )._result == LoginResult::ProviderRejected );
-    SW_EXPECT_TRUE( rig.platformLogin( "down" )._result == LoginResult::ProviderUnavailable );
-    SW_EXPECT_TRUE( rig.platformLogin( "" )._result == LoginResult::ProviderRejected );
+    SW_EXPECT_TRUE( fixture.platformLogin( "garbage" )._result == LoginResult::ProviderRejected );
+    SW_EXPECT_TRUE( fixture.platformLogin( "down" )._result == LoginResult::ProviderUnavailable );
+    SW_EXPECT_TRUE( fixture.platformLogin( "" )._result == LoginResult::ProviderRejected );
     const uint8 tickets[1] = { 1 };
-    rig._service.platformLogin( "nope", SecretBytes( tickets, sizeof( tickets ) ), AccountClientInfo{}, kClientKey, kNow, 90 );
-    SW_EXPECT_TRUE( rig.take( 90 )._result == LoginResult::ProviderUnavailable );
+    fixture._service.platformLogin( "nope", SecretBytes( tickets, sizeof( tickets ) ), AccountClientInfo{}, kClientKey, kNow, 90 );
+    SW_EXPECT_TRUE( fixture.take( 90 )._result == LoginResult::ProviderUnavailable );
 }
 
 /** @brief [LoginLogicTest] 연동으로 게스트가 이름을 얻으면 디렉터리가 새 이름으로 찾고 옛 이름으로는 못 찾는다 */
 SW_TEST_CASE( LoginLogicTest, LinkingUpdatesTheDirectory )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
+    LoginFixture          fixture( database );
     const uint8           deviceSecrets[LoginConstant::kDeviceSecretSize]{ 9, 8, 7 };
-    rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 50 );
-    const LoginCompletion guest = rig.take( 50 );
+    fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 50 );
+    const LoginCompletion guest = fixture.take( 50 );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
     const string guestName = guest._grant._identity._displayName;
     SW_EXPECT_TRUE( guest._grant._identity._bGuest == SW_TRUE );
 
-    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 51 );
-    const LoginCompletion linked = rig.take( 51 );
+    fixture._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 51 );
+    const LoginCompletion linked = fixture.take( 51 );
     SW_EXPECT_TRUE( linked._result == LoginResult::Ok );
     AccountIdentity identity;
-    SW_REQUIRE_TRUE( rig._service.tryGetIdentityByDisplayName( "newname", identity ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetIdentityByDisplayName( "newname", identity ) );
     SW_EXPECT_TRUE( identity._bGuest == SW_FALSE );
-    SW_EXPECT_FALSE( rig._service.tryGetIdentityByDisplayName( guestName, identity ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetIdentityByDisplayName( guestName, identity ) );
 }
 
 /** @brief [LoginLogicTest] 게임 티켓: 살아 있는 세션만 받는다 */
 SW_TEST_CASE( LoginLogicTest, GameTicketNeedsLiveSession )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant = rig.signIn( "alice" );
-    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 50 );
-    SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
-    rig._service.logout( grant._token, kNow, 51 );
-    (void)rig.take( 51 );
-    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 52 );
-    SW_EXPECT_TRUE( rig.take( 52 )._result != LoginResult::Ok );
+    LoginFixture          fixture( database );
+    const LoginGrant      grant = fixture.signIn( "alice" );
+    fixture._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 50 );
+    SW_EXPECT_TRUE( fixture.take( 50 )._result == LoginResult::Ok );
+    fixture._service.logout( grant._token, kNow, 51 );
+    (void)fixture.take( 51 );
+    fixture._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 52 );
+    SW_EXPECT_TRUE( fixture.take( 52 )._result != LoginResult::Ok );
 }
 
 /**
@@ -656,26 +656,26 @@ SW_TEST_CASE( LoginLogicTest, GameTicketNeedsLiveSession )
 SW_TEST_CASE( LoginLogicTest, DeletionReauthenticatesWithThePassword )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant = rig.signIn( "alice" );
+    LoginFixture          fixture( database );
+    const LoginGrant      grant = fixture.signIn( "alice" );
 
-    const auto deleteWith = [&rig, &grant]( const SecretText& password, uint64 tag )
+    const auto deleteWith = [&fixture, &grant]( const SecretText& password, uint64 tag )
     {
-        rig._service.requestDeletion( grant._token, password, kClientKey, kNow, tag );
-        rig.poll(); // 읽기 단계가 하나 더 있어 로그인보다 단계가 많다 — 한 바퀴 더 돈다
-        return rig.take( tag );
+        fixture._service.requestDeletion( grant._token, password, kClientKey, kNow, tag );
+        fixture.poll(); // 읽기 단계가 하나 더 있어 로그인보다 단계가 많다 — 한 바퀴 더 돈다
+        return fixture.take( tag );
     };
     SW_EXPECT_TRUE( deleteWith( SecretText{}, 60 )._result == LoginResult::WrongCredentials );
     SW_EXPECT_TRUE( deleteWith( "wrong pass!", 61 )._result == LoginResult::WrongCredentials );
-    rig._service.validateSession( grant._token, kNow, 62 );
-    SW_EXPECT_TRUE( rig.take( 62 )._result == LoginResult::Ok ); // 거절은 세션을 끊지 않았다
+    fixture._service.validateSession( grant._token, kNow, 62 );
+    SW_EXPECT_TRUE( fixture.take( 62 )._result == LoginResult::Ok ); // 거절은 세션을 끊지 않았다
 
     const LoginCompletion deleted = deleteWith( "password123", 63 );
     SW_EXPECT_TRUE( deleted._result == LoginResult::Ok );
     SW_EXPECT_TRUE( deleted._grant._deletionDue > kNow );
-    rig._service.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), 64 );
-    SW_EXPECT_TRUE( rig.take( 64 )._result != LoginResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._hasher._offWorkerCount.load() );
+    fixture._service.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), 64 );
+    SW_EXPECT_TRUE( fixture.take( 64 )._result != LoginResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._offWorkerCount.load() );
 }
 
 /**
@@ -685,100 +685,100 @@ SW_TEST_CASE( LoginLogicTest, DeletionReauthenticatesWithThePassword )
 SW_TEST_CASE( LoginLogicTest, DeletionGuessesShareTheLoginAttemptWindow )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant          = rig.signIn( "alice" );
-    const int32           maxFailedCount = LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount;
+    LoginFixture          fixture( database );
+    const LoginGrant      grant          = fixture.signIn( "alice" );
+    const int32           maxFailedCount = LoginLogicTestAccess::getSettings( fixture._service )._maxFailedCount;
     uint64                tag            = 70;
     for ( int32 attempt = 0; attempt < maxFailedCount; ++attempt )
     {
-        rig._service.requestDeletion( grant._token, "wrong pass!", kClientKey, kNow, tag );
-        rig.poll();
-        SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::WrongCredentials );
+        fixture._service.requestDeletion( grant._token, "wrong pass!", kClientKey, kNow, tag );
+        fixture.poll();
+        SW_EXPECT_TRUE( fixture.take( tag )._result == LoginResult::WrongCredentials );
         ++tag;
     }
-    rig._service.requestDeletion( grant._token, "password123", kClientKey, kNow, tag );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.take( tag )._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kRateLimited ) ); // 같은 창이라 로그인도 막힌다
+    fixture._service.requestDeletion( grant._token, "password123", kClientKey, kNow, tag );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.take( tag )._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kRateLimited ) ); // 같은 창이라 로그인도 막힌다
 }
 
 /** @brief [LoginLogicTest] 게스트(비밀번호 없음)는 비밀번호 없이 세션만으로 탈퇴한다 — 지울 권리를 막지 않는다. 해시는 돌지 않는다 */
 SW_TEST_CASE( LoginLogicTest, GuestDeletionNeedsNoPassword )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
+    LoginFixture          fixture( database );
     const uint8           deviceSecrets[LoginConstant::kDeviceSecretSize]{ 3, 2, 1 };
-    rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 80 );
-    const LoginCompletion guest = rig.take( 80 );
+    fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 80 );
+    const LoginCompletion guest = fixture.take( 80 );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
 
-    rig._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 81 );
-    const LoginCompletion deleted = rig.take( 81 );
+    fixture._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 81 );
+    const LoginCompletion deleted = fixture.take( 81 );
     SW_EXPECT_TRUE( deleted._result == LoginResult::Ok );
     SW_EXPECT_TRUE( deleted._grant._deletionDue > kNow );
-    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._callCount.load() );
 }
 
 /** @brief [LoginLogicTest] 외부 로그인만 있는 계정도 비밀번호 없이 세션만으로 탈퇴한다. 게스트가 이름을 붙이면(비밀번호가 생기면) 그때부터는 비밀번호를 요구한다 */
 SW_TEST_CASE( LoginLogicTest, PlatformAccountDeletionNeedsNoPasswordUntilItGetsOne )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginCompletion platform = rig.platformLogin( "subject:sub5:Pia" );
+    LoginFixture          fixture( database );
+    const LoginCompletion platform = fixture.platformLogin( "subject:sub5:Pia" );
     SW_REQUIRE_TRUE( platform._result == LoginResult::Ok );
-    rig._service.requestDeletion( platform._grant._token, SecretText{}, kClientKey, kNow, 120 );
-    SW_EXPECT_TRUE( rig.take( 120 )._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+    fixture._service.requestDeletion( platform._grant._token, SecretText{}, kClientKey, kNow, 120 );
+    SW_EXPECT_TRUE( fixture.take( 120 )._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._callCount.load() );
 
     const uint8 deviceSecrets[LoginConstant::kDeviceSecretSize]{ 1, 1, 2 };
-    rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 121 );
-    const LoginCompletion guest = rig.take( 121 );
+    fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 121 );
+    const LoginCompletion guest = fixture.take( 121 );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
-    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 122 );
-    SW_REQUIRE_TRUE( rig.take( 122 )._result == LoginResult::Ok );
-    rig._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 123 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.take( 123 )._result == LoginResult::WrongCredentials ); // 이름 · 비밀번호가 생겼으니 세션만으로는 지우지 못한다
+    fixture._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 122 );
+    SW_REQUIRE_TRUE( fixture.take( 122 )._result == LoginResult::Ok );
+    fixture._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 123 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.take( 123 )._result == LoginResult::WrongCredentials ); // 이름 · 비밀번호가 생겼으니 세션만으로는 지우지 못한다
 }
 
 /** @brief [LoginLogicTest] 외부 연동 앞의 재인증: 비밀번호가 있는 계정은 빈 값 · 틀린 값이면 WrongCredentials 이고 제공자에 묻지 않아 붙지 않는다. 맞는 값만 붙고, 그 외부 계정으로 들어오면 그 계정이다 */
 SW_TEST_CASE( LoginLogicTest, PlatformLinkNeedsThePasswordOfAPasswordAccount )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    const LoginGrant      grant = rig.signIn( "alice" );
+    LoginFixture          fixture( database );
+    const LoginGrant      grant = fixture.signIn( "alice" );
 
-    const auto linkWith = [&rig, &grant]( string_view ticket, const SecretText& password, uint64 tag )
+    const auto linkWith = [&fixture, &grant]( string_view ticket, const SecretText& password, uint64 tag )
     {
-        rig._service.linkPlatform( grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), password, kClientKey, kNow, tag );
-        rig.poll(); // 읽기 · 비밀번호 확인 · 제공자 확인으로 단계가 많다 — 한 바퀴 더 돈다
-        return rig.take( tag );
+        fixture._service.linkPlatform( grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), password, kClientKey, kNow, tag );
+        fixture.poll(); // 읽기 · 비밀번호 확인 · 제공자 확인으로 단계가 많다 — 한 바퀴 더 돈다
+        return fixture.take( tag );
     };
     SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", SecretText{}, 100 )._result == LoginResult::WrongCredentials );
     SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", "wrong pass!", 101 )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( rig.platformLogin( "subject:sub8:Other" )._grant._identity._accountID != grant._identity._accountID ); // 거절은 아무것도 붙이지 않았다
+    SW_EXPECT_TRUE( fixture.platformLogin( "subject:sub8:Other" )._grant._identity._accountID != grant._identity._accountID ); // 거절은 아무것도 붙이지 않았다
 
     SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", "password123", 102 )._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( grant._identity._accountID, rig.platformLogin( "subject:sub7:Hero" )._grant._identity._accountID );
-    SW_EXPECT_EQUAL( 0, rig._hasher._offWorkerCount.load() );
+    SW_EXPECT_EQUAL( grant._identity._accountID, fixture.platformLogin( "subject:sub7:Hero" )._grant._identity._accountID );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._offWorkerCount.load() );
 }
 
 /** @brief [LoginLogicTest] 게스트(비밀번호 없음)는 비밀번호 없이 외부 계정을 잇는다 — 해시는 돌지 않는다 */
 SW_TEST_CASE( LoginLogicTest, GuestPlatformLinkNeedsNoPassword )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
+    LoginFixture          fixture( database );
     const uint8           deviceSecrets[LoginConstant::kDeviceSecretSize]{ 6, 5, 4 };
-    rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 110 );
-    const LoginCompletion guest = rig.take( 110 );
+    fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey, kNow, 110 );
+    const LoginCompletion guest = fixture.take( 110 );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
 
     const string_view ticket = "subject:sub9:Guest";
-    rig._service.linkPlatform( guest._grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), SecretText{}, kClientKey, kNow, 111 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.take( 111 )._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( guest._grant._identity._accountID, rig.platformLogin( ticket )._grant._identity._accountID );
-    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+    fixture._service.linkPlatform( guest._grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), SecretText{}, kClientKey, kNow, 111 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.take( 111 )._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( guest._grant._identity._accountID, fixture.platformLogin( ticket )._grant._identity._accountID );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._callCount.load() );
 }
 
 /** @brief [LoginLogicTest] 저장소 실패: 로그인은 StoreUnavailable 이고 접속 테이블이 그대로다. 제공자 이름 규칙 · 겹침은 등록에서 거절한다 */
@@ -787,16 +787,16 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "LoginLogic.PlatformLoginProviderNo" );
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    LoginFixture          fixture( database );
+    SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
     database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( rig._service ) );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( fixture._service ) );
 
     test::FakePlatformLoginProvider sameName( "fake" );
-    SW_EXPECT_FALSE( rig._service.registerPlatformProvider( &sameName ) );
+    SW_EXPECT_FALSE( fixture._service.registerPlatformProvider( &sameName ) );
     test::FakePlatformLoginProvider badName( "Bad Name" );
-    SW_EXPECT_FALSE( rig._service.registerPlatformProvider( &badName ) );
+    SW_EXPECT_FALSE( fixture._service.registerPlatformProvider( &badName ) );
 }
 
 /** @brief [LoginLogicTest] 비밀번호 해시는 저장소 일이 아니라 작업 풀 워커에서만 돈다 — 가입 · 로그인 · 틀린 비밀번호 · 없는 이름 모두(감사 O-3) */
@@ -804,13 +804,13 @@ SW_TEST_CASE( LoginLogicTest, LoginHashNeverRunsOnAStoreWorker )
 {
     SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskSubsystem>() );
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey + 1, "wrong password" )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( rig.login( "nobody_here", AccountClientInfo{}, kClientKey + 2 )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_EQUAL( 4, rig._hasher._callCount.load() );
-    SW_EXPECT_EQUAL( 0, rig._hasher._offWorkerCount.load() );
+    LoginFixture          fixture( database );
+    SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "alice", AccountClientInfo{}, kClientKey + 1, "wrong password" )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( fixture.login( "nobody_here", AccountClientInfo{}, kClientKey + 2 )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_EQUAL( 4, fixture._hasher._callCount.load() );
+    SW_EXPECT_EQUAL( 0, fixture._hasher._offWorkerCount.load() );
 }
 
 /** @brief [LoginLogicTest] 해시 줄 자리(돌기 1 + 기다리기 1)가 차면 다음 로그인은 저장소를 읽기 전에 kBusy 로 끝난다. 받은 요청은 끝까지 간다 */
@@ -820,33 +820,33 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     LoginLogicDesc        settings        = makeLoginLogicSettings();
     settings._maxConcurrentPasswordHashes = 1;
     settings._maxQueuedPasswordHashes     = 1;
-    LoginFixture rig( database, settings );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    LoginFixture fixture( database, settings );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
 
     // 셋을 한꺼번에 — 앞 둘이 자리를 잡고, 셋째는 해시 줄에 닿자마자 kBusy 다(해시를 거두기 전).
     for ( uint64 tag = 101; tag <= 103; ++tag )
     {
-        rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
+        fixture._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
     vector<LoginCompletion> immediateList;
     for ( int32 hop = 0; hop < 20 && immediateList.empty(); ++hop )
     {
-        (void)rig._router.poll(); // 속도 창(주소 · 이름 · 계정)의 답이 차례로 와야 해시 줄에 맡긴다 — 단계 수에 기대지 않고 즉시 답이 날 때까지 돈다
-        rig._service.takeCompletions( immediateList );
+        (void)fixture._router.poll(); // 속도 창(주소 · 이름 · 계정)의 답이 차례로 와야 해시 줄에 맡긴다 — 단계 수에 기대지 않고 즉시 답이 날 때까지 돈다
+        fixture._service.takeCompletions( immediateList );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), immediateList.size() );
     SW_EXPECT_EQUAL( uint64( 103 ), immediateList[0]._requestTag );
     SW_EXPECT_TRUE( immediateList[0]._result.hasError( OnlineError::kBusy ) );
 
-    rig.poll();
+    fixture.poll();
     vector<LoginCompletion> doneList;
-    rig._service.takeCompletions( doneList );
+    fixture._service.takeCompletions( doneList );
     SW_REQUIRE_EQUAL( size_t( 2 ), doneList.size() );
     for ( const LoginCompletion& done : doneList )
     {
         SW_EXPECT_TRUE( done._result == LoginResult::Ok );
     }
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
 
 /** @brief [LoginLogicTest] 게스트 여럿의 이름 연동도 주소의 짧은 창을 쓴다 — 넘친 연동은 해시 줄에 닿기 전에 kRateLimited 이고, 다른 주소의 로그인은 kBusy 를 받지 않는다 */
@@ -857,10 +857,10 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     settings._attemptBurst                = 4; // 서버 전체 창은 2 번이다
     settings._maxConcurrentPasswordHashes = 1;
     settings._maxQueuedPasswordHashes     = 2; // 자리 셋
-    LoginFixture     rig( database, settings );
+    LoginFixture     fixture( database, settings );
     constexpr uint64 kVictimKey   = kClientKey + 1;
     constexpr uint64 kAttackerKey = kClientKey + 99;
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice", kVictimKey ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice", kVictimKey ) == LoginResult::Ok );
 
     constexpr int32           kGuestCount = 5;
     vector<LoginSessionToken> guestTokens;
@@ -868,8 +868,8 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     {
         const uint8  deviceSecrets[LoginConstant::kDeviceSecretSize]{ 40, static_cast<uint8>( index + 1 ) };
         const uint64 tag = 200 + static_cast<uint64>( index );
-        rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag );
-        const LoginCompletion guest = rig.take( tag );
+        fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag );
+        const LoginCompletion guest = fixture.take( tag );
         SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
         guestTokens.push_back( guest._grant._token );
     }
@@ -879,14 +879,14 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     {
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "linkname%#", index );
-        rig._service.linkCredential( guestTokens[static_cast<size_t>( index )], LoginCredential{ loginName.toString(), "password123" }, kAttackerKey,
+        fixture._service.linkCredential( guestTokens[static_cast<size_t>( index )], LoginCredential{ loginName.toString(), "password123" }, kAttackerKey,
                                      kNow, 300 + static_cast<uint64>( index ) );
     }
     constexpr uint64 kVictimTag = 400;
-    rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kVictimKey, kNow, kVictimTag );
-    rig.poll();
+    fixture._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kVictimKey, kNow, kVictimTag );
+    fixture.poll();
     vector<LoginCompletion> doneList;
-    rig._service.takeCompletions( doneList );
+    fixture._service.takeCompletions( doneList );
     SW_REQUIRE_EQUAL( static_cast<size_t>( kGuestCount ) + 1, doneList.size() );
     int32 rateLimitedCount = 0;
     for ( const LoginCompletion& done : doneList )
@@ -906,7 +906,7 @@ SW_TEST_CASE( LoginLogicTest, GuestPlatformLinksAreLimitedPerAddress )
     MemoryServiceDatabase database;
     LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 4; // 창 하나에 두 번
-    LoginFixture     rig( database, settings );
+    LoginFixture     fixture( database, settings );
     constexpr uint64 kAttackerKey = kClientKey + 99;
     constexpr int32  kGuestCount  = 3;
 
@@ -915,8 +915,8 @@ SW_TEST_CASE( LoginLogicTest, GuestPlatformLinksAreLimitedPerAddress )
     {
         const uint8  deviceSecrets[LoginConstant::kDeviceSecretSize]{ 50, static_cast<uint8>( index + 1 ) };
         const uint64 tag = 500 + static_cast<uint64>( index );
-        rig._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag ); // 게스트마다 다른 주소라 이 셈은 따로다
-        const LoginCompletion guest = rig.take( tag );
+        fixture._service.guestLogin( deviceSecrets, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag ); // 게스트마다 다른 주소라 이 셈은 따로다
+        const LoginCompletion guest = fixture.take( tag );
         SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
         guestTokens.push_back( guest._grant._token );
     }
@@ -924,12 +924,12 @@ SW_TEST_CASE( LoginLogicTest, GuestPlatformLinksAreLimitedPerAddress )
     {
         StringBuilder<constant::buffer::kMax64> ticket;
         ticket.appendFormat( "subject:linksub%#:Guest%#", index, index );
-        rig._service.linkPlatform( guestTokens[static_cast<size_t>( index )], "fake", SecretBytes( ticket.view().data(), ticket.view().size() ), SecretText{}, kAttackerKey, kNow,
+        fixture._service.linkPlatform( guestTokens[static_cast<size_t>( index )], "fake", SecretBytes( ticket.view().data(), ticket.view().size() ), SecretText{}, kAttackerKey, kNow,
                                    600 + static_cast<uint64>( index ) );
     }
-    rig.poll();
+    fixture.poll();
     vector<LoginCompletion> doneList;
-    rig._service.takeCompletions( doneList );
+    fixture._service.takeCompletions( doneList );
     SW_REQUIRE_EQUAL( static_cast<size_t>( kGuestCount ), doneList.size() );
     int32 rateLimitedCount = 0;
     for ( const LoginCompletion& done : doneList )
@@ -965,37 +965,37 @@ SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
 SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    rig._provider.requireServerNonce();
-    rig._service.issueLoginNonce( kClientKey, 50 );
-    const LoginCompletion issued = rig.take( 50 );
+    LoginFixture          fixture( database );
+    fixture._provider.requireServerNonce();
+    fixture._service.issueLoginNonce( kClientKey, 50 );
+    const LoginCompletion issued = fixture.take( 50 );
     SW_REQUIRE_TRUE( issued._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( size_t( LoginConstant::kLoginNonceTextSize ), issued._loginNonce.size() );
 
     fixed_string<constant::buffer::kMax128> ticket;
     formatTruncated( ticket, "subject:sub1:Hero|%#", issued._loginNonce );
-    SW_EXPECT_TRUE( rig.platformLogin( ticket.view() )._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig.platformLogin( ticket.view() )._result == LoginResult::ProviderRejected ); // 다시 쓴 토큰
+    SW_EXPECT_TRUE( fixture.platformLogin( ticket.view() )._result == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.platformLogin( ticket.view() )._result == LoginResult::ProviderRejected ); // 다시 쓴 토큰
     fixed_string<constant::buffer::kMax128> spoofedTicket;
     formatTruncated( spoofedTicket, "subject:sub1:Hero|%#", string( static_cast<size_t>( LoginConstant::kLoginNonceTextSize ), 'a' ) );
-    SW_EXPECT_TRUE( rig.platformLogin( spoofedTicket.view() )._result == LoginResult::ProviderRejected );
-    SW_EXPECT_TRUE( rig.platformLogin( "subject:sub1:Hero" )._result == LoginResult::ProviderRejected );
-    SW_EXPECT_EQUAL( 1, rig._provider.getSubmittedCount() ); // 거절은 제공자에 닿지 않았다
+    SW_EXPECT_TRUE( fixture.platformLogin( spoofedTicket.view() )._result == LoginResult::ProviderRejected );
+    SW_EXPECT_TRUE( fixture.platformLogin( "subject:sub1:Hero" )._result == LoginResult::ProviderRejected );
+    SW_EXPECT_EQUAL( 1, fixture._provider.getSubmittedCount() ); // 거절은 제공자에 닿지 않았다
 }
 
 /** @brief [LoginLogicTest] 캐시가 시도 창을 세지 못하면 로그인 · 가입 · nonce 를 받지 않는다(fail-closed). 저장소에도 맡기지 않는다 */
 SW_TEST_CASE( LoginLogicTest, AttemptsAreRefusedWhenTheCacheCannotCount )
 {
     MemoryServiceDatabase database;
-    LoginFixture          rig( database );
-    SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
+    LoginFixture          fixture( database );
+    SW_REQUIRE_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );
     const uint64 commitsBefore = database.getCommitCount();
-    rig._cache.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
+    fixture._cache.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
 
-    SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.registerAccount( "bob" ).hasError( OnlineError::kUnavailable ) );
-    rig._service.issueLoginNonce( kClientKey, 60 );
-    SW_EXPECT_TRUE( rig.take( 60 )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.registerAccount( "bob" ).hasError( OnlineError::kUnavailable ) );
+    fixture._service.issueLoginNonce( kClientKey, 60 );
+    SW_EXPECT_TRUE( fixture.take( 60 )._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() );
 }
 
@@ -1025,25 +1025,25 @@ SW_TEST_CASE( LoginLogicTest, RevocationScanResumesAfterTheLastKey )
 
     LoginLogicDesc settings       = makeLoginLogicSettings();
     settings._revocationBatchSize = 2;
-    LoginFixture rig( database, settings );
-    rig._provider.enableRevocation();
-    rig._service.setSecretVault( &vault );
-    const auto pollAt = [&rig]( UnixMilliseconds now )
+    LoginFixture fixture( database, settings );
+    fixture._provider.enableRevocation();
+    fixture._service.setSecretVault( &vault );
+    const auto pollAt = [&fixture]( UnixMilliseconds now )
     {
         for ( int32 round = 0; round < 4; ++round )
         {
-            rig._service.update( now );
-            while ( rig._store.pollCompletions() > 0 )
+            fixture._service.update( now );
+            while ( fixture._store.pollCompletions() > 0 )
             {
             }
         }
     };
     pollAt( kNow ); // 첫 읽기는 앞 두 자리(aaa/…)만 읽는다
-    SW_EXPECT_TRUE( rig._provider.getRevokedSecrets().empty() );
+    SW_EXPECT_TRUE( fixture._provider.getRevokedSecrets().empty() );
 
     pollAt( kNow + settings._revocationScan );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
-    SW_EXPECT_EQUAL( string( "secret-3" ), rig._provider.getRevokedSecrets()[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._provider.getRevokedSecrets().size() );
+    SW_EXPECT_EQUAL( string( "secret-3" ), fixture._provider.getRevokedSecrets()[0] );
     SW_EXPECT_EQUAL( 2, database.countRecords( revokeTable ) ); // 철회한 항목만 지웠다
 }
 
@@ -1069,28 +1069,28 @@ SW_TEST_CASE( LoginLogicTest, UnavailableRevocationStaysQueuedUntilTheProviderRe
     SW_REQUIRE_TRUE( database.commit( queue ) == ServiceStoreResult::Ok );
 
     LoginLogicDesc settings = makeLoginLogicSettings();
-    LoginFixture   rig( database, settings );
-    rig._provider.enableRevocation();
-    rig._provider.setRevocationUnavailable( true );
-    rig._service.setSecretVault( &vault );
-    const auto pollAt = [&rig]( UnixMilliseconds now )
+    LoginFixture   fixture( database, settings );
+    fixture._provider.enableRevocation();
+    fixture._provider.setRevocationUnavailable( true );
+    fixture._service.setSecretVault( &vault );
+    const auto pollAt = [&fixture]( UnixMilliseconds now )
     {
         for ( int32 round = 0; round < 4; ++round )
         {
-            rig._service.update( now );
-            while ( rig._store.pollCompletions() > 0 )
+            fixture._service.update( now );
+            while ( fixture._store.pollCompletions() > 0 )
             {
             }
         }
     };
     pollAt( kNow );
-    SW_EXPECT_TRUE( rig._provider.getRevokedSecrets().empty() );
+    SW_EXPECT_TRUE( fixture._provider.getRevokedSecrets().empty() );
     SW_EXPECT_EQUAL( 1, database.countRecords( revokeTable ) ); // 닿지 못했으니 대기열에 남는다
 
-    rig._provider.setRevocationUnavailable( false );
+    fixture._provider.setRevocationUnavailable( false );
     pollAt( kNow + settings._revocationScan );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
-    SW_EXPECT_EQUAL( string( "secret-9" ), rig._provider.getRevokedSecrets()[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._provider.getRevokedSecrets().size() );
+    SW_EXPECT_EQUAL( string( "secret-9" ), fixture._provider.getRevokedSecrets()[0] );
     SW_EXPECT_EQUAL( 0, database.countRecords( revokeTable ) );
 }
 

@@ -46,6 +46,21 @@ namespace
         }
         return false;
     }
+
+    // 부모 상속 테스트의 부모 — 프로퍼티 둘(색 · 거칠기)과 퍼뮤테이션 하나.
+    constexpr const utf8* kParentMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
+		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>
+)";
 } // namespace
 
 /**
@@ -123,24 +138,6 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatAcceptsCurrentMaterialXML )
     SW_EXPECT_EQUAL( sw::string( "CurrentMat" ), material->getName() );
     SW_EXPECT_EQUAL( shaderPath, material->getShaderPath() );
 }
-
-namespace
-{
-    // 부모 상속 테스트의 부모 — 프로퍼티 둘(색 · 거칠기)과 퍼뮤테이션 하나.
-    constexpr const utf8* kParentMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
-		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
-			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_alwaysDefines>
-	</_permutations>
-</MaterialDef>
-)";
-} // namespace
 
 /**
  * @brief [MaterialXMLTest] 부모를 가리키는 머티리얼은 부모 칸 위에 자식이 적은 값만 덮는다 — 셰이더 · 다른 프로퍼티 · 퍼뮤테이션은 부모 것이다(언리얼 Material Instance)

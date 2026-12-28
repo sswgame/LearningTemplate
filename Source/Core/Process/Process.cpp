@@ -55,6 +55,27 @@ namespace sw
             inoutLine.append( backslashCount * 2, '\\' );
             inoutLine += '"';
         }
+
+        /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
+        struct ProcessSessionText
+        {
+            utf8 _texts[kProcessSessionTextCapacity]{};
+        };
+
+        /**
+         * @brief 시각과 난수를 섞은 16진수 세션 ID 를 새로 만듭니다.
+         * @details GUID API 를 쓰지 않는다 — 플랫폼마다 헤더가 다르고, 여기서 필요한 것은 "이 실행을 다른 실행과 구분하는 것" 뿐이다.
+         */
+        ProcessSessionText makeProcessSessionText()
+        {
+            const uint64 nowTicks    = static_cast<uint64>( MonotonicClock::now().count() );
+            const uint64 wallSeconds = static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
+            const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
+
+            ProcessSessionText session{};
+            CharUtil::writeHexDigits( session._texts, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
+            return session;
+        }
     } // namespace
 
     ProcessCommand::ProcessCommand()
@@ -336,29 +357,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // Process — 세션 ID
     // ------------------------------------------------------------------------------
-    namespace
-    {
-        /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
-        struct ProcessSessionText
-        {
-            utf8 _texts[kProcessSessionTextCapacity]{};
-        };
-
-        /**
-         * @brief 시각과 난수를 섞은 16진수 세션 ID 를 새로 만듭니다.
-         * @details GUID API 를 쓰지 않는다 — 플랫폼마다 헤더가 다르고, 여기서 필요한 것은 "이 실행을 다른 실행과 구분하는 것" 뿐이다.
-         */
-        ProcessSessionText makeProcessSessionText()
-        {
-            const uint64 nowTicks    = static_cast<uint64>( MonotonicClock::now().count() );
-            const uint64 wallSeconds = static_cast<uint64>( WallClock::nowUnixMilliseconds().count() );
-            const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
-
-            ProcessSessionText session{};
-            CharUtil::writeHexDigits( session._texts, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
-            return session;
-        }
-    } // namespace
 
     const utf8* Process::getSessionID()
     {

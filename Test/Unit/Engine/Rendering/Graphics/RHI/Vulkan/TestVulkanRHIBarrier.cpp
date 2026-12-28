@@ -53,6 +53,15 @@ namespace
         const bool                bSourceWrites = ( transition._sourceAccess & ~Barrier::kWriteAccess ) == 0 && ( transition._sourceAccess & ~before._access ) == 0;
         return bStages && bSourceWrites && transition._destinationAccess == after._access && transition._sourceStages == before._stages && transition._destinationStages == after._stages;
     }
+
+    /** @brief 서로 가릴 수 있는 가짜 핸들입니다. 비디스패치 핸들은 32 비트 대상에서 uint64 라 포인터 캐스트 대신 바이트를 옮긴다. */
+    template <typename THandle>
+    THandle makeFakeHandle( uint64 value )
+    {
+        THandle handle{};
+        Memory::copy( &handle, &value, sizeof( handle ) < sizeof( value ) ? sizeof( handle ) : sizeof( value ) );
+        return handle;
+    }
 } // namespace
 
 /** @brief [VulkanRHIBarrierTest] 버퍼 상태의 모든 쌍이 단계 · 접근을 낸다. 읽기 상태에서 나가는 전이는 앞 접근이 없다(WAR 는 실행 의존) */
@@ -218,18 +227,6 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BatchSubresourceOverlapAndCapacity )
     SW_EXPECT_EQUAL( calls[0]._barriers.size(), static_cast<size_t>( Barrier::kBatchCapacity ) );
     SW_EXPECT_EQUAL( calls[1]._barriers.size(), static_cast<size_t>( 1 ) );
 }
-
-namespace
-{
-    /** @brief 서로 가릴 수 있는 가짜 핸들입니다. 비디스패치 핸들은 32 비트 대상에서 uint64 라 포인터 캐스트 대신 바이트를 옮긴다. */
-    template <typename THandle>
-    THandle makeFakeHandle( uint64 value )
-    {
-        THandle handle{};
-        Memory::copy( &handle, &value, sizeof( handle ) < sizeof( value ) ? sizeof( handle ) : sizeof( value ) );
-        return handle;
-    }
-} // namespace
 
 /**
  * @brief [VulkanRHIBarrierTest] 복사 큐 release 와 그래픽스 큐 acquire 는 레이아웃 · 패밀리 · 범위가 같고, 무시되는 쪽 접근은 0 이며, release 단계는 전송 전용 큐가 받는 것뿐이다

@@ -74,17 +74,17 @@ namespace
  */
 SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
 {
-    test::PairedAnimationTestFixture rig;
-    rig.update();
-    rig.update();
-    SW_REQUIRE_TRUE( rig.getSession().isPlaying() ); // 대조: 켜진 채로는 이어진다
-    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::None );
+    test::PairedAnimationTestFixture fixture;
+    fixture.update();
+    fixture.update();
+    SW_REQUIRE_TRUE( fixture.getSession().isPlaying() ); // 대조: 켜진 채로는 이어진다
+    SW_EXPECT_TRUE( fixture.getSession().getAbortReason() == PairedAnimationAbortReason::None );
 
-    rig.getVictim().getOwner().setActive( false );
-    rig.update();
-    SW_EXPECT_FALSE( rig.getSession().isPlaying() );
-    SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
-    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
+    fixture.getVictim().getOwner().setActive( false );
+    fixture.update();
+    SW_EXPECT_FALSE( fixture.getSession().isPlaying() );
+    SW_EXPECT_TRUE( fixture.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( fixture.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
 }
 
 /**
@@ -92,30 +92,30 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSlot )
 {
-    test::PairedAnimationTestFixture rig;
+    test::PairedAnimationTestFixture fixture;
     const Duration               exitBlend  = Duration::fromMilliseconds( 200 );
     const Duration               enterBlend = Duration::fromMilliseconds( 100 );
     // 앞 세션의 끝(0.9 초) → 종료 상태로 넘어가는 중 → 새 세션의 같은 클립: 현재 슬롯에 옛 클립이, 다음 슬롯에 새 클립이 있다
-    SW_REQUIRE_TRUE( rig.getAttacker().seekCurrentTime( 0.9f ) );
-    SW_REQUIRE_TRUE( rig.getAttacker().crossfade( hashed_string( "idle" ), LoopMode::Loop, exitBlend ) );
-    SW_REQUIRE_TRUE( rig.getAttacker().crossfade( hashed_string( "attacker" ), LoopMode::Once, enterBlend ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.getSession().isPlaying() );
-    SW_EXPECT_NEAR( 0.0f, rig.getSession().getTime(), 1.0e-4f );
+    SW_REQUIRE_TRUE( fixture.getAttacker().seekCurrentTime( 0.9f ) );
+    SW_REQUIRE_TRUE( fixture.getAttacker().crossfade( hashed_string( "idle" ), LoopMode::Loop, exitBlend ) );
+    SW_REQUIRE_TRUE( fixture.getAttacker().crossfade( hashed_string( "attacker" ), LoopMode::Once, enterBlend ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.getSession().isPlaying() );
+    SW_EXPECT_NEAR( 0.0f, fixture.getSession().getTime(), 1.0e-4f );
 }
 
 /** @brief [PairedAnimationSessionTest] 번호 0("없음")과 최댓값(다음 번호가 0 으로 넘친다)을 든 스냅샷은 복원하지 않는다 */
 SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefused )
 {
     SW_EXPECT_LOG( "PairedAnimation.PairedAnimationSnapshotNo" );
-    test::PairedAnimationTestFixture rig;
-    PairedAnimationSystem&                     system = PairedAnimationSystem::getOrCreate( rig.getManager() );
+    test::PairedAnimationTestFixture fixture;
+    PairedAnimationSystem&                     system = PairedAnimationSystem::getOrCreate( fixture.getManager() );
     const shared_ptr<const PairedAnimationDef> def    = make_shared<PairedAnimationDef>();
     for ( const uint32 sessionID : { 0u, UINT32_MAX } )
     {
         PairedAnimationSessionSnapshot snapshot;
         snapshot._sessionID = sessionID;
-        SW_EXPECT_TRUE( system.restoreSession( rig.getManager(), def, {}, snapshot ) == PairedAnimationStartResult::InvalidSnapshot );
+        SW_EXPECT_TRUE( system.restoreSession( fixture.getManager(), def, {}, snapshot ) == PairedAnimationStartResult::InvalidSnapshot );
     }
 }
 
@@ -137,11 +137,11 @@ SW_TEST_CASE( PairedAnimationSessionTest, BeginPlayClearsStartRetryCount )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
 {
-    test::PairedAnimationTestFixture rig;
-    rig.update();
-    rig.getSession().abort( rig.getManager() );
-    SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
-    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::Requested );
+    test::PairedAnimationTestFixture fixture;
+    fixture.update();
+    fixture.getSession().abort( fixture.getManager() );
+    SW_EXPECT_TRUE( fixture.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( fixture.getSession().getAbortReason() == PairedAnimationAbortReason::Requested );
 }
 
 /**
@@ -149,16 +149,16 @@ SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RolePlayingAnswersByRoleName )
 {
-    test::PairedAnimationTestFixture rig;
-    rig.update();
-    SW_REQUIRE_TRUE( rig.getSession().isPlaying() );
-    SW_EXPECT_TRUE( rig.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
-    SW_EXPECT_TRUE( rig.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
-    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Bystander" ) ) ); // 묻는 함수다 — 없는 역할은 오류가 아니라 "아님"
+    test::PairedAnimationTestFixture fixture;
+    fixture.update();
+    SW_REQUIRE_TRUE( fixture.getSession().isPlaying() );
+    SW_EXPECT_TRUE( fixture.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
+    SW_EXPECT_TRUE( fixture.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
+    SW_EXPECT_FALSE( fixture.getSession().isRolePlaying( hashed_string( "Bystander" ) ) ); // 묻는 함수다 — 없는 역할은 오류가 아니라 "아님"
 
-    rig.getSession().abort( rig.getManager() );
-    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
-    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
+    fixture.getSession().abort( fixture.getManager() );
+    SW_EXPECT_FALSE( fixture.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
+    SW_EXPECT_FALSE( fixture.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
 }
 
 /**
@@ -228,11 +228,11 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
 SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
 {
     SW_EXPECT_LOG( "MotionWarping.WindowNotOnPlayedClip" );
-    test::PairedAnimationTestFixture rig;
-    SkeletalAnimatorComponent&   attacker = rig.getAttacker();
+    test::PairedAnimationTestFixture fixture;
+    SkeletalAnimatorComponent&   attacker = fixture.getAttacker();
     MotionWarpingComponent*      pWarping = attacker.getOwner().addComponent<MotionWarpingComponent>();
     SW_REQUIRE_NOT_NULL( pWarping );
-    rig.getManager().mergePendingAdds();
+    fixture.getManager().mergePendingAdds();
     const AnimationPlayer&    player   = attacker.getGraphPlayer().getPlayer();
     const IAnimationPlayable* pPlaying = player.getNextPlayable() != nullptr ? player.getNextPlayable() : player.getCurrentPlayable();
     SW_REQUIRE_NOT_NULL( pPlaying );

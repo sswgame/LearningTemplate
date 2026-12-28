@@ -222,6 +222,45 @@ namespace
 
         sw::optional<sw::CitySimulation> open() { return sw::CitySimulation::make( _catalog, kCitySize, kCitySize, _wallet ); }
     };
+
+    /** @brief 땅 · 서비스 행을 바꿔 끼우는 도시 카탈로그입니다. 그늘(Shade)은 이 데이터에만 있는 서비스이고 둘째 집 단계가 그것을 바란다. */
+    struct CityRowTestUtil
+    {
+        static constexpr int32 kSize = 6;
+
+        static sw::string makeXML( sw::string_view rows )
+        {
+            sw::StringBuilder<sw::constant::buffer::kMax4096> text;
+            text.append( R"(<CityCatalog roadCost="1">
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+)" );
+            text.append( rows );
+            text.append( R"(
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="tree" name="Shade Tree" type="Service" service="Shade" delivery="Radius" range="3" size="1" cost="1"/>
+  <HouseLevel name="Hut" population="5"/>
+  <HouseLevel name="Shaded Hut" population="7" services="Shade"/>
+</CityCatalog>)" );
+            return text.toString();
+        }
+
+        /** @brief 도로 · 집 · 나무를 놓고 열 초를 돕니다. */
+        static void build( sw::CitySimulation& city )
+        {
+            SW_REQUIRE_TRUE( city.placeRoad( 0, 0 ) == sw::CityPlaceResult::Ok );
+            SW_REQUIRE_TRUE( city.placeBuilding( "hut", 0, 1 ) == sw::CityPlaceResult::Ok );
+            SW_REQUIRE_TRUE( city.placeBuilding( "tree", 1, 1 ) == sw::CityPlaceResult::Ok );
+            for ( int32 frame = 0; frame < 40; ++frame )
+            {
+                (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
+            }
+        }
+    };
+
+    constexpr const utf8* kShadeRows = R"(
+  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
+  <Terrain id="Mud" name="Mud" color="0.3,0.2,0.1,1" blocked="true"/>
+  <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)";
 } // namespace
 
 /**
@@ -686,48 +725,6 @@ SW_TEST_CASE( CityCatalogTest, CatalogWithoutRulesIsRefused )
     sw::CityCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
 }
-
-namespace
-{
-    /** @brief 땅 · 서비스 행을 바꿔 끼우는 도시 카탈로그입니다. 그늘(Shade)은 이 데이터에만 있는 서비스이고 둘째 집 단계가 그것을 바란다. */
-    struct CityRowTestUtil
-    {
-        static constexpr int32 kSize = 6;
-
-        static sw::string makeXML( sw::string_view rows )
-        {
-            sw::StringBuilder<sw::constant::buffer::kMax4096> text;
-            text.append( R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
-)" );
-            text.append( rows );
-            text.append( R"(
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="tree" name="Shade Tree" type="Service" service="Shade" delivery="Radius" range="3" size="1" cost="1"/>
-  <HouseLevel name="Hut" population="5"/>
-  <HouseLevel name="Shaded Hut" population="7" services="Shade"/>
-</CityCatalog>)" );
-            return text.toString();
-        }
-
-        /** @brief 도로 · 집 · 나무를 놓고 열 초를 돕니다. */
-        static void build( sw::CitySimulation& city )
-        {
-            SW_REQUIRE_TRUE( city.placeRoad( 0, 0 ) == sw::CityPlaceResult::Ok );
-            SW_REQUIRE_TRUE( city.placeBuilding( "hut", 0, 1 ) == sw::CityPlaceResult::Ok );
-            SW_REQUIRE_TRUE( city.placeBuilding( "tree", 1, 1 ) == sw::CityPlaceResult::Ok );
-            for ( int32 frame = 0; frame < 40; ++frame )
-            {
-                (void)city.update( sw::GameSeconds{ 0.25f }, 1.0f );
-            }
-        }
-    };
-
-    constexpr const utf8* kShadeRows = R"(
-  <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
-  <Terrain id="Mud" name="Mud" color="0.3,0.2,0.1,1" blocked="true"/>
-  <Service id="Shade" name="Shade" color="0.1,0.4,0.1,1" culture="true"/>)";
-} // namespace
 
 /** @brief [CityCatalogTest] 땅 · 서비스를 더하는 일은 데이터다 — 코드가 모르는 서비스로 집이 자라고 문화 평가에 들며, 지을 수 없는 땅에는 도로를 놓지 못한다 */
 SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )

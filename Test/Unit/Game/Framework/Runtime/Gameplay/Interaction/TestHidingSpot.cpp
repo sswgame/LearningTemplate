@@ -56,27 +56,27 @@ namespace
 /** @brief [HidingSpotTest] 숨은 채 걸어 나가면 저절로 나온다 — 자리도 비고 다시 숨을 수 있다 */
 SW_TEST_CASE( HidingSpotTest, WalkingAwayLeavesTheSpot )
 {
-    HidingSpotFixture rig;
-    SW_REQUIRE_TRUE( rig._pSpot->enter( *rig._pPlayer ) );
-    rig._manager.update( GameSeconds{ rig.kFrame } );
-    SW_EXPECT_TRUE( HidingSpotComponent::isHidden( *rig._pPlayer ) ); // 자리에 있으면 그대로다
-    rig._pPlayer->getPrimarySceneComponent()->setWorldPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    rig._manager.update( GameSeconds{ rig.kFrame } );
-    SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *rig._pPlayer ) );
-    SW_EXPECT_EQUAL( 1, rig._pLocker->getComponent<SmartObjectComponent>()->countFreeSlots() );
-    SW_EXPECT_FALSE( rig._pSpot->exit( *rig._pPlayer ) );
-    SW_EXPECT_TRUE( rig._pSpot->enter( *rig._pPlayer ) );
+    HidingSpotFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pSpot->enter( *fixture._pPlayer ) );
+    fixture._manager.update( GameSeconds{ fixture.kFrame } );
+    SW_EXPECT_TRUE( HidingSpotComponent::isHidden( *fixture._pPlayer ) ); // 자리에 있으면 그대로다
+    fixture._pPlayer->getPrimarySceneComponent()->setWorldPosition( float3{ 10.0f, 0.0f, 0.0f } );
+    fixture._manager.update( GameSeconds{ fixture.kFrame } );
+    SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *fixture._pPlayer ) );
+    SW_EXPECT_EQUAL( 1, fixture._pLocker->getComponent<SmartObjectComponent>()->countFreeSlots() );
+    SW_EXPECT_FALSE( fixture._pSpot->exit( *fixture._pPlayer ) );
+    SW_EXPECT_TRUE( fixture._pSpot->enter( *fixture._pPlayer ) );
 }
 
 /** @brief [HidingSpotTest] 숨는 곳이 사라지면(부서짐 · 스트리밍) 숨었던 쪽은 나온 것이다 */
 SW_TEST_CASE( HidingSpotTest, DestroyedSpotRevealsItsOccupant )
 {
-    HidingSpotFixture rig;
-    SW_REQUIRE_TRUE( rig._pSpot->enter( *rig._pPlayer ) );
-    rig._manager.destroyGameObject( rig._pLocker );
-    rig._manager.update( GameSeconds{ rig.kFrame } );
-    rig._manager.update( GameSeconds{ rig.kFrame } );
-    SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *rig._pPlayer ) );
+    HidingSpotFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pSpot->enter( *fixture._pPlayer ) );
+    fixture._manager.destroyGameObject( fixture._pLocker );
+    fixture._manager.update( GameSeconds{ fixture.kFrame } );
+    fixture._manager.update( GameSeconds{ fixture.kFrame } );
+    SW_EXPECT_FALSE( HidingSpotComponent::isHidden( *fixture._pPlayer ) );
 }
 
 SW_TEST_FILE_END()

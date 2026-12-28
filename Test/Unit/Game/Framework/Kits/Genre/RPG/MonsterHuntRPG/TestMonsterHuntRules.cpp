@@ -302,6 +302,17 @@ namespace
 
         SkillTreeStateTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSkillTreeXML, "MonsterHuntTest" ) ); }
     };
+
+    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투 자원은 기본 생성자가 없어 setup 에서 채웁니다. */
+    struct MonsterHuntCombatRun
+    {
+        sw::optional<sw::MonsterHuntCombat> _combat{};
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( *_combat );
+        }
+    };
 } // namespace
 
 /**
@@ -1392,20 +1403,6 @@ SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
     SW_REQUIRE_TRUE( pBomb != nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyType::Bomb, pBomb->_type );
 }
-
-namespace
-{
-    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투 자원은 기본 생성자가 없어 setup 에서 채웁니다. */
-    struct MonsterHuntCombatRun
-    {
-        sw::optional<sw::MonsterHuntCombat> _combat{};
-
-        SW_DECLARE_STATE_IO_IN_PLACE()
-        {
-            io.value( *_combat );
-        }
-    };
-} // namespace
 
 /**
  * @brief [MonsterHuntCombatTest] 결정성: 같은 입력이면 스태미나 · 몸 동작 · 표식 상태이상(시드 난수) · 아드레날린이 같은 바이트를 내고, 중간 저장에서 이어도 같다

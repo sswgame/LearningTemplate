@@ -51,6 +51,25 @@ namespace
             return FileUtil::readTextFile( FileUtil::toDiskPath( paths ), outText ).has_value();
         }
     };
+
+    /** @brief 덧붙일 글 함수입니다. @p pUser 는 붙일 글(널 종료)이다. */
+    uint32 writeExtraTextForTest( void* pUser, utf8* pOutText, uint32 capacity )
+    {
+        const utf8* const pText  = static_cast<const utf8*>( pUser );
+        const uint32      length = StringUtil::strlen( pText );
+        if ( length >= capacity )
+            return 0;
+        Memory::copy( pOutText, pText, length );
+        return length;
+    }
+
+    /** @brief 표에 적힌 항목 수입니다(크래시 경로와 같은 `forEach` 로 센다). */
+    uint32 countEntries( const CrashContextTable& store )
+    {
+        uint32 count = 0;
+        store.forEach( [&count]( const CrashContextTable::Entry& ) { ++count; } );
+        return count;
+    }
 } // namespace
 
 /**
@@ -76,20 +95,6 @@ SW_TEST_CASE_F( CrashReportTest, RegisteredContextReachesTheContextFile )
     SW_EXPECT_TRUE( text.find( "CrashReportTest" ) != string::npos );
     SW_EXPECT_TRUE( text.find( Process::getSessionID() ) != string::npos );
 }
-
-namespace
-{
-    /** @brief 덧붙일 글 함수입니다. @p pUser 는 붙일 글(널 종료)이다. */
-    uint32 writeExtraTextForTest( void* pUser, utf8* pOutText, uint32 capacity )
-    {
-        const utf8* const pText  = static_cast<const utf8*>( pUser );
-        const uint32      length = StringUtil::strlen( pText );
-        if ( length >= capacity )
-            return 0;
-        Memory::copy( pOutText, pText, length );
-        return length;
-    }
-} // namespace
 
 /**
  * @brief 건 글이 문맥 파일 끝에 붙고, 뒤에 건 묶음이 앞 묶음을 바꾸며, 바뀐 앞 구독을 풀어도 뒤 묶음은 남는다. 뒤 구독을 풀면 붙지 않는다.
@@ -133,17 +138,6 @@ SW_TEST_CASE_F( CrashReportTest, ReportFolderWithANonASCIINameReceivesTheFiles )
     SW_EXPECT_TRUE( readReportFile( "txt", text ) && text.find( "non-ascii folder" ) != string::npos );
     SW_EXPECT_TRUE( readReportFile( "stack.txt", text ) && text.find( "non-ascii fault" ) != string::npos );
 }
-
-namespace
-{
-    /** @brief 표에 적힌 항목 수입니다(크래시 경로와 같은 `forEach` 로 센다). */
-    uint32 countEntries( const CrashContextTable& store )
-    {
-        uint32 count = 0;
-        store.forEach( [&count]( const CrashContextTable::Entry& ) { ++count; } );
-        return count;
-    }
-} // namespace
 
 /**
  * @brief 같은 키는 덮어쓰고, 적지 않은 키는 문맥 파일에 나오지 않는다.

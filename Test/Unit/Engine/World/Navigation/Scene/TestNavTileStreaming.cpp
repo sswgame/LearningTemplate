@@ -199,6 +199,36 @@ namespace
     };
     using Util = NavTileStreamingTestUtil;
     using Box  = BoxGeometrySource::Box;
+
+    /** @brief 긴 땅 씬 하나 — 쿠킹본(대략 그래프 포함) · 기하 소스 · 마련한 내비메시입니다. 케이스마다 원점과 에이전트만 다르다. */
+    struct NavStripWorld
+    {
+        NavMeshSettings               _settings  = Util::makeSettings();
+        vector<Box>                   _strips = Util::makeStrip();
+        uint32                        _tileCount = 0;
+        shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _strips, true, _tileCount );
+        Scene                         _scene{ "NavStream" };
+        unique_ptr<BoxGeometrySource> _pGroundSource;
+        Subscription                  _groundSubscription;
+
+        /** @brief 씬을 세우고 쿠킹본으로 내비메시를 마련합니다. 실패하면 false 입니다. */
+        bool prepare()
+        {
+            if ( _pAsset == nullptr || _scene.instantiate( Util::makeStreamingDocument() ) == false )
+                return false;
+            GameObjectManager& objects           = *_scene.getObjectManager();
+            _pGroundSource                       = make_unique<BoxGeometrySource>( objects.findGameObjectByName( hashed_string{ "Ground" } ), _strips );
+            SceneNavigationSubsystem& navigation = getNavigation();
+            _groundSubscription                  = navigation.registerGeometrySource( _pGroundSource.get() );
+            navigation.setSettings( _settings );
+            navigation.setCookedAsset( _pAsset );
+            return navigation.ensureNavMesh( _settings._agentTypes[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._agentTypes[0]._name );
+        }
+
+        GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
+        SceneNavigationSubsystem& getNavigation() { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
+        SceneStreamingSubsystem&  getStreaming() { return getObjects().getSubsystem<SceneStreamingSubsystem>(); }
+    };
 } // namespace
 
 /** @brief [NavTileStreamingTest] 타일을 내리면 그 구역 경로 질의가 "경로 없음" 이 되고, 다시 올리면 원래 경로가 돌아온다(입력이 쿠킹 때와 같아 쿠킹본 타일을 끼운다) */
@@ -378,39 +408,6 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     NavPath after;
     SW_EXPECT_TRUE( navigation.findPath( agentName, start, end, after ) != NavPathStatus::Failed );
 }
-
-namespace
-{
-    /** @brief 긴 땅 씬 하나 — 쿠킹본(대략 그래프 포함) · 기하 소스 · 마련한 내비메시입니다. 케이스마다 원점과 에이전트만 다르다. */
-    struct NavStripWorld
-    {
-        NavMeshSettings               _settings  = Util::makeSettings();
-        vector<Box>                   _strips = Util::makeStrip();
-        uint32                        _tileCount = 0;
-        shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _strips, true, _tileCount );
-        Scene                         _scene{ "NavStream" };
-        unique_ptr<BoxGeometrySource> _pGroundSource;
-        Subscription                  _groundSubscription;
-
-        /** @brief 씬을 세우고 쿠킹본으로 내비메시를 마련합니다. 실패하면 false 입니다. */
-        bool prepare()
-        {
-            if ( _pAsset == nullptr || _scene.instantiate( Util::makeStreamingDocument() ) == false )
-                return false;
-            GameObjectManager& objects           = *_scene.getObjectManager();
-            _pGroundSource                       = make_unique<BoxGeometrySource>( objects.findGameObjectByName( hashed_string{ "Ground" } ), _strips );
-            SceneNavigationSubsystem& navigation = getNavigation();
-            _groundSubscription                  = navigation.registerGeometrySource( _pGroundSource.get() );
-            navigation.setSettings( _settings );
-            navigation.setCookedAsset( _pAsset );
-            return navigation.ensureNavMesh( _settings._agentTypes[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._agentTypes[0]._name );
-        }
-
-        GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
-        SceneNavigationSubsystem& getNavigation() { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
-        SceneStreamingSubsystem&  getStreaming() { return getObjects().getSubsystem<SceneStreamingSubsystem>(); }
-    };
-} // namespace
 
 /** @brief [NavTileStreamingTest] 계층 경로 질의 — 목적지 타일이 내려가 있으면 세밀 경로는 앞선 타일 가장자리까지이고 그 너머는 대략 점(마지막은 목적지)이다. 보통 경로는 실패한다 */
 SW_TEST_CASE( NavTileStreamingTest, StreamingPathReachesPastStreamedOutTiles )

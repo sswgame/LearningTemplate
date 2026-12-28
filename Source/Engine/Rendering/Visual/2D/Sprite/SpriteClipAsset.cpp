@@ -26,6 +26,11 @@ namespace sw
         {
             return value._x < 0.0f || value._y < 0.0f || value._z < 0.0f || value._w < 0.0f;
         }
+
+        struct SpriteClipAssetInternal
+        {
+            [[nodiscard]] static bool load( const AssetID& assetID, SpriteClipAsset& outClip ) { return outClip.loadFromAsset( assetID ); }
+        };
     } // namespace
 
     bool SpriteClipAsset::loadFromAsset( const AssetID& assetID )
@@ -272,14 +277,6 @@ namespace sw
         outKey._angle       = Radians::fromRadians( MathUtil::lerp( pBefore->_angle.radians(), pAfter->_angle.radians(), alpha ) );
         return true;
     }
-
-    namespace
-    {
-        struct SpriteClipAssetInternal
-        {
-            [[nodiscard]] static bool load( const AssetID& assetID, SpriteClipAsset& outClip ) { return outClip.loadFromAsset( assetID ); }
-        };
-    } // namespace
 
     SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipAssetInternal::load>( MemoryTag::Animation ) ) );
 } // namespace sw

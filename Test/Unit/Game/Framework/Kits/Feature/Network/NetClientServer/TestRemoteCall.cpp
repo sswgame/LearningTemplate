@@ -26,11 +26,6 @@
 
 #include <limits>
 
-namespace
-{
-    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
-}
-
 namespace sw
 {
     /** @brief 열거형 인자의 왕복을 보는 열거형입니다. */
@@ -244,6 +239,8 @@ using namespace sw;
 
 namespace
 {
+    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
+
     constexpr uint32      kAvatarID           = 11;
     constexpr const utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
 
@@ -286,7 +283,7 @@ namespace
             SW_EXPECT_TRUE( _connectionID >= 0 );
         }
 
-        /** @brief 등록 @p registration 을 rig 가 쥡니다. 등록하지 못했으면 false 입니다. */
+        /** @brief 등록 @p registration 을 fixture 가 쥡니다. 등록하지 못했으면 false 입니다. */
         [[nodiscard]] bool hold( Subscription registration )
         {
             const bool bActive = registration.isActive();
@@ -335,45 +332,45 @@ namespace
 /** @brief [RemoteCallTest] 주인 클라이언트가 부른 신뢰 · 검증 함수는 검증 짝을 지나 서버의 몸까지 간다. */
 SW_TEST_CASE( RemoteCallTest, OwnerCallRunsTheServerFunction )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
 
-    const uint32 sequence = rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } );
+    const uint32 sequence = fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } );
     SW_EXPECT_NOT_EQUAL( 0u, sequence );
-    rig.pollUntilDelivered();
+    fixture.pollUntilDelivered();
 
-    SW_EXPECT_EQUAL( 7, rig._serverAvatar._lastTargetID );
-    SW_EXPECT_EQUAL( 20, rig._serverAvatar._totalPower );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._violationCount );
+    SW_EXPECT_EQUAL( 7, fixture._serverAvatar._lastTargetID );
+    SW_EXPECT_EQUAL( 20, fixture._serverAvatar._totalPower );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._violationCount );
 }
 
 /** @brief [RemoteCallTest] `Reliable` 이 없는 함수는 비신뢰로 가서 그대로 불린다. */
 SW_TEST_CASE( RemoteCallTest, UnreliableFunctionTravelsUnreliable )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 2.5f ) } ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_NEAR( 2.5, rig._serverAvatar._movedDistance, 1e-4 );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 2.5f ) } ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_NEAR( 2.5, fixture._serverAvatar._movedDistance, 1e-4 );
 }
 
 /** @brief [RemoteCallTest] 인자는 종류별 목록으로 오간다 — 정수 끝값 · uint64 · float64 · 글 · bool · 열거형이 바이트 손실 없이 같은 값으로 닿는다. */
 SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     const uint64  bigID  = 0xFEDCBA9876543210ull;
     const float64 number = 0.1 + 0.2; // 글로는 짧게 줄던 값이다
-    SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "recordArguments",
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "recordArguments",
                                                      { ReflectedValue::make( bigID ), ReflectedValue::make( number ), ReflectedValue::makeText( "가 나" ), ReflectedValue::make( true ),
                                                        ReflectedValue::make( RemoteCallTestMode::Loud ) } ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_EQUAL( bigID, rig._serverAvatar._lastBigID );
-    SW_EXPECT_TRUE( number == rig._serverAvatar._lastNumber );
-    SW_EXPECT_TRUE( rig._serverAvatar._lastText == "가 나" );
-    SW_EXPECT_TRUE( rig._serverAvatar._lastMode == RemoteCallTestMode::Loud );
-    SW_EXPECT_TRUE( rig._serverAvatar._bLastFlag );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_EQUAL( bigID, fixture._serverAvatar._lastBigID );
+    SW_EXPECT_TRUE( number == fixture._serverAvatar._lastNumber );
+    SW_EXPECT_TRUE( fixture._serverAvatar._lastText == "가 나" );
+    SW_EXPECT_TRUE( fixture._serverAvatar._lastMode == RemoteCallTestMode::Loud );
+    SW_EXPECT_TRUE( fixture._serverAvatar._bLastFlag );
 
     // 등록되지 않은 열거자는 거절이고, 종류가 어긋난 목록 · bool 자리의 2 는 깨진 호출이다. 어느 것도 몸에 닿지 않는다.
     RemoteCallBody unknownMode;
@@ -381,101 +378,101 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
     unknownMode._numbers   = { 1.0 };
     unknownMode._texts.emplace_back();
     unknownMode._integers = { 0, 99 }; // bool, 열거형
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     RemoteCallBody wrongType = unknownMode;
     wrongType._numbers.clear();
     wrongType._integers = { 0, 0, 0 };
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongType, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", wrongType, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     RemoteCallBody wrongFlag = unknownMode;
     wrongFlag._integers   = { 2, 0 };
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._rejectedCount );
+    SW_EXPECT_TRUE( fixture.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._rejectedCount );
 }
 
 /** @brief [RemoteCallTest] 검증 짝이 거짓이면 몸을 부르지 않고 그 연결을 끊는다(언리얼 WithValidation). */
 SW_TEST_CASE( RemoteCallTest, FailedValidationDisconnects )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.ValidationFailed" );
     // 정직한 클라이언트도 이 호출을 보낼 수 있다(검증은 서버 몫) — 망을 더 돌리지 않고 서버 쪽만 본다.
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 99 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
-    SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._validationFailedCount );
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
-    SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) != NetConnectionState::Connected );
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "attackTarget", { 7, 99 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( 0, fixture._serverAvatar._totalPower );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._validationFailedCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );
+    SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( fixture._connectionID ) != NetConnectionState::Connected );
 }
 
 /** @brief [RemoteCallTest] 주인이 아닌 연결의 호출은 남의 대상을 움직이려는 것이라 끊는다. */
 SW_TEST_CASE( RemoteCallTest, NonOwnerIsDisconnected )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID + 1000 ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID + 1000 ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
-    SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._violationCount );
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( 0, fixture._serverAvatar._totalPower );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._violationCount );
 }
 
 /** @brief [RemoteCallTest] 원격 역할이 없는 함수 · `Client` 함수는 클라이언트가 보내지 않고, 조작한 호출은 서버가 끊는다. */
 SW_TEST_CASE( RemoteCallTest, OnlyServerFunctionsAreCallable )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.ServerCallRefused" );
-    SW_EXPECT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "applyLocal", { ReflectedValue::make( int32{ 5 } ) } ) );
+    SW_EXPECT_EQUAL( 0u, fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "applyLocal", { ReflectedValue::make( int32{ 5 } ) } ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "applyLocal", { 5 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
-    SW_EXPECT_EQUAL( 0, rig._serverAvatar._localApplyCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._violationCount );
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "applyLocal", { 5 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( 0, fixture._serverAvatar._localApplyCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._violationCount );
 }
 
 /** @brief [RemoteCallTest] `Reliable` 함수가 비신뢰 채널로 오면 보내는 쪽 규칙을 어긴 것이라 끊는다. */
 SW_TEST_CASE( RemoteCallTest, ReliableFunctionOnUnreliableChannelIsRefused )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
-    SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( 0, fixture._serverAvatar._totalPower );
 }
 
 /** @brief [RemoteCallTest] 없는 대상 · 함수 · 그 타입에 들지 않는 인자(int32 밖)는 끊지 않고 같은 순번으로 거절을 알린다. */
 SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    const uint32 sequence = rig._client.callServer( 999, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 1.0f ) } );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
+    const uint32 sequence = fixture._client.callServer( 999, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 1.0f ) } );
     SW_REQUIRE_TRUE( sequence != 0u );
-    rig.pollUntilDelivered();
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { int64{ 1 } << 40, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
-    rig.pollUntilDelivered();
+    fixture.pollUntilDelivered();
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "attackTarget", { int64{ 1 } << 40, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    fixture.pollUntilDelivered();
 
     vector<RemoteCallRejectedBody> notifications;
-    rig._client.pollRejections( notifications );
+    fixture._client.pollRejections( notifications );
     SW_REQUIRE_EQUAL( size_t{ 3 }, notifications.size() );
     SW_EXPECT_EQUAL( sequence, notifications[0]._sequence );
     SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::UnknownTarget );
     SW_EXPECT_TRUE( notifications[1]._error == RemoteCallError::ArgumentMismatch );
     SW_EXPECT_TRUE( notifications[2]._error == RemoteCallError::UnknownFunction );
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._violationCount );
-    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._rejectedCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._violationCount );
+    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( fixture._server )._rejectedCount );
 }
 
 /** @brief [RemoteCallTest] 서버가 주인 클라이언트의 `Client` 함수를 부른다. 서버는 `Server` 함수를 클라이언트에 보내지 않는다. */
 SW_TEST_CASE( RemoteCallTest, ServerCallsTheOwnerClientFunction )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
-    SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
-    SW_EXPECT_TRUE( rig._server.callClient( kAvatarID, "receiveHealth", { ReflectedValue::make( int32{ 42 } ) } ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
+    SW_EXPECT_TRUE( fixture._server.callClient( kAvatarID, "receiveHealth", { ReflectedValue::make( int32{ 42 } ) } ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallRefused" );
-    SW_EXPECT_FALSE( rig._server.callClient( kAvatarID, "attackTarget", { ReflectedValue::make( int32{ 1 } ), ReflectedValue::make( int32{ 1 } ) } ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
-    SW_EXPECT_EQUAL( uint64{ 1 }, sw::test::ReflectedFieldRead::read<uint64>( rig._client, kClientInvokedCountField ) );
+    SW_EXPECT_FALSE( fixture._server.callClient( kAvatarID, "attackTarget", { ReflectedValue::make( int32{ 1 } ), ReflectedValue::make( int32{ 1 } ) } ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_EQUAL( 42, fixture._clientAvatar._shownHealth );
+    SW_EXPECT_EQUAL( uint64{ 1 }, sw::test::ReflectedFieldRead::read<uint64>( fixture._client, kClientInvokedCountField ) );
 }
 
 /**
@@ -585,20 +582,20 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
 /** @brief [RemoteCallTest] 세션 대상(id 0)은 연결마다 하나다 — 클라이언트가 서버 번호를 몰라도 양쪽이 서로 부르고, 연결이 닫히면 지워진다. */
 SW_TEST_CASE( RemoteCallTest, SessionTargetIsPerConnection )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerSessionTarget( rig._connectionID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar ) ) );
-    SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
-    SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), "attackTarget",
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerSessionTarget( fixture._connectionID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar ) ) );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._client.callServer( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), "attackTarget",
                                                      { ReflectedValue::make( int32{ 3 } ), ReflectedValue::make( int32{ 5 } ) } ) );
-    SW_EXPECT_TRUE( rig._server.callSession( rig._connectionID, "receiveHealth", { ReflectedValue::make( int32{ 77 } ) } ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_EQUAL( 3, rig._serverAvatar._lastTargetID );
-    SW_EXPECT_EQUAL( 77, rig._clientAvatar._shownHealth );
+    SW_EXPECT_TRUE( fixture._server.callSession( fixture._connectionID, "receiveHealth", { ReflectedValue::make( int32{ 77 } ) } ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_EQUAL( 3, fixture._serverAvatar._lastTargetID );
+    SW_EXPECT_EQUAL( 77, fixture._clientAvatar._shownHealth );
 
     SW_EXPECT_LOG( "RemoteCall.ServerTargetRefused" );
-    SW_EXPECT_FALSE( rig._server.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ).isActive() );
-    rig._server.onConnectionClosed( rig._connectionID, NetDisconnectReason::Timeout );
-    SW_EXPECT_FALSE( rig._server.hasSessionTarget( rig._connectionID ) );
+    SW_EXPECT_FALSE( fixture._server.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ).isActive() );
+    fixture._server.onConnectionClosed( fixture._connectionID, NetDisconnectReason::Timeout );
+    SW_EXPECT_FALSE( fixture._server.hasSessionTarget( fixture._connectionID ) );
 }
 
 /** @brief [RemoteCallTest] 연결이 닫히면 그 연결이 주인인 대상이 지워진다(같은 슬롯의 다음 연결이 물려받지 않는다). */
@@ -626,20 +623,20 @@ SW_TEST_CASE( RemoteCallTest, ClosedConnectionDropsItsTargets )
 SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 {
     // 다시 차는 간격을 길게 잡아 테스트가 도는 동안 버킷이 차지 않는다.
-    RemoteCallTestFixture rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 5; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( fixture.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
-    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._invokedCount );
-    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._rateLimitedCount );
-    SW_EXPECT_NEAR( 3.0, rig._serverAvatar._movedDistance, 1e-4 );
-    SW_EXPECT_TRUE( rig._cluster.getServer().getConnectionState( rig._connectionID ) == NetConnectionState::Connected );
+    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( fixture._server )._rateLimitedCount );
+    SW_EXPECT_NEAR( 3.0, fixture._serverAvatar._movedDistance, 1e-4 );
+    SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( fixture._connectionID ) == NetConnectionState::Connected );
 
-    rig.pollUntilDelivered();
+    fixture.pollUntilDelivered();
     vector<RemoteCallRejectedBody> notifications;
-    rig._client.pollRejections( notifications );
+    fixture._client.pollRejections( notifications );
     SW_REQUIRE_EQUAL( size_t{ 2 }, notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::RateLimited );
     SW_EXPECT_TRUE( notifications[1]._error == RemoteCallError::RateLimited );
@@ -648,18 +645,18 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 /** @brief [RemoteCallTest] 결함: 넘친 호출마다 신뢰 거절 알림을 돌려줘 작은 요청이 신뢰 창을 채웠다 — 거절 알림도 호출률만큼만 나가고 나머지는 센다. */
 SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
 {
-    RemoteCallTestFixture rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 20; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( fixture.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
-    SW_EXPECT_EQUAL( uint64{ 17 }, readServerStats( rig._server )._rejectedCount );
-    SW_EXPECT_EQUAL( uint64{ 14 }, readServerStats( rig._server )._rejectSuppressedCount );
+    SW_EXPECT_EQUAL( uint64{ 17 }, readServerStats( fixture._server )._rejectedCount );
+    SW_EXPECT_EQUAL( uint64{ 14 }, readServerStats( fixture._server )._rejectSuppressedCount );
 
-    rig.pollUntilDelivered();
+    fixture.pollUntilDelivered();
     vector<RemoteCallRejectedBody> notifications;
-    rig._client.pollRejections( notifications );
+    fixture._client.pollRejections( notifications );
     SW_EXPECT_EQUAL( size_t{ 3 }, notifications.size() );
 }
 
@@ -679,20 +676,20 @@ SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
  */
 SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "placeMarker", { 9 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( fixture.craftCall( kAvatarID, "placeMarker", { 9 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( fixture.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
-    SW_EXPECT_EQUAL( 9, rig._serverAvatar._lastMarkerID );
-    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._rateLimitedCount ); // placeMarker 넷 가운데 둘(한꺼번에 2)
-    SW_EXPECT_EQUAL( uint64{ 6 }, readServerStats( rig._server )._invokedCount );     // placeMarker 둘 + moveStep 넷
-    SW_EXPECT_NEAR( 4.0, rig._serverAvatar._movedDistance, 1e-4 );
+    SW_EXPECT_EQUAL( 9, fixture._serverAvatar._lastMarkerID );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( fixture._server )._rateLimitedCount ); // placeMarker 넷 가운데 둘(한꺼번에 2)
+    SW_EXPECT_EQUAL( uint64{ 6 }, readServerStats( fixture._server )._invokedCount );     // placeMarker 둘 + moveStep 넷
+    SW_EXPECT_NEAR( 4.0, fixture._serverAvatar._movedDistance, 1e-4 );
 }
 
 /**
@@ -711,7 +708,7 @@ SW_TEST_CASE( RemoteCallTest, RateOnANonServerFunctionIsRefused )
  */
 SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
 {
-    RemoteCallTestFixture rig;
+    RemoteCallTestFixture fixture;
     NetMessageWriter  messageWriter;
     const auto        writeCall = [&messageWriter]( uint8 worldGeneration )
     {
@@ -725,14 +722,14 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     SW_REQUIRE_TRUE( writeCall( 0 ) );
     const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
     const int32  size  = messageWriter.getByteCount();
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelType::Unreliable ) );
-    SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
-    SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::Unreliable ) );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( 42, fixture._clientAvatar._shownHealth );
     SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
 }
 
 /**
@@ -767,26 +764,26 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
  */
 SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
 {
-    RemoteCallTestFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
+    RemoteCallTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     // 클라이언트가 아직 새 세대를 모른 채 보낸다(0) — 서버는 그 사이 새 씬을 열었다.
-    SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } ) );
-    rig._serverRouter.openWorld( rig._cluster.getServer(), 0 );
-    rig.pollUntilDelivered();
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } ) );
+    fixture._serverRouter.openWorld( fixture._cluster.getServer(), 0 );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );
     vector<RemoteCallRejectedBody> notifications;
-    rig._client.pollRejections( notifications );
+    fixture._client.pollRejections( notifications );
     SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::UnknownTarget );
 
     // 지금 세대를 실은 호출은 닿는다.
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
 
     // 세션 대상은 세대를 보지 않는다 — 씬이 바뀌어도 그 연결의 것이다.
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerSessionTarget( rig._connectionID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( RemoteCallTargets::kSessionTargetID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
-    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._invokedCount );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerSessionTarget( fixture._connectionID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture.craftCall( RemoteCallTargets::kSessionTargetID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( fixture._server )._invokedCount );
 }
 
 /**

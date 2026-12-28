@@ -1138,6 +1138,33 @@ namespace sw
                 return value;
             }
         };
+
+        /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct HitEffectNames
+        {
+            hashed_string _damage{ DamageExecution::kDamageName };
+            hashed_string _hitDamageID{ "HitDamage" };
+
+            static const HitEffectNames& get()
+            {
+                static const HitEffectNames s_names{};
+                return s_names;
+            }
+        };
+
+        /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
+        const StatefulComponentAutoRegister<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
+
+        struct AbilitySystemComponentInternal
+        {
+            /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
+            struct PreviousValue
+            {
+                AttributeSet* _pSet{ nullptr };
+                hashed_string _attribute{};
+                float32       _value{ 0.0f };
+            };
+        };
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -1381,22 +1408,6 @@ namespace sw
         if ( bDamageTaken )
             spawnDamageNumber( oldValue - newValue );
     }
-
-    namespace
-    {
-        /** @brief 맞음마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
-        struct HitEffectNames
-        {
-            hashed_string _damage{ DamageExecution::kDamageName };
-            hashed_string _hitDamageID{ "HitDamage" };
-
-            static const HitEffectNames& get()
-            {
-                static const HitEffectNames s_names{};
-                return s_names;
-            }
-        };
-    } // namespace
 
     // ------------------------------------------------------------------------------
     // 4) 게임플레이 이펙트
@@ -2091,23 +2102,6 @@ namespace sw
         const float3          position = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + pCueDef->_offset;
         pCueSink->presentCue( *pManager, *pCueDef, position );
     }
-
-    namespace
-    {
-        /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
-        const StatefulComponentAutoRegister<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
-
-        struct AbilitySystemComponentInternal
-        {
-            /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
-            struct PreviousValue
-            {
-                AttributeSet* _pSet{ nullptr };
-                hashed_string _attribute{};
-                float32       _value{ 0.0f };
-            };
-        };
-    } // namespace
 
     void AbilitySystemComponent::serializeState( StateIO& io )
     {

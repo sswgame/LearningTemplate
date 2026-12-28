@@ -67,38 +67,38 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    CountingConfigReloadHandler        probe;
-    probe._path = test::makeScratchPath( "probe.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
+    CountingConfigReloadHandler        reloadHandler;
+    reloadHandler._path = test::makeScratchPath( "probe.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
 
     // 저장한 쪽의 부름: 감시 사건 없이도 실패가 집계에 낡음으로 남는다.
     const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadType::Config );
-    probe._result               = ReloadResult::Failed;
+    reloadHandler._result               = ReloadResult::Failed;
     SW_EXPECT_LOG( "ConfigReload.ConfigReloadKeptPrevious" );
-    SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Failed );
-    SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
+    SW_EXPECT_TRUE( configReload.reloadChangedFile( reloadHandler._path ) == ReloadResult::Failed );
+    SW_EXPECT_EQUAL( uint32( 1 ), reloadHandler._callCount );
     SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadType::Config ) );
-    SW_EXPECT_TRUE( pTracker->isStale( HotReloadType::Config, probe._path.str() ) );
+    SW_EXPECT_TRUE( pTracker->isStale( HotReloadType::Config, reloadHandler._path.str() ) );
 
     // 그 저장의 감시 사건: 내용이 그대로라 다시 읽지 않고 다시 적지 않는다.
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), reloadHandler._callCount );
     SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadType::Config ) );
 
     // 바깥에서 고쳐 저장하면 감시 길이 다시 읽고 낡음이 풀린다.
-    probe._result = ReloadResult::Reloaded;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 2 }" ).has_value() );
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
+    reloadHandler._result = ReloadResult::Reloaded;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 2 }" ).has_value() );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), reloadHandler._callCount );
     SW_EXPECT_EQUAL( attemptsBefore + 2, pTracker->getAttemptCount( HotReloadType::Config ) );
-    SW_EXPECT_FALSE( pTracker->isStale( HotReloadType::Config, probe._path.str() ) );
+    SW_EXPECT_FALSE( pTracker->isStale( HotReloadType::Config, reloadHandler._path.str() ) );
 
     // 바깥 저장은 기억하지 않는다 — 내용이 같은 바깥 저장도 다시 읽는다. 지운 사건은 읽지 않는다.
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 3 ), probe._callCount );
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Removed, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 3 ), probe._callCount );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), reloadHandler._callCount );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Removed, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), reloadHandler._callCount );
 }
 
 /**
@@ -109,16 +109,16 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAga
 {
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    CountingConfigReloadHandler        probe;
-    probe._path        = test::makeScratchPath( "raced.json" );
-    probe._outsideText = "{ \"_value\": 2 }";
-    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
+    CountingConfigReloadHandler        reloadHandler;
+    reloadHandler._path        = test::makeScratchPath( "raced.json" );
+    reloadHandler._outsideText = "{ \"_value\": 2 }";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
 
-    SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Reloaded );
-    SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
+    SW_EXPECT_TRUE( configReload.reloadChangedFile( reloadHandler._path ) == ReloadResult::Reloaded );
+    SW_EXPECT_EQUAL( uint32( 1 ), reloadHandler._callCount );
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), reloadHandler._callCount );
 }
 
 /** @brief [ConfigHotReloadSubsystemTest] 저장이 진 뒤 바깥에서 같은 내용으로 다시 저장하면 다시 읽는다 — 원인이 다른 파일에서 풀렸을 수 있다 */
@@ -126,27 +126,27 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAga
 {
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    CountingConfigReloadHandler        probe;
-    probe._path   = test::makeScratchPath( "resaved.json" );
-    probe._result = ReloadResult::Failed;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
+    CountingConfigReloadHandler        reloadHandler;
+    reloadHandler._path   = test::makeScratchPath( "resaved.json" );
+    reloadHandler._result = ReloadResult::Failed;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
     SW_EXPECT_LOG( "ConfigReload.ConfigReloadKeptPrevious" );
-    SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Failed );
+    SW_EXPECT_TRUE( configReload.reloadChangedFile( reloadHandler._path ) == ReloadResult::Failed );
 
     // 파일 시각은 OS 시계의 눈금으로 적힌다 — 같은 눈금 안의 다시 쓰기는 같은 파일로 보이므로 시각이 넘어갈 때까지 쓴다.
     FileStat savedStat{};
     FileStat currentStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( probe._path, savedStat ) );
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( reloadHandler._path, savedStat ) );
     do
     {
-        SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-        SW_REQUIRE_TRUE( FileUtil::getFileStat( probe._path, currentStat ) );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::getFileStat( reloadHandler._path, currentStat ) );
     } while ( currentStat == savedStat );
 
-    probe._result = ReloadResult::Reloaded;
-    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
-    SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
+    reloadHandler._result = ReloadResult::Reloaded;
+    configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, reloadHandler._path ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), reloadHandler._callCount );
 }
 
 /** @brief [ConfigHotReloadSubsystemTest] 맡은 곳이 없는 파일은 NotTracked 이고 집계에 적지 않는다 */

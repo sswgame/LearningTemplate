@@ -218,17 +218,17 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMore
  */
 SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedDuringReadyNotificationIsSkipped )
 {
-    test::OnlineTestFixture                      rig;
+    test::OnlineTestFixture                      fixture;
     int32                                        readyCount = 0;
     unique_ptr<DestroyOtherOnReadyClientService> killer     = make_unique<DestroyOtherOnReadyClientService>( kKillerProtocol );
     unique_ptr<DestroyOtherOnReadyClientService> victim     = make_unique<DestroyOtherOnReadyClientService>( kVictimProtocol );
     killer->_pVictim                                        = &victim;
     killer->_pReadyCount                                    = &readyCount;
     victim->_pReadyCount                                    = &readyCount;
-    const int32 clientIndex                                 = rig._clients.connect( rig._server._port, { killer.get(), victim.get() } );
-    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    const int32 clientIndex                                 = fixture._clients.connect( fixture._server._port, { killer.get(), victim.get() } );
+    test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
-    SW_EXPECT_TRUE( rig._clients.getClient( clientIndex ).isReady() );
+    SW_EXPECT_TRUE( fixture._clients.getClient( clientIndex ).isReady() );
     SW_EXPECT_EQUAL( readyCount, 1 ); // 파괴한 쪽만 — 파괴된 키트는 부르지 않는다
     SW_EXPECT_TRUE( victim == nullptr );
 }
@@ -246,10 +246,10 @@ SW_TEST_CASE( OnlineServiceClientTest, ImmediateFailureInsideSendStillReachesThe
 
 SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback )
 {
-    test::OnlineTestFixture rig;
-    const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
-    OnlineServiceClient& client = rig._clients.getClient( clientIndex );
+    test::OnlineTestFixture fixture;
+    const int32             clientIndex = fixture._clients.connect( fixture._server._port, {} );
+    test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    OnlineServiceClient& client = fixture._clients.getClient( clientIndex );
     SW_REQUIRE_TRUE( client.isReady() );
 
     DoneRecorder goodRecorder;
@@ -260,34 +260,34 @@ SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback
     badBody.writeVarUint( 0u ); // 계정 0 — 테스트 로그인이 거절한다
     (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, badBody, OnlineRequestParams{}, badRecorder.makeDelegate() );
     (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineRequestParams{}, goodRecorder.makeDelegate() );
-    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_REQUIRE_EQUAL( badRecorder._errorCodes.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( badRecorder._errorCodes[0], OnlineError::kInvalidRequest );
     SW_REQUIRE_EQUAL( goodRecorder._errorCodes.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( goodRecorder._errorCodes[0], OnlineError::kOk );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._server._host.tryGetConnection( 42, connection ) );
+    SW_EXPECT_TRUE( fixture._server._host.tryGetConnection( 42, connection ) );
 }
 
 /** @brief [OnlineServiceClientTest] 키트 클라이언트가 응답 전에 사라진 모양 — 보낸 요청의 델리게이트 주인을 지운 뒤 응답이 오면 버려지고, 서버는 처리했다 */
 SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutCallingTheOwner )
 {
-    test::OnlineTestFixture rig;
-    const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
-    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
-    SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
+    test::OnlineTestFixture fixture;
+    const int32             clientIndex = fixture._clients.connect( fixture._server._port, {} );
+    test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    SW_REQUIRE_TRUE( fixture._clients.getClient( clientIndex ).isReady() );
 
     unique_ptr<DoneRecorder> recorder = make_unique<DoneRecorder>();
     BitWriter                body;
     body.writeVarUint( 42u );
-    (void)rig._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
-    rig._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
+    (void)fixture._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
+    fixture._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
     recorder.reset(); // 지운 주인을 부르면 ASan 이 잡는다
-    test::OnlineTestUtil::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
+    test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._server._host.tryGetConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다
+    SW_EXPECT_TRUE( fixture._server._host.tryGetConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다
 }
 
 SW_TEST_CASE( OnlineServiceClientTest, KitAndServiceClientMayBeDestroyedInEitherOrder )

@@ -325,22 +325,22 @@ namespace
 /** @brief [AdminServiceTest] 등급 기록이 없는 계정(첫 관리자 목록이 빈 서버의 모든 계정)은 어떤 GM 명령도 쓰지 못한다 */
 SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     for ( int32 index = 0; index < static_cast<int32>( AdminMethodID::Count ); ++index )
     {
         const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
-        SW_EXPECT_TRUE( rig.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
+        SW_EXPECT_TRUE( fixture.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
     }
-    SW_EXPECT_TRUE( rig._directoryControl._tagList.empty() );
+    SW_EXPECT_TRUE( fixture._directoryControl._tagList.empty() );
 }
 
 /** @brief [AdminServiceTest] 입구: 로그인 전은 NotSignedIn, 모르는 명령은 Forbidden, 저장소 없이 시작하면 서지 않고 Unavailable 이다 */
 SW_TEST_CASE( AdminServiceTest, EntryRules )
 {
-    AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kInvalidAccountID, AdminMethod::LookupAccount::kID, makeRequest() )._serviceResult.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, 9999, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCallCount() );
+    AdminFixture fixture;
+    SW_EXPECT_TRUE( fixture.call( kInvalidAccountID, AdminMethod::LookupAccount::kID, makeRequest() )._serviceResult.hasError( OnlineError::kUnauthenticated ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, 9999, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
 
     AdminService   unstarted;
     AdminReplySink sink;
@@ -353,22 +353,22 @@ SW_TEST_CASE( AdminServiceTest, EntryRules )
 /** @brief [AdminServiceTest] 조회: id 나 이름으로 찾고 접속 여부를 이 프로세스의 디렉터리로 채운다. 없는 계정과 색인 없는 이름 조회는 UnknownAccount 이다 */
 SW_TEST_CASE( AdminServiceTest, LookupFillsOnlineAndUsesNameIndex )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
 
     AdminRequest byName  = makeRequest();
     byName._displayName  = "player";
-    AdminTestReply reply = rig.call( kViewer, AdminMethod::LookupAccount::kID, byName );
+    AdminTestReply reply = fixture.call( kViewer, AdminMethod::LookupAccount::kID, byName );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( kPlayer, reply._identity._accountID );
     SW_EXPECT_EQUAL( SW_TRUE, reply._bOnline );
 
     AdminRequest byID = makeRequest();
     byID._accountID   = kOperator;
-    SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::LookupAccount::kID, byID )._serviceResult == AdminResult::UnknownAccount ); // 색인이 모르는 id 이다
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::LookupAccount::kID, byID )._serviceResult == AdminResult::UnknownAccount ); // 색인이 모르는 id 이다
 
     AdminRequest unknownName = makeRequest();
     unknownName._displayName = "nobody";
-    SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::LookupAccount::kID, unknownName )._serviceResult == AdminResult::UnknownAccount );
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::LookupAccount::kID, unknownName )._serviceResult == AdminResult::UnknownAccount );
 
     AdminFixture noPorts( false );
     SW_EXPECT_TRUE( noPorts.call( kViewer, AdminMethod::LookupAccount::kID, byName )._serviceResult == AdminResult::UnknownAccount );
@@ -382,75 +382,75 @@ SW_TEST_CASE( AdminServiceTest, LookupFillsOnlineAndUsesNameIndex )
 /** @brief [AdminServiceTest] 지급: 바뀐 잔액을 그 계정에 알린다. 같은 키의 재시도와 실패는 알리지 않는다 */
 SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest request = makeRequest();
     request._accountID   = kPlayer;
     request._assetID     = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
     request._amount      = 100;
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 )._serviceResult == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
-    SW_EXPECT_EQUAL( kPlayer, rig._balances._accounts[0] );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 )._serviceResult == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._balances._accounts.size() );
+    SW_EXPECT_EQUAL( kPlayer, fixture._balances._accounts[0] );
 
-    const AdminTestReply replay = rig.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 );
+    const AdminTestReply replay = fixture.call( kOperator, AdminMethod::AdjustAsset::kID, request, 50 );
     SW_EXPECT_TRUE( replay._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( SW_TRUE, replay._bReplayed );
     SW_EXPECT_EQUAL( kPlayer, replay._targetAccountID ); // 다시 보낸 답도 대상 계정을 담는다 — 도구가 그 계정을 다시 읽는다
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._balances._accounts.size() );
 
-    SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::AdjustAsset::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._balances._accounts.size() );
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::AdjustAsset::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._balances._accounts.size() );
 }
 
 /** @brief [AdminServiceTest] 제재: 정지가 새로 걸리면 세션을 끊고, 재시도 · 채팅 금지 · 해제는 끊지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 {
-    AdminFixture       rig;
+    AdminFixture       fixture;
     const AdminRequest suspend = makeSanction( ServiceSanctionType::Suspend, kNow + Duration::fromMilliseconds( 1000 ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
-    SW_EXPECT_EQUAL( kPlayer, rig._sessions._revokedList[0] );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sessions._revokedList.size() );
+    SW_EXPECT_EQUAL( kPlayer, fixture._sessions._revokedList[0] );
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._sessions._revokedList.size() );
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._sessions._revokedList.size() );
 }
 
 /** @brief [AdminServiceTest] 영구 정지: 요청의 시각이 이미 지났어도 영구로 저장되므로 세션을 끊는다 */
 SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
 {
-    AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
-    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
+    AdminFixture fixture;
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
+    SW_EXPECT_TRUE( fixture._sessions._revokedList.empty() );
 
-    const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) );
+    const AdminTestReply reply = fixture.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( reply._sanction._untilArray[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._revokedList.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._sessions._revokedList.size() );
 }
 
 /** @brief [AdminServiceTest] 매칭 제한: Operator 는 상한 안에서 주고 넘으면 거절, Support 는 못 준다. Super 의 긴 제한은 Operator 가 풀거나 줄이지 못하고, 세션은 끊지 않는다 */
 SW_TEST_CASE( AdminServiceTest, MatchBanFollowsRoleCap )
 {
-    AdminFixture           rig;
+    AdminFixture           fixture;
     const UnixMilliseconds withinCap = kNow + kDay;
     const UnixMilliseconds overCap   = kNow + kDay + Duration::fromMilliseconds( 1 );
 
-    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
+    SW_EXPECT_TRUE( fixture.call( kSupport, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture._sessions._revokedList.empty() );
 }
 
 /** @brief [AdminServiceTest] 점검 · 공지 명령: 등급을 확인한 뒤 넘기고, 응답은 넘긴 키트의 완료가 온 뒤에 간다. 값과 결과가 그대로 전해진다 */
 SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
 
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
@@ -459,142 +459,142 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     maintenance._end         = kNow + Duration::fromMilliseconds( 10 );
     maintenance._accountIDs.push_back( kPlayer );
 
-    SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig._directoryControl._tagList.empty() );
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture._directoryControl._tagList.empty() );
 
-    rig.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
-    SW_EXPECT_TRUE( rig._sink._replies.empty() ); // 아직 끝나지 않았다
-    SW_EXPECT_EQUAL( 1, rig._service.getPendingCallCount() );
-    SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._maintenance._scope );
-    SW_EXPECT_EQUAL( string( "maint.key" ), rig._directoryControl._maintenance._messageKey );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._directoryControl._maintenance._allowedAccounts.size() );
-    rig._directoryControl.finishLast( OnlineError::kOk );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::Ok );
+    fixture.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
+    SW_EXPECT_TRUE( fixture._sink._replies.empty() ); // 아직 끝나지 않았다
+    SW_EXPECT_EQUAL( 1, fixture._service.getPendingCallCount() );
+    SW_EXPECT_EQUAL( string( "game" ), fixture._directoryControl._maintenance._scope );
+    SW_EXPECT_EQUAL( string( "maint.key" ), fixture._directoryControl._maintenance._messageKey );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._directoryControl._maintenance._allowedAccounts.size() );
+    fixture._directoryControl.finishLast( OnlineError::kOk );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult == AdminResult::Ok );
 
     AdminRequest announcement    = makeRequest();
     announcement._announcementID = 5;
     announcement._body           = "hello";
     announcement._priority       = 3;
     announcement._bLiteralText   = SW_TRUE;
-    rig.send( kOperator, AdminMethod::PostAnnouncement::kID, announcement );
-    SW_EXPECT_EQUAL( string( "hello" ), rig._directoryControl._announcement._text );
-    SW_EXPECT_EQUAL( 3, rig._directoryControl._announcement._priority );
-    SW_EXPECT_EQUAL( SW_TRUE, rig._directoryControl._announcement._bLiteralText );
-    rig._directoryControl.finishLast( OnlineError::kInvalidRequest );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+    fixture.send( kOperator, AdminMethod::PostAnnouncement::kID, announcement );
+    SW_EXPECT_EQUAL( string( "hello" ), fixture._directoryControl._announcement._text );
+    SW_EXPECT_EQUAL( 3, fixture._directoryControl._announcement._priority );
+    SW_EXPECT_EQUAL( SW_TRUE, fixture._directoryControl._announcement._bLiteralText );
+    fixture._directoryControl.finishLast( OnlineError::kInvalidRequest );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
 
-    rig.send( kOperator, AdminMethod::RemoveAnnouncement::kID, announcement );
-    SW_EXPECT_EQUAL( uint64( 5 ), rig._directoryControl._removedAnnouncementID );
-    rig._directoryControl.finishLast( OnlineError::kNotFound );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
+    fixture.send( kOperator, AdminMethod::RemoveAnnouncement::kID, announcement );
+    SW_EXPECT_EQUAL( uint64( 5 ), fixture._directoryControl._removedAnnouncementID );
+    fixture._directoryControl.finishLast( OnlineError::kNotFound );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 
-    rig.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
-    SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._clearedScope );
-    rig._directoryControl.finishLast( OnlineError::kUnavailable );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kUnavailable ) );
+    fixture.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
+    SW_EXPECT_EQUAL( string( "game" ), fixture._directoryControl._clearedScope );
+    fixture._directoryControl.finishLast( OnlineError::kUnavailable );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kUnavailable ) );
 
-    rig.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
-    rig._directoryControl.finishLast( OnlineError::kForbidden ); // 쓰는 일 안의 등급 가드가 거절했다(그사이 강등)
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kForbidden ) );
+    fixture.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
+    fixture._directoryControl.finishLast( OnlineError::kForbidden ); // 쓰는 일 안의 등급 가드가 거절했다(그사이 강등)
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kForbidden ) );
 }
 
 /** @brief [AdminServiceTest] 라이브 이벤트 명령: 목록은 바로 답하되 너무 큰 정의는 뺀다. 바꾸기는 넘기고 완료에서 답한다 */
 SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
 {
-    AdminFixture rig;
-    rig._liveControl._eventJSONs.push_back( "{\"id\":\"a\"}" );
-    rig._liveControl._eventJSONs.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
-    const AdminTestReply listed = rig.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() );
+    AdminFixture fixture;
+    fixture._liveControl._eventJSONs.push_back( "{\"id\":\"a\"}" );
+    fixture._liveControl._eventJSONs.push_back( string( static_cast<size_t>( AdminProtocol::kMaxEventJSONSize ) + 1, 'x' ) );
+    const AdminTestReply listed = fixture.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() );
     SW_EXPECT_TRUE( listed._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), listed._liveEventList.size() );
 
     AdminRequest setRequest = makeRequest();
     setRequest._eventJSON   = "{\"id\":\"b\"}";
-    rig.send( kOperator, AdminMethod::SetLiveEvent::kID, setRequest );
-    SW_EXPECT_TRUE( rig._sink._replies.empty() );
-    SW_EXPECT_EQUAL( setRequest._eventJSON, rig._liveControl._setEventJSON );
-    rig._liveControl.finishLast( OnlineError::kInvalidRequest );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+    fixture.send( kOperator, AdminMethod::SetLiveEvent::kID, setRequest );
+    SW_EXPECT_TRUE( fixture._sink._replies.empty() );
+    SW_EXPECT_EQUAL( setRequest._eventJSON, fixture._liveControl._setEventJSON );
+    fixture._liveControl.finishLast( OnlineError::kInvalidRequest );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
 
     AdminRequest removal = makeRequest();
     removal._eventID     = "b";
-    rig.send( kOperator, AdminMethod::RemoveLiveEvent::kID, removal );
-    SW_EXPECT_EQUAL( string( "b" ), rig._liveControl._removedEventID );
-    rig._liveControl.finishLast( OnlineError::kNotFound );
-    rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
+    fixture.send( kOperator, AdminMethod::RemoveLiveEvent::kID, removal );
+    SW_EXPECT_EQUAL( string( "b" ), fixture._liveControl._removedEventID );
+    fixture._liveControl.finishLast( OnlineError::kNotFound );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 }
 
 /** @brief [AdminServiceTest] 콘텐츠 내리기는 서비스에 건 콘텐츠 키트로 간다 */
 SW_TEST_CASE( AdminServiceTest, TakeDownContentReachesTheContentKit )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest takeDown = makeRequest();
     takeDown._contentKey  = "voxel_island/1/2";
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSupport, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kForbidden ) );
 }
 
 /** @brief [AdminServiceTest] 넘길 키트가 없으면 등급이 맞아도 Unavailable 이고 기다리는 호출이 남지 않는다 */
 SW_TEST_CASE( AdminServiceTest, ForwardWithoutKitIsUnavailable )
 {
-    AdminFixture rig( false );
+    AdminFixture fixture( false );
 
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() )._serviceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.call( kViewer, AdminMethod::ListLiveEvents::kID, makeRequest() )._serviceResult.hasError( OnlineError::kUnavailable ) );
 
     AdminRequest removal = makeRequest();
     removal._eventID     = "b";
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::RemoveLiveEvent::kID, removal )._serviceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::RemoveLiveEvent::kID, removal )._serviceResult.hasError( OnlineError::kUnavailable ) );
 
     AdminRequest takeDown = makeRequest();
     takeDown._contentKey  = "voxel_island/1/2";
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCallCount() );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
 }
 
 /** @brief [AdminServiceTest] 모르는 호출의 완료는 경고만 남기고 지나간다 */
 SW_TEST_CASE( AdminServiceTest, UnknownForwardedCompletionWarns )
 {
     SW_EXPECT_LOG( "ServiceServerCallTable.UnknownCall" );
-    AdminFixture rig;
-    rig._directoryControl._completions.push_back( ServiceControlCompletion{ 12345, OnlineError::kOk } );
-    rig.update();
-    SW_EXPECT_TRUE( rig._sink._replies.empty() );
+    AdminFixture fixture;
+    fixture._directoryControl._completions.push_back( ServiceControlCompletion{ 12345, OnlineError::kOk } );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._sink._replies.empty() );
 }
 
 /** @brief [AdminServiceTest] 첫 관리자: 레코드가 없을 때만 넣고, 잘못된 값은 맡기지 않으며, 저장소 실패는 오류로 남긴다 */
 SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
 {
     SW_EXPECT_LOG( "AdminService.AdminServiceCouldNotSeed" );
-    AdminFixture rig;
+    AdminFixture fixture;
 
     const UnixMilliseconds now{ kNow };
-    rig._service.seedRole( kPlayer, AdminRole::Viewer, now );
-    rig._service.seedRole( kPlayer, AdminRole::Super, now );
-    rig._service.seedRole( kPlayer + 1, AdminRole::None, now );
-    rig._service.seedRole( kInvalidAccountID, AdminRole::Super, now );
-    while ( rig._store.pollCompletions() > 0 )
+    fixture._service.seedRole( kPlayer, AdminRole::Viewer, now );
+    fixture._service.seedRole( kPlayer, AdminRole::Super, now );
+    fixture._service.seedRole( kPlayer + 1, AdminRole::None, now );
+    fixture._service.seedRole( kInvalidAccountID, AdminRole::Super, now );
+    while ( fixture._store.pollCompletions() > 0 )
     {
     }
     AdminRole role    = AdminRole::None;
     uint64    version = 0;
-    SW_REQUIRE_TRUE( AdminStoreLogic::readRole( rig._database, kPlayer, role, version ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::readRole( fixture._database, kPlayer, role, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( role == AdminRole::Viewer );
-    SW_REQUIRE_TRUE( AdminStoreLogic::readRole( rig._database, kPlayer + 1, role, version ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( AdminStoreLogic::readRole( fixture._database, kPlayer + 1, role, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( role == AdminRole::None );
 
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._service.seedRole( kPlayer + 2, AdminRole::Viewer, now );
-    while ( rig._store.pollCompletions() > 0 )
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    fixture._service.seedRole( kPlayer + 2, AdminRole::Viewer, now );
+    while ( fixture._store.pollCompletions() > 0 )
     {
     }
 }
@@ -602,45 +602,45 @@ SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
 /** @brief [AdminServiceTest] 종료: 넘긴 명령의 완료를 회수해 응답한 뒤 끝난다 */
 SW_TEST_CASE( AdminServiceTest, ShutdownDrainsForwardedCalls )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
 
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
-    rig.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
-    SW_REQUIRE_EQUAL( 1, rig._service.getPendingCallCount() );
-    rig._directoryControl.finishLast( OnlineError::kOk );
-    rig._service.shutdown();
-    SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCallCount() );
+    fixture.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
+    SW_REQUIRE_EQUAL( 1, fixture._service.getPendingCallCount() );
+    fixture._directoryControl.finishLast( OnlineError::kOk );
+    fixture._service.shutdown();
+    SW_EXPECT_TRUE( fixture.take()._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
 }
 
 /** @brief [AdminServiceTest] 다시 시도할 공통 범주(버전 충돌 · 일시 장애)는 요청 층이 기억하지 않아 같은 멱등 키의 지급 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */
 SW_TEST_CASE( AdminServiceTest, RetryableReplyReachesTheServiceAgain )
 {
-    test::ReplyRetentionFixture<AdminProtocol, AdminReply> rig;
+    test::ReplyRetentionFixture<AdminProtocol, AdminReply> fixture;
     AdminReply                                             finished;
     finished._result = AdminResult::Ok;
-    rig.expectFailureReachesService( AdminMethod::AdjustAsset::kID, OnlineError::kBusy, finished );
-    rig.expectFailureReachesService( AdminMethod::AdjustAsset::kID, OnlineError::kUnavailable, finished );
+    fixture.expectFailureReachesService( AdminMethod::AdjustAsset::kID, OnlineError::kBusy, finished );
+    fixture.expectFailureReachesService( AdminMethod::AdjustAsset::kID, OnlineError::kUnavailable, finished );
 }
 
 /** @brief [AdminServiceTest] 등급마다 기한 있는 제재의 길이에 상한이 있다 — Operator 의 31 일 정지는 Forbidden(영구 정지를 대신하지 못한다), 30 일은 된다, Super 는 상한이 없다(감사 O-16) */
 SW_TEST_CASE( AdminServiceTest, SanctionLengthIsCappedByRole )
 {
-    AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 3650 * kDay ) )._serviceResult == AdminResult::Ok );
+    AdminFixture fixture;
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 3650 * kDay ) )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 없는 계정을 대상으로 한 정지는 UnknownAccount 다 — 오타 계정이 Ok 로 끝나지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest request = makeSanction( ServiceSanctionType::Suspend, kNow + kDay );
     request._accountID   = kPlayer + 1;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }
 
 /** @brief [AdminServiceTest] GM 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 GM 지급이 카탈로그 상한을 넘긴다 */
@@ -673,32 +673,32 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
  */
 SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
 {
-    AdminFixture           rig;
+    AdminFixture           fixture;
     const UnixMilliseconds until = kNow + kDay;
     for ( const AccountID target : { kSuper, kOtherOperator } )
     {
         AdminRequest request = makeSanction( ServiceSanctionType::Suspend, until );
         request._accountID   = target;
-        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
+        SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
         ServiceSanctionState state;
-        SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( ServiceSanctionStore::readState( fixture._database, target, state ) == ServiceStoreResult::Ok );
         SW_EXPECT_TRUE( state._untilArray[ServiceSanctionType::Suspend] == UnixMilliseconds{} );
     }
-    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
     AdminRequest superOnSuper = makeSanction( ServiceSanctionType::Ban, until );
     superOnSuper._accountID   = kOtherSuper;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
-    SW_EXPECT_TRUE( rig._sessions._revokedList.empty() );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kSuper ) );
+    SW_EXPECT_TRUE( fixture._sessions._revokedList.empty() );
 
     AdminRequest onSupport = makeSanction( ServiceSanctionType::Suspend, until );
     onSupport._accountID   = kSupport;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, onSupport )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, until ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, onSupport )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, until ) )._serviceResult == AdminResult::Ok );
     AdminRequest superOnOperator = makeSanction( ServiceSanctionType::Suspend, until );
     superOnOperator._accountID   = kOtherOperator;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnOperator )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 3 ), rig._sessions._revokedList.size() );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SetSanction::kID, superOnOperator )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 3 ), fixture._sessions._revokedList.size() );
 }
 
 /**
@@ -707,27 +707,27 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
  */
 SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest grant = makeRequest();
     grant._accountID   = kPlayer;
     grant._assetID     = LedgerAssetID::parseOrEmpty( "cur.gold" );
     grant._amount      = RoleLimit::kOperatorMaxGrant + 1;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( rig._database, kPlayer ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
-    SW_EXPECT_TRUE( rig._balances._accounts.empty() );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture._database, kPlayer ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
+    SW_EXPECT_TRUE( fixture._balances._accounts.empty() );
 
     grant._amount = RoleLimit::kOperatorMaxGrant;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
     grant._amount = RoleLimit::kOperatorMaxGrant + 1;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
     grant._amount = RoleLimit::kSuperMaxGrant + 1;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 2 * RoleLimit::kOperatorMaxGrant + 1, getGoldOf( rig._database, kPlayer ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::AdjustAsset::kID, grant )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 2 * RoleLimit::kOperatorMaxGrant + 1, getGoldOf( fixture._database, kPlayer ) );
 
     grant._amount = -( RoleLimit::kOperatorMaxGrant + 1 );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( RoleLimit::kOperatorMaxGrant, getGoldOf( rig._database, kPlayer ) );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, grant )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( RoleLimit::kOperatorMaxGrant, getGoldOf( fixture._database, kPlayer ) );
 }
 
 /**
@@ -736,39 +736,39 @@ SW_TEST_CASE( AdminServiceTest, GrantIsCappedByRole )
  */
 SW_TEST_CASE( AdminServiceTest, RevokeNeedsAHigherRoleThanTheTarget )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest adjust = makeRequest();
     adjust._assetID     = LedgerAssetID::parseOrEmpty( "cur.gold" );
     for ( const AccountID target : { kSuper, kOtherSuper, kOtherOperator, kSupport, kPlayer } )
     {
         adjust._accountID = target;
         adjust._amount    = 10;
-        SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok ); // 지급은 대상 등급을 보지 않는다
+        SW_REQUIRE_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok ); // 지급은 대상 등급을 보지 않는다
     }
 
     adjust._amount = -10;
     for ( const AccountID target : { kSuper, kOtherOperator } )
     {
         adjust._accountID = target;
-        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
-        SW_EXPECT_EQUAL( int64( 10 ), getGoldOf( rig._database, target ) );
+        SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
+        SW_EXPECT_EQUAL( int64( 10 ), getGoldOf( fixture._database, target ) );
     }
-    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
     adjust._accountID = kOtherSuper;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( int64( 10 ), getGoldOf( rig._database, kOtherSuper ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 10 ), getGoldOf( fixture._database, kOtherSuper ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kSuper ) );
 
     for ( const AccountID target : { kSupport, kPlayer } )
     {
         adjust._accountID = target;
-        SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
-        SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( rig._database, target ) );
+        SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
+        SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture._database, target ) );
     }
     adjust._accountID = kOtherOperator;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( rig._database, kOtherOperator ) );
-    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::AdjustAsset::kID, adjust )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture._database, kOtherOperator ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
 }
 
 /**
@@ -777,26 +777,26 @@ SW_TEST_CASE( AdminServiceTest, RevokeNeedsAHigherRoleThanTheTarget )
  */
 SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     const int64  half = RoleLimit::kOperatorMaxGrant / 2 + 1;
     AdminRequest mail = makeRequest();
     mail._accountID   = kPlayer;
     mail._attachments.push_back( makeAttachment( "cur.gold", half ) );
     mail._attachments.push_back( makeAttachment( "cur.gold", half ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
 
     mail._attachments[1] = makeAttachment( "cur.gem", half );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok );
 
     AdminRequest bulk = makeRequest();
     bulk._batchID     = 7;
     bulk._accountIDs.push_back( kPlayer );
     bulk._attachments.push_back( makeAttachment( "cur.gold", RoleLimit::kSuperMaxGrant + 1 ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
     bulk._attachments[0]._amount = RoleLimit::kSuperMaxGrant;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
 }
 
 /**
@@ -805,7 +805,7 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
  */
 SW_TEST_CASE( AdminServiceTest, EquipmentMailIsCappedAndClaimable )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest mail = makeRequest();
     mail._accountID   = kPlayer;
     mail._batchID     = 9;
@@ -815,18 +815,18 @@ SW_TEST_CASE( AdminServiceTest, EquipmentMailIsCappedAndClaimable )
     mail._attachments.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, RoleLimit::kSuperMaxEquipment ) );
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
-        SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult == AdminResult::Ok );
+        SW_EXPECT_TRUE( fixture.call( kSuper, method, mail )._serviceResult == AdminResult::Ok );
     }
     mail._batchID = 10;
     mail._attachments.push_back( makeAttachment( "cur.gold", 10 ) ); // 장비 다리만으로 원장 상한이 찬다
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
-        SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( fixture.call( kSuper, method, mail )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
     }
     mail._attachments[1] = makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
     mail._attachments[0]._amount = RoleLimit::kOperatorMaxEquipment;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) ); // 둘로 나눠도 합으로 본다
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) ); // 둘로 나눠도 합으로 본다
 }
 
 /**
@@ -835,21 +835,21 @@ SW_TEST_CASE( AdminServiceTest, EquipmentMailIsCappedAndClaimable )
  */
 SW_TEST_CASE( AdminServiceTest, MailKeySharedLowHalfIsRejected )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest mail = makeRequest();
     mail._accountID   = kPlayer;
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok ); // 같은 키 — 멱등 기록의 답이다
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 2 )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail, 6, 2 )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 1 )._serviceResult == AdminResult::Ok ); // 같은 키 — 멱등 기록의 답이다
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail, 5, 2 )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail, 6, 2 )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 제재 길이 상한을 넘는 거절도 거절 감사 줄을 남긴다(등급 거절은 모두 감사에 남는다) */
 SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
 {
-    AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
+    AdminFixture fixture;
+    SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kOperator ) );
 }
 
 /**
@@ -858,45 +858,45 @@ SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
  */
 SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
 {
-    AdminFixture rig;
+    AdminFixture fixture;
     AdminRequest mail = makeRequest();
     mail._accountID   = kSuper;
     mail._attachments.push_back( makeAttachment( "cur.gold", 10 ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture._database, kSuper ) );
 
     AdminRequest bulk = makeRequest();
     bulk._batchID     = 8;
     bulk._accountIDs.push_back( kPlayer );
     bulk._accountIDs.push_back( kSuper );
     bulk._attachments.push_back( makeAttachment( "cur.gold", 10 ) );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kSuper ) );
 
     mail._attachments.clear();
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok ); // 재화를 만들지 않는 알림은 된다
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult == AdminResult::Ok ); // 재화를 만들지 않는 알림은 된다
     bulk._accountIDs.pop_back();
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
+    SW_EXPECT_TRUE( fixture.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( fixture._database, kSuper ) );
 }
 
 /** @brief [AdminServiceTest] 이의 신청 횟수는 제재마다 센다 — 걸린 제재를 늘리면 남고, 풀었다가 새로 걸면 0 부터다 */
 SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
 {
-    AdminFixture rig;
-    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
+    AdminFixture fixture;
+    SW_REQUIRE_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
 
     ServiceSanctionState state;
-    SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceSanctionStore::readState( fixture._database, kPlayer, state ) == ServiceStoreResult::Ok );
     state._appealCounts[ServiceSanctionType::Suspend] = 2;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kPlayer, state );
-    SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._database.commit( transaction ) == ServiceStoreResult::Ok );
 
-    const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 2 * kDay ) );
+    const AdminTestReply extended = fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 2 * kDay ) );
     SW_EXPECT_EQUAL( 2, extended._sanction._appealCounts[ServiceSanctionType::Suspend] );
-    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
-    const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) );
+    SW_REQUIRE_TRUE( fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    const AdminTestReply again = fixture.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) );
     SW_EXPECT_EQUAL( 0, again._sanction._appealCounts[ServiceSanctionType::Suspend] );
 }
 

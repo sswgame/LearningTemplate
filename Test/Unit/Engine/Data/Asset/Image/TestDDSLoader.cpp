@@ -101,6 +101,21 @@ namespace
         SW_EXPECT_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
         return image;
     }
+
+    // 머리 안 자리(매직 포함, 바이트). DX10 머리는 매직 + 머리(124) 뒤에 온다.
+    constexpr size_t kHeightOffset    = 12;
+    constexpr size_t kWidthOffset     = 16;
+    constexpr size_t kDepthOffset     = 24;
+    constexpr size_t kArraySizeOffset = 140;
+
+    /** @brief 꾸민 머리를 만들려고 @p offset 자리의 32 비트 값을 바꿉니다(작은 끝). */
+    void patchUint32( vector<uint8>& bytes, size_t offset, uint32 value )
+    {
+        for ( size_t index = 0; index < sizeof( uint32 ); ++index )
+        {
+            bytes[offset + index] = static_cast<uint8>( value >> ( index * 8u ) );
+        }
+    }
 } // namespace
 
 /** @brief [DDSLoaderTest] 알파 마스크가 없는 RGBX 는 RGBA8 로 읽고 알파를 255 로 채운다(X 바이트가 0 이면 투명해진다) */
@@ -434,24 +449,6 @@ SW_TEST_CASE( DDSLoaderTest, UnknownFormatsFail )
         SW_EXPECT_FALSE( image.isValid() );
     }
 }
-
-namespace
-{
-    // 머리 안 자리(매직 포함, 바이트). DX10 머리는 매직 + 머리(124) 뒤에 온다.
-    constexpr size_t kHeightOffset    = 12;
-    constexpr size_t kWidthOffset     = 16;
-    constexpr size_t kDepthOffset     = 24;
-    constexpr size_t kArraySizeOffset = 140;
-
-    /** @brief 꾸민 머리를 만들려고 @p offset 자리의 32 비트 값을 바꿉니다(작은 끝). */
-    void patchUint32( vector<uint8>& bytes, size_t offset, uint32 value )
-    {
-        for ( size_t index = 0; index < sizeof( uint32 ); ++index )
-        {
-            bytes[offset + index] = static_cast<uint8>( value >> ( index * 8u ) );
-        }
-    }
-} // namespace
 
 /**
  * @brief [DDSLoaderTest] 하드웨어 한도(2D 변 16384, 3D 변 2048, 층 2048)를 넘는 머리는 깨진 머리다. 바이트 셈이 감겨 작은 픽셀 바이트와 맞아떨어지는 꾸민 머리도 거절한다

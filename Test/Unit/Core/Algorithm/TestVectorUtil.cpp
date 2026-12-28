@@ -21,6 +21,23 @@ namespace
 
         int32 getDoubleID() const { return _id * 2; }
     };
+
+    struct NamedItem
+    {
+        sw::string _name;
+        int32      _value{ 0 };
+    };
+
+    struct VectorUtilMemberTestItem
+    {
+        int32 _id{ 0 };
+        int32 _type{ 0 };
+    };
+
+    struct SlotItem
+    {
+        uint32 _slot{ 0 };
+    };
 } // namespace
 
 /**
@@ -419,15 +436,6 @@ SW_TEST_CASE( CompareUtilTest, LexicographicMixesDirections )
     SW_EXPECT_EQUAL( 4, itemList[3]._id );
 }
 
-namespace
-{
-    struct NamedItem
-    {
-        sw::string _name;
-        int32      _value{ 0 };
-    };
-} // namespace
-
 /**
  * @brief [CompareUtilTest] Ascending 은 투명 비교자라 string 키 집합을 string_view 로 찾는다
  */
@@ -456,15 +464,6 @@ SW_TEST_CASE( VectorUtilTest, FindDuplicateReturnsTheLaterElement )
     SW_EXPECT_TRUE( sw::VectorUtil::findDuplicate( uniqueList ) == nullptr );
     SW_EXPECT_TRUE( sw::VectorUtil::findDuplicate( sw::vector<int32>{} ) == nullptr );
 }
-
-namespace
-{
-    struct VectorUtilMemberTestItem
-    {
-        int32 _id{ 0 };
-        int32 _type{ 0 };
-    };
-} // namespace
 
 SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
 {
@@ -505,14 +504,6 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
                         {2, 8}
     } ) == nullptr );
 }
-
-namespace
-{
-    struct SlotItem
-    {
-        uint32 _slot{ 0 };
-    };
-} // namespace
 
 /**
  * @brief [VectorUtilTest] removeAtSwapTracked 는 끝 원소를 빈 자리로 옮기고 그 번호를 고치며, 지운 원소의 번호는 notRegistered 가 된다(nullptr 칸은 건너뛴다)

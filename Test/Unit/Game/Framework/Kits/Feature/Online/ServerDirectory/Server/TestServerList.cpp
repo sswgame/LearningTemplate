@@ -191,69 +191,69 @@ SW_TEST_CASE( ServerListTest, OversizedTypeIsRejected )
 /** @brief [ServerListTest] 서버가 목록으로 답하면 Loaded 이고 받은 목록을 그대로 든다(로딩 표시 한 번 + 응답 한 번) */
 SW_TEST_CASE( ServerListTest, AnsweredListIsLoaded )
 {
-    ServerListFixture rig;
-    SW_REQUIRE_TRUE( rig._bReady );
+    ServerListFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady );
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() );
-    rig.poll();
+    SW_EXPECT_TRUE( fixture._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Pending );
+    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._model.getRevision() );
+    fixture.poll();
 
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
-    SW_EXPECT_EQUAL( OnlineError::kOk, rig._model.getErrorCode() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( OnlineError::kOk, fixture._model.getErrorCode() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, fixture._model.getRevision() );
     const vector<ServerListEntry> expectedList = FakeServerDirectoryLogic::makeKnownList();
-    SW_REQUIRE_EQUAL( expectedList.size(), rig._model.getEntries().size() );
+    SW_REQUIRE_EQUAL( expectedList.size(), fixture._model.getEntries().size() );
     for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        SW_EXPECT_TRUE( isSameEntry( expectedList[index], rig._model.getEntries()[index] ) );
+        SW_EXPECT_TRUE( isSameEntry( expectedList[index], fixture._model.getEntries()[index] ) );
     }
 }
 
 /** @brief [ServerListTest] 묻는 중에 다시 물으면 보내지 않고 false 다 — 서버는 요청 하나만 받고, 답이 온 뒤에는 다시 물을 수 있다 */
 SW_TEST_CASE( ServerListTest, OverlappingRefreshIsRejectedWhileLoading )
 {
-    ServerListFixture rig;
-    SW_REQUIRE_TRUE( rig._bReady );
-    rig._service._bHoldAnswers = SW_TRUE;
+    ServerListFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady );
+    fixture._service._bHoldAnswers = SW_TRUE;
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
-    rig.poll(); // 서버가 받고 답을 붙잡는다
-    SW_EXPECT_EQUAL( 1, rig._service._requestCount );
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
+    SW_EXPECT_TRUE( fixture._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
+    fixture.poll(); // 서버가 받고 답을 붙잡는다
+    SW_EXPECT_EQUAL( 1, fixture._service._requestCount );
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Pending );
 
-    SW_EXPECT_FALSE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() ); // 거절은 상태를 건드리지 않는다
-    rig.poll();
-    SW_EXPECT_EQUAL( 1, rig._service._requestCount ); // 겹친 요청은 나가지 않았다
+    SW_EXPECT_FALSE( fixture._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._model.getRevision() ); // 거절은 상태를 건드리지 않는다
+    fixture.poll();
+    SW_EXPECT_EQUAL( 1, fixture._service._requestCount ); // 겹친 요청은 나가지 않았다
 
-    rig._service._bHoldAnswers = SW_FALSE;
-    rig.poll();
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
-    SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
+    fixture._service._bHoldAnswers = SW_FALSE;
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( uint64{ 2 }, fixture._model.getRevision() );
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) ); // Loaded 뒤에는 다시 묻는다
-    rig.poll();
-    SW_EXPECT_EQUAL( 2, rig._service._requestCount );
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( fixture._model.refresh( FakeServerDirectoryLogic::kKnownType ) ); // Loaded 뒤에는 다시 묻는다
+    fixture.poll();
+    SW_EXPECT_EQUAL( 2, fixture._service._requestCount );
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Ready );
 }
 
 /** @brief [ServerListTest] 받은 목록이 있어도 서버가 오류(모르는 종류)로 답하면 Failed 이고 낡은 목록을 비운다 */
 SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
 {
-    ServerListFixture rig;
-    SW_REQUIRE_TRUE( rig._bReady );
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
-    rig.poll();
-    SW_REQUIRE_TRUE( rig._model.getState() == AsyncLoadState::Ready );
-    SW_EXPECT_FALSE( rig._model.getEntries().empty() );
+    ServerListFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady );
+    SW_EXPECT_TRUE( fixture._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
+    fixture.poll();
+    SW_REQUIRE_TRUE( fixture._model.getState() == AsyncLoadState::Ready );
+    SW_EXPECT_FALSE( fixture._model.getEntries().empty() );
 
-    SW_EXPECT_TRUE( rig._model.refresh( "lobby" ) );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Failed );
-    SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownType, rig._model.getErrorCode() );
-    SW_EXPECT_TRUE( rig._model.getEntries().empty() );
-    SW_EXPECT_EQUAL( uint64{ 4 }, rig._model.getRevision() );
+    SW_EXPECT_TRUE( fixture._model.refresh( "lobby" ) );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Failed );
+    SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownType, fixture._model.getErrorCode() );
+    SW_EXPECT_TRUE( fixture._model.getEntries().empty() );
+    SW_EXPECT_EQUAL( uint64{ 4 }, fixture._model.getRevision() );
 }
 
 SW_TEST_FILE_END()

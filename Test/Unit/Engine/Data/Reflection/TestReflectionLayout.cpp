@@ -275,21 +275,21 @@ SW_TEST_CASE( ReflectionContainersTest, StagedMapEntryUsesTheTypeAlignment )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
 {
-    const sw::TypeInfo* pTypeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFullyQualifiedName =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct" ) );
-    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "OuterStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( pTypeInfoFqn == nullptr )
+    if ( pTypeInfoFullyQualifiedName == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct instance;
     instance._outerValue = 123;
 
-    const sw::PropertyInfo* pProp = pTypeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
+    const sw::PropertyInfo* pProp = pTypeInfoFullyQualifiedName->findProperty( sw::hashed_string( "_outerValue" ) );
     SW_EXPECT_TRUE( pProp != nullptr );
     if ( pProp != nullptr )
         SW_EXPECT_EQUAL( 123, *pProp->getValuePointer<int32>( &instance ) );
@@ -300,23 +300,23 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 {
-    const sw::TypeInfo* pTypeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFullyQualifiedName =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
-    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( pTypeInfoFqn == nullptr )
+    if ( pTypeInfoFullyQualifiedName == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct instance;
     instance._innerData = "TestNested";
     instance._score     = 9.5f;
 
-    const sw::PropertyInfo* pPropData  = pTypeInfoFqn->findProperty( sw::hashed_string( "_innerData" ) );
-    const sw::PropertyInfo* pPropScore = pTypeInfoFqn->findProperty( sw::hashed_string( "_score" ) );
+    const sw::PropertyInfo* pPropData  = pTypeInfoFullyQualifiedName->findProperty( sw::hashed_string( "_innerData" ) );
+    const sw::PropertyInfo* pPropScore = pTypeInfoFullyQualifiedName->findProperty( sw::hashed_string( "_score" ) );
     SW_EXPECT_TRUE( pPropData != nullptr );
     SW_EXPECT_TRUE( pPropScore != nullptr );
 
@@ -332,19 +332,19 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
 {
-    const sw::TypeInfo* pTypeInfoFqn =
+    const sw::TypeInfo* pTypeInfoFullyQualifiedName =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerClass" ) );
-    SW_EXPECT_TRUE( pTypeInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerClass" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
-    if ( pTypeInfoFqn == nullptr )
+    if ( pTypeInfoFullyQualifiedName == nullptr )
         return;
 
     sw::InnerNamespaceForTest::OuterStruct::InnerClass instance;
-    const sw::PropertyInfo*                            pPropID = pTypeInfoFqn->findProperty( sw::hashed_string( "_id" ) );
+    const sw::PropertyInfo*                            pPropID = pTypeInfoFullyQualifiedName->findProperty( sw::hashed_string( "_id" ) );
     SW_EXPECT_TRUE( pPropID != nullptr );
     if ( pPropID != nullptr )
     {
@@ -383,22 +383,22 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 {
-    const sw::EnumInfo* pEnumInfoFqn =
+    const sw::EnumInfo* pEnumInfoFullyQualifiedName =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( pEnumInfoFqn != nullptr );
+    SW_EXPECT_TRUE( pEnumInfoFullyQualifiedName != nullptr );
 
     // 중첩 열거의 등록 이름은 바깥 형식을 포함한다(잎 이름만으로는 다른 형식의 같은 이름과 겹친다).
     const sw::EnumInfo* pEnumInfoScoped =
         sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
-    SW_EXPECT_TRUE( pEnumInfoScoped == pEnumInfoFqn );
+    SW_EXPECT_TRUE( pEnumInfoScoped == pEnumInfoFullyQualifiedName );
     SW_EXPECT_TRUE( sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
 
-    if ( pEnumInfoFqn == nullptr )
+    if ( pEnumInfoFullyQualifiedName == nullptr )
         return;
 
-    SW_EXPECT_TRUE( pEnumInfoFqn->_bIsBitFlag );
+    SW_EXPECT_TRUE( pEnumInfoFullyQualifiedName->_bIsBitFlag );
     uint32     combined = 1 | 4;
-    sw::string flagString{ pEnumInfoFqn->getFlagsStringByValue( combined ) };
+    sw::string flagString{ pEnumInfoFullyQualifiedName->getFlagsStringByValue( combined ) };
     SW_EXPECT_TRUE( flagString.find( "OptionA" ) != sw::string::npos );
     SW_EXPECT_TRUE( flagString.find( "OptionC" ) != sw::string::npos );
 }

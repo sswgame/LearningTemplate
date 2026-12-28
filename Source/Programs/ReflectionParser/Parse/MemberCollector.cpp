@@ -550,13 +550,13 @@ namespace sw
                 const string_view spelling = interfaceSpelling;
                 for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( portDecl ) )
                 {
-                    string            fqn  = CursorReader::makeFullyQualifiedName( baseDecl );
-                    const string_view full = fqn;
+                    string            fullyQualifiedName = CursorReader::makeFullyQualifiedName( baseDecl );
+                    const string_view full               = fullyQualifiedName;
                     // 짧은 이름(`IHealthSource`)이나 한정 이름(`sw::IHealthSource`) 둘 다 받는다. 한정은 `::` 경계에서만 맞춘다.
                     const bool bQualifiedTail = full.size() > spelling.size() + 2 && StringUtil::endsWith( full, spelling ) &&
                                                 full.substr( full.size() - spelling.size() - 2, 2 ) == "::";
                     if ( full == spelling || bQualifiedTail )
-                        return fqn;
+                        return fullyQualifiedName;
                 }
                 return {};
             }
@@ -651,15 +651,15 @@ namespace sw
 
     void MemberCollector::collectBase( const CXCursor cursor )
     {
-        const CXCursor baseDecl = CursorReader::getBaseClassDeclaration( cursor );
-        const string   baseFQN  = ( clang_Cursor_isNull( baseDecl ) == 0 ) ? CursorReader::makeFullyQualifiedName( baseDecl ) : string{};
+        const CXCursor baseDecl               = CursorReader::getBaseClassDeclaration( cursor );
+        const string   baseFullyQualifiedName = ( clang_Cursor_isNull( baseDecl ) == 0 ) ? CursorReader::makeFullyQualifiedName( baseDecl ) : string{};
 
         ++_pType->_baseCount;
         const bool bVirtualBase = clang_isVirtualBase( cursor ) != 0;
         if ( _pType->_baseCount == 1 && bVirtualBase == false )
         {
-            _pType->_parentFQN        = baseFQN;
-            _pType->_bParentReflected = CursorReader::isReflectedRecord( baseDecl ) ? SW_TRUE : SW_FALSE;
+            _pType->_parentFullyQualifiedName = baseFullyQualifiedName;
+            _pType->_bParentReflected         = CursorReader::isReflectedRecord( baseDecl ) ? SW_TRUE : SW_FALSE;
             return;
         }
 
@@ -667,7 +667,7 @@ namespace sw
                                 "REFLECT type '%#' has %# base '%#'. A REFLECT type takes at most one non-virtual base: reflected "
                                 "members are reached from the object address along the parent chain without pointer adjustment, so any other base gets the wrong address. "
                                 "Compose the extra behaviour as a component or member instead.",
-                                _pType->_fullyQualifiedName, bVirtualBase ? "a virtual" : "a second", baseFQN );
+                                _pType->_fullyQualifiedName, bVirtualBase ? "a virtual" : "a second", baseFullyQualifiedName );
         _bHasError = SW_TRUE;
     }
 
@@ -1079,17 +1079,17 @@ namespace sw
         // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
         thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
 
-        const string fqn = CursorReader::makeFullyQualifiedName( cursor );
-        if ( VectorUtil::contains( baseTypes, fqn ) )
+        const string fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+        if ( VectorUtil::contains( baseTypes, fullyQualifiedName ) )
             return true;
 
-        unordered_map<string, bool>& fqnToDerive = t_listToDerives[&baseTypes];
-        const auto                   cacheIt     = fqnToDerive.find( fqn );
-        if ( cacheIt != fqnToDerive.end() )
+        unordered_map<string, bool>& fullyQualifiedNameToDerive = t_listToDerives[&baseTypes];
+        const auto                   cacheIt                    = fullyQualifiedNameToDerive.find( fullyQualifiedName );
+        if ( cacheIt != fullyQualifiedNameToDerive.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        fqnToDerive[fqn] = false;
+        fullyQualifiedNameToDerive[fullyQualifiedName] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
@@ -1100,7 +1100,7 @@ namespace sw
                 break;
             }
         }
-        t_listToDerives[&baseTypes][fqn] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
+        t_listToDerives[&baseTypes][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
         return bDerives;
     }
 
@@ -1255,7 +1255,7 @@ namespace sw
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasBase", _pType->_site,
                                         "REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own PROPERTY( Interface ) port.",
-                                        _pType->_fullyQualifiedName, _pType->_parentFQN );
+                                        _pType->_fullyQualifiedName, _pType->_parentFullyQualifiedName );
                 bValid = false;
             }
             if ( _pType->_interfaceExports.empty() == false )
@@ -1286,8 +1286,8 @@ namespace sw
                     pField = &field;
             }
             // 포트 멤버를 못 찾으면 빈 이름이라 아래 오류로 간다
-            entry._interfaceFQN = pField != nullptr ? MemberCollectorInternal::findPortInterface( pField->_type, entry._interfaceSpelling ) : string{};
-            if ( entry._interfaceFQN.empty() )
+            entry._interfaceFullyQualifiedName = pField != nullptr ? MemberCollectorInternal::findPortInterface( pField->_type, entry._interfaceSpelling ) : string{};
+            if ( entry._interfaceFullyQualifiedName.empty() )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortBase", _pType->_site,
                                         "port '%#' of '%#' does not derive from interface '%#' - make the port type a 'struct ...Port final : %#' (use the port template of the interface header, e.g. 'XxxPort<Owner>').", entry._portMember,

@@ -18,10 +18,7 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-} // namespace
 
-namespace
-{
     CustomizationParamDef makeSlider( const utf8* pName, const utf8* pSymmetry, float32 maxValue )
     {
         CustomizationParamDef param;

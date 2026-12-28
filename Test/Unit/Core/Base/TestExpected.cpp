@@ -37,6 +37,14 @@ namespace
             return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "not positive" } );
         return {};
     }
+
+    struct StepCounter
+    {
+        int32 _step{ 0 };
+
+        int32 getStep() const { return _step; }
+        bool  isStarted() const { return _step > 0; }
+    };
 } // namespace
 
 SW_TEST_CASE( ExpectedTest, ValueAndError )
@@ -170,17 +178,6 @@ SW_TEST_CASE( ExpectedTest, Chaining )
     { return requirePositive( -1 ); } );
     SW_EXPECT_FALSE( afterVoid.has_value() );
 }
-
-namespace
-{
-    struct StepCounter
-    {
-        int32 _step{ 0 };
-
-        int32 getStep() const { return _step; }
-        bool  isStarted() const { return _step > 0; }
-    };
-} // namespace
 
 /** @brief [ExpectedTest] `transformWith` 는 값이 있을 때만 객체의 getter 를 부르고, 값이 없으면 없음(오류)을 그대로 넘긴다 */
 SW_TEST_CASE( ExpectedTest, TransformWithCallsTheGetterOnlyWhenTheValueIsPresent )

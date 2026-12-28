@@ -15,10 +15,7 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-} // namespace
 
-namespace
-{
     /** @brief 이펙트 셋 · 어빌리티 둘 · 세트 하나 · 큐 연출 하나. 세트는 없는 어빌리티 GA_Missing 을 가리킨다. */
     constexpr const utf8* kCatalogXML = "<AbilityCatalog>\n"
                                         "  <!-- 피해 -->\n"

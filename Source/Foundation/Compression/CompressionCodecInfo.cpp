@@ -66,118 +66,7 @@ namespace sw
             mutex                                  _mutex{};
             vector<unique_ptr<TContext>> _idleList SW_GUARDED_BY( _mutex );
         };
-    } // namespace
 
-    CompressionCodecType LZ4CompressionCodec::getCodecType() const
-    {
-        return CompressionCodecType::LZ4;
-    }
-
-    const utf8* LZ4CompressionCodec::getCodecName() const
-    {
-        return "LZ4";
-    }
-
-    size_t LZ4CompressionCodec::compressBound( size_t uncompressedSize ) const
-    {
-        // LZ4 는 int32 크기까지만 다룬다. 넘으면 0 을 돌려주므로 그대로 전달한다.
-        if ( uncompressedSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
-            return 0;
-        return static_cast<size_t>( LZ4_compressBound( static_cast<int32>( uncompressedSize ) ) );
-    }
-
-    size_t LZ4CompressionCodec::decompressBound( size_t compressedSize ) const
-    {
-        // LZ4 블록에서 가장 많이 불어나는 것은 매치 길이의 덧붙임 바이트로, 한 바이트가 255 바이트를 더한다. 토큰 · 오프셋(3 바이트)은
-        // 최대 19 바이트, 리터럴은 1 대 1 이므로 어느 바이트도 255 배를 넘지 못한다.
-        constexpr size_t kMaxExpansionRatio = 255;
-        return scaleBound( compressedSize, kMaxExpansionRatio );
-    }
-
-    bool LZ4CompressionCodec::compress( const void* pSource,
-                                        size_t      sourceSize,
-                                        void*       pDestination,
-                                        size_t      destinationCapacity,
-                                        size_t&     outCompressedSize,
-                                        int32       compressionLevel )
-    {
-        outCompressedSize                = 0;
-        const bool bInvalidCompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
-        if ( bInvalidCompressInput )
-            return false;
-        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
-        {
-            SW_LOG_ERROR_ID( "Lz4Codec.LZ4InputExceedsLimit", "LZ4 input exceeds the limit (%# bytes > %# ).",
-                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
-            return false;
-        }
-
-        // 대상 용량은 한계까지만 알려 준다(위 decompress 와 같은 이유다).
-        const utf8* pSourceBytes      = static_cast<const utf8*>( pSource );
-        utf8*       pDestinationBytes = static_cast<utf8*>( pDestination );
-        const int32 sourceBytes       = static_cast<int32>( sourceSize );
-        const int32 destinationBytes  = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
-
-        // level 0 = 기본 속도 경로, 1 이상 = HC(고압축). 해제 속도는 둘이 같다.
-        int32 written{ 0 };
-        if ( compressionLevel > 0 )
-        {
-            // HC 는 상태(~256 KB)를 힙에 둔다. LZ4_compress_HC 는 그것을 CRT malloc 으로 잡으므로 상태를 sw 할당자로 잡아 넘긴다.
-            const MemoryBlock state = MemoryBlock::allocate( static_cast<size_t>( LZ4_sizeofStateHC() ) );
-            written                 = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
-        }
-        else
-        {
-            written = LZ4_compress_default( pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes );
-        }
-
-        if ( written <= 0 )
-            return false;
-
-        outCompressedSize = static_cast<size_t>( written );
-        return true;
-    }
-
-    bool LZ4CompressionCodec::decompress( const void* pSource,
-                                          size_t      sourceSize,
-                                          void*       pDestination,
-                                          size_t      destinationCapacity,
-                                          size_t&     outUncompressedSize )
-    {
-        outUncompressedSize                = 0;
-        const bool bInvalidDecompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
-        if ( bInvalidDecompressInput )
-            return false;
-
-        // 입력 크기를 여기서도 본다. 외부에서 온 바이트를 먹는 쪽은 이쪽이다. 2GB 를 넘는 값을 int32 로 캐스팅하면 음수가 되어 LZ4 에 그대로
-        // 들어가고, 그때 동작은 정의되어 있지 않다. (대상 용량은 아래에서 좁은 쪽으로 자른다.)
-        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
-        {
-            SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionInputExceeds", "LZ4 decompression input exceeds the limit (%# bytes > %#).",
-                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
-            return false;
-        }
-
-        // `_safe` 를 쓴다. 입력 크기를 믿고 읽는 변형(`LZ4_decompress_fast`)은 손상된 데이터에
-        // 대해 대상 버퍼 밖으로 쓴다. 팩 · 세이브는 외부에서 오는 바이트다.
-        // 대상 용량은 한계까지만 알려 준다. 실제 버퍼보다 좁게 보는 것은 안전한 방향이다
-        // (넘치면 LZ4 가 실패로 끝낸다). 그냥 캐스팅하면 음수가 될 수 있다.
-        const int32 destinationBytes = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
-        const int32 written          = LZ4_decompress_safe( static_cast<const utf8*>( pSource ), static_cast<utf8*>( pDestination ),
-                                                            static_cast<int32>( sourceSize ), destinationBytes );
-        if ( written < 0 )
-        {
-            SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionFailedSrc", "LZ4 decompression failed (src %# -> dst %# bytes).",
-                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ) );
-            return false;
-        }
-
-        outUncompressedSize = static_cast<size_t>( written );
-        return true;
-    }
-
-    namespace
-    {
         struct CompressionCodecInfoInternal
         {
             static void* allocate( void* /*pOpaque*/, size_t size ) { return Memory::allocate( size ); }
@@ -291,7 +180,178 @@ namespace sw
 
             ~ZstdDecompressContext() { ZSTD_freeDCtx( _pContext ); }
         };
+
+        // 리셋은 End 뒤 Init 과 같되 내부 상태를 다시 잡지 않고, 압축 레벨은 남긴다(zlib 설명서 deflateReset · inflateReset) https://zlib.net/manual.html
+        // zlib 내부 상태가 `z_stream` 의 주소를 되가리키므로 두 형식은 힙에 두고 옮기지 않는다.
+        struct ZlibDeflateStream
+        {
+            z_stream        _stream{};
+            optional<int32> _level{}; ///< 초기화한 레벨. 비었으면 초기화 전이다
+
+            ~ZlibDeflateStream()
+            {
+                if ( _level.has_value() )
+                    deflateEnd( &_stream );
+            }
+
+            /** @brief @p level 로 새 스트림을 시작할 수 있게 합니다. 레벨이 같으면 리셋만 합니다. */
+            int32 prepare( int32 level )
+            {
+                if ( _level == level )
+                    return deflateReset( &_stream );
+                if ( _level.has_value() )
+                    deflateEnd( &_stream );
+                _level.reset();
+                _stream            = CompressionCodecInfoInternal::makeStream();
+                const int32 result = deflateInit( &_stream, level );
+                if ( result == Z_OK )
+                    _level = level;
+                return result;
+            }
+        };
+
+        struct ZlibInflateStream
+        {
+            z_stream _stream{};
+            bool     _bReady{ false };
+
+            ~ZlibInflateStream()
+            {
+                if ( _bReady )
+                    inflateEnd( &_stream );
+            }
+
+            /** @brief 새 스트림을 시작할 수 있게 합니다. */
+            int32 prepare()
+            {
+                if ( _bReady )
+                    return inflateReset( &_stream );
+                _stream            = CompressionCodecInfoInternal::makeStream();
+                const int32 result = inflateInit( &_stream );
+                _bReady            = result == Z_OK;
+                return result;
+            }
+        };
+
+        // zlib 의 길이 타입은 `uLong`(= unsigned long) 이라 Windows 에서 32비트다. 이보다 큰
+        // 크기를 그대로 캐스팅하면 조용히 잘린 값이 들어가고, compress2 는 그 잘린 만큼만 압축한
+        // 뒤 Z_OK 를 반환한다. 성공을 보고하면서 데이터를 버리는 셈이다. 입구에서 막는다.
+        constexpr size_t kZlibMaxSize = static_cast<size_t>( static_cast<uLong>( -1 ) );
+
+        /** @brief zlib 의 길이 타입에 담기는 크기인지 봅니다. */
+        bool isZlibRepresentableSize( size_t byteSize )
+        {
+            return byteSize <= kZlibMaxSize;
+        }
     } // namespace
+
+    CompressionCodecType LZ4CompressionCodec::getCodecType() const
+    {
+        return CompressionCodecType::LZ4;
+    }
+
+    const utf8* LZ4CompressionCodec::getCodecName() const
+    {
+        return "LZ4";
+    }
+
+    size_t LZ4CompressionCodec::compressBound( size_t uncompressedSize ) const
+    {
+        // LZ4 는 int32 크기까지만 다룬다. 넘으면 0 을 돌려주므로 그대로 전달한다.
+        if ( uncompressedSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
+            return 0;
+        return static_cast<size_t>( LZ4_compressBound( static_cast<int32>( uncompressedSize ) ) );
+    }
+
+    size_t LZ4CompressionCodec::decompressBound( size_t compressedSize ) const
+    {
+        // LZ4 블록에서 가장 많이 불어나는 것은 매치 길이의 덧붙임 바이트로, 한 바이트가 255 바이트를 더한다. 토큰 · 오프셋(3 바이트)은
+        // 최대 19 바이트, 리터럴은 1 대 1 이므로 어느 바이트도 255 배를 넘지 못한다.
+        constexpr size_t kMaxExpansionRatio = 255;
+        return scaleBound( compressedSize, kMaxExpansionRatio );
+    }
+
+    bool LZ4CompressionCodec::compress( const void* pSource,
+                                        size_t      sourceSize,
+                                        void*       pDestination,
+                                        size_t      destinationCapacity,
+                                        size_t&     outCompressedSize,
+                                        int32       compressionLevel )
+    {
+        outCompressedSize                = 0;
+        const bool bInvalidCompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
+        if ( bInvalidCompressInput )
+            return false;
+        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
+        {
+            SW_LOG_ERROR_ID( "Lz4Codec.LZ4InputExceedsLimit", "LZ4 input exceeds the limit (%# bytes > %# ).",
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
+            return false;
+        }
+
+        // 대상 용량은 한계까지만 알려 준다(위 decompress 와 같은 이유다).
+        const utf8* pSourceBytes      = static_cast<const utf8*>( pSource );
+        utf8*       pDestinationBytes = static_cast<utf8*>( pDestination );
+        const int32 sourceBytes       = static_cast<int32>( sourceSize );
+        const int32 destinationBytes  = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+
+        // level 0 = 기본 속도 경로, 1 이상 = HC(고압축). 해제 속도는 둘이 같다.
+        int32 written{ 0 };
+        if ( compressionLevel > 0 )
+        {
+            // HC 는 상태(~256 KB)를 힙에 둔다. LZ4_compress_HC 는 그것을 CRT malloc 으로 잡으므로 상태를 sw 할당자로 잡아 넘긴다.
+            const MemoryBlock state = MemoryBlock::allocate( static_cast<size_t>( LZ4_sizeofStateHC() ) );
+            written                 = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
+        }
+        else
+        {
+            written = LZ4_compress_default( pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes );
+        }
+
+        if ( written <= 0 )
+            return false;
+
+        outCompressedSize = static_cast<size_t>( written );
+        return true;
+    }
+
+    bool LZ4CompressionCodec::decompress( const void* pSource,
+                                          size_t      sourceSize,
+                                          void*       pDestination,
+                                          size_t      destinationCapacity,
+                                          size_t&     outUncompressedSize )
+    {
+        outUncompressedSize                = 0;
+        const bool bInvalidDecompressInput = pSource == nullptr || pDestination == nullptr || sourceSize == 0;
+        if ( bInvalidDecompressInput )
+            return false;
+
+        // 입력 크기를 여기서도 본다. 외부에서 온 바이트를 먹는 쪽은 이쪽이다. 2GB 를 넘는 값을 int32 로 캐스팅하면 음수가 되어 LZ4 에 그대로
+        // 들어가고, 그때 동작은 정의되어 있지 않다. (대상 용량은 아래에서 좁은 쪽으로 자른다.)
+        if ( sourceSize > static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) )
+        {
+            SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionInputExceeds", "LZ4 decompression input exceeds the limit (%# bytes > %#).",
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( LZ4_MAX_INPUT_SIZE ) );
+            return false;
+        }
+
+        // `_safe` 를 쓴다. 입력 크기를 믿고 읽는 변형(`LZ4_decompress_fast`)은 손상된 데이터에
+        // 대해 대상 버퍼 밖으로 쓴다. 팩 · 세이브는 외부에서 오는 바이트다.
+        // 대상 용량은 한계까지만 알려 준다. 실제 버퍼보다 좁게 보는 것은 안전한 방향이다
+        // (넘치면 LZ4 가 실패로 끝낸다). 그냥 캐스팅하면 음수가 될 수 있다.
+        const int32 destinationBytes = static_cast<int32>( MathUtil::min( destinationCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+        const int32 written          = LZ4_decompress_safe( static_cast<const utf8*>( pSource ), static_cast<utf8*>( pDestination ),
+                                                            static_cast<int32>( sourceSize ), destinationBytes );
+        if ( written < 0 )
+        {
+            SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionFailedSrc", "LZ4 decompression failed (src %# -> dst %# bytes).",
+                             static_cast<uint64>( sourceSize ), static_cast<uint64>( destinationCapacity ) );
+            return false;
+        }
+
+        outUncompressedSize = static_cast<size_t>( written );
+        return true;
+    }
 
     struct ZstdCompressionCodec::State
     {
@@ -394,73 +454,6 @@ namespace sw
         outUncompressedSize = result;
         return true;
     }
-
-    namespace
-    {
-
-        // 리셋은 End 뒤 Init 과 같되 내부 상태를 다시 잡지 않고, 압축 레벨은 남긴다(zlib 설명서 deflateReset · inflateReset) https://zlib.net/manual.html
-        // zlib 내부 상태가 `z_stream` 의 주소를 되가리키므로 두 형식은 힙에 두고 옮기지 않는다.
-        struct ZlibDeflateStream
-        {
-            z_stream        _stream{};
-            optional<int32> _level{}; ///< 초기화한 레벨. 비었으면 초기화 전이다
-
-            ~ZlibDeflateStream()
-            {
-                if ( _level.has_value() )
-                    deflateEnd( &_stream );
-            }
-
-            /** @brief @p level 로 새 스트림을 시작할 수 있게 합니다. 레벨이 같으면 리셋만 합니다. */
-            int32 prepare( int32 level )
-            {
-                if ( _level == level )
-                    return deflateReset( &_stream );
-                if ( _level.has_value() )
-                    deflateEnd( &_stream );
-                _level.reset();
-                _stream            = CompressionCodecInfoInternal::makeStream();
-                const int32 result = deflateInit( &_stream, level );
-                if ( result == Z_OK )
-                    _level = level;
-                return result;
-            }
-        };
-
-        struct ZlibInflateStream
-        {
-            z_stream _stream{};
-            bool     _bReady{ false };
-
-            ~ZlibInflateStream()
-            {
-                if ( _bReady )
-                    inflateEnd( &_stream );
-            }
-
-            /** @brief 새 스트림을 시작할 수 있게 합니다. */
-            int32 prepare()
-            {
-                if ( _bReady )
-                    return inflateReset( &_stream );
-                _stream            = CompressionCodecInfoInternal::makeStream();
-                const int32 result = inflateInit( &_stream );
-                _bReady            = result == Z_OK;
-                return result;
-            }
-        };
-
-        // zlib 의 길이 타입은 `uLong`(= unsigned long) 이라 Windows 에서 32비트다. 이보다 큰
-        // 크기를 그대로 캐스팅하면 조용히 잘린 값이 들어가고, compress2 는 그 잘린 만큼만 압축한
-        // 뒤 Z_OK 를 반환한다. 성공을 보고하면서 데이터를 버리는 셈이다. 입구에서 막는다.
-        constexpr size_t kZlibMaxSize = static_cast<size_t>( static_cast<uLong>( -1 ) );
-
-        /** @brief zlib 의 길이 타입에 담기는 크기인지 봅니다. */
-        bool isZlibRepresentableSize( size_t byteSize )
-        {
-            return byteSize <= kZlibMaxSize;
-        }
-    } // namespace
 
     struct ZlibCompressionCodec::State
     {

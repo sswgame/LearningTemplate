@@ -29,9 +29,9 @@ namespace sw
     /** @brief 범위 한쪽 끝입니다. 숫자면 `_value` 와 적힌 글이고, 필드 이름이면 그 필드가 사는 범위 깊이 · 타입 · 이름입니다. */
     struct LayoutSchemaBound
     {
-        string  _text;      ///< 적힌 글입니다(숫자면 C++ 리터럴로 그대로 낸다)
-        string  _ownerFqn;  ///< 필드 이름이면 그 필드를 가진 타입입니다
-        string  _fieldName; ///< 필드 이름이면 그 C++ 멤버 이름입니다
+        string  _text;                    ///< 적힌 글입니다(숫자면 C++ 리터럴로 그대로 낸다)
+        string  _ownerFullyQualifiedName; ///< 필드 이름이면 그 필드를 가진 타입입니다
+        string  _fieldName;               ///< 필드 이름이면 그 C++ 멤버 이름입니다
         float64 _value;
         uint32  _scopeDepth; ///< 필드 이름이면 그 범위 깊이입니다(0 이 최상위 타입)
         uint8   _bPresent;
@@ -45,10 +45,10 @@ namespace sw
     struct LayoutSchemaSite
     {
         const ParsedPropertyInfo* _pProp{ nullptr };
-        string                    _ownerFqn;   ///< 이 값을 멤버로 가진 타입입니다(비트필드 접근 함수가 씁니다). 원소면 비어 있습니다
-        string                    _offsetExpr; ///< 바로 위 묶음 기준 오프셋 식입니다(`offsetof( ::sw::Foo, _x )`, 원소는 `0`)
-        string                    _typeExpr;   ///< 값의 C++ 타입 식입니다(`decltype( ::sw::Foo::_x )`, 원소는 `::sw::LayoutElementType< … >`)
-        vector<LayoutSchemaBound> _minList;    ///< 하나면 모든 원소에, 수학 타입 원소 수만큼이면 원소마다 씁니다
+        string                    _ownerFullyQualifiedName; ///< 이 값을 멤버로 가진 타입입니다(비트필드 접근 함수가 씁니다). 원소면 비어 있습니다
+        string                    _offsetExpr;              ///< 바로 위 묶음 기준 오프셋 식입니다(`offsetof( ::sw::Foo, _x )`, 원소는 `0`)
+        string                    _typeExpr;                ///< 값의 C++ 타입 식입니다(`decltype( ::sw::Foo::_x )`, 원소는 `::sw::LayoutElementType< … >`)
+        vector<LayoutSchemaBound> _minList;                 ///< 하나면 모든 원소에, 수학 타입 원소 수만큼이면 원소마다 씁니다
         vector<LayoutSchemaBound> _maxList;
         uint8                     _bBitField{ SW_FALSE };
     };
@@ -101,8 +101,8 @@ namespace sw
         const ParsedTypeInfo*          _pRoot;
         LayoutSchemaTables             _tables;
         vector<LayoutSchemaScopeFrame> _scopes;
-        vector<string>                 _inlineFqns;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
-        vector<string>                 _resolvedFqns; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
+        vector<string>                 _inlineFullyQualifiedNames;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
+        vector<string>                 _resolvedFullyQualifiedNames; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
         string                         _reason;
         string                         _unresolvedName;
         string                         _unresolvedMember;
@@ -120,7 +120,7 @@ namespace sw
         /** @brief 첫 이유만 남깁니다. 타입이 적격이 아닌 까닭은 하나면 충분합니다. 오류와 달리 생성은 계속됩니다. */
         void markIneligible( const ParsedPropertyInfo& prop, string_view reason );
         /** @brief 의존을 더하고(같은 타입은 한 번) 그 번호를 돌려줍니다. 런타임 스키마의 의존 표 차례와 같습니다. */
-        uint32 addDependency( const string& fieldName, const string& fqn );
+        uint32 addDependency( const string& fieldName, const string& fullyQualifiedName );
         void   addEnum( const ParsedLayoutEnum& enumInfo );
 
         /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */

@@ -32,7 +32,7 @@ namespace sw
             const expected<string> text = readSectionText( pSection );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
-            const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<T>() };
+            const ScopedStartupTypeRegistry startupTypeRegistry{ typeFullyQualifiedName<T>() };
             return ConfigSubsystem::parseConfig<T>( *text, pSection );
         }
 

@@ -311,6 +311,22 @@ namespace
         uint64 getReuseKey() const { return _reuseKey; }
         uint64 getReuseWatermark() const { return _reuseWatermark; }
     };
+
+    /** @brief 키 표 테스트의 값입니다. 키를 스스로 든다(게임 오브젝트의 id 자리). */
+    struct TestKeyedValue
+    {
+        uint64 _key{ 0 };
+    };
+
+    /** @brief 칸 8 개(4 × 2)의 키 정책입니다. 8 만큼 떨어진 키가 같은 칸을 고른다. */
+    struct TestKeyPolicy
+    {
+        static constexpr uint32 kChunkSize = 4;
+        static constexpr uint32 kMaxChunk  = 2;
+        static uint64           getKey( const TestKeyedValue& value ) { return value._key; }
+    };
+
+    using TestKeyedTable = sw::SlotHandleTable<TestKeyedValue*, sw::SlotTableSync::External, void, sw::SlotKeyedBy<TestKeyPolicy>>;
 } // namespace
 
 /**
@@ -349,25 +365,6 @@ SW_TEST_CASE( SlotHandleTest, LastGenerationIsRecognizedAtTheMaskBoundary )
     SW_EXPECT_FALSE( sw::SlotHandle::isLastGeneration( 1u, 0x7FFF'FFFFu ) );
     SW_EXPECT_TRUE( sw::SlotHandle::isLastGeneration( 0xFFFF'FFFFu ) );
 }
-
-namespace
-{
-    /** @brief 키 표 테스트의 값입니다. 키를 스스로 든다(게임 오브젝트의 id 자리). */
-    struct TestKeyedValue
-    {
-        uint64 _key{ 0 };
-    };
-
-    /** @brief 칸 8 개(4 × 2)의 키 정책입니다. 8 만큼 떨어진 키가 같은 칸을 고른다. */
-    struct TestKeyPolicy
-    {
-        static constexpr uint32 kChunkSize = 4;
-        static constexpr uint32 kMaxChunk  = 2;
-        static uint64           getKey( const TestKeyedValue& value ) { return value._key; }
-    };
-
-    using TestKeyedTable = sw::SlotHandleTable<TestKeyedValue*, sw::SlotTableSync::External, void, sw::SlotKeyedBy<TestKeyPolicy>>;
-} // namespace
 
 /**
  * @brief [SlotHandleTableTest] 키 표는 키의 아래 비트로 칸을 고르고, 같은 칸의 다른 키는 칸에서 찾지 않는다.

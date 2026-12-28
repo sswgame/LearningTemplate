@@ -170,6 +170,26 @@ namespace
         test::PhysicsTestBodies::runFrames( manager,60 );
         SW_EXPECT_TRUE( pBody->getWorldPosition()._x > -1.0f );
     }
+
+    /** @brief +Z 로 도는 긴 벨트 위의 바퀴 차(동적 차체)입니다. 차의 앞이 벨트 방향이라 바퀴가 구를 수 있는 쪽이다. */
+    struct ConveyorCar
+    {
+        static WheeledVehicleComponent* add( GameObjectManager& manager )
+        {
+            GameObject* pBelt = manager.createGameObject( hashed_string( "Belt" ) );
+            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{}, float3{ 2.0f, ConveyorTestInternal::kBeltTop, 40.0f }, false );
+            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{ 0.0f, 1.5f, 0.0f }, float3{ 2.0f, 1.2f, 40.0f }, true );
+            (void)pBelt->addComponent<GimmickTriggerComponent>();
+            Component* pConveyor = manager.addComponentByName( pBelt, hashed_string( "ConveyorComponent" ) );
+            if ( pConveyor == nullptr )
+                return nullptr;
+            ConveyorTestInternal::setVelocity( *pConveyor, float3{ 0.0f, 0.0f, ConveyorTestInternal::kSpeed } );
+
+            GameObject* pCar = manager.createGameObject( hashed_string( "Car" ) );
+            (void)test::PhysicsTestBodies::addBox( *pCar, float3{ 0.0f, 1.25f, -20.0f }, float3{ 0.9f, 0.3f, 2.0f }, PhysicsBodyType::Dynamic );
+            return pCar->addComponent<WheeledVehicleComponent>();
+        }
+    };
 } // namespace
 
 /** @brief [ConveyorTest] 3D 동적 상자는 벨트 속도로 실려 간다 */
@@ -257,29 +277,6 @@ SW_TEST_CASE( ConveyorTest, BeltTravelFollowsVelocity )
     test::PhysicsTestBodies::runFrames( manager,60 ); // 2 - 3 = -1 → 10 m 로 감아 9
     SW_EXPECT_NEAR( 9.0f, *pTravel, 0.1f );
 }
-
-namespace
-{
-    /** @brief +Z 로 도는 긴 벨트 위의 바퀴 차(동적 차체)입니다. 차의 앞이 벨트 방향이라 바퀴가 구를 수 있는 쪽이다. */
-    struct ConveyorCar
-    {
-        static WheeledVehicleComponent* add( GameObjectManager& manager )
-        {
-            GameObject* pBelt = manager.createGameObject( hashed_string( "Belt" ) );
-            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{}, float3{ 2.0f, ConveyorTestInternal::kBeltTop, 40.0f }, false );
-            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{ 0.0f, 1.5f, 0.0f }, float3{ 2.0f, 1.2f, 40.0f }, true );
-            (void)pBelt->addComponent<GimmickTriggerComponent>();
-            Component* pConveyor = manager.addComponentByName( pBelt, hashed_string( "ConveyorComponent" ) );
-            if ( pConveyor == nullptr )
-                return nullptr;
-            ConveyorTestInternal::setVelocity( *pConveyor, float3{ 0.0f, 0.0f, ConveyorTestInternal::kSpeed } );
-
-            GameObject* pCar = manager.createGameObject( hashed_string( "Car" ) );
-            (void)test::PhysicsTestBodies::addBox( *pCar, float3{ 0.0f, 1.25f, -20.0f }, float3{ 0.9f, 0.3f, 2.0f }, PhysicsBodyType::Dynamic );
-            return pCar->addComponent<WheeledVehicleComponent>();
-        }
-    };
-} // namespace
 
 /** @brief [ConveyorTest] 운전자가 없는 바퀴 차는 벨트 속도로 실려 간다(바퀴 판정은 접촉 면 속도를 보지 않는다) */
 SW_TEST_CASE( ConveyorTest, CarriesParkedWheeledVehicle )

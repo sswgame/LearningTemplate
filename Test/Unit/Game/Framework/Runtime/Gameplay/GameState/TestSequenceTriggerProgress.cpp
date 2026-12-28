@@ -89,33 +89,33 @@ namespace
 /** @brief [SequenceTriggerProgressTest] 진행 플래그를 적은 볼륨은 판 상태에 본 기록을 세우고, 같은 플래그의 다른 볼륨 · 세이브에서 돌아온 플래그가 다시 틀지 않게 한다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
 {
-    SequenceTriggerFixture rig( 100.0f );
-    SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
-    SW_EXPECT_TRUE( rig._pTrigger->activate( rig._pRider ) );
-    SW_EXPECT_EQUAL( 1, rig.getSeenFlag() );
-    SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
-    rig._pPlayer->stop();
+    SequenceTriggerFixture fixture( 100.0f );
+    SW_EXPECT_FALSE( fixture._pTrigger->hasFired() );
+    SW_EXPECT_TRUE( fixture._pTrigger->activate( fixture._pRider ) );
+    SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );
+    SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
+    fixture._pPlayer->stop();
 
     // 같은 플래그의 둘째 입구 — 판 상태가 이미 봤다고 말하므로 틀지 않는다
-    GameObject* pSecondObject = rig._manager.createGameObject( hashed_string( "TownArrivalEast" ) );
+    GameObject* pSecondObject = fixture._manager.createGameObject( hashed_string( "TownArrivalEast" ) );
     SW_REQUIRE_NOT_NULL( pSecondObject );
     SequenceTriggerComponent* pSecond = pSecondObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pSecond );
-    pSecond->setSequence( rig._pPlayer->getOwner().getHandle() );
+    pSecond->setSequence( fixture._pPlayer->getOwner().getHandle() );
     pSecond->setProgressFlag( test::declareTestFlag( "town.arrivalSeen" ) );
     SW_EXPECT_TRUE( pSecond->hasFired() );
-    SW_EXPECT_FALSE( pSecond->activate( rig._pRider ) );
-    SW_EXPECT_FALSE( rig._pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pSecond->activate( fixture._pRider ) );
+    SW_EXPECT_FALSE( fixture._pPlayer->isPlaying() );
 
     // 세이브 왕복 — 플래그 목록을 지웠다 되살리면(발동 수가 없는 새 볼륨이 판단한다) 여전히 틀지 않는다
     vector<GameFlagEntry> entries;
-    rig._pSession->getFlags().fillEntries( entries );
-    rig._pSession->getFlags().clear();
+    fixture._pSession->getFlags().fillEntries( entries );
+    fixture._pSession->getFlags().clear();
     SW_EXPECT_FALSE( pSecond->hasFired() );
-    rig._pSession->getFlags().restoreEntries( entries );
+    fixture._pSession->getFlags().restoreEntries( entries );
     SW_EXPECT_TRUE( pSecond->hasFired() );
-    SW_EXPECT_FALSE( pSecond->activate( rig._pRider ) );
-    SW_EXPECT_EQUAL( 1, rig.getSeenFlag() );
+    SW_EXPECT_FALSE( pSecond->activate( fixture._pRider ) );
+    SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );
 }
 
 /** @brief [SequenceTriggerProgressTest] 진행 플래그를 적었는데 열린 판 상태가 없으면 오류를 남기고 틀지 않는다(발동 수로 대신하지 않는다) */
@@ -146,53 +146,53 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagWithoutSessionDoesNothing
 /** @brief [SequenceTriggerProgressTest] 기본(Activate)은 트리거 계약대로 안에서 나타난 활성자를 들어온 것으로 센다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLook )
 {
-    SequenceTriggerFixture rig( 1.0f ); // 볼륨이 생길 때 이미 안이다
-    rig._manager.beginPlay();
-    rig.tickFrames( 1 );
-    SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
-    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SequenceTriggerFixture fixture( 1.0f ); // 볼륨이 생길 때 이미 안이다
+    fixture._manager.beginPlay();
+    fixture.tickFrames( 1 );
+    SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
+    SW_EXPECT_EQUAL( 1u, fixture._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨이 나타났을 때 이미 안에 있던 활성자에 틀지 않고, 나갔다 다시 들어올 때 튼다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
-    SequenceTriggerFixture rig( 1.0f );
-    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
-    rig._manager.beginPlay();
-    rig.tickFrames( 20 ); // 볼륨이 나타난 창(8 프레임)을 지나도록 안에 머문다
-    SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
-    SW_EXPECT_EQUAL( 0, rig.getSeenFlag() );
+    SequenceTriggerFixture fixture( 1.0f );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *fixture._pTrigger, "_bIgnoreSpawnInside", "true" ) );
+    fixture._manager.beginPlay();
+    fixture.tickFrames( 20 ); // 볼륨이 나타난 창(8 프레임)을 지나도록 안에 머문다
+    SW_EXPECT_FALSE( fixture._pTrigger->hasFired() );
+    SW_EXPECT_EQUAL( 0, fixture.getSeenFlag() );
 
-    rig.moveRiderAndTick( 50.0f );
-    rig.moveRiderAndTick( 1.0f );
-    SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
-    SW_EXPECT_EQUAL( 1, rig.getSeenFlag() );
-    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    fixture.moveRiderAndTick( 50.0f );
+    fixture.moveRiderAndTick( 1.0f );
+    SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
+    SW_EXPECT_EQUAL( 1, fixture.getSeenFlag() );
+    SW_EXPECT_EQUAL( 1u, fixture._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨보다 늦게 안에서 생긴 활성자(스폰 · 로그인 · 부활)에도 틀지 않는다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsAnActivatorBornInside )
 {
-    SequenceTriggerFixture rig( 100.0f );
-    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
-    rig._manager.beginPlay();
-    rig.tickFrames( 20 ); // 볼륨의 나타남 창은 지났다
+    SequenceTriggerFixture fixture( 100.0f );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *fixture._pTrigger, "_bIgnoreSpawnInside", "true" ) );
+    fixture._manager.beginPlay();
+    fixture.tickFrames( 20 ); // 볼륨의 나타남 창은 지났다
 
-    GameObject* pNewRider = rig._manager.createGameObject( hashed_string( "RespawnedRider" ) );
+    GameObject* pNewRider = fixture._manager.createGameObject( hashed_string( "RespawnedRider" ) );
     SW_REQUIRE_NOT_NULL( pNewRider );
     SceneComponent* pNewRoot = pNewRider->addComponent<SceneComponent>();
     SW_REQUIRE_NOT_NULL( pNewRoot );
     pNewRoot->setWorldPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pTrigger, "_activator", pNewRider->getHandle() ) );
-    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pTrigger, "_radius", 2.0f ) );
-    rig.tickFrames( 3 );
-    SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *fixture._pTrigger, "_activator", pNewRider->getHandle() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *fixture._pTrigger, "_radius", 2.0f ) );
+    fixture.tickFrames( 3 );
+    SW_EXPECT_FALSE( fixture._pTrigger->hasFired() );
 
     pNewRoot->setWorldPosition( float3{ 50.0f, 0.0f, 0.0f } );
-    rig.tickFrames( 20 ); // 나타남 창 둘(16 프레임)이 지나 더는 막 생긴 오브젝트가 아니다
+    fixture.tickFrames( 20 ); // 나타남 창 둘(16 프레임)이 지나 더는 막 생긴 오브젝트가 아니다
     pNewRoot->setWorldPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    rig.tickFrames( 1 );
-    SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
+    fixture.tickFrames( 1 );
+    SW_EXPECT_TRUE( fixture._pTrigger->hasFired() );
 }
 
 /**

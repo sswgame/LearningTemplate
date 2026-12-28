@@ -91,14 +91,14 @@ namespace sw
         mutable atomic<const atomic<uint32>*> _pGenerationCounter{ nullptr };
 
         /**
-         * @brief fqn 의 TypeInfo 입니다. 지금 세대에 찾아 둔 답이 있으면 그것(해제됐으면 nullptr), 없으면 `findSlow` 로 찾습니다. 미등록이면 nullptr 입니다.
+         * @brief fullyQualifiedName 의 TypeInfo 입니다. 지금 세대에 찾아 둔 답이 있으면 그것(해제됐으면 nullptr), 없으면 `findSlow` 로 찾습니다. 미등록이면 nullptr 입니다.
          * @details 적중 경로는 여기 인라인이다. 캐스트마다 `StaticType()` 과 `getTypeInfo()` 로 두 번 거치므로
          *          DLL 경계 호출 하나가 곧 비용이다. 놓친 경로는 `findSlow` 호출 하나다.
          */
-        const TypeInfo* find( const hashed_string& fqn ) const
+        const TypeInfo* find( const hashed_string& fullyQualifiedName ) const
         {
             const TypeInfo* pType = nullptr;
-            return tryGetCached( pType ) ? pType : findSlow( fqn );
+            return tryGetCached( pType ) ? pType : findSlow( fullyQualifiedName );
         }
         /**
          * @brief 지금 세대에 찾아 둔 답이 있으면 @p pOutType 에 담고(없음이면 nullptr) true 입니다. `TypeInfo` 를 읽지 않는다 — `REFLECT_BODY` 의 인라인 `StaticType()` 이 쓴다.
@@ -110,8 +110,8 @@ namespace sw
             return pCounter != nullptr && _slot.tryGet( pCounter->load( std::memory_order_acquire ), pOutType );
         }
         /** @brief 지금 세대의 답이 없을 때 레지스트리에서 찾아 기록합니다(해제된 타입은 nullptr 로). 레지스트리가 없으면 칸을 건드리지 않고 nullptr 을 반환합니다. */
-        const TypeInfo* findSlow( const hashed_string& fqn ) const;
+        const TypeInfo* findSlow( const hashed_string& fullyQualifiedName ) const;
         /** @brief FQN 글로 찾습니다. `REFLECT_BODY` 의 놓친 경로(`swFindStaticType`)가 타입마다 이름 객체를 정적으로 두지 않게 한다 — 세대마다 한 번이라 그때 intern 한다. */
-        const TypeInfo* findSlow( const utf8* pFqn ) const;
+        const TypeInfo* findSlow( const utf8* pFullyQualifiedName ) const;
     };
 } // namespace sw

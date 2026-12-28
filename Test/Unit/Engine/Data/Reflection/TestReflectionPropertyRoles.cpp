@@ -39,6 +39,18 @@ namespace
     {
         return sw::SerializeContext::deriveFromDefault( sw::SerializePurpose::SaveGame );
     }
+
+    // 래퍼 형식이 정하는 모양 — 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · State · Fixed 와 생성 코드가 이 값으로 대조한다.
+    using VectorWrapperT = sw::VectorWrapper<sw::vector<int32>>;
+    using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
+    using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
+    using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, false, false ) );
+    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, true ) );
+    static_assert( sw::ContainerWrapperOf<MapWrapperT>::matchesTable( sw::ContainerCategory::Map, false, false ) );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
 } // namespace
 
 /**
@@ -424,21 +436,6 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
     SW_EXPECT_EQUAL( static_cast<uint8>( 16 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kfloat4x4 ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kNone ) );
 }
-
-namespace
-{
-    // 래퍼 형식이 정하는 모양 — 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · State · Fixed 와 생성 코드가 이 값으로 대조한다.
-    using VectorWrapperT = sw::VectorWrapper<sw::vector<int32>>;
-    using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
-    using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
-    using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, false, false ) );
-    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, true ) );
-    static_assert( sw::ContainerWrapperOf<MapWrapperT>::matchesTable( sw::ContainerCategory::Map, false, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
-} // namespace
 
 /**
  * @brief [ReflectionPropertyRoleTest] 상태 직렬화 · 해시가 싣는 시퀀스는 차례가 정해진 평평한 시퀀스뿐이다 — 집합 · 맵은 nullptr(`PropertyInfo::findStateSequence`)

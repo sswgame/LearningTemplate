@@ -75,6 +75,241 @@ namespace
         MailboxClaimReply reply;
         return MailboxStoreLogic::claim( database, input, policy, reply );
     }
+
+    /** @brief @p senderID 의 금 @p amount 를 맡겨 @p recipientID 에게 보냅니다(만료 때 돌려주기). 보낸 계정에는 먼저 같은 양을 발행합니다. */
+    string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, UnixMilliseconds expires )
+    {
+        StringBuilder<constant::buffer::kMax128> journalKey;
+        journalKey.appendFormat( "test/grant.%#", idempotencyKey );
+        test::LedgerTestUtil::grant( database, test::OpenLedgerPolicy::get(), senderID, "gold", amount, journalKey.view(), kNow );
+        ServiceMailMessage message;
+        message._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), amount } );
+        message._titleKey           = "mail.player";
+        message._idempotencyKey     = string( idempotencyKey );
+        message._fundingHolder      = LedgerHolder::makeAccount( senderID );
+        message._recipientAccountID = recipientID;
+        message._instigatorID       = senderID;
+        message._instigatorType     = LedgerInstigatorType::Player;
+        message._created            = kNow;
+        message._expires            = expires;
+        message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
+        ServiceTransaction transaction;
+        string             mailKey;
+        bool               bReplayed = false;
+        SW_EXPECT_TRUE( ServiceMailStore::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+        return mailKey;
+    }
+
+    size_t countRecords( MemoryServiceDatabase& database, const hashed_string& table )
+    {
+        vector<ServiceRecord> records;
+        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
+        return records.size();
+    }
+
+    /** @brief 모든 자산이 이전 불가인 정책입니다(유료 재화만 있는 카탈로그). */
+    class NoTransferPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
+    };
+
+    constexpr uint64 kCampaignID = 0x51;
+
+    ServiceMailCampaign makeCampaign( UnixMilliseconds end )
+    {
+        ServiceMailCampaign campaign;
+        campaign._campaignID = kCampaignID;
+        campaign._titleKey   = "mail.campaign";
+        campaign._start      = kNow;
+        campaign._end        = end;
+        campaign._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), 10 } );
+        return campaign;
+    }
+
+    /**
+     * @brief 첫 커밋 바로 앞에 운영자가 캠페인을 끝내는 일을 한 번 끼워 넣는 연결입니다.
+     * @details 메모리 저장소는 호출마다 직렬이라 "읽기와 커밋 사이" 의 변경이 저절로 나지 않는다. 이 연결이 그 틈을 만든다.
+     */
+    class CampaignEndingConnection final : public IServiceStoreConnection
+    {
+    public:
+        explicit CampaignEndingConnection( MemoryServiceDatabase& database )
+            : _database{ database }
+        {
+        }
+
+        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
+
+    protected:
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        {
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outRecords );
+        }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
+        {
+            if ( _cutCount == 0 )
+            {
+                ++_cutCount;
+                ServiceTransaction ending;
+                ending.put( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( kCampaignID ), makeCampaign( kNow + Duration::fromMilliseconds( 500 ) ) );
+                SW_EXPECT_TRUE( _database.commit( ending ) == ServiceStoreResult::Ok );
+            }
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
+        }
+
+    private:
+        MemoryServiceDatabase& _database;
+        int32                  _cutCount{ 0 };
+    };
+
+    constexpr uint64           kSender = 44;
+    constexpr uint64           kPal    = 55;
+    constexpr Duration         kDelay  = Duration::fromMilliseconds( 5000 );
+    constexpr UnixMilliseconds kArrived{ 1700000005000ll }; ///< `kNow + kDelay`
+
+    /** @brief 이름 "sender" · "pal" · "recipient" 만 아는 이름 색인입니다. */
+    class ParcelNameIndex final : public IAccountNameIndex
+    {
+    public:
+        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view displayName, AccountIdentity& outIdentity ) const override
+        {
+            if ( displayName == "recipient" )
+                outIdentity._accountID = kRecipient;
+            else if ( displayName == "sender" )
+                outIdentity._accountID = kSender;
+            else if ( displayName == "pal" )
+                outIdentity._accountID = kPal;
+            else
+                return ServiceStoreResult::NotFound;
+            return ServiceStoreResult::Ok;
+        }
+        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
+        {
+            outIdentity._accountID   = accountID;
+            outIdentity._displayName = "sender";
+            return ServiceStoreResult::Ok;
+        }
+    };
+
+    struct ParcelFixture
+    {
+        MemoryServiceDatabase      _database{};
+        ParcelNameIndex            _nameIndex{};
+        test::FakeAccountBlockList _blockList{};
+        MailboxParcelSettings        _policy{};
+        FixedCapPolicy             _ledgerPolicy{ 0 };
+
+        ParcelFixture()
+        {
+            _policy._deliveryDelay     = kDelay;
+            _policy._retention         = Duration::fromMilliseconds( 100000 );
+            _policy._feeCurrency   = "gold";
+            _policy._baseFee       = 5;
+            _policy._attachmentFee = 1;
+            _policy._insuranceFee      = 10;
+            _policy._maxSendPerDay     = 3;
+            test::LedgerTestUtil::grant( _database, test::OpenLedgerPolicy::get(), kSender, "gold", 100, "test/parcel.grant", kNow );
+        }
+
+        static MailboxParcelRequest makeRequest( string_view recipientName, int64 amount )
+        {
+            MailboxParcelRequest request;
+            request._recipientName = string( recipientName );
+            request._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), amount } );
+            return request;
+        }
+
+        MailboxServiceResult send( const MailboxParcelRequest& request, uint64 key, int32 lossRoll = 999 )
+        {
+            const MailboxParcelInput input{ _policy, _nameIndex, &_blockList, kSender, 1, key, kNow, lossRoll };
+            MailboxParcelReply       reply;
+            return MailboxStoreLogic::sendParcel( _database, request, input, _ledgerPolicy, reply );
+        }
+
+        vector<MailView> list( uint64 accountID, UnixMilliseconds now )
+        {
+            MailboxListReply reply;
+            SW_EXPECT_TRUE( MailboxStoreLogic::listMail( _database, accountID, now, {}, MailboxListRequest{}, reply ) == MailboxResult::Ok );
+            return reply._mails;
+        }
+
+        MailboxServiceResult claimAt( uint64 accountID, const string& mailKey, UnixMilliseconds now )
+        {
+            MailboxClaimInput input;
+            input._mailKey          = mailKey;
+            input._accountID        = accountID;
+            input._now              = now;
+            input._claimedRetention = kClaimed;
+            MailboxClaimReply reply;
+            return MailboxStoreLogic::claim( _database, input, _ledgerPolicy, reply );
+        }
+    };
+
+    constexpr const utf8* kEquipment = test::OpenLedgerPolicy::kInstanceOnlyAsset;
+
+    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailType type, uint64 issueSeed )
+    {
+        MailboxClaimInput input;
+        input._mailKey          = mailKey;
+        input._type             = type;
+        input._accountID        = kRecipient;
+        input._now              = kNow + Duration::fromMilliseconds( 1000 );
+        input._claimedRetention = kClaimed;
+        input._issueSeed        = issueSeed;
+        return input;
+    }
+
+    MailboxServiceResult claimEquipment( IServiceStoreConnection& connection, const MailboxClaimInput& input )
+    {
+        MailboxClaimReply reply;
+        return MailboxStoreLogic::claim( connection, input, test::OpenLedgerPolicy::get(), reply );
+    }
+
+    string createEquipmentCampaign( MemoryServiceDatabase& database )
+    {
+        ServiceMailCampaign campaign = makeCampaign( kNow + Duration::fromMilliseconds( 100000 ) );
+        campaign._attachments     = { LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( kEquipment ), 2 } };
+        ServiceTransaction create;
+        SW_EXPECT_TRUE( ServiceMailCampaign::stageCreate( campaign, create ) );
+        SW_EXPECT_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
+        return MailboxCampaignMailKey{ kCampaignID }.str();
+    }
+
+    /** @brief 첫 커밋 바로 앞에 같은 우편의 다른 받기 요청(다른 난수)을 끝까지 끼워 넣는 연결입니다. */
+    class RivalClaimConnection final : public IServiceStoreConnection
+    {
+    public:
+        RivalClaimConnection( MemoryServiceDatabase& database, MailboxClaimInput rival )
+            : _database{ database }
+            , _rival{ std::move( rival ) }
+        {
+        }
+
+        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
+
+    protected:
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
+        {
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outRecords );
+        }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
+        {
+            if ( _cutCount == 0 )
+            {
+                ++_cutCount;
+                SW_EXPECT_TRUE( claimEquipment( _database, _rival ) == MailboxResult::Ok );
+            }
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
+        }
+
+    private:
+        MemoryServiceDatabase& _database;
+        MailboxClaimInput      _rival;
+        int32                  _cutCount{ 0 };
+    };
 } // namespace
 
 /** @brief [MailboxStoreLogicTest] 수령은 원장을 한 번만 움직인다 — 두 번째 수령은 AlreadyClaimed 이고 잔액이 그대로다(분개 키가 막는다) */
@@ -184,41 +419,6 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
     SW_EXPECT_EQUAL( database.countRecords( ServiceMailStore::getExpiryTable() ), 0 );
 }
 
-namespace
-{
-    /** @brief @p senderID 의 금 @p amount 를 맡겨 @p recipientID 에게 보냅니다(만료 때 돌려주기). 보낸 계정에는 먼저 같은 양을 발행합니다. */
-    string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, UnixMilliseconds expires )
-    {
-        StringBuilder<constant::buffer::kMax128> journalKey;
-        journalKey.appendFormat( "test/grant.%#", idempotencyKey );
-        test::LedgerTestUtil::grant( database, test::OpenLedgerPolicy::get(), senderID, "gold", amount, journalKey.view(), kNow );
-        ServiceMailMessage message;
-        message._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), amount } );
-        message._titleKey           = "mail.player";
-        message._idempotencyKey     = string( idempotencyKey );
-        message._fundingHolder      = LedgerHolder::makeAccount( senderID );
-        message._recipientAccountID = recipientID;
-        message._instigatorID       = senderID;
-        message._instigatorType     = LedgerInstigatorType::Player;
-        message._created            = kNow;
-        message._expires            = expires;
-        message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
-        ServiceTransaction transaction;
-        string             mailKey;
-        bool               bReplayed = false;
-        SW_EXPECT_TRUE( ServiceMailStore::stageSend( database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
-        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
-        return mailKey;
-    }
-
-    size_t countRecords( MemoryServiceDatabase& database, const hashed_string& table )
-    {
-        vector<ServiceRecord> records;
-        SW_EXPECT_TRUE( ServiceStoreTestAccess::listRecords( database, table, { "", "", 1000 }, records ) == ServiceStoreResult::Ok );
-        return records.size();
-    }
-} // namespace
-
 /**
  * @brief [MailboxStoreLogicTest] 계정 삭제 → 우편함 키트에 그 계정의 레코드 0: 받은 우편 · 만료 색인 · 알림 · 보낸 기록이 모두 지워지고 맡긴 첨부는 소각된다(감사 P0-7)
  * @details 변이: 만료 색인이나 알림을 빼면 그 표에 받은 계정이 든 우편 키가 남고, 맡김 소각을 빼면 맡김 잔액이 남아 진다.
@@ -306,17 +506,6 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepPassContinuesBehindStuckEntries )
     SW_EXPECT_EQUAL( 1, stats._pass._failedCount );
 }
 
-namespace
-{
-    /** @brief 모든 자산이 이전 불가인 정책입니다(유료 재화만 있는 카탈로그). */
-    class NoTransferPolicy final : public ILedgerPolicy
-    {
-    public:
-        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
-        bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
-    };
-} // namespace
-
 /**
  * @brief [MailboxStoreLogicTest] 다른 계정이 맡긴 이전 불가 자산은 받지 못한다 — 수령 · 모두 받기가 거절되고 원장이 그대로이며, 만료가 보낸 계정에 돌려준다.
  *        발행 재원(보상 우편)의 같은 자산은 계정 사이 이동이 아니라 받는다.
@@ -368,58 +557,6 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 30 ) );
 }
 
-namespace
-{
-    constexpr uint64 kCampaignID = 0x51;
-
-    ServiceMailCampaign makeCampaign( UnixMilliseconds end )
-    {
-        ServiceMailCampaign campaign;
-        campaign._campaignID = kCampaignID;
-        campaign._titleKey   = "mail.campaign";
-        campaign._start      = kNow;
-        campaign._end        = end;
-        campaign._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), 10 } );
-        return campaign;
-    }
-
-    /**
-     * @brief 첫 커밋 바로 앞에 운영자가 캠페인을 끝내는 일을 한 번 끼워 넣는 연결입니다.
-     * @details 메모리 저장소는 호출마다 직렬이라 "읽기와 커밋 사이" 의 변경이 저절로 나지 않는다. 이 연결이 그 틈을 만든다.
-     */
-    class CampaignEndingConnection final : public IServiceStoreConnection
-    {
-    public:
-        explicit CampaignEndingConnection( MemoryServiceDatabase& database )
-            : _database{ database }
-        {
-        }
-
-        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
-
-    protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
-        {
-            return ServiceStoreTestAccess::listRecords( _database, table, query, outRecords );
-        }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
-        {
-            if ( _cutCount == 0 )
-            {
-                ++_cutCount;
-                ServiceTransaction ending;
-                ending.put( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( kCampaignID ), makeCampaign( kNow + Duration::fromMilliseconds( 500 ) ) );
-                SW_EXPECT_TRUE( _database.commit( ending ) == ServiceStoreResult::Ok );
-            }
-            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
-        }
-
-    private:
-        MemoryServiceDatabase& _database;
-        int32                  _cutCount{ 0 };
-    };
-} // namespace
-
 /** @brief [MailboxStoreLogicTest] 캠페인을 읽은 뒤 커밋 전에 운영자가 끝낸 캠페인은 지급하지 않는다 — 캠페인 읽기가 커밋 조건이라 다시 읽고 Expired 다(감사 "다음 할 일" 5 번) */
 SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid )
 {
@@ -441,204 +578,118 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ) );
 }
 
-namespace
-{
-    constexpr uint64           kSender = 44;
-    constexpr uint64           kPal    = 55;
-    constexpr Duration         kDelay  = Duration::fromMilliseconds( 5000 );
-    constexpr UnixMilliseconds kArrived{ 1700000005000ll }; ///< `kNow + kDelay`
-
-    /** @brief 이름 "sender" · "pal" · "recipient" 만 아는 이름 색인입니다. */
-    class ParcelNameIndex final : public IAccountNameIndex
-    {
-    public:
-        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view displayName, AccountIdentity& outIdentity ) const override
-        {
-            if ( displayName == "recipient" )
-                outIdentity._accountID = kRecipient;
-            else if ( displayName == "sender" )
-                outIdentity._accountID = kSender;
-            else if ( displayName == "pal" )
-                outIdentity._accountID = kPal;
-            else
-                return ServiceStoreResult::NotFound;
-            return ServiceStoreResult::Ok;
-        }
-        ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
-        {
-            outIdentity._accountID   = accountID;
-            outIdentity._displayName = "sender";
-            return ServiceStoreResult::Ok;
-        }
-    };
-
-    struct ParcelFixture
-    {
-        MemoryServiceDatabase      _database{};
-        ParcelNameIndex            _nameIndex{};
-        test::FakeAccountBlockList _blockList{};
-        MailboxParcelSettings        _policy{};
-        FixedCapPolicy             _ledgerPolicy{ 0 };
-
-        ParcelFixture()
-        {
-            _policy._deliveryDelay     = kDelay;
-            _policy._retention         = Duration::fromMilliseconds( 100000 );
-            _policy._feeCurrency   = "gold";
-            _policy._baseFee       = 5;
-            _policy._attachmentFee = 1;
-            _policy._insuranceFee      = 10;
-            _policy._maxSendPerDay     = 3;
-            test::LedgerTestUtil::grant( _database, test::OpenLedgerPolicy::get(), kSender, "gold", 100, "test/parcel.grant", kNow );
-        }
-
-        static MailboxParcelRequest makeRequest( string_view recipientName, int64 amount )
-        {
-            MailboxParcelRequest request;
-            request._recipientName = string( recipientName );
-            request._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "gold" ), amount } );
-            return request;
-        }
-
-        MailboxServiceResult send( const MailboxParcelRequest& request, uint64 key, int32 lossRoll = 999 )
-        {
-            const MailboxParcelInput input{ _policy, _nameIndex, &_blockList, kSender, 1, key, kNow, lossRoll };
-            MailboxParcelReply       reply;
-            return MailboxStoreLogic::sendParcel( _database, request, input, _ledgerPolicy, reply );
-        }
-
-        vector<MailView> list( uint64 accountID, UnixMilliseconds now )
-        {
-            MailboxListReply reply;
-            SW_EXPECT_TRUE( MailboxStoreLogic::listMail( _database, accountID, now, {}, MailboxListRequest{}, reply ) == MailboxResult::Ok );
-            return reply._mails;
-        }
-
-        MailboxServiceResult claimAt( uint64 accountID, const string& mailKey, UnixMilliseconds now )
-        {
-            MailboxClaimInput input;
-            input._mailKey          = mailKey;
-            input._accountID        = accountID;
-            input._now              = now;
-            input._claimedRetention = kClaimed;
-            MailboxClaimReply reply;
-            return MailboxStoreLogic::claim( _database, input, _ledgerPolicy, reply );
-        }
-    };
-} // namespace
-
 /** @brief [MailboxStoreLogicTest] 소포는 도착 전에는 받는 쪽에 없고, 같은 멱등 키의 재전송은 다시 옮기지 않으며, 도착 뒤 한 번 받는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
 {
-    ParcelFixture                  rig;
+    ParcelFixture                  fixture;
     const MailboxParcelRequest request = ParcelFixture::makeRequest( "recipient", 20 );
-    SW_REQUIRE_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 100 - 20 - (5 + 1)
-    const uint64 hashAfter = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( hashAfter, rig._database.computeContentHash() );
+    SW_REQUIRE_TRUE( fixture.send( request, 1 ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) ); // 100 - 20 - (5 + 1)
+    const uint64 hashAfter = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.send( request, 1 ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( hashAfter, fixture._database.computeContentHash() );
 
-    SW_EXPECT_TRUE( rig.list( kRecipient, kNow ).empty() );
-    const vector<MailView> arrivedList = rig.list( kRecipient, kArrived );
+    SW_EXPECT_TRUE( fixture.list( kRecipient, kNow ).empty() );
+    const vector<MailView> arrivedList = fixture.list( kRecipient, kArrived );
     SW_REQUIRE_EQUAL( size_t( 1 ), arrivedList.size() );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrivedList[0]._mailKey, kNow ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.claimAt( kStranger, arrivedList[0]._mailKey, kArrived ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::AlreadyClaimed );
-    SW_EXPECT_EQUAL( int64( 20 ), test::LedgerTestUtil::readAccountBalance( rig._database, kRecipient, "gold" ) );
+    SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kNow ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( fixture.claimAt( kStranger, arrivedList[0]._mailKey, kArrived ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_EQUAL( int64( 20 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kRecipient, "gold" ) );
 }
 
 /** @brief [MailboxStoreLogicTest] 차단 · 모르는 차단 상태 · 모르는 이름 · 자기 자신 · 이전 불가 · 잔액 부족 · 하루 상한은 거절하고 아무것도 옮기지 않는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
 {
-    ParcelFixture    rig;
-    const uint64 hashBefore = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "nobody", 1 ), 1 ) == MailboxResult::UnknownRecipient );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
-    rig._blockList._blockedList.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
-    rig._blockList._bReadFails = true;
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
-    rig._blockList._bReadFails = false;
+    ParcelFixture    fixture;
+    const uint64 hashBefore = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "nobody", 1 ), 1 ) == MailboxResult::UnknownRecipient );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
+    fixture._blockList._blockedList.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
+    fixture._blockList._bReadFails = true;
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
+    fixture._blockList._bReadFails = false;
 
     const NoTransferPolicy   paidOnly;
-    const MailboxParcelInput input{ rig._policy, rig._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
+    const MailboxParcelInput input{ fixture._policy, fixture._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
     MailboxParcelReply       reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( rig._database, ParcelFixture::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( fixture._database, ParcelFixture::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 8 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 9 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 10 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 11 ) == MailboxResult::SendLimitReached );
-    SW_EXPECT_EQUAL( int64( 79 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 세 번 * (1 + 6)
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 8 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 9 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 10 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 11 ) == MailboxResult::SendLimitReached );
+    SW_EXPECT_EQUAL( int64( 79 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) ); // 세 번 * (1 + 6)
 }
 
 /** @brief [MailboxStoreLogicTest] 착불은 모두 받기가 건너뛰고, 요금이 모자라면 받지 못하며, 낼 수 있으면 첨부와 함께 한 번에 옮긴다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
 {
-    ParcelFixture            rig;
+    ParcelFixture            fixture;
     MailboxParcelRequest request = ParcelFixture::makeRequest( "recipient", 3 );
     request._bCashOnDelivery     = SW_TRUE;
-    SW_REQUIRE_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( int64( 97 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 보낼 때는 요금이 없다
-    const vector<MailView> arrivedList = rig.list( kRecipient, kArrived );
+    SW_REQUIRE_TRUE( fixture.send( request, 1 ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( int64( 97 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) ); // 보낼 때는 요금이 없다
+    const vector<MailView> arrivedList = fixture.list( kRecipient, kArrived );
     SW_REQUIRE_EQUAL( size_t( 1 ), arrivedList.size() );
     SW_EXPECT_EQUAL( int64( 6 ), arrivedList[0]._feeDue._amount );
 
     MailboxClaimReply reply;
-    (void)MailboxStoreLogic::claimAll( rig._database, kRecipient, kArrived, kClaimed, 1, 16, 500, rig._ledgerPolicy, reply );
+    (void)MailboxStoreLogic::claimAll( fixture._database, kRecipient, kArrived, kClaimed, 1, 16, 500, fixture._ledgerPolicy, reply );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
-    const uint64 hashBefore = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    const uint64 hashBefore = fixture._database.computeContentHash();
+    SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 
-    (void)sendReward( rig._database, "reward.cod", "gold", 4 );
-    for ( const MailView& mail : rig.list( kRecipient, kArrived ) )
+    (void)sendReward( fixture._database, "reward.cod", "gold", 4 );
+    for ( const MailView& mail : fixture.list( kRecipient, kArrived ) )
     {
         if ( mail._titleKey == "mail.reward" )
-            (void)rig.claimAt( kRecipient, mail._mailKey, kArrived );
+            (void)fixture.claimAt( kRecipient, mail._mailKey, kArrived );
     }
-    SW_EXPECT_TRUE( rig.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( int64( 1 ), test::LedgerTestUtil::readAccountBalance( rig._database, kRecipient, "gold" ) ); // 4 + 3 - 6
+    SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( int64( 1 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kRecipient, "gold" ) ); // 4 + 3 - 6
 }
 
 /** @brief [MailboxStoreLogicTest] 잃은 소포는 첨부와 요금을 소각하고 보낸 쪽에 알림만 남긴다. 보험 소포는 잃지 않는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelLossBurnsAndInsurancePrevents )
 {
-    ParcelFixture rig;
-    rig._policy._lossPermille = 1000;
-    SW_REQUIRE_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 20 ), 1, 0 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.list( kRecipient, kArrived ).empty() );
-    const vector<MailView> lostMails = rig.list( kSender, kArrived );
+    ParcelFixture fixture;
+    fixture._policy._lossPermille = 1000;
+    SW_REQUIRE_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 20 ), 1, 0 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( fixture.list( kRecipient, kArrived ).empty() );
+    const vector<MailView> lostMails = fixture.list( kSender, kArrived );
     SW_REQUIRE_EQUAL( size_t( 1 ), lostMails.size() );
     SW_EXPECT_EQUAL( string( "mail.parcel.lost" ), lostMails[0]._titleKey );
-    SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) );
+    SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) );
 
     MailboxParcelRequest insured = ParcelFixture::makeRequest( "recipient", 20 );
     insured._bInsured            = SW_TRUE;
-    SW_REQUIRE_TRUE( rig.send( insured, 2, 0 ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kRecipient, kArrived ).size() );
+    SW_REQUIRE_TRUE( fixture.send( insured, 2, 0 ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kRecipient, kArrived ).size() );
 }
 
 /** @brief [MailboxStoreLogicTest] 받는 쪽만 돌려보낼 수 있고, 돌려보내면 첨부가 보낸 계정에 한 번 돌아온다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelReturnGoesBackOnce )
 {
-    ParcelFixture rig;
-    SW_REQUIRE_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 20 ), 1 ) == MailboxResult::Ok );
-    const string                mailKey = rig.list( kRecipient, kArrived )[0]._mailKey;
+    ParcelFixture fixture;
+    SW_REQUIRE_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 20 ), 1 ) == MailboxResult::Ok );
+    const string                mailKey = fixture.list( kRecipient, kArrived )[0]._mailKey;
     vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( rig._database, kSender, mailKey, kArrived, changes ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( rig._database, kRecipient, mailKey, kNow, changes ).hasError( OnlineError::kNotFound ) );
-    SW_REQUIRE_TRUE( MailboxStoreLogic::returnParcel( rig._database, kRecipient, mailKey, kArrived, changes ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( int64( 94 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 요금은 돌려주지 않는다
+    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( fixture._database, kSender, mailKey, kArrived, changes ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( fixture._database, kRecipient, mailKey, kNow, changes ).hasError( OnlineError::kNotFound ) );
+    SW_REQUIRE_TRUE( MailboxStoreLogic::returnParcel( fixture._database, kRecipient, mailKey, kArrived, changes ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( int64( 94 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) ); // 요금은 돌려주지 않는다
     SW_EXPECT_FALSE( changes.empty() );
-    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( rig._database, kRecipient, mailKey, kArrived, changes ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( fixture._database, kRecipient, mailKey, kArrived, changes ).hasError( OnlineError::kNotFound ) );
     MailboxSweepStats stats;
-    MailboxStoreLogic::sweepExpired( rig._database, kNow + Duration::fromMilliseconds( 200000 ), 16, {}, stats );
-    SW_EXPECT_EQUAL( int64( 94 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) );
+    MailboxStoreLogic::sweepExpired( fixture._database, kNow + Duration::fromMilliseconds( 200000 ), 16, {}, stats );
+    SW_EXPECT_EQUAL( int64( 94 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) );
 }
 
 /** @brief [MailboxStoreLogicTest] 모두 받기 한 번의 우편 수는 설정이 정한다 — 상한을 1 로 주면 하나만 받고 남았다고 알린다 */
@@ -653,72 +704,6 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
 }
-
-namespace
-{
-    constexpr const utf8* kEquipment = test::OpenLedgerPolicy::kInstanceOnlyAsset;
-
-    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailType type, uint64 issueSeed )
-    {
-        MailboxClaimInput input;
-        input._mailKey          = mailKey;
-        input._type             = type;
-        input._accountID        = kRecipient;
-        input._now              = kNow + Duration::fromMilliseconds( 1000 );
-        input._claimedRetention = kClaimed;
-        input._issueSeed        = issueSeed;
-        return input;
-    }
-
-    MailboxServiceResult claimEquipment( IServiceStoreConnection& connection, const MailboxClaimInput& input )
-    {
-        MailboxClaimReply reply;
-        return MailboxStoreLogic::claim( connection, input, test::OpenLedgerPolicy::get(), reply );
-    }
-
-    string createEquipmentCampaign( MemoryServiceDatabase& database )
-    {
-        ServiceMailCampaign campaign = makeCampaign( kNow + Duration::fromMilliseconds( 100000 ) );
-        campaign._attachments     = { LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( kEquipment ), 2 } };
-        ServiceTransaction create;
-        SW_EXPECT_TRUE( ServiceMailCampaign::stageCreate( campaign, create ) );
-        SW_EXPECT_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
-        return MailboxCampaignMailKey{ kCampaignID }.str();
-    }
-
-    /** @brief 첫 커밋 바로 앞에 같은 우편의 다른 받기 요청(다른 난수)을 끝까지 끼워 넣는 연결입니다. */
-    class RivalClaimConnection final : public IServiceStoreConnection
-    {
-    public:
-        RivalClaimConnection( MemoryServiceDatabase& database, MailboxClaimInput rival )
-            : _database{ database }
-            , _rival{ std::move( rival ) }
-        {
-        }
-
-        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
-
-    protected:
-        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) override
-        {
-            return ServiceStoreTestAccess::listRecords( _database, table, query, outRecords );
-        }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
-        {
-            if ( _cutCount == 0 )
-            {
-                ++_cutCount;
-                SW_EXPECT_TRUE( claimEquipment( _database, _rival ) == MailboxResult::Ok );
-            }
-            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
-        }
-
-    private:
-        MemoryServiceDatabase& _database;
-        MailboxClaimInput      _rival;
-        int32                  _cutCount{ 0 };
-    };
-} // namespace
 
 /** @brief [MailboxStoreLogicTest] 장비 첨부는 받을 때 개체로 발행된다. 난수 없이는 받지 못하고, 새 난수를 뽑은 재시도는 AlreadyClaimed 이며 개체가 늘지 않는다(우편 · 캠페인) */
 SW_TEST_CASE( MailboxStoreLogicTest, EquipmentMailIssuesInstancesOnce )

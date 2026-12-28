@@ -314,6 +314,17 @@ namespace
         sw::ReputationState _reputation{ _catalog.getHonorReputation() };
         sw::WesternHonor    _honor{ _catalog, _reputation };
     };
+
+    /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
+    sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
+    {
+        for ( const utf8* pActivity : sw::WesternHorse::kCareActivities )
+        {
+            if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
+                return sw::hashed_string( pActivity );
+        }
+        return {};
+    }
 } // namespace
 
 /**
@@ -686,20 +697,6 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     SW_EXPECT_NEAR( 15.0f, fed.getBondExperience(), kWesternTolerance );
     SW_EXPECT_FALSE( fed.feed( "nothing" ) );
 }
-
-namespace
-{
-    /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
-    sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
-    {
-        for ( const utf8* pActivity : sw::WesternHorse::kCareActivities )
-        {
-            if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
-                return sw::hashed_string( pActivity );
-        }
-        return {};
-    }
-} // namespace
 
 /**
  * @brief [WesternHorseTest] 돌봄 한 번은 겁이 있으면 달래고, 아니면 솔질하고, 아니면 한 몫이 낭비 없이 들어갈 때만 먹인다 — 키를 계속 눌러도 유대 경험치를 모을 수 없다

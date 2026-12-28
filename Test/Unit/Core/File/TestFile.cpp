@@ -54,6 +54,36 @@ namespace
     static_assert( IsComponentCheckCallable<sw::PathKey, sw::ComparableDiskPath>::value == false, "a resource key and a disk path do not mix" );
     static_assert( IsComponentCheckCallable<sw::ComparableDiskPath, sw::ComparableDiskPath>::value, "disk paths folded by the OS rule compare" );
     static_assert( IsComponentCheckCallable<sw::PathKey, sw::string_view>::value, "a resource key compares with an id component" );
+
+    void ignoreDeviceReadForTest( void*, size_t )
+    {
+    }
+    void ignoreFileOpenedForTest( void*, const sw::DiskPath&, size_t )
+    {
+    }
+    void ignoreFileWrittenForTest( void*, const sw::AbsolutePath& )
+    {
+    }
+    /** @brief 아무것도 하지 않는 읽기 · 쓰기 관찰자입니다(칸의 주인만 본다 — 케이스는 사본마다 주소가 다른 것을 쓴다). */
+    constexpr sw::FileReadListener  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
+    constexpr sw::FileWriteListener kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
+
+    sw::expected<void> allowEveryWriteForTest( const sw::FileWriteTarget& )
+    {
+        return {};
+    }
+
+    /** @brief 모든 자리를 버전 관리 트리로 보는 체크아웃 규칙입니다. */
+    bool lockEveryPathForTest( sw::string_view )
+    {
+        return true;
+    }
+
+    /** @brief 어떤 자리도 버전 관리 트리로 보지 않는 체크아웃 규칙입니다. */
+    bool lockNoPathForTest( sw::string_view )
+    {
+        return false;
+    }
 } // namespace
 
 /**
@@ -1198,27 +1228,6 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     SW_EXPECT_TRUE( empty.has_value() == false && empty.error().type() == ErrorType::ExternalFailure );
 }
 
-namespace
-{
-    void ignoreDeviceReadForTest( void*, size_t )
-    {
-    }
-    void ignoreFileOpenedForTest( void*, const sw::DiskPath&, size_t )
-    {
-    }
-    void ignoreFileWrittenForTest( void*, const sw::AbsolutePath& )
-    {
-    }
-    /** @brief 아무것도 하지 않는 읽기 · 쓰기 관찰자입니다(칸의 주인만 본다 — 케이스는 사본마다 주소가 다른 것을 쓴다). */
-    constexpr sw::FileReadListener  kSilentReadObserverForTest{ nullptr, &ignoreDeviceReadForTest, &ignoreFileOpenedForTest };
-    constexpr sw::FileWriteListener kSilentWriteObserverForTest{ nullptr, &ignoreFileWrittenForTest };
-
-    sw::expected<void> allowEveryWriteForTest( const sw::FileWriteTarget& )
-    {
-        return {};
-    }
-} // namespace
-
 /**
  * @brief 파일 읽기 · 쓰기 관찰자와 쓰기 게이트는 칸마다 하나다 — 걸린 동안 둘째 등록은 단언하고 앞 것을 덮지 않으며, 토큰이 사라지면 떨어진다(호스트의 관찰자는 범위 동안 떼어 둔다)
  */
@@ -1251,21 +1260,6 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );
 }
-
-namespace
-{
-    /** @brief 모든 자리를 버전 관리 트리로 보는 체크아웃 규칙입니다. */
-    bool lockEveryPathForTest( sw::string_view )
-    {
-        return true;
-    }
-
-    /** @brief 어떤 자리도 버전 관리 트리로 보지 않는 체크아웃 규칙입니다. */
-    bool lockNoPathForTest( sw::string_view )
-    {
-        return false;
-    }
-} // namespace
 
 /**
  * @brief 체크아웃 규칙은 칸 하나다 — 걸린 동안 둘째 등록은 단언하고 앞 규칙을 덮지 않으며, 토큰이 사라지면 규칙이 걷힌다

@@ -23,7 +23,7 @@ namespace sw
         archive << static_cast<uint32>( snapshot._identity._components.size() );
         for ( const ObjectIdentity::ComponentEntry& entry : snapshot._identity._components )
         {
-            archive.writeString( entry._typeFqn.c_str() );
+            archive.writeString( entry._typeFullyQualifiedName.c_str() );
             archive << entry._componentID;
             archive.writeString( entry._stableKey );
         }
@@ -44,11 +44,11 @@ namespace sw
         outSnapshot._identity._components.resize( componentCount );
         for ( ObjectIdentity::ComponentEntry& entry : outSnapshot._identity._components )
         {
-            string typeFqn;
-            typeFqn = archive.readString();
+            string typeFullyQualifiedName;
+            typeFullyQualifiedName = archive.readString();
             if ( archive.isError() )
                 return false;
-            entry._typeFqn = hashed_string( typeFqn.c_str() );
+            entry._typeFullyQualifiedName = hashed_string( typeFullyQualifiedName.c_str() );
             archive >> entry._componentID;
             string loadedStableKey = archive.readString();
             if ( archive.isError() )

@@ -197,6 +197,24 @@ namespace sw
                 return reader.forEachElement( SW_DELEGATE_METHOD( ContainerElementVisitDelegate, &MapElementReader::readElement, &elementReader ) );
             }
         };
+
+        /** @brief 컨테이너 읽기 결과 하나의 성질입니다. 결과를 더하면 표의 한 줄만 더한다. */
+        struct ContainerReadResultRow
+        {
+            bool            _bStopReading; ///< 다음 자리를 모르거나 객체째 실패라 읽기를 멈춘다
+            FieldReadResult _fieldResult;  ///< 그 컨테이너를 담은 칸의 결과
+        };
+
+        const ContainerReadResultRow& getReadResultRow( const ContainerReadResult result )
+        {
+            static constexpr auto kRows = EnumArray<ContainerReadResult, ContainerReadResultRow>::makeKeyed( {
+                {          ContainerReadResult::Read,          { false, FieldReadResult::Read }},
+                {   ContainerReadResult::FieldFailed,   { false, FieldReadResult::FieldFailed }},
+                {  ContainerReadResult::StreamBroken,    { true, FieldReadResult::FieldFailed }},
+                {ContainerReadResult::ObjectRejected, { true, FieldReadResult::ObjectRejected }},
+            } );
+            return kRows[result];
+        }
     } // namespace
 
     ContainerElementPlan ContainerElementPlan::make( const NestedContainerInfo& nested, const ContainerSlot slot, const SerializeContext& context )
@@ -266,27 +284,6 @@ namespace sw
             return ContainerVisitorInternal::readMap( pContainer, *pMap, nested, reader, context );
         return ContainerReadResult::StreamBroken;
     }
-
-    namespace
-    {
-        /** @brief 컨테이너 읽기 결과 하나의 성질입니다. 결과를 더하면 표의 한 줄만 더한다. */
-        struct ContainerReadResultRow
-        {
-            bool            _bStopReading; ///< 다음 자리를 모르거나 객체째 실패라 읽기를 멈춘다
-            FieldReadResult _fieldResult;  ///< 그 컨테이너를 담은 칸의 결과
-        };
-
-        const ContainerReadResultRow& getReadResultRow( const ContainerReadResult result )
-        {
-            static constexpr auto kRows = EnumArray<ContainerReadResult, ContainerReadResultRow>::makeKeyed( {
-                {          ContainerReadResult::Read,          { false, FieldReadResult::Read }},
-                {   ContainerReadResult::FieldFailed,   { false, FieldReadResult::FieldFailed }},
-                {  ContainerReadResult::StreamBroken,    { true, FieldReadResult::FieldFailed }},
-                {ContainerReadResult::ObjectRejected, { true, FieldReadResult::ObjectRejected }},
-            } );
-            return kRows[result];
-        }
-    } // namespace
 
     ContainerReadResult ContainerVisitor::mergeResult( const ContainerReadResult lhs, const ContainerReadResult rhs ) noexcept
     {

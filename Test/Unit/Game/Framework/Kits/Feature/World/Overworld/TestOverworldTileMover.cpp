@@ -102,145 +102,145 @@ namespace
 
 SW_TEST_CASE( OverworldTileMoverTest, AxisMapsToOneTileAndYIsUp )
 {
-    OverworldFixture rig;
-    rig.push( 0.0f, 1.0f );
-    SW_EXPECT_EQUAL( 2, rig._mover.getTileX() );
-    SW_EXPECT_EQUAL( 1, rig._mover.getTileY() );
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getFacing() == FacingDirection::Up );
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Walk );
-    SW_EXPECT_TRUE( rig._mover.consumeMovedFlag() );
-    SW_EXPECT_FALSE( rig._mover.consumeMovedFlag() );
+    OverworldFixture fixture;
+    fixture.push( 0.0f, 1.0f );
+    SW_EXPECT_EQUAL( 2, fixture._mover.getTileX() );
+    SW_EXPECT_EQUAL( 1, fixture._mover.getTileY() );
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getFacing() == FacingDirection::Up );
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Walk );
+    SW_EXPECT_TRUE( fixture._mover.consumeMovedFlag() );
+    SW_EXPECT_FALSE( fixture._mover.consumeMovedFlag() );
 
     int32 facingX = 0;
     int32 facingY = 0;
-    rig._mover.getFacingTile( facingX, facingY );
+    fixture._mover.getFacingTile( facingX, facingY );
     SW_EXPECT_EQUAL( 2, facingX );
     SW_EXPECT_EQUAL( 0, facingY );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, DeadZoneAndUnfinishedStepIgnoreInput )
 {
-    OverworldFixture rig;
-    rig.push( 0.4f, 0.4f );
-    SW_EXPECT_EQUAL( 2, rig._mover.getTileX() );
-    SW_EXPECT_EQUAL( 2, rig._mover.getTileY() );
+    OverworldFixture fixture;
+    fixture.push( 0.4f, 0.4f );
+    SW_EXPECT_EQUAL( 2, fixture._mover.getTileX() );
+    SW_EXPECT_EQUAL( 2, fixture._mover.getTileY() );
 
-    rig.push( 1.0f, 0.0f );
-    rig.push( 1.0f, 0.0f ); // 걸음이 끝나기 전 입력은 받지 않는다
-    SW_EXPECT_EQUAL( 3, rig._mover.getTileX() );
-    rig.finishStep();
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
-    rig.push( 1.0f, 0.0f );
-    SW_EXPECT_EQUAL( 4, rig._mover.getTileX() );
+    fixture.push( 1.0f, 0.0f );
+    fixture.push( 1.0f, 0.0f ); // 걸음이 끝나기 전 입력은 받지 않는다
+    SW_EXPECT_EQUAL( 3, fixture._mover.getTileX() );
+    fixture.finishStep();
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Idle );
+    fixture.push( 1.0f, 0.0f );
+    SW_EXPECT_EQUAL( 4, fixture._mover.getTileX() );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, BlockedTileOnlyTurns )
 {
-    OverworldFixture rig;
-    rig._map.setWalkable( 3, 2, false );
-    rig.push( 1.0f, 0.0f );
-    SW_EXPECT_EQUAL( 2, rig._mover.getTileX() );
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getFacing() == FacingDirection::Right );
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
-    SW_EXPECT_FALSE( rig._mover.consumeMovedFlag() );
+    OverworldFixture fixture;
+    fixture._map.setWalkable( 3, 2, false );
+    fixture.push( 1.0f, 0.0f );
+    SW_EXPECT_EQUAL( 2, fixture._mover.getTileX() );
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getFacing() == FacingDirection::Right );
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Idle );
+    SW_EXPECT_FALSE( fixture._mover.consumeMovedFlag() );
 
-    rig._mover.setPosition( 4, 4 );
-    rig.push( 1.0f, 0.0f ); // 맵 밖도 막힌 칸이다
-    SW_EXPECT_EQUAL( 4, rig._mover.getTileX() );
+    fixture._mover.setPosition( 4, 4 );
+    fixture.push( 1.0f, 0.0f ); // 맵 밖도 막힌 칸이다
+    SW_EXPECT_EQUAL( 4, fixture._mover.getTileX() );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, DisabledInputStillFinishesTheStep )
 {
-    OverworldFixture rig;
-    rig.push( 1.0f, 0.0f );
-    rig._mover.setInputEnabled( false );
-    rig.finishStep(); // 화면 전환 중에도 걸음은 끝난다
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
-    rig.push( 1.0f, 0.0f );
-    SW_EXPECT_EQUAL( 3, rig._mover.getTileX() );
+    OverworldFixture fixture;
+    fixture.push( 1.0f, 0.0f );
+    fixture._mover.setInputEnabled( false );
+    fixture.finishStep(); // 화면 전환 중에도 걸음은 끝난다
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Idle );
+    fixture.push( 1.0f, 0.0f );
+    SW_EXPECT_EQUAL( 3, fixture._mover.getTileX() );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, InteractWinsOverMoveAndIsConsumedOnce )
 {
-    OverworldFixture rig;
+    OverworldFixture fixture;
     ControlIntent    intent;
     intent._move = float2{ 1.0f, 0.0f };
     intent.setButton( OverworldFixture::kInteractButton, true );
     intent.addTrigger( OverworldFixture::kInteractButton, 0.0f, 0.0f, ControlViewTick::makePresent() );
-    rig._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
-    SW_EXPECT_EQUAL( 2, rig._mover.getTileX() );
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Interact );
-    SW_EXPECT_TRUE( rig._mover.consumeInteractRequest() );
-    SW_EXPECT_FALSE( rig._mover.consumeInteractRequest() );
+    fixture._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
+    SW_EXPECT_EQUAL( 2, fixture._mover.getTileX() );
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Interact );
+    SW_EXPECT_TRUE( fixture._mover.consumeInteractRequest() );
+    SW_EXPECT_FALSE( fixture._mover.consumeInteractRequest() );
 
-    rig.finishStep();
-    rig._mover.update( GameSeconds{ 0.0f }, intent, nullopt ); // 버튼이 없는 폰은 상호작용하지 않고 걷는다
-    SW_EXPECT_EQUAL( 3, rig._mover.getTileX() );
-    SW_EXPECT_FALSE( rig._mover.consumeInteractRequest() );
+    fixture.finishStep();
+    fixture._mover.update( GameSeconds{ 0.0f }, intent, nullopt ); // 버튼이 없는 폰은 상호작용하지 않고 걷는다
+    SW_EXPECT_EQUAL( 3, fixture._mover.getTileX() );
+    SW_EXPECT_FALSE( fixture._mover.consumeInteractRequest() );
 }
 
 // 결함: 걸음 시간 0 이면 타이머가 서지 않아 `Walk` 에 영원히 갇혀 다시는 입력을 받지 못했다.
 SW_TEST_CASE( OverworldTileMoverTest, InteractLockExpiresWithTimeAlone )
 {
-    OverworldFixture rig;
+    OverworldFixture fixture;
     ControlIntent    intent;
     intent.setButton( OverworldFixture::kInteractButton, true );
     intent.addTrigger( OverworldFixture::kInteractButton, 0.0f, 0.0f, ControlViewTick::makePresent() );
-    rig._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
-    rig._mover.advanceTime( GameSeconds{ 1.0f } ); // 대화가 열려 있는 동안
-    SW_EXPECT_TRUE( rig._mover.getLocomotion().getState() == LocomotionState::Idle );
+    fixture._mover.update( GameSeconds{ 0.0f }, intent, OverworldFixture::kInteractButton );
+    fixture._mover.advanceTime( GameSeconds{ 1.0f } ); // 대화가 열려 있는 동안
+    SW_EXPECT_TRUE( fixture._mover.getLocomotion().getState() == LocomotionState::Idle );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, ZeroStepTimeDoesNotLockTheWalker )
 {
-    OverworldFixture        rig;
-    OverworldTileMoverRules settings = getSettings( rig._mover );
+    OverworldFixture        fixture;
+    OverworldTileMoverRules settings = getSettings( fixture._mover );
     settings._step            = Duration::zero();
-    rig._mover.setSettings( settings );
-    rig.push( 1.0f, 0.0f );
-    rig.push( 1.0f, 0.0f );
-    SW_EXPECT_EQUAL( 4, rig._mover.getTileX() );
+    fixture._mover.setSettings( settings );
+    fixture.push( 1.0f, 0.0f );
+    fixture.push( 1.0f, 0.0f );
+    SW_EXPECT_EQUAL( 4, fixture._mover.getTileX() );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
 {
-    OverworldFixture rig;
+    OverworldFixture fixture;
     TileWarp         warp{};
     warp._tileX       = 3;
     warp._tileY       = 2;
     warp._targetMap   = "maps/next.tilemap.xml";
     warp._targetTileX = 7;
     warp._targetTileY = 8;
-    rig._map.setOrUpdateWarp( warp );
-    rig._map.setEncounter( 3, 2, true );
-    OverworldTileMoverRules settings = getSettings( rig._mover );
+    fixture._map.setOrUpdateWarp( warp );
+    fixture._map.setEncounter( 3, 2, true );
+    OverworldTileMoverRules settings = getSettings( fixture._mover );
     settings._encounterRate          = 1.0f;
-    rig._mover.setSettings( settings );
+    fixture._mover.setSettings( settings );
 
-    rig.walkRight();
+    fixture.walkRight();
     string path;
     int32  spawnX = 0;
     int32  spawnY = 0;
-    SW_REQUIRE_TRUE( rig._mover.consumeWarpRequest( path, spawnX, spawnY ) );
+    SW_REQUIRE_TRUE( fixture._mover.consumeWarpRequest( path, spawnX, spawnY ) );
     SW_EXPECT_TRUE( path == "maps/next.tilemap.xml" );
     SW_EXPECT_EQUAL( 7, spawnX );
     SW_EXPECT_EQUAL( 8, spawnY );
-    SW_EXPECT_FALSE( rig._mover.consumeWarpRequest( path, spawnX, spawnY ) );
-    SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
+    SW_EXPECT_FALSE( fixture._mover.consumeWarpRequest( path, spawnX, spawnY ) );
+    SW_EXPECT_FALSE( fixture._mover.consumeEncounterRequest() );
 }
 
 SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod )
 {
-    OverworldFixture rig;
-    rig._mover.setPosition( 0, 2 );
-    rig._map.setEncounter( 2, 2, true );
-    rig._map.setEncounter( 3, 2, true );
-    rig.walkRight(); // 1,2 는 조우 칸이 아니다
-    rig.walkRight();
-    SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
-    rig.walkRight(); // 조우 칸 두 걸음 = 주기 1 / 0.5
-    SW_EXPECT_TRUE( rig._mover.consumeEncounterRequest() );
-    SW_EXPECT_FALSE( rig._mover.consumeEncounterRequest() );
+    OverworldFixture fixture;
+    fixture._mover.setPosition( 0, 2 );
+    fixture._map.setEncounter( 2, 2, true );
+    fixture._map.setEncounter( 3, 2, true );
+    fixture.walkRight(); // 1,2 는 조우 칸이 아니다
+    fixture.walkRight();
+    SW_EXPECT_FALSE( fixture._mover.consumeEncounterRequest() );
+    fixture.walkRight(); // 조우 칸 두 걸음 = 주기 1 / 0.5
+    SW_EXPECT_TRUE( fixture._mover.consumeEncounterRequest() );
+    SW_EXPECT_FALSE( fixture._mover.consumeEncounterRequest() );
 
     OverworldFixture off;
     OverworldTileMoverRules offRules = getSettings( off._mover );
@@ -255,9 +255,9 @@ SW_TEST_CASE( OverworldTileMoverTest, EncounterCountsOnlyEncounterTilesByPeriod 
 
 SW_TEST_CASE( OverworldTileMoverTest, StateRoundTripsMidStep )
 {
-    OverworldFixture rig;
-    rig.push( 1.0f, 0.0f );
-    const vector<uint8> savedList = OverworldFixture::save( rig._mover );
+    OverworldFixture fixture;
+    fixture.push( 1.0f, 0.0f );
+    const vector<uint8> savedList = OverworldFixture::save( fixture._mover );
 
     OverworldFixture restored;
     Archive          reading( savedList.data(), savedList.size() );
@@ -272,8 +272,8 @@ SW_TEST_CASE( OverworldTileMoverTest, StateRoundTripsMidStep )
 // 결함: 꾸민 바이트의 워프 대기 + 빈 맵 경로를 받아 게임이 빈 경로로 맵을 옮기려 했다.
 SW_TEST_CASE( OverworldTileMoverTest, CraftedPendingWarpWithoutAMapIsRefused )
 {
-    OverworldFixture rig;
-    vector<uint8>    bytesList = OverworldFixture::save( rig._mover );
+    OverworldFixture fixture;
+    vector<uint8>    bytesList = OverworldFixture::save( fixture._mover );
     bytesList[OverworldFixture::findFlagByteOffset()] |= OverworldFixture::kWarpPendingBit;
 
     OverworldFixture target;
@@ -285,9 +285,9 @@ SW_TEST_CASE( OverworldTileMoverTest, CraftedPendingWarpWithoutAMapIsRefused )
 
 SW_TEST_CASE( OverworldTileMoverTest, TruncatedOrBadFlagBytesLeaveTheStateAlone )
 {
-    OverworldFixture rig;
-    rig._mover.setPosition( 4, 4 );
-    const vector<uint8> savedList = OverworldFixture::save( rig._mover );
+    OverworldFixture fixture;
+    fixture._mover.setPosition( 4, 4 );
+    const vector<uint8> savedList = OverworldFixture::save( fixture._mover );
 
     OverworldFixture target;
     Archive          truncated( savedList.data(), savedList.size() - 1 );

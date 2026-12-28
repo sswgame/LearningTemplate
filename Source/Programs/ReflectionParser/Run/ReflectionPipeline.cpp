@@ -202,10 +202,10 @@ namespace sw
             }
 
             /** @brief 스탬프의 `type` 줄(`FQN\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Type`). */
-            static string makeTypeLine( const string& fqn, const string& registeredName )
+            static string makeTypeLine( const string& fullyQualifiedName, const string& registeredName )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#\t%#", fqn, registeredName );
+                textBuilder.appendFormat( "%#\t%#", fullyQualifiedName, registeredName );
                 return textBuilder.toString();
             }
 
@@ -217,19 +217,19 @@ namespace sw
              */
             static bool validateShortNameCollision( const vector<string>& lines, const string& moduleName )
             {
-                unordered_map<string, string> nameToFqn;
+                unordered_map<string, string> nameToFullyQualifiedName;
                 bool                          bUnique = true;
                 for ( const string& line : lines )
                 {
-                    const size_t      tab        = line.find( '\t' );
-                    const string_view fqn        = string_view( line ).substr( 0, tab );
-                    const string_view name       = string_view( line ).substr( tab + 1 );
-                    const auto [iter, bInserted] = nameToFqn.emplace( StringUtil::toLower( name ), string( fqn ) );
-                    if ( bInserted || iter->second == fqn )
+                    const size_t      tab                = line.find( '\t' );
+                    const string_view fullyQualifiedName = string_view( line ).substr( 0, tab );
+                    const string_view name               = string_view( line ).substr( tab + 1 );
+                    const auto [iter, bInserted]         = nameToFullyQualifiedName.emplace( StringUtil::toLower( name ), string( fullyQualifiedName ) );
+                    if ( bInserted || iter->second == fullyQualifiedName )
                         continue;
                     SW_LOG_ERROR_ID( "ReflectionPipeline.ShortNameCollision",
                                      "Reflected types '%#' and '%#' in module '%#' share the short name '%#' - lookups by short name (scenes, prefabs, addComponentByName) would pick one silently. Rename one.",
-                                     iter->second, fqn, moduleName, name );
+                                     iter->second, fullyQualifiedName, moduleName, name );
                     bUnique = false;
                 }
                 return bUnique;
@@ -415,8 +415,8 @@ namespace sw
                 {
                     const ParsedTypeInfo& type = header._types[typeIndex];
                     out.appendFormat( "REFLECT %#", type._fullyQualifiedName );
-                    if ( type._parentFQN.empty() == false )
-                        out.appendFormat( " : %#", type._parentFQN );
+                    if ( type._parentFullyQualifiedName.empty() == false )
+                        out.appendFormat( " : %#", type._parentFullyQualifiedName );
                     if ( type._bComponentFactory == SW_TRUE )
                         out.append( "  [component factory]" );
                     if ( type._bAbstract == SW_TRUE )

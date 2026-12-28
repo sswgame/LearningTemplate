@@ -46,6 +46,49 @@ namespace
         graph["E"] = {};
         return graph;
     }
+
+    /** @brief 언로드 큐 테스트의 재료입니다. */
+    struct DeferredUnloadTestUtil
+    {
+        /** @brief 언제나 있는 시스템 라이브러리를 한 번 더 엽니다. 참조 수만 오르므로 큐가 내려도 프로세스에는 남습니다. */
+        static DynamicLibrary openSystemLibrary()
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            return DynamicLibrary::loadSystem( "kernel32.dll" );
+#elif defined( SW_PLATFORM_LINUX )
+            return DynamicLibrary::loadSystem( "libc.so.6" );
+#else
+    #error "Unsupported platform"
+#endif
+        }
+
+        /** @brief 내려갈 때 지워지는지 볼 섀도 복사본 자리의 파일을 만듭니다. */
+        static AbsolutePath makeShadowFile( string_view name )
+        {
+            const AbsolutePath path = test::makeScratchPath( name );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, "shadow" ).has_value() );
+            return path;
+        }
+    };
+
+    /** @brief 빌드 칸 테스트의 재료입니다. */
+    struct BuildProcessSlotTestUtil
+    {
+        /** @brief 끊지 않으면 테스트 시한(30 초)보다 오래 도는 자식을 띄웁니다. 끊겼으면 종료 코드가 0 이 아니다. */
+        static unique_ptr<Process> launchLongChild()
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            const ProcessCommand command = ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "120" } );
+#elif defined( SW_PLATFORM_POSIX )
+            const ProcessCommand command = ProcessCommand::fromSearchPath( "sleep", { "120" } );
+#else
+    #error "Unsupported platform"
+#endif
+            unique_ptr<Process> pProcess = make_unique<Process>();
+            SW_EXPECT_TRUE( pProcess->launch( command ) );
+            return pProcess;
+        }
+    };
 } // namespace
 
 /** @brief [ModuleHotReloadLogicTest] 의존하는 쪽 모으기: 간접까지 모으고 자기를 넣는다. 이미 든 이름과 표에 없는 뿌리는 더하지 않는다 */
@@ -156,33 +199,6 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsS
     manager.shutdown(); // 소멸자가 한 번 더 부른다 — 빈 매니저의 두 번째 종료도 안전하다
 }
 
-namespace
-{
-    /** @brief 언로드 큐 테스트의 재료입니다. */
-    struct DeferredUnloadTestUtil
-    {
-        /** @brief 언제나 있는 시스템 라이브러리를 한 번 더 엽니다. 참조 수만 오르므로 큐가 내려도 프로세스에는 남습니다. */
-        static DynamicLibrary openSystemLibrary()
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            return DynamicLibrary::loadSystem( "kernel32.dll" );
-#elif defined( SW_PLATFORM_LINUX )
-            return DynamicLibrary::loadSystem( "libc.so.6" );
-#else
-    #error "Unsupported platform"
-#endif
-        }
-
-        /** @brief 내려갈 때 지워지는지 볼 섀도 복사본 자리의 파일을 만듭니다. */
-        static AbsolutePath makeShadowFile( string_view name )
-        {
-            const AbsolutePath path = test::makeScratchPath( name );
-            SW_EXPECT_TRUE( FileUtil::writeFile( path, "shadow" ).has_value() );
-            return path;
-        }
-    };
-} // namespace
-
 /** @brief [ModuleHotReloadLogicTest] 언로드 큐: 상한을 넘으면 가장 오래된 배치가 통째로 내려가고 복사본이 지워진다. 비어 있어도 안전하고 unloadAll 은 전부 내린다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadKeepsRecentBatches )
 {
@@ -284,28 +300,6 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyCopiesDebugSymbolsOnlyWhenAske
         ModuleShadowCopy::removeArtifacts( shadowPath );
     }
 }
-
-namespace
-{
-    /** @brief 빌드 칸 테스트의 재료입니다. */
-    struct BuildProcessSlotTestUtil
-    {
-        /** @brief 끊지 않으면 테스트 시한(30 초)보다 오래 도는 자식을 띄웁니다. 끊겼으면 종료 코드가 0 이 아니다. */
-        static unique_ptr<Process> launchLongChild()
-        {
-#if defined( SW_PLATFORM_WINDOWS )
-            const ProcessCommand command = ProcessCommand::fromSearchPath( "ping.exe", { "127.0.0.1", "-n", "120" } );
-#elif defined( SW_PLATFORM_POSIX )
-            const ProcessCommand command = ProcessCommand::fromSearchPath( "sleep", { "120" } );
-#else
-    #error "Unsupported platform"
-#endif
-            unique_ptr<Process> pProcess = make_unique<Process>();
-            SW_EXPECT_TRUE( pProcess->launch( command ) );
-            return pProcess;
-        }
-    };
-} // namespace
 
 /**
  * @brief [ModuleHotReloadLogicTest] 빌드를 띄운 뒤 칸에 넣기 전에 온 취소는 넣을 때 그 빌드를 끊는다

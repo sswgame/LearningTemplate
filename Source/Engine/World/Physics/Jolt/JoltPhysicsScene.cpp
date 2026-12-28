@@ -544,6 +544,12 @@ namespace sw
                 return savedList.size();
             }
         };
+
+        /**
+         * @brief Jolt `SaveState` 로 싣는 상태입니다. 관절 구속은 여기서 뺀다 — Jolt 는 구속 상태를 시스템 안 구속 차례로 짝짓는데 관절은 컴포넌트가 다른 차례로 다시 지을 수 있다.
+         *        구속은 바디 짝 표 자리로 하나씩 따로 뜬다(`collectSimulationConstraints`).
+         */
+        constexpr JPH::EStateRecorderState kSimulationStateParts = JPH::EStateRecorderState::Global | JPH::EStateRecorderState::Bodies | JPH::EStateRecorderState::Contacts;
     } // namespace
 
     JoltPhysicsScene::JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem )
@@ -2187,15 +2193,6 @@ namespace sw
         _system.GetBodyInterface().AddBody( bodyID, JPH::EActivation::DontActivate ); // 깨어 있음은 상태 바이트가 정한다
         return true;
     }
-
-    namespace
-    {
-        /**
-         * @brief Jolt `SaveState` 로 싣는 상태입니다. 관절 구속은 여기서 뺀다 — Jolt 는 구속 상태를 시스템 안 구속 차례로 짝짓는데 관절은 컴포넌트가 다른 차례로 다시 지을 수 있다.
-         *        구속은 바디 짝 표 자리로 하나씩 따로 뜬다(`collectSimulationConstraints`).
-         */
-        constexpr JPH::EStateRecorderState kSimulationStateParts = JPH::EStateRecorderState::Global | JPH::EStateRecorderState::Bodies | JPH::EStateRecorderState::Contacts;
-    } // namespace
 
     /**
      * @brief 시뮬레이션 상태 바이트입니다. 엔진 칸(바디 짝 표 · 접촉 쌍 · 구속 · 캐릭터 · 소프트 바디) 뒤에 Jolt 시스템 바이트를 길이 없이 붙인다.

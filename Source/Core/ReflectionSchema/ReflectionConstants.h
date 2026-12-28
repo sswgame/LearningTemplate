@@ -28,7 +28,7 @@ namespace sw::constant::reflection
     inline constexpr size_t kLinearSearchThreshold = 4;
     /**
      * @brief 부모 체인을 걸을 때의 걸음 상한입니다.
-     * @details `_parentFQN` 은 코드젠이 적는 값이지만 `registerClass` 는 공개 API 라 순환(A→B→A)을
+     * @details `_parentFullyQualifiedName` 은 코드젠이 적는 값이지만 `registerClass` 는 공개 API 라 순환(A→B→A)을
      *          막지 못합니다. 방문 목록을 힙에 만들어 막는 대신 걸음 수를 세면, 캐스트 한 번에 할당이
      *          없고 순환이어도 여기서 멈춥니다. 실제 체인은 다섯을 넘지 않습니다. 깊이 칸은 사슬 배열(`TypeChain`)의 칸 수이기도 하다.
      */
@@ -66,10 +66,10 @@ namespace sw
          * @brief FQN(`sw::EState::Idle`)의 마지막 범위 이름(`Idle`)입니다. 구분자가 없거나 끝에 있으면 그대로 돌려줍니다.
          * @details 레지스트리의 잎 이름 찾기와 ReflectionParser(`TypeSpelling::getScopeLeaf`)가 이 규칙 하나를 쓴다. 파서가 링크 없이 읽게 헤더의 constexpr 로 둔다.
          */
-        [[nodiscard]] static constexpr string_view getScopeLeaf( const string_view fqn ) noexcept
+        [[nodiscard]] static constexpr string_view getScopeLeaf( const string_view fullyQualifiedName ) noexcept
         {
-            const size_t last = fqn.rfind( constant::reflection::kScopeDelimiter );
-            return ( last != string_view::npos && last + 2 < fqn.size() ) ? fqn.substr( last + 2 ) : fqn;
+            const size_t last = fullyQualifiedName.rfind( constant::reflection::kScopeDelimiter );
+            return ( last != string_view::npos && last + 2 < fullyQualifiedName.size() ) ? fullyQualifiedName.substr( last + 2 ) : fullyQualifiedName;
         }
 
         /**

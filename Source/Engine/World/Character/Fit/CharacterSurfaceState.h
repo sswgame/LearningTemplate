@@ -137,6 +137,9 @@ namespace sw
         uint32 markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outTornList ) const;
 
     private:
+        static constexpr float32 kTriangleCornerCount = 3.0f; ///< 무게중심은 세 꼭짓점의 평균이다
+
+    private:
         vector<float32> _texels;
         int2            _paintedMin;
         int2            _paintedMax;

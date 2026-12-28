@@ -134,6 +134,59 @@ namespace
             room._direction = -room._direction;
         }
     };
+
+    /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
+    class SeatViewTestPolicy final : public ITurnGame
+    {
+    public:
+        bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
+        {
+            outView = { static_cast<uint8>( seat ), static_cast<uint8>( room._actions.size() ) };
+            return true;
+        }
+    };
+
+    /** @brief 행동 하나로 판이 끝나는 정책입니다. */
+    class OneActionPolicy final : public ITurnGame
+    {
+    public:
+        bool isRoomFinished( const TurnRoom& room ) const override { return room._actions.empty() == false; }
+    };
+
+    /** @brief 방 하나뿐인 서버입니다 — 되돌리지 않으면 다음 판을 열 수 없습니다. */
+    struct TurnRelayReleaseTest : TurnRelayTest
+    {
+        static constexpr Duration kSecond = Duration::fromSeconds( 1 );
+
+        OneActionPolicy _policy;
+
+        TurnRelayReleaseTest()
+            : TurnRelayTest{}
+            , _policy{}
+        {
+            TurnRelayDesc config;
+            config._seatCount     = 2;
+            config._maxRoomCount  = 1;
+            config._finishedRoom  = Duration::fromSeconds( 10 );
+            config._abandonedRoom = Duration::fromSeconds( 20 );
+            SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
+        }
+
+        /** @brief 두 사람이 앉아 첫 행동으로 판을 끝냅니다. */
+        void finishRoom()
+        {
+            startRoom();
+            (void)relay( 0 ).submitAction( makeAction( 1 ) );
+            poll();
+            SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bFinished == SW_TRUE );
+        }
+
+        [[nodiscard]] static TurnRejectReason takeLastReason( TurnRelayClient& client )
+        {
+            const vector<TurnRelayEvent> events = pollAll( client );
+            return events.empty() ? TurnRejectReason::NotYourTurn : events.back()._reason;
+        }
+    };
 } // namespace
 
 // 자리 수만큼 차면 시작하고, 각자 자리 · 토큰을 받는다. 토큰은 서로 다르고 시드가 같으면 같다.
@@ -266,24 +319,24 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsBeforeStartOrOutsideAreRejected )
 // 정책이 허용과 차례를 정한다. 자기 차례인데 거절되면 규칙 위반이다.
 SW_TEST_CASE( TurnRelayPolicyTest, PolicyDecidesAndCanChangeDirection )
 {
-    TurnRelayTest  rig;
+    TurnRelayTest  fixture;
     EvenOnlyPolicy policy;
     TurnRelayDesc  config;
     config._seatCount = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
-    rig.startRoom();
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
 
-    (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( 3 ) );
-    rig.poll();
-    const vector<TurnRelayEvent> events = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( 3 ) );
+    fixture.poll();
+    const vector<TurnRelayEvent> events = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     SW_REQUIRE_EQUAL( events.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( events[0]._reason == TurnRejectReason::InvalidAction );
 
-    (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( 4 ) );
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 7 )->_direction, -1 );
-    SW_EXPECT_EQUAL( rig._server.findRoom( 7 )->_currentSeat, 0 );
+    (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( 4 ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 7 )->_direction, -1 );
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 7 )->_currentSeat, 0 );
 }
 
 // 기본 정책은 방향을 뒤집어도 자리 범위 안에서 돈다.
@@ -530,30 +583,30 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
 // 결함: 받은 메시지마다 방 · 기록을 끝없이 늘릴 수 있었다 - 방 수와 방의 행동 수에 상한을 둔다(설정).
 SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
 {
-    TurnRelayTest rig;
+    TurnRelayTest fixture;
     TurnRelayDesc config;
     config._seatCount         = 1;
     config._maxRoomCount      = 2;
     config._maxActionsPerRoom = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
 
-    rig.addClient()._relay.join( 1 );
-    rig.addClient()._relay.join( 2 );
-    rig.addClient()._relay.join( 3 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._server.findRoom( 3 ) == nullptr );
-    const vector<TurnRelayEvent> deniedList = TurnRelayTest::pollAll( rig.relay( 2 ) );
+    fixture.addClient()._relay.join( 1 );
+    fixture.addClient()._relay.join( 2 );
+    fixture.addClient()._relay.join( 3 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._server.findRoom( 3 ) == nullptr );
+    const vector<TurnRelayEvent> deniedList = TurnRelayTest::pollAll( fixture.relay( 2 ) );
     SW_REQUIRE_EQUAL( deniedList.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( deniedList[0]._reason == TurnRejectReason::ServerFull );
 
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
     for ( uint8 value = 0; value < 3; ++value )
     {
-        (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( value ) );
+        (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( value ) );
     }
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_actions.size(), size_t{ 2 } );
-    vector<TurnRelayEvent> events    = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 1 )->_actions.size(), size_t{ 2 } );
+    vector<TurnRelayEvent> events    = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     bool                   bHistoryFull = false;
     for ( const TurnRelayEvent& event : events )
     {
@@ -593,31 +646,31 @@ SW_TEST_CASE_F( TurnRelayTest, RoomFloodIsRefused )
 // 결함: 방당 · 서버 전체 바이트 상한이 없어 방 수 × 행동 수 × 8 KB 까지 쌓였다 - 바이트 상한을 넘는 행동은 거절한다.
 SW_TEST_CASE( TurnRelayPolicyTest, ActionBytesAreCappedPerRoomAndInTotal )
 {
-    TurnRelayTest rig;
+    TurnRelayTest fixture;
     TurnRelayDesc config;
     config._seatCount             = 1;
     config._maxActionBytesPerRoom = 5;
     config._maxTotalActionBytes   = 7;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
-    rig.addClient()._relay.join( 1 );
-    rig.addClient()._relay.join( 2 );
-    rig.poll();
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
-    (void)TurnRelayTest::pollAll( rig.relay( 1 ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
+    fixture.addClient()._relay.join( 1 );
+    fixture.addClient()._relay.join( 2 );
+    fixture.poll();
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
+    (void)TurnRelayTest::pollAll( fixture.relay( 1 ) );
 
     const vector<uint8> threeBytes{ 1, 2, 3 };
-    (void)rig.relay( 0 ).submitAction( threeBytes );
-    (void)rig.relay( 0 ).submitAction( threeBytes ); // 방 1 은 6 바이트가 되므로 거절
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_actions.size(), size_t{ 1 } );
-    vector<TurnRelayEvent> events = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)fixture.relay( 0 ).submitAction( threeBytes );
+    (void)fixture.relay( 0 ).submitAction( threeBytes ); // 방 1 은 6 바이트가 되므로 거절
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 1 )->_actions.size(), size_t{ 1 } );
+    vector<TurnRelayEvent> events = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     SW_REQUIRE_FALSE( events.empty() );
     SW_EXPECT_TRUE( events.back()._type == TurnRelayEvent::Type::ActionRejected && events.back()._reason == TurnRejectReason::HistoryFull );
 
-    (void)rig.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
-    rig.poll();
-    SW_EXPECT_TRUE( rig._server.findRoom( 2 )->_actions.empty() );
-    events = TurnRelayTest::pollAll( rig.relay( 1 ) );
+    (void)fixture.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._server.findRoom( 2 )->_actions.empty() );
+    events = TurnRelayTest::pollAll( fixture.relay( 1 ) );
     SW_REQUIRE_FALSE( events.empty() );
     SW_EXPECT_TRUE( events.back()._reason == TurnRejectReason::ServerFull );
 }
@@ -702,98 +755,39 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
     SW_EXPECT_EQUAL( peers._sentList.size(), size_t{ 1 } );
 }
 
-namespace
-{
-    /** @brief 자리마다 자기 번호와 행동 수만 보이는 정책입니다. */
-    class SeatViewTestPolicy final : public ITurnGame
-    {
-    public:
-        bool writeSeatView( const TurnRoom& room, int32 seat, vector<uint8>& outView ) const override
-        {
-            outView = { static_cast<uint8>( seat ), static_cast<uint8>( room._actions.size() ) };
-            return true;
-        }
-    };
-} // namespace
-
 /** @brief [TurnRelayViewTest] 자리의 모습은 그 자리에만 간다 — 시작 때, 행동마다, 돌아왔을 때 가장 새 것 하나. 창이 차면 `update` 가 그때의 모습을 보낸다 */
 SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 {
     SeatViewTestPolicy policy;
-    TurnRelayTest      rig;
+    TurnRelayTest      fixture;
     TurnRelayDesc      config;
     config._seatCount = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
-    rig.startRoom();
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_EQUAL( size_t( 2 ), rig.relay( index ).getView().size() );
-        SW_EXPECT_EQUAL( rig.relay( index ).getSeat(), static_cast<int32>( rig.relay( index ).getView()[0] ) );
-        SW_EXPECT_EQUAL( uint8( 0 ), rig.relay( index ).getView()[1] );
+        SW_REQUIRE_EQUAL( size_t( 2 ), fixture.relay( index ).getView().size() );
+        SW_EXPECT_EQUAL( fixture.relay( index ).getSeat(), static_cast<int32>( fixture.relay( index ).getView()[0] ) );
+        SW_EXPECT_EQUAL( uint8( 0 ), fixture.relay( index ).getView()[1] );
     }
 
-    const int32 firstSeat = rig._server.findRoom( 7 )->_currentSeat;
+    const int32 firstSeat = fixture._server.findRoom( 7 )->_currentSeat;
     for ( int32 index = 0; index < 2; ++index )
     {
-        if ( rig.relay( index ).getSeat() == firstSeat )
-            (void)rig.relay( index ).submitAction( vector<uint8>{ 1 } );
+        if ( fixture.relay( index ).getSeat() == firstSeat )
+            (void)fixture.relay( index ).submitAction( vector<uint8>{ 1 } );
     }
-    rig.poll();
+    fixture.poll();
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_EXPECT_EQUAL( rig.relay( index ).getSeat(), static_cast<int32>( rig.relay( index ).getView()[0] ) );
-        SW_EXPECT_EQUAL( uint8( 1 ), rig.relay( index ).getView()[1] );
+        SW_EXPECT_EQUAL( fixture.relay( index ).getSeat(), static_cast<int32>( fixture.relay( index ).getView()[0] ) );
+        SW_EXPECT_EQUAL( uint8( 1 ), fixture.relay( index ).getView()[1] );
     }
 
     // 다른 방으로 가면 지난 방의 모습을 버린다.
-    rig.relay( 0 ).join( 8 );
-    SW_EXPECT_TRUE( rig.relay( 0 ).getView().empty() );
+    fixture.relay( 0 ).join( 8 );
+    SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
 }
-
-namespace
-{
-    /** @brief 행동 하나로 판이 끝나는 정책입니다. */
-    class OneActionPolicy final : public ITurnGame
-    {
-    public:
-        bool isRoomFinished( const TurnRoom& room ) const override { return room._actions.empty() == false; }
-    };
-
-    /** @brief 방 하나뿐인 서버입니다 — 되돌리지 않으면 다음 판을 열 수 없습니다. */
-    struct TurnRelayReleaseTest : TurnRelayTest
-    {
-        static constexpr Duration kSecond = Duration::fromSeconds( 1 );
-
-        OneActionPolicy _policy;
-
-        TurnRelayReleaseTest()
-            : TurnRelayTest{}
-            , _policy{}
-        {
-            TurnRelayDesc config;
-            config._seatCount     = 2;
-            config._maxRoomCount  = 1;
-            config._finishedRoom  = Duration::fromSeconds( 10 );
-            config._abandonedRoom = Duration::fromSeconds( 20 );
-            SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
-        }
-
-        /** @brief 두 사람이 앉아 첫 행동으로 판을 끝냅니다. */
-        void finishRoom()
-        {
-            startRoom();
-            (void)relay( 0 ).submitAction( makeAction( 1 ) );
-            poll();
-            SW_REQUIRE_TRUE( _server.findRoom( 7 ) != nullptr && _server.findRoom( 7 )->_bFinished == SW_TRUE );
-        }
-
-        [[nodiscard]] static TurnRejectReason takeLastReason( TurnRelayClient& client )
-        {
-            const vector<TurnRelayEvent> events = pollAll( client );
-            return events.empty() ? TurnRejectReason::NotYourTurn : events.back()._reason;
-        }
-    };
-} // namespace
 
 // 판이 끝나고 두 자리가 떠나면(떠남 메시지 · 끊김) 방을 되돌려 같은 번호로 새 판을 연다.
 SW_TEST_CASE_F( TurnRelayReleaseTest, FinishedRoomIsReusedAfterBothLeave )

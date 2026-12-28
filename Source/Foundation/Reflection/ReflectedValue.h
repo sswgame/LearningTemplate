@@ -211,7 +211,7 @@ namespace sw
             if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
                 return ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
             else
-                return typeFqn<T>();
+                return typeFullyQualifiedName<T>();
         }
     };
 

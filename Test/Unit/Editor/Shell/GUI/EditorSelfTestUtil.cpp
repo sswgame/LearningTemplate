@@ -27,7 +27,7 @@ namespace sw::editor
         ImGui::SetNextWindowViewport( pMainViewport->ID );
         ImGui::SetNextWindowPos( ImVec2( pMainViewport->WorkPos.x + 40.0f, pMainViewport->WorkPos.y + 40.0f ), ImGuiCond_Always );
         ImGui::SetNextWindowSize( ImVec2( 480.0f, 240.0f ), ImGuiCond_Always );
-        ImGui::Begin( kProbeWindowName, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
+        ImGui::Begin( kTestWindowName, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
     }
 
     GameObjectManager* EditorSelfTestUtil::getActiveManager( test::TestStepContext& context )

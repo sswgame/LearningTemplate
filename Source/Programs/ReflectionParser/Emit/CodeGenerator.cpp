@@ -105,13 +105,13 @@ namespace sw
              *          구조체면 `DescProvider` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
              *          @p bEnum 이면 열쇠에 `revealHiddenEnum` friend 를 선언한다.
              */
-            static string makeDescProviderKey( const bool bHidden, const bool bEnum, const string& typeIdentifier, const string& fqn, string& outKeyDeclaration )
+            static string makeDescProviderKey( const bool bHidden, const bool bEnum, const string& typeIdentifier, const string& fullyQualifiedName, string& outKeyDeclaration )
             {
                 outKeyDeclaration.clear();
                 if ( bHidden == false )
-                    return fqn;
+                    return fullyQualifiedName;
                 StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다\n\tstruct ", fqn );
+                builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다\n\tstruct ", fullyQualifiedName );
                 const uint32 keyStart = builder.size();
                 builder.appendFormat( "DescProviderKey_%#", typeIdentifier );
                 const uint32 keyLength = builder.size() - keyStart;
@@ -164,12 +164,12 @@ namespace sw
             }
 
             /** @brief 에디터 메타데이터 줄 표와 정적 등록(@p pType 는 `Type` · `Enum`)을 출력합니다. 줄이 없으면 아무것도 쓰지 않고 false 입니다. */
-            static bool emitEditorRowTable( CodeEmit& emit, const string& fqn, const utf8* pType, const vector<string>& rowList )
+            static bool emitEditorRowTable( CodeEmit& emit, const string& fullyQualifiedName, const utf8* pType, const vector<string>& rowList )
             {
                 if ( rowList.empty() )
                     return false;
-                const string id = CodeGenerator::sanitizeIdentifier( fqn );
-                emit.linef( "// ── %#", fqn );
+                const string id = CodeGenerator::sanitizeIdentifier( fullyQualifiedName );
+                emit.linef( "// ── %#", fullyQualifiedName );
                 emit.linef( "static constexpr ::sw::EditorMetadataRow kRows_%#[] =", id );
                 emit.line( "{" );
                 emit.push();
@@ -179,7 +179,7 @@ namespace sw
                 }
                 emit.pop();
                 emit.line( "};" );
-                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pType, id, CodeEmit::quoted( fqn ), id,
+                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pType, id, CodeEmit::quoted( fullyQualifiedName ), id,
                             static_cast<uint32>( rowList.size() ) );
                 emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pType, id, id );
                 emit.blank();
@@ -682,7 +682,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> head;
             head.appendFormat( "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
-                               CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
+                               CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFullyQualifiedName : string{} ), CodeEmit::quoted( _moduleName ) );
             parts.push_back( head.toString() );
         }
         vector<string> flags;
@@ -715,7 +715,7 @@ namespace sw
         {
             for ( const ParsedInterfaceExport& entry : typeInfo._interfaceExports )
             {
-                emit.linef( "static_assert( std::is_base_of_v<::%#, decltype( Self::%# )>, \"port %# must derive from %#\" );", entry._interfaceFQN, entry._portMember,
+                emit.linef( "static_assert( std::is_base_of_v<::%#, decltype( Self::%# )>, \"port %# must derive from %#\" );", entry._interfaceFullyQualifiedName, entry._portMember,
                             entry._portMember, entry._interfaceSpelling );
             }
             emit.line( "static constexpr TypeInterfaceDesc kInterfaces[] =" );
@@ -723,7 +723,7 @@ namespace sw
             emit.push();
             for ( const ParsedInterfaceExport& entry : typeInfo._interfaceExports )
             {
-                emit.linef( "{ %#, static_cast<::uint32>( offsetof( Self, %# ) ) },", CodeEmit::quoted( entry._interfaceFQN ), entry._portMember );
+                emit.linef( "{ %#, static_cast<::uint32>( offsetof( Self, %# ) ) },", CodeEmit::quoted( entry._interfaceFullyQualifiedName ), entry._portMember );
             }
             emit.pop();
             emit.line( "};" );
@@ -975,11 +975,11 @@ namespace sw
 
     void CodeGenerator::emitFlagTrait( CodeEmit& emit, const string_view flagEnum )
     {
-        const size_t      tab            = flagEnum.find( '\t' );
-        const string_view underlyingType = flagEnum.substr( 0, tab );
-        const string_view fqn            = flagEnum.substr( tab + 1 );
+        const size_t      tab                = flagEnum.find( '\t' );
+        const string_view underlyingType     = flagEnum.substr( 0, tab );
+        const string_view fullyQualifiedName = flagEnum.substr( tab + 1 );
         string_view       namespacePath;
-        const string_view enumName = TypeSpelling::splitLastScope( fqn, namespacePath );
+        const string_view enumName = TypeSpelling::splitLastScope( fullyQualifiedName, namespacePath );
 
         // 원본 헤더를 include 하지 않고 전방 선언한다(불투명 열거형 선언은 완전한 타입이라 특수화에 충분하다). 우산은 타깃의 모든 TU 에 `/FI` 로 들어가므로
         // 원본을 들이면 그 헤더가 끌어오는 것이 다른 헤더들의 include 누락을 통째로 가린다.
@@ -987,7 +987,7 @@ namespace sw
             emit.linef( "enum class %# : %#;", enumName, underlyingType );
         else
             emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, underlyingType );
-        emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", fqn );
+        emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", fullyQualifiedName );
     }
 
     string CodeGenerator::makeCtorLookupName( const ParsedFunctionInfo& method, const ParserSession& session )
@@ -1015,9 +1015,9 @@ namespace sw
         return b.toString();
     }
 
-    string CodeGenerator::sanitizeIdentifier( string_view fqn )
+    string CodeGenerator::sanitizeIdentifier( string_view fullyQualifiedName )
     {
-        const vector<string_view> parts = TypeSpelling::splitScopes( fqn );
+        const vector<string_view> parts = TypeSpelling::splitScopes( fullyQualifiedName );
         string                    result;
         for ( size_t partIndex = 0; partIndex < parts.size(); ++partIndex )
         {

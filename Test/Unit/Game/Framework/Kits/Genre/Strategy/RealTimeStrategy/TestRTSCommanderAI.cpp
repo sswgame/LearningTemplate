@@ -146,7 +146,6 @@ namespace
             return event;
         }
     };
-    using Rig = CommanderFixture;
 
     struct RTSCommanderAITestUtil
     {
@@ -172,11 +171,11 @@ SW_TEST_CASE( RTSCommanderAITest, DoesNotThinkWithoutWorldOrPlayer )
     idle.update( GameSeconds{ 1.0f } ); // 시작하지 않아도 죽지 않는다
     SW_EXPECT_EQUAL( -1, test::ReflectedFieldRead::read<int32>( idle, kPlayerField ) );
 
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig.start( &Rig::taskCountThink, 9 );
-    rig.think();
-    SW_EXPECT_EQUAL( 0, Rig::s_thinkCount );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture.start( &CommanderFixture::taskCountThink, 9 );
+    fixture.think();
+    SW_EXPECT_EQUAL( 0, CommanderFixture::s_thinkCount );
 }
 
 /**
@@ -184,17 +183,17 @@ SW_TEST_CASE( RTSCommanderAITest, DoesNotThinkWithoutWorldOrPlayer )
  */
 SW_TEST_CASE( RTSCommanderAITest, ThinksAtOnceThenWaitsForTheInterval )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkInterval = Duration::fromMilliseconds( 500 );
-    rig.start( &Rig::taskCountThink );
-    rig._ai.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_EQUAL( 1, Rig::s_thinkCount );
-    rig._ai.update( GameSeconds{ 0.1f } );
-    rig._ai.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_EQUAL( 1, Rig::s_thinkCount );
-    rig._ai.update( GameSeconds{ 0.4f } );
-    SW_EXPECT_EQUAL( 2, Rig::s_thinkCount );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._settings._thinkInterval = Duration::fromMilliseconds( 500 );
+    fixture.start( &CommanderFixture::taskCountThink );
+    fixture._ai.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 1, CommanderFixture::s_thinkCount );
+    fixture._ai.update( GameSeconds{ 0.1f } );
+    fixture._ai.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 1, CommanderFixture::s_thinkCount );
+    fixture._ai.update( GameSeconds{ 0.4f } );
+    SW_EXPECT_EQUAL( 2, CommanderFixture::s_thinkCount );
 }
 
 /**
@@ -202,16 +201,16 @@ SW_TEST_CASE( RTSCommanderAITest, ThinksAtOnceThenWaitsForTheInterval )
  */
 SW_TEST_CASE( RTSCommanderAITest, ThinkRateDoesNotDependOnFrameTime )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkInterval = Duration::fromMilliseconds( 500 );
-    rig.start( &Rig::taskCountThink );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._settings._thinkInterval = Duration::fromMilliseconds( 500 );
+    fixture.start( &CommanderFixture::taskCountThink );
     for ( int32 frame = 0; frame < 50; ++frame ) // 10 초
     {
-        rig._ai.update( GameSeconds{ 0.2f } );
+        fixture._ai.update( GameSeconds{ 0.2f } );
     }
-    SW_EXPECT_TRUE( Rig::s_thinkCount >= 20 );
-    SW_EXPECT_TRUE( Rig::s_thinkCount <= 21 );
+    SW_EXPECT_TRUE( CommanderFixture::s_thinkCount >= 20 );
+    SW_EXPECT_TRUE( CommanderFixture::s_thinkCount <= 21 );
 }
 
 /**
@@ -219,31 +218,31 @@ SW_TEST_CASE( RTSCommanderAITest, ThinkRateDoesNotDependOnFrameTime )
  */
 SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._defendRadius = 10.0f;
-    rig.start( &Rig::taskCountThink );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._settings._defendRadius = 10.0f;
+    fixture.start( &CommanderFixture::taskCountThink );
 
-    rig._ai.notify( rig.makeAttackEvent( float3{ 40.0f, 0.0f, 40.0f } ) );
-    SW_EXPECT_TRUE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) ); // 본진 없음
-    rig.start( &Rig::taskCountThink );                               // 블랙보드를 비운다
-    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
+    fixture._ai.notify( fixture.makeAttackEvent( float3{ 40.0f, 0.0f, 40.0f } ) );
+    SW_EXPECT_TRUE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) ); // 본진 없음
+    fixture.start( &CommanderFixture::taskCountThink );                               // 블랙보드를 비운다
+    SW_EXPECT_FALSE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) );
 
-    const RTSUnitID depotID = rig.spawnDepot();
+    const RTSUnitID depotID = fixture.spawnDepot();
     SW_REQUIRE_TRUE( depotID.isValid() );
-    const float3 depot = rig._world->findUnit( depotID )->_position;
+    const float3 depot = fixture._world->findUnit( depotID )->_position;
 
-    rig._ai.notify( rig.makeAttackEvent( depot + float3{ 30.0f, 0.0f, 0.0f } ) ); // 반경 밖
-    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
-    rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f }, 1 ) ); // 다른 플레이어
-    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
-    RTSEvent otherType = rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } );
+    fixture._ai.notify( fixture.makeAttackEvent( depot + float3{ 30.0f, 0.0f, 0.0f } ) ); // 반경 밖
+    SW_EXPECT_FALSE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) );
+    fixture._ai.notify( fixture.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f }, 1 ) ); // 다른 플레이어
+    SW_EXPECT_FALSE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) );
+    RTSEvent otherType = fixture.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } );
     otherType._type    = RTSEvent::Type::UnitDied;
-    rig._ai.notify( otherType );
-    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
+    fixture._ai.notify( otherType );
+    SW_EXPECT_FALSE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) );
 
-    rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } ) );
-    const sw::optional<float3> threat = getBlackboard( rig._ai ).get( Rig::kThreat );
+    fixture._ai.notify( fixture.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } ) );
+    const sw::optional<float3> threat = getBlackboard( fixture._ai ).get( CommanderFixture::kThreat );
     SW_REQUIRE_TRUE( threat.has_value() );
     SW_EXPECT_NEAR( depot._x + 2.0f, threat->_x, 1.0e-4f );
 }
@@ -253,23 +252,23 @@ SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
  */
 SW_TEST_CASE( RTSCommanderAITest, DefendSendsArmyAndClearsThreat )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    const RTSUnitID marineID = rig.spawnMarine();
-    const RTSUnitID workerID = rig.spawnWorker();
-    rig.start( "rts.defend" );
-    rig.think();
-    SW_EXPECT_NULL( rig.findOrder( marineID ) );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    const RTSUnitID marineID = fixture.spawnMarine();
+    const RTSUnitID workerID = fixture.spawnWorker();
+    fixture.start( "rts.defend" );
+    fixture.think();
+    SW_EXPECT_NULL( fixture.findOrder( marineID ) );
 
     const float3 threat{ 20.0f, 0.0f, 20.0f };
-    rig._ai.notify( rig.makeAttackEvent( threat ) );
-    rig.think();
-    const RTSOrder* pOrder = rig.findOrder( marineID );
+    fixture._ai.notify( fixture.makeAttackEvent( threat ) );
+    fixture.think();
+    const RTSOrder* pOrder = fixture.findOrder( marineID );
     SW_REQUIRE_NOT_NULL( pOrder );
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::AttackMove );
     SW_EXPECT_NEAR( threat._x, pOrder->_target._x, 1.0e-4f );
-    SW_EXPECT_NULL( rig.findOrder( workerID ) );
-    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
+    SW_EXPECT_NULL( fixture.findOrder( workerID ) );
+    SW_EXPECT_FALSE( getBlackboard( fixture._ai ).isSet( CommanderFixture::kThreat ) );
 }
 
 /**
@@ -277,17 +276,17 @@ SW_TEST_CASE( RTSCommanderAITest, DefendSendsArmyAndClearsThreat )
  */
 SW_TEST_CASE( RTSCommanderAITest, GatherIdleSendsOnlyWorkersWhenDepotAndMineralsExist )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    const RTSUnitID workerID = rig.spawnWorker();
-    const RTSUnitID marineID = rig.spawnMarine();
-    rig.start( "rts.gatherIdle" );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    const RTSUnitID workerID = fixture.spawnWorker();
+    const RTSUnitID marineID = fixture.spawnMarine();
+    fixture.start( "rts.gatherIdle" );
 
-    SW_REQUIRE_TRUE( rig.spawnDepot( 1 ).isValid() ); // 남의 본진은 내 본진이 아니다
-    rig.think();
-    SW_EXPECT_NULL( rig.findOrder( workerID ) );
+    SW_REQUIRE_TRUE( fixture.spawnDepot( 1 ).isValid() ); // 남의 본진은 내 본진이 아니다
+    fixture.think();
+    SW_EXPECT_NULL( fixture.findOrder( workerID ) );
 
-    Rig noMinerals;
+    CommanderFixture noMinerals;
     SW_REQUIRE_TRUE( noMinerals.setUp() );
     const RTSUnitID loneWorkerID = noMinerals.spawnWorker();
     SW_REQUIRE_TRUE( noMinerals.spawnDepot().isValid() );
@@ -295,7 +294,7 @@ SW_TEST_CASE( RTSCommanderAITest, GatherIdleSendsOnlyWorkersWhenDepotAndMinerals
     noMinerals.think();
     SW_EXPECT_NULL( noMinerals.findOrder( loneWorkerID ) );
 
-    Rig ready;
+    CommanderFixture ready;
     SW_REQUIRE_TRUE( ready.setUp() );
     const RTSUnitID readyWorkerID = ready.spawnWorker();
     const RTSUnitID readyMarineID = ready.spawnMarine();
@@ -309,7 +308,7 @@ SW_TEST_CASE( RTSCommanderAITest, GatherIdleSendsOnlyWorkersWhenDepotAndMinerals
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::Gather );
     SW_EXPECT_TRUE( pOrder->_targetUnit == mineralID );
     SW_EXPECT_NULL( ready.findOrder( readyMarineID ) );
-    SW_EXPECT_NULL( rig.findOrder( marineID ) );
+    SW_EXPECT_NULL( fixture.findOrder( marineID ) );
 }
 
 /**
@@ -317,21 +316,21 @@ SW_TEST_CASE( RTSCommanderAITest, GatherIdleSendsOnlyWorkersWhenDepotAndMinerals
  */
 SW_TEST_CASE( RTSCommanderAITest, TrainWorkersStopsAtTargetAndOneAtATime )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._workerTarget = 3;
-    const RTSUnitID depotID     = rig.spawnDepot();
-    SW_REQUIRE_TRUE( rig.spawnWorker().isValid() );
-    rig.start( "rts.trainWorkers" );
-    const int64 mineralsBefore = rig._world->getBalance( 0, sw::hashed_string( "Minerals" ) );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._settings._workerTarget = 3;
+    const RTSUnitID depotID     = fixture.spawnDepot();
+    SW_REQUIRE_TRUE( fixture.spawnWorker().isValid() );
+    fixture.start( "rts.trainWorkers" );
+    const int64 mineralsBefore = fixture._world->getBalance( 0, sw::hashed_string( "Minerals" ) );
 
-    rig.think();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) );
-    rig.think();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( depotID ) ); // 노는 본진만
-    SW_EXPECT_EQUAL( mineralsBefore - 50, rig._world->getBalance( 0, sw::hashed_string( "Minerals" ) ) );
+    fixture.think();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( depotID ) );
+    fixture.think();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( depotID ) ); // 노는 본진만
+    SW_EXPECT_EQUAL( mineralsBefore - 50, fixture._world->getBalance( 0, sw::hashed_string( "Minerals" ) ) );
 
-    Rig atTarget;
+    CommanderFixture atTarget;
     SW_REQUIRE_TRUE( atTarget.setUp() );
     atTarget._settings._workerTarget = 1;
     const RTSUnitID fullDepotID      = atTarget.spawnDepot();
@@ -346,35 +345,35 @@ SW_TEST_CASE( RTSCommanderAITest, TrainWorkersStopsAtTargetAndOneAtATime )
  */
 SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    SW_REQUIRE_TRUE( rig.spawnDepot().isValid() );
-    SW_REQUIRE_TRUE( rig.spawnMinerals().isValid() );
-    const RTSUnitID workerID = rig.spawnWorker();
-    const RTSUnitID spareID  = rig.spawnWorker( 14.5f );
-    (void)rig._world->update( GameSeconds{ 0.1f }, 1.0f ); // 보급을 센다: 상한 10, 쓴 2
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_REQUIRE_TRUE( fixture.spawnDepot().isValid() );
+    SW_REQUIRE_TRUE( fixture.spawnMinerals().isValid() );
+    const RTSUnitID workerID = fixture.spawnWorker();
+    const RTSUnitID spareID  = fixture.spawnWorker( 14.5f );
+    (void)fixture._world->update( GameSeconds{ 0.1f }, 1.0f ); // 보급을 센다: 상한 10, 쓴 2
 
-    rig._settings._supplyMargin = 3;
-    rig.start( "rts.buildSupply" );
-    rig.think();
-    SW_EXPECT_NULL( rig.findOrder( workerID ) );
-    SW_EXPECT_NULL( rig.findOrder( spareID ) );
+    fixture._settings._supplyMargin = 3;
+    fixture.start( "rts.buildSupply" );
+    fixture.think();
+    SW_EXPECT_NULL( fixture.findOrder( workerID ) );
+    SW_EXPECT_NULL( fixture.findOrder( spareID ) );
 
-    rig._settings._supplyMargin = 8;
-    rig.start( "rts.buildSupply" );
-    rig.think();
-    const RTSOrder* pFirst  = rig.findOrder( workerID );
-    const RTSOrder* pSecond = rig.findOrder( spareID );
+    fixture._settings._supplyMargin = 8;
+    fixture.start( "rts.buildSupply" );
+    fixture.think();
+    const RTSOrder* pFirst  = fixture.findOrder( workerID );
+    const RTSOrder* pSecond = fixture.findOrder( spareID );
     SW_REQUIRE_TRUE( ( pFirst != nullptr ) != ( pSecond != nullptr ) ); // 한 명만 간다
     const RTSOrder* pOrder = pFirst != nullptr ? pFirst : pSecond;
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::Build );
-    SW_EXPECT_TRUE( pOrder->_buildID == Rig::kSupply );
-    const RTSUnit* pBuilder = rig._world->findUnit( pFirst != nullptr ? workerID : spareID );
+    SW_EXPECT_TRUE( pOrder->_buildID == CommanderFixture::kSupply );
+    const RTSUnit* pBuilder = fixture._world->findUnit( pFirst != nullptr ? workerID : spareID );
     SW_REQUIRE_EQUAL( size_t( 2 ), pBuilder->_orders.size() );
     SW_EXPECT_TRUE( pBuilder->_orders.back()._type == RTSOrderType::Gather );
 
-    rig.think();
-    SW_EXPECT_TRUE( ( rig.findOrder( workerID ) != nullptr ) != ( rig.findOrder( spareID ) != nullptr ) ); // 또 시키지 않는다
+    fixture.think();
+    SW_EXPECT_TRUE( ( fixture.findOrder( workerID ) != nullptr ) != ( fixture.findOrder( spareID ) != nullptr ) ); // 또 시키지 않는다
 }
 
 /**
@@ -382,21 +381,21 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
  */
 SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    SW_REQUIRE_TRUE( rig.spawnDepot().isValid() );
-    const RTSUnitID mineralID = rig.spawnMinerals();
-    const RTSUnitID gatherID  = rig.spawnWorker();
-    const RTSUnitID idleID    = rig.spawnWorker( 14.5f );
-    SW_REQUIRE_TRUE( rig._world->issueGather( gatherID, mineralID ) == RTSCommandResult::Ok );
-    rig._settings._workerTarget = 2;
-    rig.start( "rts.buildProduction" );
-    rig.think();
-    SW_EXPECT_TRUE( rig.findOrder( gatherID )->_type == RTSOrderType::Gather );
-    SW_REQUIRE_NOT_NULL( rig.findOrder( idleID ) );
-    SW_EXPECT_TRUE( rig.findOrder( idleID )->_type == RTSOrderType::Build );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_REQUIRE_TRUE( fixture.spawnDepot().isValid() );
+    const RTSUnitID mineralID = fixture.spawnMinerals();
+    const RTSUnitID gatherID  = fixture.spawnWorker();
+    const RTSUnitID idleID    = fixture.spawnWorker( 14.5f );
+    SW_REQUIRE_TRUE( fixture._world->issueGather( gatherID, mineralID ) == RTSCommandResult::Ok );
+    fixture._settings._workerTarget = 2;
+    fixture.start( "rts.buildProduction" );
+    fixture.think();
+    SW_EXPECT_TRUE( fixture.findOrder( gatherID )->_type == RTSOrderType::Gather );
+    SW_REQUIRE_NOT_NULL( fixture.findOrder( idleID ) );
+    SW_EXPECT_TRUE( fixture.findOrder( idleID )->_type == RTSOrderType::Build );
 
-    Rig busy;
+    CommanderFixture busy;
     SW_REQUIRE_TRUE( busy.setUp() );
     SW_REQUIRE_TRUE( busy.spawnDepot().isValid() );
     const RTSUnitID movingID = busy.spawnWorker();
@@ -405,7 +404,7 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     busy.start( "rts.buildProduction" );
     busy.think();
     SW_EXPECT_TRUE( busy.findOrder( movingID )->_type == RTSOrderType::Move );
-    SW_EXPECT_EQUAL( 0, busy._world->countPlanned( 0, Rig::kBarracks ) );
+    SW_EXPECT_EQUAL( 0, busy._world->countPlanned( 0, CommanderFixture::kBarracks ) );
 }
 
 /**
@@ -413,7 +412,7 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
  */
 SW_TEST_CASE( RTSCommanderAITest, BuildProductionChecksTargetAndWorkerCount )
 {
-    Rig tooFewWorkers;
+    CommanderFixture tooFewWorkers;
     SW_REQUIRE_TRUE( tooFewWorkers.setUp() );
     SW_REQUIRE_TRUE( tooFewWorkers.spawnDepot().isValid() );
     const RTSUnitID loneID                = tooFewWorkers.spawnWorker();
@@ -422,10 +421,10 @@ SW_TEST_CASE( RTSCommanderAITest, BuildProductionChecksTargetAndWorkerCount )
     tooFewWorkers.think();
     SW_EXPECT_NULL( tooFewWorkers.findOrder( loneID ) );
 
-    Rig atTarget;
+    CommanderFixture atTarget;
     SW_REQUIRE_TRUE( atTarget.setUp() );
     SW_REQUIRE_TRUE( atTarget.spawnDepot().isValid() );
-    SW_REQUIRE_TRUE( atTarget._world->spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } ).isValid() );
+    SW_REQUIRE_TRUE( atTarget._world->spawnUnit( CommanderFixture::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } ).isValid() );
     const RTSUnitID idleID               = atTarget.spawnWorker();
     atTarget._settings._workerTarget     = 2;
     atTarget._settings._productionTarget = 1;
@@ -437,7 +436,7 @@ SW_TEST_CASE( RTSCommanderAITest, BuildProductionChecksTargetAndWorkerCount )
     atTarget.start( "rts.buildProduction" );
     atTarget.think();
     SW_REQUIRE_NOT_NULL( atTarget.findOrder( idleID ) );
-    SW_EXPECT_TRUE( atTarget.findOrder( idleID )->_buildID == Rig::kBarracks );
+    SW_EXPECT_TRUE( atTarget.findOrder( idleID )->_buildID == CommanderFixture::kBarracks );
 }
 
 /**
@@ -445,18 +444,18 @@ SW_TEST_CASE( RTSCommanderAITest, BuildProductionChecksTargetAndWorkerCount )
  */
 SW_TEST_CASE( RTSCommanderAITest, TrainArmyFillsEachIdleProducerOnce )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    const RTSUnitID firstID  = rig._world->spawnUnit( Rig::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } );
-    const RTSUnitID secondID = rig._world->spawnUnit( Rig::kBarracks, 0, float3{ 30.5f, 0.0f, 20.5f } );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    const RTSUnitID firstID  = fixture._world->spawnUnit( CommanderFixture::kBarracks, 0, float3{ 20.5f, 0.0f, 20.5f } );
+    const RTSUnitID secondID = fixture._world->spawnUnit( CommanderFixture::kBarracks, 0, float3{ 30.5f, 0.0f, 20.5f } );
     SW_REQUIRE_TRUE( firstID.isValid() && secondID.isValid() );
-    rig.start( "rts.trainArmy" );
-    rig.think();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( firstID ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( secondID ) );
-    rig.think();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( firstID ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.countProduction( secondID ) );
+    fixture.start( "rts.trainArmy" );
+    fixture.think();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( firstID ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( secondID ) );
+    fixture.think();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( firstID ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.countProduction( secondID ) );
 }
 
 /**
@@ -464,27 +463,27 @@ SW_TEST_CASE( RTSCommanderAITest, TrainArmyFillsEachIdleProducerOnce )
  */
 SW_TEST_CASE( RTSCommanderAITest, AttackWaitsForArmyAndTargetsNearestEnemy )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._attackArmySize = 2;
-    const RTSUnitID firstID       = rig.spawnMarine( 12.5f );
-    rig.start( "rts.attack" );
-    rig.think();
-    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
-    SW_EXPECT_NULL( rig.findOrder( firstID ) );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._settings._attackArmySize = 2;
+    const RTSUnitID firstID       = fixture.spawnMarine( 12.5f );
+    fixture.start( "rts.attack" );
+    fixture.think();
+    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( fixture._ai, kAttackWaveCountField ) );
+    SW_EXPECT_NULL( fixture.findOrder( firstID ) );
 
-    const RTSUnitID secondID = rig.spawnMarine( 14.5f );
-    rig.think();
-    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
-    const RTSOrder* pOrder = rig.findOrder( secondID );
+    const RTSUnitID secondID = fixture.spawnMarine( 14.5f );
+    fixture.think();
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( fixture._ai, kAttackWaveCountField ) );
+    const RTSOrder* pOrder = fixture.findOrder( secondID );
     SW_REQUIRE_NOT_NULL( pOrder );
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::AttackMove );
     SW_EXPECT_NEAR( 25.0f, pOrder->_target._x, 1.0e-4f );
     SW_EXPECT_NEAR( 25.0f, pOrder->_target._z, 1.0e-4f );
-    SW_EXPECT_NOT_NULL( rig.findOrder( firstID ) );
+    SW_EXPECT_NOT_NULL( fixture.findOrder( firstID ) );
 
-    rig.think(); // 이제 노는 병력이 없다
-    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
+    fixture.think(); // 이제 노는 병력이 없다
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( fixture._ai, kAttackWaveCountField ) );
 }
 
 /**
@@ -492,14 +491,14 @@ SW_TEST_CASE( RTSCommanderAITest, AttackWaitsForArmyAndTargetsNearestEnemy )
  */
 SW_TEST_CASE( RTSCommanderAITest, StateRoundTripKeepsTimerAndWaveCount )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig.start( &Rig::taskCountThink );
-    SW_REQUIRE_TRUE( RTSCommanderAITestUtil::readFixture( rig._ai, 0.4f, 3 ) );
-    SW_EXPECT_EQUAL( 3, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture.start( &CommanderFixture::taskCountThink );
+    SW_REQUIRE_TRUE( RTSCommanderAITestUtil::readFixture( fixture._ai, 0.4f, 3 ) );
+    SW_EXPECT_EQUAL( 3, test::ReflectedFieldRead::read<int32>( fixture._ai, kAttackWaveCountField ) );
 
     Archive written;
-    rig._ai.writeState( written );
+    fixture._ai.writeState( written );
     Archive reading( written.getData(), written.getSize() );
     // 리플렉션 머리(타입 판 + 칸 배치 해시) 뒤에 생각 타이머, 공격 횟수 칸이다
     uint32  version         = 0;
@@ -513,10 +512,10 @@ SW_TEST_CASE( RTSCommanderAITest, StateRoundTripKeepsTimerAndWaveCount )
     SW_EXPECT_NEAR( 0.4f, thinkTimer, 1.0e-6f );
     SW_EXPECT_EQUAL( 3, attackWaveCount );
 
-    rig._ai.update( GameSeconds{ 0.1f } );
-    SW_EXPECT_EQUAL( 0, Rig::s_thinkCount );
-    rig._ai.update( GameSeconds{ 0.4f } );
-    SW_EXPECT_EQUAL( 1, Rig::s_thinkCount );
+    fixture._ai.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 0, CommanderFixture::s_thinkCount );
+    fixture._ai.update( GameSeconds{ 0.4f } );
+    SW_EXPECT_EQUAL( 1, CommanderFixture::s_thinkCount );
 }
 
 /**
@@ -524,24 +523,24 @@ SW_TEST_CASE( RTSCommanderAITest, StateRoundTripKeepsTimerAndWaveCount )
  */
 SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
 {
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.setUp() );
-    rig.start( &Rig::taskCountThink );
-    SW_REQUIRE_TRUE( RTSCommanderAITestUtil::readFixture( rig._ai, 0.0f, 2 ) );
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture.start( &CommanderFixture::taskCountThink );
+    SW_REQUIRE_TRUE( RTSCommanderAITestUtil::readFixture( fixture._ai, 0.0f, 2 ) );
 
-    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( rig._ai, 0.5f, -1 ) );
-    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( rig._ai, std::numeric_limits<float32>::infinity(), 5 ) );
-    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( rig._ai, std::numeric_limits<float32>::quiet_NaN(), 5 ) );
+    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( fixture._ai, 0.5f, -1 ) );
+    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( fixture._ai, std::numeric_limits<float32>::infinity(), 5 ) );
+    SW_EXPECT_FALSE( RTSCommanderAITestUtil::readFixture( fixture._ai, std::numeric_limits<float32>::quiet_NaN(), 5 ) );
 
     Archive written;
     StateIO::writeReflectedHeader<RTSCommanderAI>( written );
     written << 0.25f; // 공격 횟수가 없다(잘린 데이터) — 먼저 읽힌 타이머도 되돌아가야 한다
     Archive reading( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( rig._ai.readState( reading ) );
+    SW_EXPECT_FALSE( fixture._ai.readState( reading ) );
 
-    SW_EXPECT_EQUAL( 2, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
-    rig.think();
-    SW_EXPECT_EQUAL( 1, Rig::s_thinkCount ); // 타이머도 그대로라 바로 생각한다
+    SW_EXPECT_EQUAL( 2, test::ReflectedFieldRead::read<int32>( fixture._ai, kAttackWaveCountField ) );
+    fixture.think();
+    SW_EXPECT_EQUAL( 1, CommanderFixture::s_thinkCount ); // 타이머도 그대로라 바로 생각한다
 }
 
 /** @brief [RTSCommanderAITest] 성향은 데이터다 — 한 칸이라도 빠지면(0) 쓸 수 없는 설정이고, 보급 여유 0 은 뜻이 있다 */

@@ -584,14 +584,14 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
         SW_EXPECT_TRUE( error1.find( "pushTrustFile" ) != string::npos );
     }
 
-    test::OnlineRuntimeFixture               rig;
+    test::OnlineRuntimeFixture               fixture;
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( R"(, "_pushTrustFile": "%#")", apns.getTrustFile() );
     {
-        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( textBuilder.toString() ), now );
+        const expected<void> started = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( textBuilder.toString() ), now );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
-    SW_EXPECT_TRUE( rig._runtime.getKitScope().find<IOfflinePushSink>() != nullptr );
+    SW_EXPECT_TRUE( fixture._runtime.getKitScope().find<IOfflinePushSink>() != nullptr );
 }
 
 /** @brief [PushKitAssemblyTest] 저장소에 든 견본(`Hub.push.json`)이 같은 읽기를 지난다 - 견본이 코드와 어긋나 낡지 않게 한다 */

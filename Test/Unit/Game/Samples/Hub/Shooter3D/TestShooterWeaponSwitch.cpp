@@ -51,40 +51,39 @@ namespace
             return ShooterPlayerComponent::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );
         }
     };
-    using Rig = ShooterWeaponSwitchTestFixture;
 } // namespace
 
 /** @brief [ShooterWeaponSwitchTest] 숫자 버튼은 그 슬롯을 고르고, 지금 슬롯의 버튼이면 그대로다 */
 SW_TEST_CASE( ShooterWeaponSwitchTest, NumberButtonsPickTheirSlot )
 {
-    Rig rig;
-    SW_EXPECT_EQUAL( 2, rig.choose( 0, 2, 0.0f ) );
-    SW_EXPECT_EQUAL( 0, rig.choose( 2, 0, 0.0f ) );
-    SW_EXPECT_EQUAL( 1, rig.choose( 1, 1, 0.0f ) );
+    ShooterWeaponSwitchTestFixture fixture;
+    SW_EXPECT_EQUAL( 2, fixture.choose( 0, 2, 0.0f ) );
+    SW_EXPECT_EQUAL( 0, fixture.choose( 2, 0, 0.0f ) );
+    SW_EXPECT_EQUAL( 1, fixture.choose( 1, 1, 0.0f ) );
 }
 
 /** @brief [ShooterWeaponSwitchTest] 교체 축은 부호대로 한 칸씩 가고 양 끝에서 돈다 */
 SW_TEST_CASE( ShooterWeaponSwitchTest, SwitchAxisCyclesBothWays )
 {
-    Rig rig;
-    SW_EXPECT_EQUAL( 1, rig.choose( 0, Rig::kSwitchButton, 1.0f ) );
-    SW_EXPECT_EQUAL( 0, rig.choose( ShooterPlayerComponent::kWeaponCount - 1, Rig::kSwitchButton, 1.0f ) );
-    SW_EXPECT_EQUAL( 1, rig.choose( 2, Rig::kSwitchButton, -1.0f ) );
-    SW_EXPECT_EQUAL( ShooterPlayerComponent::kWeaponCount - 1, rig.choose( 0, Rig::kSwitchButton, -1.0f ) );
-    SW_EXPECT_EQUAL( 1, rig.choose( 1, Rig::kSwitchButton, 0.0f ) ); // 방향이 없으면 그대로
+    ShooterWeaponSwitchTestFixture fixture;
+    SW_EXPECT_EQUAL( 1, fixture.choose( 0, ShooterWeaponSwitchTestFixture::kSwitchButton, 1.0f ) );
+    SW_EXPECT_EQUAL( 0, fixture.choose( ShooterPlayerComponent::kWeaponCount - 1, ShooterWeaponSwitchTestFixture::kSwitchButton, 1.0f ) );
+    SW_EXPECT_EQUAL( 1, fixture.choose( 2, ShooterWeaponSwitchTestFixture::kSwitchButton, -1.0f ) );
+    SW_EXPECT_EQUAL( ShooterPlayerComponent::kWeaponCount - 1, fixture.choose( 0, ShooterWeaponSwitchTestFixture::kSwitchButton, -1.0f ) );
+    SW_EXPECT_EQUAL( 1, fixture.choose( 1, ShooterWeaponSwitchTestFixture::kSwitchButton, 0.0f ) ); // 방향이 없으면 그대로
 }
 
 /** @brief [ShooterWeaponSwitchTest] 발동이 없으면 그대로다 — 축 값만 남아 있거나(누른 채) 새 의도가 없는 프레임, 슬롯 버튼이 없는 폰 */
 SW_TEST_CASE( ShooterWeaponSwitchTest, NothingHappensWithoutATrigger )
 {
-    Rig rig;
-    SW_EXPECT_EQUAL( 1, rig.choose( 1, -1, 1.0f ) );
-    SW_EXPECT_EQUAL( 2, rig.choose( 1, Rig::kSwitchButton, 1.0f ) );
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 마지막 의도를 잇되 발동은 지났다
-    SW_EXPECT_EQUAL( 1, ShooterPlayerComponent::chooseWeaponSlot( *rig._pPawn, rig._pPawn->getIntent(), 1 ) );
+    ShooterWeaponSwitchTestFixture fixture;
+    SW_EXPECT_EQUAL( 1, fixture.choose( 1, -1, 1.0f ) );
+    SW_EXPECT_EQUAL( 2, fixture.choose( 1, ShooterWeaponSwitchTestFixture::kSwitchButton, 1.0f ) );
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 마지막 의도를 잇되 발동은 지났다
+    SW_EXPECT_EQUAL( 1, ShooterPlayerComponent::chooseWeaponSlot( *fixture._pPawn, fixture._pPawn->getIntent(), 1 ) );
 
-    rig._pPawn->setButtonNames( { hashed_string( "Fire" ) } );
-    SW_EXPECT_EQUAL( 1, rig.choose( 1, 0, 1.0f ) );
+    fixture._pPawn->setButtonNames( { hashed_string( "Fire" ) } );
+    SW_EXPECT_EQUAL( 1, fixture.choose( 1, 0, 1.0f ) );
 }
 
 SW_TEST_FILE_END()

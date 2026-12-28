@@ -44,6 +44,32 @@ namespace
         meta._monotonicNanoseconds = 987654321;
         return meta;
     }
+
+    /** @brief 합치기 테스트용 — 이름 · 호스트 · pid · 시계 쌍만 다른 트레이스 하나. */
+    sw::string makeProcessTrace( const sw::string& processName, const sw::string& hostName, int32 processID, int64 wallMilliseconds,
+                                 uint64 monotonicNanoseconds )
+    {
+        sw::ProfilerTraceMeta meta = makeMeta();
+        meta._processName          = processName;
+        meta._hostName             = hostName;
+        meta._processID            = processID;
+        meta._wallUnixMilliseconds = wallMilliseconds;
+        meta._monotonicNanoseconds = monotonicNanoseconds;
+        return sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000 }, { "GT.Frame", "GT.Scene.tick" }, meta );
+    }
+
+    /** @brief 합친 문서에서 @p pid 의 "GT.Frame" 완전 이벤트 시각(마이크로초)입니다. 없으면 -1. */
+    float64 findFrameTimestamp( const sw::JSONValue& events, int64 pid )
+    {
+        for ( size_t index = 0; index < events.size(); ++index )
+        {
+            const sw::JSONValue event                 = events.at( index );
+            const bool          bGameThreadFrameEvent = event.get( "ph" ).asString() == "X" && event.get( "name" ).asString() == "GT.Frame" && event.get( "pid" ).read<int64>().value() == pid;
+            if ( bGameThreadFrameEvent )
+                return event.get( "ts" ).read<float64>().value();
+        }
+        return -1.0;
+    }
 } // namespace
 
 /**
@@ -253,35 +279,6 @@ SW_TEST_CASE( ProfilerTraceExportTest, ParseRejectsBrokenAndEmptyInput )
     SW_EXPECT_FALSE( sw::ProfilerTraceFile::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":1e30,\"dur\":2}]" ).has_value() );
     SW_EXPECT_FALSE( sw::ProfilerTraceFile::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":2},{\"name\":\"Frame\",\"ph\":\"i\",\"ts\":-1}]" ).has_value() );
 }
-
-namespace
-{
-    /** @brief 합치기 테스트용 — 이름 · 호스트 · pid · 시계 쌍만 다른 트레이스 하나. */
-    sw::string makeProcessTrace( const sw::string& processName, const sw::string& hostName, int32 processID, int64 wallMilliseconds,
-                                 uint64 monotonicNanoseconds )
-    {
-        sw::ProfilerTraceMeta meta = makeMeta();
-        meta._processName          = processName;
-        meta._hostName             = hostName;
-        meta._processID            = processID;
-        meta._wallUnixMilliseconds = wallMilliseconds;
-        meta._monotonicNanoseconds = monotonicNanoseconds;
-        return sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000 }, { "GT.Frame", "GT.Scene.tick" }, meta );
-    }
-
-    /** @brief 합친 문서에서 @p pid 의 "GT.Frame" 완전 이벤트 시각(마이크로초)입니다. 없으면 -1. */
-    float64 findFrameTimestamp( const sw::JSONValue& events, int64 pid )
-    {
-        for ( size_t index = 0; index < events.size(); ++index )
-        {
-            const sw::JSONValue event                 = events.at( index );
-            const bool          bGameThreadFrameEvent = event.get( "ph" ).asString() == "X" && event.get( "name" ).asString() == "GT.Frame" && event.get( "pid" ).read<int64>().value() == pid;
-            if ( bGameThreadFrameEvent )
-                return event.get( "ts" ).read<float64>().value();
-        }
-        return -1.0;
-    }
-} // namespace
 
 /**
  * @brief [ProfilerTraceExportTest] 같은 기계의 두 프로세스는 단조 시계를 나눠 쓰므로 옮기지 않고, 프로세스마다 줄 묶음이 하나다

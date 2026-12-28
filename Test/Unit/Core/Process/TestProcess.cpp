@@ -377,6 +377,23 @@ namespace
                  "\xED\x95\x9C\xEA\xB8\x80 arg",
                  "$HOME;&|<>^`x`" };
     }
+
+    /** @brief 이 테스트가 방금 띄운 자식 @p childID 가 끝났으면 true 입니다. 엔진에는 pid 로 남의 생사를 묻는 입구가 없어(pid 는 다시 쓰인다) 테스트가 제 자식만 OS 에 묻는다. */
+    bool hasChildEnded( int32 childID )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        const HANDLE hProcess = OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( childID ) );
+        if ( hProcess == nullptr )
+            return GetLastError() != ERROR_ACCESS_DENIED;
+        const bool bEnded = WaitForSingleObject( hProcess, 0 ) != WAIT_TIMEOUT;
+        CloseHandle( hProcess );
+        return bEnded;
+#elif defined( SW_PLATFORM_POSIX )
+        return kill( static_cast<pid_t>( childID ), 0 ) != 0 && errno == ESRCH;
+#else
+    #error "Unsupported platform"
+#endif
+    }
 } // namespace
 
 /**
@@ -875,26 +892,6 @@ SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
     SW_EXPECT_TRUE( sw::MonotonicClock::now() - start < sw::Duration::fromSeconds( 10 ) ); // 30 초를 기다리지 않았다
 }
 #endif
-
-namespace
-{
-    /** @brief 이 테스트가 방금 띄운 자식 @p childID 가 끝났으면 true 입니다. 엔진에는 pid 로 남의 생사를 묻는 입구가 없어(pid 는 다시 쓰인다) 테스트가 제 자식만 OS 에 묻는다. */
-    bool hasChildEnded( int32 childID )
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        const HANDLE hProcess = OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( childID ) );
-        if ( hProcess == nullptr )
-            return GetLastError() != ERROR_ACCESS_DENIED;
-        const bool bEnded = WaitForSingleObject( hProcess, 0 ) != WAIT_TIMEOUT;
-        CloseHandle( hProcess );
-        return bEnded;
-#elif defined( SW_PLATFORM_POSIX )
-        return kill( static_cast<pid_t>( childID ), 0 ) != 0 && errno == ESRCH;
-#else
-    #error "Unsupported platform"
-#endif
-    }
-} // namespace
 
 /**
  * @brief 부모와 함께 끝낼 자식(`ProcessParams::_bEndWithParent`)은 `Process` 를 놓으면 트리째 끝난다 — 부모가 죽을 때도 같은 장치(Windows Job · Linux 부모 사망 신호)가 끝낸다(감사 E-15)

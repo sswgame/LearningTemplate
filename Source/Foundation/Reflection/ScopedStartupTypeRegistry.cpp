@@ -14,20 +14,20 @@ namespace sw
 {
     namespace
     {
-        /** @brief 아직 걷히지 않은 등록자 사슬에서 이름이 @p structFQN 인 서술자입니다. 없으면 멈춥니다. */
-        const TypeDesc& getPendingTypeDesc( const hashed_string& structFQN )
+        /** @brief 아직 걷히지 않은 등록자 사슬에서 이름이 @p structFullyQualifiedName 인 서술자입니다. 없으면 멈춥니다. */
+        const TypeDesc& getPendingTypeDesc( const hashed_string& structFullyQualifiedName )
         {
             for ( const TypeAutoRegister* pAutoRegister = TypeAutoRegister::getChain().getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
             {
                 const TypeDesc& desc = pAutoRegister->_pGetDesc();
-                if ( structFQN.view() == desc._pFullyQualifiedName )
+                if ( structFullyQualifiedName.view() == desc._pFullyQualifiedName )
                     return desc;
             }
-            reportFatalError( "%# has no pending type registrar - it cannot be read before the type registry is bound", structFQN.c_str() );
+            reportFatalError( "%# has no pending type registrar - it cannot be read before the type registry is bound", structFullyQualifiedName.c_str() );
         }
     } // namespace
 
-    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> structFQNs )
+    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> structFullyQualifiedNames )
         : _typeRegistry{}
     {
         SubsystemSlot& slot = SubsystemSlotOf<TypeRegistry>::getSlot();
@@ -41,9 +41,9 @@ namespace sw
             if ( ( desc._flags & TypeDescFlag::kPrimitive ) != 0u )
                 _typeRegistry->registerType( desc );
         }
-        for ( const hashed_string& structFQN : structFQNs )
+        for ( const hashed_string& structFullyQualifiedName : structFullyQualifiedNames )
         {
-            _typeRegistry->registerType( getPendingTypeDesc( structFQN ) );
+            _typeRegistry->registerType( getPendingTypeDesc( structFullyQualifiedName ) );
         }
     }
 

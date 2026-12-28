@@ -146,6 +146,22 @@ namespace
             root.apply( inoutMesh, MeshModifierEvaluation{} );
         }
     };
+
+    /** @brief 삼각형 하나짜리 절차 메시입니다(`.mesh` 에셋 없이 세션을 시험한다). */
+    MeshAssetData makeTriangleData()
+    {
+        MeshAssetData data;
+        for ( int32 corner = 0; corner < 3; ++corner )
+        {
+            MeshVertex vertex{};
+            vertex._positionArray[0] = corner == 1 ? 1.0f : 0.0f;
+            vertex._positionArray[1] = corner == 2 ? 1.0f : 0.0f;
+            vertex._positionArray[2] = 0.0f;
+            data._vertexList.push_back( vertex );
+            data._indexList.push_back( static_cast<uint32>( corner ) );
+        }
+        return data;
+    }
 } // namespace
 
 // 등록된 모디파이어마다: 기본값으로 걸어도 정점 수가 그대로이고, 값이 유한하며, 같은 입력은 같은 결과다(문서가 약속한 결정성).
@@ -351,25 +367,6 @@ SW_TEST_CASE( MeshModifierSweepTest, NestedGroupsStopAtTheDepthLimit )
     SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( atLimit, original ) );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( beyond, original ) );
 }
-
-namespace
-{
-    /** @brief 삼각형 하나짜리 절차 메시입니다(`.mesh` 에셋 없이 세션을 시험한다). */
-    MeshAssetData makeTriangleData()
-    {
-        MeshAssetData data;
-        for ( int32 corner = 0; corner < 3; ++corner )
-        {
-            MeshVertex vertex{};
-            vertex._positionArray[0] = corner == 1 ? 1.0f : 0.0f;
-            vertex._positionArray[1] = corner == 2 ? 1.0f : 0.0f;
-            vertex._positionArray[2] = 0.0f;
-            data._vertexList.push_back( vertex );
-            data._indexList.push_back( static_cast<uint32>( corner ) );
-        }
-        return data;
-    }
-} // namespace
 
 /** @brief [MeshModifierEditorSubsystemTest] 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 세션이 거절하고 스택 · 대상이 그대로다(패널 버튼 밖의 길이 편집을 지우지 않는다, 감사 G-12) */
 SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )

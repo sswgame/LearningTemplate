@@ -234,59 +234,59 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 SW_TEST_CASE( OverworldGameModeTest, ChoiceHoldsTheHeroUntilALineIsPicked )
 {
     using Internal = OverworldGameModeTestInternal;
-    Internal::QuestionTown rig;
-    SW_REQUIRE_TRUE( rig.build( true ) );
-    const OverworldGameModeComponent& gameMode = *rig._town._pGameMode;
-    DialogueRunnerComponent&          runner   = *rig._town._pRunner;
-    const int32* const                pShown   = PropertyTestUtil::findValue<int32>( *rig._town._pGameMode, "_shownLineCount" );
-    const int32* const                pEnded   = PropertyTestUtil::findValue<int32>( *rig._town._pGameMode, "_finishedTalkCount" );
+    Internal::QuestionTown fixture;
+    SW_REQUIRE_TRUE( fixture.build( true ) );
+    const OverworldGameModeComponent& gameMode = *fixture._town._pGameMode;
+    DialogueRunnerComponent&          runner   = *fixture._town._pRunner;
+    const int32* const                pShown   = PropertyTestUtil::findValue<int32>( *fixture._town._pGameMode, "_shownLineCount" );
+    const int32* const                pEnded   = PropertyTestUtil::findValue<int32>( *fixture._town._pGameMode, "_finishedTalkCount" );
     SW_REQUIRE_TRUE( pShown != nullptr && pEnded != nullptr );
 
-    rig.talk();
+    fixture.talk();
     SW_REQUIRE_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
     SW_EXPECT_TRUE( gameMode.isTalking() );
     SW_EXPECT_EQUAL( 1, *pShown );
     for ( int32 frame = 0; frame < 30; ++frame ) // 상호작용 잠금과 한 걸음(각 12 프레임)보다 길다
     {
-        rig.step( float2{ 1.0f, 0.0f }, false );
+        fixture.step( float2{ 1.0f, 0.0f }, false );
     }
-    rig.step( float2{}, true );
+    fixture.step( float2{}, true );
     SW_EXPECT_EQUAL( 2, gameMode.getHeroTileX() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
     SW_EXPECT_EQUAL( 1, *pShown ); // 고르는 중의 누름은 줄로 세지 않는다
 
     SW_REQUIRE_TRUE( runner.selectChoice( 1 ) );
-    rig.step( float2{}, false );
+    fixture.step( float2{}, false );
     SW_EXPECT_EQUAL( 4u, runner.getCurrentNodeID() );
     SW_EXPECT_TRUE( gameMode.isTalking() );
-    rig.step( float2{}, true );
-    rig.step( float2{}, false );
+    fixture.step( float2{}, true );
+    fixture.step( float2{}, false );
     SW_EXPECT_FALSE( gameMode.isTalking() );
     SW_EXPECT_EQUAL( 1, *pEnded );
 
     for ( int32 frame = 0; frame < 30 && gameMode.getHeroTileX() == 2; ++frame )
     {
-        rig.step( float2{ 1.0f, 0.0f }, false );
+        fixture.step( float2{ 1.0f, 0.0f }, false );
     }
     SW_EXPECT_EQUAL( 3, gameMode.getHeroTileX() );
-    rig._town._manager.endPlay();
+    fixture._town._manager.endPlay();
 }
 
 /** @brief [OverworldGameModeTest] 고른 줄이 바로 대화를 끝내면 다음 걸음이 대화를 닫고 한 번만 센다 */
 SW_TEST_CASE( OverworldGameModeTest, ChoiceThatEndsTheDialogueClosesTheTalkOnce )
 {
     using Internal = OverworldGameModeTestInternal;
-    Internal::QuestionTown rig;
-    SW_REQUIRE_TRUE( rig.build( true ) );
-    const int32* const pEnded = PropertyTestUtil::findValue<int32>( *rig._town._pGameMode, "_finishedTalkCount" );
+    Internal::QuestionTown fixture;
+    SW_REQUIRE_TRUE( fixture.build( true ) );
+    const int32* const pEnded = PropertyTestUtil::findValue<int32>( *fixture._town._pGameMode, "_finishedTalkCount" );
     SW_REQUIRE_TRUE( pEnded != nullptr );
-    rig.talk();
-    SW_REQUIRE_TRUE( rig._town._pRunner->selectChoice( 0 ) );
-    rig.step( float2{}, false );
-    rig.step( float2{}, false );
-    SW_EXPECT_FALSE( rig._town._pGameMode->isTalking() );
+    fixture.talk();
+    SW_REQUIRE_TRUE( fixture._town._pRunner->selectChoice( 0 ) );
+    fixture.step( float2{}, false );
+    fixture.step( float2{}, false );
+    SW_EXPECT_FALSE( fixture._town._pGameMode->isTalking() );
     SW_EXPECT_EQUAL( 1, *pEnded );
-    rig._town._manager.endPlay();
+    fixture._town._manager.endPlay();
 }
 
 /** @brief [OverworldGameModeTest] 선택 화면이 없는 주민이 물으면 오류로 알리고 대화를 닫는다(열어 두면 주인공이 멈춘다) */
@@ -294,12 +294,12 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceWithoutAViewClosesTheTalk )
 {
     using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.VillagerAsksChoiceBut" );
-    Internal::QuestionTown rig;
-    SW_REQUIRE_TRUE( rig.build( false ) );
-    rig.talk();
-    SW_EXPECT_TRUE( rig._town._pRunner->getState() == DialogueRunnerState::Idle );
-    SW_EXPECT_FALSE( rig._town._pGameMode->isTalking() );
-    rig._town._manager.endPlay();
+    Internal::QuestionTown fixture;
+    SW_REQUIRE_TRUE( fixture.build( false ) );
+    fixture.talk();
+    SW_EXPECT_TRUE( fixture._town._pRunner->getState() == DialogueRunnerState::Idle );
+    SW_EXPECT_FALSE( fixture._town._pGameMode->isTalking() );
+    fixture._town._manager.endPlay();
 }
 
 /** @brief [OverworldGameModeTest] 다른 맵에서 워프해 온 주인공은 그 맵의 판에서만 도착 칸에 선다. 다른 맵 · 막힌 칸이면 스폰 칸에 남는다 */

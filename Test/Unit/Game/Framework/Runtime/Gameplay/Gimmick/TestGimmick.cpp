@@ -165,44 +165,109 @@ namespace
             SW_EXPECT_TRUE_MSG( bFound, pExpected );
         }
     };
+
+    /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
+    struct GimmickSequenceFixture
+    {
+        GimmickNodeRegistry _registry;
+        Gimmick             _circuit;
+        int32               _order{ -1 };
+
+        explicit GimmickSequenceFixture( string_view xmlText )
+        {
+            GimmickNodeRegistry::registerBuiltinTypes( _registry );
+            GimmickDef def;
+            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
+            ValidationContext issues;
+            SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
+            _order = _circuit.findNode( hashed_string( "order" ) ).value();
+        }
+
+        /** @brief @p pButton 을 누르고 그 스텝의 OnFail 을 돌려줍니다. */
+        bool press( const utf8* pButton )
+        {
+            _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
+            _circuit.step();
+            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
+            _circuit.step();
+            return bFail;
+        }
+
+        int32 getProgress() const { return _circuit.getIntState( _order, 0 ); }
+    };
+
+    /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
+    struct GimmickCheckpointFixture
+    {
+        static constexpr const utf8* kOwnerName = "Puzzle";
+
+        GameObjectManager _manager{};
+        GimmickComponent* _pGimmick{ nullptr };
+
+        /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
+        explicit GimmickCheckpointFixture( bool bBuild )
+        {
+            GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
+            if ( bBuild == false )
+                return;
+            pOwner->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트. 없으면 beginPlay 가 TriggerMissing 으로 거절한다
+            _pGimmick = pOwner->addComponent<GimmickComponent>();
+            _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+            _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
+            _pGimmick->addWire( "signal.Active", "count.Count" );
+            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
+            _manager.beginPlay();
+        }
+
+        /** @brief 신호를 한 번 켰다 끕니다(카운터가 하나 오른다). */
+        void pulse()
+        {
+            Gimmick&    circuit = _pGimmick->getCircuit();
+            const int32 signal  = circuit.findNode( hashed_string( "signal" ) ).value();
+            circuit.setTriggerValue( signal, 1.0f );
+            circuit.step();
+            circuit.setTriggerValue( signal, 0.0f );
+            circuit.step();
+        }
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 만들기와 거절
 
 SW_TEST_CASE( GimmickTest, SignalsFlowInOneStepInDependencyOrder )
 {
-    GimmickFixture rig;
-    rig.build();
-    SW_EXPECT_TRUE( rig._circuit.isBuilt() );
-    SW_EXPECT_EQUAL( 3, rig._circuit.getNodeCount() );
+    GimmickFixture fixture;
+    fixture.build();
+    SW_EXPECT_TRUE( fixture._circuit.isBuilt() );
+    SW_EXPECT_EQUAL( 3, fixture._circuit.getNodeCount() );
 
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    rig._circuit.step();
-    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._trigger, hashed_string( "Out" ) ) );
-    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._gate, hashed_string( "Out" ) ) ); // 같은 스텝에 닿는다
-    SW_EXPECT_EQUAL( 1, rig._circuit.getIntState( rig._count, 0 ) );
-    SW_EXPECT_NEAR( 1.0f, rig._circuit.getActuatorValue( rig._count ), 1e-5f );
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
+    fixture._circuit.step();
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._trigger, hashed_string( "Out" ) ) );
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._gate, hashed_string( "Out" ) ) ); // 같은 스텝에 닿는다
+    SW_EXPECT_EQUAL( 1, fixture._circuit.getIntState( fixture._count, 0 ) );
+    SW_EXPECT_NEAR( 1.0f, fixture._circuit.getActuatorValue( fixture._count ), 1e-5f );
 
-    rig._circuit.step(); // 이미 켜져 있어 오르지 않았다
-    SW_EXPECT_EQUAL( 1, rig._circuit.getIntState( rig._count, 0 ) );
-    rig._circuit.setTriggerValue( rig._trigger, 0.0f );
-    rig._circuit.step();
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    rig._circuit.step();
-    SW_EXPECT_EQUAL( 2, rig._circuit.getIntState( rig._count, 0 ) );
-    SW_EXPECT_EQUAL( 4u, rig._circuit.getStepIndex() );
+    fixture._circuit.step(); // 이미 켜져 있어 오르지 않았다
+    SW_EXPECT_EQUAL( 1, fixture._circuit.getIntState( fixture._count, 0 ) );
+    fixture._circuit.setTriggerValue( fixture._trigger, 0.0f );
+    fixture._circuit.step();
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
+    fixture._circuit.step();
+    SW_EXPECT_EQUAL( 2, fixture._circuit.getIntState( fixture._count, 0 ) );
+    SW_EXPECT_EQUAL( 4u, fixture._circuit.getStepIndex() );
 }
 
 // 런타임 디버거: 출력이 바뀐 스텝만 고정 용량 고리에 남고, 줄은 포트 이름으로 적힌다.
 SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 {
-    GimmickFixture rig;
-    rig.build();
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    rig._circuit.step(); // s · g 가 켜진다
-    rig._circuit.step(); // 바뀐 것 없음
+    GimmickFixture fixture;
+    fixture.build();
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
+    fixture._circuit.step(); // s · g 가 켜진다
+    fixture._circuit.step(); // 바뀐 것 없음
     vector<GimmickOutputTransition> transitions;
-    rig._circuit.collectRecentTransitions( transitions );
+    fixture._circuit.collectRecentTransitions( transitions );
     SW_REQUIRE_TRUE( transitions.size() >= 2 );
     SW_EXPECT_EQUAL( 0u, transitions[0]._stepIndex );
     SW_EXPECT_EQUAL( 0u, transitions[0]._beforeBits );
@@ -210,10 +275,10 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 
     for ( uint32 index = 0; index < Gimmick::kTransitionCapacity * 2; ++index )
     {
-        rig._circuit.setTriggerValue( rig._trigger, ( index % 2 ) == 0 ? 0.0f : 1.0f );
-        rig._circuit.step();
+        fixture._circuit.setTriggerValue( fixture._trigger, ( index % 2 ) == 0 ? 0.0f : 1.0f );
+        fixture._circuit.step();
     }
-    rig._circuit.collectRecentTransitions( transitions );
+    fixture._circuit.collectRecentTransitions( transitions );
     SW_EXPECT_EQUAL( size_t( Gimmick::kTransitionCapacity ), transitions.size() );
 }
 
@@ -305,81 +370,81 @@ SW_TEST_CASE( GimmickTest, NodeTypeNamesSharingAHashAreRefused )
 SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
 {
     {
-        GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "x" ), hashed_string( "NoSuchType" ) );
-        rig.expectRefused( "unknown node kind" );
+        GimmickFixture fixture;
+        (void)fixture._def.addNode( hashed_string( "x" ), hashed_string( "NoSuchType" ) );
+        fixture.expectRefused( "unknown node kind" );
     }
     {
-        GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
-        rig.expectRefused( "duplicate node id" );
+        GimmickFixture fixture;
+        (void)fixture._def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
+        fixture.expectRefused( "duplicate node id" );
     }
     {
         // 대소문자 무시 FNV-1a 32 비트가 같은 두 id 다 — 저장 상태가 노드를 그 해시로 짝지으니 만들기가 거절한다.
-        GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "ui.key1022789" ), hashed_string( "Trigger" ) );
-        (void)rig._def.addNode( hashed_string( "ui.key1239192" ), hashed_string( "Trigger" ) );
-        rig.expectRefused( "share a 32-bit name hash" );
+        GimmickFixture fixture;
+        (void)fixture._def.addNode( hashed_string( "ui.key1022789" ), hashed_string( "Trigger" ) );
+        (void)fixture._def.addNode( hashed_string( "ui.key1239192" ), hashed_string( "Trigger" ) );
+        fixture.expectRefused( "share a 32-bit name hash" );
     }
     {
-        GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string{}, hashed_string( "Trigger" ) );
-        rig.expectRefused( "has no id" );
+        GimmickFixture fixture;
+        (void)fixture._def.addNode( hashed_string{}, hashed_string( "Trigger" ) );
+        fixture.expectRefused( "has no id" );
     }
     {
-        GimmickFixture rig;
-        SW_REQUIRE_TRUE( rig._def.addWire( "nobody.Out", "g.B" ) );
-        rig.expectRefused( "unknown source node" );
+        GimmickFixture fixture;
+        SW_REQUIRE_TRUE( fixture._def.addWire( "nobody.Out", "g.B" ) );
+        fixture.expectRefused( "unknown source node" );
     }
     {
-        GimmickFixture rig;
-        SW_REQUIRE_TRUE( rig._def.addWire( "s.Nope", "g.B" ) );
-        rig.expectRefused( "unknown output" );
+        GimmickFixture fixture;
+        SW_REQUIRE_TRUE( fixture._def.addWire( "s.Nope", "g.B" ) );
+        fixture.expectRefused( "unknown output" );
     }
     {
-        GimmickFixture rig;
-        SW_REQUIRE_TRUE( rig._def.addWire( "s.Out", "g.Nope" ) );
-        rig.expectRefused( "unknown input" );
+        GimmickFixture fixture;
+        SW_REQUIRE_TRUE( fixture._def.addWire( "s.Out", "g.Nope" ) );
+        fixture.expectRefused( "unknown input" );
     }
 }
 
 SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheType )
 {
     {
-        GimmickFixture  rig;
-        GimmickNodeDef& node = rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickFixture  fixture;
+        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         node.setParam( hashed_string( "Nope" ), "1" );
-        rig.expectRefused( "unknown parameter" );
+        fixture.expectRefused( "unknown parameter" );
     }
     {
-        GimmickFixture  rig;
-        GimmickNodeDef& node = rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickFixture  fixture;
+        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         node.setParam( hashed_string( "Amount" ), "oops" );
-        rig.expectRefused( "is not a number" );
+        fixture.expectRefused( "is not a number" );
     }
     {
-        GimmickFixture  rig;
-        GimmickNodeDef& node = rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+        GimmickFixture  fixture;
+        GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
         node.setParam( hashed_string( "Amount" ), "-1" );
-        rig.expectRefused( "amount must not be negative" ); // 초기화의 이유가 그대로 나온다
+        fixture.expectRefused( "amount must not be negative" ); // 초기화의 이유가 그대로 나온다
     }
 }
 
 SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
 {
-    GimmickFixture  rig;
-    GimmickNodeDef& node = rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+    GimmickFixture  fixture;
+    GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
     node.setParam( hashed_string( "Amount" ), "2.5" );
-    rig.build();
-    const int32                              ranged = rig._circuit.findNode( hashed_string( "r" ) ).value();
-    const sw::optional<sw::GimmickParamSlot> amount = rig._circuit.resolveParam( ranged, hashed_string( "Amount" ) );
-    const sw::optional<sw::GimmickParamSlot> move   = rig._circuit.resolveParam( ranged, hashed_string( "Move" ) );
-    const sw::optional<sw::GimmickParamSlot> label  = rig._circuit.resolveParam( ranged, hashed_string( "Label" ) );
+    fixture.build();
+    const int32                              ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
+    const sw::optional<sw::GimmickParamSlot> amount = fixture._circuit.resolveParam( ranged, hashed_string( "Amount" ) );
+    const sw::optional<sw::GimmickParamSlot> move   = fixture._circuit.resolveParam( ranged, hashed_string( "Move" ) );
+    const sw::optional<sw::GimmickParamSlot> label  = fixture._circuit.resolveParam( ranged, hashed_string( "Label" ) );
     SW_REQUIRE_TRUE( amount.has_value() && move.has_value() && label.has_value() );
     SW_EXPECT_TRUE( amount->isBound() );
-    SW_EXPECT_NEAR( 2.5f, rig._circuit.getParamNumber( *amount ), 1e-5f );
-    SW_EXPECT_NEAR( 3.0f, rig._circuit.getParamVector( *move )._y, 1e-5f ); // 기본값
-    SW_EXPECT_TRUE( rig._circuit.getParamText( *label ) == "door" );
+    SW_EXPECT_NEAR( 2.5f, fixture._circuit.getParamNumber( *amount ), 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, fixture._circuit.getParamVector( *move )._y, 1e-5f ); // 기본값
+    SW_EXPECT_TRUE( fixture._circuit.getParamText( *label ) == "door" );
 }
 
 // 에셋 매개변수는 정체성 참조를 지금 경로로 푼다. 틀린 참조 · 색인에 없는 참조 · 다른 종류의 에셋이면 회로를 만들지 않고, 글 칸으로는 읽히지 않는다.
@@ -443,39 +508,39 @@ SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
 // 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.
 SW_TEST_CASE( GimmickTest, UndeclaredParameterHasNoSlot )
 {
-    GimmickFixture rig;
-    (void)rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-    rig.build();
-    const int32 ranged = rig._circuit.findNode( hashed_string( "r" ) ).value();
-    SW_EXPECT_FALSE( rig._circuit.resolveParam( ranged, hashed_string( "Nope" ) ).has_value() );
-    SW_EXPECT_FALSE( rig._circuit.resolveParam( ranged, hashed_string( "Amout" ) ).has_value() ); // 오타
+    GimmickFixture fixture;
+    (void)fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+    fixture.build();
+    const int32 ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
+    SW_EXPECT_FALSE( fixture._circuit.resolveParam( ranged, hashed_string( "Nope" ) ).has_value() );
+    SW_EXPECT_FALSE( fixture._circuit.resolveParam( ranged, hashed_string( "Amout" ) ).has_value() ); // 오타
     SW_EXPECT_FALSE( sw::GimmickParamSlot{}.isBound() );
 }
 
 // 지연 없는 고리는 값이 정해지지 않는다.
 SW_TEST_CASE( GimmickTest, LoopWithoutADelayIsRefusedWithItsNodes )
 {
-    GimmickFixture rig;
-    (void)rig._def.addNode( hashed_string( "h" ), hashed_string( "And" ) );
-    SW_REQUIRE_TRUE( rig._def.addWire( "g.Out", "h.A" ) );
-    SW_REQUIRE_TRUE( rig._def.addWire( "h.Out", "g.B" ) );
-    rig.expectRefused( "signal loop without a Delay" );
+    GimmickFixture fixture;
+    (void)fixture._def.addNode( hashed_string( "h" ), hashed_string( "And" ) );
+    SW_REQUIRE_TRUE( fixture._def.addWire( "g.Out", "h.A" ) );
+    SW_REQUIRE_TRUE( fixture._def.addWire( "h.Out", "g.B" ) );
+    fixture.expectRefused( "signal loop without a Delay" );
 }
 
 // 지연이 고리를 끊고, 신호는 한 바퀴에 한 스텝씩 돈다.
 SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
 {
-    GimmickFixture rig;
-    (void)rig._def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) );
-    SW_REQUIRE_TRUE( rig._def.addWire( "g.Out", "d.In" ) );
-    SW_REQUIRE_TRUE( rig._def.addWire( "d.Out", "g.B", true ) ); // 지연된 자기 부정 — 켰다 껐다 한다
-    rig.build();
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
+    GimmickFixture fixture;
+    (void)fixture._def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) );
+    SW_REQUIRE_TRUE( fixture._def.addWire( "g.Out", "d.In" ) );
+    SW_REQUIRE_TRUE( fixture._def.addWire( "d.Out", "g.B", true ) ); // 지연된 자기 부정 — 켰다 껐다 한다
+    fixture.build();
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     vector<uint8> gates;
     for ( int32 index = 0; index < 6; ++index )
     {
-        rig._circuit.step();
-        gates.push_back( rig._circuit.getOutput( rig._gate, 0 ) ? 1 : 0 );
+        fixture._circuit.step();
+        gates.push_back( fixture._circuit.getOutput( fixture._gate, 0 ) ? 1 : 0 );
     }
     SW_EXPECT_EQUAL( 1, static_cast<int32>( gates[0] ) );
     int32 transitionCount = 0;
@@ -490,27 +555,27 @@ SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
 
 SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
 {
-    GimmickFixture rig;
-    rig.build();
-    rig._circuit.addTriggerImpulse( rig._trigger, 2.0f );
-    rig._circuit.addTriggerImpulse( rig._trigger, 3.0f );
-    rig._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._trigger, 0 ), 1e-5f );
-    rig._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, rig._circuit.getFloatState( rig._trigger, 0 ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, rig._circuit.getFloatState( rig._trigger, 9 ), 1e-5f ); // 없는 칸
-    SW_EXPECT_EQUAL( 0, rig._circuit.getIntState( rig._trigger, 0 ) );
+    GimmickFixture fixture;
+    fixture.build();
+    fixture._circuit.addTriggerImpulse( fixture._trigger, 2.0f );
+    fixture._circuit.addTriggerImpulse( fixture._trigger, 3.0f );
+    fixture._circuit.step();
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getFloatState( fixture._trigger, 0 ), 1e-5f );
+    fixture._circuit.step();
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getFloatState( fixture._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, fixture._circuit.getFloatState( fixture._trigger, 9 ), 1e-5f ); // 없는 칸
+    SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 0 ) );
 }
 
 SW_TEST_CASE( GimmickTest, UpdateConsumesFixedSteps )
 {
-    GimmickFixture rig;
-    rig.build();
-    const float32 stepTime = rig._circuit.getStepTime();
-    SW_EXPECT_EQUAL( 0, rig._circuit.update( GameSeconds{ stepTime * 0.5f } ) );
-    SW_EXPECT_EQUAL( 1, rig._circuit.update( GameSeconds{ stepTime * 0.6f } ) );
-    SW_EXPECT_EQUAL( 2, rig._circuit.update( GameSeconds{ stepTime * 2.0f } ) );
-    SW_EXPECT_EQUAL( 3u, rig._circuit.getStepIndex() );
+    GimmickFixture fixture;
+    fixture.build();
+    const float32 stepTime = fixture._circuit.getStepTime();
+    SW_EXPECT_EQUAL( 0, fixture._circuit.update( GameSeconds{ stepTime * 0.5f } ) );
+    SW_EXPECT_EQUAL( 1, fixture._circuit.update( GameSeconds{ stepTime * 0.6f } ) );
+    SW_EXPECT_EQUAL( 2, fixture._circuit.update( GameSeconds{ stepTime * 2.0f } ) );
+    SW_EXPECT_EQUAL( 3u, fixture._circuit.getStepIndex() );
 }
 
 SW_TEST_CASE( GimmickTest, UnbuiltCircuitDoesNothing )
@@ -528,16 +593,16 @@ SW_TEST_CASE( GimmickTest, UnbuiltCircuitDoesNothing )
 
 SW_TEST_CASE( GimmickTest, ResetReturnsToTheInitialState )
 {
-    GimmickFixture rig;
-    rig.build();
-    const uint64 initialHash = rig._circuit.computeStateHash();
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    rig._circuit.step();
-    SW_EXPECT_NOT_EQUAL( initialHash, rig._circuit.computeStateHash() );
-    rig._circuit.resetToInitial();
-    SW_EXPECT_EQUAL( 0u, rig._circuit.getStepIndex() );
-    SW_EXPECT_EQUAL( 0, rig._circuit.getIntState( rig._count, 0 ) );
-    SW_EXPECT_EQUAL( initialHash, rig._circuit.computeStateHash() );
+    GimmickFixture fixture;
+    fixture.build();
+    const uint64 initialHash = fixture._circuit.computeStateHash();
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
+    fixture._circuit.step();
+    SW_EXPECT_NOT_EQUAL( initialHash, fixture._circuit.computeStateHash() );
+    fixture._circuit.resetToInitial();
+    SW_EXPECT_EQUAL( 0u, fixture._circuit.getStepIndex() );
+    SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._count, 0 ) );
+    SW_EXPECT_EQUAL( initialHash, fixture._circuit.computeStateHash() );
 }
 
 // 같은 입력은 같은 상태다 — 재접속 · 저장 복원의 근거다.
@@ -562,22 +627,22 @@ SW_TEST_CASE( GimmickTest, SameInputsSameHash )
 
 SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
 {
-    GimmickFixture rig;
-    rig.build();
-    rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    rig._circuit.step();
+    GimmickFixture fixture;
+    fixture.build();
+    fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
+    fixture._circuit.step();
     GimmickState saved;
-    rig._circuit.saveState( saved );
-    const uint64 savedHash = rig._circuit.computeStateHash();
+    fixture._circuit.saveState( saved );
+    const uint64 savedHash = fixture._circuit.computeStateHash();
 
-    rig._circuit.setTriggerValue( rig._trigger, 0.0f );
-    rig._circuit.step();
-    rig._circuit.step();
-    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::Exact );
+    fixture._circuit.setTriggerValue( fixture._trigger, 0.0f );
+    fixture._circuit.step();
+    fixture._circuit.step();
+    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::Exact );
     SW_EXPECT_TRUE( result._bApplied );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Exact );
-    SW_EXPECT_EQUAL( savedHash, rig._circuit.computeStateHash() );
-    SW_EXPECT_EQUAL( 1u, rig._circuit.getStepIndex() );
+    SW_EXPECT_EQUAL( savedHash, fixture._circuit.computeStateHash() );
+    SW_EXPECT_EQUAL( 1u, fixture._circuit.getStepIndex() );
 }
 
 // Spawner 의 maxCount 는 1..256 이다. 0 을 "무제한" 으로 받으면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다. 변이: 초기화 검사를 빼면 0 · 257 이 만들어져 진다.
@@ -693,12 +758,12 @@ SW_TEST_CASE( GimmickTest, ChangedNodeTypeIsAMismatch )
 
 SW_TEST_CASE( GimmickTest, DuplicateSavedIDIsAMismatch )
 {
-    GimmickFixture rig;
-    rig.build();
+    GimmickFixture fixture;
+    fixture.build();
     GimmickState saved;
-    rig._circuit.saveState( saved );
+    fixture._circuit.saveState( saved );
     saved._nodes.push_back( saved._nodes[0] );
-    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._changedNode.has_value() );
     SW_EXPECT_FALSE( result._bApplied );
@@ -708,11 +773,11 @@ SW_TEST_CASE( GimmickTest, DuplicateSavedIDIsAMismatch )
 
 SW_TEST_CASE( GimmickTest, ValidateBuildsNothing )
 {
-    GimmickFixture    rig;
+    GimmickFixture    fixture;
     ValidationContext issues;
-    SW_EXPECT_TRUE( Gimmick::validate( rig._def, rig._registry, issues ) );
+    SW_EXPECT_TRUE( Gimmick::validate( fixture._def, fixture._registry, issues ) );
     SW_EXPECT_TRUE( issues.getIssues().empty() );
-    SW_EXPECT_FALSE( rig._circuit.isBuilt() );
+    SW_EXPECT_FALSE( fixture._circuit.isBuilt() );
 }
 
 SW_TEST_CASE( GimmickDefTest, WiresAreNodeDotPort )
@@ -759,50 +824,17 @@ SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
     SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "m" ).getHash() ), issues.getIssues()[0]._sourceID ); // 노드의 문제는 그 노드 id 가 출처다
 }
 
-namespace
-{
-    /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
-    struct GimmickSequenceFixture
-    {
-        GimmickNodeRegistry _registry;
-        Gimmick             _circuit;
-        int32               _order{ -1 };
-
-        explicit GimmickSequenceFixture( string_view xmlText )
-        {
-            GimmickNodeRegistry::registerBuiltinTypes( _registry );
-            GimmickDef def;
-            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
-            ValidationContext issues;
-            SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
-            _order = _circuit.findNode( hashed_string( "order" ) ).value();
-        }
-
-        /** @brief @p pButton 을 누르고 그 스텝의 OnFail 을 돌려줍니다. */
-        bool press( const utf8* pButton )
-        {
-            _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
-            _circuit.step();
-            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
-            _circuit.step();
-            return bFail;
-        }
-
-        int32 getProgress() const { return _circuit.getIntState( _order, 0 ); }
-    };
-} // namespace
-
 /** @brief [GimmickTest] 결함: 한 스텝에 오른 입력을 번호 순으로 모두 셌다. 두 걸음에 배선한 버튼 하나를 누르면 두 칸을 갔다 — 한 스텝은 한 걸음만 본다 */
 SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="low" type="Interaction"/><Node id="high" type="Interaction"/><Node id="order" type="Sequence" count="3"/>
+    GimmickSequenceFixture fixture( R"(<Gimmick><Node id="low" type="Interaction"/><Node id="high" type="Interaction"/><Node id="order" type="Sequence" count="3"/>
   <Wire from="low.OnUsed" to="order.In0"/><Wire from="low.OnUsed" to="order.In1"/><Wire from="high.OnUsed" to="order.In2"/></Gimmick>)" );
-    SW_EXPECT_FALSE( rig.press( "low" ) );
-    SW_EXPECT_EQUAL( 1, rig.getProgress() );
-    SW_EXPECT_FALSE( rig.press( "low" ) ); // 같은 버튼을 다시 눌러도 오름으로 잡힌다(정리 스텝)
-    SW_EXPECT_EQUAL( 2, rig.getProgress() );
-    SW_EXPECT_FALSE( rig.press( "high" ) );
-    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._order, hashed_string( "Done" ) ) );
+    SW_EXPECT_FALSE( fixture.press( "low" ) );
+    SW_EXPECT_EQUAL( 1, fixture.getProgress() );
+    SW_EXPECT_FALSE( fixture.press( "low" ) ); // 같은 버튼을 다시 눌러도 오름으로 잡힌다(정리 스텝)
+    SW_EXPECT_EQUAL( 2, fixture.getProgress() );
+    SW_EXPECT_FALSE( fixture.press( "high" ) );
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( fixture._order, hashed_string( "Done" ) ) );
 }
 
 /** @brief [GimmickTest] wrongCountsAsFirst 가 1(기본)이면 틀린 In0 을 첫 걸음으로 세고, 0 이면 틀리면 0 부터다 */
@@ -810,46 +842,46 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 {
     for ( const bool bCountsAsFirst : { true, false } )
     {
-        GimmickSequenceFixture rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2"/>
+        GimmickSequenceFixture fixture( bCountsAsFirst ? R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)"
                                                : R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2" wrongCountsAsFirst="0"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)" );
-        SW_EXPECT_FALSE( rig.press( "a" ) );
-        SW_EXPECT_TRUE( rig.press( "a" ) ); // b 를 기다리는데 a 다
-        SW_EXPECT_EQUAL( bCountsAsFirst ? 1 : 0, rig.getProgress() );
+        SW_EXPECT_FALSE( fixture.press( "a" ) );
+        SW_EXPECT_TRUE( fixture.press( "a" ) ); // b 를 기다리는데 a 다
+        SW_EXPECT_EQUAL( bCountsAsFirst ? 1 : 0, fixture.getProgress() );
     }
 }
 
 /** @brief [GimmickTest] 결함: 저장 상태의 진행 단계를 그대로 `1u << progress` 의 포트 번호로 썼다. 세이브 · 스냅숏의 범위 밖 값은 옮기지 않고 그 노드를 알린다 */
 SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture fixture( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
-    rig._circuit.saveState( saved );
+    fixture._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._nodes )
     {
         if ( node._id == hashed_string( "order" ).getHash() )
             node._intStates[0] = 40;
     }
-    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
-    SW_EXPECT_TRUE( result._changedNode == optional<int32>( rig._order ) );
-    SW_EXPECT_EQUAL( 0, rig.getProgress() );
+    SW_EXPECT_TRUE( result._changedNode == optional<int32>( fixture._order ) );
+    SW_EXPECT_EQUAL( 0, fixture.getProgress() );
 }
 
 /** @brief [GimmickTest] 결함: 사건 트리거(Interaction · Damage)가 저장 상태의 쌓인 사건 수에 그대로 더해 int32 가 넘쳤다. 상한 밖 값은 옮기지 않는다 */
 SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture fixture( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
-    rig._circuit.saveState( saved );
+    fixture._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._nodes )
     {
         if ( node._id == hashed_string( "a" ).getHash() )
             node._intStates[1] = MathUtil::kMaxInt32;
     }
-    const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
+    const GimmickStateLoad result = fixture._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._bApplied );
 }
@@ -858,23 +890,23 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
     const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceFixture                         rig( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
+    GimmickSequenceFixture                         fixture( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
-    const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );
+    const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( fixture._circuit, context );
     SW_REQUIRE_TRUE( collected.has_value() );
     SW_EXPECT_TRUE( context.getIssues().empty() );
     const vector<GimmickFlagBinding>& bindings = *collected;
     SW_REQUIRE_EQUAL( size_t{ 1 }, bindings.size() );
     SW_EXPECT_TRUE( bindings[0]._flag == opened );
     GameFlags flags;
-    SW_EXPECT_FALSE( bindings[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
-    (void)rig.press( "go" );
-    SW_EXPECT_TRUE( bindings[0].apply( rig._circuit, flags ) );
+    SW_EXPECT_FALSE( bindings[0].apply( fixture._circuit, flags ) ); // 꺼져 있고 플래그도 없다
+    (void)fixture.press( "go" );
+    SW_EXPECT_TRUE( bindings[0].apply( fixture._circuit, flags ) );
     SW_EXPECT_TRUE( flags.hasFlag( opened ) );
-    SW_EXPECT_FALSE( bindings[0].apply( rig._circuit, flags ) );
-    rig._circuit.resetToInitial();
-    SW_EXPECT_TRUE( bindings[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
+    SW_EXPECT_FALSE( bindings[0].apply( fixture._circuit, flags ) );
+    fixture._circuit.resetToInitial();
+    SW_EXPECT_TRUE( bindings[0].apply( fixture._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
     SW_EXPECT_FALSE( flags.hasFlag( opened ) );
 }
 
@@ -899,88 +931,50 @@ SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */
 SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="use" type="Interaction"/><Node id="order" type="Counter" target="9"/>
+    GimmickSequenceFixture fixture( R"(<Gimmick><Node id="use" type="Interaction"/><Node id="order" type="Counter" target="9"/>
   <Wire from="use.OnUsed" to="order.Count"/></Gimmick>)" );
-    const int32        use = rig._circuit.findNode( hashed_string( "use" ) ).value();
-    rig._circuit.addTriggerImpulse( use, 1.0f );
-    rig._circuit.step();
-    rig._circuit.addTriggerImpulse( use, 1.0f ); // 바로 다음 스텝
-    rig._circuit.step();
-    SW_EXPECT_FALSE( rig._circuit.getOutput( use, hashed_string( "OnUsed" ) ) ); // 내림 스텝을 끼운다
-    rig._circuit.step();
-    SW_EXPECT_TRUE( rig._circuit.getOutput( use, hashed_string( "OnUsed" ) ) );
-    rig._circuit.addTriggerImpulse( use, 2.0f ); // 한 스텝에 둘
+    const int32        use = fixture._circuit.findNode( hashed_string( "use" ) ).value();
+    fixture._circuit.addTriggerImpulse( use, 1.0f );
+    fixture._circuit.step();
+    fixture._circuit.addTriggerImpulse( use, 1.0f ); // 바로 다음 스텝
+    fixture._circuit.step();
+    SW_EXPECT_FALSE( fixture._circuit.getOutput( use, hashed_string( "OnUsed" ) ) ); // 내림 스텝을 끼운다
+    fixture._circuit.step();
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( use, hashed_string( "OnUsed" ) ) );
+    fixture._circuit.addTriggerImpulse( use, 2.0f ); // 한 스텝에 둘
     for ( int32 index = 0; index < 6; ++index )
     {
-        rig._circuit.step();
+        fixture._circuit.step();
     }
-    SW_EXPECT_EQUAL( 4, rig.getProgress() );
-    SW_EXPECT_FALSE( rig._circuit.getOutput( use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
+    SW_EXPECT_EQUAL( 4, fixture.getProgress() );
+    SW_EXPECT_FALSE( fixture._circuit.getOutput( use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
 }
 
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 맞으면 OnDamaged 가 켜진 채라 오름이 하나였다. 한 스텝의 여러 피해는 오름 하나, 연속 스텝의 피해는 내림 스텝을 끼워 오름 하나씩이다 */
 SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="hit" type="Damage" health="30"/><Node id="order" type="Counter" target="9"/>
+    GimmickSequenceFixture fixture( R"(<Gimmick><Node id="hit" type="Damage" health="30"/><Node id="order" type="Counter" target="9"/>
   <Wire from="hit.OnDamaged" to="order.Count"/></Gimmick>)" );
-    const int32        hit = rig._circuit.findNode( hashed_string( "hit" ) ).value();
-    rig._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
-    rig._circuit.addTriggerImpulse( hit, 5.0f );
-    rig._circuit.addTriggerImpulse( hit, 5.0f );
-    rig._circuit.step();
-    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
-    rig._circuit.addTriggerImpulse( hit, 10.0f ); // 바로 다음 스텝
-    rig._circuit.step();
-    SW_EXPECT_FALSE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) ); // 내림 스텝을 끼운다
-    SW_EXPECT_FALSE( rig._circuit.getOutput( hit, hashed_string( "Broken" ) ) );    // 누적 25 < 30
-    rig._circuit.addTriggerImpulse( hit, 10.0f );
-    rig._circuit.step();
-    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
-    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "Broken" ) ) ); // 누적은 맞은 스텝에 바로 반영한다
+    const int32        hit = fixture._circuit.findNode( hashed_string( "hit" ) ).value();
+    fixture._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
+    fixture._circuit.addTriggerImpulse( hit, 5.0f );
+    fixture._circuit.addTriggerImpulse( hit, 5.0f );
+    fixture._circuit.step();
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
+    fixture._circuit.addTriggerImpulse( hit, 10.0f ); // 바로 다음 스텝
+    fixture._circuit.step();
+    SW_EXPECT_FALSE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) ); // 내림 스텝을 끼운다
+    SW_EXPECT_FALSE( fixture._circuit.getOutput( hit, hashed_string( "Broken" ) ) );    // 누적 25 < 30
+    fixture._circuit.addTriggerImpulse( hit, 10.0f );
+    fixture._circuit.step();
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
+    SW_EXPECT_TRUE( fixture._circuit.getOutput( hit, hashed_string( "Broken" ) ) ); // 누적은 맞은 스텝에 바로 반영한다
     for ( int32 index = 0; index < 4; ++index )
     {
-        rig._circuit.step();
+        fixture._circuit.step();
     }
-    SW_EXPECT_EQUAL( 3, rig.getProgress() ); // 피해 스텝 셋 = 오름 셋
+    SW_EXPECT_EQUAL( 3, fixture.getProgress() ); // 피해 스텝 셋 = 오름 셋
 }
-
-namespace
-{
-    /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
-    struct GimmickCheckpointFixture
-    {
-        static constexpr const utf8* kOwnerName = "Puzzle";
-
-        GameObjectManager _manager{};
-        GimmickComponent* _pGimmick{ nullptr };
-
-        /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
-        explicit GimmickCheckpointFixture( bool bBuild )
-        {
-            GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
-            if ( bBuild == false )
-                return;
-            pOwner->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트. 없으면 beginPlay 가 TriggerMissing 으로 거절한다
-            _pGimmick = pOwner->addComponent<GimmickComponent>();
-            _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
-            _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
-            _pGimmick->addWire( "signal.Active", "count.Count" );
-            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
-            _manager.beginPlay();
-        }
-
-        /** @brief 신호를 한 번 켰다 끕니다(카운터가 하나 오른다). */
-        void pulse()
-        {
-            Gimmick&    circuit = _pGimmick->getCircuit();
-            const int32 signal  = circuit.findNode( hashed_string( "signal" ) ).value();
-            circuit.setTriggerValue( signal, 1.0f );
-            circuit.step();
-            circuit.setTriggerValue( signal, 0.0f );
-            circuit.step();
-        }
-    };
-} // namespace
 
 /**
  * @brief [GimmickTest] 체크포인트를 잡은 뒤 뜬 오브젝트 상태(스냅샷)와 상태 바이트를 다시 세우면 `restoreCheckpoint` 가 처음 상태가 아니라 기록과 같은 체크포인트로 돌아간다
@@ -1070,10 +1064,10 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
 /** @brief [GimmickTest] `gimmick.checkpoint` · `restore` · `reset` 동작은 대상 칸의 활성자가 아니라 이름으로 고른 회로를 되돌린다 */
 SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
 {
-    GimmickCheckpointFixture rig( true );
-    const uint64         initialHash = rig._pGimmick->getCircuit().computeStateHash();
+    GimmickCheckpointFixture fixture( true );
+    const uint64         initialHash = fixture._pGimmick->getCircuit().computeStateHash();
     ActionContext        context;
-    context._world.set<ActionTargetContextKey>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
+    context._world.set<ActionTargetContextKey>( fixture._manager.createGameObject( hashed_string( "Visitor" ) ) );
     const auto run = [&context]( string_view text )
     {
         GameActionCall call;
@@ -1081,14 +1075,14 @@ SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
         SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
     };
 
-    rig.pulse();
+    fixture.pulse();
     run( "gimmick.checkpoint(Puzzle)" );
-    const uint64 checkpointHash = rig._pGimmick->getCircuit().computeStateHash();
-    rig.pulse();
+    const uint64 checkpointHash = fixture._pGimmick->getCircuit().computeStateHash();
+    fixture.pulse();
     run( "gimmick.restore(Puzzle)" );
-    SW_EXPECT_EQUAL( checkpointHash, rig._pGimmick->getCircuit().computeStateHash() );
+    SW_EXPECT_EQUAL( checkpointHash, fixture._pGimmick->getCircuit().computeStateHash() );
     run( "gimmick.reset(Puzzle)" );
-    SW_EXPECT_EQUAL( initialHash, rig._pGimmick->getCircuit().computeStateHash() );
+    SW_EXPECT_EQUAL( initialHash, fixture._pGimmick->getCircuit().computeStateHash() );
 }
 
 /** @brief [GimmickTest] 회로가 아직 읽지 않은 트리거의 피해와 사용 수는 상태에 실려 되살아난다 */

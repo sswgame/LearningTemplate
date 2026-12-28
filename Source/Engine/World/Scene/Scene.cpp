@@ -477,6 +477,20 @@ namespace sw
                 return outNode._embeddedXML.empty() == false || outNode._prefab.empty() == false;
             }
         };
+
+        /** @brief `SceneFileIDTable::_fileIDMarkMap` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
+        struct SceneFileIDMark
+        {
+            static constexpr uint8 kWide = 1 << 0; ///< 앵커 범위에서 온 넓은 id(`recordWide`) — 가장 큰 id 로 세지 않는다
+            static constexpr uint8 kHeld = 1 << 1; ///< 오브젝트 없이 든 id(`recordHeld`) — `set` 이 지운다
+
+            /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
+            static bool has( const unordered_map<uint64, uint8>& markMap, uint64 fileID, uint8 mark )
+            {
+                const auto iter = markMap.find( fileID );
+                return iter != markMap.end() && ( iter->second & mark ) != 0;
+            }
+        };
     } // namespace
 
     Scene::Scene( string_view name )
@@ -1490,23 +1504,6 @@ namespace sw
                 _fileIDTable.set( entry._objectID, entry._fileID );
         }
     }
-
-    namespace
-    {
-        /** @brief `SceneFileIDTable::_fileIDMarkMap` 의 표시 비트입니다. 비트가 하나도 없는 항목은 두지 않는다. */
-        struct SceneFileIDMark
-        {
-            static constexpr uint8 kWide = 1 << 0; ///< 앵커 범위에서 온 넓은 id(`recordWide`) — 가장 큰 id 로 세지 않는다
-            static constexpr uint8 kHeld = 1 << 1; ///< 오브젝트 없이 든 id(`recordHeld`) — `set` 이 지운다
-
-            /** @brief @p fileID 에 @p mark 비트가 서 있으면 true 입니다. */
-            static bool has( const unordered_map<uint64, uint8>& markMap, uint64 fileID, uint8 mark )
-            {
-                const auto iter = markMap.find( fileID );
-                return iter != markMap.end() && ( iter->second & mark ) != 0;
-            }
-        };
-    } // namespace
 
     void SceneFileIDTable::set( uint64 objectID, uint64 fileID )
     {

@@ -107,17 +107,17 @@ namespace sw
     TypeInfo::TypeInfo( const TypeDesc& desc )
         : TypeInfo()
     {
-        _name               = hashed_string( desc._pName );
-        _fullyQualifiedName = hashed_string( desc._pFullyQualifiedName );
-        _parentFQN          = hashed_string( desc._pParentFQN );
-        _moduleName         = hashed_string( desc._pModuleName );
-        _size               = desc._size;
-        _alignment          = static_cast<uint8>( desc._alignment );
-        _destroyInstance    = desc._pDestroyInstance;
-        _addComponent       = desc._pAddComponent;
-        _pReadValidate      = desc._pReadValidate;
-        _pLayoutSchema      = desc._pLayoutSchema;
-        _flags              = desc._flags;
+        _name                     = hashed_string( desc._pName );
+        _fullyQualifiedName       = hashed_string( desc._pFullyQualifiedName );
+        _parentFullyQualifiedName = hashed_string( desc._pParentFullyQualifiedName );
+        _moduleName               = hashed_string( desc._pModuleName );
+        _size                     = desc._size;
+        _alignment                = static_cast<uint8>( desc._alignment );
+        _destroyInstance          = desc._pDestroyInstance;
+        _addComponent             = desc._pAddComponent;
+        _pReadValidate            = desc._pReadValidate;
+        _pLayoutSchema            = desc._pLayoutSchema;
+        _flags                    = desc._flags;
 
         // 판을 적지 않은 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
         if ( desc._version != 0 )
@@ -125,7 +125,7 @@ namespace sw
 
         for ( uint32 index = 0; index < desc._interfaceCount; ++index )
         {
-            (void)_ownInterfaces.add( hashed_string( desc._pInterface[index]._pInterfaceFQN ), desc._pInterface[index]._portOffset ); // 겹침 · 넘침은 등록 검사가 오류로 알린다
+            (void)_ownInterfaces.add( hashed_string( desc._pInterface[index]._pInterfaceFullyQualifiedName ), desc._pInterface[index]._portOffset ); // 겹침 · 넘침은 등록 검사가 오류로 알린다
         }
         for ( uint32 index = 0; index < desc._removedFieldCount; ++index )
         {
@@ -218,7 +218,7 @@ namespace sw
         , _pLayoutSchema{ nullptr }
         , _name{}
         , _fullyQualifiedName{}
-        , _parentFQN{}
+        , _parentFullyQualifiedName{}
         , _moduleName{}
         , _propertyList{}
         , _methods{}
@@ -279,7 +279,7 @@ namespace sw
         }
 
         // 부모가 없으면 `getProperties` 는 자기 목록을 본다 — 판을 짓지 않는다.
-        if ( _parentFQN.empty() )
+        if ( _parentFullyQualifiedName.empty() )
             return;
 
         // 새 판을 다 지은 뒤 한 번에 바꿔 끼운다(`TypeInheritedPropertySlot`). 사슬을 모아 기반부터 단계마다 자기 선언 목록을 접는다.
@@ -333,27 +333,27 @@ namespace sw
     {
         // 목록 · 메타데이터만 값 범주를 따른다(이동 대입이면 옮긴다). 나머지는 복사해도 값이 같다.
         // NOLINTBEGIN(bugprone-use-after-move): `forward( source )._칸` 은 그 칸 하나만 옮긴다. 칸마다 한 번씩이라 옮긴 칸을 다시 읽지 않는다
-        const TypeInfo& other = source;
-        _size                 = other._size;
-        _alignment            = other._alignment;
-        _destroyInstance      = other._destroyInstance;
-        _addComponent         = other._addComponent;
-        _pReadValidate        = other._pReadValidate;
-        _pLayoutSchema        = other._pLayoutSchema;
-        _name                 = other._name;
-        _fullyQualifiedName   = other._fullyQualifiedName;
-        _parentFQN            = other._parentFQN;
-        _moduleName           = other._moduleName;
-        _propertyList         = std::forward<TSource>( source )._propertyList;
-        _methods              = std::forward<TSource>( source )._methods;
-        _events               = std::forward<TSource>( source )._events;
-        _removedFieldList     = std::forward<TSource>( source )._removedFieldList;
-        _devProperties        = std::forward<TSource>( source )._devProperties;
-        _devMethods           = std::forward<TSource>( source )._devMethods;
-        _ownInterfaces        = other._ownInterfaces;
-        _metadata             = std::forward<TSource>( source )._metadata;
-        _typeID               = other._typeID;
-        _flags                = other._flags;
+        const TypeInfo& other     = source;
+        _size                     = other._size;
+        _alignment                = other._alignment;
+        _destroyInstance          = other._destroyInstance;
+        _addComponent             = other._addComponent;
+        _pReadValidate            = other._pReadValidate;
+        _pLayoutSchema            = other._pLayoutSchema;
+        _name                     = other._name;
+        _fullyQualifiedName       = other._fullyQualifiedName;
+        _parentFullyQualifiedName = other._parentFullyQualifiedName;
+        _moduleName               = other._moduleName;
+        _propertyList             = std::forward<TSource>( source )._propertyList;
+        _methods                  = std::forward<TSource>( source )._methods;
+        _events                   = std::forward<TSource>( source )._events;
+        _removedFieldList         = std::forward<TSource>( source )._removedFieldList;
+        _devProperties            = std::forward<TSource>( source )._devProperties;
+        _devMethods               = std::forward<TSource>( source )._devMethods;
+        _ownInterfaces            = other._ownInterfaces;
+        _metadata                 = std::forward<TSource>( source )._metadata;
+        _typeID                   = other._typeID;
+        _flags                    = other._flags;
         // NOLINTEND(bugprone-use-after-move)
         invalidateDerivedCaches();
     }
@@ -463,7 +463,7 @@ namespace sw
 
     PropertyListView TypeInfo::getProperties( TypeScope scope ) const
     {
-        if ( scope == TypeScope::Own || _parentFQN.empty() )
+        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
             return PropertyListView{ _propertyList.data(), _propertyList.size() };
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
         return PropertyListView{ snapshot._propertyList.data(), snapshot._propertyList.size() };
@@ -471,7 +471,7 @@ namespace sw
 
     const TypeInterfaceTable& TypeInfo::getInterfaces( TypeScope scope ) const
     {
-        if ( scope == TypeScope::Own || _parentFQN.empty() )
+        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
             return _ownInterfaces;
         // 모든 컴포넌트 등록이 이 길을 지난다(`ComponentRegistry::addComponent`) — 레지스트리 밖 사본(테스트 목의 손 `TypeInfo`)은 판이 없고 상속한 표도 없으니 자기 표다.
         const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
@@ -514,7 +514,7 @@ namespace sw
         // 잠그지 않는다: 쓰기가 잠금을 쥔 채 사슬을 걷고(조상 표), 읽기가 세대마다 잠그면 별칭을 쉬지 않고 거는 쓰기와 잠금을 다툰다.
         if ( pParent != nullptr )
             return pParent;
-        if ( _parentFQN.empty() || isRegistryOwned() )
+        if ( _parentFullyQualifiedName.empty() || isRegistryOwned() )
             return nullptr;
 
         // 찾지 못한 이름은 세대가 같은 동안 다시 찾지 않는다. 등록되지 않는 기반(`Component`)을 부모로 둔 타입은 모두
@@ -526,7 +526,7 @@ namespace sw
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();
         if ( pRegistry == nullptr )
             return nullptr; // 표가 묶이기 전이다. 못 찾음으로 적지 않아 묶인 뒤 다시 찾는다
-        pParent = pRegistry->findType( _parentFQN );
+        pParent = pRegistry->findType( _parentFullyQualifiedName );
         if ( pParent == this )
             pParent = nullptr;
         if ( pParent != nullptr )
@@ -536,18 +536,18 @@ namespace sw
         return pParent;
     }
 
-    bool TypeInfo::isDerivedFrom( const hashed_string& targetFqn ) const
+    bool TypeInfo::isDerivedFrom( const hashed_string& targetFullyQualifiedName ) const
     {
         // 순환에서 멈춘다. 걸음 수를 세는 것이 방문 목록보다 싸고(할당 없음), 체인은 보통 다섯을
-        // 넘지 않는다. 부모가 미등록이어도 `_parentFQN` 이 같으면 파생으로 본다. 모듈이 아직 로드되지
+        // 넘지 않는다. 부모가 미등록이어도 `_parentFullyQualifiedName` 이 같으면 파생으로 본다. 모듈이 아직 로드되지
         // 않은 동안 이름으로 묻는 쪽(직렬화)이 그것에 기댄다.
         for ( const TypeInfo* pCurrent : getTypeChain() )
         {
-            if ( pCurrent->_fullyQualifiedName == targetFqn || pCurrent->_name == targetFqn )
+            if ( pCurrent->_fullyQualifiedName == targetFullyQualifiedName || pCurrent->_name == targetFullyQualifiedName )
                 return true;
-            if ( pCurrent->_parentFQN.empty() )
+            if ( pCurrent->_parentFullyQualifiedName.empty() )
                 return false;
-            if ( pCurrent->_parentFQN == targetFqn )
+            if ( pCurrent->_parentFullyQualifiedName == targetFullyQualifiedName )
                 return true;
         }
         return false;
@@ -663,7 +663,7 @@ namespace sw
                 break;
             }
             chain._types[chain._count++] = pCurrent;
-            if ( pCurrent->_parentFQN.empty() )
+            if ( pCurrent->_parentFullyQualifiedName.empty() )
                 break;
             pCurrent = pCurrent->getParentType();
         }
@@ -705,7 +705,7 @@ namespace sw
     const PropertyInfo* TypeInfo::findProperty( const hashed_string& propertyNameOrAlias, TypeScope scope ) const
     {
         // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
-        if ( scope == TypeScope::Own || _parentFQN.empty() )
+        if ( scope == TypeScope::Own || _parentFullyQualifiedName.empty() )
         {
             if ( _derived._bIsCacheBuilt == SW_FALSE || _propertyList.size() <= constant::reflection::kLinearSearchThreshold )
             {

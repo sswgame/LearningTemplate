@@ -53,6 +53,19 @@ namespace sw
                 return joined;
             }
         };
+
+        /** @brief 엔진 리플렉션 검증이 이름 칸마다 부르는 창구의 구현입니다(상태가 없다). */
+        class PropertyNameCheck final : public IPropertyNameValidator
+        {
+        public:
+            void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache ) const override
+            {
+                PropertyNameSource::validateProperty( prop, pInstance, context, inoutCache );
+            }
+        };
+
+        const PropertyNameCheck                    s_propertyNameCheck{};
+        const IPropertyNameValidator::AutoRegister s_propertyNameCheckAutoRegister{ &s_propertyNameCheck };
     } // namespace
 
     SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion )
@@ -107,20 +120,4 @@ namespace sw
             PropertyNameSourceInternal::validateName( prop, *pSource, names, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );
         }
     }
-
-    namespace
-    {
-        /** @brief 엔진 리플렉션 검증이 이름 칸마다 부르는 창구의 구현입니다(상태가 없다). */
-        class PropertyNameCheck final : public IPropertyNameValidator
-        {
-        public:
-            void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context, PropertyNameListCache& inoutCache ) const override
-            {
-                PropertyNameSource::validateProperty( prop, pInstance, context, inoutCache );
-            }
-        };
-
-        const PropertyNameCheck                    s_propertyNameCheck{};
-        const IPropertyNameValidator::AutoRegister s_propertyNameCheckAutoRegister{ &s_propertyNameCheck };
-    } // namespace
 } // namespace sw

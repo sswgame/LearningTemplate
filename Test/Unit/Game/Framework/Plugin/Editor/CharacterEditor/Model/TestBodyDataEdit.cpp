@@ -30,10 +30,7 @@ using namespace sw::editor;
 namespace
 {
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-} // namespace
 
-namespace
-{
     /** @brief 속성 글을 수로 읽습니다(쓰는 쪽의 자릿수 형식에 기대지 않는다). */
     float32 readNumber( const string& text )
     {

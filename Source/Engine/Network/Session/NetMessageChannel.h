@@ -52,7 +52,7 @@ namespace sw
             const expected<const LayoutSchema*> schema = LayoutSerializer::findSchema<T>();
             if ( schema.has_value() == false )
             {
-                logMissingSchema( typeFqn<T>(), schema.error() );
+                logMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
                 return false;
             }
             return addEntry( EntryRole::Message, type.getValue(), LayoutSerializer::getSchemaHash<T>() );
@@ -67,7 +67,7 @@ namespace sw
             const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>();
             if ( schema.has_value() == false )
             {
-                logMissingSchema( typeFqn<T>(), schema.error() );
+                logMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
                 return false;
             }
             return addEntry( EntryRole::Replicated, static_cast<uint8>( type.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다
@@ -161,7 +161,7 @@ namespace sw
         [[nodiscard]] bool addEntry( EntryRole role, uint8 type, uint64 schemaHash );
         /** @brief 봉인했고 @p role 의 @p type 에 @p schemaHash 를 등록했으면 true 입니다. 아니면 오류 로그를 남깁니다(호출부 결함이다). */
         bool        isRegisteredForUse( EntryRole role, uint8 type, uint64 schemaHash ) const;
-        static void logMissingSchema( const hashed_string& typeFqn, const Error& reason );
+        static void logMissingSchema( const hashed_string& typeFullyQualifiedName, const Error& reason );
 
     private:
         vector<Entry> _entryList; ///< 종류 순(봉인이 정렬한다)

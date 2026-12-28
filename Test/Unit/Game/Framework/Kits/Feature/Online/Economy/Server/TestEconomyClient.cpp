@@ -282,82 +282,82 @@ namespace
 /** @brief [EconomyClientTest] 지갑 응답은 캐시를 통째로 바꾸고, 구매 응답은 바뀐 것만 덮는다. 고칠 때마다 판이 오른다 */
 SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
 {
-    EconomyClientFixture rig;
+    EconomyClientFixture fixture;
     EconomyReplyRecorder recorder;
-    rig._service._reply._balances = {
+    fixture._service._reply._balances = {
         LedgerBalance{LedgerAssetID::parseOrEmpty( "cur.gold" ), 10},
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gem" ),  5}
     };
-    (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
-    rig.poll();
+    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
-    SW_EXPECT_EQUAL( int64( 10 ), rig._economy.getBalance( "cur.gold" ) );
-    SW_EXPECT_EQUAL( int64( 5 ), rig._economy.getBalance( "cur.gem" ) );
-    const uint32 revision = rig._economy.getRevision();
+    SW_EXPECT_EQUAL( int64( 10 ), fixture._economy.getBalance( "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._economy.getBalance( "cur.gem" ) );
+    const uint32 revision = fixture._economy.getRevision();
 
-    rig._service._reply._balances = {
+    fixture._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 3 }
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
-    (void)rig._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
-    rig.poll();
-    SW_EXPECT_EQUAL( int64( 3 ), rig._economy.getBalance( "cur.gold" ) );
-    SW_EXPECT_EQUAL( int64( 5 ), rig._economy.getBalance( "cur.gem" ) ); // 답에 없는 자산은 그대로다
-    SW_EXPECT_NOT_EQUAL( revision, rig._economy.getRevision() );
+    (void)fixture._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
+    fixture.poll();
+    SW_EXPECT_EQUAL( int64( 3 ), fixture._economy.getBalance( "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._economy.getBalance( "cur.gem" ) ); // 답에 없는 자산은 그대로다
+    SW_EXPECT_NOT_EQUAL( revision, fixture._economy.getRevision() );
 
-    rig._service._reply._balances = {
+    fixture._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     };
-    (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
-    rig.poll();
-    SW_EXPECT_EQUAL( int64( 0 ), rig._economy.getBalance( "cur.gem" ) ); // 스냅샷에 없으면 없다
+    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    fixture.poll();
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._economy.getBalance( "cur.gem" ) ); // 스냅샷에 없으면 없다
 }
 
 /** @brief [EconomyClientTest] 실패한 답은 캐시를 바꾸지 않고 결과를 그대로 넘긴다 */
 SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
 {
-    EconomyClientFixture rig;
+    EconomyClientFixture fixture;
     EconomyReplyRecorder recorder;
-    rig._service._reply._result      = EconomyResult::LimitReached;
-    rig._service._reply._balances = {
+    fixture._service._reply._result      = EconomyResult::LimitReached;
+    fixture._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 99 }
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
-    (void)rig._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
-    rig.poll();
+    (void)fixture._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
+    fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_TRUE( recorder._replies[0]._result == EconomyResult::LimitReached );
-    SW_EXPECT_EQUAL( int64( 0 ), rig._economy.getBalance( "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._economy.getBalance( "cur.gold" ) );
 }
 
 /** @brief [EconomyClientTest] 구매 · 지급의 멱등 키: 비어 있으면 새로 만들고 답이 돌려주며, 그 키를 넘기면 서버가 같은 키로 알아 기억한 답을 준다(서비스는 다시 불리지 않는다). 키는 호출마다 다르다 */
 SW_TEST_CASE( EconomyClientTest, IdempotencyKeyIsKeptForRetries )
 {
-    EconomyClientFixture rig;
+    EconomyClientFixture fixture;
     EconomyReplyRecorder recorder;
     EconomyRedeemRequest redeem;
     redeem._storeName = "google";
     redeem._payload   = "p|t";
-    (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
-    rig.poll();
+    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
+    fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     const NetIdempotencyKey first = recorder._replies[0]._idempotencyKey;
     SW_EXPECT_TRUE( first.isValid() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._keys.size() );
-    SW_EXPECT_TRUE( rig._service._keys[0] == first );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._service._keys.size() );
+    SW_EXPECT_TRUE( fixture._service._keys[0] == first );
 
-    (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), first );
-    rig.poll();
+    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), first );
+    fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), recorder._replies.size() );
     SW_EXPECT_TRUE( recorder._replies[1]._idempotencyKey == first );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._keys.size() ); // 다른 키를 보냈다면 서비스가 다시 불렸다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service._keys.size() ); // 다른 키를 보냈다면 서비스가 다시 불렸다
 
-    (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._service._keys.size() );
-    SW_EXPECT_FALSE( rig._service._keys[1] == first );
+    (void)fixture._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._service._keys.size() );
+    SW_EXPECT_FALSE( fixture._service._keys[1] == first );
 }
 
 /** @brief [EconomyClientTest] 연결 전 요청은 보내지 않고 요청 함수 안에서 공통 범주 `kUnavailable` 로 끝난다 */
@@ -500,40 +500,40 @@ SW_TEST_CASE( EconomyClientStateTest, BagWithoutEquipmentSkipsUnknownDefinitions
 /** @brief [EconomyClientTest] 마모 보고가 일시 오류로 끝나면 같은 키 · 같은 본문으로 다시 보내고, 그사이 닳은 것은 새 키로 따로 간다. 원장에 적히기 전에도 보이는 내구도가 되돌아가지 않는다 */
 SW_TEST_CASE( EconomyClientTest, WearReportRetriesWithTheSameKey )
 {
-    WearReportFixture   rig;
-    FakeEconomyService& service = rig._client._service;
-    EconomyClient&      economy = rig._client._economy;
+    WearReportFixture   fixture;
+    FakeEconomyService& service = fixture._client._service;
+    EconomyClient&      economy = fixture._client._economy;
     economy.reportWear( WearReportFixture::kInstanceID, 3.0f );
-    SW_EXPECT_NEAR( 37.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_NEAR( 37.0f, fixture.readShownDurability(), 1.0e-4f );
 
     service._reply._wearErrorCode = OnlineError::kUnavailable;
     SW_EXPECT_TRUE( economy.flushWear() );
     SW_EXPECT_FALSE( economy.flushWear() ); // 응답을 기다린다
-    rig._client.poll();
+    fixture._client.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), service._wears.size() );
     economy.reportWear( WearReportFixture::kInstanceID, 2.0f );
-    SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_NEAR( 35.0f, fixture.readShownDurability(), 1.0e-4f );
 
     service._reply._wearErrorCode = OnlineError::kOk;
     SW_EXPECT_TRUE( economy.flushWear() );
-    rig._client.poll();
-    rig._client.poll(); // 남은 것은 응답을 받은 뒤 이어 나간다
+    fixture._client.poll();
+    fixture._client.poll(); // 남은 것은 응답을 받은 뒤 이어 나간다
     SW_REQUIRE_EQUAL( size_t( 3 ), service._wears.size() );
     SW_EXPECT_NEAR( 3.0f, service._wears[1]._wear, 1.0e-4f );
     SW_EXPECT_NEAR( 2.0f, service._wears[2]._wear, 1.0e-4f );
     SW_REQUIRE_EQUAL( size_t( 3 ), service._keys.size() );
     SW_EXPECT_TRUE( service._keys[0] == service._keys[1] );
     SW_EXPECT_FALSE( service._keys[1] == service._keys[2] );
-    SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_NEAR( 35.0f, fixture.readShownDurability(), 1.0e-4f );
     SW_EXPECT_FALSE( economy.flushWear() );
 }
 
 /** @brief [EconomyClientTest] 서버 상한을 넘는 마모는 나눠 보낸다. 거절된 보고는 버려 원장의 내구도로 돌아가고, 갖지 않은 개체의 마모는 쌓지 않는다 */
 SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
 {
-    WearReportFixture   rig;
-    FakeEconomyService& service = rig._client._service;
-    EconomyClient&      economy = rig._client._economy;
+    WearReportFixture   fixture;
+    FakeEconomyService& service = fixture._client._service;
+    EconomyClient&      economy = fixture._client._economy;
     economy.reportWear( 0xcd, 5.0f );
     SW_EXPECT_FALSE( economy.flushWear() );
 
@@ -541,22 +541,22 @@ SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
     SW_EXPECT_TRUE( economy.flushWear() );
     for ( int32 round = 0; round < 3; ++round )
     {
-        rig._client.poll();
+        fixture._client.poll();
     }
     SW_REQUIRE_EQUAL( size_t( 3 ), service._wears.size() );
     SW_EXPECT_NEAR( 10.0f, service._wears[0]._wear, 1.0e-4f );
     SW_EXPECT_NEAR( 10.0f, service._wears[1]._wear, 1.0e-4f );
     SW_EXPECT_NEAR( 5.0f, service._wears[2]._wear, 1.0e-4f );
-    SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_NEAR( 15.0f, fixture.readShownDurability(), 1.0e-4f );
 
     service._reply._result = EconomyResult::LimitReached;
     economy.reportWear( WearReportFixture::kInstanceID, 14.0f );
     SW_EXPECT_TRUE( economy.flushWear() );
-    rig._client.poll();
-    rig._client.poll();
+    fixture._client.poll();
+    fixture._client.poll();
     SW_EXPECT_EQUAL( size_t( 4 ), service._wears.size() ); // 남은 4 도 버린다
     SW_EXPECT_FALSE( economy.flushWear() );
-    SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
+    SW_EXPECT_NEAR( 15.0f, fixture.readShownDurability(), 1.0e-4f );
 }
 
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */
@@ -574,95 +574,95 @@ SW_TEST_CASE( StorePurchaseFlowTest, OneOpenPurchaseAtATime )
 {
     SW_EXPECT_LOG( "StorePurchaseFlow.PurchaseOpen" );
     SW_EXPECT_LOG( "StorePurchaseFlow.UnknownProduct" );
-    PurchaseFlowFixture rig;
-    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem999" ) );
-    SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
-    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) );
-    rig._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled;
-    rig.poll();
-    SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._bridge._requests.size() );
+    PurchaseFlowFixture fixture;
+    SW_EXPECT_FALSE( fixture._flow.begin( kAccount, "gem999" ) );
+    SW_EXPECT_TRUE( fixture._flow.begin( kAccount, "gem100" ) );
+    SW_EXPECT_FALSE( fixture._flow.begin( kAccount, "gem100" ) );
+    fixture._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled;
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._flow.begin( kAccount, "gem100" ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._bridge._requests.size() );
 }
 
 /** @brief [StorePurchaseFlowTest] 구매 요청에 그 계정의 토큰이 실린다 — UUID 모양(애플)이고 64 자 이하(구글)다. 로그인 전 · 빈 상품은 스토어를 열지 않는다 */
 SW_TEST_CASE( StorePurchaseFlowTest, BeginCarriesTheBuyerToken )
 {
     SW_EXPECT_LOG( "StorePurchaseFlow.CannotBegin" );
-    PurchaseFlowFixture rig;
-    SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._requests.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), rig._bridge._requests[0]._productID );
-    SW_EXPECT_EQUAL( string( "01234567-89ab-4000-8000-00000000cdef" ), rig._bridge._requests[0]._buyerToken );
-    SW_EXPECT_EQUAL( ReceiptBuyerToken::make( kAccount ), rig._bridge._requests[0]._buyerToken );
+    PurchaseFlowFixture fixture;
+    SW_EXPECT_TRUE( fixture._flow.begin( kAccount, "gem100" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._bridge._requests.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), fixture._bridge._requests[0]._productID );
+    SW_EXPECT_EQUAL( string( "01234567-89ab-4000-8000-00000000cdef" ), fixture._bridge._requests[0]._buyerToken );
+    SW_EXPECT_EQUAL( ReceiptBuyerToken::make( kAccount ), fixture._bridge._requests[0]._buyerToken );
 
-    SW_EXPECT_FALSE( rig._flow.begin( 0, "gem100" ) );
-    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._requests.size() );
+    SW_EXPECT_FALSE( fixture._flow.begin( 0, "gem100" ) );
+    SW_EXPECT_FALSE( fixture._flow.begin( kAccount, "" ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._bridge._requests.size() );
 
-    rig._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled; // 앞 결제를 끝낸다
-    rig.poll();
-    rig._bridge._bAvailable = SW_FALSE;
-    SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) ); // 스토어를 쓸 수 없다
+    fixture._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled; // 앞 결제를 끝낸다
+    fixture.poll();
+    fixture._bridge._bAvailable = SW_FALSE;
+    SW_EXPECT_FALSE( fixture._flow.begin( kAccount, "gem100" ) ); // 스토어를 쓸 수 없다
 }
 
 /** @brief [StorePurchaseFlowTest] 결제된 영수증을 스토어 이름과 함께 서버에 내고, 지급되면 거래를 마친 뒤 알린다 */
 SW_TEST_CASE( StorePurchaseFlowTest, PurchasedIsRedeemedThenFinished )
 {
-    PurchaseFlowFixture rig;
-    rig._bridge.pushPurchased( "gem100|TOKEN" );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._client._service._redeems.size() );
-    SW_EXPECT_EQUAL( string( "google" ), rig._client._service._redeems[0]._storeName );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._client._service._redeems[0]._payload );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
-    SW_EXPECT_TRUE( rig._reportList[0]._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._finishedList[0] );
+    PurchaseFlowFixture fixture;
+    fixture._bridge.pushPurchased( "gem100|TOKEN" );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._client._service._redeems.size() );
+    SW_EXPECT_EQUAL( string( "google" ), fixture._client._service._redeems[0]._storeName );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._client._service._redeems[0]._payload );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
+    SW_EXPECT_TRUE( fixture._reportList[0]._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._bridge._finishedList[0] );
 }
 
 /** @brief [StorePurchaseFlowTest] 스토어에 닿지 못한 서버 답은 거래를 마치지 않고 다시 낼 수 있다. 다시 내면 같은 멱등 키이고, 지급되면 마친다 */
 SW_TEST_CASE( StorePurchaseFlowTest, PendingRedeemRetriesWithTheSameKey )
 {
-    PurchaseFlowFixture rig;
-    rig._client._service._reply._result = EconomyResult::ReceiptPending;
-    rig._bridge.pushPurchased( "gem100|TOKEN" );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
-    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_TRUE );
-    SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
+    PurchaseFlowFixture fixture;
+    fixture._client._service._reply._result = EconomyResult::ReceiptPending;
+    fixture._bridge.pushPurchased( "gem100|TOKEN" );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
+    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_TRUE );
+    SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
 
-    rig._client._service._reply._result = EconomyResult::Ok;
-    const StorePurchaseReport pending   = rig._reportList[0];
-    rig._flow.retryRedeem( pending );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._client._service._keys.size() );
-    SW_EXPECT_TRUE( rig._client._service._keys[0] == rig._client._service._keys[1] );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
+    fixture._client._service._reply._result = EconomyResult::Ok;
+    const StorePurchaseReport pending   = fixture._reportList[0];
+    fixture._flow.retryRedeem( pending );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._client._service._keys.size() );
+    SW_EXPECT_TRUE( fixture._client._service._keys[0] == fixture._client._service._keys[1] );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
 
-    rig._flow.retryRedeem( rig._reportList[1] ); // 끝난 결과는 다시 내지 않는다
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._client._service._keys.size() );
+    fixture._flow.retryRedeem( fixture._reportList[1] ); // 끝난 결과는 다시 내지 않는다
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._client._service._keys.size() );
 }
 
 /** @brief [StorePurchaseFlowTest] 거절된 영수증은 마치지 않는다 — 다음 기동에 스토어가 다시 내 맞는 계정이 받을 수 있다. 토큰이 빠졌으면 원인을 로그로 말한다. 환불된 거래는 마친다 */
 SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
 {
     SW_EXPECT_LOG( "StorePurchaseFlow.BuyerTokenMissing" );
-    PurchaseFlowFixture rig;
+    PurchaseFlowFixture fixture;
     for ( EconomyResult result : { EconomyResult::NotPurchaser, EconomyResult::BuyerTokenMissing, EconomyResult::ReceiptInvalid } )
     {
-        rig._client._service._reply._result = result;
-        rig._bridge.pushPurchased( "gem100|TOKEN" );
-        rig.poll();
-        SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
-        SW_EXPECT_TRUE( rig._reportList.back()._result == result );
-        SW_EXPECT_TRUE( rig._reportList.back()._bRetryable == SW_FALSE );
+        fixture._client._service._reply._result = result;
+        fixture._bridge.pushPurchased( "gem100|TOKEN" );
+        fixture.poll();
+        SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
+        SW_EXPECT_TRUE( fixture._reportList.back()._result == result );
+        SW_EXPECT_TRUE( fixture._reportList.back()._bRetryable == SW_FALSE );
     }
-    rig._client._service._reply._result = EconomyResult::ReceiptRefunded;
-    rig._bridge.pushPurchased( "gem100|TOKEN" );
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
+    fixture._client._service._reply._result = EconomyResult::ReceiptRefunded;
+    fixture._bridge.pushPurchased( "gem100|TOKEN" );
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
 }
 
 /**
@@ -671,34 +671,34 @@ SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
  */
 SW_TEST_CASE( StorePurchaseFlowTest, AlreadyRedeemedPurchaseIsFinished )
 {
-    PurchaseFlowFixture rig;
-    rig._client._service._reply._result = EconomyResult::AlreadyRedeemed;
-    rig._bridge.pushPurchased( "gem100|TOKEN" );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
-    SW_EXPECT_TRUE( rig._reportList[0]._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._finishedList[0] );
+    PurchaseFlowFixture fixture;
+    fixture._client._service._reply._result = EconomyResult::AlreadyRedeemed;
+    fixture._bridge.pushPurchased( "gem100|TOKEN" );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._reportList.size() );
+    SW_EXPECT_TRUE( fixture._reportList[0]._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( fixture._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._bridge._finishedList.size() );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), fixture._bridge._finishedList[0] );
 }
 
 /** @brief [StorePurchaseFlowTest] 취소 · 실패 · 보류는 서버에 내지 않고 그대로 알린다 */
 SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
 {
-    PurchaseFlowFixture rig;
+    PurchaseFlowFixture fixture;
     for ( StoreBillingStatus status : { StoreBillingStatus::Cancelled, StoreBillingStatus::Failed, StoreBillingStatus::Pending } )
     {
-        StoreBillingResult& result = rig._bridge._results.emplace_back();
+        StoreBillingResult& result = fixture._bridge._results.emplace_back();
         result._status             = status;
         result._failureText        = "text";
     }
-    rig.poll();
-    SW_EXPECT_TRUE( rig._client._service._methods.empty() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), rig._reportList.size() );
-    SW_EXPECT_TRUE( rig._reportList[0]._billing == StoreBillingStatus::Cancelled );
-    SW_EXPECT_EQUAL( string( "text" ), rig._reportList[1]._failureText );
-    SW_EXPECT_TRUE( rig._reportList[2]._billing == StoreBillingStatus::Pending );
-    SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._client._service._methods.empty() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._reportList.size() );
+    SW_EXPECT_TRUE( fixture._reportList[0]._billing == StoreBillingStatus::Cancelled );
+    SW_EXPECT_EQUAL( string( "text" ), fixture._reportList[1]._failureText );
+    SW_EXPECT_TRUE( fixture._reportList[2]._billing == StoreBillingStatus::Pending );
+    SW_EXPECT_TRUE( fixture._bridge._finishedList.empty() );
 }
 
 /**

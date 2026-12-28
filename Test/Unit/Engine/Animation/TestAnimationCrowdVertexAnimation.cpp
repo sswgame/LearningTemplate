@@ -69,14 +69,14 @@ namespace
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAndShares )
 {
     const test::ScopedDeterministicRunPolicy finishNow{ true };
-    const AnimationCrowdVertexAnimationFixture rig;
+    const AnimationCrowdVertexAnimationFixture fixture;
     AnimationCrowd                         crowd;
-    const shared_ptr<Mesh>                 first = rig.find( crowd );
+    const shared_ptr<Mesh>                 first = fixture.find( crowd );
     SW_REQUIRE_TRUE( first != nullptr );
     SW_EXPECT_TRUE( first->findVertexAnimation() != nullptr );
     SW_EXPECT_FALSE( first->hasSkin() );
-    SW_EXPECT_EQUAL( rig._mesh->getVertexCount(), first->getVertexCount() );
-    SW_EXPECT_TRUE( rig.find( crowd ) == first );
+    SW_EXPECT_EQUAL( fixture._mesh->getVertexCount(), first->getVertexCount() );
+    SW_EXPECT_TRUE( fixture.find( crowd ) == first );
 
     AnimationCrowdVertexAnimationFixture staticRig;
     SW_EXPECT_TRUE( staticRig._mesh->setSkin( {}, MeshSkinBinding{} ) );
@@ -92,9 +92,9 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAnd
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNoVertexAnimation )
 {
     const test::ScopedDeterministicRunPolicy finishNow{ true };
-    const AnimationCrowdVertexAnimationFixture rig;
+    const AnimationCrowdVertexAnimationFixture fixture;
     AnimationCrowd                         crowd;
-    SW_EXPECT_TRUE( rig.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
+    SW_EXPECT_TRUE( fixture.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
 
     AnimationCrowdVertexAnimationFixture badJointRig;
     vector<MeshSkinVertex>           skins( 3u );
@@ -117,13 +117,13 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
     const test::ScopedDeterministicRunPolicy freeRun{ false };
     AnimationCrowd              crowd;
     {
-        const AnimationCrowdVertexAnimationFixture rig;
-        SW_EXPECT_TRUE( rig.find( crowd ) == nullptr );
+        const AnimationCrowdVertexAnimationFixture fixture;
+        SW_EXPECT_TRUE( fixture.find( crowd ) == nullptr );
     }
     crowd.clear(); // 굽는 중인 일을 기다린 뒤 비운다
     {
-        const AnimationCrowdVertexAnimationFixture rig;
-        SW_EXPECT_TRUE( rig.find( crowd ) == nullptr );
+        const AnimationCrowdVertexAnimationFixture fixture;
+        SW_EXPECT_TRUE( fixture.find( crowd ) == nullptr );
     }
     // 소멸자도 기다린다
 }
@@ -134,20 +134,20 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
  */
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSkinSource )
 {
-    const AnimationCrowdVertexAnimationFixture rig;
+    const AnimationCrowdVertexAnimationFixture fixture;
     GameObjectManager                      manager;
     GameObject*                            pObject = manager.createGameObject( hashed_string( "CrowdEnemy" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
-    pMesh->setSkeleton( rig._skeleton );
+    pMesh->setSkeleton( fixture._skeleton );
     pMesh->setShareCrowdPose( true );
     AnimationCrowd crowd;
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own ); // 아직 메시가 없다
 
-    pMesh->setMesh( rig._mesh );
-    SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == rig._mesh );
+    pMesh->setMesh( fixture._mesh );
+    SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == fixture._mesh );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 나눌 포즈 작업이 없어 혼자지만 공유 판정에 들었다
 
@@ -156,7 +156,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->shouldShareCrowdPose() );
-    pMesh->setMesh( rig._mesh );
+    pMesh->setMesh( fixture._mesh );
     pMesh->updateCrowdMembership( crowd );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 메시가 다시 오면 다시 판정에 든다
 }

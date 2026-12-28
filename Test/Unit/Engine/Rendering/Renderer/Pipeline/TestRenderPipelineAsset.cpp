@@ -266,6 +266,197 @@ namespace
             return attributes;
         }
     };
+
+    struct VelocityTestUtil
+    {
+        /** @brief 패스 하나가 @p outputs 를 컬러 · 깊이 출력으로 쓰는 파이프라인입니다. 속도 첨부의 포맷은 @p velocityFormat 입니다. */
+        static string makeXML( string_view passType, string_view outputs, string_view velocityFormat = "R16G16_FLOAT", string_view passState = RenderPipelineTestUtil::kOpaqueState )
+        {
+            string xml = "<RenderPipelineDesc _name=\"Velocity\"><_attachments>"
+                         "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"SceneVelocity\" _role=\"Velocity\" _format=\"";
+            xml.append( velocityFormat );
+            xml += "\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                   "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                   "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"";
+            xml.append( passType );
+            xml += "\" _depthAttachment=\"SceneDepth\" ";
+            xml.append( passState );
+            xml += "><_outputs>";
+            xml.append( outputs );
+            xml += "</_outputs></RenderGraphPassDesc></_passList></RenderPipelineDesc>";
+            return xml;
+        }
+    };
+
+    struct InputRoleTestUtil
+    {
+        /** @brief 첫 다운 단계(Scene → Bright) · 둘째 다운 단계(Bright → Mip2, 입력 역할 덮기 @p inputRoles) · 합성(Scene + Bright → Out)의 파이프라인 XML 입니다. */
+        static string makeXML( string_view inputRoles )
+        {
+            static constexpr const utf8*              kState = "_vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"";
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"InputRole\"><_attachments>"
+                        "<RenderPassAttachment _name=\"Scene\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Bright\" _role=\"BloomBright\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"2\"/>"
+                        "<RenderPassAttachment _name=\"Mip2\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"4\"/>"
+                        "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "</_attachments><_passList>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down1\" _type=\"BloomDownsample\" %#><_inputs><item>Scene</item></_inputs><_outputs><item>Bright</item></_outputs></RenderGraphPassDesc>", kState );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down2\" _type=\"BloomDownsample\" %#><_inputs><item>Bright</item></_inputs><_inputRoles>%#</_inputRoles>"
+                              "<_outputs><item>Mip2</item></_outputs><_permutations><item>SW_BLOOM_PYRAMID_DOWN=1</item></_permutations></RenderGraphPassDesc>",
+                              kState, inputRoles );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Composite\" _type=\"Bloom\" %#><_inputs><item>Scene</item><item>Bright</item></_inputs><_outputs><item>Out</item></_outputs></RenderGraphPassDesc>",
+                              kState );
+            xml.append( "</_passList></RenderPipelineDesc>" );
+            return xml.toString();
+        }
+
+        /** @brief 이름이 @p passName 인 패스의 입력 @p inputName 이 해석된 역할입니다. 없으면 Invalid 입니다. */
+        static EngineTextureRole findInputRole( const RenderPipelineAsset& asset, string_view passName, string_view inputName )
+        {
+            const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getDesc()._passList, [passName]( const RenderGraphPassDesc& pass )
+            { return pass._name == hashed_string( passName ); } );
+            if ( pPass == nullptr )
+                return EngineTextureRole::Invalid;
+            const RenderGraphPassDesc::ResolvedAttachment* pInput = VectorUtil::findIf( pPass->_resolvedInputs, [inputName]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            { return input._attachment.view() == inputName; } );
+            return pInput != nullptr ? pInput->_role : EngineTextureRole::Invalid;
+        }
+    };
+
+    struct OrderIndependentTestUtil
+    {
+        /** @brief 가중 누적 패스와 정렬 반투명 패스가 있는 파이프라인 XML 입니다. @p outputs 는 누적 패스의 출력, @p transparentAttributes 는 정렬 반투명 패스에 더할 칸입니다. */
+        static string makeXML( string_view outputs, string_view transparentAttributes )
+        {
+            static constexpr const utf8*              kState = "_depthAttachment=\"SceneDepth\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\"";
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"OrderIndependent\"><_attachments>"
+                        "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Accumulation\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Weight\" _role=\"SourceColor\" _format=\"R16G16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
+                        "</_attachments><_passList>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Accumulate\" _type=\"WeightedTransparent\" %# _blendPreset=\"Additive\"><_inputs><item>SceneDepth</item></_inputs>"
+                              "<_outputs>%#</_outputs></RenderGraphPassDesc>",
+                              kState, outputs );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Transparent\" _type=\"Transparent\" %# _blendPreset=\"Transparent\" %#><_inputs><item>SceneColor</item><item>SceneDepth</item></_inputs>"
+                              "<_outputs><item>SceneColor</item></_outputs></RenderGraphPassDesc>",
+                              kState, transparentAttributes );
+            xml.append( "</_passList></RenderPipelineDesc>" );
+            return xml.toString();
+        }
+    };
+
+    struct MultisampleTestUtil
+    {
+        /**
+         * @brief 멀티샘플 색 · 깊이에 그리고 단일 샘플 색에 푸는 파이프라인 XML 입니다.
+         * @param depthSampleCount 깊이 첨부의 샘플 수입니다(색은 4).
+         * @param resolvedFormat 푸는 대상의 형식입니다.
+         * @param readInput 뒤의 전체 화면 패스가 읽는 첨부입니다.
+         */
+        static string makeXML( uint32 depthSampleCount, string_view resolvedFormat, string_view readInput )
+        {
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"Multisample\"><_attachments>"
+                        "<RenderPassAttachment _name=\"ColorMultisample\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _sampleCount=\"4\"/>" );
+            xml.appendFormat( "<RenderPassAttachment _name=\"DepthMultisample\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\" _sampleCount=\"%#\"/>"
+                              "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"%#\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>",
+                              depthSampleCount, resolvedFormat );
+            xml.append( "<RenderPassAttachment _name=\"Output\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "</_attachments><_passList>"
+                        "<RenderGraphPassDesc _name=\"Opaque\" _type=\"ForwardOpaque\" _depthAttachment=\"DepthMultisample\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\""
+                        " _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\"><_inputs />"
+                        "<_outputs><item>ColorMultisample</item><item>DepthMultisample</item></_outputs></RenderGraphPassDesc>"
+                        "<RenderGraphPassDesc _name=\"Resolve\" _type=\"SceneColorCopy\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
+                        "<_inputs><item>ColorMultisample</item></_inputs><_outputs><item>SceneColor</item></_outputs></RenderGraphPassDesc>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Read\" _type=\"Fullscreen\" _inputBinding=\"Name\" _shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\" %#><_inputs><item>%#</item></_inputs><_outputs><item>Output</item></_outputs></RenderGraphPassDesc>"
+                              "</_passList></RenderPipelineDesc>",
+                              ComputePassTestUtil::kNoState, readInput );
+            return xml.toString();
+        }
+    };
+
+    struct PostMaterialTestUtil
+    {
+        /** @brief HDR 원본 → 톤맵 → 후처리 머티리얼 패스 @p passes 를 가진 파이프라인 XML 입니다(패스는 목록 안에 그대로 넣는다). */
+        static string makeXML( string_view passes )
+        {
+            string xml = "<RenderPipelineDesc _name=\"PostMaterial\"><_attachments>"
+                         "<RenderPassAttachment _name=\"HDR\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"HDRPost\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"HDRAgain\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "<RenderPassAttachment _name=\"LDR\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                         "</_attachments><_passList>";
+            xml.append( passes );
+            xml.append( "</_passList></RenderPipelineDesc>" );
+            return xml;
+        }
+
+        /** @brief 패스 하나입니다. @p extra 는 패스 칸(자리 · 셰이더)이다. */
+        static string makePass( string_view name, string_view type, string_view extra, string_view input, string_view output )
+        {
+            string pass = "<RenderGraphPassDesc _name=\"";
+            pass.append( name ).append( "\" _type=\"" ).append( type ).append( "\" " ).append( extra );
+            pass.append( " _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"><_inputs><item>" ).append( input );
+            pass.append( "</item></_inputs><_outputs><item>" ).append( output ).append( "</item></_outputs></RenderGraphPassDesc>" );
+            return pass;
+        }
+    };
+
+    struct FrameGraphTestUtil
+    {
+        /** @brief 메시 패스 하나에 프레임 자원 · 프레임 패스를 더한 파이프라인 XML 입니다. @p resources · @p framePasses 는 목록 안에 그대로 넣습니다. */
+        static string makeXML( string_view resources, string_view framePasses )
+        {
+            string extra = "<_resources>";
+            extra.append( resources );
+            extra += "</_resources><_framePasses>";
+            extra.append( framePasses );
+            extra += "</_framePasses>";
+            StringBuilder<constant::buffer::kMax256> passAttributes;
+            passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
+            return RenderPipelineTestUtil::makeXML( passAttributes.view(), "", extra );
+        }
+
+        static constexpr const utf8* kResources = "<RenderGraphResourceDesc _name=\"InstanceBuffer\" _type=\"External\"/>"
+                                                  "<RenderGraphResourceDesc _name=\"CullResults\" _type=\"External\"/>"
+                                                  "<RenderGraphResourceDesc _name=\"HZB\" _type=\"Persistent\"/>";
+        static constexpr const utf8* kCullPass  = "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_inputs><item>InstanceBuffer</item><item>HZB</item></_inputs>"
+                                                  "<_outputs><item>CullResults</item></_outputs></RenderGraphPassDesc>";
+    };
+
+    /** @brief 입력 하나(`g_SceneColorIndex`)와 값 하나(`g_Strength`)를 이름으로 채우는 풀스크린 패스입니다(로드가 채우는 해석 칸만 손으로 둔다). */
+    RenderGraphPassDesc makeNamedFullscreenPass()
+    {
+        RenderGraphPassDesc pass{};
+        pass._name = "Trail";
+        pass._type = "Fullscreen";
+        RenderGraphPassDesc::ResolvedAttachment input{};
+        input._indexConstant = hashed_string( "g_SceneColorIndex" );
+        pass._resolvedInputs.push_back( input );
+        RenderPassValue value{};
+        value._resolvedConstant = hashed_string( "g_Strength" );
+        pass._valueList.push_back( value );
+        return pass;
+    }
+
+    /** @brief 엔진 칸 하나 · 표지 · 덧붙인 칸 @p users 를 차례로 둔 PassCB 멤버입니다. */
+    vector<ShaderVariableInfo> makePassCbMembers( const vector<string>& users )
+    {
+        vector<ShaderVariableInfo> members;
+        members.push_back( ShaderVariableInfo{ "g_ViewProj", 0, 64, ShaderVariableUsage::Unknown, ShaderScalarType::Float, 4, 4 } );
+        members.push_back( ShaderVariableInfo{ shaderslot::kPassUserParamsBegin, 64, 4, ShaderVariableUsage::Unknown, ShaderScalarType::Uint } );
+        uint32 offset = 68;
+        for ( const string& name : users )
+        {
+            members.push_back( ShaderVariableInfo{ name, offset, 4, ShaderVariableUsage::Unknown, ShaderScalarType::Uint } );
+            offset += 4;
+        }
+        return members;
+    }
 } // namespace
 
 /**
@@ -1564,31 +1755,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, DiscardedAttachmentCannotBeRead )
     SW_EXPECT_FALSE( Util::load( asset, xml ) );
 }
 
-namespace
-{
-    struct VelocityTestUtil
-    {
-        /** @brief 패스 하나가 @p outputs 를 컬러 · 깊이 출력으로 쓰는 파이프라인입니다. 속도 첨부의 포맷은 @p velocityFormat 입니다. */
-        static string makeXML( string_view passType, string_view outputs, string_view velocityFormat = "R16G16_FLOAT", string_view passState = RenderPipelineTestUtil::kOpaqueState )
-        {
-            string xml = "<RenderPipelineDesc _name=\"Velocity\"><_attachments>"
-                         "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"SceneVelocity\" _role=\"Velocity\" _format=\"";
-            xml.append( velocityFormat );
-            xml += "\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
-                   "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                   "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"";
-            xml.append( passType );
-            xml += "\" _depthAttachment=\"SceneDepth\" ";
-            xml.append( passState );
-            xml += "><_outputs>";
-            xml.append( outputs );
-            xml += "</_outputs></RenderGraphPassDesc></_passList></RenderPipelineDesc>";
-            return xml;
-        }
-    };
-} // namespace
-
 /** @brief [RenderPipelineAssetTest] 화면 속도 출력은 데이터가 정한다 — 선언한 불투명 패스만 속도 define 을 받고, 내부 슬롯은 대신 그리는 패스의 선언을 따른다 */
 SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
 {
@@ -1767,45 +1933,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
     SW_EXPECT_TRUE( findMissing( deferred, {} ).empty() );
 }
 
-namespace
-{
-    struct InputRoleTestUtil
-    {
-        /** @brief 첫 다운 단계(Scene → Bright) · 둘째 다운 단계(Bright → Mip2, 입력 역할 덮기 @p inputRoles) · 합성(Scene + Bright → Out)의 파이프라인 XML 입니다. */
-        static string makeXML( string_view inputRoles )
-        {
-            static constexpr const utf8*              kState = "_vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"";
-            StringBuilder<constant::buffer::kMax4096> xml;
-            xml.append( "<RenderPipelineDesc _name=\"InputRole\"><_attachments>"
-                        "<RenderPassAttachment _name=\"Scene\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                        "<RenderPassAttachment _name=\"Bright\" _role=\"BloomBright\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"2\"/>"
-                        "<RenderPassAttachment _name=\"Mip2\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"4\"/>"
-                        "<RenderPassAttachment _name=\"Out\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                        "</_attachments><_passList>" );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down1\" _type=\"BloomDownsample\" %#><_inputs><item>Scene</item></_inputs><_outputs><item>Bright</item></_outputs></RenderGraphPassDesc>", kState );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down2\" _type=\"BloomDownsample\" %#><_inputs><item>Bright</item></_inputs><_inputRoles>%#</_inputRoles>"
-                              "<_outputs><item>Mip2</item></_outputs><_permutations><item>SW_BLOOM_PYRAMID_DOWN=1</item></_permutations></RenderGraphPassDesc>",
-                              kState, inputRoles );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Composite\" _type=\"Bloom\" %#><_inputs><item>Scene</item><item>Bright</item></_inputs><_outputs><item>Out</item></_outputs></RenderGraphPassDesc>",
-                              kState );
-            xml.append( "</_passList></RenderPipelineDesc>" );
-            return xml.toString();
-        }
-
-        /** @brief 이름이 @p passName 인 패스의 입력 @p inputName 이 해석된 역할입니다. 없으면 Invalid 입니다. */
-        static EngineTextureRole findInputRole( const RenderPipelineAsset& asset, string_view passName, string_view inputName )
-        {
-            const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getDesc()._passList, [passName]( const RenderGraphPassDesc& pass )
-            { return pass._name == hashed_string( passName ); } );
-            if ( pPass == nullptr )
-                return EngineTextureRole::Invalid;
-            const RenderGraphPassDesc::ResolvedAttachment* pInput = VectorUtil::findIf( pPass->_resolvedInputs, [inputName]( const RenderGraphPassDesc::ResolvedAttachment& input )
-            { return input._attachment.view() == inputName; } );
-            return pInput != nullptr ? pInput->_role : EngineTextureRole::Invalid;
-        }
-    };
-} // namespace
-
 /**
  * @brief [RenderPipelineAssetTest] 패스 입력 역할 덮기(`_inputRoles`)는 그 패스에서만 첨부 선언의 역할을 덮는다 — 같은 BloomBright 를 둘째 다운 단계는 원본으로, 합성은 BloomBright 로 읽는다.
  *        모르는 역할 · 그 패스 입력이 아닌 이름은 읽기 오류다. 엔진 파이프라인의 피라미드 둘째 단계도 이 길로 원본을 읽는다.
@@ -1902,33 +2029,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
     }
 }
 
-namespace
-{
-    struct OrderIndependentTestUtil
-    {
-        /** @brief 가중 누적 패스와 정렬 반투명 패스가 있는 파이프라인 XML 입니다. @p outputs 는 누적 패스의 출력, @p transparentAttributes 는 정렬 반투명 패스에 더할 칸입니다. */
-        static string makeXML( string_view outputs, string_view transparentAttributes )
-        {
-            static constexpr const utf8*              kState = "_depthAttachment=\"SceneDepth\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"false\"";
-            StringBuilder<constant::buffer::kMax4096> xml;
-            xml.append( "<RenderPipelineDesc _name=\"OrderIndependent\"><_attachments>"
-                        "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                        "<RenderPassAttachment _name=\"Accumulation\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                        "<RenderPassAttachment _name=\"Weight\" _role=\"SourceColor\" _format=\"R16G16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"Clear\"/>"
-                        "<RenderPassAttachment _name=\"SceneDepth\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                        "</_attachments><_passList>" );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Accumulate\" _type=\"WeightedTransparent\" %# _blendPreset=\"Additive\"><_inputs><item>SceneDepth</item></_inputs>"
-                              "<_outputs>%#</_outputs></RenderGraphPassDesc>",
-                              kState, outputs );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Transparent\" _type=\"Transparent\" %# _blendPreset=\"Transparent\" %#><_inputs><item>SceneColor</item><item>SceneDepth</item></_inputs>"
-                              "<_outputs><item>SceneColor</item></_outputs></RenderGraphPassDesc>",
-                              kState, transparentAttributes );
-            xml.append( "</_passList></RenderPipelineDesc>" );
-            return xml.toString();
-        }
-    };
-} // namespace
-
 /**
  * @brief [RenderPipelineAssetTest] 순서 무관 반투명 파이프라인은 그 머티리얼을 누적 패스 하나만 그리고, 누적 → 합성 → 정렬 반투명 차례다. 기본 파이프라인은 정렬 반투명이 그린다
  * @details 변이: 파생 파이프라인의 Transparent 에서 `_excludedMaterialDefine` 을 지우면 읽기가 오류로 진다. 두 타깃의 블렌드를 가산만으로 바꾸면(알파 InvSourceAlpha 아님) 투과율 단언이 진다.
@@ -2007,39 +2107,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessStartsAfterTheSceneIsDrawn )
         SW_EXPECT_TRUE_MSG( &passList[startIndex] > pTransparent && &passList[startIndex] <= pTonemap, pPath );
     }
 }
-
-namespace
-{
-    struct MultisampleTestUtil
-    {
-        /**
-         * @brief 멀티샘플 색 · 깊이에 그리고 단일 샘플 색에 푸는 파이프라인 XML 입니다.
-         * @param depthSampleCount 깊이 첨부의 샘플 수입니다(색은 4).
-         * @param resolvedFormat 푸는 대상의 형식입니다.
-         * @param readInput 뒤의 전체 화면 패스가 읽는 첨부입니다.
-         */
-        static string makeXML( uint32 depthSampleCount, string_view resolvedFormat, string_view readInput )
-        {
-            StringBuilder<constant::buffer::kMax4096> xml;
-            xml.append( "<RenderPipelineDesc _name=\"Multisample\"><_attachments>"
-                        "<RenderPassAttachment _name=\"ColorMultisample\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _sampleCount=\"4\"/>" );
-            xml.appendFormat( "<RenderPassAttachment _name=\"DepthMultisample\" _role=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\" _sampleCount=\"%#\"/>"
-                              "<RenderPassAttachment _name=\"SceneColor\" _role=\"SourceColor\" _format=\"%#\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>",
-                              depthSampleCount, resolvedFormat );
-            xml.append( "<RenderPassAttachment _name=\"Output\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                        "</_attachments><_passList>"
-                        "<RenderGraphPassDesc _name=\"Opaque\" _type=\"ForwardOpaque\" _depthAttachment=\"DepthMultisample\" _vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\""
-                        " _cullMode=\"Back\" _bEnableDepthTest=\"true\" _bEnableDepthWrite=\"true\"><_inputs />"
-                        "<_outputs><item>ColorMultisample</item><item>DepthMultisample</item></_outputs></RenderGraphPassDesc>"
-                        "<RenderGraphPassDesc _name=\"Resolve\" _type=\"SceneColorCopy\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
-                        "<_inputs><item>ColorMultisample</item></_inputs><_outputs><item>SceneColor</item></_outputs></RenderGraphPassDesc>" );
-            xml.appendFormat( "<RenderGraphPassDesc _name=\"Read\" _type=\"Fullscreen\" _inputBinding=\"Name\" _shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\" %#><_inputs><item>%#</item></_inputs><_outputs><item>Output</item></_outputs></RenderGraphPassDesc>"
-                              "</_passList></RenderPipelineDesc>",
-                              ComputePassTestUtil::kNoState, readInput );
-            return xml.toString();
-        }
-    };
-} // namespace
 
 /**
  * @brief [RenderPipelineAssetTest] 멀티샘플 파이프라인은 불투명 · 하늘을 멀티샘플에 그리고, 풀고 나서 반투명을 단일 샘플에 그린다. 깊이 프리패스는 단일 샘플 장면 깊이를 쓴다
@@ -2163,36 +2230,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionApplyNeedsItsInputs )
     RenderPipelineAsset asset;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, xml ) );
 }
-
-namespace
-{
-    struct PostMaterialTestUtil
-    {
-        /** @brief HDR 원본 → 톤맵 → 후처리 머티리얼 패스 @p passes 를 가진 파이프라인 XML 입니다(패스는 목록 안에 그대로 넣는다). */
-        static string makeXML( string_view passes )
-        {
-            string xml = "<RenderPipelineDesc _name=\"PostMaterial\"><_attachments>"
-                         "<RenderPassAttachment _name=\"HDR\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"HDRPost\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"HDRAgain\" _role=\"SourceColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "<RenderPassAttachment _name=\"LDR\" _role=\"SourceColor\" _format=\"R8G8B8A8_UNORM\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
-                         "</_attachments><_passList>";
-            xml.append( passes );
-            xml.append( "</_passList></RenderPipelineDesc>" );
-            return xml;
-        }
-
-        /** @brief 패스 하나입니다. @p extra 는 패스 칸(자리 · 셰이더)이다. */
-        static string makePass( string_view name, string_view type, string_view extra, string_view input, string_view output )
-        {
-            string pass = "<RenderGraphPassDesc _name=\"";
-            pass.append( name ).append( "\" _type=\"" ).append( type ).append( "\" " ).append( extra );
-            pass.append( " _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"><_inputs><item>" ).append( input );
-            pass.append( "</item></_inputs><_outputs><item>" ).append( output ).append( "</item></_outputs></RenderGraphPassDesc>" );
-            return pass;
-        }
-    };
-} // namespace
 
 /** @brief [RenderPipelineAssetTest] 후처리 머티리얼 패스는 자리를 하나 적고, 자리마다 하나이며, 톤맵 대신 자리는 앞의 패스가 쓴 출력 위에 그린다 — 엔진 디퍼드는 세 자리를 모두 둔다 */
 SW_TEST_CASE( RenderPipelineAssetTest, PostProcessMaterialPassesNameOneLocation )
@@ -2521,31 +2558,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, LateOcclusionSitsBetweenDepthPrepassAndBa
         SW_EXPECT_TRUE( late._inputs.empty() && late._outputs.empty() && late._shaderPath.empty() && late._depthAttachment.empty() );
     }
 }
-
-namespace
-{
-    struct FrameGraphTestUtil
-    {
-        /** @brief 메시 패스 하나에 프레임 자원 · 프레임 패스를 더한 파이프라인 XML 입니다. @p resources · @p framePasses 는 목록 안에 그대로 넣습니다. */
-        static string makeXML( string_view resources, string_view framePasses )
-        {
-            string extra = "<_resources>";
-            extra.append( resources );
-            extra += "</_resources><_framePasses>";
-            extra.append( framePasses );
-            extra += "</_framePasses>";
-            StringBuilder<constant::buffer::kMax256> passAttributes;
-            passAttributes.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
-            return RenderPipelineTestUtil::makeXML( passAttributes.view(), "", extra );
-        }
-
-        static constexpr const utf8* kResources = "<RenderGraphResourceDesc _name=\"InstanceBuffer\" _type=\"External\"/>"
-                                                  "<RenderGraphResourceDesc _name=\"CullResults\" _type=\"External\"/>"
-                                                  "<RenderGraphResourceDesc _name=\"HZB\" _type=\"Persistent\"/>";
-        static constexpr const utf8* kCullPass  = "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_inputs><item>InstanceBuffer</item><item>HZB</item></_inputs>"
-                                                  "<_outputs><item>CullResults</item></_outputs></RenderGraphPassDesc>";
-    };
-} // namespace
 
 /**
  * @brief [RenderPipelineAssetTest] 프레임 자원 · 프레임 패스를 읽는다 — 종류(Persistent · External)와 입출력이 그대로 오고, 선언한 종류만 "선언함" 이다
@@ -2877,39 +2889,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
     SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
     SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
 }
-
-namespace
-{
-    /** @brief 입력 하나(`g_SceneColorIndex`)와 값 하나(`g_Strength`)를 이름으로 채우는 풀스크린 패스입니다(로드가 채우는 해석 칸만 손으로 둔다). */
-    RenderGraphPassDesc makeNamedFullscreenPass()
-    {
-        RenderGraphPassDesc pass{};
-        pass._name = "Trail";
-        pass._type = "Fullscreen";
-        RenderGraphPassDesc::ResolvedAttachment input{};
-        input._indexConstant = hashed_string( "g_SceneColorIndex" );
-        pass._resolvedInputs.push_back( input );
-        RenderPassValue value{};
-        value._resolvedConstant = hashed_string( "g_Strength" );
-        pass._valueList.push_back( value );
-        return pass;
-    }
-
-    /** @brief 엔진 칸 하나 · 표지 · 덧붙인 칸 @p users 를 차례로 둔 PassCB 멤버입니다. */
-    vector<ShaderVariableInfo> makePassCbMembers( const vector<string>& users )
-    {
-        vector<ShaderVariableInfo> members;
-        members.push_back( ShaderVariableInfo{ "g_ViewProj", 0, 64, ShaderVariableUsage::Unknown, ShaderScalarType::Float, 4, 4 } );
-        members.push_back( ShaderVariableInfo{ shaderslot::kPassUserParamsBegin, 64, 4, ShaderVariableUsage::Unknown, ShaderScalarType::Uint } );
-        uint32 offset = 68;
-        for ( const string& name : users )
-        {
-            members.push_back( ShaderVariableInfo{ name, offset, 4, ShaderVariableUsage::Unknown, ShaderScalarType::Uint } );
-            offset += 4;
-        }
-        return members;
-    }
-} // namespace
 
 /** @brief [RenderPipelineAssetTest] 풀스크린 패스의 이름 칸과 셰이더 PassCB 덧붙인 칸이 같은 이름 집합이면 통과한다(차례는 보지 않는다). */
 SW_TEST_CASE( RenderPipelineAssetTest, NamedPassCBParamsMatchTheShader )

@@ -28,7 +28,7 @@ namespace
 {
     struct RequestFixture;
 
-    /** @brief `RequestFixture::makeLog` 만 만든다 — 테스트 지역 변수로 둔 기록은 rig 보다 먼저 죽어, 연결 닫힘이 부르는 콜백이 죽은 기록에 썼다. */
+    /** @brief `RequestFixture::makeLog` 만 만든다 — 테스트 지역 변수로 둔 기록은 fixture 보다 먼저 죽어, 연결 닫힘이 부르는 콜백이 죽은 기록에 썼다. */
     class ResponseLogKey : public PassKey
     {
         friend struct RequestFixture;
@@ -159,37 +159,37 @@ namespace
 
 SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
 {
-    RequestFixture rig;
-    SW_REQUIRE_EQUAL( 1, rig._clientSide._openedCount );
-    ResponseLog& echoLog    = rig.makeLog();
-    ResponseLog& unknownLog = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestParams{}, echoLog ) != 0 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestParams{}, unknownLog ) != 0 );
-    rig._pair.step( 4 );
+    RequestFixture fixture;
+    SW_REQUIRE_EQUAL( 1, fixture._clientSide._openedCount );
+    ResponseLog& echoLog    = fixture.makeLog();
+    ResponseLog& unknownLog = fixture.makeLog();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestParams{}, echoLog ) != 0 );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestParams{}, unknownLog ) != 0 );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( echoLog._statuses.size() ) );
     SW_EXPECT_TRUE( echoLog._statuses[0] == NetRequestStatus::Ok );
     SW_EXPECT_TRUE( echoLog._bodyList[0] == ( vector<uint8>{ 1, 2, 3 } ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( unknownLog._statuses.size() ) );
     SW_EXPECT_TRUE( unknownLog._statuses[0] == NetRequestStatus::UnknownMethod );
-    SW_EXPECT_EQUAL( 0, rig._clientSide._client.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, fixture._clientSide._client.getPendingCount() );
 }
 
 SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
 {
-    RequestFixture   rig;
-    ResponseLog&     log = rig.makeLog();
+    RequestFixture   fixture;
+    ResponseLog&     log = fixture.makeLog();
     NetRequestParams params;
     params._timeout = Duration::fromMilliseconds( 20 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, params, log ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
-    rig._clientSide._clock.advance( sw::Duration::fromMilliseconds( 30 ) ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
-    rig._clientSide._client.update();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{ 5 }, params, log ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( fixture._echo._deferredList.size() ) );
+    fixture._clientSide._clock.advance( sw::Duration::fromMilliseconds( 30 ) ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
+    fixture._clientSide._client.update();
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
     SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::DeadlineExceeded );
 
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
+    fixture._pair.step( 4 );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( log._statuses.size() ) ); // 늦은 응답은 콜백을 다시 부르지 않는다
 }
 
@@ -200,14 +200,14 @@ SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
 {
     NetRequestServerDesc serverSettings;
     serverSettings._maxRequestTimeout = Duration::fromSeconds( 10 );
-    RequestFixture   rig( serverSettings );
-    ResponseLog&     atLimitLog = rig.makeLog();
-    ResponseLog&     overLog    = rig.makeLog();
+    RequestFixture   fixture( serverSettings );
+    ResponseLog&     atLimitLog = fixture.makeLog();
+    ResponseLog&     overLog    = fixture.makeLog();
     NetRequestParams params;
     params._timeout = Duration::fromSeconds( 10 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, params, atLimitLog ) != 0 );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 1 }, params, atLimitLog ) != 0 );
     params._timeout = Duration::fromMilliseconds( 10001 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, params, overLog ) != 0 );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 2 }, params, overLog ) != 0 );
     // 클라이언트 API 로는 못 만드는 와이어 값 — 시한 칸이 uint64 최댓값이다(밀리초를 나노초로 곱하면 감긴다).
     BitWriter writer;
     writer.writeVarUint( uint64{ 77 } );
@@ -216,28 +216,28 @@ SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
     writer.writeBool( false );
     writer.writeBool( false );
     writer.alignToByte();
-    SW_EXPECT_TRUE( rig._pair._client.sendFrame( rig._pair._clientHandle, StreamFrameType::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture._pair._client.sendFrame( fixture._pair._clientHandle, StreamFrameType::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( atLimitLog._statuses.size() ) );
     SW_EXPECT_TRUE( atLimitLog._statuses[0] == NetRequestStatus::Ok );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( overLog._statuses.size() ) );
     SW_EXPECT_TRUE( overLog._statuses[0] == NetRequestStatus::Malformed );
-    SW_EXPECT_EQUAL( 1, rig._echo._callCount ); // 넘친 두 요청은 처리기에 닿지 않았다
+    SW_EXPECT_EQUAL( 1, fixture._echo._callCount ); // 넘친 두 요청은 처리기에 닿지 않았다
 }
 
 SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
 {
-    RequestFixture rig;
-    ResponseLog&   log       = rig.makeLog();
-    const uint64   requestID = rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
-    SW_EXPECT_TRUE( rig._clientSide._client.cancel( requestID ) );
+    RequestFixture fixture;
+    ResponseLog&   log       = fixture.makeLog();
+    const uint64   requestID = fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( fixture._echo._deferredList.size() ) );
+    SW_EXPECT_TRUE( fixture._clientSide._client.cancel( requestID ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
     SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::Cancelled );
-    SW_EXPECT_FALSE( rig._clientSide._client.cancel( requestID ) ); // 이미 끝났다
-    rig._pair.step( 2 );
-    SW_EXPECT_TRUE( rig._serverSide._server.isCancelled( rig._echo._deferredList[0] ) );
+    SW_EXPECT_FALSE( fixture._clientSide._client.cancel( requestID ) ); // 이미 끝났다
+    fixture._pair.step( 2 );
+    SW_EXPECT_TRUE( fixture._serverSide._server.isCancelled( fixture._echo._deferredList[0] ) );
 }
 
 /**
@@ -245,54 +245,54 @@ SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
  */
 SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
 {
-    RequestFixture               rig( NetRequestServerDesc{}, 42 );
-    ResponseLog&                 lostLog  = rig.makeLog();
-    ResponseLog&                 retryLog = rig.makeLog();
-    ResponseLog&                 freshLog = rig.makeLog(); // 끝까지 처리 중이라 rig 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다
-    const StreamConnectionHandle first    = rig._pair._clientHandle;
+    RequestFixture               fixture( NetRequestServerDesc{}, 42 );
+    ResponseLog&                 lostLog  = fixture.makeLog();
+    ResponseLog&                 retryLog = fixture.makeLog();
+    ResponseLog&                 freshLog = fixture.makeLog(); // 끝까지 처리 중이라 fixture 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다
+    const StreamConnectionHandle first    = fixture._pair._clientHandle;
     NetRequestParams             params;
     params._idempotencyKey = NetIdempotencyKey{ 0x1234u, 0x5678u };
 
-    SW_EXPECT_TRUE( rig.send( first, 2, vector<uint8>{ 9 }, params, lostLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
-    rig._pair._client.close( first, StreamCloseMode::Abort ); // 응답 전에 끊긴다
-    rig._pair.step( 2 );
+    SW_EXPECT_TRUE( fixture.send( first, 2, vector<uint8>{ 9 }, params, lostLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, fixture._echo._callCount );
+    fixture._pair._client.close( first, StreamCloseMode::Abort ); // 응답 전에 끊긴다
+    fixture._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( lostLog._statuses.size() ) );
     SW_EXPECT_TRUE( lostLog._statuses[0] == NetRequestStatus::ConnectionLost );
 
     const uint8 lateBodies[1] = { 7 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, lateBodies, 1 ) ); // 늦은 응답 — 기억된다
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, lateBodies, 1 ) ); // 늦은 응답 — 기억된다
 
-    const StreamConnectionHandle second = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._openedList.size() ) );
-    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, params, retryLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( 1, rig._echo._callCount );
+    const StreamConnectionHandle second = fixture._pair._client.connect( NetAddress::makeLoopback( fixture._pair._serverTransport->getListenPort() ) );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( fixture._serverSide._openedList.size() ) );
+    SW_EXPECT_TRUE( fixture.send( second, 2, vector<uint8>{ 9 }, params, retryLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( 1, fixture._echo._callCount );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._statuses.size() ) );
     SW_EXPECT_TRUE( retryLog._statuses[0] == NetRequestStatus::Ok );
     SW_EXPECT_TRUE( retryLog._bodyList[0] == ( vector<uint8>{ 7 } ) );
 
-    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, NetRequestParams{}, freshLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 키가 없으면 다른 요청이다
+    SW_EXPECT_TRUE( fixture.send( second, 2, vector<uint8>{ 9 }, NetRequestParams{}, freshLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_EXPECT_EQUAL( 2, fixture._echo._callCount ); // 키가 없으면 다른 요청이다
 }
 
 SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
 {
-    RequestFixture   rig;
+    RequestFixture   fixture;
     NetRequestParams params;
     params._idempotencyKey = NetIdempotencyKey{ 7u, 8u };
-    ResponseLog& firstLog  = rig.makeLog();
-    ResponseLog& secondLog = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, firstLog ) != 0 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, secondLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+    ResponseLog& firstLog  = fixture.makeLog();
+    ResponseLog& secondLog = fixture.makeLog();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, firstLog ) != 0 );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, secondLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, fixture._echo._callCount );
     const uint8 bodies[2] = { 3, 4 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, bodies, 2 ) );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, bodies, 2 ) );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( firstLog._statuses.size() ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( secondLog._statuses.size() ) );
     SW_EXPECT_TRUE( firstLog._statuses[0] == NetRequestStatus::Ok && secondLog._statuses[0] == NetRequestStatus::Ok );
@@ -303,50 +303,50 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
 {
     NetRequestServerDesc settings;
     settings._maxInFlightPerConnection = 2;
-    RequestFixture rig( settings );
-    ResponseLog&   log = rig.makeLog();
+    RequestFixture fixture( settings );
+    ResponseLog&   log = fixture.makeLog();
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log ) != 0 );
+        SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log ) != 0 );
     }
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( 2, rig._echo._callCount );
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( 2, fixture._echo._callCount );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._statuses.size() ) );
     SW_EXPECT_TRUE( log._statuses[0] == NetRequestStatus::Overloaded );
 
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._serverSide._openedList.size() ) );
-    rig._pair._server.close( rig._serverSide._openedList[0], StreamCloseMode::Abort );
-    rig._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( fixture._serverSide._openedList.size() ) );
+    fixture._pair._server.close( fixture._serverSide._openedList[0], StreamCloseMode::Abort );
+    fixture._pair.step( 2 );
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( log._statuses.size() ) );
     SW_EXPECT_TRUE( log._statuses[1] == NetRequestStatus::ConnectionLost && log._statuses[2] == NetRequestStatus::ConnectionLost );
-    SW_EXPECT_EQUAL( 0, rig._clientSide._client.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, fixture._clientSide._client.getPendingCount() );
 }
 
 SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
 {
-    RequestFixture rig( NetRequestServerDesc{}, 7 );
-    ResponseLog&   log = rig.makeLog();
+    RequestFixture fixture( NetRequestServerDesc{}, 7 );
+    ResponseLog&   log = fixture.makeLog();
     LogContext     caller;
     caller._traceID = LogTraceID{ 0xAB, 0xCD };
     {
         ScopedLogContext scope( caller ); // 보내는 스레드의 문맥 — 옵션이 비면 이것이 실린다
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, log ) != 0 );
+        SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, log ) != 0 );
         NetRequestParams explicitParams;
         explicitParams._traceID = LogTraceID{ 0x1, 0x2 }; // 옵션에 적은 것이 이긴다
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, explicitParams, log ) != 0 );
+        SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 2 }, explicitParams, log ) != 0 );
     }
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 3 }, NetRequestParams{}, log ) != 0 ); // 아무 데도 없으면 서버가 만든다
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 4 }, NetRequestParams{}, log ) != 0 );
-    rig._pair.step( 4 ); // 문맥 밖에서 돈다 — 처리기의 문맥은 서버가 건 것이다
-    SW_REQUIRE_EQUAL( 4, static_cast<int32>( rig._echo._traceIDs.size() ) );
-    SW_EXPECT_TRUE( rig._echo._traceIDs[0] == caller._traceID );
-    SW_EXPECT_TRUE( rig._echo._traceIDs[1] == ( LogTraceID{ 0x1, 0x2 } ) );
-    SW_EXPECT_TRUE( rig._echo._traceIDs[2].isValid() );
-    SW_EXPECT_TRUE( rig._echo._traceIDs[2] != rig._echo._traceIDs[3] );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 3 }, NetRequestParams{}, log ) != 0 ); // 아무 데도 없으면 서버가 만든다
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 4 }, NetRequestParams{}, log ) != 0 );
+    fixture._pair.step( 4 ); // 문맥 밖에서 돈다 — 처리기의 문맥은 서버가 건 것이다
+    SW_REQUIRE_EQUAL( 4, static_cast<int32>( fixture._echo._traceIDs.size() ) );
+    SW_EXPECT_TRUE( fixture._echo._traceIDs[0] == caller._traceID );
+    SW_EXPECT_TRUE( fixture._echo._traceIDs[1] == ( LogTraceID{ 0x1, 0x2 } ) );
+    SW_EXPECT_TRUE( fixture._echo._traceIDs[2].isValid() );
+    SW_EXPECT_TRUE( fixture._echo._traceIDs[2] != fixture._echo._traceIDs[3] );
     for ( int32 index = 0; index < 4; ++index )
     {
-        const LogContext& handlerContext = rig._echo._handlerContexts[static_cast<size_t>( index )];
-        SW_EXPECT_TRUE( handlerContext._traceID == rig._echo._traceIDs[static_cast<size_t>( index )] );
+        const LogContext& handlerContext = fixture._echo._handlerContexts[static_cast<size_t>( index )];
+        SW_EXPECT_TRUE( handlerContext._traceID == fixture._echo._traceIDs[static_cast<size_t>( index )] );
         SW_EXPECT_EQUAL( handlerContext._principalID, uint64( 7 ) );
     }
     SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
@@ -358,31 +358,31 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
  */
 SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
 {
-    RequestFixture   rig;
+    RequestFixture   fixture;
     NetRequestParams params;
     params._idempotencyKey  = NetIdempotencyKey{ 11u, 12u };
-    ResponseLog& pendingLog = rig.makeLog();
-    ResponseLog& retryLog   = rig.makeLog();
-    ResponseLog& replayLog  = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, pendingLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+    ResponseLog& pendingLog = fixture.makeLog();
+    ResponseLog& retryLog   = fixture.makeLog();
+    ResponseLog& replayLog  = fixture.makeLog();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, pendingLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, fixture._echo._callCount );
     const uint8 pendingArray[1] = { 1 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, pendingArray, 1, NetResponseRetention::Discard ) );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, pendingArray, 1, NetResponseRetention::Discard ) );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._statuses.size() ) );
 
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, retryLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, rig._echo._callCount ); // 기억하지 않았으니 다시 처리한다
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, retryLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 2, fixture._echo._callCount ); // 기억하지 않았으니 다시 처리한다
     const uint8 doneArray[1] = { 2 };
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[1], NetRequestStatus::Ok, doneArray, 1 ) );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[1], NetRequestStatus::Ok, doneArray, 1 ) );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._statuses.size() ) );
 
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, replayLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 끝난 결과는 기억한 답이다
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{}, params, replayLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( 2, fixture._echo._callCount ); // 끝난 결과는 기억한 답이다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
     SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 2 } ) );
 }
@@ -394,35 +394,35 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
 SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
 {
     constexpr int32 kRequestCount = 32;
-    RequestFixture  rig;
-    ResponseLog&    log = rig.makeLog();
+    RequestFixture  fixture;
+    ResponseLog&    log = fixture.makeLog();
     for ( int32 index = 0; index < kRequestCount; ++index )
     {
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestParams{}, log ) != 0 );
+        SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestParams{}, log ) != 0 );
     }
-    rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._deferredList.size() ) );
+    fixture._pair.step( 4 );
+    SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( fixture._echo._deferredList.size() ) );
 
     sw::atomic<bool> bStarted{ false };
-    thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&rig, &bStarted]()
+    thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&fixture, &bStarted]()
     {
-        for ( const NetRequestToken& token : rig._echo._deferredList )
+        for ( const NetRequestToken& token : fixture._echo._deferredList )
         {
             bStarted.store( true );
-            (void)rig._serverSide._server.respond( token, NetRequestStatus::Ok, nullptr, 0 ); // 꺼진 뒤면 false 다
+            (void)fixture._serverSide._server.respond( token, NetRequestStatus::Ok, nullptr, 0 ); // 꺼진 뒤면 false 다
         }
     } };
     SW_REQUIRE_TRUE( test::waitUntil( [&bStarted]()
     { return bStarted.load(); } ) );
-    rig._serverSide._server.shutdown();
+    fixture._serverSide._server.shutdown();
     responder.join();
-    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
+    SW_EXPECT_FALSE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) );
 
     // 꺼진 서버에 온 요청은 처리기에 가지 않고 버려진다(설정 · 끝점을 짚지 않는다).
-    const int32 callCountBefore = rig._echo._callCount;
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestParams{}, log ) != 0 );
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount );
+    const int32 callCountBefore = fixture._echo._callCount;
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestParams{}, log ) != 0 );
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( callCountBefore, fixture._echo._callCount );
 }
 
 /**
@@ -433,40 +433,40 @@ SW_TEST_CASE( NetRequestTest, ExpiredInFlightKeyAnswersWaitersAndIsReleased )
 {
     NetRequestServerDesc serverSettings;
     serverSettings._idempotencyTTL = Duration::fromSeconds( 60 );
-    RequestFixture               rig( serverSettings );
-    ResponseLog&                 firstLog  = rig.makeLog();
-    ResponseLog&                 waiterLog = rig.makeLog();
-    ResponseLog&                 lateLog   = rig.makeLog();
-    ResponseLog&                 retryLog  = rig.makeLog();
-    const StreamConnectionHandle handle    = rig._pair._clientHandle;
+    RequestFixture               fixture( serverSettings );
+    ResponseLog&                 firstLog  = fixture.makeLog();
+    ResponseLog&                 waiterLog = fixture.makeLog();
+    ResponseLog&                 lateLog   = fixture.makeLog();
+    ResponseLog&                 retryLog  = fixture.makeLog();
+    const StreamConnectionHandle handle    = fixture._pair._clientHandle;
     NetRequestParams             params;
     params._idempotencyKey = NetIdempotencyKey{ 21u, 22u };
     params._timeout        = Duration::fromSeconds( 1 );
-    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, firstLog ) != 0 );
-    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, waiterLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+    SW_EXPECT_TRUE( fixture.send( handle, 2, vector<uint8>{}, params, firstLog ) != 0 );
+    SW_EXPECT_TRUE( fixture.send( handle, 2, vector<uint8>{}, params, waiterLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, fixture._echo._callCount );
 
-    rig._serverSide._clock.advance( Duration::fromSeconds( 2 ) ); // 처리 중 요청의 시한(1 초)을 넘긴다 — 처리기는 아직 답하지 않았다
-    rig._serverSide._server.update();
-    rig._pair.step( 4 );
+    fixture._serverSide._clock.advance( Duration::fromSeconds( 2 ) ); // 처리 중 요청의 시한(1 초)을 넘긴다 — 처리기는 아직 답하지 않았다
+    fixture._serverSide._server.update();
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( waiterLog._statuses.size() ) );
     SW_EXPECT_TRUE( waiterLog._statuses[0] == NetRequestStatus::DeadlineExceeded );
     SW_EXPECT_TRUE( firstLog._statuses.empty() ); // 첫 요청은 클라이언트 시계가 끝낸다(여기서는 밀지 않았다)
 
-    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, lateLog ) != 0 );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture.send( handle, 2, vector<uint8>{}, params, lateLog ) != 0 );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._statuses.size() ) );
     SW_EXPECT_TRUE( lateLog._statuses[0] == NetRequestStatus::Overloaded ); // 시한이 지난 처리 중 키에는 줄 서지 않는다 — 처리기를 다시 돌리지도 않는다
-    SW_EXPECT_EQUAL( 1, rig._echo._callCount );
+    SW_EXPECT_EQUAL( 1, fixture._echo._callCount );
 
-    rig._serverSide._clock.advance( Duration::fromSeconds( 60 ) ); // 시한 + 기억 수명을 넘긴다
+    fixture._serverSide._clock.advance( Duration::fromSeconds( 60 ) ); // 시한 + 기억 수명을 넘긴다
     SW_EXPECT_LOG( "Net.RequestAbandoned" );
-    rig._serverSide._server.update();
-    SW_EXPECT_FALSE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) ); // 버린 기록이다
-    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, params, retryLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 놓은 키는 처리기가 다시 받는다
+    fixture._serverSide._server.update();
+    SW_EXPECT_FALSE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, nullptr, 0 ) ); // 버린 기록이다
+    SW_EXPECT_TRUE( fixture.send( handle, 2, vector<uint8>{}, params, retryLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_EXPECT_EQUAL( 2, fixture._echo._callCount ); // 놓은 키는 처리기가 다시 받는다
 }
 
 /**
@@ -478,34 +478,34 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
     NetRequestServerDesc serverSettings;
     serverSettings._maxIdempotencyEntries         = 3;
     serverSettings._maxIdempotencyEntriesPerOwner = 2;
-    RequestFixture               rig( serverSettings ); // 주체 없음 — 멱등 범위는 연결이라 연결마다 주인이 다르다
-    ResponseLog&                 victimLog = rig.makeLog();
-    ResponseLog&                 floodLog  = rig.makeLog();
-    ResponseLog&                 replayLog = rig.makeLog();
-    const StreamConnectionHandle victim    = rig._pair._clientHandle;
-    const StreamConnectionHandle attacker  = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._openedList.size() ) );
+    RequestFixture               fixture( serverSettings ); // 주체 없음 — 멱등 범위는 연결이라 연결마다 주인이 다르다
+    ResponseLog&                 victimLog = fixture.makeLog();
+    ResponseLog&                 floodLog  = fixture.makeLog();
+    ResponseLog&                 replayLog = fixture.makeLog();
+    const StreamConnectionHandle victim    = fixture._pair._clientHandle;
+    const StreamConnectionHandle attacker  = fixture._pair._client.connect( NetAddress::makeLoopback( fixture._pair._serverTransport->getListenPort() ) );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( fixture._serverSide._openedList.size() ) );
 
     NetRequestParams params;
     params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
-    SW_EXPECT_TRUE( rig.send( victim, 1, vector<uint8>{ 5 }, params, victimLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
+    SW_EXPECT_TRUE( fixture.send( victim, 1, vector<uint8>{ 5 }, params, victimLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, fixture._echo._callCount );
     for ( uint64 key = 1; key <= 3; ++key )
     {
         params._idempotencyKey = NetIdempotencyKey{ 32u, key };
-        SW_EXPECT_TRUE( rig.send( attacker, 1, vector<uint8>{ 6 }, params, floodLog ) != 0 );
-        rig._pair.step( 4 );
+        SW_EXPECT_TRUE( fixture.send( attacker, 1, vector<uint8>{ 6 }, params, floodLog ) != 0 );
+        fixture._pair.step( 4 );
     }
-    SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 몫(2)을 넘은 셋째 키는 처리기에 닿지 않는다
+    SW_EXPECT_EQUAL( 3, fixture._echo._callCount ); // 몫(2)을 넘은 셋째 키는 처리기에 닿지 않는다
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( floodLog._statuses.size() ) );
     SW_EXPECT_TRUE( floodLog._statuses[2] == NetRequestStatus::Overloaded );
 
     params._idempotencyKey = NetIdempotencyKey{ 31u, 1u };
-    SW_EXPECT_TRUE( rig.send( victim, 1, vector<uint8>{ 9 }, params, replayLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( 3, rig._echo._callCount ); // 기억한 답 — 처리기를 다시 돌리지 않는다
+    SW_EXPECT_TRUE( fixture.send( victim, 1, vector<uint8>{ 9 }, params, replayLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( 3, fixture._echo._callCount ); // 기억한 답 — 처리기를 다시 돌리지 않는다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._bodyList.size() ) );
     SW_EXPECT_TRUE( replayLog._bodyList[0] == ( vector<uint8>{ 5 } ) );
 }
@@ -516,27 +516,27 @@ SW_TEST_CASE( NetRequestTest, OneOwnerCannotEvictAnotherOwnersRememberedResponse
  */
 SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepTheConnection )
 {
-    RequestFixture               rig;
-    ResponseLog&                 bigRequestLog  = rig.makeLog();
-    ResponseLog&                 bigResponseLog = rig.makeLog();
-    ResponseLog&                 afterLog       = rig.makeLog();
-    const StreamConnectionHandle handle         = rig._pair._clientHandle;
+    RequestFixture               fixture;
+    ResponseLog&                 bigRequestLog  = fixture.makeLog();
+    ResponseLog&                 bigResponseLog = fixture.makeLog();
+    ResponseLog&                 afterLog       = fixture.makeLog();
+    const StreamConnectionHandle handle         = fixture._pair._clientHandle;
     const vector<uint8>          oversized( static_cast<size_t>( StreamFrameView::kDefaultMaxFrameSize ) + 1, 0x5A );
     SW_EXPECT_LOG( "Stream.FrameTooLarge" );
-    SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( handle, 1, oversized, NetRequestParams{}, bigRequestLog ) ); // 보내지 못했다 — 콜백은 이미 불렸다
+    SW_EXPECT_EQUAL( uint64{ 0 }, fixture.send( handle, 1, oversized, NetRequestParams{}, bigRequestLog ) ); // 보내지 못했다 — 콜백은 이미 불렸다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigRequestLog._statuses.size() ) );
     SW_EXPECT_TRUE( bigRequestLog._statuses[0] == NetRequestStatus::TooLarge );
 
-    SW_EXPECT_TRUE( rig.send( handle, 2, vector<uint8>{}, NetRequestParams{}, bigResponseLog ) != 0 );
-    rig._pair.step( 2 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._deferredList.size() ) );
-    SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._deferredList[0], NetRequestStatus::Ok, oversized.data(), static_cast<int32>( oversized.size() ) ) );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture.send( handle, 2, vector<uint8>{}, NetRequestParams{}, bigResponseLog ) != 0 );
+    fixture._pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( fixture._echo._deferredList.size() ) );
+    SW_EXPECT_TRUE( fixture._serverSide._server.respond( fixture._echo._deferredList[0], NetRequestStatus::Ok, oversized.data(), static_cast<int32>( oversized.size() ) ) );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( bigResponseLog._statuses.size() ) );
     SW_EXPECT_TRUE( bigResponseLog._statuses[0] == NetRequestStatus::TooLarge );
 
-    SW_EXPECT_TRUE( rig.send( handle, 1, vector<uint8>{ 7 }, NetRequestParams{}, afterLog ) != 0 );
-    rig._pair.step( 4 );
+    SW_EXPECT_TRUE( fixture.send( handle, 1, vector<uint8>{ 7 }, NetRequestParams{}, afterLog ) != 0 );
+    fixture._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._statuses.size() ) );
     SW_EXPECT_TRUE( afterLog._statuses[0] == NetRequestStatus::Ok ); // 연결은 살아 있다
 }
@@ -547,20 +547,20 @@ SW_TEST_CASE( NetRequestTest, OversizedRequestAndResponseEndAsTooLargeAndKeepThe
  */
 SW_TEST_CASE( NetRequestTest, ServerShutdownForgetsConnectionPrincipals )
 {
-    RequestFixture rig( NetRequestServerDesc{}, 7 );
-    ResponseLog&   beforeLog = rig.makeLog();
-    ResponseLog&   afterLog  = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, beforeLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._handlerContexts.size() ) );
-    SW_EXPECT_EQUAL( uint64( 7 ), rig._echo._handlerContexts[0]._principalID );
+    RequestFixture fixture( NetRequestServerDesc{}, 7 );
+    ResponseLog&   beforeLog = fixture.makeLog();
+    ResponseLog&   afterLog  = fixture.makeLog();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, beforeLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( fixture._echo._handlerContexts.size() ) );
+    SW_EXPECT_EQUAL( uint64( 7 ), fixture._echo._handlerContexts[0]._principalID );
 
-    rig._serverSide._server.shutdown();
-    rig._serverSide._server.initialize( &rig._pair._server, NetRequestServerDesc{} );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, afterLog ) != 0 );
-    rig._pair.step( 4 );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._echo._handlerContexts.size() ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), rig._echo._handlerContexts[1]._principalID );
+    fixture._serverSide._server.shutdown();
+    fixture._serverSide._server.initialize( &fixture._pair._server, NetRequestServerDesc{} );
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, afterLog ) != 0 );
+    fixture._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( fixture._echo._handlerContexts.size() ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), fixture._echo._handlerContexts[1]._principalID );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( afterLog._statuses.size() ) );
     SW_EXPECT_TRUE( afterLog._statuses[0] == NetRequestStatus::Ok );
 }
@@ -571,21 +571,21 @@ SW_TEST_CASE( NetRequestTest, ServerShutdownForgetsConnectionPrincipals )
  */
 SW_TEST_CASE( NetRequestTest, ShutdownClientCancelsPendingAndRefusesNewRequests )
 {
-    RequestFixture rig;
-    ResponseLog&   pendingLog = rig.makeLog();
-    ResponseLog&   lateLog    = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 1 }, NetRequestParams{}, pendingLog ) != 0 );
-    rig._pair.step( 2 );
-    rig._clientSide._client.shutdown();
+    RequestFixture fixture;
+    ResponseLog&   pendingLog = fixture.makeLog();
+    ResponseLog&   lateLog    = fixture.makeLog();
+    SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 2, vector<uint8>{ 1 }, NetRequestParams{}, pendingLog ) != 0 );
+    fixture._pair.step( 2 );
+    fixture._clientSide._client.shutdown();
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._statuses.size() ) );
     SW_EXPECT_TRUE( pendingLog._statuses[0] == NetRequestStatus::Cancelled );
 
-    const int32 callCountBefore = rig._echo._callCount;
-    SW_EXPECT_EQUAL( uint64{ 0 }, rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, lateLog ) );
+    const int32 callCountBefore = fixture._echo._callCount;
+    SW_EXPECT_EQUAL( uint64{ 0 }, fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 2 }, NetRequestParams{}, lateLog ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( lateLog._statuses.size() ) );
     SW_EXPECT_TRUE( lateLog._statuses[0] == NetRequestStatus::Overloaded );
-    rig._pair.step( 4 );
-    SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount ); // 서버에 닿지 않았다
+    fixture._pair.step( 4 );
+    SW_EXPECT_EQUAL( callCountBefore, fixture._echo._callCount ); // 서버에 닿지 않았다
 }
 
 SW_TEST_FILE_END()

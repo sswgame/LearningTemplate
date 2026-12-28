@@ -105,34 +105,34 @@ namespace
 /** @brief 켰는데 토큰 환경 변수가 없으면 서지 않는다(토큰 없는 관리 채널로 뜨지 않는다). 꺼졌으면 토큰 없이도 성공이다. */
 SW_TEST_CASE( ServerAdminChannelTest, RefusesToStartWithoutAToken )
 {
-    AdminChannelFixture rig;
-    SW_REQUIRE_TRUE( rig._config._adminChannelPort > 0 );
+    AdminChannelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._config._adminChannelPort > 0 );
     SW_EXPECT_LOG( "Server.AdminChannelEnabledAdminChannelPort" );
-    SW_EXPECT_FALSE( rig.start() );
+    SW_EXPECT_FALSE( fixture.start() );
     DebugChannelClient client;
-    SW_EXPECT_FALSE( rig.connect( client, AdminChannelFixture::kToken ) );
+    SW_EXPECT_FALSE( fixture.connect( client, AdminChannelFixture::kToken ) );
 
-    rig._config._adminChannelPort = 0;
-    SW_EXPECT_TRUE( rig.start() );
+    fixture._config._adminChannelPort = 0;
+    SW_EXPECT_TRUE( fixture.start() );
 }
 
 /** @brief 틀린 토큰의 줄은 실행되지 않고 연결이 거절된다. 같은 채널에서 맞는 토큰은 된다. */
 SW_TEST_CASE( ServerAdminChannelTest, WrongTokenExecutesNothing )
 {
-    AdminChannelFixture rig;
+    AdminChannelFixture fixture;
     SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
-    SW_REQUIRE_TRUE( rig.start() );
+    SW_REQUIRE_TRUE( fixture.start() );
 
     SW_EXPECT_LOG( "DebugChannel.DebugChannelRejectedConnection" );
     DebugChannelClient stranger;
-    SW_REQUIRE_TRUE( rig.connect( stranger, "wrong-token" ) );
-    const DebugChannelReply refused = rig.request( stranger, "maintenance on" );
+    SW_REQUIRE_TRUE( fixture.connect( stranger, "wrong-token" ) );
+    const DebugChannelReply refused = fixture.request( stranger, "maintenance on" );
     SW_EXPECT_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( rig.isReady() ); // 점검 모드가 켜지지 않았다
+    SW_EXPECT_TRUE( fixture.isReady() ); // 점검 모드가 켜지지 않았다
 
     DebugChannelClient operatorClient;
-    SW_REQUIRE_TRUE( rig.connect( operatorClient, AdminChannelFixture::kToken ) );
-    const DebugChannelReply state = rig.request( operatorClient, "maintenance state" );
+    SW_REQUIRE_TRUE( fixture.connect( operatorClient, AdminChannelFixture::kToken ) );
+    const DebugChannelReply state = fixture.request( operatorClient, "maintenance state" );
     SW_REQUIRE_TRUE( state.has_value() );
     SW_EXPECT_TRUE( *state == "maintenance off" );
 }
@@ -140,42 +140,42 @@ SW_TEST_CASE( ServerAdminChannelTest, WrongTokenExecutesNothing )
 /** @brief `status` 는 서버의 틱 · 접속 · 드레인을 그대로 보이고, 점검 모드는 준비 상태를 바꾸며, 드레인 중에는 바꿀 수 없다. 모르는 명령은 거절한다. */
 SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
 {
-    AdminChannelFixture rig;
+    AdminChannelFixture fixture;
     SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
-    SW_REQUIRE_TRUE( rig.start() );
+    SW_REQUIRE_TRUE( fixture.start() );
     DebugChannelClient client;
-    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelFixture::kToken ) );
+    SW_REQUIRE_TRUE( fixture.connect( client, AdminChannelFixture::kToken ) );
 
-    const DebugChannelReply before = rig.request( client, "status" );
+    const DebugChannelReply before = fixture.request( client, "status" );
     SW_REQUIRE_TRUE( before.has_value() );
     SW_EXPECT_EQUAL( string( "tick 42 connections 3 maintenance off draining no" ), *before );
 
-    SW_EXPECT_TRUE( rig.isReady() );
-    SW_EXPECT_TRUE( rig.request( client, "maintenance on" ).has_value() );
-    SW_EXPECT_FALSE( rig.isReady() );
+    SW_EXPECT_TRUE( fixture.isReady() );
+    SW_EXPECT_TRUE( fixture.request( client, "maintenance on" ).has_value() );
+    SW_EXPECT_FALSE( fixture.isReady() );
 
-    rig._status = ServerAdminStatus{ 43, 1, true };
-    SW_EXPECT_FALSE( rig.request( client, "maintenance off" ).has_value() );
-    const DebugChannelReply draining = rig.request( client, "status" );
+    fixture._status = ServerAdminStatus{ 43, 1, true };
+    SW_EXPECT_FALSE( fixture.request( client, "maintenance off" ).has_value() );
+    const DebugChannelReply draining = fixture.request( client, "status" );
     SW_REQUIRE_TRUE( draining.has_value() );
     SW_EXPECT_EQUAL( string( "tick 43 connections 1 maintenance on draining yes" ), *draining );
 
-    rig._status._bDraining = false;
-    SW_EXPECT_TRUE( rig.request( client, "maintenance off" ).has_value() );
-    SW_EXPECT_TRUE( rig.isReady() );
-    SW_EXPECT_FALSE( rig.request( client, "module.reload" ).has_value() ); // 허용 목록 밖
+    fixture._status._bDraining = false;
+    SW_EXPECT_TRUE( fixture.request( client, "maintenance off" ).has_value() );
+    SW_EXPECT_TRUE( fixture.isReady() );
+    SW_EXPECT_FALSE( fixture.request( client, "module.reload" ).has_value() ); // 허용 목록 밖
 }
 
 /** @brief `shutdown` 은 종료 신호(SIGTERM)와 같은 까닭으로 정상 종료를 요청한다. 프로세스에 하나인 깃발을 세우므로 격리로 돈다. */
 SW_TEST_CASE( ServerAdminChannelTest, ShutdownRequestsAGracefulStop, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
-    AdminChannelFixture rig;
+    AdminChannelFixture fixture;
     SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
-    SW_REQUIRE_TRUE( rig.start() );
+    SW_REQUIRE_TRUE( fixture.start() );
     DebugChannelClient client;
-    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelFixture::kToken ) );
+    SW_REQUIRE_TRUE( fixture.connect( client, AdminChannelFixture::kToken ) );
     SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
-    SW_EXPECT_TRUE( rig.request( client, "shutdown" ).has_value() );
+    SW_EXPECT_TRUE( fixture.request( client, "shutdown" ).has_value() );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );
 }
 

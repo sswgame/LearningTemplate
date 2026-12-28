@@ -54,77 +54,77 @@ namespace
 
     // ---- 계약 본문 ----
 
-    void runOpenSendGracefulClose( StreamFixture& rig )
+    void runOpenSendGracefulClose( StreamFixture& fixture )
     {
-        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
         SW_REQUIRE_TRUE( clientHandle.isValid() );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } ) );
 
         // 세 덩어리(작은 것 · 64 KB 경계를 넘는 것 · 중간)가 순서 그대로 한 줄로 온다.
         const vector<uint8> payload = makePattern( 150000, 3u );
-        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 10 ) != StreamSendResult::Closed );
-        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data() + 10, 100000 ) != StreamSendResult::Closed );
-        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data() + 100010, 49990 ) != StreamSendResult::Closed );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getReceivedCount() == 150000; } ) );
-        SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+        SW_EXPECT_TRUE( fixture._client->send( clientHandle, payload.data(), 10 ) != StreamSendResult::Closed );
+        SW_EXPECT_TRUE( fixture._client->send( clientHandle, payload.data() + 10, 100000 ) != StreamSendResult::Closed );
+        SW_EXPECT_TRUE( fixture._client->send( clientHandle, payload.data() + 100010, 49990 ) != StreamSendResult::Closed );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getReceivedCount() == 150000; } ) );
+        SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived() == payload );
 
         // 서버의 답과 클라이언트의 우아한 종료 — 답은 닫힘 전에 다 닿는다.
-        const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
-        SW_EXPECT_TRUE( rig._server->send( serverHandle, payload.data(), 5000 ) != StreamSendResult::Closed );
-        rig._client->close( clientHandle, StreamCloseMode::Graceful );
-        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed ); // 닫는 중에는 더 쌓지 않는다
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
-        SW_EXPECT_EQUAL( 5000, rig._clientRecorder.getReceivedCount() );
-        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
-        SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::RemoteClose );
+        const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
+        SW_EXPECT_TRUE( fixture._server->send( serverHandle, payload.data(), 5000 ) != StreamSendResult::Closed );
+        fixture._client->close( clientHandle, StreamCloseMode::Graceful );
+        SW_EXPECT_TRUE( fixture._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed ); // 닫는 중에는 더 쌓지 않는다
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getClosedCount() == 1 && fixture._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_EQUAL( 5000, fixture._clientRecorder.getReceivedCount() );
+        SW_EXPECT_TRUE( fixture._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
+        SW_EXPECT_TRUE( fixture._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::RemoteClose );
 
         // 낡은 핸들은 아무것도 가리키지 않는다.
-        SW_EXPECT_TRUE( rig._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed );
-        rig.shutdown();
+        SW_EXPECT_TRUE( fixture._client->send( clientHandle, payload.data(), 1 ) == StreamSendResult::Closed );
+        fixture.shutdown();
     }
 
-    void runAbortResetsPeer( StreamFixture& rig )
+    void runAbortResetsPeer( StreamFixture& fixture )
     {
-        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
-        rig._client->close( clientHandle, StreamCloseMode::Abort );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
-        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
-        SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::Reset );
-        rig.shutdown();
+        SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } ) );
+        fixture._client->close( clientHandle, StreamCloseMode::Abort );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getClosedCount() == 1 && fixture._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_TRUE( fixture._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::LocalClose );
+        SW_EXPECT_TRUE( fixture._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::Reset );
+        fixture.shutdown();
     }
 
-    void runConnectToClosedPortFails( StreamFixture& rig )
+    void runConnectToClosedPortFails( StreamFixture& fixture )
     {
         // 리슨을 내린 서버의 포트 — 루프백 레지스트리에 없다.
-        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-        const uint16 port = rig._server->getListenPort();
-        rig._server->shutdown();
-        const StreamConnectionHandle handle = rig._client->connect( NetAddress::makeLoopback( port ) );
+        SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const uint16 port = fixture._server->getListenPort();
+        fixture._server->shutdown();
+        const StreamConnectionHandle handle = fixture._client->connect( NetAddress::makeLoopback( port ) );
         SW_REQUIRE_TRUE( handle.isValid() );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._clientRecorder.getClosedCount() == 1; }, 12000 ) );
-        SW_EXPECT_TRUE( rig._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::ConnectFailed );
-        SW_EXPECT_EQUAL( 0, rig._clientRecorder.getOpenedCount() );
-        rig._client->shutdown();
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._clientRecorder.getClosedCount() == 1; }, 12000 ) );
+        SW_EXPECT_TRUE( fixture._clientRecorder.getClosedReason( 0 ) == StreamCloseReason::ConnectFailed );
+        SW_EXPECT_EQUAL( 0, fixture._clientRecorder.getOpenedCount() );
+        fixture._client->shutdown();
     }
 
     /** @brief 받는 쪽이 읽기를 멈추면 보낸 쪽 줄이 높은 물금 → 상한(QueueFull)까지 차고, 다시 읽으면 낮은 물금 아래에서 `onStreamWritable` 이 온다. */
-    void runBackpressure( StreamFixture& rig )
+    void runBackpressure( StreamFixture& fixture )
     {
-        SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-        const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
-        const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
-        rig._server->setReceivePaused( serverHandle, true );
+        SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+        const StreamConnectionHandle clientHandle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } ) );
+        const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
+        fixture._server->setReceivePaused( serverHandle, true );
 
         // 상한까지 쌓을 때까지 보내며 돈다.
         const vector<uint8> chunk     = makePattern( 32 * 1024, 9u );
@@ -132,45 +132,63 @@ namespace
         bool                bSawHigh  = false;
         const bool          bSawFull  = test::waitUntil( [&]()
         {
-            const StreamSendResult result = rig._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );
+            const StreamSendResult result = fixture._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );
             if ( result == StreamSendResult::QueueFull )
                 return true;
             sentBytes += static_cast<int32>( chunk.size() );
             bSawHigh = bSawHigh || result == StreamSendResult::QueuedAboveHighWatermark;
-            (void)rig._server->pollIO( 0 ); // 한 바퀴
-            (void)rig._client->pollIO( 0 );
+            (void)fixture._server->pollIO( 0 ); // 한 바퀴
+            (void)fixture._client->pollIO( 0 );
             return false;
         } );
         SW_EXPECT_TRUE( bSawHigh );
         SW_REQUIRE_TRUE( bSawFull );
 
-        rig._server->setReceivePaused( serverHandle, false );
-        SW_REQUIRE_TRUE( rig.runUntil( [&]()
-        { return rig._serverRecorder.getReceivedCount() == sentBytes; }, 20000 ) );
-        SW_EXPECT_TRUE( rig._clientRecorder.getWritableCount() >= 1 );
-        rig.shutdown();
+        fixture._server->setReceivePaused( serverHandle, false );
+        SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getReceivedCount() == sentBytes; }, 20000 ) );
+        SW_EXPECT_TRUE( fixture._clientRecorder.getWritableCount() >= 1 );
+        fixture.shutdown();
+    }
+
+    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
+    StreamConnectionHandle openDelayedLink( StreamFixture& fixture, const IClock& clock, Duration clientDelay, Duration serverDelay )
+    {
+        fixture._network = make_unique<LoopbackStreamNetwork>( 7u );
+        fixture._server  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), serverDelay, clock );
+        fixture._client  = make_unique<DelayedStreamTransport>( fixture._network->createTransport(), clientDelay, clock );
+        StreamTransportDesc settings;
+        settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
+        if ( fixture._server->initialize( &fixture._serverRecorder, settings ) == false || fixture._client->initialize( &fixture._clientRecorder, settings ) == false )
+            return StreamConnectionHandle{};
+        if ( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) == false )
+            return StreamConnectionHandle{};
+        const StreamConnectionHandle handle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
+        const bool                   bOpen  = fixture.runUntil( [&]()
+        { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } );
+        return bOpen ? handle : StreamConnectionHandle{};
     }
 } // namespace
 
 SW_TEST_CASE( StreamTransportTest, LoopbackOpensSendsInOrderAndClosesGracefully )
 {
-    StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{ 777, 0 } ) ); // 1..777 조각으로 쪼개 받는다
-    runOpenSendGracefulClose( rig );
+    StreamFixture fixture;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( fixture, StreamTransportDesc{}, LoopbackStreamConditions{ 777, 0 } ) ); // 1..777 조각으로 쪼개 받는다
+    runOpenSendGracefulClose( fixture );
 }
 
 SW_TEST_CASE( StreamTransportTest, LoopbackAbortResetsPeer )
 {
-    StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
-    runAbortResetsPeer( rig );
+    StreamFixture fixture;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( fixture, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
+    runAbortResetsPeer( fixture );
 }
 
 SW_TEST_CASE( StreamTransportTest, LoopbackConnectToClosedPortFails )
 {
-    StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
-    runConnectToClosedPortFails( rig );
+    StreamFixture fixture;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( fixture, StreamTransportDesc{}, LoopbackStreamConditions{} ) );
+    runConnectToClosedPortFails( fixture );
 }
 
 // 한쪽 전송을 먼저 내리고 없앤 뒤 다른 쪽을 내려도 없앤 전송을 건드리지 않는다(링크가 그 주소를 들고 있으면 안 된다 — Debug 경합 검출기 · ASAN 이 잡는다).
@@ -203,9 +221,9 @@ SW_TEST_CASE( StreamTransportTest, LoopbackBackpressureFillsThenDrains )
     settings._sendHighWatermarkBytes = 64 * 1024;
     settings._sendLowWatermarkBytes  = 16 * 1024;
     settings._maxQueuedSendBytes     = 256 * 1024;
-    StreamFixture rig;
-    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, settings, LoopbackStreamConditions{ 0, 8 * 1024 } ) );
-    runBackpressure( rig );
+    StreamFixture fixture;
+    SW_REQUIRE_TRUE( StreamFixture::makeLoopback( fixture, settings, LoopbackStreamConditions{ 0, 8 * 1024 } ) );
+    runBackpressure( fixture );
 }
 
 /**
@@ -219,35 +237,35 @@ SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
     settings._receiveChunkBytes    = 1024;
     settings._maxReadsPerEvent     = 2;
     settings._maxReadBytesPerEvent = 2048;
-    StreamFixture rig;
-    rig._server = StreamTransportFactory::createPlatformTransport();
-    rig._client = StreamTransportFactory::createPlatformTransport();
-    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-    const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+    StreamFixture fixture;
+    fixture._server = StreamTransportFactory::createPlatformTransport();
+    fixture._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( fixture._server->initialize( &fixture._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._client->initialize( &fixture._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const StreamConnectionHandle clientHandle = fixture._client->connect( NetAddress::makeLoopback( fixture._server->getListenPort() ) );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } ) );
 
     const int32         totalBytes = 64 * 1024;
     const vector<uint8> payload    = makePattern( totalBytes, 11u );
-    SW_REQUIRE_TRUE( rig._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( fixture._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
     int32 maxRoundBytes = 0;
     (void)test::waitUntil( [&]()
     {
-        if ( rig._serverRecorder.getReceivedCount() >= totalBytes )
+        if ( fixture._serverRecorder.getReceivedCount() >= totalBytes )
             return true;
-        (void)rig._client->pollIO( 0 );
-        const int32 before = rig._serverRecorder.getReceivedCount();
-        (void)rig._server->pollIO( 0 );
-        const int32 roundBytes = rig._serverRecorder.getReceivedCount() - before;
+        (void)fixture._client->pollIO( 0 );
+        const int32 before = fixture._serverRecorder.getReceivedCount();
+        (void)fixture._server->pollIO( 0 );
+        const int32 roundBytes = fixture._serverRecorder.getReceivedCount() - before;
         maxRoundBytes          = roundBytes > maxRoundBytes ? roundBytes : maxRoundBytes;
-        return rig._serverRecorder.getReceivedCount() >= totalBytes;
+        return fixture._serverRecorder.getReceivedCount() >= totalBytes;
     } );
-    SW_REQUIRE_EQUAL( totalBytes, rig._serverRecorder.getReceivedCount() );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+    SW_REQUIRE_EQUAL( totalBytes, fixture._serverRecorder.getReceivedCount() );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived() == payload );
     SW_EXPECT_TRUE( maxRoundBytes <= settings._maxReadBytesPerEvent );
-    rig.shutdown();
+    fixture.shutdown();
 }
 
 /** @brief [StreamTransportTest] 읽기 예산이 읽기 단위보다 작거나 횟수가 0 이면 플랫폼 전송이 열리지 않는다(고쳐 쓰지 않는다). */
@@ -274,29 +292,29 @@ SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnec
     StreamTransportDesc settings;
     settings._ioThreadCount    = 0;
     settings._handshakeTimeout = Duration::fromMilliseconds( 200 );
-    StreamFixture rig;
-    rig._server = StreamTransportFactory::createPlatformTransport();
-    rig._client = StreamTransportFactory::createPlatformTransport();
-    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-    const NetAddress             serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
-    const StreamConnectionHandle completed     = rig._client->connect( serverAddress );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
-    rig._server->markHandshakeComplete( rig._serverRecorder.getOpened( 0 ) );
+    StreamFixture fixture;
+    fixture._server = StreamTransportFactory::createPlatformTransport();
+    fixture._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( fixture._server->initialize( &fixture._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._client->initialize( &fixture._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress             serverAddress = NetAddress::makeLoopback( fixture._server->getListenPort() );
+    const StreamConnectionHandle completed     = fixture._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 1; } ) );
+    fixture._server->markHandshakeComplete( fixture._serverRecorder.getOpened( 0 ) );
 
-    (void)rig._client->connect( serverAddress ); // 바이트를 보내지 않는 반쯤 연 연결
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1; } ) );
-    SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::HandshakeTimeout );
+    (void)fixture._client->connect( serverAddress ); // 바이트를 보내지 않는 반쯤 연 연결
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::HandshakeTimeout );
 
     const uint8 byteArray[3]{ 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._client->send( completed, byteArray, 3 ) != StreamSendResult::Closed );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getReceivedCount() == 3; } ) );
-    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
-    rig.shutdown();
+    SW_REQUIRE_TRUE( fixture._client->send( completed, byteArray, 3 ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getReceivedCount() == 3; } ) );
+    SW_EXPECT_EQUAL( 1, fixture._serverRecorder.getClosedCount() );
+    fixture.shutdown();
 }
 
 /**
@@ -346,34 +364,34 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     StreamTransportDesc  settings;
     settings._ioThreadCount           = 0;
     settings._maxConnectionsPerRemote = 1;
-    StreamFixture rig;
-    rig._server = make_unique<ProxyProtocolAcceptTransport>( StreamTransportFactory::createPlatformTransport(), vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } );
-    rig._client = StreamTransportFactory::createPlatformTransport();
-    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-    const NetAddress serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    StreamFixture fixture;
+    fixture._server = make_unique<ProxyProtocolAcceptTransport>( StreamTransportFactory::createPlatformTransport(), vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } );
+    fixture._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( fixture._server->initialize( &fixture._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._client->initialize( &fixture._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress serverAddress = NetAddress::makeLoopback( fixture._server->getListenPort() );
     auto             connectAs     = [&]( const NetAddress& client )
     {
         vector<uint8> header;
         ProxyProtocolHeader::appendIpv4( header, client, serverAddress );
-        const StreamConnectionHandle handle = rig._client->connect( serverAddress );
-        (void)rig._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
+        const StreamConnectionHandle handle = fixture._client->connect( serverAddress );
+        (void)fixture._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
     };
 
     connectAs( kClient );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 1; } ) );
     connectAs( kClient );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._clientRecorder.getClosedCount() == 1; } ) );
-    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getOpenedCount() );
-    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server->getStats()._totals[StreamTransportStat::RejectedPerRemoteCount] ); // 위로 알리지 않은 연결도 통계에는 남는다
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_EQUAL( 1, fixture._serverRecorder.getOpenedCount() );
+    SW_EXPECT_EQUAL( 0, fixture._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
+    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._server->getStats()._totals[StreamTransportStat::RejectedPerRemoteCount] ); // 위로 알리지 않은 연결도 통계에는 남는다
     connectAs( kOtherClient );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 2; } ) );
-    rig.shutdown();
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 2; } ) );
+    fixture.shutdown();
 }
 
 /**
@@ -387,23 +405,23 @@ SW_TEST_CASE( StreamTransportTest, PlatformSendStallClosesAPeerThatStopsReading 
     settings._ioThreadCount    = 0;
     settings._idleTimeout      = Duration::zero();
     settings._sendStallTimeout = Duration::fromMilliseconds( 200 );
-    StreamFixture rig;
-    rig._server = StreamTransportFactory::createPlatformTransport();
-    rig._client = StreamTransportFactory::createPlatformTransport();
-    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-    const NetAddress             serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
-    const StreamConnectionHandle readingClient = rig._client->connect( serverAddress );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
-    const StreamConnectionHandle stalledClient = rig._client->connect( serverAddress );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 2 && rig._clientRecorder.getOpenedCount() == 2; } ) );
+    StreamFixture fixture;
+    fixture._server = StreamTransportFactory::createPlatformTransport();
+    fixture._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( fixture._server->initialize( &fixture._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._client->initialize( &fixture._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress             serverAddress = NetAddress::makeLoopback( fixture._server->getListenPort() );
+    const StreamConnectionHandle readingClient = fixture._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 1 && fixture._clientRecorder.getOpenedCount() == 1; } ) );
+    const StreamConnectionHandle stalledClient = fixture._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 2 && fixture._clientRecorder.getOpenedCount() == 2; } ) );
     SW_REQUIRE_TRUE( readingClient.isValid() );
-    const StreamConnectionHandle readingServer = rig._serverRecorder.getOpened( 0 );
-    const StreamConnectionHandle stalledServer = rig._serverRecorder.getOpened( 1 );
-    rig._client->setReceivePaused( stalledClient, true ); // 이 상대는 더 읽지 않는다
+    const StreamConnectionHandle readingServer = fixture._serverRecorder.getOpened( 0 );
+    const StreamConnectionHandle stalledServer = fixture._serverRecorder.getOpened( 1 );
+    fixture._client->setReceivePaused( stalledClient, true ); // 이 상대는 더 읽지 않는다
 
     // 커널 버퍼가 찰 때까지 보낸다. 그 뒤로는 줄에서 한 바이트도 나가지 않아 멈춤 시한이 흐른다.
     const vector<uint8> chunk   = makePattern( 64 * 1024, 13u );
@@ -411,26 +429,26 @@ SW_TEST_CASE( StreamTransportTest, PlatformSendStallClosesAPeerThatStopsReading 
     {
         for ( int32 index = 0; index < 4; ++index )
         {
-            (void)rig._server->send( stalledServer, chunk.data(), static_cast<int32>( chunk.size() ) );
+            (void)fixture._server->send( stalledServer, chunk.data(), static_cast<int32>( chunk.size() ) );
         }
-        (void)rig._server->pollIO( 0 );
-        (void)rig._client->pollIO( 0 );
-        return rig._serverRecorder.getClosedCount() == 1;
+        (void)fixture._server->pollIO( 0 );
+        (void)fixture._client->pollIO( 0 );
+        return fixture._serverRecorder.getClosedCount() == 1;
     }, Duration::fromSeconds( 30 ) );
     SW_REQUIRE_TRUE( bClosed );
-    SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::SendStalled );
+    SW_EXPECT_TRUE( fixture._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::SendStalled );
 
     // 읽는 연결은 그대로다 — 끊긴 연결이 닫힘을 볼 때까지 돌린 뒤(멈춘 받기를 풀어야 끊김을 읽는다) 세 바이트를 더 받는다.
-    rig._client->setReceivePaused( stalledClient, false );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._clientRecorder.getClosedCount() == 1; } ) );
-    const int32 receivedBefore = rig._clientRecorder.getReceivedCount();
+    fixture._client->setReceivePaused( stalledClient, false );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._clientRecorder.getClosedCount() == 1; } ) );
+    const int32 receivedBefore = fixture._clientRecorder.getReceivedCount();
     const uint8 byteArray[3]{ 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._server->send( readingServer, byteArray, 3 ) != StreamSendResult::Closed );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._clientRecorder.getReceivedCount() == receivedBefore + 3; } ) );
-    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
-    rig.shutdown();
+    SW_REQUIRE_TRUE( fixture._server->send( readingServer, byteArray, 3 ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._clientRecorder.getReceivedCount() == receivedBefore + 3; } ) );
+    SW_EXPECT_EQUAL( 1, fixture._serverRecorder.getClosedCount() );
+    fixture.shutdown();
 }
 
 /**
@@ -444,34 +462,34 @@ SW_TEST_CASE( StreamTransportTest, PlatformCountsAcceptsRefusedAtTheConnectionLi
     clientSettings._ioThreadCount      = 0;
     StreamTransportDesc serverSettings = clientSettings;
     serverSettings._maxConnections     = 2;
-    StreamFixture rig;
-    rig._server = StreamTransportFactory::createPlatformTransport();
-    rig._client = StreamTransportFactory::createPlatformTransport();
-    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, serverSettings ) );
-    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, clientSettings ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
-    const NetAddress serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    StreamFixture fixture;
+    fixture._server = StreamTransportFactory::createPlatformTransport();
+    fixture._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( fixture._server->initialize( &fixture._serverRecorder, serverSettings ) );
+    SW_REQUIRE_TRUE( fixture._client->initialize( &fixture._clientRecorder, clientSettings ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress serverAddress = NetAddress::makeLoopback( fixture._server->getListenPort() );
     for ( int32 index = 0; index < kConnectCount; ++index )
     {
-        SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
+        SW_REQUIRE_TRUE( fixture._client->connect( serverAddress ).isValid() );
     }
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] == 3 && rig._clientRecorder.getClosedCount() == 3; } ) );
-    const StreamTransportStats stats = rig._server->getStats();
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] == 3 && fixture._clientRecorder.getClosedCount() == 3; } ) );
+    const StreamTransportStats stats = fixture._server->getStats();
     SW_EXPECT_EQUAL( uint64{ 2 }, stats._totals[StreamTransportStat::AcceptedCount] );
     SW_EXPECT_EQUAL( 2, stats._openCount );
-    SW_EXPECT_EQUAL( 2, rig._serverRecorder.getOpenedCount() );
-    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 받지 않은 연결은 위로 알리지 않는다
+    SW_EXPECT_EQUAL( 2, fixture._serverRecorder.getOpenedCount() );
+    SW_EXPECT_EQUAL( 0, fixture._serverRecorder.getClosedCount() ); // 받지 않은 연결은 위로 알리지 않는다
 
     // 자리가 나면 다시 받는다.
-    rig._server->close( rig._serverRecorder.getOpened( 0 ), StreamCloseMode::Abort );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1; } ) );
-    SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getOpenedCount() == 3; } ) );
-    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] );
-    rig.shutdown();
+    fixture._server->close( fixture._serverRecorder.getOpened( 0 ), StreamCloseMode::Abort );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1; } ) );
+    SW_REQUIRE_TRUE( fixture._client->connect( serverAddress ).isValid() );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getOpenedCount() == 3; } ) );
+    SW_EXPECT_EQUAL( uint64{ 3 }, fixture._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] );
+    fixture.shutdown();
 }
 
 /**
@@ -536,62 +554,41 @@ SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._tags = "bench", ._
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 
-namespace
-{
-    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
-    StreamConnectionHandle openDelayedLink( StreamFixture& rig, const IClock& clock, Duration clientDelay, Duration serverDelay )
-    {
-        rig._network = make_unique<LoopbackStreamNetwork>( 7u );
-        rig._server  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), serverDelay, clock );
-        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), clientDelay, clock );
-        StreamTransportDesc settings;
-        settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
-        if ( rig._server->initialize( &rig._serverRecorder, settings ) == false || rig._client->initialize( &rig._clientRecorder, settings ) == false )
-            return StreamConnectionHandle{};
-        if ( rig._server->listen( NetAddress::makeLoopback( 0 ) ) == false )
-            return StreamConnectionHandle{};
-        const StreamConnectionHandle handle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
-        const bool                   bOpen  = rig.runUntil( [&]()
-        { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } );
-        return bOpen ? handle : StreamConnectionHandle{};
-    }
-} // namespace
-
 /** @brief [StreamTransportTest] 지연 장식자는 지연이 지나기 전에는 바이트도 닫기도 안쪽에 넘기지 않는다(시계를 밀지 않는다). */
 SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
 {
     ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
-    StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::fromMilliseconds( 50 ), Duration::zero() );
+    StreamFixture                fixture;
+    const StreamConnectionHandle handle = openDelayedLink( fixture, clock, Duration::fromMilliseconds( 50 ), Duration::zero() );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 300, 5u );
-    SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 300 ) == StreamSendResult::Queued );
-    rig._client->close( handle, StreamCloseMode::Graceful );
+    SW_EXPECT_TRUE( fixture._client->send( handle, payload.data(), 300 ) == StreamSendResult::Queued );
+    fixture._client->close( handle, StreamCloseMode::Graceful );
     for ( int32 round = 0; round < 50; ++round )
     {
-        (void)rig._server->pollIO( 0 );
-        (void)rig._client->pollIO( 0 );
+        (void)fixture._server->pollIO( 0 );
+        (void)fixture._client->pollIO( 0 );
     }
-    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getReceivedCount() );
-    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() );
-    rig.shutdown(); // 지연 중인 보내기는 버린다
+    SW_EXPECT_EQUAL( 0, fixture._serverRecorder.getReceivedCount() );
+    SW_EXPECT_EQUAL( 0, fixture._serverRecorder.getClosedCount() );
+    fixture.shutdown(); // 지연 중인 보내기는 버린다
 }
 
 /** @brief [StreamTransportTest] 지연 0 이면 다음 `pollIO` 에 보낸 순서대로 넘기고, 닫기는 앞서 보낸 바이트를 앞지르지 않는다. */
 SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
 {
     ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
-    StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::zero(), Duration::zero() );
+    StreamFixture                fixture;
+    const StreamConnectionHandle handle = openDelayedLink( fixture, clock, Duration::zero(), Duration::zero() );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 5000, 9u );
-    SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 1000 ) == StreamSendResult::Queued );
-    SW_EXPECT_TRUE( rig._client->send( handle, payload.data() + 1000, 4000 ) == StreamSendResult::Queued );
-    rig._client->close( handle, StreamCloseMode::Graceful );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1; } ) );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
-    rig.shutdown();
+    SW_EXPECT_TRUE( fixture._client->send( handle, payload.data(), 1000 ) == StreamSendResult::Queued );
+    SW_EXPECT_TRUE( fixture._client->send( handle, payload.data() + 1000, 4000 ) == StreamSendResult::Queued );
+    fixture._client->close( handle, StreamCloseMode::Graceful );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived() == payload );
+    fixture.shutdown();
 }
 
 /**
@@ -603,36 +600,36 @@ SW_TEST_CASE( StreamTransportTest, DelayedLinkRoundTripIsTwiceTheDelay )
     const Duration               delay = Duration::fromMilliseconds( 40 );
     const Duration               tick  = Duration::fromMilliseconds( 5 );
     ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
-    StreamFixture                rig;
-    const StreamConnectionHandle clientHandle = openDelayedLink( rig, clock, delay, delay );
+    StreamFixture                fixture;
+    const StreamConnectionHandle clientHandle = openDelayedLink( fixture, clock, delay, delay );
     SW_REQUIRE_TRUE( clientHandle.isValid() );
-    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+    const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
 
     const vector<uint8>        ping   = makePattern( 64, 3u );
     const MonotonicNanoseconds sentAt = clock.now();
-    SW_REQUIRE_TRUE( rig._client->send( clientHandle, ping.data(), 64 ) == StreamSendResult::Queued );
+    SW_REQUIRE_TRUE( fixture._client->send( clientHandle, ping.data(), 64 ) == StreamSendResult::Queued );
     bool                 bReplied = false;
     MonotonicNanoseconds receivedAt{};
-    for ( int32 tickIndex = 0; tickIndex < 200 && rig._clientRecorder.getReceivedCount() < 64; ++tickIndex )
+    for ( int32 tickIndex = 0; tickIndex < 200 && fixture._clientRecorder.getReceivedCount() < 64; ++tickIndex )
     {
         clock.advance( tick );
         for ( int32 round = 0; round < 8; ++round )
         {
-            (void)rig._server->pollIO( 0 );
-            (void)rig._client->pollIO( 0 );
-            if ( bReplied == false && rig._serverRecorder.getReceivedCount() == 64 )
+            (void)fixture._server->pollIO( 0 );
+            (void)fixture._client->pollIO( 0 );
+            if ( bReplied == false && fixture._serverRecorder.getReceivedCount() == 64 )
             {
-                const vector<uint8> received = rig._serverRecorder.copyReceived();
-                bReplied                     = rig._server->send( serverHandle, received.data(), 64 ) == StreamSendResult::Queued;
+                const vector<uint8> received = fixture._serverRecorder.copyReceived();
+                bReplied                     = fixture._server->send( serverHandle, received.data(), 64 ) == StreamSendResult::Queued;
             }
         }
         receivedAt = clock.now();
     }
-    SW_REQUIRE_TRUE( rig._clientRecorder.copyReceived() == ping );
+    SW_REQUIRE_TRUE( fixture._clientRecorder.copyReceived() == ping );
     const Duration roundTrip = receivedAt - sentAt;
     SW_EXPECT_TRUE( roundTrip >= delay + delay );
     SW_EXPECT_TRUE( roundTrip <= delay + delay + tick );
-    rig.shutdown();
+    fixture.shutdown();
 }
 
 SW_TEST_FILE_END()

@@ -146,104 +146,104 @@ namespace
 /** @brief [LiveOpsLogicTest] 쓰기: 다시 읽어 창 안에서만 보이고 감사 줄이 남는다. 지우면 사라지고, 없는 것을 지우면 NotFound, 틀린 정의는 저장소에 닿지 않는다 */
 SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
 {
-    LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceAuditLog::getTable() ) );
-    rig.update( kStart );
-    const vector<LiveEventState> openList = rig.active( "kr", kStart );
+    LiveOpsFixture fixture;
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceAuditLog::getTable() ) );
+    fixture.update( kStart );
+    const vector<LiveEventState> openList = fixture.active( "kr", kStart );
     SW_REQUIRE_EQUAL( size_t( 1 ), openList.size() );
     SW_EXPECT_EQUAL( string( "spring.sale" ), openList[0]._eventID );
     SW_EXPECT_TRUE( kEnd == openList[0]._windowEnd );
-    SW_EXPECT_TRUE( rig.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
-    SW_EXPECT_TRUE( rig.active( "kr", kEnd ).empty() ); // 반열림이다
-    SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
-    SW_EXPECT_FALSE( rig._service.isEventActive( "none", kPlayer, "kr", 0, kStart ) );
+    SW_EXPECT_TRUE( fixture.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
+    SW_EXPECT_TRUE( fixture.active( "kr", kEnd ).empty() ); // 반열림이다
+    SW_EXPECT_TRUE( fixture._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
+    SW_EXPECT_FALSE( fixture._service.isEventActive( "none", kPlayer, "kr", 0, kStart ) );
 
-    const uint64 hashBefore = rig._database.computeContentHash();
+    const uint64 hashBefore = fixture._database.computeContentHash();
     LiveEventDef bad        = LiveOpsTestUtil::makeEvent();
     bad._end                = bad._start;
-    SW_EXPECT_TRUE( rig.setEvent( bad ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    SW_EXPECT_TRUE( fixture.setEvent( bad ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 
-    rig._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kNotFound ) );
-    rig._service.removeEvent( "Bad Id", makeGM(), "m", kStart, 6 );
-    SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
-    rig._service.removeEvent( "spring.sale", makeGM(), "m", kStart, 6 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
-    rig.update( kStart );
-    SW_EXPECT_TRUE( rig.active( "kr", kStart ).empty() );
+    fixture._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.takeResult().hasError( OnlineError::kNotFound ) );
+    fixture._service.removeEvent( "Bad Id", makeGM(), "m", kStart, 6 );
+    SW_EXPECT_TRUE( fixture.takeResult().hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.removeEvent( "spring.sale", makeGM(), "m", kStart, 6 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.takeResult() == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    SW_EXPECT_TRUE( fixture.active( "kr", kStart ).empty() );
 }
 
 /** @brief [LiveOpsLogicTest] 저장소 실패: 쓰기는 Unavailable 이고, 읽기 실패는 이전 목록을 둔 채 다음 주기에 다시 읽는다 */
 SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
 {
-    LiveOpsFixture rig;
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStart );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
+    LiveOpsFixture fixture;
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
 
-    rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kStart + LiveOpsBus::kReloadPeriod );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    fixture.update( kStart + LiveOpsBus::kReloadPeriod );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
 
 /** @brief [LiveOpsLogicTest] 바뀜 알림: 정의가 바뀌거나 창이 열리고 닫힐 때만 한 번 켜진다 — 다시 읽기만으로는 켜지지 않는다 */
 SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
 {
-    LiveOpsFixture rig;
-    rig.update( kStart - Duration::fromMilliseconds( 2 ) );
-    SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 빈 상태는 알리지 않는다
+    LiveOpsFixture fixture;
+    fixture.update( kStart - Duration::fromMilliseconds( 2 ) );
+    SW_EXPECT_FALSE( fixture._service.takeStateChange() ); // 빈 상태는 알리지 않는다
 
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStart - Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 아직 창 밖이다
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    fixture.update( kStart - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_FALSE( fixture._service.takeStateChange() ); // 아직 창 밖이다
 
-    rig.update( kStart );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
-    SW_EXPECT_FALSE( rig._service.takeStateChange() );
-    rig.update( kStart + LiveOpsBus::kReloadPeriod );
-    SW_EXPECT_FALSE( rig._service.takeStateChange() );
+    fixture.update( kStart );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
+    SW_EXPECT_FALSE( fixture._service.takeStateChange() );
+    fixture.update( kStart + LiveOpsBus::kReloadPeriod );
+    SW_EXPECT_FALSE( fixture._service.takeStateChange() );
 
-    rig.update( kEnd );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
+    fixture.update( kEnd );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
 }
 
 /** @brief [LiveOpsLogicTest] 바뀜 알림: 열린 이벤트의 대상 칸(출시 비율 · 지역)만 바뀌어도 켜진다 — 계정별 목록이 달라지므로 클라이언트가 다시 받아야 한다 */
 SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnAudienceChange )
 {
-    LiveOpsFixture rig;
+    LiveOpsFixture fixture;
     LiveEventDef   definition = LiveOpsTestUtil::makeEvent();
-    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
-    rig.update( kStart );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
+    SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
 
     definition._regions.push_back( "kr" );
-    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
-    rig._service.notifyChanged();
-    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
+    SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    fixture._service.notifyChanged();
+    fixture.update( kStart + Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
 }
 
 /** @brief [LiveOpsLogicTest] 시작 푸시: 창이 열리면 한 번 나가고 지역을 싣는다. 푸시를 달지 않은 이벤트는 없고, 열린 지 오래된 창을 처음 보면(서버 재시작) 내지 않는다 */
 SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {
-    LiveOpsFixture rig;
+    LiveOpsFixture fixture;
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
     withPush._parameterList.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
     withPush._regions.push_back( "kr" );
-    SW_EXPECT_TRUE( rig.setEvent( withPush ) == LiveOpsResult::Ok );
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( fixture.setEvent( withPush ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
 
-    rig.update( kStart );
-    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
+    fixture.update( kStart );
+    fixture.update( kStart + Duration::fromMilliseconds( 1 ) );
     vector<LiveEventStart> starts;
-    rig._service.takeStartedEvents( starts );
+    fixture._service.takeStartedEvents( starts );
     SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
     SW_EXPECT_EQUAL( string( "with.push" ), starts[0]._eventID );
     SW_EXPECT_EQUAL( string( "push.title.key" ), starts[0]._message._titleKey );
@@ -261,42 +261,42 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 /** @brief [LiveOpsLogicTest] 대상: 지역이 다르면 보이지 않고, 클라이언트에게 숨긴 이벤트는 서버 쪽 조회에서만 보인다 */
 SW_TEST_CASE( LiveOpsLogicTest, AudienceFilters )
 {
-    LiveOpsFixture rig;
+    LiveOpsFixture fixture;
     LiveEventDef   regional = LiveOpsTestUtil::makeEvent( "regional" );
     regional._regions.push_back( "kr" );
     LiveEventDef hidden    = LiveOpsTestUtil::makeEvent( "hidden" );
     hidden._bClientVisible = SW_FALSE;
-    SW_EXPECT_TRUE( rig.setEvent( regional ) == LiveOpsResult::Ok );
-    SW_EXPECT_TRUE( rig.setEvent( hidden ) == LiveOpsResult::Ok );
-    rig.update( kStart );
+    SW_EXPECT_TRUE( fixture.setEvent( regional ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( fixture.setEvent( hidden ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
 
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
-    SW_EXPECT_TRUE( rig.active( "eu", kStart ).empty() );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig.active( "kr", kStart, false ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
+    SW_EXPECT_TRUE( fixture.active( "eu", kStart ).empty() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.active( "kr", kStart, false ).size() );
 }
 
 /** @brief [LiveOpsLogicTest] '@' 값: 원격 설정의 글로 풀고, 없는 키는 경고하고 그대로 둔다. 일반 값은 그대로다 */
 SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
 {
     SW_EXPECT_LOG( "LiveOpsLogic.LiveOpsRemoteConfigKey" );
-    LiveOpsFixture rig;
-    rig.setConfigText( "sale.percent", "30" );
+    LiveOpsFixture fixture;
+    fixture.setConfigText( "sale.percent", "30" );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
     definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
     definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
     definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
-    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
-    rig.update( kStart );
+    SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "percent", value ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "percent", value ) );
     SW_EXPECT_EQUAL( string( "30" ), value );
-    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "plain", value ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "plain", value ) );
     SW_EXPECT_EQUAL( string( "literal" ), value );
-    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "missing", value ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "missing", value ) );
     SW_EXPECT_EQUAL( string( "@no.such.key" ), value );
-    SW_EXPECT_FALSE( rig._service.tryGetParameter( "spring.sale", "none", value ) );
-    SW_EXPECT_FALSE( rig._service.tryGetParameter( "none", "percent", value ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetParameter( "spring.sale", "none", value ) );
+    SW_EXPECT_FALSE( fixture._service.tryGetParameter( "none", "percent", value ) );
 }
 
 /**
@@ -306,36 +306,36 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
 SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
 {
     SW_EXPECT_LOG( "LiveOpsLogic.LiveOpsRemoteConfigKey" );
-    LiveOpsFixture rig;
-    rig.setConfigText( "server.secret", "hidden-value", SW_FALSE );
+    LiveOpsFixture fixture;
+    fixture.setConfigText( "server.secret", "hidden-value", SW_FALSE );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
     definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
-    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
-    rig.update( kStart );
+    SW_EXPECT_TRUE( fixture.setEvent( definition ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( rig._service.tryGetParameter( "spring.sale", "leak", value ) );
+    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "leak", value ) );
     SW_EXPECT_EQUAL( string( "@server.secret" ), value );
 }
 
 /** @brief [LiveOpsLogicTest] 긴급 스위치: 끄면 아무 이벤트도 보이지 않고 클라이언트가 다시 받게 알린다. 켜면 돌아온다 */
 SW_TEST_CASE( LiveOpsLogicTest, KillSwitchHidesEverything )
 {
-    LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStart );
-    (void)rig._service.takeStateChange();
+    LiveOpsFixture fixture;
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
+    (void)fixture._service.takeStateChange();
 
-    rig.setKillSwitch( false );
-    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
-    SW_EXPECT_TRUE( rig.active( "kr", kStart + Duration::fromMilliseconds( 1 ) ).empty() );
-    SW_EXPECT_FALSE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart + Duration::fromMilliseconds( 1 ) ) );
+    fixture.setKillSwitch( false );
+    fixture.update( kStart + Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
+    SW_EXPECT_TRUE( fixture.active( "kr", kStart + Duration::fromMilliseconds( 1 ) ).empty() );
+    SW_EXPECT_FALSE( fixture._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart + Duration::fromMilliseconds( 1 ) ) );
 
-    rig.setKillSwitch( true );
-    rig.update( kStart + Duration::fromMilliseconds( 2 ) );
-    SW_EXPECT_TRUE( rig._service.takeStateChange() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart + Duration::fromMilliseconds( 2 ) ).size() );
+    fixture.setKillSwitch( true );
+    fixture.update( kStart + Duration::fromMilliseconds( 2 ) );
+    SW_EXPECT_TRUE( fixture._service.takeStateChange() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart + Duration::fromMilliseconds( 2 ) ).size() );
 }
 
 /** @brief [LiveOpsLogicTest] JSON 입구: 같은 규칙으로 저장하고 내보낸 JSON 을 다시 넣어도 같다. 깨진 JSON 은 Invalid 다 */
@@ -343,19 +343,19 @@ SW_TEST_CASE( LiveOpsLogicTest, JSONRoundTrip )
 {
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_LOG( "Serialization.NotRead" ); // 깨진 JSON 은 엄격한 읽기가 어느 형식인지 더해 알린다
-    LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStart );
+    LiveOpsFixture fixture;
+    SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    fixture.update( kStart );
     vector<string> jsons;
-    rig._service.collectEventJSON( jsons );
+    fixture._service.collectEventJSON( jsons );
     SW_REQUIRE_EQUAL( size_t( 1 ), jsons.size() );
 
-    rig._service.setEventJSON( jsons[0], makeGM(), "m", kStart, 6 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
+    fixture._service.setEventJSON( jsons[0], makeGM(), "m", kStart, 6 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.takeResult() == LiveOpsResult::Ok );
 
-    rig._service.setEventJSON( "{ not json", makeGM(), "m", kStart, 7 );
-    SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.setEventJSON( "{ not json", makeGM(), "m", kStart, 7 );
+    SW_EXPECT_TRUE( fixture.takeResult().hasError( OnlineError::kInvalidRequest ) );
 }
 
 /** @brief [LiveOpsLogicTest] 클라이언트의 이벤트 캐시는 열린 이벤트 응답만 고친다. 기기 등록 응답(빈 목록)이 캐시를 지우지 않는다 */

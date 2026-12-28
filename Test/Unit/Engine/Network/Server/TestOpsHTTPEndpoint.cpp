@@ -246,30 +246,30 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ContentLengthMatchesTheBody )
 
 SW_TEST_CASE( OpsHTTPEndpointTest, ServesMetricsOverLoopbackAndCloses )
 {
-    OpsLoopbackFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig._metrics.registerCounter( "loop_total", "Loop" )->add( 5 );
-    rig.send( "GET /metr" ); // 머리가 조각나 와도 빈 줄까지 모은다
-    rig.poll( 5 );
-    SW_EXPECT_TRUE( rig._probe.getReceived().empty() );
-    rig.send( "ics HTTP/1.1\r\nHost: localhost\r\n\r\n" );
-    rig.poll( 50 );
-    const string received = rig._probe.getReceived();
+    OpsLoopbackFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture._metrics.registerCounter( "loop_total", "Loop" )->add( 5 );
+    fixture.send( "GET /metr" ); // 머리가 조각나 와도 빈 줄까지 모은다
+    fixture.poll( 5 );
+    SW_EXPECT_TRUE( fixture._probe.getReceived().empty() );
+    fixture.send( "ics HTTP/1.1\r\nHost: localhost\r\n\r\n" );
+    fixture.poll( 50 );
+    const string received = fixture._probe.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 200 OK\r\n" ), received.c_str() );
     SW_EXPECT_TRUE( received.find( "loop_total 5\n" ) != string::npos );
-    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+    SW_EXPECT_TRUE( fixture._probe._bClosed.load( std::memory_order_acquire ) );
 }
 
 SW_TEST_CASE( OpsHTTPEndpointTest, OversizedHeadIsRefusedWith431 )
 {
-    OpsLoopbackFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
+    OpsLoopbackFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
     const string junk( 9000, 'a' ); // 빈 줄 없이 8 KB 를 넘는다
-    rig.send( junk );
-    rig.poll( 50 );
-    const string received = rig._probe.getReceived();
+    fixture.send( junk );
+    fixture.poll( 50 );
+    const string received = fixture._probe.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 431 " ), received.c_str() );
-    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+    SW_EXPECT_TRUE( fixture._probe._bClosed.load( std::memory_order_acquire ) );
 }
 
 /**
@@ -277,20 +277,20 @@ SW_TEST_CASE( OpsHTTPEndpointTest, OversizedHeadIsRefusedWith431 )
  */
 SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
 {
-    OpsLoopbackFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig.send( "GET /metrics HTTP/1.1\r\nHost: localhost" ); // 빈 줄이 오지 않는다
-    rig.poll( 5 );
-    rig._clock.advance( OpsLoopbackFixture::kRequestTimeout - Duration::fromMilliseconds( 1 ) );
-    rig._endpoint.update();
-    rig.poll( 5 );
-    SW_EXPECT_TRUE( rig._probe.getReceived().empty() );
-    rig._clock.advance( Duration::fromMilliseconds( 1 ) );
-    rig._endpoint.update();
-    rig.poll( 50 );
-    const string received = rig._probe.getReceived();
+    OpsLoopbackFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture.send( "GET /metrics HTTP/1.1\r\nHost: localhost" ); // 빈 줄이 오지 않는다
+    fixture.poll( 5 );
+    fixture._clock.advance( OpsLoopbackFixture::kRequestTimeout - Duration::fromMilliseconds( 1 ) );
+    fixture._endpoint.update();
+    fixture.poll( 5 );
+    SW_EXPECT_TRUE( fixture._probe.getReceived().empty() );
+    fixture._clock.advance( Duration::fromMilliseconds( 1 ) );
+    fixture._endpoint.update();
+    fixture.poll( 50 );
+    const string received = fixture._probe.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 408 Request Timeout\r\n" ), received.c_str() );
-    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+    SW_EXPECT_TRUE( fixture._probe._bClosed.load( std::memory_order_acquire ) );
 }
 
 /**
@@ -298,16 +298,16 @@ SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
  */
 SW_TEST_CASE( OpsHTTPEndpointTest, TricklingHeadGets408OnTheNextBytes )
 {
-    OpsLoopbackFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig.send( "GET /met" );
-    rig.poll( 5 );
-    rig._clock.advance( OpsLoopbackFixture::kRequestTimeout );
-    rig.send( "rics HTTP/1.1\r\nHost: localhost\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
-    rig.poll( 50 );
-    const string received = rig._probe.getReceived();
+    OpsLoopbackFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture.send( "GET /met" );
+    fixture.poll( 5 );
+    fixture._clock.advance( OpsLoopbackFixture::kRequestTimeout );
+    fixture.send( "rics HTTP/1.1\r\nHost: localhost\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
+    fixture.poll( 50 );
+    const string received = fixture._probe.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 408 " ), received.c_str() );
-    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+    SW_EXPECT_TRUE( fixture._probe._bClosed.load( std::memory_order_acquire ) );
 }
 
 SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
@@ -319,7 +319,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     const SystemMonotonicClock clock{}; // 실제 소켓을 기다린다
     OpsHTTPEndpoint            endpoint{ clock };
-    OpsHTTPTestClient          probe;
+    OpsHTTPTestClient          testClient;
     OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
     opsSettings._bindAddress    = NetAddress::makeLoopback( 0 );
@@ -328,18 +328,18 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::now() );
     SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, metrics, &health ) );
-    SW_REQUIRE_TRUE( clientTransport->initialize( &probe, transportSettings ) );
+    SW_REQUIRE_TRUE( clientTransport->initialize( &testClient, transportSettings ) );
     SW_REQUIRE_TRUE( clientTransport->connect( NetAddress::makeLoopback( endpoint.getListenPort() ) ).isValid() );
-    SW_REQUIRE_TRUE( test::waitUntil( [&probe]()
-    { return probe._bOpened.load( std::memory_order_acquire ); } ) );
+    SW_REQUIRE_TRUE( test::waitUntil( [&testClient]()
+    { return testClient._bOpened.load( std::memory_order_acquire ); } ) );
     const string request = "GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
-    (void)clientTransport->send( probe.getHandle(), reinterpret_cast<const uint8*>( request.data() ), static_cast<int32>( request.size() ) );
-    (void)test::waitUntil( [&probe]()
-    { return probe._bClosed.load( std::memory_order_acquire ); } ); // 닫힘은 아래에서 단언한다 — 받은 글을 먼저 보인다
-    const string received = probe.getReceived();
+    (void)clientTransport->send( testClient.getHandle(), reinterpret_cast<const uint8*>( request.data() ), static_cast<int32>( request.size() ) );
+    (void)test::waitUntil( [&testClient]()
+    { return testClient._bClosed.load( std::memory_order_acquire ); } ); // 닫힘은 아래에서 단언한다 — 받은 글을 먼저 보인다
+    const string received = testClient.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 200 OK\r\n" ), received.c_str() );
     SW_EXPECT_TRUE( received.find( "\r\n\r\nok\n" ) != string::npos );
-    SW_EXPECT_TRUE( probe._bClosed.load( std::memory_order_acquire ) ); // 답한 뒤 서버가 닫는다
+    SW_EXPECT_TRUE( testClient._bClosed.load( std::memory_order_acquire ) ); // 답한 뒤 서버가 닫는다
     endpoint.shutdown();
     clientTransport->shutdown();
 }

@@ -212,44 +212,44 @@ namespace
 /** @brief [CacheAccountPresenceTest] 서버 A 에 접속한 계정을 서버 B 가 계정 id 와 표시 이름(대소문자 무시)으로 찾고, 접속한 서버를 받는다 */
 SW_TEST_CASE( CacheAccountPresenceTest, OtherServerFindsTheAccountByIDAndName )
 {
-    PresenceFixture rig;
-    SW_REQUIRE_TRUE( rig._presenceA.isEnabled() && rig._presenceB.isEnabled() );
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
+    PresenceFixture fixture;
+    SW_REQUIRE_TRUE( fixture._presenceA.isEnabled() && fixture._presenceB.isEnabled() );
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
 
-    const AccountPresenceResult byAccount = rig.findAccountFromB( kAlice );
+    const AccountPresenceResult byAccount = fixture.findAccountFromB( kAlice );
     SW_EXPECT_TRUE( byAccount.isOnline() );
     SW_EXPECT_EQUAL( kServer, byAccount._serverID );
     SW_EXPECT_EQUAL( kAlice, byAccount._identity._accountID );
 
-    const AccountPresenceResult byName = rig.findNameFromB( "ALICE" );
+    const AccountPresenceResult byName = fixture.findNameFromB( "ALICE" );
     SW_EXPECT_TRUE( byName.isOnline() );
     SW_EXPECT_EQUAL( kServer, byName._serverID );
     SW_EXPECT_EQUAL( kAlice, byName._identity._accountID );
     SW_EXPECT_EQUAL( string( "Alice" ), byName._identity._displayName );
 
-    SW_EXPECT_FALSE( rig.findAccountFromB( kAlice + 1 ).isOnline() );
-    SW_EXPECT_FALSE( rig.findNameFromB( "Bob" ).isOnline() );
+    SW_EXPECT_FALSE( fixture.findAccountFromB( kAlice + 1 ).isOnline() );
+    SW_EXPECT_FALSE( fixture.findNameFromB( "Bob" ).isOnline() );
 }
 
 /** @brief [CacheAccountPresenceTest] 떠나면 기록을 지우지만, 그사이 다른 서버에 새로 접속했으면 그쪽 기록을 남긴다(내 것일 때만 지운다) */
 SW_TEST_CASE( CacheAccountPresenceTest, LeavingErasesOnlyItsOwnRecord )
 {
-    PresenceFixture rig;
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
-    rig._presenceA.recordOffline( kAlice );
-    rig.poll();
-    SW_EXPECT_FALSE( rig.findAccountFromB( kAlice ).isOnline() );
-    SW_EXPECT_FALSE( rig.findNameFromB( "Alice" ).isOnline() );
+    PresenceFixture fixture;
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
+    fixture._presenceA.recordOffline( kAlice );
+    fixture.poll();
+    SW_EXPECT_FALSE( fixture.findAccountFromB( kAlice ).isOnline() );
+    SW_EXPECT_FALSE( fixture.findNameFromB( "Alice" ).isOnline() );
 
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
-    rig._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) ); // 새 로그인이 이긴다
-    rig.poll();
-    rig._presenceA.recordOffline( kAlice ); // A 의 늦은 정리가 B 의 기록을 지우면 안 된다
-    rig.poll();
-    const AccountPresenceResult moved = rig.findAccountFromB( kAlice );
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
+    fixture._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) ); // 새 로그인이 이긴다
+    fixture.poll();
+    fixture._presenceA.recordOffline( kAlice ); // A 의 늦은 정리가 B 의 기록을 지우면 안 된다
+    fixture.poll();
+    const AccountPresenceResult moved = fixture.findAccountFromB( kAlice );
     SW_EXPECT_TRUE( moved.isOnline() );
     SW_EXPECT_EQUAL( kOther, moved._serverID );
 }
@@ -257,13 +257,13 @@ SW_TEST_CASE( CacheAccountPresenceTest, LeavingErasesOnlyItsOwnRecord )
 /** @brief [CacheAccountPresenceTest] 표시 이름이 바뀌면 이전 이름으로는 찾지 못하고 새 이름으로 찾는다 */
 SW_TEST_CASE( CacheAccountPresenceTest, RenameMovesTheNameRecord )
 {
-    PresenceFixture rig;
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alicia" ) );
-    rig.poll();
-    SW_EXPECT_FALSE( rig.findNameFromB( "Alice" ).isOnline() );
-    const AccountPresenceResult renamed = rig.findNameFromB( "alicia" );
+    PresenceFixture fixture;
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alicia" ) );
+    fixture.poll();
+    SW_EXPECT_FALSE( fixture.findNameFromB( "Alice" ).isOnline() );
+    const AccountPresenceResult renamed = fixture.findNameFromB( "alicia" );
     SW_EXPECT_TRUE( renamed.isOnline() );
     SW_EXPECT_EQUAL( kAlice, renamed._identity._accountID );
 }
@@ -274,18 +274,18 @@ SW_TEST_CASE( CacheAccountPresenceTest, RenameMovesTheNameRecord )
  */
 SW_TEST_CASE( CacheAccountPresenceTest, CacheFailureIsNotReadAsOffline )
 {
-    PresenceFixture rig;
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
-    const AccountPresenceResult missingAccount = rig.findAccountFromB( kAlice + 1 );
+    PresenceFixture fixture;
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
+    const AccountPresenceResult missingAccount = fixture.findAccountFromB( kAlice + 1 );
     SW_EXPECT_TRUE( missingAccount._read == ReadResult::Missing );
-    SW_EXPECT_TRUE( rig.findNameFromB( "Bob" )._read == ReadResult::Missing );
+    SW_EXPECT_TRUE( fixture.findNameFromB( "Bob" )._read == ReadResult::Missing );
 
-    rig._serverB._cache.shutdown(); // 서버 B 의 캐시가 답하지 못한다(Unavailable)
-    const AccountPresenceResult failedAccount = rig.findAccountFromB( kAlice );
+    fixture._serverB._cache.shutdown(); // 서버 B 의 캐시가 답하지 못한다(Unavailable)
+    const AccountPresenceResult failedAccount = fixture.findAccountFromB( kAlice );
     SW_EXPECT_TRUE( failedAccount.isLookupFailed() );
     SW_EXPECT_FALSE( failedAccount.isOnline() );
-    SW_EXPECT_TRUE( rig.findNameFromB( "Alice" ).isLookupFailed() );
+    SW_EXPECT_TRUE( fixture.findNameFromB( "Alice" ).isLookupFailed() );
 }
 
 /** @brief [CacheAccountPresenceTest] 캐시 · 버스가 없는(붙지 않은) 접속 상태의 찾기는 맡긴 함수 안이 아니라 다음 틱에 한 번 끝난다. 접속 여부를 모르니 실패(Invalid)이고, 없는 계정 0 은 Missing 이다 */
@@ -318,17 +318,17 @@ SW_TEST_CASE( CacheAccountPresenceTest, DetachedFindEndsFailedOnTheNextTick )
 /** @brief [CacheAccountPresenceTest] 주인 몫을 놓은 찾기는 답이 와도 부르지 않고, 살아 있지 않은 몫으로는 맡기지 않는다(오류) */
 SW_TEST_CASE( CacheAccountPresenceTest, ReleasedOwnerIsNotCalled )
 {
-    PresenceFixture rig;
-    rig._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
-    rig.poll();
-    Subscription owner = rig._presenceB.createFindSubscription();
-    (void)rig._presenceB.submitFindByAccount( kAlice, rig.makeDelegate(), owner );
+    PresenceFixture fixture;
+    fixture._presenceA.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( kAlice, "Alice" ) );
+    fixture.poll();
+    Subscription owner = fixture._presenceB.createFindSubscription();
+    (void)fixture._presenceB.submitFindByAccount( kAlice, fixture.makeDelegate(), owner );
     owner.reset();
-    rig.poll();
-    SW_EXPECT_TRUE( rig._sink._results.empty() );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._sink._results.empty() );
 
     SW_EXPECT_LOG( "CacheAccountPresence.CacheAccountPresenceFindWithoutLive" );
-    SW_EXPECT_EQUAL( uint64( 0 ), rig._presenceB.submitFindByAccount( kAlice, rig.makeDelegate(), owner ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), fixture._presenceB.submitFindByAccount( kAlice, fixture.makeDelegate(), owner ) );
 }
 
 /**
@@ -341,47 +341,47 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     using Block = RecipientBlockList;
     RecipientBlockList blockList; // 호스트보다 오래 산다
     RevokedPushSink    sink;
-    PresenceFixture    rig;
-    SW_REQUIRE_TRUE( rig._presenceA.isEnabled() && rig._presenceB.isEnabled() );
-    PushTopicForwarder forwarderB( rig._presenceB ); // 호스트보다 먼저 사라져 구독을 놓는다
-    forwarderB.subscribe( rig._serverB._host );
-    test::OnlineTestClients     clients( rig._network );
+    PresenceFixture    fixture;
+    SW_REQUIRE_TRUE( fixture._presenceA.isEnabled() && fixture._presenceB.isEnabled() );
+    PushTopicForwarder forwarderB( fixture._presenceB ); // 호스트보다 먼저 사라져 구독을 놓는다
+    forwarderB.subscribe( fixture._serverB._host );
+    test::OnlineTestClients     clients( fixture._network );
     const test::OnlineTestClock clock{ kNow };
-    const auto                  pollAll = [&rig, &clients, &clock]()
+    const auto                  pollAll = [&fixture, &clients, &clock]()
     {
         for ( int32 round = 0; round < 8; ++round )
         {
             clients.update( clock._clientTime );
-            rig.poll();
+            fixture.poll();
         }
     };
 
-    const int32 bobClient = clients.connect( rig._serverB._port, { &sink } );
+    const int32 bobClient = clients.connect( fixture._serverB._port, { &sink } );
     pollAll();
     SW_REQUIRE_TRUE( clients.getClient( bobClient ).isReady() );
     clients.login( bobClient, Block::kBob );
-    rig._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( Block::kBob, "Bob" ) );
+    fixture._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( Block::kBob, "Bob" ) );
     pollAll();
-    rig._serverB._host.setBlockList( &blockList );
+    fixture._serverB._host.setBlockList( &blockList );
 
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
+    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
     pollAll();
     SW_EXPECT_TRUE( sink._reasonCodes.empty() );
 
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kDave, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePush( Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
+    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom( Block::kDave, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
+    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePush( Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "friend" ) );
     SW_EXPECT_EQUAL( 1, sink.countOf( "system" ) );
 
-    rig._serverB._host.setBlockList( nullptr );
-    SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    fixture._serverB._host.setBlockList( nullptr );
+    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushID::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
     SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), sink._reasonCodes.size() );
-    SW_EXPECT_EQUAL( uint64( 0 ), CacheAccountPresenceTestUtil::getRelayRejectedCount( rig._serverB._metricRegistry ) ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
+    SW_EXPECT_EQUAL( uint64( 0 ), CacheAccountPresenceTestUtil::getRelayRejectedCount( fixture._serverB._metricRegistry ) ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
 }
 
 SW_TEST_FILE_END()

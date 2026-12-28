@@ -64,7 +64,7 @@ namespace sw
             {
                 if ( LayoutSerializer::write( message, outWriter ) )
                     return true;
-                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", typeFqn<T>().c_str() );
+                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", typeFullyQualifiedName<T>().c_str() );
                 return false;
             }
         }
@@ -212,8 +212,8 @@ namespace sw
         template <typename TMethodName, typename TPushName>
         [[nodiscard]] static uint64 computeMethodHash()
         {
-            return computeNameOrderHash( collectEnumNames( typeFqn<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
-                                         collectEnumNames( typeFqn<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
+            return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
+                                         collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
         }
 
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
@@ -226,8 +226,8 @@ namespace sw
 
         OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash, source_location site );
 
-        /** @brief @p enumFqn 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
-        static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );
+        /** @brief @p enumFullyQualifiedName 열거형의 0 .. @p count - 1 열거자 이름입니다. 이름이 없는 값이 있으면 이유를 남기고 멈춥니다. */
+        static vector<string> collectEnumNames( const hashed_string& enumFullyQualifiedName, int32 count );
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 

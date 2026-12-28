@@ -267,6 +267,23 @@ namespace
             return sw::StateBytesTestUtil::readFrom( written, _battle );
         }
     };
+
+    /** @brief 전투와 빌려 준 파티 · 지갑 · 가방을 한 판으로 묶습니다. 파티는 전투 밖이라 전투 바이트에 없으므로 결정성 테스트가 함께 싣습니다. */
+    struct JRPGBattleRun
+    {
+        sw::Wallet                   _wallet{};
+        sw::optional<sw::Inventory>  _inventory{}; ///< 아이템 카탈로그를 빌려야 만든다 — setup 에서 채운다
+        sw::optional<sw::JRPGParty>  _party{};     ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
+        sw::optional<sw::JRPGBattle> _battle{};
+
+        /** @brief 지갑 · 파티를 먼저 싣습니다 — 전투 읽기가 연결한 파티의 멤버 수를 본다. */
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( _wallet );
+            io.value( *_party );
+            io.value( *_battle );
+        }
+    };
 } // namespace
 
 /**
@@ -1536,26 +1553,6 @@ SW_TEST_CASE( JRPGTest, CatalogReportsUnknownReferences )
     SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findSpell( "s" ) == nullptr );
 }
-
-namespace
-{
-    /** @brief 전투와 빌려 준 파티 · 지갑 · 가방을 한 판으로 묶습니다. 파티는 전투 밖이라 전투 바이트에 없으므로 결정성 테스트가 함께 싣습니다. */
-    struct JRPGBattleRun
-    {
-        sw::Wallet                   _wallet{};
-        sw::optional<sw::Inventory>  _inventory{}; ///< 아이템 카탈로그를 빌려야 만든다 — setup 에서 채운다
-        sw::optional<sw::JRPGParty>  _party{};     ///< 파티 · 전투는 기본 생성자가 없다 — 결정성 도우미가 기본 생성하는 이 묶음은 setup 에서 채운다
-        sw::optional<sw::JRPGBattle> _battle{};
-
-        /** @brief 지갑 · 파티를 먼저 싣습니다 — 전투 읽기가 연결한 파티의 멤버 수를 본다. */
-        SW_DECLARE_STATE_IO_IN_PLACE()
-        {
-            io.value( _wallet );
-            io.value( *_party );
-            io.value( *_battle );
-        }
-    };
-} // namespace
 
 /**
  * @brief [JRPGRulesTest] 결정성: 같은 명령이면 행동 순서 · 물리 피해 · 주문(난수 폭) · 회복 · 합동기 · 방어가 같은 바이트를 내고, 중간 저장에서 이어도 같다

@@ -219,60 +219,60 @@ SW_TEST_CASE( MailboxServiceTest, EntryRules )
         MailboxFixture anonymous( MailboxServiceTestUtil::makeQuietSettings(), false );
         SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.list()._errorCode );
     }
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    const string   mailKey = rig.sendMail( 5 );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = fixture.sendMail( 5 );
 
     BitWriter claimBody;
     SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::Claim::kID, claimBody ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::ClaimAll::kID, BitWriter{} ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::Claim::kID, claimBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::ClaimAll::kID, BitWriter{} ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) );
 
     BitWriter brokenBody;
     brokenBody.writeVarUint( 7u );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::List::kID, brokenBody ) );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( MailboxMethod::List::kID, brokenBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
 }
 
 /** @brief [MailboxServiceTest] 흐름: 목록이 캐시를 채우고, 읽음 · 수령 · 지우기가 그 우편을 바로 고치며, 수령하면 잔액이 오르고 답에 잔액이 실린다 */
 SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    const string   mailKey = rig.sendMail( 5 );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = fixture.sendMail( 5 );
 
-    const OnlineResult<MailboxListReply> listed = rig.list();
+    const OnlineResult<MailboxListReply> listed = fixture.list();
     SW_EXPECT_TRUE( listed.isOk() );
     SW_EXPECT_FALSE( listed._idempotencyKey.isValid() ); // 읽기(`ReadOnly`)는 창구가 키를 만들지 않는다
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._reply._mails.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._client.getMails().size() );
-    SW_EXPECT_EQUAL( 1, rig._client.countUnread() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._client.getMails().size() );
+    SW_EXPECT_EQUAL( 1, fixture._client.countUnread() );
 
-    const OnlineResult<MailboxResultReply> marked = rig.call<MailboxMethod::MarkRead>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> marked = fixture.call<MailboxMethod::MarkRead>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( marked.isOk() );
     SW_EXPECT_FALSE( marked._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentSet`)도 키가 없다
-    SW_EXPECT_EQUAL( 0, rig._client.countUnread() );
+    SW_EXPECT_EQUAL( 0, fixture._client.countUnread() );
 
-    const OnlineResult<MailboxClaimReply> claimed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( claimed.isOk() );
     SW_EXPECT_FALSE( claimed._reply._balances.empty() );
     SW_EXPECT_TRUE( claimed._idempotencyKey.isValid() ); // 키를 넘기지 않아도 창구가 만들었다
-    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
-    SW_EXPECT_TRUE( rig._client.getMails()[0]._state == ServiceMailState::Claimed );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
+    SW_EXPECT_TRUE( fixture._client.getMails()[0]._state == ServiceMailState::Claimed );
 
-    const OnlineResult<MailboxResultReply> deleted = rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> deleted = fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_TRUE( deleted.isOk() );
     SW_EXPECT_FALSE( deleted._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentRemove`)도 키가 없다
-    SW_EXPECT_TRUE( rig._client.getMails().empty() );
-    SW_EXPECT_TRUE( rig.list()._reply._mails.empty() );
+    SW_EXPECT_TRUE( fixture._client.getMails().empty() );
+    SW_EXPECT_TRUE( fixture.list()._reply._mails.empty() );
 }
 
 /** @brief [MailboxServiceTest] 업무 결과는 공통 범주가 아니라 응답의 결과 칸으로 온다 */
 SW_TEST_CASE( MailboxServiceTest, DomainResultTravelsInTheReply )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    const string   mailKey = rig.sendMail( 5 );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = fixture.sendMail( 5 );
 
-    const OnlineResult<MailboxResultReply> refused = rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    const OnlineResult<MailboxResultReply> refused = fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_EQUAL( OnlineError::kOk, refused._errorCode );
     SW_EXPECT_TRUE( refused._reply._result == MailboxResult::HasAttachments );
     SW_EXPECT_FALSE( refused.isOk() );
@@ -282,13 +282,13 @@ SW_TEST_CASE( MailboxServiceTest, DomainResultTravelsInTheReply )
 /** @brief [MailboxServiceTest] 모두 받기: 받은 수를 돌려주고 잔액이 합만큼 오른다 */
 SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
-    (void)rig.sendMail( 7, UnixMilliseconds{ 0 }, "mail.b" );
-    const OnlineResult<MailboxClaimReply> claimed = rig.call<MailboxMethod::ClaimAll>( OnlineNoBody{} );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    (void)fixture.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
+    (void)fixture.sendMail( 7, UnixMilliseconds{ 0 }, "mail.b" );
+    const OnlineResult<MailboxClaimReply> claimed = fixture.call<MailboxMethod::ClaimAll>( OnlineNoBody{} );
     SW_EXPECT_TRUE( claimed.isOk() );
     SW_EXPECT_EQUAL( 2, claimed._reply._claimedCount );
-    SW_EXPECT_EQUAL( int64( 12 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_EQUAL( int64( 12 ), fixture.getBalanceOf( kPlayer ) );
 }
 
 /** @brief [MailboxServiceTest] 캠페인: 틱이 읽어 메모리에 두고 첫 쪽 목록 앞에 끼운다. 끝난 캠페인은 빠지고, 읽기가 실패하면 있던 목록을 둔다 */
@@ -297,7 +297,7 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
     MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._campaignRefresh = Duration::fromMilliseconds( 1000 );
-    MailboxFixture rig( settings );
+    MailboxFixture fixture( settings );
 
     ServiceMailCampaign campaign;
     campaign._campaignID   = 1;
@@ -308,18 +308,18 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     campaign._attachments.push_back( LedgerAssetAmount{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
-    SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( rig.list()._reply._mails.empty() ); // 아직 다시 읽지 않았다
-    rig.update( kNow + Duration::fromMilliseconds( 1000 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._mails.size() );
+    SW_EXPECT_TRUE( fixture.list()._reply._mails.empty() ); // 아직 다시 읽지 않았다
+    fixture.update( kNow + Duration::fromMilliseconds( 1000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._mails.size() );
 
-    rig._rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kNow + Duration::fromMilliseconds( 2000 ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._mails.size() );
+    fixture._rig._database.armFault( ServiceStoreFault::RejectRead );
+    fixture.update( kNow + Duration::fromMilliseconds( 2000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._mails.size() );
 
-    rig.update( kNow + Duration::fromMilliseconds( 12000 ) );
-    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._mails.empty() );
+    fixture.update( kNow + Duration::fromMilliseconds( 12000 ) );
+    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._mails.empty() );
 }
 
 /** @brief [MailboxServiceTest] TTL: 끝난 캠페인과 그 수령 표식(묶음 줄 하나)을 기간 뒤에 지운다. 색인 없는 옛 표식은 백필이 캠페인을 읽어 줄을 채운다(감사 O-9) */
@@ -357,12 +357,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 /** @brief [MailboxServiceTest] 정리: 만료된 우편을 치워 목록에서 사라진다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
-    MailboxServiceTestAccess::requestSweep( rig._service );
-    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
-    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._mails.empty() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    (void)fixture.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
+    MailboxServiceTestAccess::requestSweep( fixture._service );
+    fixture.update( kNow + Duration::fromMilliseconds( 11 ) );
+    SW_EXPECT_TRUE( fixture.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._mails.empty() );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
 }
 
 /** @brief [MailboxServiceTest] 시작: 받은 우편의 보관 기간이 없으면 서지 않는다(설정 필수 값, 기본값으로 메우지 않는다) */
@@ -399,39 +399,39 @@ SW_TEST_CASE( MailboxServiceTest, MailboxKitWithoutEconomyKitStopsStartup )
 /** @brief [MailboxServiceTest] 정리: 받은 우편은 받은 뒤 보관 기간이 지나면 정리가 지운다 — 우편 레코드가 0 이 되고 받은 재화는 그대로다 */
 SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
-    SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
-    MailboxServiceTestAccess::requestSweep( rig._service );
-    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
-    SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
-    MailboxServiceTestAccess::requestSweep( rig._service );
-    rig.update( kNow + Duration::fromDays( kClaimedRetentionDays ) );
-    SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) );
-    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = fixture.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
+    SW_EXPECT_TRUE( fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
+    MailboxServiceTestAccess::requestSweep( fixture._service );
+    fixture.update( kNow + Duration::fromMilliseconds( 11 ) );
+    SW_EXPECT_EQUAL( 1, fixture._rig._database.countRecords( ServiceMailStore::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
+    MailboxServiceTestAccess::requestSweep( fixture._service );
+    fixture.update( kNow + Duration::fromDays( kClaimedRetentionDays ) );
+    SW_EXPECT_EQUAL( 0, fixture._rig._database.countRecords( ServiceMailStore::getMailTable() ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
 }
 
 /** @brief [MailboxServiceTest] 일시 장애는 공통 범주로 와서 기억되지 않아 같은 멱등 키의 재시도가 서비스에 닿아 끝나고, 끝난 수령은 기억한 답을 주어 원장이 한 번만 움직인다 */
 SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
 {
-    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
-    const string   mailKey = rig.sendMail( 5 );
+    MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = fixture.sendMail( 5 );
 
-    rig._rig._database.armFault( ServiceStoreFault::RejectCommit );
-    const OnlineResult<MailboxClaimReply> failed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    fixture._rig._database.armFault( ServiceStoreFault::RejectCommit );
+    const OnlineResult<MailboxClaimReply> failed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, failed._errorCode );
     SW_EXPECT_TRUE( failed.isRetryable() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kPlayer ) );
 
-    const OnlineResult<MailboxClaimReply> retried = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    const OnlineResult<MailboxClaimReply> retried = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
     SW_EXPECT_TRUE( retried.isOk() );
     SW_EXPECT_EQUAL( 1, retried._reply._claimedCount );
-    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
 
-    const OnlineResult<MailboxClaimReply> replayed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    const OnlineResult<MailboxClaimReply> replayed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
     SW_EXPECT_TRUE( replayed.isOk() ); // 다시 처리했다면 AlreadyClaimed 이다
     SW_EXPECT_EQUAL( 1, replayed._reply._claimedCount );
-    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kPlayer ) );
 }
 
 /** @brief [MailboxServiceTest] 알림: 접속한 계정의 새 우편은 표에 적은 알림으로 클라이언트에 닿는다 */
@@ -439,14 +439,14 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 {
     MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
-    MailboxFixture rig( settings );
-    const string   mailKey = rig.sendMail( 5 );
-    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+    MailboxFixture fixture( settings );
+    const string   mailKey = fixture.sendMail( 5 );
+    fixture.update( kNow + Duration::fromMilliseconds( 10 ) );
 
     ConsumerToken token;
-    SW_REQUIRE_TRUE( rig._client.makeNewMailPoller().claim( token ) );
+    SW_REQUIRE_TRUE( fixture._client.makeNewMailPoller().claim( token ) );
     vector<MailboxNewMail> newMails;
-    rig._client.makeNewMailPoller().takeAll( token, newMails );
+    fixture._client.makeNewMailPoller().takeAll( token, newMails );
     SW_REQUIRE_EQUAL( size_t( 1 ), newMails.size() );
     SW_EXPECT_EQUAL( mailKey, newMails[0]._mailKey );
 }
@@ -458,9 +458,9 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
     MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
-    MailboxFixture rig( settings, false );
-    (void)rig.sendMail( 5 );
-    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+    MailboxFixture fixture( settings, false );
+    (void)fixture.sendMail( 5 );
+    fixture.update( kNow + Duration::fromMilliseconds( 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._accounts.size() );
     SW_EXPECT_EQUAL( kPlayer, offlinePush._accounts[0] );
 }
@@ -477,16 +477,16 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
     settings._pPresence            = &presence;
-    MailboxFixture rig( settings, false );
-    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
-    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+    MailboxFixture fixture( settings, false );
+    (void)fixture.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
+    fixture.update( kNow + Duration::fromMilliseconds( 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
     presence.answerFront( ReadResult::Missing );
     SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._accounts.size() );
     SW_EXPECT_EQUAL( kPlayer, offlinePush._accounts[0] );
 
-    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.b" );
-    rig.update( kNow + Duration::fromMilliseconds( 20 ) );
+    (void)fixture.sendMail( 5, UnixMilliseconds{ 0 }, "mail.b" );
+    fixture.update( kNow + Duration::fromMilliseconds( 20 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), presence.getPendingCount() );
     presence.answerFront( ReadResult::Invalid ); // 접속 여부를 모르면 기기 푸시로 알린다
     SW_REQUIRE_EQUAL( size_t( 2 ), offlinePush._accounts.size() );
@@ -496,15 +496,15 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
 /** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */
 SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 {
-    MailboxFixture  rig( MailboxServiceTestUtil::makeQuietSettings() );
-    MetricRegistry& registry = rig._rig._server._metricRegistry;
-    const string    mailKey  = rig.sendMail( 5 );
+    MailboxFixture  fixture( MailboxServiceTestUtil::makeQuietSettings() );
+    MetricRegistry& registry = fixture._rig._server._metricRegistry;
+    const string    mailKey  = fixture.sendMail( 5 );
 
-    (void)rig.list();
+    (void)fixture.list();
     BitWriter claimBody;
     SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
-    (void)rig.sendRaw( MailboxMethod::Claim::kID, claimBody ); // 키가 없다
-    (void)rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    (void)fixture.sendRaw( MailboxMethod::Claim::kID, claimBody ); // 키가 없다
+    (void)fixture.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
 
     const auto readCount = [&registry]( const utf8* pMethod, const utf8* pResult )
     {
@@ -537,16 +537,16 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "testLogin": {}, %# } })", kitJSON.view() );
 
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
-    test::OnlineRuntimeFixture rig;
+    test::OnlineRuntimeFixture fixture;
     {
-        const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( onlineJSON.view() ), kNow );
+        const expected<void> result = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( onlineJSON.view() ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
-    client.initialize( &rig._clients.getClient( clientIndex ) );
-    rig.updateAll( test::OnlineTestClock{ kNow } );
-    rig._clients.login( clientIndex, kPlayer );
-    rig.updateAll( test::OnlineTestClock{ kNow } );
+    const int32 clientIndex = fixture._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
+    client.initialize( &fixture._clients.getClient( clientIndex ) );
+    fixture.updateAll( test::OnlineTestClock{ kNow } );
+    fixture._clients.login( clientIndex, kPlayer );
+    fixture.updateAll( test::OnlineTestClock{ kNow } );
 
     bool bReplied = false;
     (void)client.call<MailboxMethod::List>( MailboxListRequest{}, OnlineReplyDelegate<MailboxMethod::List>{ [&bReplied]( const OnlineResult<MailboxListReply>& result )
@@ -554,7 +554,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
         SW_EXPECT_TRUE( result.isOk() );
         bReplied = true;
     } } );
-    rig.updateAll( test::OnlineTestClock{ kNow } );
+    fixture.updateAll( test::OnlineTestClock{ kNow } );
     SW_EXPECT_TRUE( bReplied );
 
     StringBuilder<constant::buffer::kMax2048> unnamedJSON;

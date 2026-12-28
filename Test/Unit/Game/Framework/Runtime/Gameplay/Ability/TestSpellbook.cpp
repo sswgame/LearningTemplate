@@ -74,48 +74,48 @@ SW_TEST_CASE( SpellbookTest, CostFollowsMagnitudeAndDuration )
 
 SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
 {
-    SpellbookFixture rig;
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "nothing" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 0.0f, Duration::fromSeconds( 1.0f ) ) == false );
-    SW_EXPECT_TRUE( rig._pBook->commitDraft() == false ); // 초안이 비었다
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
-    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
-    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
-    SW_EXPECT_NEAR( 0.0f, rig._pBook->getDraftCount(), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, rig._pBook->getSpellCount(), 1.0e-4f );
+    SpellbookFixture fixture;
+    SW_EXPECT_TRUE( fixture._pBook->compose( hashed_string( "nothing" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_EXPECT_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 0.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_EXPECT_TRUE( fixture._pBook->commitDraft() == false ); // 초안이 비었다
+    SW_REQUIRE_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
+    SW_EXPECT_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
+    SW_EXPECT_NEAR( 0.0f, fixture._pBook->getDraftCount(), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, fixture._pBook->getSpellCount(), 1.0e-4f );
 }
 
 SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
 {
-    SpellbookFixture rig;
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
-    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
-    const float32 cost = rig._pBook->getSpellCost();
+    SpellbookFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
+    SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
+    const float32 cost = fixture._pBook->getSpellCost();
 
-    SW_REQUIRE_TRUE( rig._pBook->cast() );
-    SW_EXPECT_NEAR( 100.0f - cost, rig._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
-    SW_EXPECT_NEAR( 140.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
-    rig._pAbility->advanceTime( GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
-    SW_EXPECT_EQUAL( 1u, rig._pAbility->getActiveEffectCount() );
-    rig._pAbility->advanceTime( GameSeconds{ 2.0f } );
-    SW_EXPECT_EQUAL( 0u, rig._pAbility->getActiveEffectCount() );
+    SW_REQUIRE_TRUE( fixture._pBook->cast() );
+    SW_EXPECT_NEAR( 100.0f - cost, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_NEAR( 140.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+    fixture._pAbility->advanceTime( GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
+    SW_EXPECT_EQUAL( 1u, fixture._pAbility->getActiveEffectCount() );
+    fixture._pAbility->advanceTime( GameSeconds{ 2.0f } );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
 {
-    SpellbookFixture rig;
-    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 100.0f, Duration::fromSeconds( 30.0f ) ) );
-    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
-    SW_REQUIRE_TRUE( rig._pBook->getSpellCost() > 100.0f );
+    SpellbookFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pBook->compose( hashed_string( "shield" ), 100.0f, Duration::fromSeconds( 30.0f ) ) );
+    SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
+    SW_REQUIRE_TRUE( fixture._pBook->getSpellCost() > 100.0f );
 
-    SW_EXPECT_TRUE( rig._pBook->cast() == false );
-    SW_EXPECT_NEAR( 100.0f, rig._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
-    SW_EXPECT_EQUAL( 0u, rig._pAbility->getActiveEffectCount() );
+    SW_EXPECT_TRUE( fixture._pBook->cast() == false );
+    SW_EXPECT_NEAR( 100.0f, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
 }
 
 SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
 {
-    SpellbookFixture rig;
+    SpellbookFixture fixture;
     SpellShout       ward;
     ward._id = hashed_string( "ward" );
     for ( const float32 value : { 10.0f, 30.0f } )
@@ -128,21 +128,21 @@ SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
         word._cooldown    = Duration::fromSeconds( 5.0f );
         ward._words.push_back( word );
     }
-    rig._pBook->addShout( ward );
+    fixture._pBook->addShout( ward );
 
-    SW_EXPECT_TRUE( rig._pBook->shout() == false ); // 배운 단어가 없다
-    SW_EXPECT_TRUE( rig._pBook->learnWord( hashed_string( "nothing" ) ) == false );
-    SW_REQUIRE_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) );
-    SW_REQUIRE_TRUE( rig._pBook->shout() );
-    SW_EXPECT_NEAR( 110.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
-    SW_EXPECT_TRUE( rig._pBook->shout() == false ); // 재사용 대기
+    SW_EXPECT_TRUE( fixture._pBook->shout() == false ); // 배운 단어가 없다
+    SW_EXPECT_TRUE( fixture._pBook->learnWord( hashed_string( "nothing" ) ) == false );
+    SW_REQUIRE_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) );
+    SW_REQUIRE_TRUE( fixture._pBook->shout() );
+    SW_EXPECT_NEAR( 110.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_TRUE( fixture._pBook->shout() == false ); // 재사용 대기
 
-    rig._pAbility->advanceTime( GameSeconds{ 2.0f } );
-    rig._pBook->advanceShoutCooldown( GameSeconds{ 6.0f } );
-    SW_REQUIRE_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) );
-    SW_EXPECT_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) == false ); // 다 배웠다
-    SW_REQUIRE_TRUE( rig._pBook->shout() );
-    SW_EXPECT_NEAR( 130.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+    fixture._pAbility->advanceTime( GameSeconds{ 2.0f } );
+    fixture._pBook->advanceShoutCooldown( GameSeconds{ 6.0f } );
+    SW_REQUIRE_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) );
+    SW_EXPECT_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) == false ); // 다 배웠다
+    SW_REQUIRE_TRUE( fixture._pBook->shout() );
+    SW_EXPECT_NEAR( 130.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
 }
 
 SW_TEST_FILE_END()

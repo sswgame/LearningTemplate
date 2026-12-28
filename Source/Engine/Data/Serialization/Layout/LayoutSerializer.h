@@ -75,10 +75,10 @@ namespace sw
         struct SW_API Dependency
         {
             const utf8*     _pFieldName; ///< 오류 메시지에 씁니다. 기반 클래스면 "(base)" 입니다
-            hashed_string   _fqn;
+            hashed_string   _fullyQualifiedName;
             TypeLookupCache _cache; ///< 그 타입을 찾은 답입니다. 레지스트리 세대가 바뀌면 다시 찾습니다
 
-            Dependency( const utf8* pFieldName, const utf8* pTypeFqn );
+            Dependency( const utf8* pFieldName, const utf8* pTypeFullyQualifiedName );
         };
 
         const LayoutFieldDesc*  _pField;            ///< 서술자 표입니다. 최상위 필드는 앞 `_fieldCount` 칸입니다
@@ -136,7 +136,7 @@ namespace sw
 
     /**
      * @brief 스키마 결합형 직렬화의 진입점입니다. 롤백, 넷 채널, 온라인 메서드 같은 등록 API 가 이것을 부릅니다.
-     * @details 타입은 컴파일러 시그니처의 FQN(`typeFqn<T>`)과 함수 지역 캐시로 한 번 찾습니다.
+     * @details 타입은 컴파일러 시그니처의 FQN(`typeFullyQualifiedName<T>`)과 함수 지역 캐시로 한 번 찾습니다.
      *          스키마가 없거나 적격이 아니면 이유를 로그에 남기고 프로세스를 멈춥니다. 조용히 다른 형식이나 대체 값으로 바꾸지 않습니다.
      *          등록 API 는 기동 때 `findSchema` 로 미리 확인해 그 자리에서 이유를 보여 줍니다.
      */
@@ -170,7 +170,7 @@ namespace sw
         {
             const LayoutSchema&    schema    = requireSchema<T>();
             T                      temporary = inoutObject; // 스키마에 없는 필드는 이 복사본에서 이어집니다
-            const LayoutReadResult result    = readWithSchema( schema, typeFqn<T>(), reader, &temporary );
+            const LayoutReadResult result    = readWithSchema( schema, typeFullyQualifiedName<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
                 inoutObject = std::move( temporary );
             return result;
@@ -223,9 +223,9 @@ namespace sw
         [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )
         {
             // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨지고, 함수 정적 캐시는 감춘 싱글턴이다.
-            const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
+            const TypeInfo* pType = TypeLookupCache{}.find( typeFullyQualifiedName<T>() );
             if ( pType == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "type is not registered", typeFqn<T>().c_str() } );
+                return unexpected( Error{ ErrorType::NotFound, "type is not registered", typeFullyQualifiedName<T>().c_str() } );
             return find( *pType );
         }
 
@@ -235,7 +235,7 @@ namespace sw
         {
             const expected<const LayoutSchema*> schema = findSchemaWith<T>( find );
             if ( schema.has_value() == false )
-                stopForMissingSchema( typeFqn<T>(), schema.error() );
+                stopForMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
             return **schema;
         }
 
@@ -246,10 +246,10 @@ namespace sw
         }
 
         /** @brief 스키마가 없다는 오류를 남기고 프로세스를 멈춥니다. 모든 구성에서 돌아오지 않습니다. */
-        [[noreturn]] static void  stopForMissingSchema( const hashed_string& fqn, const Error& reason );
+        [[noreturn]] static void  stopForMissingSchema( const hashed_string& fullyQualifiedName, const Error& reason );
         [[nodiscard]] static bool writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
-        /** @brief 머리의 스키마 해시가 다르면 (@p typeFqn, 그 해시)의 마이그레이션(`SW_LAYOUT_SCHEMA_MIGRATION`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
-        [[nodiscard]] static LayoutReadResult readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject );
+        /** @brief 머리의 스키마 해시가 다르면 (@p typeFullyQualifiedName, 그 해시)의 마이그레이션(`SW_LAYOUT_SCHEMA_MIGRATION`)으로 읽고, 없으면 `SchemaMismatch` 입니다. */
+        [[nodiscard]] static LayoutReadResult readWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject );
         [[nodiscard]] static bool             equalsWithSchema( const LayoutSchema& schema, const void* pA, const void* pB );
 
         // 스키마 해시 머리 없이 필드만 쓰고 읽는다. 같은 스키마임을 핸드셰이크가 확인한 채널(`NetMessageChannel`) 안에서만 뜻이 있으므로 그 클래스만 부른다 —
@@ -272,14 +272,14 @@ namespace sw
         [[nodiscard]] static LayoutReadResult readBody( const LayoutSchema& schema, BitReader& reader, T& inoutObject )
         {
             T                      temporary = inoutObject;
-            const LayoutReadResult result    = readBodyWithSchema( schema, typeFqn<T>(), reader, &temporary );
+            const LayoutReadResult result    = readBodyWithSchema( schema, typeFullyQualifiedName<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
                 inoutObject = std::move( temporary );
             return result;
         }
         [[nodiscard]] static bool writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer );
-        /** @brief 필드를 읽고 남은 비트를 거절한 뒤, @p typeFqn 형식의 읽은 뒤 처리기(`SerializePostReadEntry`)를 부릅니다. */
-        [[nodiscard]] static LayoutReadResult readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject );
+        /** @brief 필드를 읽고 남은 비트를 거절한 뒤, @p typeFullyQualifiedName 형식의 읽은 뒤 처리기(`SerializePostReadEntry`)를 부릅니다. */
+        [[nodiscard]] static LayoutReadResult readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject );
         /** @brief 필드만 읽고 남은 비트는 보지 않습니다 — 복제 상태 뒤에 다른 값이 이어지는 메시지(`ReplicatedLayout::readFull`)가 씁니다. */
         [[nodiscard]] static LayoutReadResult readPropertiesWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject );
         /** @brief 최상위 필드 @p fieldIndex 하나를 비교합니다(바뀐 칸 비트). */

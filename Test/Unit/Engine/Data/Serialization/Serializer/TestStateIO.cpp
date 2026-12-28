@@ -303,6 +303,122 @@ namespace
         outer.writeSection( body.getData(), body.getSize() );
         return outer;
     }
+
+    /** @brief 입구를 시험하는 작은 상태입니다. 손으로 쓴 바이트와 견줘 칸 순서와 폭을 고정합니다. */
+    struct StateIOTestState
+    {
+        SW_DECLARE_STATE_IO();
+
+        sw::hashed_string  _name{};
+        sw::vector<uint32> _ids{};
+        int32              _level{ 1 };
+        uint8              _bActive{ SW_FALSE };
+        uint8              _type{ 0 };
+    };
+
+    enum class StateIOTestType : uint8
+    {
+        First,
+        Last,
+    };
+
+    void StateIOTestState::serializeState( sw::StateIO& io )
+    {
+        io.value( _name );
+        io.list( _ids );
+        io.value( _level );
+        io.flag( _bActive );
+        StateIOTestType type = static_cast<StateIOTestType>( _type );
+        io.enumValue( type, StateIOTestType::Last );
+        _type = static_cast<uint8>( type );
+        io.validate( 1 <= _level );
+    }
+
+    /** @brief 혼자면 아카이브 하나를 차지해 `end()` 를 부르고, 다른 상태의 칸으로도 실리는 상태입니다. */
+    struct StateIOTestClosedState
+    {
+        SW_DECLARE_STATE_IO();
+
+        int32 _value{ 0 };
+    };
+
+    struct StateIOTestPairState
+    {
+        SW_DECLARE_STATE_IO();
+
+        StateIOTestClosedState _first{};
+        StateIOTestClosedState _second{};
+    };
+
+    void StateIOTestClosedState::serializeState( sw::StateIO& io )
+    {
+        io.value( _value );
+        io.end();
+    }
+
+    void StateIOTestPairState::serializeState( sw::StateIO& io )
+    {
+        io.value( _first );
+        io.valueAtomic( _second );
+        io.end();
+    }
+
+    struct StateUpgradeTestSteps
+    {
+        /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓힌다. */
+        static bool convertHealthToInt32( Archive& inOldBody, Archive& outNewBody )
+        {
+            int16 health = 0;
+            inOldBody >> health;
+            outNewBody << static_cast<int32>( health );
+            return inOldBody.isOk();
+        }
+        /** @brief 판 1 → 2: 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
+        static bool addSpeed( Archive& inOldBody, Archive& outNewBody )
+        {
+            int32 health = 0;
+            inOldBody >> health;
+            outNewBody << health << 1.5f;
+            return inOldBody.isOk();
+        }
+    };
+
+    /**
+     * @brief 판 올림을 시험하는 상태입니다. 판 0: 체력 int16, 판 1: 체력 int32, 판 2: 체력 int32 + 속도 float32.
+     * @details 판은 단계 수(2)다 — 판만 올리고 단계를 빠뜨린 선언은 쓸 수 없다.
+     */
+    struct StateUpgradeTestState
+    {
+        static constexpr FormatDescUpgradeFunction kSteps[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
+        static constexpr StateFormatDesc kStateFormat{ "TUPG", kSteps };
+
+        SW_DECLARE_STATE_IO();
+
+        int32   _health{ 0 };
+        float32 _speed{ 0.0f };
+    };
+
+    void StateUpgradeTestState::serializeState( StateIO& io )
+    {
+        io.header( kStateFormat );
+        io.value( _health );
+        io.value( _speed );
+    }
+
+    /** @brief 머리 없는 바깥 형식입니다 — 안쪽 상태가 올라가도 뒤 칸(`_tail`)이 그대로 읽혀야 한다. */
+    struct StateUpgradeTestOuterState
+    {
+        SW_DECLARE_STATE_IO();
+
+        StateUpgradeTestState _child{};
+        int32                 _tail{ 0 };
+    };
+
+    void StateUpgradeTestOuterState::serializeState( StateIO& io )
+    {
+        io.value( _child );
+        io.value( _tail );
+    }
 } // namespace
 
 /**
@@ -351,71 +467,6 @@ SW_TEST_CASE( StateIOTest, EmptyNameRoundTripsEmpty )
     SW_EXPECT_TRUE( first.empty() );
     SW_EXPECT_TRUE( second == sw::hashed_string( "gunner" ) );
 }
-
-namespace
-{
-    /** @brief 입구를 시험하는 작은 상태입니다. 손으로 쓴 바이트와 견줘 칸 순서와 폭을 고정합니다. */
-    struct StateIOTestState
-    {
-        SW_DECLARE_STATE_IO();
-
-        sw::hashed_string  _name{};
-        sw::vector<uint32> _ids{};
-        int32              _level{ 1 };
-        uint8              _bActive{ SW_FALSE };
-        uint8              _type{ 0 };
-    };
-
-    enum class StateIOTestType : uint8
-    {
-        First,
-        Last,
-    };
-
-    void StateIOTestState::serializeState( sw::StateIO& io )
-    {
-        io.value( _name );
-        io.list( _ids );
-        io.value( _level );
-        io.flag( _bActive );
-        StateIOTestType type = static_cast<StateIOTestType>( _type );
-        io.enumValue( type, StateIOTestType::Last );
-        _type = static_cast<uint8>( type );
-        io.validate( 1 <= _level );
-    }
-} // namespace
-
-namespace
-{
-    /** @brief 혼자면 아카이브 하나를 차지해 `end()` 를 부르고, 다른 상태의 칸으로도 실리는 상태입니다. */
-    struct StateIOTestClosedState
-    {
-        SW_DECLARE_STATE_IO();
-
-        int32 _value{ 0 };
-    };
-
-    struct StateIOTestPairState
-    {
-        SW_DECLARE_STATE_IO();
-
-        StateIOTestClosedState _first{};
-        StateIOTestClosedState _second{};
-    };
-
-    void StateIOTestClosedState::serializeState( sw::StateIO& io )
-    {
-        io.value( _value );
-        io.end();
-    }
-
-    void StateIOTestPairState::serializeState( sw::StateIO& io )
-    {
-        io.value( _first );
-        io.valueAtomic( _second );
-        io.end();
-    }
-} // namespace
 
 /**
  * @brief [StateIOTest] 결함: 안쪽 상태의 `end()` 가 뒤 칸을 남은 바이트로 보아 거절했다(복셀 몹 뒤에 수레). 바깥의 `end()` 와 혼자 읽을 때는 그대로 거절한다
@@ -535,66 +586,6 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
         SW_EXPECT_FALSE( io.isOk() ); // 읽지 않은 본문이 남았다
     }
 }
-
-namespace
-{
-    struct StateUpgradeTestSteps
-    {
-        /** @brief 판 0 → 1: 체력을 int16 에서 int32 로 넓힌다. */
-        static bool convertHealthToInt32( Archive& inOldBody, Archive& outNewBody )
-        {
-            int16 health = 0;
-            inOldBody >> health;
-            outNewBody << static_cast<int32>( health );
-            return inOldBody.isOk();
-        }
-        /** @brief 판 1 → 2: 새 칸 속도를 데이터 규칙(1.5)으로 채운다. */
-        static bool addSpeed( Archive& inOldBody, Archive& outNewBody )
-        {
-            int32 health = 0;
-            inOldBody >> health;
-            outNewBody << health << 1.5f;
-            return inOldBody.isOk();
-        }
-    };
-
-    /**
-     * @brief 판 올림을 시험하는 상태입니다. 판 0: 체력 int16, 판 1: 체력 int32, 판 2: 체력 int32 + 속도 float32.
-     * @details 판은 단계 수(2)다 — 판만 올리고 단계를 빠뜨린 선언은 쓸 수 없다.
-     */
-    struct StateUpgradeTestState
-    {
-        static constexpr FormatDescUpgradeFunction kSteps[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
-        static constexpr StateFormatDesc kStateFormat{ "TUPG", kSteps };
-
-        SW_DECLARE_STATE_IO();
-
-        int32   _health{ 0 };
-        float32 _speed{ 0.0f };
-    };
-
-    void StateUpgradeTestState::serializeState( StateIO& io )
-    {
-        io.header( kStateFormat );
-        io.value( _health );
-        io.value( _speed );
-    }
-
-    /** @brief 머리 없는 바깥 형식입니다 — 안쪽 상태가 올라가도 뒤 칸(`_tail`)이 그대로 읽혀야 한다. */
-    struct StateUpgradeTestOuterState
-    {
-        SW_DECLARE_STATE_IO();
-
-        StateUpgradeTestState _child{};
-        int32                 _tail{ 0 };
-    };
-
-    void StateUpgradeTestOuterState::serializeState( StateIO& io )
-    {
-        io.value( _child );
-        io.value( _tail );
-    }
-} // namespace
 
 
 /**

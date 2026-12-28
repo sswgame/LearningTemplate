@@ -76,16 +76,16 @@ namespace
 /** @brief [CoopActionComponentTest] 한 자리만 채우면 끝나지 않고, 시작한 쪽이 있을 때만 돕는 폰이 빈 자리를 맡는다 */
 SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
 {
-    CoopFixture                rig;
-    const GameObjectHandle helper = rig._pHelper->getOwner().getHandle();
-    rig.update( 2 );
-    SW_EXPECT_FALSE( rig._pAction->claimRole( helper ).has_value() );
+    CoopFixture                fixture;
+    const GameObjectHandle helper = fixture._pHelper->getOwner().getHandle();
+    fixture.update( 2 );
+    SW_EXPECT_FALSE( fixture._pAction->claimRole( helper ).has_value() );
 
-    rig.hold( *rig._pLead, 120 );
-    rig.update( 90 );
-    SW_EXPECT_EQUAL( 1, rig._pAction->getFilledRoleCount() );
-    SW_EXPECT_FALSE( rig._pAction->isCompleted() );
-    const optional<float3> spot = rig._pAction->claimRole( helper );
+    fixture.hold( *fixture._pLead, 120 );
+    fixture.update( 90 );
+    SW_EXPECT_EQUAL( 1, fixture._pAction->getFilledRoleCount() );
+    SW_EXPECT_FALSE( fixture._pAction->isCompleted() );
+    const optional<float3> spot = fixture._pAction->claimRole( helper );
     SW_REQUIRE_TRUE( spot.has_value() );
     SW_EXPECT_NEAR( 3.0f, spot->_x, 1e-4f );
 }
@@ -93,32 +93,32 @@ SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
 /** @brief [CoopActionComponentTest] 돕던 폰이 꺼지거나 자리를 내놓으면 다른 폰이 맡는다 */
 SW_TEST_CASE( CoopActionComponentTest, RoleReturnsWhenTheHelperLeaves )
 {
-    CoopFixture                rig;
-    GameObject*            pFirst  = rig._manager.createGameObject( hashed_string( "First" ) );
+    CoopFixture                fixture;
+    GameObject*            pFirst  = fixture._manager.createGameObject( hashed_string( "First" ) );
     const GameObjectHandle first   = pFirst->getHandle();
-    const GameObjectHandle second  = rig._manager.createGameObject( hashed_string( "Second" ) )->getHandle();
-    rig.hold( *rig._pLead, 120 );
-    rig.update( 5 );
-    SW_REQUIRE_TRUE( rig._pAction->claimRole( first ).has_value() );
-    SW_EXPECT_FALSE( rig._pAction->claimRole( second ).has_value() );
+    const GameObjectHandle second  = fixture._manager.createGameObject( hashed_string( "Second" ) )->getHandle();
+    fixture.hold( *fixture._pLead, 120 );
+    fixture.update( 5 );
+    SW_REQUIRE_TRUE( fixture._pAction->claimRole( first ).has_value() );
+    SW_EXPECT_FALSE( fixture._pAction->claimRole( second ).has_value() );
 
     pFirst->setActive( false );
-    rig.update( 1 );
-    SW_EXPECT_TRUE( rig._pAction->claimRole( second ).has_value() );
+    fixture.update( 1 );
+    SW_EXPECT_TRUE( fixture._pAction->claimRole( second ).has_value() );
 
-    rig._pAction->releaseRole( second );
-    SW_EXPECT_TRUE( rig._pAction->claimRole( rig._pHelper->getOwner().getHandle() ).has_value() );
+    fixture._pAction->releaseRole( second );
+    SW_EXPECT_TRUE( fixture._pAction->claimRole( fixture._pHelper->getOwner().getHandle() ).has_value() );
 }
 
 /** @brief [CoopActionComponentTest] 두 자리를 함께 채우고 있으면 끝나고 신호가 들어간다 */
 SW_TEST_CASE( CoopActionComponentTest, CompletesWhenEveryRoleIsHeld )
 {
-    CoopFixture rig;
-    rig.hold( *rig._pLead, 120 );
-    rig.hold( *rig._pHelper, 120 );
-    rig.update( 90 );
-    SW_EXPECT_TRUE( rig._pAction->isCompleted() );
-    SW_EXPECT_EQUAL( 1.0f, rig._pTrigger->getSignal() );
+    CoopFixture fixture;
+    fixture.hold( *fixture._pLead, 120 );
+    fixture.hold( *fixture._pHelper, 120 );
+    fixture.update( 90 );
+    SW_EXPECT_TRUE( fixture._pAction->isCompleted() );
+    SW_EXPECT_EQUAL( 1.0f, fixture._pTrigger->getSignal() );
 }
 
 SW_TEST_FILE_END()

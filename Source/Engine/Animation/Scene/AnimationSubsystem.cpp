@@ -47,17 +47,7 @@ namespace sw
     namespace
     {
         constexpr int32 kAutoLODGrade = -1; ///< 등급을 고정하지 않는다(판정한 등급을 쓴다)
-    } // namespace
 
-    /**
-     * @brief `-gv_animationLODGrade=2` — 모든 유닛의 LOD 등급을 이 값으로 두고 노드를 페이드 없이 바로 바꿉니다(그래프 · 리그 노드의 `max_lod`). -1 이면 판정한 등급입니다.
-     * @details 품질 설정이라 배포본에도 있다 — 언리얼 `r.SkeletalMeshLODBias` · `r.ForceLOD`(스케일러빌리티 콘솔 변수)와 같은 자리다. 시나리오(rig_lod · anim_graph_lod)가 등급마다의 모양을 본다.
-     */
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
-                              kAutoLODGrade, static_cast<int32>( std::numeric_limits<uint8>::max() ) );
-
-    namespace
-    {
         struct AnimationSubsystemInternal
         {
             /** @brief 성분 안에서 한 유닛이 이어서 돌리는 포즈 단계의 수와 순서입니다(`AnimationPhase::Time` 은 따로 돈다). */
@@ -300,6 +290,13 @@ namespace sw
             io.end();
         }
     } // namespace
+
+    /**
+     * @brief `-gv_animationLODGrade=2` — 모든 유닛의 LOD 등급을 이 값으로 두고 노드를 페이드 없이 바로 바꿉니다(그래프 · 리그 노드의 `max_lod`). -1 이면 판정한 등급입니다.
+     * @details 품질 설정이라 배포본에도 있다 — 언리얼 `r.SkeletalMeshLODBias` · `r.ForceLOD`(스케일러빌리티 콘솔 변수)와 같은 자리다. 시나리오(rig_lod · anim_graph_lod)가 등급마다의 모양을 본다.
+     */
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
+                              kAutoLODGrade, static_cast<int32>( std::numeric_limits<uint8>::max() ) );
 
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
 

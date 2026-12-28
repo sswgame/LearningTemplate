@@ -54,13 +54,13 @@ namespace
  */
 SW_TEST_CASE( DeferredSettersTest, CanEverTickOffThenOnKeepsLastRequest )
 {
-    DeferredSetterFixture rig;
-    rig.runInTick( Delegate<void( Component& )>( []( Component& self )
+    DeferredSetterFixture fixture;
+    fixture.runInTick( Delegate<void( Component& )>( []( Component& self )
     {
         self.setCanEverTick( false );
         self.setCanEverTick( true );
     } ) );
-    SW_EXPECT_TRUE( rig._pProbe->canEverTick() );
+    SW_EXPECT_TRUE( fixture._pProbe->canEverTick() );
 }
 
 /**
@@ -68,14 +68,14 @@ SW_TEST_CASE( DeferredSettersTest, CanEverTickOffThenOnKeepsLastRequest )
  */
 SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
 {
-    DeferredSetterFixture rig;
-    rig.runInTick( Delegate<void( Component& )>( []( Component& self )
+    DeferredSetterFixture fixture;
+    fixture.runInTick( Delegate<void( Component& )>( []( Component& self )
     {
         self.getOwner().setName( hashed_string( "B" ) );
         self.getOwner().setName( hashed_string( "A" ) );
     } ) );
-    SW_EXPECT_TRUE( rig._pChild->getName().isEqual( hashed_string( "A" ), TextCase::Exact ) );
-    SW_EXPECT_TRUE( rig._manager.findGameObjectByName( hashed_string( "A" ) ) == rig._pChild );
+    SW_EXPECT_TRUE( fixture._pChild->getName().isEqual( hashed_string( "A" ), TextCase::Exact ) );
+    SW_EXPECT_TRUE( fixture._manager.findGameObjectByName( hashed_string( "A" ) ) == fixture._pChild );
 }
 
 /**
@@ -83,17 +83,17 @@ SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
  */
 SW_TEST_CASE( DeferredSettersTest, ObjectDetachThenAttachKeepsParent )
 {
-    DeferredSetterFixture rig;
-    GameObject* const pParent   = rig._pParent;
+    DeferredSetterFixture fixture;
+    GameObject* const pParent   = fixture._pParent;
     bool              bAccepted = false;
     bool* const       pAccepted = &bAccepted; // 틱 워커에서 단언하지 않고 적어 두었다가 틱 뒤에 본다
-    rig.runInTick( Delegate<void( Component& )>( [pParent, pAccepted]( Component& self )
+    fixture.runInTick( Delegate<void( Component& )>( [pParent, pAccepted]( Component& self )
     {
         self.getOwner().detachFromParent();
         *pAccepted = self.getOwner().attachToParent( pParent );
     } ) );
     SW_EXPECT_TRUE( bAccepted );
-    SW_EXPECT_TRUE( rig._pChild->getParent() == rig._pParent );
+    SW_EXPECT_TRUE( fixture._pChild->getParent() == fixture._pParent );
 }
 
 /**
@@ -101,18 +101,18 @@ SW_TEST_CASE( DeferredSettersTest, ObjectDetachThenAttachKeepsParent )
  */
 SW_TEST_CASE( DeferredSettersTest, SceneComponentDetachThenAttachKeepsParent )
 {
-    DeferredSetterFixture     rig;
-    SceneComponent* const pChildScene  = rig._pChildScene;
-    SceneComponent* const pParentScene = rig._pParentScene;
+    DeferredSetterFixture     fixture;
+    SceneComponent* const pChildScene  = fixture._pChildScene;
+    SceneComponent* const pParentScene = fixture._pParentScene;
     bool                  bAccepted    = false;
     bool* const           pAccepted    = &bAccepted;
-    rig.runInTick( Delegate<void( Component& )>( [pChildScene, pParentScene, pAccepted]( Component& /*self*/ )
+    fixture.runInTick( Delegate<void( Component& )>( [pChildScene, pParentScene, pAccepted]( Component& /*self*/ )
     {
         pChildScene->detachFromComponent();
         *pAccepted = pChildScene->attachToComponent( pParentScene, AttachRule::KeepRelative );
     } ) );
     SW_EXPECT_TRUE( bAccepted );
-    SW_EXPECT_TRUE( rig._pChildScene->getParent() == rig._pParentScene );
+    SW_EXPECT_TRUE( fixture._pChildScene->getParent() == fixture._pParentScene );
 }
 
 /**
@@ -121,20 +121,20 @@ SW_TEST_CASE( DeferredSettersTest, SceneComponentDetachThenAttachKeepsParent )
  */
 SW_TEST_CASE( DeferredSettersTest, SmallLocalStepsAccumulate )
 {
-    DeferredSetterFixture rig;
+    DeferredSetterFixture fixture;
     constexpr float32 kStep = 1.0e-4f;
     for ( uint32 stepIndex = 0; stepIndex < 100; ++stepIndex )
     {
-        rig._pParentScene->setLocalPosition( rig._pParentScene->getLocalPosition() + float3{ kStep, 0.0f, 0.0f } );
-        rig._pParentScene->setLocalRotation( rig._pParentScene->getLocalRotation() + float3{ 0.0f, kStep, 0.0f } );
+        fixture._pParentScene->setLocalPosition( fixture._pParentScene->getLocalPosition() + float3{ kStep, 0.0f, 0.0f } );
+        fixture._pParentScene->setLocalRotation( fixture._pParentScene->getLocalRotation() + float3{ 0.0f, kStep, 0.0f } );
     }
-    SW_EXPECT_NEAR( 100.0f * kStep, rig._pParentScene->getLocalPosition()._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 100.0f * kStep, rig._pParentScene->getLocalRotation()._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 100.0f * kStep, fixture._pParentScene->getLocalPosition()._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 100.0f * kStep, fixture._pParentScene->getLocalRotation()._y, 1.0e-6f );
 
-    SceneComponent* const pChildScene = rig._pChildScene;
-    rig.runInTick( Delegate<void( Component& )>( [pChildScene]( Component& /*self*/ )
+    SceneComponent* const pChildScene = fixture._pChildScene;
+    fixture.runInTick( Delegate<void( Component& )>( [pChildScene]( Component& /*self*/ )
     { pChildScene->setLocalPosition( pChildScene->getLocalPosition() + float3{ 0.0f, 0.0f, kStep } ); } ) );
-    SW_EXPECT_NEAR( kStep, rig._pChildScene->getLocalPosition()._z, 1.0e-7f );
+    SW_EXPECT_NEAR( kStep, fixture._pChildScene->getLocalPosition()._z, 1.0e-7f );
 }
 
 SW_TEST_FILE_END()

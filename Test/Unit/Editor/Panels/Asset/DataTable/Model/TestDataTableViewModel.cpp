@@ -93,6 +93,30 @@ namespace
 
     /** @brief 위젯을 끌지 않는 창입니다(`SheetUtil::readFrom`). */
     constexpr EditInteraction kCommit = EditInteraction::Commit;
+
+    /** @brief 엔진의 현지화 관리자에 올린 것(게임 범위 프로젝트 · 언어 · 폴백)을 소멸자에서 되돌립니다(케이스 순서는 섞인다). */
+    struct ScopedGameLocalization
+    {
+        LocalizationSubsystem& _localization;
+        const string           _previousLanguage;
+        const string           _previousFallback;
+
+        ScopedGameLocalization()
+            : _localization{ engine::getSubsystem<LocalizationSubsystem>() }
+            , _previousLanguage{ _localization.getCurrentLanguage() }
+            , _previousFallback{ _localization.getFallbackLanguage() }
+        {
+        }
+        ~ScopedGameLocalization()
+        {
+            _localization.unmountProjects( LocalizationScope::Game );
+            _localization.clearMissingKeys();
+            _localization.setFallbackLanguage( _previousFallback );
+            (void)_localization.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
+        }
+        ScopedGameLocalization( const ScopedGameLocalization& )            = delete;
+        ScopedGameLocalization& operator=( const ScopedGameLocalization& ) = delete;
+    };
 } // namespace
 
 // ---------------------------------------------------------------------- 게임 데이터 파일
@@ -490,33 +514,6 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_EXPECT_TRUE( saved._records[0]._translations[0] == "글" );
     (void)FileUtil::removeFolder( folder );
 }
-
-namespace
-{
-    /** @brief 엔진의 현지화 관리자에 올린 것(게임 범위 프로젝트 · 언어 · 폴백)을 소멸자에서 되돌립니다(케이스 순서는 섞인다). */
-    struct ScopedGameLocalization
-    {
-        LocalizationSubsystem& _localization;
-        const string           _previousLanguage;
-        const string           _previousFallback;
-
-        ScopedGameLocalization()
-            : _localization{ engine::getSubsystem<LocalizationSubsystem>() }
-            , _previousLanguage{ _localization.getCurrentLanguage() }
-            , _previousFallback{ _localization.getFallbackLanguage() }
-        {
-        }
-        ~ScopedGameLocalization()
-        {
-            _localization.unmountProjects( LocalizationScope::Game );
-            _localization.clearMissingKeys();
-            _localization.setFallbackLanguage( _previousFallback );
-            (void)_localization.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
-        }
-        ScopedGameLocalization( const ScopedGameLocalization& )            = delete;
-        ScopedGameLocalization& operator=( const ScopedGameLocalization& ) = delete;
-    };
-} // namespace
 
 /**
  * @brief [DataTableViewModelTest] 저장한 원문 표를 실행 중인 현지화가 바로 다시 읽는다

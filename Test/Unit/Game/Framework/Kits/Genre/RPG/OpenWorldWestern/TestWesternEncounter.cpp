@@ -49,8 +49,8 @@ namespace
 /** @brief [WesternEncounterTest] 터지기 전에는 아무도 서지 않고, 터지면 구성 표대로 서서 종류마다의 피해를 합쳐 준다. 쓰러뜨린 값의 합은 구성이 정한다 */
 SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost )
 {
-    EncounterFixture               rig;
-    optional<WesternEncounter> encounter = WesternEncounter::make( rig._catalog, rig._table, 7 );
+    EncounterFixture               fixture;
+    optional<WesternEncounter> encounter = WesternEncounter::make( fixture._catalog, fixture._table, 7 );
     SW_REQUIRE_TRUE( encounter.has_value() );
     SW_EXPECT_FALSE( encounter->isTriggered() );
     SW_EXPECT_EQUAL( 0, encounter->getAliveCount() );
@@ -80,9 +80,9 @@ SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost
 /** @brief [WesternEncounterTest] 감독은 살아 있는 스폰 id 의 표 항목을 답하고, 사라졌다고 알린 id 는 모른다(쓰러뜨린 종류를 알림에서 읽지 않는 길) */
 SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
 {
-    EncounterFixture rig;
+    EncounterFixture fixture;
     SpawnDirector    director;
-    director.initialize( &rig._table, 7 );
+    director.initialize( &fixture._table, 7 );
     (void)director.update( 0.5f );
     vector<uint32> aliveList;
     director.collectAliveSpawnIDs( aliveList );
@@ -102,15 +102,15 @@ SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */
 SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 {
-    EncounterFixture               rig;
-    optional<WesternEncounter> saved = WesternEncounter::make( rig._catalog, rig._table, 7 );
+    EncounterFixture               fixture;
+    optional<WesternEncounter> saved = WesternEncounter::make( fixture._catalog, fixture._table, 7 );
     SW_REQUIRE_TRUE( saved.has_value() );
     (void)saved->update( GameSeconds{ 0.5f } );
     SW_REQUIRE_TRUE( saved->defeatOne().has_value() );
     Archive written;
     saved->writeState( written );
 
-    optional<WesternEncounter> loaded = WesternEncounter::make( rig._catalog, rig._table, 7 );
+    optional<WesternEncounter> loaded = WesternEncounter::make( fixture._catalog, fixture._table, 7 );
     SW_REQUIRE_TRUE( loaded.has_value() );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( loaded->readState( reading ) );
@@ -127,8 +127,8 @@ SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 SW_TEST_CASE( WesternEncounterTest, EntryThatIsNoRaiderRefusesToOpen )
 {
     SW_EXPECT_LOG( "WesternEncounter.EntryNotRaider" );
-    EncounterFixture rig{ kStrangerTableXML };
-    SW_EXPECT_FALSE( WesternEncounter::make( rig._catalog, rig._table, 7 ).has_value() );
+    EncounterFixture fixture{ kStrangerTableXML };
+    SW_EXPECT_FALSE( WesternEncounter::make( fixture._catalog, fixture._table, 7 ).has_value() );
 }
 
 /**

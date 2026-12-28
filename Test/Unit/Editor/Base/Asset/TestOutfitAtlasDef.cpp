@@ -32,6 +32,32 @@ namespace
   </Map>
 </OutfitAtlas>)";
     };
+
+    /** @brief 고치기 전 검사가 받던, 잘못된 정의 하나와 그때 남는 로그 id 입니다. */
+    struct BrokenOutfitAtlas
+    {
+        const utf8* _pTestName;
+        const utf8* _pText;
+        const utf8* _pLogID;
+    };
+
+    constexpr BrokenOutfitAtlas kBrokenOutfitAtlases[] = {
+        // 개수는 부품 수와 같지만 Torso 를 두 번 적고 Legs 를 빠뜨렸다.
+        {"SourceRepeatsAPart", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/><Part name="Legs" mesh="game/x/models/legs.mesh"/>)"
+                               R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/><Source part="Torso" texture="raw/game/x/textures/b.png"/></Map></OutfitAtlas>)",
+         "Outfit.MapSourceCount"},
+        {"DuplicatePart", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/><Part name="Torso" mesh="game/x/models/legs.mesh"/>)"
+                          R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map></OutfitAtlas>)",
+         "Outfit.PartDuplicate"},
+        // 맵 이름은 소문자로 파일 이름이 된다 — 둘이 한 파일 `basecolor.dds` 에 쓴다.
+        {"MapNamesCollideInLowercase", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/>)"
+                                       R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map>)"
+                                       R"(<Map name="basecolor"><Source part="Torso" texture="raw/game/x/textures/b.png"/></Map></OutfitAtlas>)",
+         "Outfit.MapNameDuplicate"},
+        {"MapNameHasASeparator", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/>)"
+                                 R"(<Map name="../BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map></OutfitAtlas>)",
+         "Outfit.MapNameInvalid"},
+    };
 } // namespace
 
 /**
@@ -80,35 +106,6 @@ SW_TEST_CASE( OutfitAtlasDefTest, UnknownPartIsRefusedAndClearsTheDef )
     SW_EXPECT_TRUE( def._parts.empty() );
     SW_EXPECT_TRUE( def._maps.empty() );
 }
-
-namespace
-{
-    /** @brief 고치기 전 검사가 받던, 잘못된 정의 하나와 그때 남는 로그 id 입니다. */
-    struct BrokenOutfitAtlas
-    {
-        const utf8* _pTestName;
-        const utf8* _pText;
-        const utf8* _pLogID;
-    };
-
-    constexpr BrokenOutfitAtlas kBrokenOutfitAtlases[] = {
-        // 개수는 부품 수와 같지만 Torso 를 두 번 적고 Legs 를 빠뜨렸다.
-        {"SourceRepeatsAPart", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/><Part name="Legs" mesh="game/x/models/legs.mesh"/>)"
-                               R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/><Source part="Torso" texture="raw/game/x/textures/b.png"/></Map></OutfitAtlas>)",
-         "Outfit.MapSourceCount"},
-        {"DuplicatePart", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/><Part name="Torso" mesh="game/x/models/legs.mesh"/>)"
-                          R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map></OutfitAtlas>)",
-         "Outfit.PartDuplicate"},
-        // 맵 이름은 소문자로 파일 이름이 된다 — 둘이 한 파일 `basecolor.dds` 에 쓴다.
-        {"MapNamesCollideInLowercase", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/>)"
-                                       R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map>)"
-                                       R"(<Map name="basecolor"><Source part="Torso" texture="raw/game/x/textures/b.png"/></Map></OutfitAtlas>)",
-         "Outfit.MapNameDuplicate"},
-        {"MapNameHasASeparator", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/>)"
-                                 R"(<Map name="../BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/></Map></OutfitAtlas>)",
-         "Outfit.MapNameInvalid"},
-    };
-} // namespace
 
 /**
  * @brief [OutfitAtlasDefTest] 부품 집합이 맞지 않는 맵 · 겹친 부품 · 소문자로 겹치는 맵 이름 · 구분자가 든 맵 이름은 정의 오류인지 검증

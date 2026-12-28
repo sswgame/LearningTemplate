@@ -38,15 +38,12 @@ namespace sw::editor
 
         /// @brief 목록 열의 너비입니다. 이름이 길어도(GBufferAlbedo) 잘리지 않을 만큼 잡습니다.
         constexpr float32 kListColumns      = 29.0f;    ///< 목록 폭(글자 칸 수)
-        constexpr float32 kMipColumns       = 16.0f;    ///< 밉 슬라이더 폭(글자 칸 수)
         constexpr float32 kExposureColumns  = 18.0f;    ///< 노출 슬라이더 폭(글자 칸 수)
         constexpr float32 kStopComboColumns = 30.0f;    ///< 멈춤 지점 콤보 폭(글자 칸 수) — 패스 이름이 들어간다
         constexpr float32 kRangeColumns     = 24.0f;    ///< 고정 범위 입력 폭(글자 칸 수)
         constexpr float32 kRangeDragSpeed   = 0.01f;    ///< 고정 범위 끌기 한 픽셀의 값
         constexpr float32 kRangeLimit       = 65504.0f; ///< 고정 범위 입력의 끝 — 반정밀도 실수의 최댓값(HDR 타깃이 담을 수 있는 값)
         constexpr float32 kHistogramLines   = 4.0f;     ///< 분포 막대의 높이(글자 줄 수)
-
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
     } // namespace
 
     RenderTargetPanel::RenderTargetPanel()

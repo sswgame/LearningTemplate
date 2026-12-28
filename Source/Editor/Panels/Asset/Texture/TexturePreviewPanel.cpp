@@ -62,6 +62,9 @@ namespace sw::editor
         void drawImage() const;
 
     private:
+        static constexpr float32         kMipColumns  = 16.0f;                                   ///< 밉 슬라이더 폭(글자 칸 수)
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 80.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+
         TexturePreviewViewModel _model;
         TexturePreviewViewState _viewState;
     };
@@ -77,12 +80,6 @@ namespace sw::editor
                                      TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_format, Simulation );
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorTexturePreviewImageWidth, "Editor.TexturePreviewImageWidth", "Width of the decoded mip image in the Texture Preview panel, 0 while it is being decoded",
                                      TexturePreviewPanel, &TexturePreviewPanel::getViewState, &TexturePreviewViewState::_imageWidth, Simulation );
-
-    namespace
-    {
-        constexpr float32         kMipColumns  = 16.0f;                                   ///< 밉 슬라이더 폭(글자 칸 수)
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 80.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
 
     TexturePreviewPanel::TexturePreviewPanel()
         : EditorDocumentPanel{ EditorAssetType{ Texture2D::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }

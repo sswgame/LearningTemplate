@@ -658,6 +658,48 @@ namespace
     sw::atomic<uint32>      MemoryTestInternal::s_allocateCount{ 0 };
     sw::atomic<uint32>      MemoryTestInternal::s_freeCount{ 0 };
     sw::atomic<const void*> MemoryTestInternal::s_pWatchedFree{ nullptr };
+
+    /** @brief 기본 정렬 기반 형식입니다(과정렬 파생을 기반 포인터로 지우는 테스트). */
+    struct DefaultAlignedBase
+    {
+        int32 _baseValue{ 3 };
+        virtual ~DefaultAlignedBase() = default;
+    };
+
+    /** @brief 64 바이트 정렬 파생 형식입니다. 정렬 할당으로 잡히고 기반 해제자로 풀린다. */
+    struct alignas( 64 ) OverAlignedDerived final : public DefaultAlignedBase
+    {
+        int32 _derivedValue{ 9 };
+    };
+
+    /** @brief 놓인 횟수를 셉니다. */
+    struct DestroyCounter
+    {
+        sw::atomic<uint32>* _pDestroyCount;
+        explicit DestroyCounter( sw::atomic<uint32>* pDestroyCount )
+            : _pDestroyCount{ pDestroyCount }
+        {
+        }
+        ~DestroyCounter() { _pDestroyCount->fetch_add( 1 ); }
+    };
+
+    struct SmartSelf : public sw::enable_shared_from_this<SmartSelf>
+    {
+        int32 _value{ 5 };
+    };
+
+    struct alignas( 64 ) SmartThrowing
+    {
+        SmartThrowing() { throw std::bad_alloc(); }
+    };
+
+    static_assert( sizeof( sw::unique_ptr<int32> ) == sizeof( void* ) );
+    static_assert( std::is_nothrow_move_constructible_v<sw::unique_ptr<int32>> && std::is_nothrow_move_constructible_v<sw::shared_ptr<int32>> );
+    static_assert( std::is_copy_constructible_v<sw::unique_ptr<int32>> == false );
+    static_assert( sw::is_bitwise_relocatable_v<sw::unique_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::shared_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::weak_ptr<int32>> );
+    static_assert( std::is_convertible_v<sw::unique_ptr<OverAlignedDerived>, sw::unique_ptr<DefaultAlignedBase>> );
+    static_assert( std::is_convertible_v<sw::unique_ptr<DefaultAlignedBase>, sw::unique_ptr<OverAlignedDerived>> == false );
+    static_assert( std::is_convertible_v<sw::shared_ptr<DefaultAlignedBase>, sw::shared_ptr<OverAlignedDerived>> == false );
 } // namespace
 
 /**
@@ -684,22 +726,6 @@ SW_TEST_CASE( MemoryTest, MakeUniqueHonoursOverAlignmentAndFreesWithTheSameHeap 
     lines.resize( 5 );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( lines.data() ) % 64 ) );
 }
-
-namespace
-{
-    /** @brief 기본 정렬 기반 형식입니다(과정렬 파생을 기반 포인터로 지우는 테스트). */
-    struct DefaultAlignedBase
-    {
-        int32 _baseValue{ 3 };
-        virtual ~DefaultAlignedBase() = default;
-    };
-
-    /** @brief 64 바이트 정렬 파생 형식입니다. 정렬 할당으로 잡히고 기반 해제자로 풀린다. */
-    struct alignas( 64 ) OverAlignedDerived final : public DefaultAlignedBase
-    {
-        int32 _derivedValue{ 9 };
-    };
-} // namespace
 
 /**
  * @brief [MemoryTest] 해제 길이 하나라 정렬 블록 · 과정렬 파생을 기반 포인터로 지우는 소유자도 같은 `Memory::free` 로 푼다
@@ -871,38 +897,6 @@ SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
     SW_EXPECT_EQUAL( uint64{ 30 }, innerBytes );
     SW_EXPECT_EQUAL( uint64{ 100 }, outerBytes );
 }
-
-namespace
-{
-    /** @brief 놓인 횟수를 셉니다. */
-    struct DestroyCounter
-    {
-        sw::atomic<uint32>* _pDestroyCount;
-        explicit DestroyCounter( sw::atomic<uint32>* pDestroyCount )
-            : _pDestroyCount{ pDestroyCount }
-        {
-        }
-        ~DestroyCounter() { _pDestroyCount->fetch_add( 1 ); }
-    };
-
-    struct SmartSelf : public sw::enable_shared_from_this<SmartSelf>
-    {
-        int32 _value{ 5 };
-    };
-
-    struct alignas( 64 ) SmartThrowing
-    {
-        SmartThrowing() { throw std::bad_alloc(); }
-    };
-
-    static_assert( sizeof( sw::unique_ptr<int32> ) == sizeof( void* ) );
-    static_assert( std::is_nothrow_move_constructible_v<sw::unique_ptr<int32>> && std::is_nothrow_move_constructible_v<sw::shared_ptr<int32>> );
-    static_assert( std::is_copy_constructible_v<sw::unique_ptr<int32>> == false );
-    static_assert( sw::is_bitwise_relocatable_v<sw::unique_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::shared_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::weak_ptr<int32>> );
-    static_assert( std::is_convertible_v<sw::unique_ptr<OverAlignedDerived>, sw::unique_ptr<DefaultAlignedBase>> );
-    static_assert( std::is_convertible_v<sw::unique_ptr<DefaultAlignedBase>, sw::unique_ptr<OverAlignedDerived>> == false );
-    static_assert( std::is_convertible_v<sw::shared_ptr<DefaultAlignedBase>, sw::shared_ptr<OverAlignedDerived>> == false );
-} // namespace
 
 /**
  * @brief [MemoryTest] shared_ptr · weak_ptr 의 참조 수, 만료, 자기 대입, 별칭

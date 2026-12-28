@@ -272,40 +272,40 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
 /** @brief [NetSnapshotRevisionTest] 확인한 기준이 있으면 바뀐 조각만 싣고 복원이 서버와 같다 — 여러 틱을 건너뛰어도, 크기가 바뀌면 통째로 싣는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
 {
-    NetSnapshotRevisionTestFixture rig;
+    NetSnapshotRevisionTestFixture fixture;
     vector<uint8>              bytes = NetSnapshotRevisionTestInternal::makeBytes( 5, 66 ); // 마지막 조각은 2 바이트다
-    const auto                 send  = [&rig, &bytes]( uint32 tick )
+    const auto                 send  = [&fixture, &bytes]( uint32 tick )
     {
-        rig._server.beginTick( tick );
-        rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
-        rig._server.endTick();
-        rig._server.sendSnapshots();
-        rig.pollUntilDelivered();
-        const NetObjectState* pNetObject = rig._client.getLatest() != nullptr ? rig._client.getLatest()->findNetObject( 1 ) : nullptr;
+        fixture._server.beginTick( tick );
+        fixture._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
+        fixture._server.endTick();
+        fixture._server.sendSnapshots();
+        fixture.pollUntilDelivered();
+        const NetObjectState* pNetObject = fixture._client.getLatest() != nullptr ? fixture._client.getLatest()->findNetObject( 1 ) : nullptr;
         SW_REQUIRE_NOT_NULL( pNetObject );
         SW_EXPECT_TRUE( pNetObject->_buffer == bytes );
     };
     send( 1 );
     send( 2 );
-    const size_t idleBytes = rig._receivedBytes;
+    const size_t idleBytes = fixture._receivedBytes;
 
     bytes[9]  = 77; // 조각 2
     bytes[65] = 78; // 마지막 조각(2 바이트)
     send( 3 );
-    SW_EXPECT_TRUE( rig._receivedBytes > idleBytes );
-    SW_EXPECT_TRUE( rig._receivedBytes < idleBytes + 16 ); // id + 마스크 17 비트 + 6 바이트와 두 길이 칸 — 통째(66 바이트)가 아니다
+    SW_EXPECT_TRUE( fixture._receivedBytes > idleBytes );
+    SW_EXPECT_TRUE( fixture._receivedBytes < idleBytes + 16 ); // id + 마스크 17 비트 + 6 바이트와 두 길이 칸 — 통째(66 바이트)가 아니다
 
     // 보내지 않은 틱 사이에 다른 조각 둘이 차례로 바뀌어도 기준 뒤에 바뀐 조각을 모두 싣는다.
     bytes[0] = 1;
-    rig._server.beginTick( 4 );
-    rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
-    rig._server.endTick();
+    fixture._server.beginTick( 4 );
+    fixture._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
+    fixture._server.endTick();
     bytes[20] = 2;
     send( 5 );
 
     bytes.push_back( 3 ); // 크기가 바뀌면 조각으로 이을 수 없다
     send( 6 );
-    SW_EXPECT_TRUE( rig._receivedBytes > idleBytes + 60 );
+    SW_EXPECT_TRUE( fixture._receivedBytes > idleBytes + 60 );
 }
 
 /** @brief [NetSnapshotRevisionTest] 기준에 없는 복제 객체를 가리키는 조각은 기준을 기다리고, 기준의 크기와 맞지 않는 조각은 깨진 델타다. */
@@ -442,23 +442,23 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
 /** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedNetObject )
 {
-    NetSnapshotRevisionTestFixture rig;
-    rig.sendTick( 1, 0, 0 );
-    const size_t fullBytes = rig._receivedBytes;
-    SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( rig._client ) );
+    NetSnapshotRevisionTestFixture fixture;
+    fixture.sendTick( 1, 0, 0 );
+    const size_t fullBytes = fixture._receivedBytes;
+    SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( fixture._client ) );
     vector<int32> connections;
-    rig._cluster.getServer().collectConnected( connections );
+    fixture._cluster.getServer().collectConnected( connections );
     SW_REQUIRE_EQUAL( size_t{ 1 }, connections.size() );
-    SW_EXPECT_EQUAL( uint32{ 1 }, rig._server.getAckedTick( connections.front() ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, fixture._server.getAckedTick( connections.front() ) );
 
-    rig.sendTick( 2, 4, 200 ); // 복제 객체 4 만 바뀐다
-    const size_t changedBytes = rig._receivedBytes;
-    rig.sendTick( 3, 4, 200 ); // 바뀐 것 없음
-    const size_t idleBytes = rig._receivedBytes;
+    fixture.sendTick( 2, 4, 200 ); // 복제 객체 4 만 바뀐다
+    const size_t changedBytes = fixture._receivedBytes;
+    fixture.sendTick( 3, 4, 200 ); // 바뀐 것 없음
+    const size_t idleBytes = fixture._receivedBytes;
     SW_EXPECT_TRUE( changedBytes > idleBytes + 32 );             // 바뀐 복제 객체 하나의 상태가 실렸다
     SW_EXPECT_TRUE( changedBytes < idleBytes + 32 + 16 );        // 그 하나뿐이다
     SW_EXPECT_TRUE( fullBytes > idleBytes + size_t{ 10 } * 32 ); // 첫 스냅샷은 기준 없이 열 개 모두
-    const NetSnapshot* pLatest = rig._client.getLatest();
+    const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     const NetObjectState* pChanged = pLatest->findNetObject( 4 );
     SW_REQUIRE_NOT_NULL( pChanged );
@@ -563,47 +563,46 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
  */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEveryRemote )
 {
-    using Rig = NetSnapshotOutageTestFixture;
-    Rig    rig;
+    NetSnapshotOutageTestFixture    fixture;
     uint32 tick = 0;
     // 확인이 오가는 동안 예산(틱마다 몇 개)으로 열 개가 모두 건너간다.
-    const auto hasEveryNetObject = [&rig]
+    const auto hasEveryNetObject = [&fixture]
     {
-        const NetSnapshot* pLatest = rig._client.getLatest();
-        return pLatest != nullptr && pLatest->_netObjects.size() == Rig::kNetObjectCount;
+        const NetSnapshot* pLatest = fixture._client.getLatest();
+        return pLatest != nullptr && pLatest->_netObjects.size() == NetSnapshotOutageTestFixture::kNetObjectCount;
     };
     for ( uint32 round = 0; round < 30 && hasEveryNetObject() == false; ++round )
     {
-        rig.sendTickOfValue( ++tick, 1, true );
+        fixture.sendTickOfValue( ++tick, 1, true );
     }
     SW_REQUIRE_TRUE( hasEveryNetObject() );
-    rig.syncRemoteTable();
-    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, rig._table.getCount() );
+    fixture.syncRemoteTable();
+    SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
 
     // 확인이 끊긴다. 객체는 틱마다 모두 바뀐다. 기록(4 틱)이 밀려난 뒤로는 서버가 기준 없이 예산만큼만 싣는다.
-    const uint32 ackedBeforeOutage = rig._server.getAckedTick( rig._connectionID );
+    const uint32 ackedBeforeOutage = fixture._server.getAckedTick( fixture._connectionID );
     uint32       carriedTickCount  = 0;
-    for ( int32 outageTick = 0; outageTick < Rig::kHistorySize + 6; ++outageTick )
+    for ( int32 outageTick = 0; outageTick < NetSnapshotOutageTestFixture::kHistorySize + 6; ++outageTick )
     {
         ++tick;
-        rig.sendTickOfValue( tick, static_cast<uint8>( 100u + tick ), false );
-        const NetSnapshot* pLatest = rig._client.getLatest();
+        fixture.sendTickOfValue( tick, static_cast<uint8>( 100u + tick ), false );
+        const NetSnapshot* pLatest = fixture._client.getLatest();
         SW_REQUIRE_NOT_NULL( pLatest );
         SW_EXPECT_EQUAL( tick, pLatest->_tick );                                                // 스냅샷은 계속 닿는다(끊긴 것은 확인 쪽이다)
-        SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_netObjects.size() ); // 못 실린 것도 남아 있다
-        carriedTickCount += rig.countCarried() > 0 ? 1u : 0u;
-        rig.syncRemoteTable();
+        SW_EXPECT_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, pLatest->_netObjects.size() ); // 못 실린 것도 남아 있다
+        carriedTickCount += fixture.countCarried() > 0 ? 1u : 0u;
+        fixture.syncRemoteTable();
     }
-    SW_EXPECT_EQUAL( ackedBeforeOutage, rig._server.getAckedTick( rig._connectionID ) ); // 서버는 그동안 확인을 받지 못했다
+    SW_EXPECT_EQUAL( ackedBeforeOutage, fixture._server.getAckedTick( fixture._connectionID ) ); // 서버는 그동안 확인을 받지 못했다
     SW_EXPECT_TRUE( carriedTickCount > 0 );                                              // 일부만 실린 기준 없는 본문이 실제로 왔다
-    SW_EXPECT_EQUAL( 0u, rig._destroyedCount );
+    SW_EXPECT_EQUAL( 0u, fixture._destroyedCount );
 
     // 확인이 돌아온다. 값이 멈추면 몇 틱 안에 열 개가 모두 서버의 값이 되고 이어 둔 표시가 내려간다.
     constexpr uint8 kFinalValue = 200;
-    const auto      hasFinalValues     = [&rig]
+    const auto      hasFinalValues     = [&fixture]
     {
-        const NetSnapshot* pLatest  = rig._client.getLatest();
-        bool               bFinal = pLatest != nullptr && pLatest->_netObjects.size() == Rig::kNetObjectCount && rig.countCarried() == 0;
+        const NetSnapshot* pLatest  = fixture._client.getLatest();
+        bool               bFinal = pLatest != nullptr && pLatest->_netObjects.size() == NetSnapshotOutageTestFixture::kNetObjectCount && fixture.countCarried() == 0;
         for ( size_t index = 0; bFinal && index < pLatest->_netObjects.size(); ++index )
         {
             bFinal = pLatest->_netObjects[index]._buffer == NetSnapshotRevisionTestInternal::makeBytes( kFinalValue, 32 );
@@ -612,14 +611,14 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEve
     };
     for ( uint32 round = 0; round < 30 && hasFinalValues() == false; ++round )
     {
-        rig.sendTickOfValue( ++tick, kFinalValue, true );
-        rig.syncRemoteTable();
+        fixture.sendTickOfValue( ++tick, kFinalValue, true );
+        fixture.syncRemoteTable();
     }
     SW_EXPECT_TRUE( hasFinalValues() );
-    SW_EXPECT_TRUE( rig._server.getAckedTick( rig._connectionID ) > ackedBeforeOutage );
-    SW_EXPECT_EQUAL( 0u, rig._destroyedCount ); // 끊겼다 돌아오는 내내 하나도 거두지 않았다
-    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, rig._table.getCount() );
-    for ( const OutageRemote& remote : rig._table.getEntries() )
+    SW_EXPECT_TRUE( fixture._server.getAckedTick( fixture._connectionID ) > ackedBeforeOutage );
+    SW_EXPECT_EQUAL( 0u, fixture._destroyedCount ); // 끊겼다 돌아오는 내내 하나도 거두지 않았다
+    SW_REQUIRE_EQUAL( size_t{ NetSnapshotOutageTestFixture::kNetObjectCount }, fixture._table.getCount() );
+    for ( const OutageRemote& remote : fixture._table.getEntries() )
     {
         SW_EXPECT_EQUAL( 1u, remote._spawnCount ); // 다시 세운 것도 없다
     }

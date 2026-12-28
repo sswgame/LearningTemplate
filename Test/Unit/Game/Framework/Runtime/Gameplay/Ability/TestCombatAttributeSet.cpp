@@ -123,17 +123,17 @@ namespace
  */
 SW_TEST_CASE( CombatAttributeSetTest, DefaultsMatchTheDocumentedValues )
 {
-    const CombatFixture rig;
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::maxHealth() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::mana() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::maxMana() ) );
-    SW_EXPECT_EQUAL( 10.0f, rig.current( CombatAttributes::attackPower() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::armor() ) );
-    SW_EXPECT_EQUAL( 5.0f, rig.current( CombatAttributes::moveSpeed() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::incomingHealing() ) );
-    SW_EXPECT_FALSE( rig.isDead() );
+    const CombatFixture fixture;
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::maxHealth() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::mana() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::maxMana() ) );
+    SW_EXPECT_EQUAL( 10.0f, fixture.current( CombatAttributes::attackPower() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::armor() ) );
+    SW_EXPECT_EQUAL( 5.0f, fixture.current( CombatAttributes::moveSpeed() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::incomingHealing() ) );
+    SW_EXPECT_FALSE( fixture.isDead() );
 }
 
 /**
@@ -161,17 +161,17 @@ SW_TEST_CASE( CombatAttributeSetTest, UnattachedSetClampsOnlyTheFloor )
  */
 SW_TEST_CASE( CombatAttributeSetTest, ValuesStayWithinTheirRange )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 500.0f ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.base( CombatAttributes::health() ) );
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::mana(), -5.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::mana() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::mana() ) );
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::moveSpeed(), -1.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::moveSpeed() ) );
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), -1.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::maxHealth() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) ); // 최대치를 따라 내려왔다
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 500.0f ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.base( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::mana(), -5.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::mana() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::mana() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::moveSpeed(), -1.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::moveSpeed() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), -1.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::maxHealth() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) ); // 최대치를 따라 내려왔다
 }
 
 /**
@@ -179,15 +179,15 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesStayWithinTheirRange )
  */
 SW_TEST_CASE( CombatAttributeSetTest, LoweringMaximumPullsCurrentDownRaisingDoesNotFill )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 60.0f ) );
-    SW_EXPECT_EQUAL( 60.0f, rig.base( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 60.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 200.0f ) );
-    SW_EXPECT_EQUAL( 60.0f, rig.current( CombatAttributes::health() ) );
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 60.0f ) );
+    SW_EXPECT_EQUAL( 60.0f, fixture.base( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 60.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 200.0f ) );
+    SW_EXPECT_EQUAL( 60.0f, fixture.current( CombatAttributes::health() ) );
 
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::maxMana(), 30.0f ) );
-    SW_EXPECT_EQUAL( 30.0f, rig.current( CombatAttributes::mana() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::maxMana(), 30.0f ) );
+    SW_EXPECT_EQUAL( 30.0f, fixture.current( CombatAttributes::mana() ) );
 }
 
 /**
@@ -195,17 +195,17 @@ SW_TEST_CASE( CombatAttributeSetTest, LoweringMaximumPullsCurrentDownRaisingDoes
  */
 SW_TEST_CASE( CombatAttributeSetTest, MaximumBuffRemovalPullsHealthBack )
 {
-    CombatFixture            rig;
-    const ActiveEffectHandle handle = rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::maxHealth(), 50.0f );
-    SW_EXPECT_EQUAL( 150.0f, rig.current( CombatAttributes::maxHealth() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) ); // 버프만으로는 차오르지 않는다
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 150.0f ) );
-    SW_EXPECT_EQUAL( 150.0f, rig.current( CombatAttributes::health() ) );
+    CombatFixture            fixture;
+    const ActiveEffectHandle handle = fixture.apply( EffectDurationPolicy::Infinite, CombatAttributes::maxHealth(), 50.0f );
+    SW_EXPECT_EQUAL( 150.0f, fixture.current( CombatAttributes::maxHealth() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) ); // 버프만으로는 차오르지 않는다
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 150.0f ) );
+    SW_EXPECT_EQUAL( 150.0f, fixture.current( CombatAttributes::health() ) );
 
-    SW_EXPECT_TRUE( rig._pAbilities->removeActiveEffect( handle ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::maxHealth() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.base( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::maxHealth() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.base( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) );
 }
 
 /**
@@ -213,14 +213,14 @@ SW_TEST_CASE( CombatAttributeSetTest, MaximumBuffRemovalPullsHealthBack )
  */
 SW_TEST_CASE( CombatAttributeSetTest, LoweringMaximumClampsCurrentRaisedByAnEffect )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 80.0f ) );
-    (void)rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), 30.0f );
-    SW_REQUIRE_TRUE( rig.current( CombatAttributes::health() ) == 100.0f ); // 80 + 30 이 최대치에 잘렸다
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 80.0f ) );
+    (void)fixture.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), 30.0f );
+    SW_REQUIRE_TRUE( fixture.current( CombatAttributes::health() ) == 100.0f ); // 80 + 30 이 최대치에 잘렸다
 
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 90.0f ) );
-    SW_EXPECT_EQUAL( 80.0f, rig.base( CombatAttributes::health() ) ); // base 는 범위 안이라 그대로다
-    SW_EXPECT_EQUAL( 90.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::maxHealth(), 90.0f ) );
+    SW_EXPECT_EQUAL( 80.0f, fixture.base( CombatAttributes::health() ) ); // base 는 범위 안이라 그대로다
+    SW_EXPECT_EQUAL( 90.0f, fixture.current( CombatAttributes::health() ) );
 }
 
 /**
@@ -228,19 +228,19 @@ SW_TEST_CASE( CombatAttributeSetTest, LoweringMaximumClampsCurrentRaisedByAnEffe
  */
 SW_TEST_CASE( CombatAttributeSetTest, IncomingDamageMovesToHealthAndClears )
 {
-    CombatFixture rig;
-    rig.applyInstant( CombatAttributes::incomingDamage(), 30.0f );
-    SW_EXPECT_EQUAL( 70.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_EQUAL( 30.0f, rig._lastHitMagnitude );
-    SW_EXPECT_TRUE( rig._lastHitInstigator == rig._pAbilities->getOwner().getHandle() ); // 스펙을 만든 쪽
-    SW_EXPECT_TRUE( rig._lastHitTarget == rig._pAbilities->getOwner().getHandle() );
+    CombatFixture fixture;
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 30.0f );
+    SW_EXPECT_EQUAL( 70.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_EQUAL( 30.0f, fixture._lastHitMagnitude );
+    SW_EXPECT_TRUE( fixture._lastHitInstigator == fixture._pAbilities->getOwner().getHandle() ); // 스펙을 만든 쪽
+    SW_EXPECT_TRUE( fixture._lastHitTarget == fixture._pAbilities->getOwner().getHandle() );
 
-    rig.applyInstant( CombatAttributes::incomingDamage(), 5.0f );
-    SW_EXPECT_EQUAL( 65.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._eventTags.size() );
-    SW_EXPECT_FALSE( rig.isDead() );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 5.0f );
+    SW_EXPECT_EQUAL( 65.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._eventTags.size() );
+    SW_EXPECT_FALSE( fixture.isDead() );
 }
 
 /**
@@ -248,12 +248,12 @@ SW_TEST_CASE( CombatAttributeSetTest, IncomingDamageMovesToHealthAndClears )
  */
 SW_TEST_CASE( CombatAttributeSetTest, NonPositiveDamageIsIgnored )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
-    rig.applyInstant( CombatAttributes::incomingDamage(), -10.0f );
-    SW_EXPECT_EQUAL( 50.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_TRUE( rig._eventTags.empty() );
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), -10.0f );
+    SW_EXPECT_EQUAL( 50.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_TRUE( fixture._eventTags.empty() );
 }
 
 /**
@@ -261,22 +261,22 @@ SW_TEST_CASE( CombatAttributeSetTest, NonPositiveDamageIsIgnored )
  */
 SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
 {
-    CombatFixture                  rig;
+    CombatFixture                  fixture;
     unique_ptr<CombatProbeAbility> pAbility = make_unique<CombatProbeAbility>();
     CombatProbeAbility&            ability  = *pAbility;
-    const AbilitySpecHandle        handle   = rig._pAbilities->giveAbility( std::move( pAbility ) );
-    SW_REQUIRE_TRUE( rig._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+    const AbilitySpecHandle        handle   = fixture._pAbilities->giveAbility( std::move( pAbility ) );
+    SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
 
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 20.0f ) );
-    rig.applyInstant( CombatAttributes::incomingDamage(), 50.0f );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 20.0f ) );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 50.0f );
 
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 20.0f, rig._lastHitMagnitude );
-    SW_EXPECT_TRUE( rig.isDead() );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture._lastHitMagnitude );
+    SW_EXPECT_TRUE( fixture.isDead() );
     SW_EXPECT_EQUAL( 1u, ability._cancelledCount );
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._eventTags.size() );
-    SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getHitEventTag() );
-    SW_EXPECT_TRUE( rig._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._eventTags.size() );
+    SW_EXPECT_TRUE( fixture._eventTags[0] == CombatAttributeSet::getHitEventTag() );
+    SW_EXPECT_TRUE( fixture._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
 }
 
 /**
@@ -284,19 +284,19 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalDamageReportsActualLossThenDies )
  */
 SW_TEST_CASE( CombatAttributeSetTest, DeadOwnerIgnoresDamageAndHealing )
 {
-    CombatFixture rig;
-    rig.applyInstant( CombatAttributes::incomingDamage(), 100.0f );
-    SW_REQUIRE_TRUE( rig.isDead() );
-    const size_t eventCount = rig._eventTags.size();
+    CombatFixture fixture;
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 100.0f );
+    SW_REQUIRE_TRUE( fixture.isDead() );
+    const size_t eventCount = fixture._eventTags.size();
 
-    rig.applyInstant( CombatAttributes::incomingDamage(), 10.0f );
-    rig.applyInstant( CombatAttributes::incomingHealing(), 40.0f );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 10.0f );
+    fixture.applyInstant( CombatAttributes::incomingHealing(), 40.0f );
 
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingHealing() ) );
-    SW_EXPECT_EQUAL( eventCount, rig._eventTags.size() );
-    SW_EXPECT_EQUAL( 1, rig._pAbilities->getOwnedTagCounts().getCount( TargetFilter::getDeadTag() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingHealing() ) );
+    SW_EXPECT_EQUAL( eventCount, fixture._eventTags.size() );
+    SW_EXPECT_EQUAL( 1, fixture._pAbilities->getOwnedTagCounts().getCount( TargetFilter::getDeadTag() ) );
 }
 
 /**
@@ -304,18 +304,18 @@ SW_TEST_CASE( CombatAttributeSetTest, DeadOwnerIgnoresDamageAndHealing )
  */
 SW_TEST_CASE( CombatAttributeSetTest, IncomingHealingMovesToHealthUpToMaximum )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
-    rig.applyInstant( CombatAttributes::incomingHealing(), 20.0f );
-    SW_EXPECT_EQUAL( 70.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingHealing() ) );
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    fixture.applyInstant( CombatAttributes::incomingHealing(), 20.0f );
+    SW_EXPECT_EQUAL( 70.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingHealing() ) );
 
-    rig.applyInstant( CombatAttributes::incomingHealing(), 500.0f );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) );
+    fixture.applyInstant( CombatAttributes::incomingHealing(), 500.0f );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) );
 
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
-    rig.applyInstant( CombatAttributes::incomingHealing(), -20.0f );
-    SW_EXPECT_EQUAL( 50.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    fixture.applyInstant( CombatAttributes::incomingHealing(), -20.0f );
+    SW_EXPECT_EQUAL( 50.0f, fixture.current( CombatAttributes::health() ) );
 }
 
 /**
@@ -323,13 +323,13 @@ SW_TEST_CASE( CombatAttributeSetTest, IncomingHealingMovesToHealthUpToMaximum )
  */
 SW_TEST_CASE( CombatAttributeSetTest, InvulnerableOwnerTakesNoHitAndDoesNotDie )
 {
-    CombatFixture rig;
-    rig._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
-    rig.applyInstant( CombatAttributes::incomingDamage(), 500.0f );
-    SW_EXPECT_EQUAL( 100.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_TRUE( rig._eventTags.empty() );
-    SW_EXPECT_FALSE( rig.isDead() );
+    CombatFixture fixture;
+    fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 500.0f );
+    SW_EXPECT_EQUAL( 100.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_TRUE( fixture._eventTags.empty() );
+    SW_EXPECT_FALSE( fixture.isDead() );
 }
 
 /**
@@ -338,26 +338,26 @@ SW_TEST_CASE( CombatAttributeSetTest, InvulnerableOwnerTakesNoHitAndDoesNotDie )
 SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
 {
     {
-        CombatFixture rig;
-        rig.applyInstant( CombatAttributes::health(), -500.0f );
-        SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-        SW_EXPECT_TRUE( rig.isDead() );
-        SW_REQUIRE_EQUAL( size_t( 1 ), rig._eventTags.size() );
-        SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getDeathEventTag() );
-        rig.applyInstant( CombatAttributes::health(), -10.0f ); // 이미 쓰러졌다 — 다시 죽지 않는다
-        SW_EXPECT_EQUAL( size_t( 1 ), rig._eventTags.size() );
+        CombatFixture fixture;
+        fixture.applyInstant( CombatAttributes::health(), -500.0f );
+        SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+        SW_EXPECT_TRUE( fixture.isDead() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), fixture._eventTags.size() );
+        SW_EXPECT_TRUE( fixture._eventTags[0] == CombatAttributeSet::getDeathEventTag() );
+        fixture.applyInstant( CombatAttributes::health(), -10.0f ); // 이미 쓰러졌다 — 다시 죽지 않는다
+        SW_EXPECT_EQUAL( size_t( 1 ), fixture._eventTags.size() );
     }
     {
-        CombatFixture rig;
-        (void)rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::maxHealth(), -100.0f );
-        SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-        SW_EXPECT_TRUE( rig.isDead() );
+        CombatFixture fixture;
+        (void)fixture.apply( EffectDurationPolicy::Infinite, CombatAttributes::maxHealth(), -100.0f );
+        SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+        SW_EXPECT_TRUE( fixture.isDead() );
     }
     {
-        CombatFixture rig;
-        SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 0.0f ) );
-        SW_EXPECT_TRUE( rig.isDead() );
-        SW_EXPECT_EQUAL( size_t( 1 ), rig._eventTags.size() );
+        CombatFixture fixture;
+        SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 0.0f ) );
+        SW_EXPECT_TRUE( fixture.isDead() );
+        SW_EXPECT_EQUAL( size_t( 1 ), fixture._eventTags.size() );
     }
 }
 
@@ -367,14 +367,14 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
  */
 SW_TEST_CASE( CombatAttributeSetTest, DamageThatEmptiesDebuffedHealthKills )
 {
-    CombatFixture rig;
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
-    (void)rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), -30.0f );
-    SW_REQUIRE_TRUE( rig.current( CombatAttributes::health() ) == 20.0f );
+    CombatFixture fixture;
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    (void)fixture.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), -30.0f );
+    SW_REQUIRE_TRUE( fixture.current( CombatAttributes::health() ) == 20.0f );
 
-    rig.applyInstant( CombatAttributes::incomingDamage(), 25.0f );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_TRUE( rig.isDead() );
+    fixture.applyInstant( CombatAttributes::incomingDamage(), 25.0f );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture.isDead() );
 }
 
 /**
@@ -383,22 +383,22 @@ SW_TEST_CASE( CombatAttributeSetTest, DamageThatEmptiesDebuffedHealthKills )
  */
 SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
 {
-    CombatFixture rig;
-    GameObject*   pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
+    CombatFixture fixture;
+    GameObject*   pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
     HitInfo       hit;
     hit._pInstigator      = pAttacker;
     hit._type             = hashed_string( "Hazard" );
     hit._damage           = 10.0f;
     hit._damageMultiplier = 2.0f;
-    CharacterHitResult::deliverHit( rig._pAbilities->getOwner(), hit );
-    SW_EXPECT_EQUAL( 80.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
-    SW_EXPECT_EQUAL( 20.0f, rig._lastHitMagnitude );
-    SW_EXPECT_TRUE( rig._lastHitInstigator == pAttacker->getHandle() );
+    CharacterHitResult::deliverHit( fixture._pAbilities->getOwner(), hit );
+    SW_EXPECT_EQUAL( 80.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 0.0f, fixture.base( CombatAttributes::incomingDamage() ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture._lastHitMagnitude );
+    SW_EXPECT_TRUE( fixture._lastHitInstigator == pAttacker->getHandle() );
 
-    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::armor(), 100.0f ) ); // 피해 공식은 어빌리티 피해와 같다 — 방어 100 이면 절반
-    CharacterHitResult::deliverHit( rig._pAbilities->getOwner(), hit );
-    SW_EXPECT_EQUAL( 70.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture._pAbilities->setAttributeBaseValue( CombatAttributes::armor(), 100.0f ) ); // 피해 공식은 어빌리티 피해와 같다 — 방어 100 이면 절반
+    CharacterHitResult::deliverHit( fixture._pAbilities->getOwner(), hit );
+    SW_EXPECT_EQUAL( 70.0f, fixture.current( CombatAttributes::health() ) );
 }
 
 /**
@@ -408,8 +408,8 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
  */
 SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
 {
-    CombatFixture      rig;
-    GameObject& owner = rig._pAbilities->getOwner();
+    CombatFixture      fixture;
+    GameObject& owner = fixture._pAbilities->getOwner();
     uint32             hitCount   = 0;
     uint32             fatalCount = 0;
     float3             fatalDirection{};
@@ -424,18 +424,18 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     hit._damage    = 500.0f;
     hit._direction = float3{ 1.0f, 0.0f, 0.0f };
     CharacterHitResult::deliverHit( owner, hit );
-    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
-    SW_EXPECT_TRUE( rig.isDead() );
+    SW_EXPECT_EQUAL( 0.0f, fixture.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( fixture.isDead() );
     SW_EXPECT_EQUAL( 1u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( 1.0f, fatalDirection._x ); // 치명 사건은 맞힌 자리를 싣는다(래그돌 충격 방향)
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._eventTags.size() );
-    SW_EXPECT_TRUE( rig._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._eventTags.size() );
+    SW_EXPECT_TRUE( fixture._eventTags[1] == CombatAttributeSet::getDeathEventTag() );
 
     CharacterHitResult::deliverHit( owner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
     SW_EXPECT_EQUAL( 2u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._eventTags.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._eventTags.size() );
 }
 
 /**
@@ -450,12 +450,12 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
-    CombatFixture           rig;
-    GameObject& owner = rig._pAbilities->getOwner();
-    GameObject*             pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
+    CombatFixture           fixture;
+    GameObject& owner = fixture._pAbilities->getOwner();
+    GameObject*             pAttacker = fixture._manager.createGameObject( hashed_string( "Attacker" ) );
     TickProbeTestComponent* pProbe    = owner.addComponent<TickProbeTestComponent>();
     SW_REQUIRE_NOT_NULL( pProbe );
-    rig._manager.beginPlay();
+    fixture._manager.beginPlay();
 
     uint32             fatalCount = 0;
     const GameObject*  pFatalInstigator{ nullptr };
@@ -480,11 +480,11 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         damageCountInTick = damageEventCount;
     };
     pProbe->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]() { tick(); } );
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( 0u, fatalCountInTick );
     SW_EXPECT_EQUAL( 0u, damageCountInTick );
-    SW_EXPECT_TRUE( rig.isDead() );
+    SW_EXPECT_TRUE( fixture.isDead() );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_TRUE( pFatalInstigator == pAttacker );
     dispatcher.processEvents();
@@ -494,24 +494,24 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
 /** @brief [CombatAttributeSetTest] 남의 틱에서 보낸 게임플레이 이벤트는 쓰기 가능한 매니저를 꺼내지 않고 틱 뒤에 대상에 닿는다 */
 SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesAfterTheTick )
 {
-    CombatFixture           rig;
-    TickProbeTestComponent* pProbe = rig._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickProbeTestComponent>();
+    CombatFixture           fixture;
+    TickProbeTestComponent* pProbe = fixture._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickProbeTestComponent>();
     SW_REQUIRE_NOT_NULL( pProbe );
-    rig._manager.beginPlay();
+    fixture._manager.beginPlay();
 
     size_t eventCountInTick = 99;
-    pProbe->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&rig, &eventCountInTick]()
+    pProbe->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&fixture, &eventCountInTick]()
             {
         AbilityEventData payload;
         payload._eventTag = CombatAttributeSet::getHitEventTag();
-        AbilitySystemComponent::sendGameplayEventToTarget( rig._pAbilities, payload._eventTag, payload );
-        eventCountInTick = rig._eventTags.size();
+        AbilitySystemComponent::sendGameplayEventToTarget( fixture._pAbilities, payload._eventTag, payload );
+        eventCountInTick = fixture._eventTags.size();
     } );
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( size_t( 0 ), eventCountInTick );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._eventTags.size() );
-    SW_EXPECT_TRUE( rig._eventTags[0] == CombatAttributeSet::getHitEventTag() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._eventTags.size() );
+    SW_EXPECT_TRUE( fixture._eventTags[0] == CombatAttributeSet::getHitEventTag() );
 }
 
 /** @brief [CombatAttributeSetTest] 기본 능력치는 데이터다 — 일곱 값 가운데 하나라도 정하지 않은 세트는 붙지 않고, 데이터가 정한 값이 그대로 선다 */

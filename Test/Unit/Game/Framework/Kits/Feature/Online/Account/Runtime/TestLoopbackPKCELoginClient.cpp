@@ -164,10 +164,10 @@ namespace
 /** @brief [LoopbackPKCELoginClientTest] 인증 주소는 기존 쿼리 뒤에 response_type · client_id · 루프백 redirect_uri · scope · state · nonce · S256 challenge 를 덧붙인다 */
 SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
 {
-    PKCEFixture rig;
-    (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._browser._urls.size() );
-    const string& url = rig._browser._urls[0];
+    PKCEFixture fixture;
+    (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._browser._urls.size() );
+    const string& url = fixture._browser._urls[0];
     SW_EXPECT_TRUE( url.rfind( "https://accounts.example/o/oauth2/v2/auth?prompt=select_account&", 0 ) == 0 );
 
     const vector<HTTPHeader> queries = PKCETestUtil::readQuery( url );
@@ -175,7 +175,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
     SW_EXPECT_EQUAL( string( "code" ), PKCETestUtil::find( queries, "response_type" ) );
     SW_EXPECT_EQUAL( string( "desktop-client" ), PKCETestUtil::find( queries, "client_id" ) );
     StringBuilder<constant::buffer::kMax64> redirectURI;
-    redirectURI.appendFormat( "http://127.0.0.1:%#/callback", static_cast<int32>( PKCETestUtil::getRedirectPort( rig._login ) ) );
+    redirectURI.appendFormat( "http://127.0.0.1:%#/callback", static_cast<int32>( PKCETestUtil::getRedirectPort( fixture._login ) ) );
     SW_EXPECT_EQUAL( redirectURI.toString(), PKCETestUtil::find( queries, "redirect_uri" ) );
     SW_EXPECT_EQUAL( string( "openid profile" ), PKCETestUtil::find( queries, "scope" ) );
     SW_EXPECT_EQUAL( string( "S256" ), PKCETestUtil::find( queries, "code_challenge_method" ) );
@@ -183,11 +183,11 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
     SW_EXPECT_EQUAL( string( PKCETestUtil::kServerNonceText ), PKCETestUtil::find( queries, "nonce" ) ); // 서버가 낸 nonce 를 그대로 싣는다 — 스스로 짓지 않는다
     SW_EXPECT_NOT_EQUAL( PKCETestUtil::find( queries, "state" ), PKCETestUtil::find( queries, "nonce" ) );
     SW_EXPECT_EQUAL( size_t( 43 ), PKCETestUtil::find( queries, "code_challenge" ).size() ); // 32 바이트 요약의 base64url(채움 없음)
-    SW_EXPECT_TRUE( rig.takeResults().empty() );
+    SW_EXPECT_TRUE( fixture.takeResults().empty() );
 
     SW_EXPECT_LOG( "LoopbackPKCELoginClient.ExternalSignDidNot" );
-    rig._login.shutdown(); // 기다리던 로그인은 취소로 끝난다
-    const vector<PlatformLoginClientResult> results = rig.takeResults();
+    fixture._login.shutdown(); // 기다리던 로그인은 취소로 끝난다
+    const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_TRUE( results[0]._bCancelled == SW_TRUE );
 }
@@ -195,18 +195,18 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
 /** @brief [LoopbackPKCELoginClientTest] 맞는 state 의 리다이렉트 코드를 폼(grant_type · code · redirect_uri · client_id · code_verifier)으로 바꾸고, 티켓은 `id_token|nonce` 이며 challenge 는 그 verifier 의 요약이다 */
 SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
 {
-    PKCEFixture  rig;
-    const uint64 requestID = rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._browser._urls.size() );
-    const vector<HTTPHeader>                queries = PKCETestUtil::readQuery( rig._browser._urls[0] );
+    PKCEFixture  fixture;
+    const uint64 requestID = fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._browser._urls.size() );
+    const vector<HTTPHeader>                queries = PKCETestUtil::readQuery( fixture._browser._urls[0] );
     fixed_string<constant::buffer::kMax256> query;
     formatTruncated( query, "code=AUTH-CODE&state=%#", PKCETestUtil::find( queries, "state" ) );
-    rig.redirect( query.c_str() );
+    fixture.redirect( query.c_str() );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._redirectResponses.size() );
-    SW_EXPECT_EQUAL( HTTPConstant::kStatusOk, rig._redirectResponses[0].getStatusCode() ); // 브라우저에 "끝났다" 쪽이 뜬다
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._tokenRequests.size() );
-    const HTTPServerRequest& token = rig._tokenRequests[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._redirectResponses.size() );
+    SW_EXPECT_EQUAL( HTTPConstant::kStatusOk, fixture._redirectResponses[0].getStatusCode() ); // 브라우저에 "끝났다" 쪽이 뜬다
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._tokenRequests.size() );
+    const HTTPServerRequest& token = fixture._tokenRequests[0];
     SW_EXPECT_TRUE( token._method == HTTPMethod::Post );
     SW_EXPECT_EQUAL( string( "/token" ), token._path );
     const HTTPHeader* pContentType = token.findHeader( "Content-Type" );
@@ -226,7 +226,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     test::FakeNetSecurityProvider::computeFakeDigest( reinterpret_cast<const uint8*>( verifier.data() ), static_cast<int32>( verifier.size() ), digests );
     SW_EXPECT_EQUAL( Base64Util::encode( digests, sizeof( digests ), Base64Alphabet::URLSafe ), PKCETestUtil::find( queries, "code_challenge" ) );
 
-    const vector<PlatformLoginClientResult> results = rig.takeResults();
+    const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_EQUAL( requestID, results[0]._requestID );
     SW_EXPECT_TRUE( results[0]._bSucceeded == SW_TRUE );
@@ -250,12 +250,12 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ServerNonceAcceptsOnlyTheServerShape 
 /** @brief [LoopbackPKCELoginClientTest] 프로필 API 방식이면 티켓은 access_token 그대로이다 */
 SW_TEST_CASE( LoopbackPKCELoginClientTest, AccessTokenModeUsesTheAccessToken )
 {
-    PKCEFixture rig( false );
-    (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+    PKCEFixture fixture( false );
+    (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
     fixed_string<constant::buffer::kMax256> query;
-    formatTruncated( query, "code=C&state=%#", rig.getAuthorizationState() );
-    rig.redirect( query.c_str() );
-    const vector<PlatformLoginClientResult> results = rig.takeResults();
+    formatTruncated( query, "code=C&state=%#", fixture.getAuthorizationState() );
+    fixture.redirect( query.c_str() );
+    const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_TRUE( results[0]._bSucceeded == SW_TRUE );
     SW_EXPECT_EQUAL( string( "ACCESS" ), string( reinterpret_cast<const utf8*>( results[0]._ticket.data() ), results[0]._ticket.size() ) );
@@ -264,32 +264,32 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, AccessTokenModeUsesTheAccessToken )
 /** @brief [LoopbackPKCELoginClientTest] 모르는 state 는 400 이고 어떤 로그인도 바꾸지 않으며, 다른 경로는 404 다. 사용자가 거절하면(access_denied) 취소다 */
 SW_TEST_CASE( LoopbackPKCELoginClientTest, CraftedStateIsIgnoredAndDenialCancels )
 {
-    PKCEFixture rig;
-    (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-    rig.redirect( "code=STOLEN&state=forged" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._redirectResponses.size() );
-    SW_EXPECT_EQUAL( 400, rig._redirectResponses[0].getStatusCode() );
-    SW_EXPECT_TRUE( rig._tokenRequests.empty() );
-    SW_EXPECT_TRUE( rig.takeResults().empty() );
+    PKCEFixture fixture;
+    (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+    fixture.redirect( "code=STOLEN&state=forged" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._redirectResponses.size() );
+    SW_EXPECT_EQUAL( 400, fixture._redirectResponses[0].getStatusCode() );
+    SW_EXPECT_TRUE( fixture._tokenRequests.empty() );
+    SW_EXPECT_TRUE( fixture.takeResults().empty() );
 
     HTTPClientRequest                       other;
     StringBuilder<constant::buffer::kMax64> otherURL;
-    otherURL.appendFormat( "http://127.0.0.1:%#/favicon.ico", static_cast<int32>( PKCETestUtil::getRedirectPort( rig._login ) ) );
+    otherURL.appendFormat( "http://127.0.0.1:%#/favicon.ico", static_cast<int32>( PKCETestUtil::getRedirectPort( fixture._login ) ) );
     other._url = SecureURL::parseFromConfig( otherURL.view() ).value();
-    (void)rig._redirectSender.submitRequest( other );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._redirectResponses.size() );
-    SW_EXPECT_EQUAL( HTTPConstant::kStatusNotFound, rig._redirectResponses[1].getStatusCode() );
+    (void)fixture._redirectSender.submitRequest( other );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._redirectResponses.size() );
+    SW_EXPECT_EQUAL( HTTPConstant::kStatusNotFound, fixture._redirectResponses[1].getStatusCode() );
 
     SW_EXPECT_LOG( "LoopbackPKCELoginClient.ExternalSignDidNot" );
     fixed_string<constant::buffer::kMax256> query;
-    formatTruncated( query, "error=access_denied&state=%#", rig.getAuthorizationState() );
-    rig.redirect( query.c_str() );
-    const vector<PlatformLoginClientResult> results = rig.takeResults();
+    formatTruncated( query, "error=access_denied&state=%#", fixture.getAuthorizationState() );
+    fixture.redirect( query.c_str() );
+    const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_TRUE( results[0]._bSucceeded == SW_FALSE );
     SW_EXPECT_TRUE( results[0]._bCancelled == SW_TRUE );
-    SW_EXPECT_TRUE( rig._tokenRequests.empty() );
+    SW_EXPECT_TRUE( fixture._tokenRequests.empty() );
 }
 
 /** @brief [LoopbackPKCELoginClientTest] 토큰 주소가 거절하거나, 시한이 지나거나, 모르는 제공자이거나, 브라우저를 열지 못하면 실패로 한 번 끝난다 */
@@ -297,42 +297,42 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, FailuresEndTheLoginOnce )
 {
     SW_EXPECT_LOG( "LoopbackPKCELoginClient.ExternalSignDidNot" );
     {
-        PKCEFixture rig;
-        rig._tokenStatus = 400;
-        rig._tokenBody   = R"({"error":"invalid_grant"})";
-        (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+        PKCEFixture fixture;
+        fixture._tokenStatus = 400;
+        fixture._tokenBody   = R"({"error":"invalid_grant"})";
+        (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
         fixed_string<constant::buffer::kMax256> query;
-        formatTruncated( query, "code=C&state=%#", rig.getAuthorizationState() );
-        rig.redirect( query.c_str() );
-        const vector<PlatformLoginClientResult> results = rig.takeResults();
+        formatTruncated( query, "code=C&state=%#", fixture.getAuthorizationState() );
+        fixture.redirect( query.c_str() );
+        const vector<PlatformLoginClientResult> results = fixture.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
         SW_EXPECT_TRUE( results[0]._bSucceeded == SW_FALSE && results[0]._bCancelled == SW_FALSE );
         SW_EXPECT_TRUE( results[0]._ticket.empty() );
     }
     {
-        PKCEFixture rig;
-        (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-        rig.poll( kNow + Duration::fromMilliseconds( 4999 ) );
-        SW_EXPECT_TRUE( rig.takeResults().empty() );
-        rig.poll( kNow + Duration::fromMilliseconds( 5000 ) );
-        const vector<PlatformLoginClientResult> results = rig.takeResults();
+        PKCEFixture fixture;
+        (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+        fixture.poll( kNow + Duration::fromMilliseconds( 4999 ) );
+        SW_EXPECT_TRUE( fixture.takeResults().empty() );
+        fixture.poll( kNow + Duration::fromMilliseconds( 5000 ) );
+        const vector<PlatformLoginClientResult> results = fixture.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
         SW_EXPECT_TRUE( results[0]._bCancelled == SW_TRUE );
     }
     {
-        PKCEFixture rig;
-        (void)rig._login.beginLogin( "nobody", PKCETestUtil::makeServerNonce(), kNow );
-        SW_EXPECT_TRUE( rig._browser._urls.empty() );
-        rig._browser._bOpenOk = SW_FALSE;
-        (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-        const vector<PlatformLoginClientResult> results = rig.takeResults();
+        PKCEFixture fixture;
+        (void)fixture._login.beginLogin( "nobody", PKCETestUtil::makeServerNonce(), kNow );
+        SW_EXPECT_TRUE( fixture._browser._urls.empty() );
+        fixture._browser._bOpenOk = SW_FALSE;
+        (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+        const vector<PlatformLoginClientResult> results = fixture.takeResults();
         SW_REQUIRE_EQUAL( size_t( 2 ), results.size() );
         SW_EXPECT_EQUAL( string( "unknown provider" ), results[0]._failureText );
         SW_EXPECT_EQUAL( string( "could not open the system browser" ), results[1]._failureText );
-        rig._security._bHashOk = SW_FALSE;
-        rig._browser._bOpenOk  = SW_TRUE;
-        (void)rig._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
-        const vector<PlatformLoginClientResult> noHashes = rig.takeResults();
+        fixture._security._bHashOk = SW_FALSE;
+        fixture._browser._bOpenOk  = SW_TRUE;
+        (void)fixture._login.beginLogin( "google", PKCETestUtil::makeServerNonce(), kNow );
+        const vector<PlatformLoginClientResult> noHashes = fixture.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), noHashes.size() );
         SW_EXPECT_EQUAL( string( "could not make PKCE secrets" ), noHashes[0]._failureText );
     }

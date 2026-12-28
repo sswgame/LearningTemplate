@@ -13,7 +13,7 @@
 - 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
 - 현지화 프로젝트 줄을 `TextList` 로 옮긴다(`App --gather-text` 로 출처를 다시 모은다. `reports/w-left10.md` 남긴 것 1).
 - 대화 시나리오가 개발 명령 대신 입력 액션으로 고르게 하고, `failIs` 를 판 결과 대기에 건다(`reports/w-left10.md` 남긴 것 2 · 3).
-- 익명 네임스페이스가 둘 이상인 89 파일을 하나로 모은다.
+- 익명 네임스페이스가 둘 이상 남은 33 파일을 하나로 모은다(구조를 손으로 바꿔야 한다. `reports/w-anon.md` 남긴 것 1, `#if` 갈래만 다른 6 파일은 빌드마다 하나라 대상이 아니다): `*PassExecutor.cpp` 23(익명 블록의 열쇠 형식 → `sw` 의 `PassExecutorBody` 특수화 → 익명 블록의 등록 순서) · 사이의 선언에 기대는 7(`DevToolsClientSubsystem` · `RenderDiagnosticsVariables` · `RenderFrameVariables` · `AssetPaths` · `AssetComposition` · `AssetRemap` · `TestSharedAssetCache`) · 바깥 이름공간이 `sw` · `sw::editor` 로 갈린 2(`SequenceNetSimulationGame` · `NetSimulationSampleGame`) · Linux 만 짓는 `ATSPIAccessibilityBridge`.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 하위 레벨(`SceneSubLevelSubsystem`)의 기하를 주 씬의 내비에 반영한다.
 - 쿠킹 실행에서 세이브가 다른 레이어 구성을 얹으면 쿠킹본 내비가 거절되는 것을 타일별 입력 해시로 가른다.
@@ -35,7 +35,7 @@
   - `fn…` 매개변수 31 개 · `…List` / `…Array` 110 개와 `fieldList` · `optionList` 36 개 · `gv_` 접두어 · `PROPERTY( Name = "_arrUntilMs" )` 한 곳을 고친다.
   - 범위 밖에 남은 옛 습관을 고친다: `Scripts` 파이썬의 지역 이름 · Tools 의 JS · 생성 코드가 내는 `s_arr…` · `kArr…`.
   - 이름 계약(`NamingContractsBaseline` — try-out · mutable-query · failing-require, 목록 `reports/w-baseline-naming-contracts.tsv`)을 0 으로 줄인다. `DevMacrosBaseline`(허용 꼴 등록부) · `HeaderIncludeLimitsBaseline`(상한 표)은 줄이는 대상이 아니다. `NetFlowLog.cpp` 를 Dev 모듈로 옮길지 본다.
-- 고친 테스트 형식의 지역 변수 `rig` · `bench` · `probe`(ImGui 창 id `##EditorSelfTestProbe` · `kProbeWindowName` 포함)와 줄임말 `Fqn`(`typeFqn` · `findEnumByTypeFqn` · `_pTypeFqn`)을 고친다.
+- 테스트 형식 이름에 남은 `Probe`(`ScopeProbeSubsystem` · `InstanceStateProbeSubsystem` · `CompanionSenseProbeComponent` 와 그 지역 변수 `probe`)를 `Fixture` · `TestState` 류로 바꿀지 정하고, 주석 · 문장 속의 줄임말 `FQN` 을 풀어 쓴다(`reports/w-anon.md` 남긴 것 5).
 - `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
 - 테스트하는 형식과 다른 폴더에 있는 테스트 파일 46 개를 옮긴다(모듈이 바뀌는 13 · `Test/Unit/Game` 24 등 — `reports/consistency-folders.md` 남긴 것 2).
 - `Source/Game` 의 폴더를 규칙에 맞춘다: `Samples/Hub/Net` → `Network`, `Plugin/Editor/MeshModifiers/Model/Modifiers` → `Modifier`, `Runtime/Online` 의 파일 한두 개짜리 폴더, `Runtime/World/Water`, `Dev/Game` 에만 있는 폴더 셋.
@@ -68,7 +68,6 @@
 - 컴포넌트 지역 id 의 남은 몫(`reports/w-localid.md` 남긴 것):
   - 프리팹 덮어쓰기 가운데 대상이 없는 것을 버리지 않고 남긴다(결정: 유니티처럼 보존 — 인스턴스마다 쓰이지 않은 덮어쓰기 원문을 들었다가 `Scene.cpp` 의 인스턴스 저장이 다시 얹는다).
   - 남긴 핸들의 키 글이 숫자 꼴로 적히는 것 · 로드 오류에 파일 이름이 없는 것(`ObjectLoadContext` 에 출처 칸) · 린트가 건너뛰는 덮어쓰기 키 15 개(`_base` 씬의 오브젝트에 얹는 14 · `<Part>` 안 1)를 고친다.
-- 이름 없는 네임스페이스에 구조체 밖으로 둔 같은 이름 상수 3 곳을 Internal 구조체로 옮긴다: `kInitialSize` · `kMipColumns`(`TexturePreviewPanel.cpp` · `RenderTargetPanel.cpp`), `kTriangleCornerCount`(`PrimitiveMeshBuilder.cpp` · `CharacterSurfaceState.cpp`) — 유니티 묶음 나누기가 바뀌면 재정의로 진다.
 - 속성으로 읽는 문서(`XMLFields`)에서 칸 이름끼리 속성 이름이 겹치는 것(`_glide` 와 `_bGlide` 가 한 카탈로그 형식에 있을 때)을 리플렉션 파서가 보게 한다(지금은 직접 적은 `Name` 이 낀 겹침만 본다 — 문서 꼴을 파서가 모른다).
 - 허브 현지화 프로젝트의 `.weapons.xml` `name` 규칙 줄이 데이터에 없는 속성을 가리킨다 — 지우거나 무기 이름의 출처에 맞춘다.
 
@@ -190,7 +189,6 @@
 - 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
 - 경주를 지은 뒤에 켠 자동 플레이가 카트의 사람 차에 닿지 않는 것(`KartGameModeComponent.cpp` 의 `addRacer` — 다른 디렉터는 걸음마다 `isAutoPlayOn` 을 읽는다)을 결함으로 볼지 정하고, `kart_battle` 의 `<Variable>` 을 `<Launch>` 로 맞춘다.
 - Linux · Android · 웹만 짓는 코드를 처음 컴파일한다(이 묶음의 개명 · 상수화 뒤 한 번도 짓지 않았다): `GL/Linux` · `Backend/Linux` · `Device/Web`, `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래, GCC · emcc · NDK 의 `StructRows` 단언 · `RHIPlatformBackendTable` · `getEnumText`, Linux 의 libEngine.so 링크(`undefined reference to inflate` 류) · Vulkan 백엔드의 `VulkanRHIBarrier.h`.
-- `TestEditorThemeKeys.cpp` 의 쓰지 않는 `StringUtil.h` include 를 지운다.
 - 리그 · 임포트를 다시 한다: `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다, 얼굴 클립 규칙에 허용 오차를 주고 다시 임포트한다, 계단 모프 가중치 원본을 다시 임포트한다, MToon 노멀 · 림 · 마스크 텍스처 임포트 뒤 골든을 본다.
 - `AnimationGraphParameterEditor.cpp` 의 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
 - 검증 시간을 본다: 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다(이번 묶음의 gpu-release 는 237 항목 30 분 33 초였다).
@@ -207,6 +205,7 @@
 - 잠금 계약과 거절한 통계 창(`w-contracts`)을 본다: `RefusedStatsDialogTest` · `ProgressFileRefusalTest` · `RHIBindlessStateTest`. 사용자 설정 폴더에 깨진 `stats.bin` 이 남은 기계는 기동 때 모달 창이 떠 시나리오의 입력 단계가 질 수 있다.
 - 값 표 정리(`w-tables`)를 본다: `PhysicsShapeScaleTest` · `BuoyancyTest` · `CompressionTest` · `CompressionCodecTest` · 기믹 · 원소 규칙 · 입력 맵 · 로컬 저장소 계약 테스트, 입력을 쓰는 시나리오(`source="Key"` 가 `source="Keyboard"` 로 바뀌었고 저장해 둔 사용자 바인딩은 기본값으로 돌아간다).
 - 남은 열거 줄 표(`w-switch4`)를 본다: 시나리오 녹화 · 재생(`ActionAxis` · `device=`) · 설정 창 · 원격 호출 인자 · 범위 성분(Min · Max) 단위 테스트. `device="Any"` 는 이제 거절한다(쓰는 콘텐츠 0 곳).
+- 익명 네임스페이스 모으기(`w-anon`)를 본다: 블록을 옮긴 147 파일은 구문 검사만 했다 — 묶음 안 컴파일(이름 겹침)과 전체 단위 테스트. `kInitialSize` · `kMipColumns` 를 클래스 상수로 옮긴 텍스처 미리보기 · 렌더 타깃 창과 ImGui 창 id `##EditorSelfTestWindow` 는 `editor.self_tests` 로 본다.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

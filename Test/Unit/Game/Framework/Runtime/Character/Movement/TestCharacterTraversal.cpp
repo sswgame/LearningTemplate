@@ -112,137 +112,137 @@ namespace
  */
 SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
 {
-    TraversalTestFixture rig;
-    rig.addFloor();
-    rig._body._bGrounded = true;
+    TraversalTestFixture fixture;
+    fixture.addFloor();
+    fixture._body._bGrounded = true;
     sw::RideGearDef inlineRide;
     inlineRide._footLift = 0.0f;
-    rig._tuning._rideGears.push_back( inlineRide );
+    fixture._tuning._rideGears.push_back( inlineRide );
 
     sw::TraversalInput pick;
     pick._bGearPressed = true;
-    (void)rig.step( pick );
-    SW_EXPECT_EQUAL( 1, rig._state._gearIndex );
+    (void)fixture.step( pick );
+    SW_EXPECT_EQUAL( 1, fixture._state._gearIndex );
 
     sw::TraversalInput mount;
     mount._bRidePressed = true;
-    (void)rig.step( mount );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Ride );
-    const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    (void)fixture.step( mount );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Ride );
+    const sw::TraversalContacts contacts = fixture._tuning.computeContacts( fixture._state, sw::float3{}, 0.0f );
     SW_EXPECT_NEAR( 0.0f, contacts._leftFoot._y, 0.0001f );
-    (void)rig.step( pick );
-    SW_EXPECT_EQUAL( 1, rig._state._gearIndex );
+    (void)fixture.step( pick );
+    SW_EXPECT_EQUAL( 1, fixture._state._gearIndex );
 
-    rig._state._mode = sw::TraversalMode::None;
-    (void)rig.step( pick );
-    SW_EXPECT_EQUAL( 0, rig._state._gearIndex );
+    fixture._state._mode = sw::TraversalMode::None;
+    (void)fixture.step( pick );
+    SW_EXPECT_EQUAL( 0, fixture._state._gearIndex );
 }
 
 // 로프 단추로 머리 위 좁은 레일을 잡아 앞으로 가속해 타고, 점프로 뛰어내린다. 넓은 판은 잡지 않는다.
 SW_TEST_CASE( CharacterTraversalTest, SkylineGrabsAnOverheadRailAndRidesIt )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bSkyline = true;
-    rig._world.add( sw::float3{ -0.05f, 2.9f, -1.0f }, sw::float3{ 0.05f, 3.1f, 30.0f } );
-    rig._world.add( sw::float3{ 5.0f, 2.9f, -5.0f }, sw::float3{ 15.0f, 3.1f, 5.0f } );
-    rig._body._position = sw::float3{ 10.0f, 0.0f, 0.0f };
+    TraversalTestFixture fixture;
+    fixture._tuning._bSkyline = true;
+    fixture._world.add( sw::float3{ -0.05f, 2.9f, -1.0f }, sw::float3{ 0.05f, 3.1f, 30.0f } );
+    fixture._world.add( sw::float3{ 5.0f, 2.9f, -5.0f }, sw::float3{ 15.0f, 3.1f, 5.0f } );
+    fixture._body._position = sw::float3{ 10.0f, 0.0f, 0.0f };
     sw::TraversalInput grab;
     grab._bRopePressed = true;
-    (void)rig.step( grab );
-    SW_EXPECT_TRUE( rig._state._mode != sw::TraversalMode::Skyline );
+    (void)fixture.step( grab );
+    SW_EXPECT_TRUE( fixture._state._mode != sw::TraversalMode::Skyline );
 
-    rig._body._position = sw::float3{};
-    rig._state          = sw::CharacterTraversalState{};
-    (void)rig.step( grab );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Skyline );
+    fixture._body._position = sw::float3{};
+    fixture._state          = sw::CharacterTraversalState{};
+    (void)fixture.step( grab );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Skyline );
     sw::TraversalInput ride;
     ride._localMove = sw::float2{ 0.0f, 1.0f };
     for ( int32 stepIndex = 0; stepIndex < 120; ++stepIndex )
     {
-        (void)rig.step( ride );
+        (void)fixture.step( ride );
     }
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Skyline );
-    SW_EXPECT_TRUE( rig._body._position._z > 5.0f );
-    SW_EXPECT_NEAR( 2.9f - rig._tuning._handHeight, rig._body._position._y, 0.05f );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Skyline );
+    SW_EXPECT_TRUE( fixture._body._position._z > 5.0f );
+    SW_EXPECT_NEAR( 2.9f - fixture._tuning._handHeight, fixture._body._position._y, 0.05f );
 
     sw::TraversalInput jump;
     jump._bJumpPressed = true;
-    (void)rig.step( jump );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    SW_EXPECT_TRUE( rig._state._velocity._z > 1.0f );
+    (void)fixture.step( jump );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_TRUE( fixture._state._velocity._z > 1.0f );
 }
 
 // 벽 앞 공중에서 난간을 잡고, 점프로 올라서면 윗면 위에서 끝난다.
 SW_TEST_CASE( CharacterTraversalTest, LedgeHangMantlesOntoTheTop )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bParkour = true;
-    rig._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 2.0f, 4.0f } );
-    rig._body._position = sw::float3{ 0.0f, 0.2f, 0.55f };
-    rig._body._velocity = sw::float3{ 0.0f, -1.0f, 0.0f };
+    TraversalTestFixture fixture;
+    fixture._tuning._bParkour = true;
+    fixture._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 2.0f, 4.0f } );
+    fixture._body._position = sw::float3{ 0.0f, 0.2f, 0.55f };
+    fixture._body._velocity = sw::float3{ 0.0f, -1.0f, 0.0f };
 
-    (void)rig.step( sw::TraversalInput{} );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::LedgeHang );
-    SW_EXPECT_NEAR( 2.0f, rig._state._anchor._y, 0.001f );
-    const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, rig._body._position, 0.0f );
+    (void)fixture.step( sw::TraversalInput{} );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::LedgeHang );
+    SW_EXPECT_NEAR( 2.0f, fixture._state._anchor._y, 0.001f );
+    const sw::TraversalContacts contacts = fixture._tuning.computeContacts( fixture._state, fixture._body._position, 0.0f );
     SW_EXPECT_TRUE( contacts._bHands );
     SW_EXPECT_NEAR( 2.0f, contacts._leftHand._y, 0.001f );
 
     sw::TraversalInput climb;
     climb._bJumpPressed               = true;
-    const sw::TraversalOutput mantleOutput = rig.step( climb );
+    const sw::TraversalOutput mantleOutput = fixture.step( climb );
     SW_EXPECT_TRUE( mantleOutput._bConsumedJump );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Mantle );
-    rig.runUntilReleased( sw::TraversalInput{}, 120 );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    SW_EXPECT_TRUE( rig._body._position._y > 2.0f );
-    SW_EXPECT_TRUE( rig._body._position._z > 1.0f );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Mantle );
+    fixture.runUntilReleased( sw::TraversalInput{}, 120 );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_TRUE( fixture._body._position._y > 2.0f );
+    SW_EXPECT_TRUE( fixture._body._position._z > 1.0f );
 }
 
 // 옆 벽을 달리다 점프하면 벽 바깥 · 위로 튀어 나가고, 잠깐은 다시 잡지 않는다.
 SW_TEST_CASE( CharacterTraversalTest, WallRunEndsWithAWallJump )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bParkour = true;
-    rig._world.add( sw::float3{ 1.0f, 0.0f, -5.0f }, sw::float3{ 2.0f, 10.0f, 20.0f } );
-    rig._body._position = sw::float3{ 0.45f, 2.0f, 0.0f };
-    rig._body._velocity = sw::float3{ 0.0f, 0.0f, 7.0f };
+    TraversalTestFixture fixture;
+    fixture._tuning._bParkour = true;
+    fixture._world.add( sw::float3{ 1.0f, 0.0f, -5.0f }, sw::float3{ 2.0f, 10.0f, 20.0f } );
+    fixture._body._position = sw::float3{ 0.45f, 2.0f, 0.0f };
+    fixture._body._velocity = sw::float3{ 0.0f, 0.0f, 7.0f };
     sw::TraversalInput run;
     run._localMove = sw::float2{ 0.0f, 1.0f };
 
-    (void)rig.step( run );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::WallRun );
-    (void)rig.step( run );
-    SW_EXPECT_NEAR( rig._tuning._wallRunSpeed, rig._state._velocity._z, 0.001f );
+    (void)fixture.step( run );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::WallRun );
+    (void)fixture.step( run );
+    SW_EXPECT_NEAR( fixture._tuning._wallRunSpeed, fixture._state._velocity._z, 0.001f );
 
     sw::TraversalInput jump = run;
     jump._bJumpPressed      = true;
-    (void)rig.step( jump );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    SW_EXPECT_NEAR( -rig._tuning._wallJumpSpeed, rig._state._velocity._x, 0.001f );
-    SW_EXPECT_NEAR( rig._body._jumpSpeed, rig._state._velocity._y, 0.001f );
-    SW_EXPECT_TRUE( rig._state._releaseLeft > 0.0f );
+    (void)fixture.step( jump );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_NEAR( -fixture._tuning._wallJumpSpeed, fixture._state._velocity._x, 0.001f );
+    SW_EXPECT_NEAR( fixture._body._jumpSpeed, fixture._state._velocity._y, 0.001f );
+    SW_EXPECT_TRUE( fixture._state._releaseLeft > 0.0f );
 }
 
 // 슬라이드 중 점프는 마찰로 준 수평 속도에 긴 점프 배율을 곱한다.
 SW_TEST_CASE( CharacterTraversalTest, SlideJumpCarriesBoostedSpeed )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bParkour = true;
-    rig.addFloor();
-    rig._body._velocity  = sw::float3{ 0.0f, 0.0f, 6.0f };
-    rig._body._bGrounded = true;
+    TraversalTestFixture fixture;
+    fixture._tuning._bParkour = true;
+    fixture.addFloor();
+    fixture._body._velocity  = sw::float3{ 0.0f, 0.0f, 6.0f };
+    fixture._body._bGrounded = true;
     sw::TraversalInput slide;
     slide._bSlideHeld = true;
 
-    (void)rig.step( slide );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Slide );
+    (void)fixture.step( slide );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Slide );
     slide._bJumpPressed = true;
-    (void)rig.step( slide );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    const float32 slowed = 6.0f - rig._tuning._slideFriction * kStep;
-    SW_EXPECT_NEAR( slowed * rig._tuning._longJumpBoost, rig._state._velocity._z, 0.001f );
-    SW_EXPECT_NEAR( rig._body._jumpSpeed, rig._state._velocity._y, 0.001f );
+    (void)fixture.step( slide );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    const float32 slowed = 6.0f - fixture._tuning._slideFriction * kStep;
+    SW_EXPECT_NEAR( slowed * fixture._tuning._longJumpBoost, fixture._state._velocity._z, 0.001f );
+    SW_EXPECT_NEAR( fixture._body._jumpSpeed, fixture._state._velocity._y, 0.001f );
 }
 
 // 모래 비탈에서는 단추 없이 서 있다가 미끄러지고, 다른 재질 비탈에서는 그대로 선다.
@@ -294,42 +294,42 @@ SW_TEST_CASE( CharacterTraversalTest, SandSlopeSlidesWithoutTheButton )
 // 낮고 얇은 벽으로 달려가면 넘어서 반대편에 선다.
 SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bParkour = true;
-    rig.addFloor();
-    rig._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 1.0f, 1.2f } );
-    rig._body._position  = sw::float3{ 0.0f, 0.0f, 0.2f };
-    rig._body._velocity  = sw::float3{ 0.0f, 0.0f, 5.0f };
-    rig._body._bGrounded = true;
+    TraversalTestFixture fixture;
+    fixture._tuning._bParkour = true;
+    fixture.addFloor();
+    fixture._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 1.0f, 1.2f } );
+    fixture._body._position  = sw::float3{ 0.0f, 0.0f, 0.2f };
+    fixture._body._velocity  = sw::float3{ 0.0f, 0.0f, 5.0f };
+    fixture._body._bGrounded = true;
     sw::TraversalInput forward;
     forward._localMove = sw::float2{ 0.0f, 1.0f };
 
-    (void)rig.step( forward );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Vault );
-    rig._body._bGrounded = false;
-    rig.runUntilReleased( forward, 120 );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    SW_EXPECT_TRUE( rig._body._position._z > 1.2f );
+    (void)fixture.step( forward );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Vault );
+    fixture._body._bGrounded = false;
+    fixture.runUntilReleased( forward, 120 );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_TRUE( fixture._body._position._z > 1.2f );
 }
 
 /** @brief [CharacterTraversalTest] `_bAimAlongFacing` 이면 조준 요 대신 몸이 보는 쪽의 머리 위를 겨눈다 */
 SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
 {
-    TraversalTestFixture rig;
-    rig.addFloor();
-    rig._world.add( sw::float3{ 4.0f, 5.0f, -1.0f }, sw::float3{ 6.0f, 5.3f, 1.0f } ); // +X 쪽 앞 위의 보
-    rig._body._bGrounded = true;
-    rig._body._facingYaw = sw::MathUtil::kHalfPi;
+    TraversalTestFixture fixture;
+    fixture.addFloor();
+    fixture._world.add( sw::float3{ 4.0f, 5.0f, -1.0f }, sw::float3{ 6.0f, 5.3f, 1.0f } ); // +X 쪽 앞 위의 보
+    fixture._body._bGrounded = true;
+    fixture._body._facingYaw = sw::MathUtil::kHalfPi;
     sw::TraversalInput rope;
     rope._bRopePressed = true;
     rope._bRopeHeld    = true;
 
-    (void)rig.step( rope ); // 조준 요 0(+Z)에는 보가 없다
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    rig._tuning._bAimAlongFacing = true;
-    (void)rig.step( rope );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Swing );
-    SW_EXPECT_TRUE( rig._state._anchor._x >= 4.0f );
+    (void)fixture.step( rope ); // 조준 요 0(+Z)에는 보가 없다
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    fixture._tuning._bAimAlongFacing = true;
+    (void)fixture.step( rope );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Swing );
+    SW_EXPECT_TRUE( fixture._state._anchor._x >= 4.0f );
 }
 
 /**
@@ -347,117 +347,117 @@ SW_TEST_CASE( CharacterTraversalTest, ZipPullsToTheAnchorAndPerchesOnALedge )
     const ZipCase cases[]{ { 6.0f, 1.0f, true }, { 30.0f, 1.0f, false }, { 6.0f, 0.0f, false } };
     for ( const ZipCase& zipCase : cases )
     {
-        TraversalTestFixture rig;
-        rig.addFloor();
-        rig._world.add( sw::float3{ -5.0f, 0.0f, 10.0f }, sw::float3{ 5.0f, zipCase._wallTop, 20.0f } ); // 앞(+Z) 10 m 의 건물
-        rig._body._bGrounded       = true;
-        rig._tuning._zipLedgeReach = zipCase._ledgeReach;
+        TraversalTestFixture fixture;
+        fixture.addFloor();
+        fixture._world.add( sw::float3{ -5.0f, 0.0f, 10.0f }, sw::float3{ 5.0f, zipCase._wallTop, 20.0f } ); // 앞(+Z) 10 m 의 건물
+        fixture._body._bGrounded       = true;
+        fixture._tuning._zipLedgeReach = zipCase._ledgeReach;
         sw::TraversalInput zip;
         zip._bZipPressed = true;
         zip._pitch       = 0.4f; // 손(1.4 m)에서 벽의 5.6 m 높이를 겨눈다 — 6 m 지붕의 0.4 m 아래
 
-        (void)rig.step( zip );
-        SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Zip );
-        SW_EXPECT_NEAR( 10.0f, rig._state._anchor._z, 0.01f );
+        (void)fixture.step( zip );
+        SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Zip );
+        SW_EXPECT_NEAR( 10.0f, fixture._state._anchor._z, 0.01f );
         zip._bZipPressed = false;
-        for ( int32 stepIndex = 0; stepIndex < 120 && rig._state._mode == sw::TraversalMode::Zip; ++stepIndex )
+        for ( int32 stepIndex = 0; stepIndex < 120 && fixture._state._mode == sw::TraversalMode::Zip; ++stepIndex )
         {
-            (void)rig.step( zip );
+            (void)fixture.step( zip );
         }
-        SW_EXPECT_TRUE( rig._body._position._z > 8.5f ); // 고정점 1 m 앞까지 끌려왔다
+        SW_EXPECT_TRUE( fixture._body._position._z > 8.5f ); // 고정점 1 m 앞까지 끌려왔다
         if ( zipCase._bOnTop == false )
         {
-            SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-            SW_EXPECT_NEAR( rig._tuning._zipSpeed * 0.5f, rig._state._velocity.getLength(), 0.5f );
+            SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+            SW_EXPECT_NEAR( fixture._tuning._zipSpeed * 0.5f, fixture._state._velocity.getLength(), 0.5f );
             continue;
         }
-        SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Mantle );
-        rig.runUntilReleased( zip, 120 );
-        SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-        SW_EXPECT_TRUE( rig._body._position._y > 5.8f ); // 지붕 위
-        SW_EXPECT_TRUE( rig._body._position._z > 10.0f );
+        SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Mantle );
+        fixture.runUntilReleased( zip, 120 );
+        SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+        SW_EXPECT_TRUE( fixture._body._position._y > 5.8f ); // 지붕 위
+        SW_EXPECT_TRUE( fixture._body._position._z > 10.0f );
     }
 }
 
 // 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
 SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMomentum )
 {
-    TraversalTestFixture rig;
-    rig._world.add( sw::float3{ -20.0f, 10.0f, -20.0f }, sw::float3{ 20.0f, 11.0f, 20.0f } );
-    rig._body._position = sw::float3{ 0.0f, 2.0f, 0.0f };
-    rig._body._velocity = sw::float3{ 0.0f, 0.0f, 5.0f };
+    TraversalTestFixture fixture;
+    fixture._world.add( sw::float3{ -20.0f, 10.0f, -20.0f }, sw::float3{ 20.0f, 11.0f, 20.0f } );
+    fixture._body._position = sw::float3{ 0.0f, 2.0f, 0.0f };
+    fixture._body._velocity = sw::float3{ 0.0f, 0.0f, 5.0f };
     sw::TraversalInput rope;
     rope._bRopePressed = true;
     rope._bRopeHeld    = true;
     rope._pitch        = 1.4f;
 
-    (void)rig.step( rope );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Swing );
+    (void)fixture.step( rope );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Swing );
     rope._bRopePressed = false;
     for ( int32 stepIndex = 0; stepIndex < 60; ++stepIndex )
     {
-        (void)rig.step( rope );
+        (void)fixture.step( rope );
     }
-    const sw::float3 pivot = rig._body._position + sw::float3{ 0.0f, rig._tuning._handHeight, 0.0f };
-    SW_EXPECT_TRUE( ( pivot - rig._state._anchor ).getLength() <= rig._state._length + 0.01f );
+    const sw::float3 pivot = fixture._body._position + sw::float3{ 0.0f, fixture._tuning._handHeight, 0.0f };
+    SW_EXPECT_TRUE( ( pivot - fixture._state._anchor ).getLength() <= fixture._state._length + 0.01f );
 
-    const sw::float3 releaseVelocity = rig._state._velocity;
+    const sw::float3 releaseVelocity = fixture._state._velocity;
     rope._bRopeHeld                  = false;
-    (void)rig.step( rope );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
-    SW_EXPECT_NEAR( releaseVelocity._z, rig._state._velocity._z, 0.001f );
-    SW_EXPECT_NEAR( releaseVelocity._y, rig._state._velocity._y, 0.001f );
+    (void)fixture.step( rope );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::None );
+    SW_EXPECT_NEAR( releaseVelocity._z, fixture._state._velocity._z, 0.001f );
+    SW_EXPECT_NEAR( releaseVelocity._y, fixture._state._velocity._y, 0.001f );
 }
 
 // 오르막의 위 성분 속도는 공중이 아니고, 착지는 보드 방향으로 트릭과 넘어짐을 가른다.
 SW_TEST_CASE( CharacterTraversalTest, RideTurnsUphillAndJudgesTheLanding )
 {
-    TraversalTestFixture rig;
-    rig.addFloor();
-    rig._body._bGrounded = true;
+    TraversalTestFixture fixture;
+    fixture.addFloor();
+    fixture._body._bGrounded = true;
     sw::TraversalInput mount;
     mount._bRidePressed = true;
-    (void)rig.step( mount );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Ride );
-    const sw::TraversalContacts stance = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    (void)fixture.step( mount );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::Ride );
+    const sw::TraversalContacts stance = fixture._tuning.computeContacts( fixture._state, sw::float3{}, 0.0f );
     SW_EXPECT_TRUE( stance._bFeet );
-    SW_EXPECT_NEAR( rig._tuning._rideGear._footLift, stance._leftFoot._y, 0.0001f );
+    SW_EXPECT_NEAR( fixture._tuning._rideGear._footLift, stance._leftFoot._y, 0.0001f );
 
-    rig._state._velocity = sw::float3{ 0.0f, 1.7f, 6.0f };
+    fixture._state._velocity = sw::float3{ 0.0f, 1.7f, 6.0f };
     sw::TraversalInput steer;
     steer._localMove                 = sw::float2{ 1.0f, 0.0f };
-    const sw::TraversalOutput turned = rig.step( steer );
-    SW_EXPECT_NEAR( 0.0f, rig._state._trickSpin, 0.0001f );
-    SW_EXPECT_NEAR( rig._tuning._rideGear._turnRate * kStep, turned._facingYaw, 0.001f );
+    const sw::TraversalOutput turned = fixture.step( steer );
+    SW_EXPECT_NEAR( 0.0f, fixture._state._trickSpin, 0.0001f );
+    SW_EXPECT_NEAR( fixture._tuning._rideGear._turnRate * kStep, turned._facingYaw, 0.001f );
 
     // 반 바퀴를 돌고 내리면 트릭 하나, 옆으로 내리면 넘어진다.
-    rig._body._position    = sw::float3{};
-    rig._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
-    rig._state._airTime    = 0.5f;
-    rig._state._trickSpin  = sw::MathUtil::kPi;
-    (void)rig.step( sw::TraversalInput{} );
-    SW_EXPECT_EQUAL( 1, rig._state._trickCount );
-    rig._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
-    rig._state._airTime    = 0.5f;
-    rig._state._trickSpin  = sw::MathUtil::kPi * 0.5f;
-    (void)rig.step( sw::TraversalInput{} );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::Fallen );
+    fixture._body._position    = sw::float3{};
+    fixture._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
+    fixture._state._airTime    = 0.5f;
+    fixture._state._trickSpin  = sw::MathUtil::kPi;
+    (void)fixture.step( sw::TraversalInput{} );
+    SW_EXPECT_EQUAL( 1, fixture._state._trickCount );
+    fixture._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
+    fixture._state._airTime    = 0.5f;
+    fixture._state._trickSpin  = sw::MathUtil::kPi * 0.5f;
+    (void)fixture.step( sw::TraversalInput{} );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::Fallen );
 }
 
 // 자유 낙하에서 점프로 낙하산을 펴고, 활강은 양력으로 천천히 내려가다 기력이 다하면 끝난다.
 SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfStamina )
 {
-    TraversalTestFixture rig;
-    rig._tuning._bParachute = true;
-    rig._body._position     = sw::float3{ 0.0f, 500.0f, 0.0f };
-    rig._body._velocity     = sw::float3{ 0.0f, -20.0f, 0.0f };
-    (void)rig.step( sw::TraversalInput{} );
-    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::FreeFall );
+    TraversalTestFixture fixture;
+    fixture._tuning._bParachute = true;
+    fixture._body._position     = sw::float3{ 0.0f, 500.0f, 0.0f };
+    fixture._body._velocity     = sw::float3{ 0.0f, -20.0f, 0.0f };
+    (void)fixture.step( sw::TraversalInput{} );
+    SW_REQUIRE_TRUE( fixture._state._mode == sw::TraversalMode::FreeFall );
     sw::TraversalInput jump;
     jump._bJumpPressed               = true;
-    const sw::TraversalOutput opened = rig.step( jump );
+    const sw::TraversalOutput opened = fixture.step( jump );
     SW_EXPECT_TRUE( opened._bConsumedJump );
-    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::Parachute );
+    SW_EXPECT_TRUE( fixture._state._mode == sw::TraversalMode::Parachute );
 
     TraversalTestFixture glideRig;
     glideRig._tuning._bGlide  = true;
@@ -478,11 +478,11 @@ SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfSta
 // 타는 발은 땅 경사를 따라 앞뒤로 벌어지고(오른발이 앞), 인라인 · 빙상 스케이트는 좌우로도 벌어진다.
 SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideways )
 {
-    TraversalTestFixture rig;
-    rig._tuning._rideGear._stanceWidth = 0.1f;
-    rig._state._mode                   = sw::TraversalMode::Ride;
-    rig._state._normal                 = sw::float3{ 0.0f, 0.8f, -0.6f }; // +Z 로 오르는 비탈
-    const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    TraversalTestFixture fixture;
+    fixture._tuning._rideGear._stanceWidth = 0.1f;
+    fixture._state._mode                   = sw::TraversalMode::Ride;
+    fixture._state._normal                 = sw::float3{ 0.0f, 0.8f, -0.6f }; // +Z 로 오르는 비탈
+    const sw::TraversalContacts contacts = fixture._tuning.computeContacts( fixture._state, sw::float3{}, 0.0f );
     SW_EXPECT_TRUE( contacts._bFeet );
     SW_EXPECT_TRUE( contacts._rightFoot._y > contacts._leftFoot._y );
     SW_EXPECT_NEAR( 0.2f, contacts._rightFoot._x - contacts._leftFoot._x, 0.001f );
@@ -491,24 +491,24 @@ SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideway
 // 고정한 점에 기대는 방식(로프 · 벽 · 난간 · 레일)만 "기댄다" 로 답하고, 그렇지 않은 방식은 손 · 발 접점도 없다(목록 `SW_TRAVERSAL_MODE_LIST`).
 SW_TEST_CASE( CharacterTraversalTest, HoldingFollowsTheModeList )
 {
-    TraversalTestFixture rig;
+    TraversalTestFixture fixture;
     for ( const sw::TraversalMode holding : { sw::TraversalMode::ZoneClimb, sw::TraversalMode::Swing, sw::TraversalMode::Zip, sw::TraversalMode::WallRun, sw::TraversalMode::WallClimb,
                                               sw::TraversalMode::LedgeHang, sw::TraversalMode::Mantle, sw::TraversalMode::Vault, sw::TraversalMode::Skyline } )
     {
-        rig._state.enter( holding );
-        SW_EXPECT_TRUE( rig._state.isHolding() );
+        fixture._state.enter( holding );
+        SW_EXPECT_TRUE( fixture._state.isHolding() );
     }
     for ( const sw::TraversalMode loose : { sw::TraversalMode::None, sw::TraversalMode::FreeFall, sw::TraversalMode::Parachute, sw::TraversalMode::Glide, sw::TraversalMode::Slide,
                                            sw::TraversalMode::Ride, sw::TraversalMode::Grind, sw::TraversalMode::Fallen } )
     {
-        rig._state.enter( loose );
-        SW_EXPECT_FALSE( rig._state.isHolding() );
+        fixture._state.enter( loose );
+        SW_EXPECT_FALSE( fixture._state.isHolding() );
     }
     for ( const sw::TraversalMode bare : { sw::TraversalMode::None, sw::TraversalMode::ZoneClimb, sw::TraversalMode::FreeFall, sw::TraversalMode::Vault, sw::TraversalMode::Slide,
                                            sw::TraversalMode::Fallen } )
     {
-        rig._state.enter( bare );
-        const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+        fixture._state.enter( bare );
+        const sw::TraversalContacts contacts = fixture._tuning.computeContacts( fixture._state, sw::float3{}, 0.0f );
         SW_EXPECT_FALSE( contacts._bHands );
         SW_EXPECT_FALSE( contacts._bFeet );
     }

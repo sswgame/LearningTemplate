@@ -216,6 +216,26 @@ namespace
             return kDependencies;
         }
     };
+
+    /** @brief 호스트 모듈(에디터)에 보인다고 스스로 선언한 서브시스템입니다(`kModuleVisibility`). */
+    class HostModuleProbeSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
+
+        SW_SUBSYSTEM_NAME( "HostModuleProbe", MemoryTag::EngineMisc );
+    };
+
+    /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */
+    struct DeclaredMember
+    {
+        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
+    };
+
+    /** @brief 노출을 선언하지 않은 멤버 형식입니다. */
+    struct PlainMember
+    {
+    };
 } // namespace
 
 /**
@@ -464,29 +484,6 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, PublishedPartFollowsItsOwner )
     child.destroyAll();
     SW_EXPECT_TRUE( parent.find<IScopePart>() == nullptr ); // 주인의 칸처럼 소유 칸이라 지운 멤버를 가리키지 않는다
 }
-
-namespace
-{
-    /** @brief 호스트 모듈(에디터)에 보인다고 스스로 선언한 서브시스템입니다(`kModuleVisibility`). */
-    class HostModuleProbeSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
-
-        SW_SUBSYSTEM_NAME( "HostModuleProbe", MemoryTag::EngineMisc );
-    };
-
-    /** @brief 호스트 모듈에 보인다고 선언한, 서브시스템이 아닌 멤버 형식입니다. */
-    struct DeclaredMember
-    {
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
-    };
-
-    /** @brief 노출을 선언하지 않은 멤버 형식입니다. */
-    struct PlainMember
-    {
-    };
-} // namespace
 
 /**
  * @brief [SubsystemCollectionLookupTest] 서브시스템이 선언한 호스트 모듈 노출만 호스트 모듈 조회에 보이고, 기본 서브시스템 · 빌려 건 객체 · 상위 범위는 보이지 않는다

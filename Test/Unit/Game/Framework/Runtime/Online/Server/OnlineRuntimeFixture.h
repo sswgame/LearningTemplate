@@ -74,8 +74,8 @@ namespace sw::test
             constexpr string_view                    kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
             StringBuilder<constant::buffer::kMax512> onlineJSON;
             onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": %# })", mapKitJSON );
-            OnlineRuntimeFixture rig;
-            const expected<void> started = rig.fromConfig( withServerBaseSettings( kServerJSON ), withBaseSettings( onlineJSON.view() ), serverNow );
+            OnlineRuntimeFixture fixture;
+            const expected<void> started = fixture.fromConfig( withServerBaseSettings( kServerJSON ), withBaseSettings( onlineJSON.view() ), serverNow );
             if ( started.has_value() )
                 return string{};
             StringBuilder<constant::buffer::kMax512> text;

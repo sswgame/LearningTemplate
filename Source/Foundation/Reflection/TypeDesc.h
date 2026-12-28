@@ -218,7 +218,7 @@ namespace sw
     /** @brief 내보낸 인터페이스 한 줄(`PROPERTY( Interface = I )`)입니다. */
     struct TypeInterfaceDesc
     {
-        const utf8* _pInterfaceFQN;
+        const utf8* _pInterfaceFullyQualifiedName;
         uint32      _portOffset;
     };
 
@@ -233,7 +233,7 @@ namespace sw
 
         const utf8*              _pName;
         const utf8*              _pFullyQualifiedName;
-        const utf8*              _pParentFQN; ///< 부모가 없으면 ""
+        const utf8*              _pParentFullyQualifiedName; ///< 부모가 없으면 ""
         const utf8*              _pModuleName;
         size_t                   _size;
         DestroyFunction          _pDestroyInstance{ nullptr };
@@ -265,10 +265,10 @@ namespace sw
 
         /** @brief C++ 타입 @p T 의 서술자입니다 — 크기 · 정렬과 소멸 함수를 채운다. */
         template <typename T>
-        static constexpr TypeDesc of( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFQN, const utf8* pModuleName )
+        static constexpr TypeDesc of( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFullyQualifiedName, const utf8* pModuleName )
         {
             static_assert( alignof( T ) <= std::numeric_limits<uint8>::max(), "TypeInfo keeps the alignment in one byte" );
-            TypeDesc desc{ pName, pFullyQualifiedName, pParentFQN, pModuleName, sizeof( T ), &destroyInstance<T> };
+            TypeDesc desc{ pName, pFullyQualifiedName, pParentFullyQualifiedName, pModuleName, sizeof( T ), &destroyInstance<T> };
             desc._alignment = static_cast<uint32>( alignof( T ) );
             return desc;
         }

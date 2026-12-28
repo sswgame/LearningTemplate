@@ -129,21 +129,21 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
     {
         for ( const int32 capacity : { connectionCount, Internal::kLargeCapacity } )
         {
-            EndpointBenchFixture rig;
-            SW_REQUIRE_TRUE( rig.connectClients( capacity, connectionCount ) );
+            EndpointBenchFixture fixture;
+            SW_REQUIRE_TRUE( fixture.connectClients( capacity, connectionCount ) );
             NetInbound inbound;
-            rig._server.pollInbound( inbound ); // 연결 사건을 비운다
+            fixture._server.pollInbound( inbound ); // 연결 사건을 비운다
 
-            rig._updateNanos = 0;
+            fixture._updateNanos = 0;
             int64 pollNanos  = 0;
             int64 pollCount  = 0;
             for ( int32 frame = 0; frame < Internal::kStepCount; ++frame )
             {
                 if ( frame % 2 == 0 )
-                    rig.sendFromEveryClient();
-                rig.step();
+                    fixture.sendFromEveryClient();
+                fixture.step();
                 const Stopwatch watch;
-                rig._server.pollInbound( inbound );
+                fixture._server.pollInbound( inbound );
                 pollNanos += watch.getElapsed().toNanoseconds();
                 pollCount += static_cast<int64>( inbound._messages.size() );
             }
@@ -156,10 +156,10 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
             for ( int32 frame = 0; frame < Internal::kStepCount; ++frame )
             {
                 if ( frame % 2 == 0 )
-                    rig.sendFromEveryClient();
-                rig.step();
+                    fixture.sendFromEveryClient();
+                fixture.step();
                 const Stopwatch watch;
-                while ( rig._server.receiveMessage( connectionID, channel, buffer ) )
+                while ( fixture._server.receiveMessage( connectionID, channel, buffer ) )
                 {
                     ++receiveCount;
                 }
@@ -167,7 +167,7 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
             }
             SW_REQUIRE_TRUE( pollCount > 0 && receiveCount > 0 );
             SW_LOG_INFO_ID( "NetEndpointBenchTest.StepCost", "%# connections of %#: update %# ns per step, pollInbound %# ns per step (%# messages), receiveMessage %# ns per message (%# messages)",
-                            connectionCount, capacity, rig._updateNanos / ( 2 * Internal::kStepCount ), pollNanos / Internal::kStepCount, pollCount, receiveNanos / receiveCount, receiveCount );
+                            connectionCount, capacity, fixture._updateNanos / ( 2 * Internal::kStepCount ), pollNanos / Internal::kStepCount, pollCount, receiveNanos / receiveCount, receiveCount );
         }
     }
 }

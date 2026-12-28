@@ -241,30 +241,30 @@ SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
  */
 SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated )
 {
-    HousingNetFixture rig( 100 );
-    rig.connect();
-    rig.connect();
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.update();
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOpen );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::OpenVisit ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOwner );
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::OpenVisit ) );
-    rig.update();
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Visit ) ); // 제 부지는 세지 않는다
-    rig.update();
-    rig.update();
-    SW_EXPECT_EQUAL( 1, rig._pServerPlot->_layout.getVisitCount() );
-    SW_EXPECT_TRUE( rig._clientList[1]->_pPlot->_layout.isOpenToVisitors() );
-    SW_EXPECT_EQUAL( 1, rig._clientList[1]->_pPlot->_layout.getVisitCount() );
-    rig.disconnect( 0 ); // 세션 주인이 나가면 닫힌다
-    rig.update();
-    SW_EXPECT_FALSE( rig._pServerPlot->_layout.isOpenToVisitors() );
+    HousingNetFixture fixture( 100 );
+    fixture.connect();
+    fixture.connect();
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.update();
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::NotOpen );
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::OpenVisit ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::NotOwner );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::OpenVisit ) );
+    fixture.update();
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Visit ) );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Visit ) ); // 제 부지는 세지 않는다
+    fixture.update();
+    fixture.update();
+    SW_EXPECT_EQUAL( 1, fixture._pServerPlot->_layout.getVisitCount() );
+    SW_EXPECT_TRUE( fixture._clientList[1]->_pPlot->_layout.isOpenToVisitors() );
+    SW_EXPECT_EQUAL( 1, fixture._clientList[1]->_pPlot->_layout.getVisitCount() );
+    fixture.disconnect( 0 ); // 세션 주인이 나가면 닫힌다
+    fixture.update();
+    SW_EXPECT_FALSE( fixture._pServerPlot->_layout.isOpenToVisitors() );
 }
 
 /**
@@ -272,45 +272,45 @@ SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated 
  */
 SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
 {
-    HousingNetFixture rig( 7 ); // 바닥(5) 하나만 살 수 있다
-    rig.connect();
-    rig.connect();
+    HousingNetFixture fixture( 7 ); // 바닥(5) 하나만 살 수 있다
+    fixture.connect();
+    fixture.connect();
 
     // 주인 없는 부지의 편집은 거절, 차지는 먼저 온 쪽이 이긴다.
-    rig.send( 1, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOwner );
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOwner );
-    SW_EXPECT_TRUE( rig._pServerPlot->_owner == HousingOwnerID::makeForConnection( 0, 0 ) ); // 계정 없는 연결 — 세션 주체
-    SW_EXPECT_TRUE( rig._clientList[0]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
-    SW_EXPECT_TRUE( rig._clientList[1]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
+    fixture.send( 1, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::NotOwner );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::NotOwner );
+    SW_EXPECT_TRUE( fixture._pServerPlot->_owner == HousingOwnerID::makeForConnection( 0, 0 ) ); // 계정 없는 연결 — 세션 주체
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
+    SW_EXPECT_TRUE( fixture._clientList[1]->_replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
 
     // 남의 부지: 클라이언트 1 의 놓기 · 되돌리기는 판정 전에 거절된다.
-    rig.send( 1, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
-    rig.update();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rig._clientList[1]->_replies.size() );
-    SW_EXPECT_TRUE( rig._clientList[1]->_replies[0]._result == HousingPlaceResult::NotOwner );
-    SW_EXPECT_TRUE( rig._clientList[1]->_replies[1]._result == HousingPlaceResult::NotOwner );
-    SW_EXPECT_TRUE( rig._pServerPlot->_layout.getPlacements().empty() );
+    fixture.send( 1, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
+    fixture.update();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clientList[1]->_replies.size() );
+    SW_EXPECT_TRUE( fixture._clientList[1]->_replies[0]._result == HousingPlaceResult::NotOwner );
+    SW_EXPECT_TRUE( fixture._clientList[1]->_replies[1]._result == HousingPlaceResult::NotOwner );
+    SW_EXPECT_TRUE( fixture._pServerPlot->_layout.getPlacements().empty() );
 
     // 주인의 놓기 — 서버가 스냅하고 값을 서버 지갑에서 받는다. 같은 칸은 겹침, 둘째 바닥은 예산 초과.
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 0.4f, 0.6f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-    rig.update();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, rig._clientList[0]->_replies.size() );
-    SW_EXPECT_TRUE( rig._clientList[0]->_replies[0]._result == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 1u, rig._clientList[0]->_replies[0]._placementID );
-    SW_EXPECT_TRUE( rig._clientList[0]->_replies[1]._result == HousingPlaceResult::Overlap );
-    SW_EXPECT_TRUE( rig._clientList[0]->_replies[2]._result == HousingPlaceResult::NotEnoughFunds );
-    SW_EXPECT_EQUAL( int64{ 2 }, rig._pServerPlot->getFunds() );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.4f, 0.6f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+    fixture.update();
+    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 1u, fixture._clientList[0]->_replies[0]._placementID );
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::Overlap );
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::NotEnoughFunds );
+    SW_EXPECT_EQUAL( int64{ 2 }, fixture._pServerPlot->getFunds() );
     // 방송된 상태 — 두 클라이언트 모두 서버의 배치 · 잔액을 받는다(클라이언트의 큰 지갑은 서버 값으로 바뀐다).
-    for ( const unique_ptr<HousingNetFixture::Client>& pClient : rig._clientList )
+    for ( const unique_ptr<HousingNetFixture::Client>& pClient : fixture._clientList )
     {
         SW_REQUIRE_EQUAL( size_t{ 1 }, pClient->_pPlot->_layout.getPlacements().size() );
         const HousingPlacement& placement = pClient->_pPlot->_layout.getPlacements()[0];
@@ -320,12 +320,12 @@ SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
         SW_EXPECT_EQUAL( int64{ 2 }, pClient->_pPlot->getFunds() );
     }
     // 모르는 부지 · 모르는 부품.
-    SW_EXPECT_TRUE( rig._clientList[0]->_replication.sendEdit( hashed_string( "elsewhere" ), HousingNetFixture::makeOp( HousingEditOp::Undo ) ) != 0 );
-    rig.send( 0, HousingNetFixture::makePlace( "throne", 2.5f, 2.5f ) );
-    rig.update();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rig._clientList[0]->_replies.size() ); // 모르는 부지의 답은 클라이언트가 버린다(그 부지가 없다)
-    SW_EXPECT_TRUE( rig._clientList[0]->_replies[0]._result == HousingPlaceResult::UnknownPart );
-    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( rig._server )._appliedCount ); // 적용은 차지 하나 + 놓기 하나
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replication.sendEdit( hashed_string( "elsewhere" ), HousingNetFixture::makeOp( HousingEditOp::Undo ) ) != 0 );
+    fixture.send( 0, HousingNetFixture::makePlace( "throne", 2.5f, 2.5f ) );
+    fixture.update();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._clientList[0]->_replies.size() ); // 모르는 부지의 답은 클라이언트가 버린다(그 부지가 없다)
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::UnknownPart );
+    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( fixture._server )._appliedCount ); // 적용은 차지 하나 + 놓기 하나
 }
 
 /**
@@ -335,55 +335,55 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
 {
     {
         // 요청자는 부지에서 멀다(100, 100) — 거리 3 m 를 넘는다.
-        HousingNetFixture rig( 100, 16, 3.0f, SW_DELEGATE_LAMBDA( HousingCallerLocator, []( int32, AbsolutePosition& outPosition )
+        HousingNetFixture fixture( 100, 16, 3.0f, SW_DELEGATE_LAMBDA( HousingCallerLocator, []( int32, AbsolutePosition& outPosition )
         {
             outPosition = AbsolutePosition{
                 float3{ 100.0f, 0.0f, 100.0f }
             };
             return true;
         } ) );
-        rig.connect();
-        rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-        rig.update();
-        SW_REQUIRE_EQUAL( size_t{ 2 }, rig._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
-        SW_EXPECT_TRUE( rig._pServerPlot->_layout.getPlacements().empty() );
+        fixture.connect();
+        fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+        fixture.update();
+        SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._clientList[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
+        SW_EXPECT_TRUE( fixture._pServerPlot->_layout.getPlacements().empty() );
     }
     {
         // 거리 제한이 있는데 위치 조회가 없으면 거절하고 오류를 한 번 남긴다(클라이언트 자리로 대신하지 않는다).
-        HousingNetFixture rig( 100, 16, 3.0f );
-        rig.connect();
+        HousingNetFixture fixture( 100, 16, 3.0f );
+        fixture.connect();
         SW_EXPECT_LOG( "HousingReplication.NoCallerLocator" );
-        rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-        rig.update();
-        SW_REQUIRE_EQUAL( size_t{ 3 }, rig._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[2]._result == HousingPlaceResult::OutOfReach );
+        fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+        fixture.update();
+        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::OutOfReach );
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::OutOfReach );
     }
     {
         // 틱당 두 요청 — 셋째는 판정하지 않고 RateLimited.
-        HousingNetFixture rig( 100, 2 );
-        rig.connect();
-        rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-        rig.update();
-        SW_REQUIRE_EQUAL( size_t{ 3 }, rig._clientList[0]->_replies.size() );
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[0]._result == HousingPlaceResult::RateLimited ); // 바로 답했다 — 줄의 둘보다 먼저 온다
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[1]._result == HousingPlaceResult::Ok );
-        SW_EXPECT_TRUE( rig._clientList[0]->_replies[2]._result == HousingPlaceResult::Ok );
-        SW_EXPECT_EQUAL( size_t{ 1 }, rig._pServerPlot->_layout.getPlacements().size() );
+        HousingNetFixture fixture( 100, 2 );
+        fixture.connect();
+        fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+        fixture.update();
+        SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._clientList[0]->_replies.size() );
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[0]._result == HousingPlaceResult::RateLimited ); // 바로 답했다 — 줄의 둘보다 먼저 온다
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[1]._result == HousingPlaceResult::Ok );
+        SW_EXPECT_TRUE( fixture._clientList[0]->_replies[2]._result == HousingPlaceResult::Ok );
+        SW_EXPECT_EQUAL( size_t{ 1 }, fixture._pServerPlot->_layout.getPlacements().size() );
         // 다음 틱에는 다시 받는다.
-        rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-        rig.update();
-        SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
+        fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+        fixture.update();
+        SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
     }
     {
         // 범위 밖 자리 · 모르는 종류는 깨진 메시지 — 줄에 들지 않는다.
-        HousingNetFixture rig( 100 );
+        HousingNetFixture fixture( 100 );
         const auto    writeEdit = []( BitWriter& body, uint32 op, float32 x )
         {
             body.writeVarUint( 1u );
@@ -407,8 +407,8 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         BitWriter&       message = writer.begin( NetHousingMessage::kEdit );
         message.writeBits( 0, 8 ); // 월드 세대
         writeEdit( message, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
-        SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
-        SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
+        SW_EXPECT_TRUE( fixture._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+        SW_EXPECT_EQUAL( uint64{ 0 }, getStats( fixture._server )._editCount );
     }
 }
 
@@ -417,27 +417,27 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
  */
 SW_TEST_CASE( HousingReplicationTest, LateJoinerReceivesTheSamePlotState )
 {
-    HousingNetFixture rig( 100 );
-    rig.connect();
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "wall", 0.5f, 0.5f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 2.5f, 0.5f ) );
-    rig.update();
+    HousingNetFixture fixture( 100 );
+    fixture.connect();
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "wall", 0.5f, 0.5f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 2.5f, 0.5f ) );
+    fixture.update();
     HousingEditRequest remove;
     remove._op          = HousingEditOp::Remove;
     remove._placementID = 4; // 마지막 바닥 — 다음 id 는 5 로 남는다
-    rig.send( 0, remove );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, rig._pServerPlot->_layout.getPlacements().size() );
+    fixture.send( 0, remove );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, fixture._pServerPlot->_layout.getPlacements().size() );
 
     // 늦은 참가 — 부지는 이번 틱에 바뀌지 않았어도 들어온 연결은 상태를 받는다.
-    HousingNetFixture::Client& late = rig.connect();
+    HousingNetFixture::Client& late = fixture.connect();
     SW_EXPECT_TRUE( late._pPlot->_layout.getPlacements().empty() );
-    rig.update();
-    const HousingLayout& serverLayout = rig._pServerPlot->_layout;
+    fixture.update();
+    const HousingLayout& serverLayout = fixture._pServerPlot->_layout;
     const HousingLayout& lateLayout   = late._pPlot->_layout;
     SW_REQUIRE_EQUAL( serverLayout.getPlacements().size(), lateLayout.getPlacements().size() );
     for ( size_t index = 0; index < serverLayout.getPlacements().size(); ++index )
@@ -449,17 +449,17 @@ SW_TEST_CASE( HousingReplicationTest, LateJoinerReceivesTheSamePlotState )
         SW_EXPECT_TRUE( expected._transform == actual._transform );
     }
     SW_EXPECT_EQUAL( serverLayout.getNextPlacementID(), lateLayout.getNextPlacementID() );
-    SW_EXPECT_EQUAL( rig._pServerPlot->getFunds(), late._pPlot->getFunds() );
+    SW_EXPECT_EQUAL( fixture._pServerPlot->getFunds(), late._pPlot->getFunds() );
     SW_EXPECT_TRUE( late._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
-    SW_EXPECT_TRUE( rig._clientList[0]->_replies.empty() ); // 첫 클라이언트는 이번 틱에 새 답이 없다
+    SW_EXPECT_TRUE( fixture._clientList[0]->_replies.empty() ); // 첫 클라이언트는 이번 틱에 새 답이 없다
 
     // 주인이 떠나면 주인 없음 — 늦게 들어온 쪽이 차지하고, 앞 주인의 편집은 되돌리지 못한다(이력을 비웠다).
-    rig.disconnect( 0 );
-    rig.update();
+    fixture.disconnect( 0 );
+    fixture.update();
     SW_EXPECT_TRUE( late._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::None );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 1, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
-    rig.update();
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 1, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
+    fixture.update();
     SW_REQUIRE_EQUAL( size_t{ 2 }, late._replies.size() );
     SW_EXPECT_TRUE( late._replies[0]._result == HousingPlaceResult::Ok );
     SW_EXPECT_TRUE( late._replies[1]._result == HousingPlaceResult::NothingToUndo );
@@ -472,36 +472,36 @@ SW_TEST_CASE( HousingReplicationTest, LateJoinerReceivesTheSamePlotState )
  */
 SW_TEST_CASE( HousingReplicationTest, LostSnapshotRequestIsSentAgain )
 {
-    HousingNetFixture          rig( 100, 1 ); // 틱당 요청 하나
-    HousingNetFixture::Client& client = rig.connect();
-    rig.update(); // 처음 상태
+    HousingNetFixture          fixture( 100, 1 ); // 틱당 요청 하나
+    HousingNetFixture::Client& client = fixture.connect();
+    fixture.update(); // 처음 상태
     const HousingReplicationStats& stats = getStats( client._replication );
     SW_REQUIRE_EQUAL( uint64{ 1 }, stats._snapshotAppliedCount );
 
     // 서버와 갈린 배치 — 서버의 다음 델타가 클라이언트에 맞지 않아 다시 맞추기를 청한다.
     HousingNetFixture::placeFloor( client._pPlot->_layout, 1.5f, 0.5f );
     HousingNetFixture::placeFloor( client._pPlot->_layout, 0.5f, 0.5f );
-    HousingNetFixture::placeFloor( rig._pServerPlot->_layout, 0.5f, 0.5f );
+    HousingNetFixture::placeFloor( fixture._pServerPlot->_layout, 0.5f, 0.5f );
     SW_EXPECT_LOG( "HousingReplication.DeltaRefused" );
     SW_EXPECT_LOG( "HousingLayout.SavedPlacementIDInvalid" ); // 갈린 목록에 델타를 얹으면 배치 검사가 까닭을 남기고 거절한다
     client._peers._rejectedList.push_back( 0 );
-    rig.update();
+    fixture.update();
     SW_EXPECT_EQUAL( uint64{ 0 }, stats._snapshotRequestCount ); // 보내지 못했다
     client._peers._rejectedList.clear();
-    rig.update();
+    fixture.update();
     SW_EXPECT_EQUAL( uint64{ 1 }, stats._snapshotRequestCount ); // 다음 갱신에 다시 보냈다
 
     // 같은 틱에 편집이 먼저 와 요청 상한을 다 썼다 — 서버는 다시 맞추기 요청을 답 없이 버린다.
     const vector<FakeNetPeers::Sent> requests = client._peers.takeSent();
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.deliver( client._peers.takeSent() );
-    rig.deliver( requests );
-    rig.update();
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.deliver( client._peers.takeSent() );
+    fixture.deliver( requests );
+    fixture.update();
     SW_EXPECT_EQUAL( size_t{ 2 }, client._pPlot->_layout.getPlacements().size() );
 
     for ( int32 tick = 0; tick < 200 && stats._snapshotAppliedCount < 2; ++tick )
     {
-        rig.update();
+        fixture.update();
     }
     SW_EXPECT_EQUAL( uint64{ 2 }, stats._snapshotRequestCount );
     SW_EXPECT_EQUAL( uint64{ 2 }, stats._snapshotAppliedCount );
@@ -515,39 +515,39 @@ SW_TEST_CASE( HousingReplicationTest, OwnerIsThePrincipalAcrossReconnects )
 {
     constexpr uint64 kAccount      = 77;
     constexpr uint64 kOtherAccount = 88;
-    HousingNetFixture    rig( 100 );
-    rig.connect( kAccount );
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( kAccount, rig._pServerPlot->_owner );
+    HousingNetFixture    fixture( 100 );
+    fixture.connect( kAccount );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( kAccount, fixture._pServerPlot->_owner );
 
     // 끊겨도 계정 주인은 남는다(세이브에 실리는 값).
-    rig.disconnect( 0 );
-    rig.update();
-    SW_EXPECT_EQUAL( kAccount, rig._pServerPlot->_owner );
-    SW_EXPECT_TRUE( HousingOwnerID::isPersistent( rig._pServerPlot->_owner ) );
+    fixture.disconnect( 0 );
+    fixture.update();
+    SW_EXPECT_EQUAL( kAccount, fixture._pServerPlot->_owner );
+    SW_EXPECT_TRUE( HousingOwnerID::isPersistent( fixture._pServerPlot->_owner ) );
 
     // 같은 계정이 새 연결로 붙으면 내 부지로 받고 바로 짓는다.
-    HousingNetFixture::Client& back = rig.connect( kAccount );
-    rig.update();
+    HousingNetFixture::Client& back = fixture.connect( kAccount );
+    fixture.update();
     SW_EXPECT_TRUE( back._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Self );
-    rig.send( 1, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::Ok );
+    fixture.send( 1, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 1 ) == HousingPlaceResult::Ok );
 
     // 다른 계정은 남의 부지 — 차지도 편집도 거절된다.
-    HousingNetFixture::Client& other = rig.connect( kOtherAccount );
-    rig.update();
+    HousingNetFixture::Client& other = fixture.connect( kOtherAccount );
+    fixture.update();
     SW_EXPECT_TRUE( other._replication.findOwner( hashed_string( "home" ) ) == HousingPlotOwner::Other );
-    rig.send( 2, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 2, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
-    rig.update();
+    fixture.send( 2, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 2, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
+    fixture.update();
     SW_REQUIRE_EQUAL( size_t{ 2 }, other._replies.size() );
     SW_EXPECT_TRUE( other._replies[0]._result == HousingPlaceResult::NotOwner );
     SW_EXPECT_TRUE( other._replies[1]._result == HousingPlaceResult::NotOwner );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rig._pServerPlot->_layout.getPlacements().size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pServerPlot->_layout.getPlacements().size() );
 }
 
 /**
@@ -557,41 +557,41 @@ SW_TEST_CASE( HousingReplicationTest, UndoAndRedoAreJudgedByTheirTargetReach )
 {
     float3        caller{ 0.0f, 0.0f, 0.0f };
     float3*       pCaller = &caller;
-    HousingNetFixture rig( 100, 16, 3.0f, SW_DELEGATE_LAMBDA( HousingCallerLocator, [pCaller]( int32, AbsolutePosition& outPosition )
+    HousingNetFixture fixture( 100, 16, 3.0f, SW_DELEGATE_LAMBDA( HousingCallerLocator, [pCaller]( int32, AbsolutePosition& outPosition )
     {
         outPosition = AbsolutePosition{ *pCaller };
         return true;
     } ) );
-    rig.connect();
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
-    rig.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
+    fixture.connect();
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Claim ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 0.5f, 0.5f ) );
+    fixture.send( 0, HousingNetFixture::makePlace( "floor", 1.5f, 0.5f ) );
     HousingEditRequest remove;
     remove._op          = HousingEditOp::Remove;
     remove._placementID = 2;
-    rig.send( 0, remove );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pServerPlot->_layout.getPlacements().size() );
+    fixture.send( 0, remove );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._pServerPlot->_layout.getPlacements().size() );
 
     // 요청자가 멀어지면 치운 바닥을 되돌리는 것(그 자리에 다시 놓기)도 닿지 않는다.
     caller = float3{ 100.0f, 0.0f, 100.0f };
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::OutOfReach );
-    SW_EXPECT_EQUAL( size_t{ 1 }, rig._pServerPlot->_layout.getPlacements().size() );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::OutOfReach );
+    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._pServerPlot->_layout.getPlacements().size() );
 
     // 돌아오면 되돌린다. 다시 멀어지면 다시 하기(그 자리에서 치우기)도 닿지 않는다.
     caller = float3{ 0.0f, 0.0f, 0.0f };
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rig._pServerPlot->_layout.getPlacements().size() );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Undo ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pServerPlot->_layout.getPlacements().size() );
     caller = float3{ 100.0f, 0.0f, 100.0f };
-    rig.send( 0, HousingNetFixture::makeOp( HousingEditOp::Redo ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig.lastReply( 0 ) == HousingPlaceResult::OutOfReach );
-    SW_EXPECT_EQUAL( size_t{ 2 }, rig._pServerPlot->_layout.getPlacements().size() );
+    fixture.send( 0, HousingNetFixture::makeOp( HousingEditOp::Redo ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture.lastReply( 0 ) == HousingPlaceResult::OutOfReach );
+    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pServerPlot->_layout.getPlacements().size() );
 }
 
 /**
@@ -600,7 +600,7 @@ SW_TEST_CASE( HousingReplicationTest, UndoAndRedoAreJudgedByTheirTargetReach )
 SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
 {
     constexpr int32 kPlotSize = 64;
-    HousingNetFixture   rig( 1000000, 16, 0.0f, HousingCallerLocator{}, kPlotSize );
+    HousingNetFixture   fixture( 1000000, 16, 0.0f, HousingCallerLocator{}, kPlotSize );
     // 서버 월드의 편집(사람이 아닌 서버 코드)은 바로 적용된다 — 바닥 4096 개.
     for ( int32 z = 0; z < kPlotSize; ++z )
     {
@@ -610,41 +610,41 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
             candidate._partID              = hashed_string( "floor" );
             candidate._transform._position = float2{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f };
             uint32 placementID             = 0;
-            SW_REQUIRE_TRUE( rig._pServerPlot->_layout.place( candidate, placementID ) == HousingPlaceResult::Ok );
+            SW_REQUIRE_TRUE( fixture._pServerPlot->_layout.place( candidate, placementID ) == HousingPlaceResult::Ok );
         }
     }
-    HousingNetFixture::Client& late = rig.connect();
+    HousingNetFixture::Client& late = fixture.connect();
     // 신뢰 창이 조각 둘만 받는다 — 나머지는 서버가 들고 있다가 다음 틱에 잇는다(연결을 닫지 않는다).
     constexpr int32 kChunkFragmentCount = NetHousingMessage::kSnapshotChunkBytes / NetConnection::kMaxSingleMessageSize + 1;      // 머리 몫으로 하나 더
-    rig._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * kChunkFragmentCount - kChunkFragmentCount / 2; // 조각 둘 반
-    rig.update();
-    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( rig._server )._snapshotChunkCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, getTransferCount( rig._server ) );
+    fixture._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * kChunkFragmentCount - kChunkFragmentCount / 2; // 조각 둘 반
+    fixture.update();
+    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( fixture._server )._snapshotChunkCount );
+    SW_EXPECT_EQUAL( size_t{ 1 }, getTransferCount( fixture._server ) );
     SW_EXPECT_TRUE( late._pPlot->_layout.getPlacements().empty() );
-    rig._serverPeers._heldFragmentCount = 0;
-    for ( int32 tick = 0; tick < 8 && getTransferCount( rig._server ) > 0; ++tick )
+    fixture._serverPeers._heldFragmentCount = 0;
+    for ( int32 tick = 0; tick < 8 && getTransferCount( fixture._server ) > 0; ++tick )
     {
-        rig.update();
+        fixture.update();
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, getTransferCount( rig._server ) );
-    SW_EXPECT_TRUE( rig._serverPeers._disconnectedList.empty() );
-    SW_EXPECT_TRUE( getStats( rig._server )._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
+    SW_EXPECT_EQUAL( size_t{ 0 }, getTransferCount( fixture._server ) );
+    SW_EXPECT_TRUE( fixture._serverPeers._disconnectedList.empty() );
+    SW_EXPECT_TRUE( getStats( fixture._server )._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
     SW_REQUIRE_EQUAL( size_t{ 4096 }, late._pPlot->_layout.getPlacements().size() );
     SW_EXPECT_EQUAL( uint64{ 1 }, getStats( late._replication )._snapshotAppliedCount );
 
     // 하나를 치우고 하나를 옮기면 델타 하나만 간다(조각은 더 가지 않는다).
-    const uint64 chunkCount = getStats( rig._server )._snapshotChunkCount;
-    SW_REQUIRE_TRUE( rig._pServerPlot->_layout.remove( 4096 ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._pServerPlot->_layout.move( 1, HousingTransform{
+    const uint64 chunkCount = getStats( fixture._server )._snapshotChunkCount;
+    SW_REQUIRE_TRUE( fixture._pServerPlot->_layout.remove( 4096 ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._pServerPlot->_layout.move( 1, HousingTransform{
                                                             float2{ 63.5f, 63.5f },
                                                             0, 0.0f
     },
                                                      HousingPlacementMode::Grid ) == HousingPlaceResult::Ok );
-    rig.update();
-    SW_EXPECT_EQUAL( chunkCount, getStats( rig._server )._snapshotChunkCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, getStats( rig._server )._deltaSentCount );
+    fixture.update();
+    SW_EXPECT_EQUAL( chunkCount, getStats( fixture._server )._snapshotChunkCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, getStats( fixture._server )._deltaSentCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, getStats( late._replication )._deltaAppliedCount );
-    const HousingLayout& serverLayout = rig._pServerPlot->_layout;
+    const HousingLayout& serverLayout = fixture._pServerPlot->_layout;
     const HousingLayout& lateLayout   = late._pPlot->_layout;
     SW_REQUIRE_EQUAL( serverLayout.getPlacements().size(), lateLayout.getPlacements().size() );
     for ( size_t index = 0; index < serverLayout.getPlacements().size(); ++index )
@@ -652,7 +652,7 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
         SW_EXPECT_EQUAL( serverLayout.getPlacements()[index]._placementID, lateLayout.getPlacements()[index]._placementID );
         SW_EXPECT_TRUE( serverLayout.getPlacements()[index]._transform == lateLayout.getPlacements()[index]._transform );
     }
-    SW_EXPECT_EQUAL( rig._pServerPlot->getFunds(), late._pPlot->getFunds() );
+    SW_EXPECT_EQUAL( fixture._pServerPlot->getFunds(), late._pPlot->getFunds() );
 }
 
 /**
@@ -732,17 +732,17 @@ SW_TEST_CASE( HousingReplicationTest, BodiesAreStrict )
  */
 SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedLater )
 {
-    HousingNetFixture          rig( 100000, 16, 0.0f, HousingCallerLocator{}, 12 );
-    HousingNetFixture::Client& client = rig.connect();
+    HousingNetFixture          fixture( 100000, 16, 0.0f, HousingCallerLocator{}, 12 );
+    HousingNetFixture::Client& client = fixture.connect();
     // 서버 틱 하나. 클라이언트는 @p bPlotLoaded 일 때만 부지를 갱신에 넘긴다(부지 씬을 아직 읽지 않은 클라이언트).
-    const auto runTick = [&rig, &client]( bool bPlotLoaded )
+    const auto runTick = [&fixture, &client]( bool bPlotLoaded )
     {
         for ( const FakeNetPeers::Sent& sent : client._peers.takeSent() )
         {
-            (void)rig._server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+            (void)fixture._server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
         }
-        rig._server.update( vector<HousingNetPlotRef>{ rig._pServerPlot->makeNetPlot() } );
-        for ( const FakeNetPeers::Sent& sent : rig._serverPeers.takeSent() )
+        fixture._server.update( vector<HousingNetPlotRef>{ fixture._pServerPlot->makeNetPlot() } );
+        for ( const FakeNetPeers::Sent& sent : fixture._serverPeers.takeSent() )
         {
             SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
         }
@@ -751,7 +751,7 @@ SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedL
     };
     for ( int32 index = 0; index < 100; ++index )
     {
-        HousingNetFixture::placeFloor( rig._pServerPlot->_layout, 0.5f + static_cast<float32>( index % 12 ), 0.5f + static_cast<float32>( index / 12 ) );
+        HousingNetFixture::placeFloor( fixture._pServerPlot->_layout, 0.5f + static_cast<float32>( index % 12 ), 0.5f + static_cast<float32>( index / 12 ) );
         runTick( false );
     }
     SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount == 0 ); // 부지가 없는 동안은 청하지 않는다
@@ -762,9 +762,9 @@ SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedL
         runTick( true );
     }
     SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount >= 1 );
-    SW_REQUIRE_EQUAL( rig._pServerPlot->_layout.getPlacements().size(), client._pPlot->_layout.getPlacements().size() );
-    SW_EXPECT_EQUAL( rig._pServerPlot->_layout.getNextPlacementID(), client._pPlot->_layout.getNextPlacementID() );
-    SW_EXPECT_EQUAL( rig._pServerPlot->getFunds(), client._pPlot->getFunds() );
+    SW_REQUIRE_EQUAL( fixture._pServerPlot->_layout.getPlacements().size(), client._pPlot->_layout.getPlacements().size() );
+    SW_EXPECT_EQUAL( fixture._pServerPlot->_layout.getNextPlacementID(), client._pPlot->_layout.getNextPlacementID() );
+    SW_EXPECT_EQUAL( fixture._pServerPlot->getFunds(), client._pPlot->getFunds() );
 }
 
 SW_TEST_FILE_END()

@@ -16,11 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        constexpr float32 kTriangleCornerCount = 3.0f; ///< 무게중심은 세 꼭짓점의 평균이다
-    } // namespace
-
     SurfaceChannelDef::SurfaceChannelDef()
         : _bClip{ SW_FALSE }
     {

@@ -178,6 +178,24 @@ namespace
 
         [[nodiscard]] static vector<uint8> bytes( string_view text ) { return vector<uint8>( text.begin(), text.end() ); }
     };
+
+    /** @brief 구독 연결 하나를 루프백 전송에 잇습니다. */
+    class SubscribePeer final : public IStreamHandler
+    {
+    public:
+        RESPConnection               _connection;
+        unique_ptr<IStreamTransport> _transport;
+
+        explicit SubscribePeer( const IClock& clock )
+            : _connection{ true, clock }
+            , _transport{}
+        {
+        }
+
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ ) override { (void)_connection.handleOpened( *_transport, handle ); }
+        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { (void)_connection.handleReceived( *_transport, handle, pData, size ); }
+        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { (void)_connection.handleClosed( handle, reason ); }
+    };
 } // namespace
 
 // 값 읽기: 있음 · 없음 · 다른 종류의 키 · 이상한 답.
@@ -574,27 +592,6 @@ SW_TEST_CASE_F( RESPStoreTest, ReconnectResubscribes )
     (void)collectMessages();
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:a | SUBSCRIBE g:b" ) );
 }
-
-namespace
-{
-    /** @brief 구독 연결 하나를 루프백 전송에 잇습니다. */
-    class SubscribePeer final : public IStreamHandler
-    {
-    public:
-        RESPConnection               _connection;
-        unique_ptr<IStreamTransport> _transport;
-
-        explicit SubscribePeer( const IClock& clock )
-            : _connection{ true, clock }
-            , _transport{}
-        {
-        }
-
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ ) override { (void)_connection.handleOpened( *_transport, handle ); }
-        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { (void)_connection.handleReceived( *_transport, handle, pData, size ); }
-        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { (void)_connection.handleClosed( handle, reason ); }
-    };
-} // namespace
 
 // 결함: 구독 연결이 확인을 기다리는 수를 들지 않아 저장소가 따로 셌다. I/O 스레드가 잠금 밖의 수를 맞췄고, 끊긴 연결의 늦은 확인이 새 구독의 확인으로 세어졌다.
 SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands )

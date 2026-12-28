@@ -186,7 +186,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeNetObjectsAreIgnor
 SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickReplicationTestFixture rig;
+    GimmickReplicationTestFixture fixture;
     GimmickDoorCircuit        server;
     GimmickDoorCircuit        client;
     const uint64              ownerKey = GimmickStateSnapshot::makeOwnerKey( hashed_string( "Door" ) );
@@ -204,9 +204,9 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
     GimmickStateEntry&   entry = state._entryList.emplace_back();
     entry._ownerKey            = ownerKey;
     server._circuit.saveState( entry._state );
-    rig.sendTick( 1, state );
+    fixture.sendTick( 1, state );
 
-    const NetSnapshot* pLatest = rig._client.getLatest();
+    const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     GimmickStateSnapshot received;
     SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
 SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickReplicationTestFixture rig;
+    GimmickReplicationTestFixture fixture;
     GimmickDoorCircuit        server;
     GimmickStateSnapshot      state;
     GimmickStateEntry&        entry = state._entryList.emplace_back();
@@ -235,9 +235,9 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
     {
         garbage.push_back( 0xFF ); // 스키마 해시 머리(8 바이트)도 채우지 못한 몸
     }
-    rig.sendTick( 1, state, &garbage );
+    fixture.sendTick( 1, state, &garbage );
 
-    const NetSnapshot* pLatest = rig._client.getLatest();
+    const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     GimmickStateSnapshot received;
     SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodec::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );

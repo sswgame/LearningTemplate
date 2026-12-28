@@ -105,6 +105,13 @@ namespace sw
                 return true;
             }
         };
+
+        /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
+        enum class ReloadRequestType : uint8
+        {
+            Reload,  ///< `queueReload` — 이미 지은 이미지를 갈아 끼운다
+            Rebuild, ///< `queueRebuild` — 다시 짓고, 빌드가 성공하면 갈아 끼운다
+        };
     } // namespace
 
     SW_DEV_COMMAND( ReloadModule, "module.reload", "module.reload <module>", "Queue a hot reload of a loaded module and the modules that depend on it (e.g. SWGame)",
@@ -119,16 +126,6 @@ namespace sw
                          &ModuleHotReloadControllerInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",
                          &ModuleHotReloadControllerInternal::readBindingsOk, Simulation );
-
-    namespace
-    {
-        /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
-        enum class ReloadRequestType : uint8
-        {
-            Reload,  ///< `queueReload` — 이미 지은 이미지를 갈아 끼운다
-            Rebuild, ///< `queueRebuild` — 다시 짓고, 빌드가 성공하면 갈아 끼운다
-        };
-    } // namespace
 
     struct ModuleHotReloadController::State
     {

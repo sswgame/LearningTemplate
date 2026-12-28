@@ -43,6 +43,25 @@ namespace
             outWaves[3] = float4{ 0.0f, 1.0f, 0.0f, 0.0f }; // 빈 칸
         }
     };
+
+    /** @brief @p manager 에 한 변 @p count 개씩 20 m 간격으로 10 m 호수를 깝니다(파도 하나, 흐름 있음). 생성 순서로 담습니다. */
+    void makeLakeGrid( GameObjectManager& manager, uint32 count, vector<WaterBodyComponent*>& outWaterList )
+    {
+        outWaterList.clear();
+        for ( uint32 index = 0; index < count * count; ++index )
+        {
+            WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
+            pWater->setLocalPosition( float3{ static_cast<float32>( index % count ) * 20.0f, 1.0f, static_cast<float32>( index / count ) * 20.0f } );
+            pWater->setSize( float2{ 10.0f, 10.0f } );
+            pWater->setWaves( {
+                GerstnerWave{ Radians::fromRadians( 0.4f ), 8.0f, 0.2f, 0.5f }
+            } );
+            pWater->setFlow( 1.5f, 0.3f );
+            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+            pWater->rebuildSurface(); // 색인 항목도 지금 자리 · 크기로 고친다
+            outWaterList.push_back( pWater );
+        }
+    }
 } // namespace
 
 /**
@@ -381,28 +400,6 @@ SW_TEST_CASE( WaterTest, ShoreCirclesReachShaderValues )
     SW_EXPECT_TRUE( shifted != placed );
     SW_EXPECT_TRUE( cleared == empty );
 }
-
-namespace
-{
-    /** @brief @p manager 에 한 변 @p count 개씩 20 m 간격으로 10 m 호수를 깝니다(파도 하나, 흐름 있음). 생성 순서로 담습니다. */
-    void makeLakeGrid( GameObjectManager& manager, uint32 count, vector<WaterBodyComponent*>& outWaterList )
-    {
-        outWaterList.clear();
-        for ( uint32 index = 0; index < count * count; ++index )
-        {
-            WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
-            pWater->setLocalPosition( float3{ static_cast<float32>( index % count ) * 20.0f, 1.0f, static_cast<float32>( index / count ) * 20.0f } );
-            pWater->setSize( float2{ 10.0f, 10.0f } );
-            pWater->setWaves( {
-                GerstnerWave{ Radians::fromRadians( 0.4f ), 8.0f, 0.2f, 0.5f }
-            } );
-            pWater->setFlow( 1.5f, 0.3f );
-            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            pWater->rebuildSurface(); // 색인 항목도 지금 자리 · 크기로 고친다
-            outWaterList.push_back( pWater );
-        }
-    }
-} // namespace
 
 /**
  * @brief [WaterTest] 물이 색인 층의 최소 수(8)를 넘으면 위치 질의가 격자로 고른다 — 고른 물 · 빈 자리 · 꺼진 물 · 높이와 흐름을 한 번에 묻는 값이 따로 묻는 값과 같다

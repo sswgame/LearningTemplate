@@ -97,6 +97,13 @@ namespace
         [[nodiscard]] bool                hasOwner( const utf8* pOwner ) const { return _resolved.hasOwner( hashed_string( pOwner ) ); }
         [[nodiscard]] uint32              countTrace( const utf8* pSource ) const { return _resolved.countTrace( hashed_string( pSource ) ); }
     };
+
+    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
+    class NoSocketSource final : public IAppearanceSocketSource
+    {
+    public:
+        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
+    };
 } // namespace
 
 // 몸 · 슬롯 순서로 나오고, 소켓 이름 공간은 주인을 앞에 붙인 출처로 남는다.
@@ -816,16 +823,6 @@ SW_TEST_CASE( CharacterAppearanceCatalogTest, RepeatedChildEntryNamesItsOwner )
     SW_EXPECT_NEAR( pLips->_swatches[0]._x, 0.8f, MathUtil::kEpsilon );
 }
 
-namespace
-{
-    /** @brief 소켓 에셋이 하나도 없는 출처입니다(몸 소켓은 덮어쓰기만으로 생긴다). */
-    class NoSocketSource final : public IAppearanceSocketSource
-    {
-    public:
-        const SocketSet* findSocketSet( const hashed_string& /*path*/ ) override { return nullptr; }
-    };
-} // namespace
-
 // 소켓 덮어쓰기의 부모 후보가 몸의 본 · 소켓에 하나도 없으면 몸 원점에 말없이 붙지 않고 소켓 표 오류다.
 SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
 {
@@ -839,14 +836,14 @@ SW_TEST_CASE( AppearanceSocketRigTest, OverrideWithoutAKnownParentIsReported )
     resolved._socketOverrides.push_back( socketOverride );
 
     NoSocketSource      source;
-    AppearanceSocketRig rig;
+    AppearanceSocketRig fixture;
     ValidationContext   issues;
-    SW_EXPECT_FALSE( rig.rebuild( resolved, bones, source, issues ) );
+    SW_EXPECT_FALSE( fixture.rebuild( resolved, bones, source, issues ) );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( issues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 1 } );
 
     resolved._socketOverrides[0]._placement._sockets[0] = hashed_string( "root" );
     ValidationContext knownIssues;
-    SW_EXPECT_TRUE( rig.rebuild( resolved, bones, source, knownIssues ) );
+    SW_EXPECT_TRUE( fixture.rebuild( resolved, bones, source, knownIssues ) );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( knownIssues, "AppearanceSocketRig.OverrideParentUnknown" ), uint32{ 0 } );
 }
 
@@ -864,18 +861,18 @@ SW_TEST_CASE( AppearanceSocketRigTest, SocketUnitTransformNamesItsUnit )
     resolved._socketOverrides.push_back( socketOverride );
 
     NoSocketSource      source;
-    AppearanceSocketRig rig;
+    AppearanceSocketRig fixture;
     ValidationContext   issues;
-    SW_REQUIRE_TRUE( rig.rebuild( resolved, bones, source, issues ) );
+    SW_REQUIRE_TRUE( fixture.rebuild( resolved, bones, source, issues ) );
 
     float4x4 inUnit;
     uint32   unitIndex = AppearanceSocketRig::kNoUnit;
-    SW_REQUIRE_TRUE( rig.tryGetSocketUnitTransform( hashed_string( "Grip" ), bones, inUnit, unitIndex ) );
+    SW_REQUIRE_TRUE( fixture.tryGetSocketUnitTransform( hashed_string( "Grip" ), bones, inUnit, unitIndex ) );
     SW_EXPECT_EQUAL( unitIndex, AppearanceSocketRig::kBodyUnit );
     SW_EXPECT_NEAR( inUnit.getTranslation()._y, 1.0f, MathUtil::kEpsilon );
 
     uint32 missingUnit = AppearanceSocketRig::kNoUnit;
-    SW_EXPECT_FALSE( rig.tryGetSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
+    SW_EXPECT_FALSE( fixture.tryGetSocketUnitTransform( hashed_string( "Nope" ), bones, inUnit, missingUnit ) );
     SW_EXPECT_EQUAL( missingUnit, AppearanceSocketRig::kNoUnit ); // 못 찾으면 출력 칸을 건드리지 않는다
 }
 

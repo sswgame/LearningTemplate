@@ -289,19 +289,19 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
 {
-    WebSocketFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+    WebSocketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
     const uint8                  earlyArray[]   = { 'o', 'k' };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
+    SW_EXPECT_TRUE( fixture._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
 
-    rig.sendText( kUpgradeRequest );
-    rig.sendMaskedFrame( WebSocketFrameType::Binary, { 1, 2, 3 }, false );
-    rig.sendMaskedFrame( WebSocketFrameType::Continuation, { 4, 5 } );
-    rig.sendMaskedFrame( WebSocketFrameType::Ping, { 9 } );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.copyReceived().size() == 5; } ) );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == ( vector<uint8>{ 1, 2, 3, 4, 5 } ) );
+    fixture.sendText( kUpgradeRequest );
+    fixture.sendMaskedFrame( WebSocketFrameType::Binary, { 1, 2, 3 }, false );
+    fixture.sendMaskedFrame( WebSocketFrameType::Continuation, { 4, 5 } );
+    fixture.sendMaskedFrame( WebSocketFrameType::Ping, { 9 } );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.copyReceived().size() == 5; } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived() == ( vector<uint8>{ 1, 2, 3, 4, 5 } ) );
 
     SecretBuffer expectedBytes;
     expectedBytes.append( WebSocketProtocol::makeUpgradeResponse( "dGhlIHNhbXBsZSBub25jZQ==" ) );
@@ -309,41 +309,41 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
     const uint8 pings[] = { 9 };
     WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameType::Pong, pings, 1 );
     const vector<uint8> expected( expectedBytes.data(), expectedBytes.data() + expectedBytes.size() );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._clientRecorder.copyReceived().size() >= expected.size(); } ) );
-    SW_EXPECT_TRUE( rig._clientRecorder.copyReceived() == expected );
-    SW_EXPECT_TRUE( toText( rig._clientRecorder.copyReceived() ).find( "Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" ) != string::npos );
-    rig._client->shutdown();
-    rig._server->shutdown();
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._clientRecorder.copyReceived().size() >= expected.size(); } ) );
+    SW_EXPECT_TRUE( fixture._clientRecorder.copyReceived() == expected );
+    SW_EXPECT_TRUE( toText( fixture._clientRecorder.copyReceived() ).find( "Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" ) != string::npos );
+    fixture._client->shutdown();
+    fixture._server->shutdown();
 }
 
 /** @brief [WebSocketAcceptTransportTest] `GET ` 으로 시작하지 않는 연결은 원시 스트림이다 — 받은 바이트 · 쌓아 둔 보내기가 그대로 지난다. */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RawStreamPassesThrough )
 {
-    WebSocketFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+    WebSocketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
     const uint8                  earlyArray[]   = { 7, 8 };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued );
-    rig.sendText( "GX" ); // 첫 글자는 같아도 둘째에서 갈린다
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.copyReceived().size() == 2 && rig._clientRecorder.copyReceived().size() == 2; } ) );
-    SW_EXPECT_TRUE( toText( rig._serverRecorder.copyReceived() ) == "GX" );
-    SW_EXPECT_TRUE( rig._clientRecorder.copyReceived() == ( vector<uint8>{ 7, 8 } ) );
-    rig._client->shutdown();
-    rig._server->shutdown();
+    SW_EXPECT_TRUE( fixture._server->send( serverHandle, earlyArray, 2 ) == StreamSendResult::Queued );
+    fixture.sendText( "GX" ); // 첫 글자는 같아도 둘째에서 갈린다
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.copyReceived().size() == 2 && fixture._clientRecorder.copyReceived().size() == 2; } ) );
+    SW_EXPECT_TRUE( toText( fixture._serverRecorder.copyReceived() ) == "GX" );
+    SW_EXPECT_TRUE( fixture._clientRecorder.copyReceived() == ( vector<uint8>{ 7, 8 } ) );
+    fixture._client->shutdown();
+    fixture._server->shutdown();
 }
 
 /** @brief [WebSocketAcceptTransportTest] 키 · 판이 없는 업그레이드 요청은 400 으로 답하고 닫는다 — 위 층은 아무 바이트도 받지 않는다. */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
 {
-    WebSocketFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived().empty() );
-    SW_EXPECT_TRUE( toText( rig._clientRecorder.copyReceived() ).find( "400 Bad Request" ) != string::npos );
+    WebSocketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1 && fixture._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived().empty() );
+    SW_EXPECT_TRUE( toText( fixture._clientRecorder.copyReceived() ).find( "400 Bad Request" ) != string::npos );
 }
 
 /**
@@ -352,20 +352,20 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndSending )
 {
-    WebSocketFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
-    rig.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
+    WebSocketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    const StreamConnectionHandle serverHandle = fixture._serverRecorder.getOpened( 0 );
+    fixture.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
     for ( int32 index = 0; index < 4; ++index ) // 서버만 돌린다 — 거절은 했고 닫힘은 클라이언트가 FIN 을 주고받아야 끝난다
     {
-        (void)rig._server->pollIO( 0 );
+        (void)fixture._server->pollIO( 0 );
     }
     const uint8 lateArray[] = { 1, 2 };
-    SW_EXPECT_TRUE( rig._server->send( serverHandle, lateArray, 2 ) == StreamSendResult::Closed );
-    rig.sendText( "more bytes after the rejection" );
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1 && rig._clientRecorder.getClosedCount() == 1; } ) );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived().empty() );
+    SW_EXPECT_TRUE( fixture._server->send( serverHandle, lateArray, 2 ) == StreamSendResult::Closed );
+    fixture.sendText( "more bytes after the rejection" );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1 && fixture._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived().empty() );
 }
 
 /**
@@ -374,17 +374,17 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndS
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, PingFloodCloses )
 {
-    WebSocketFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig.sendText( kUpgradeRequest );
+    WebSocketFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture.sendText( kUpgradeRequest );
     for ( int32 index = 0; index < 20; ++index )
     {
-        rig.sendMaskedFrame( WebSocketFrameType::Ping, { static_cast<uint8>( index ) } );
+        fixture.sendMaskedFrame( WebSocketFrameType::Ping, { static_cast<uint8>( index ) } );
     }
-    SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._serverRecorder.getClosedCount() == 1; } ) );
-    rig._client->shutdown();
-    rig._server->shutdown();
+    SW_REQUIRE_TRUE( fixture.runUntil( [&]()
+    { return fixture._serverRecorder.getClosedCount() == 1; } ) );
+    fixture._client->shutdown();
+    fixture._server->shutdown();
 }
 
 SW_TEST_FILE_END()

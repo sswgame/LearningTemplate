@@ -210,6 +210,14 @@ namespace
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
         }
     };
+
+    AdminCommand makeEquipmentGrant( AccountID adminID, int64 amount, uint64 keyLow, uint64 issueSeed )
+    {
+        AdminCommand command      = makeAdjust( adminID, amount, keyLow );
+        command._request._assetID = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
+        command._issueSeed        = issueSeed;
+        return command;
+    }
 } // namespace
 
 /** @brief [AdminStoreLogicTest] 조회 등급(Viewer)은 지급할 수 없다 — Forbidden 이고 원장은 그대로이며 거절 감사 줄이 남는다. 등급이 없는 계정도 같다 */
@@ -625,17 +633,6 @@ SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
     workshop._reason = "item.enhance";
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( workshop ) == LedgerRevertBlockReason::ItemInstance );
 }
-
-namespace
-{
-    AdminCommand makeEquipmentGrant( AccountID adminID, int64 amount, uint64 keyLow, uint64 issueSeed )
-    {
-        AdminCommand command      = makeAdjust( adminID, amount, keyLow );
-        command._request._assetID = LedgerAssetID::parseOrEmpty( test::OpenLedgerPolicy::kInstanceOnlyAsset );
-        command._issueSeed        = issueSeed;
-        return command;
-    }
-} // namespace
 
 /** @brief [AdminStoreLogicTest] GM 장비 지급은 개체를 발행한다. 새 난수를 뽑은 재전송은 같은 답이고 개체가 늘지 않는다 */
 SW_TEST_CASE( AdminStoreLogicTest, EquipmentGrantIssuesInstancesOnce )

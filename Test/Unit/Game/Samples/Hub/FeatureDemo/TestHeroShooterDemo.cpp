@@ -88,83 +88,83 @@ namespace
 /** @brief [HeroShooterDemoTest] 체간이 남은 보스는 처치할 수 없고, 체간을 무너뜨린 뒤의 첫 일격은 보스를 다시 세우며 둘째 일격이 죽인다. 처치한 자리는 궁극기와 회생 표식을 얻는다 */
 SW_TEST_CASE( HeroShooterDemoTest, DeathblowNeedsABrokenPostureAndTakesTwoMarks )
 {
-    HeroShooterDemoFixture rig;
-    rig._manager.beginPlay();
-    SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
-    SW_REQUIRE_TRUE( rig._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
-    SW_EXPECT_TRUE( rig._pDemo->getBossText() == "alive hp 300 posture 30 deathblows 0" );
+    HeroShooterDemoFixture fixture;
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pDemo->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
+    SW_EXPECT_TRUE( fixture._pDemo->getBossText() == "alive hp 300 posture 30 deathblows 0" );
 
-    SW_EXPECT_FALSE( rig._pDemo->executeBoss( 0 ) );
-    rig._pDemo->strikeBoss( 0, 40.0f, 20.0f );
-    SW_EXPECT_TRUE( rig._pDemo->getBossText() == "alive hp 260 posture 10 deathblows 0" );
-    rig._pDemo->strikeBoss( 0, 40.0f, 20.0f );
-    SW_EXPECT_TRUE( rig._pDemo->getBossText() == "broken hp 220 posture 0 deathblows 0" );
-    SW_EXPECT_TRUE( rig._pDemo->getHeroText() == "anvil:50 -:0" );
+    SW_EXPECT_FALSE( fixture._pDemo->executeBoss( 0 ) );
+    fixture._pDemo->strikeBoss( 0, 40.0f, 20.0f );
+    SW_EXPECT_TRUE( fixture._pDemo->getBossText() == "alive hp 260 posture 10 deathblows 0" );
+    fixture._pDemo->strikeBoss( 0, 40.0f, 20.0f );
+    SW_EXPECT_TRUE( fixture._pDemo->getBossText() == "broken hp 220 posture 0 deathblows 0" );
+    SW_EXPECT_TRUE( fixture._pDemo->getHeroText() == "anvil:50 -:0" );
 
-    SW_REQUIRE_TRUE( rig._pDemo->executeBoss( 0 ) );
-    SW_EXPECT_TRUE( rig._pDemo->getBossText() == "alive hp 300 posture 30 deathblows 1" ); // 첫 표식 — 체력 · 체간을 채워 다시 선다
-    SW_EXPECT_TRUE( rig._pDemo->getHeroText() == "anvil:100 -:0" );                         // 처치는 궁극기 두 타격 몫
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "alive:1 alive:0" );                       // 회생 표식 하나
-    SW_EXPECT_EQUAL( 3, rig._pDemo->getMusicIntensity() );                                  // 격전
+    SW_REQUIRE_TRUE( fixture._pDemo->executeBoss( 0 ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getBossText() == "alive hp 300 posture 30 deathblows 1" ); // 첫 표식 — 체력 · 체간을 채워 다시 선다
+    SW_EXPECT_TRUE( fixture._pDemo->getHeroText() == "anvil:100 -:0" );                         // 처치는 궁극기 두 타격 몫
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "alive:1 alive:0" );                       // 회생 표식 하나
+    SW_EXPECT_EQUAL( 3, fixture._pDemo->getMusicIntensity() );                                  // 격전
 
-    rig._pDemo->strikeBoss( 0, 40.0f, 20.0f );
-    rig._pDemo->strikeBoss( 0, 40.0f, 20.0f );
-    SW_REQUIRE_TRUE( rig._pDemo->executeBoss( 0 ) );
-    SW_EXPECT_TRUE( rig._pDemo->getBossText() == "dead deathblows 2" );
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "alive:1 alive:0" ); // 표식은 상한(1)을 넘지 않는다
-    SW_EXPECT_FALSE( rig._pDemo->executeBoss( 0 ) );
+    fixture._pDemo->strikeBoss( 0, 40.0f, 20.0f );
+    fixture._pDemo->strikeBoss( 0, 40.0f, 20.0f );
+    SW_REQUIRE_TRUE( fixture._pDemo->executeBoss( 0 ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getBossText() == "dead deathblows 2" );
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "alive:1 alive:0" ); // 표식은 상한(1)을 넘지 않는다
+    SW_EXPECT_FALSE( fixture._pDemo->executeBoss( 0 ) );
 }
 
 /** @brief [HeroShooterDemoTest] 쓰러진 영웅은 회생 표식이 있으면 그 자리에서 일어나고, 없으면 동료가 일으켜야 한다. 일으킨 자리는 궁극기를 얻고 쓰러진 사람은 남을 일으키지 못한다 */
 SW_TEST_CASE( HeroShooterDemoTest, DownedHeroResurrectsWithAMarkOrIsRevivedByATeammate )
 {
-    HeroShooterDemoFixture rig;
-    rig._manager.beginPlay();
-    SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
-    SW_REQUIRE_TRUE( rig._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
-    SW_REQUIRE_TRUE( rig._pDemo->pickHero( 1, hashed_string( "medic" ), true ) == HeroPickResult::Ok );
-    rig._pDemo->strikeBoss( 0, 0.0f, 30.0f );
-    SW_REQUIRE_TRUE( rig._pDemo->executeBoss( 0 ) ); // 자리 0 이 회생 표식을 얻는다
+    HeroShooterDemoFixture fixture;
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pDemo->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
+    SW_REQUIRE_TRUE( fixture._pDemo->pickHero( 1, hashed_string( "medic" ), true ) == HeroPickResult::Ok );
+    fixture._pDemo->strikeBoss( 0, 0.0f, 30.0f );
+    SW_REQUIRE_TRUE( fixture._pDemo->executeBoss( 0 ) ); // 자리 0 이 회생 표식을 얻는다
 
-    rig._pDemo->downHero( 0 );
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "downed:1 alive:0" );
-    SW_EXPECT_FALSE( rig._pDemo->reviveHero( 0, 1 ) ); // 쓰러진 사람은 남을 일으키지 못하고, 자리 1 은 쓰러지지 않았다
-    SW_REQUIRE_TRUE( rig._pDemo->reviveHero( 0, 0 ) );
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "alive:0 alive:0" );
+    fixture._pDemo->downHero( 0 );
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "downed:1 alive:0" );
+    SW_EXPECT_FALSE( fixture._pDemo->reviveHero( 0, 1 ) ); // 쓰러진 사람은 남을 일으키지 못하고, 자리 1 은 쓰러지지 않았다
+    SW_REQUIRE_TRUE( fixture._pDemo->reviveHero( 0, 0 ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "alive:0 alive:0" );
 
-    rig._pDemo->downHero( 0 );
-    SW_EXPECT_FALSE( rig._pDemo->reviveHero( 0, 0 ) ); // 표식을 다 썼다
-    SW_REQUIRE_TRUE( rig._pDemo->reviveHero( 1, 0 ) );
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "downed:0 alive:0" ); // 일으키는 데 0.5 초가 걸린다
-    rig.advance( 6 );
-    SW_EXPECT_TRUE( rig._pDemo->getLifeText() == "alive:0 alive:0" );
-    SW_EXPECT_TRUE( rig._pDemo->getHeroText() == "anvil:75 medic:25" ); // 일격 처치(타격 1 + 처치 2) · 부활(1)의 궁극기 몫
+    fixture._pDemo->downHero( 0 );
+    SW_EXPECT_FALSE( fixture._pDemo->reviveHero( 0, 0 ) ); // 표식을 다 썼다
+    SW_REQUIRE_TRUE( fixture._pDemo->reviveHero( 1, 0 ) );
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "downed:0 alive:0" ); // 일으키는 데 0.5 초가 걸린다
+    fixture.advance( 6 );
+    SW_EXPECT_TRUE( fixture._pDemo->getLifeText() == "alive:0 alive:0" );
+    SW_EXPECT_TRUE( fixture._pDemo->getHeroText() == "anvil:75 medic:25" ); // 일격 처치(타격 1 + 처치 2) · 부활(1)의 궁극기 몫
 }
 
 /** @brief [HeroShooterDemoTest] 전투 강도는 타격 · 일격 처치가 올렸다가 싸움이 멎으면 식고, 공동 이벤트와 쓰러진 영웅이 바닥을 올린다(둠의 겹 음악 네 단계) */
 SW_TEST_CASE( HeroShooterDemoTest, CombatIntensityRisesWithHitsAndFloorsWhileSomeoneIsDown )
 {
-    HeroShooterDemoFixture rig;
-    rig._manager.beginPlay();
-    SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
-    SW_EXPECT_EQUAL( 0, rig._pDemo->getMusicIntensity() ); // 탐색
+    HeroShooterDemoFixture fixture;
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pDemo->isStarted() );
+    SW_EXPECT_EQUAL( 0, fixture._pDemo->getMusicIntensity() ); // 탐색
 
-    rig._pDemo->hitEnemy( 0, 2 );
-    SW_EXPECT_EQUAL( 1, rig._pDemo->getMusicIntensity() ); // 산발
-    rig._pDemo->hitEnemy( 0, 2 );
-    SW_EXPECT_EQUAL( 2, rig._pDemo->getMusicIntensity() ); // 중간
-    rig.advance( 10 );                                     // 0.3 초 뒤부터 초당 6 씩 식는다
-    SW_EXPECT_EQUAL( 0, rig._pDemo->getMusicIntensity() );
+    fixture._pDemo->hitEnemy( 0, 2 );
+    SW_EXPECT_EQUAL( 1, fixture._pDemo->getMusicIntensity() ); // 산발
+    fixture._pDemo->hitEnemy( 0, 2 );
+    SW_EXPECT_EQUAL( 2, fixture._pDemo->getMusicIntensity() ); // 중간
+    fixture.advance( 10 );                                     // 0.3 초 뒤부터 초당 6 씩 식는다
+    SW_EXPECT_EQUAL( 0, fixture._pDemo->getMusicIntensity() );
 
-    rig._pDemo->startEvent();
-    SW_EXPECT_EQUAL( 1, rig._pDemo->getMusicIntensity() ); // 이벤트가 도는 동안의 바닥
-    rig._pDemo->downHero( 1 );
-    SW_EXPECT_EQUAL( 3, rig._pDemo->getMusicIntensity() ); // 이벤트(1) + 쓰러진 영웅(2)
-    rig.advance( 10 );
-    SW_EXPECT_EQUAL( 3, rig._pDemo->getMusicIntensity() ); // 바닥은 식지 않는다
-    SW_REQUIRE_TRUE( rig._pDemo->reviveHero( 0, 1 ) );
-    rig.advance( 6 );
-    SW_EXPECT_EQUAL( 1, rig._pDemo->getMusicIntensity() );
+    fixture._pDemo->startEvent();
+    SW_EXPECT_EQUAL( 1, fixture._pDemo->getMusicIntensity() ); // 이벤트가 도는 동안의 바닥
+    fixture._pDemo->downHero( 1 );
+    SW_EXPECT_EQUAL( 3, fixture._pDemo->getMusicIntensity() ); // 이벤트(1) + 쓰러진 영웅(2)
+    fixture.advance( 10 );
+    SW_EXPECT_EQUAL( 3, fixture._pDemo->getMusicIntensity() ); // 바닥은 식지 않는다
+    SW_REQUIRE_TRUE( fixture._pDemo->reviveHero( 0, 1 ) );
+    fixture.advance( 6 );
+    SW_EXPECT_EQUAL( 1, fixture._pDemo->getMusicIntensity() );
 }
 
 SW_TEST_FILE_END()

@@ -95,6 +95,43 @@ namespace
             return object.getPrimarySceneComponent()->getLocalPosition()._x;
         }
     };
+
+    struct SequenceStepTestUtil
+    {
+        /** @brief 0 · 5 · 10 프레임에 이벤트가 있는 0..10 시퀀스입니다(fps 10 이면 1 초). */
+        static SequenceAsset makeEventSequence()
+        {
+            SequenceAsset asset;
+            asset._frameMin = 0;
+            asset._frameMax = 10;
+            for ( const int32 frame : { 0, 5, 10 } )
+            {
+                SequenceTrackItem item{};
+                item._type  = SequenceItemType::Event;
+                item._name  = frame == 0 ? "E0" : ( frame == 5 ? "E5" : "E10" );
+                item._start = frame;
+                item._end   = frame;
+                asset._itemList.push_back( item );
+            }
+            return asset;
+        }
+
+        /** @brief 갱신 하나가 지난 이벤트의 시작 프레임들입니다(관리자 없이 — 문턱 판정만 본다). */
+        static vector<int32> collectFired( const SequenceAsset& asset, const SequencePlaybackStep& step )
+        {
+            vector<const SequenceTrackItem*> crossedList;
+            Subscription                     cameraCut;
+            SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &crossedList );
+            vector<int32> frames;
+            for ( const SequenceTrackItem* pItem : crossedList )
+            {
+                frames.push_back( pItem->_start );
+            }
+            return frames;
+        }
+
+        static void append( vector<int32>& inoutList, const vector<int32>& moreList ) { inoutList.insert( inoutList.end(), moreList.begin(), moreList.end() ); }
+    };
 } // namespace
 
 /** @brief [SequencePlaybackTest] 바인딩으로 묶은 대상을 몰고, 멈추면 `RestoreState` 가 재생 전의 위치 · 활성으로 되돌린다 */
@@ -449,46 +486,6 @@ SW_TEST_CASE( SequencePlaybackTest, PausedPlayerStepsOverNothing )
     SW_EXPECT_EQUAL( moved._frame, resumed._previousFrame ); // 이어서 지난 구간만 본다(멈춘 동안의 구간을 다시 보지 않는다)
     SW_EXPECT_TRUE( resumed._frame > resumed._previousFrame );
 }
-
-namespace
-{
-    struct SequenceStepTestUtil
-    {
-        /** @brief 0 · 5 · 10 프레임에 이벤트가 있는 0..10 시퀀스입니다(fps 10 이면 1 초). */
-        static SequenceAsset makeEventSequence()
-        {
-            SequenceAsset asset;
-            asset._frameMin = 0;
-            asset._frameMax = 10;
-            for ( const int32 frame : { 0, 5, 10 } )
-            {
-                SequenceTrackItem item{};
-                item._type  = SequenceItemType::Event;
-                item._name  = frame == 0 ? "E0" : ( frame == 5 ? "E5" : "E10" );
-                item._start = frame;
-                item._end   = frame;
-                asset._itemList.push_back( item );
-            }
-            return asset;
-        }
-
-        /** @brief 갱신 하나가 지난 이벤트의 시작 프레임들입니다(관리자 없이 — 문턱 판정만 본다). */
-        static vector<int32> collectFired( const SequenceAsset& asset, const SequencePlaybackStep& step )
-        {
-            vector<const SequenceTrackItem*> crossedList;
-            Subscription                     cameraCut;
-            SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &crossedList );
-            vector<int32> frames;
-            for ( const SequenceTrackItem* pItem : crossedList )
-            {
-                frames.push_back( pItem->_start );
-            }
-            return frames;
-        }
-
-        static void append( vector<int32>& inoutList, const vector<int32>& moreList ) { inoutList.insert( inoutList.end(), moreList.begin(), moreList.end() ); }
-    };
-} // namespace
 
 /** @brief [SequencePlaybackTest] 정방향: 처음 프레임(시작 갱신)부터 끝 프레임까지 이벤트마다 한 번, 끝에서 멈춘다 */
 SW_TEST_CASE( SequencePlaybackTest, ForwardFiresEveryEventOnce )

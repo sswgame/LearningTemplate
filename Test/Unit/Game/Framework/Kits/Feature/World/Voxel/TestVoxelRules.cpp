@@ -173,16 +173,16 @@ namespace
     struct VoxelTerrainTestUtil
     {
         /** @brief 픽스처(돌 · 물 · 유리)에 지형이 부르는 나머지 블록을 싣습니다. 지형은 설정의 블록이 모두 있어야 생성한다(`resolvePalette`). */
-        static void addTerrainBlocks( VoxelFixture& rig )
+        static void addTerrainBlocks( VoxelFixture& fixture )
         {
             for ( const utf8* pID : { "grass", "dirt", "sand", "bedrock", "log", "snow" } )
             {
-                (void)rig.addBlock( pID, true, true );
+                (void)fixture.addBlock( pID, true, true );
             }
-            (void)rig.addBlock( "leaves", true, false );
+            (void)fixture.addBlock( "leaves", true, false );
         }
 
-        static VoxelBlockIndex findBlock( const VoxelFixture& rig, const utf8* pID ) { return rig._catalog.findBlockIndex( hashed_string( pID ) ).value(); }
+        static VoxelBlockIndex findBlock( const VoxelFixture& fixture, const utf8* pID ) { return fixture._catalog.findBlockIndex( hashed_string( pID ) ).value(); }
 
         static VoxelTerrainRules makeSettings()
         {
@@ -247,6 +247,55 @@ namespace
             }
         }
     };
+
+    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
+  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
+  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
+  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
+  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
+</ItemCatalog>)";
+
+    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
+  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
+  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
+</RecipeCatalog>)";
+
+    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
+  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
+  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
+  <Action id="apple"><Change need="hunger" amount="4"/></Action>
+</NeedCatalog>)";
+
+    struct VoxelSurvivalFixture
+    {
+        ItemCatalog   _items;
+        RecipeCatalog _recipes;
+        NeedCatalog   _needs;
+        VoxelSurvivalState _survival;
+
+        VoxelSurvivalFixture()
+        {
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
+            _survival.initialize( _items, _recipes, _needs );
+        }
+    };
+
+    struct VoxelRailCartTestUtil
+    {
+        static VoxelRailCartRules makeRules()
+        {
+            VoxelRailCartRules rules;
+            rules._maxSpeed          = 8.0f;
+            rules._pushAcceleration  = 4.0f;
+            rules._friction          = 0.5f;
+            rules._slopeAcceleration = 3.0f;
+            return rules;
+        }
+
+        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
+    };
 } // namespace
 
 // ---- 카탈로그 ----
@@ -254,23 +303,23 @@ namespace
 // 모르는 id 는 공기(0)가 아니라 비어 있다 — 공기를 가짜 정상 값으로 쓰지 못하게.
 SW_TEST_CASE( VoxelBlockCatalogTest, UnknownIDFindsNothing )
 {
-    VoxelFixture rig;
-    SW_EXPECT_FALSE( rig._catalog.findBlockIndex( hashed_string( "nothing" ) ).has_value() );
-    SW_EXPECT_FALSE( rig._catalog.findBlockIndex( hashed_string{} ).has_value() );
+    VoxelFixture fixture;
+    SW_EXPECT_FALSE( fixture._catalog.findBlockIndex( hashed_string( "nothing" ) ).has_value() );
+    SW_EXPECT_FALSE( fixture._catalog.findBlockIndex( hashed_string{} ).has_value() );
 }
 
 // 번호 0 은 공기다. 번호는 저장되므로 겹친 id 가 앞 블록의 번호를 바꾸면 안 된다.
 SW_TEST_CASE( VoxelBlockCatalogTest, IndexStartsAfterAirAndDuplicateIsRefused )
 {
-    VoxelFixture rig;
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( rig._stone ) );
-    SW_EXPECT_EQUAL( 2, static_cast<int32>( rig._water ) );
-    SW_EXPECT_TRUE( rig._catalog.findBlockIndex( hashed_string( "glass" ) ).value() == rig._glass );
+    VoxelFixture fixture;
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( fixture._stone ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( fixture._water ) );
+    SW_EXPECT_TRUE( fixture._catalog.findBlockIndex( hashed_string( "glass" ) ).value() == fixture._glass );
 
-    SW_EXPECT_FALSE( rig.tryAddBlock( "stone", false, false ).has_value() ); // 겹친 id 는 공기 0 이 아니라 비어 있다
-    SW_EXPECT_TRUE( rig._catalog.isSolid( rig._stone ) );
-    SW_EXPECT_FALSE( rig._catalog.isSolid( rig._water ) );
-    SW_EXPECT_FALSE( rig._catalog.isOpaque( rig._glass ) );
+    SW_EXPECT_FALSE( fixture.tryAddBlock( "stone", false, false ).has_value() ); // 겹친 id 는 공기 0 이 아니라 비어 있다
+    SW_EXPECT_TRUE( fixture._catalog.isSolid( fixture._stone ) );
+    SW_EXPECT_FALSE( fixture._catalog.isSolid( fixture._water ) );
+    SW_EXPECT_FALSE( fixture._catalog.isOpaque( fixture._glass ) );
 }
 
 /** @brief [VoxelBlockCatalogTest] 얻는 블록(`drop`)은 같은 카탈로그의 블록이어야 한다 — 참조 표가 읽기를 막는다(쿠킹도 같은 표로 실패한다) */
@@ -287,127 +336,127 @@ SW_TEST_CASE( VoxelBlockCatalogTest, UnknownDropFailsTheLoad )
 // 검사는 월드당 한 번: 머티리얼이 준비되기 전에는 그리지 않고, 다르면 오류 한 줄 뒤 계속 그리지 않는다(맞춰 쓰지 않는다).
 SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
 {
-    VoxelFixture                   rig;
+    VoxelFixture                   fixture;
     const VoxelBlockCatalogRootDef rootDefaults{}; // 틀의 카탈로그는 루트 속성을 적지 않아 기본값이다
     const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
     const float4                   otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
     VoxelAtlasGridValidation same;
-    SW_EXPECT_FALSE( same.update( rig._catalog, false, nullptr, nullptr, "same.material" ) ); // 준비 전 — 견주지 않고 그리지 않는다
+    SW_EXPECT_FALSE( same.update( fixture._catalog, false, nullptr, nullptr, "same.material" ) ); // 준비 전 — 견주지 않고 그리지 않는다
     SW_EXPECT_TRUE( same.isPending() );
-    SW_EXPECT_TRUE( same.update( rig._catalog, true, &catalogGrid, &catalogGrid, "same.material" ) );
+    SW_EXPECT_TRUE( same.update( fixture._catalog, true, &catalogGrid, &catalogGrid, "same.material" ) );
 
     SW_EXPECT_LOG( "VoxelBlockCatalog.AtlasGridMismatch" ); // 한 줄 — 아래에서 거듭 불러도 다시 견주지 않는다
     VoxelAtlasGridValidation other;
-    SW_EXPECT_FALSE( other.update( rig._catalog, true, &otherGrid, &otherGrid, "other.material" ) );
-    SW_EXPECT_FALSE( other.update( rig._catalog, true, &catalogGrid, &catalogGrid, "other.material" ) );
+    SW_EXPECT_FALSE( other.update( fixture._catalog, true, &otherGrid, &otherGrid, "other.material" ) );
+    SW_EXPECT_FALSE( other.update( fixture._catalog, true, &catalogGrid, &catalogGrid, "other.material" ) );
     SW_EXPECT_FALSE( other.isPending() );
 
     VoxelAtlasGridValidation missing; // 머티리얼에 칸이 없으면 다른 것이다
-    SW_EXPECT_FALSE( missing.update( rig._catalog, true, &catalogGrid, nullptr, "missing.material" ) );
+    SW_EXPECT_FALSE( missing.update( fixture._catalog, true, &catalogGrid, nullptr, "missing.material" ) );
 }
 
 // ---- 월드 ----
 
 SW_TEST_CASE( VoxelWorldTest, OutsideReadsAirAndRefusesWrites )
 {
-    VoxelFixture rig;
-    SW_EXPECT_EQUAL( 32, rig._world.getSizeX() );
-    SW_EXPECT_TRUE( rig._world.getBlock( -1, 0, 0 ) == kVoxelAirBlock );
-    SW_EXPECT_FALSE( rig._world.setBlock( 32, 0, 0, rig._stone ) );
-    SW_EXPECT_FALSE( rig._world.setBlock( 0, kVoxelChunkHeight, 0, rig._stone ) );
-    SW_EXPECT_FALSE( rig._world.isSolid( 5, -1, 5 ) ); // 월드 밖은 어느 쪽이든 비었다
-    SW_EXPECT_FALSE( rig._world.isSolid( -1, 5, 5 ) );
-    SW_EXPECT_FALSE( rig._world.isSolid( 5, 100, 5 ) ); // 위도 비었다
-    SW_EXPECT_FALSE( rig._world.findTopSolidY( 5, 5 ).has_value() );
+    VoxelFixture fixture;
+    SW_EXPECT_EQUAL( 32, fixture._world.getSizeX() );
+    SW_EXPECT_TRUE( fixture._world.getBlock( -1, 0, 0 ) == kVoxelAirBlock );
+    SW_EXPECT_FALSE( fixture._world.setBlock( 32, 0, 0, fixture._stone ) );
+    SW_EXPECT_FALSE( fixture._world.setBlock( 0, kVoxelChunkHeight, 0, fixture._stone ) );
+    SW_EXPECT_FALSE( fixture._world.isSolid( 5, -1, 5 ) ); // 월드 밖은 어느 쪽이든 비었다
+    SW_EXPECT_FALSE( fixture._world.isSolid( -1, 5, 5 ) );
+    SW_EXPECT_FALSE( fixture._world.isSolid( 5, 100, 5 ) ); // 위도 비었다
+    SW_EXPECT_FALSE( fixture._world.findTopSolidY( 5, 5 ).has_value() );
 
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 7, 5, rig._water ) ); // 물은 단단하지 않다
-    SW_EXPECT_TRUE( rig._world.findTopSolidY( 5, 5 ) == 3 );
-    SW_EXPECT_EQUAL( uint32( 1 ), countWorldBlocks( rig._world, rig._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 3, 5, fixture._stone ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 7, 5, fixture._water ) ); // 물은 단단하지 않다
+    SW_EXPECT_TRUE( fixture._world.findTopSolidY( 5, 5 ) == 3 );
+    SW_EXPECT_EQUAL( uint32( 1 ), countWorldBlocks( fixture._world, fixture._water ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, FallingBlocksSettleThroughAirAndWater )
 {
-    VoxelFixture  rig;
+    VoxelFixture  fixture;
     VoxelBlockDef sandDef;
     sandDef._id                 = hashed_string( "sand" );
     sandDef._name               = "sand";
     sandDef._bFalls             = true;
-    const VoxelBlockIndex sand  = rig._catalog.addBlock( sandDef ).value();
-    rig.layFloor( 0 );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 2, 5, rig._water ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, sand ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 5, 5, sand ) );
+    const VoxelBlockIndex sand  = fixture._catalog.addBlock( sandDef ).value();
+    fixture.layFloor( 0 );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 2, 5, fixture._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 4, 5, sand ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 5, 5, sand ) );
 
-    SW_EXPECT_EQUAL( uint32( 2 ), rig._world.dropFallingBlocks( 5, 4, 5 ) );
-    SW_EXPECT_TRUE( rig._world.getBlock( 5, 1, 5 ) == sand );
-    SW_EXPECT_TRUE( rig._world.getBlock( 5, 2, 5 ) == sand );
-    SW_EXPECT_TRUE( rig._world.getBlock( 5, 4, 5 ) == kVoxelAirBlock );
-    SW_EXPECT_TRUE( rig._world.getBlock( 5, 5, 5 ) == kVoxelAirBlock );
+    SW_EXPECT_EQUAL( uint32( 2 ), fixture._world.dropFallingBlocks( 5, 4, 5 ) );
+    SW_EXPECT_TRUE( fixture._world.getBlock( 5, 1, 5 ) == sand );
+    SW_EXPECT_TRUE( fixture._world.getBlock( 5, 2, 5 ) == sand );
+    SW_EXPECT_TRUE( fixture._world.getBlock( 5, 4, 5 ) == kVoxelAirBlock );
+    SW_EXPECT_TRUE( fixture._world.getBlock( 5, 5, 5 ) == kVoxelAirBlock );
     // 다시 불러도 움직일 것이 없다.
-    SW_EXPECT_EQUAL( uint32( 0 ), rig._world.dropFallingBlocks( 5, 1, 5 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), fixture._world.dropFallingBlocks( 5, 1, 5 ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
 {
-    VoxelFixture                              rig;
-    const VoxelFixture::ChunkRevisionSnapshot loaded( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) );
+    VoxelFixture                              fixture;
+    const VoxelFixture::ChunkRevisionSnapshot loaded( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 0, 5, fixture._stone ) );
     // 광량이 청크를 넘어 번지므로 둘레 여덟 청크의 판도 오른다(VoxelWorld::setBlock).
-    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 1 ) );
-    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 1 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( fixture._world, 0, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( fixture._world, 1, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( fixture._world, 0, 1 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( fixture._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot same( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) ); // 같은 값은 판을 올리지 않는다
-    SW_EXPECT_FALSE( same.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_FALSE( same.hasChanged( rig._world, 1, 0 ) );
+    const VoxelFixture::ChunkRevisionSnapshot same( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 0, 5, fixture._stone ) ); // 같은 값은 판을 올리지 않는다
+    SW_EXPECT_FALSE( same.hasChanged( fixture._world, 0, 0 ) );
+    SW_EXPECT_FALSE( same.hasChanged( fixture._world, 1, 0 ) );
 }
 
 // 가림 · 발광이 그대로인 편집(공기 ↔ 물)은 빛이 번지지 않으니 제 청크와, 가장자리 칸이면 맞닿은 이웃만 다시 메싱한다.
 SW_TEST_CASE( VoxelWorldTest, EditThatKeepsTheLightAdvancesOnlyTouchingChunks )
 {
-    VoxelFixture                              rig;
-    const VoxelFixture::ChunkRevisionSnapshot inner( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._water ) );
-    SW_EXPECT_TRUE( inner.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 1 ) );
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 1, 1 ) );
+    VoxelFixture                              fixture;
+    const VoxelFixture::ChunkRevisionSnapshot inner( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 1, 5, fixture._water ) );
+    SW_EXPECT_TRUE( inner.hasChanged( fixture._world, 0, 0 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( fixture._world, 1, 0 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( fixture._world, 0, 1 ) );
+    SW_EXPECT_FALSE( inner.hasChanged( fixture._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot edge( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 5, rig._water ) ); // 청크 (1, 0) 과 맞닿은 칸
-    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 0, 1 ) );
-    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 1, 1 ) );
+    const VoxelFixture::ChunkRevisionSnapshot edge( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 15, 1, 5, fixture._water ) ); // 청크 (1, 0) 과 맞닿은 칸
+    SW_EXPECT_TRUE( edge.hasChanged( fixture._world, 0, 0 ) );
+    SW_EXPECT_TRUE( edge.hasChanged( fixture._world, 1, 0 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( fixture._world, 0, 1 ) );
+    SW_EXPECT_FALSE( edge.hasChanged( fixture._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot corner( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 15, 1, 15, rig._water ) ); // 모서리 칸은 대각선 이웃의 꼭짓점 그늘에도 닿는다
-    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 0, 1 ) );
-    SW_EXPECT_TRUE( corner.hasChanged( rig._world, 1, 1 ) );
+    const VoxelFixture::ChunkRevisionSnapshot corner( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 15, 1, 15, fixture._water ) ); // 모서리 칸은 대각선 이웃의 꼭짓점 그늘에도 닿는다
+    SW_EXPECT_TRUE( corner.hasChanged( fixture._world, 1, 0 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( fixture._world, 0, 1 ) );
+    SW_EXPECT_TRUE( corner.hasChanged( fixture._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot opaque( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 1, 5, rig._stone ) ); // 가림이 바뀌면 둘레 청크의 광량이 바뀐다
-    SW_EXPECT_TRUE( opaque.hasChanged( rig._world, 1, 1 ) );
+    const VoxelFixture::ChunkRevisionSnapshot opaque( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 1, 5, fixture._stone ) ); // 가림이 바뀌면 둘레 청크의 광량이 바뀐다
+    SW_EXPECT_TRUE( opaque.hasChanged( fixture._world, 1, 1 ) );
 }
 
 // 내렸다 다시 올리거나 월드를 다시 연 청크는 앞 판의 번호를 되풀이하지 않는다 — 뷰가 옛 메시를 같은 판으로 보지 않게.
 SW_TEST_CASE( VoxelWorldTest, RevisionIsNeverReused )
 {
-    VoxelFixture                              rig;
-    const VoxelFixture::ChunkRevisionSnapshot loaded( rig._world );
-    rig._world.unloadChunk( 0, 0 );
-    SW_REQUIRE_TRUE( rig._world.loadChunk( 0, 0 ) );
-    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 0 ) );
+    VoxelFixture                              fixture;
+    const VoxelFixture::ChunkRevisionSnapshot loaded( fixture._world );
+    fixture._world.unloadChunk( 0, 0 );
+    SW_REQUIRE_TRUE( fixture._world.loadChunk( 0, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( fixture._world, 0, 0 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot reloaded( rig._world );
-    SW_REQUIRE_TRUE( rig._world.initialize( 2, 2, rig._catalog ) );
-    VoxelFixture::loadAll( rig._world );
-    SW_EXPECT_TRUE( reloaded.hasChanged( rig._world, 1, 1 ) );
+    const VoxelFixture::ChunkRevisionSnapshot reloaded( fixture._world );
+    SW_REQUIRE_TRUE( fixture._world.initialize( 2, 2, fixture._catalog ) );
+    VoxelFixture::loadAll( fixture._world );
+    SW_EXPECT_TRUE( reloaded.hasChanged( fixture._world, 1, 1 ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, RefusesEmptyWorld )
@@ -420,10 +469,10 @@ SW_TEST_CASE( VoxelWorldTest, RefusesEmptyWorld )
 
 SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
-    const vector<uint8> savedList = VoxelFixture::save( rig._world );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
+    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
 
     VoxelFixture                              restored;
     const VoxelFixture::ChunkRevisionSnapshot before( restored._world );
@@ -437,10 +486,10 @@ SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
 
 SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
     vector<uint8> bytes;
-    VoxelGameModeComponent::writeIsland( rig._world, 7, bytes );
+    VoxelGameModeComponent::writeIsland( fixture._world, 7, bytes );
 
     VoxelFixture restored;
     SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( bytes, 8, restored._world ) );
@@ -453,11 +502,11 @@ SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
 SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
 {
     constexpr uint32 kSeed = 7;
-    VoxelFixture     rig;
-    rig.layFloor( 2 );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    VoxelFixture     fixture;
+    fixture.layFloor( 2 );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
     vector<uint8> bytes;
-    VoxelGameModeComponent::writeIsland( rig._world, kSeed, bytes );
+    VoxelGameModeComponent::writeIsland( fixture._world, kSeed, bytes );
 
     VoxelFixture target;
     SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
@@ -492,21 +541,21 @@ SW_TEST_CASE( VoxelWorldTest, IslandSlotsCycleBackToTheFirst )
 
 SW_TEST_CASE( VoxelBodyTest, BuriedBodyIsLiftedOnTopOfTheBlocks )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, rig._stone ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 3, 5, fixture._stone ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 4, 5, fixture._stone ) );
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 5.5f, 3.2f, 5.5f } );
-    body.liftOutOfBlocks( rig._world );
+    body.liftOutOfBlocks( fixture._world );
     SW_EXPECT_NEAR( 5.0f, body.getPosition()._y, 0.01f );
-    SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
+    SW_EXPECT_FALSE( body.isBlockedAt( fixture._world, body.getPosition() ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 1, 1, 1, rig._stone ) ); // 청크 (0, 0) 만 바뀌었다 — 세이브에 청크 하나
-    const vector<uint8> savedList = VoxelFixture::save( rig._world );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 1, 1, 1, fixture._stone ) ); // 청크 (0, 0) 만 바뀌었다 — 세이브에 청크 하나
+    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
 
     // 청크 수가 줄었다(감사 A-6): 실린 청크가 줄어든 월드 안이거나 밖이어도 공기면 읽고, 밖에 블록이 남으면 버리지 않고 거절한다
     VoxelFixture target;
@@ -529,7 +578,7 @@ SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
     SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
 
     // 팔레트 밖 번호 — 머리 · 청크 수 · 팔레트 · 실린 청크 수 · 첫 청크 좌표 뒤 첫 구간의 번호(uint16 낮은 바이트)다
-    const size_t  firstBlockOffset = VoxelFixture::measureRunsOffset( rig._world );
+    const size_t  firstBlockOffset = VoxelFixture::measureRunsOffset( fixture._world );
     vector<uint8> badBlocks     = savedList;
     badBlocks[firstBlockOffset] = 200;
     Archive badBlock( badBlocks.data(), badBlocks.size() );
@@ -564,20 +613,20 @@ SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
 // 청크 사전: 가운데에서 반경 안만 올라오고, 한 번에 올리는 수는 한도를 지키며 가까운 청크부터다. 올라오지 않은 청크는 공기로 읽히고 쓰기를 거절한다.
 SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
 {
-    VoxelFixture rig;
+    VoxelFixture fixture;
     VoxelWorld   world;
-    SW_REQUIRE_TRUE( world.initialize( 8, 8, rig._catalog ) );
-    world.setChunkGenerator( [&rig]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
-    { outBlocks[0] = rig._stone; } ); // 청크마다 모서리 블록 하나
+    SW_REQUIRE_TRUE( world.initialize( 8, 8, fixture._catalog ) );
+    world.setChunkGenerator( [&fixture]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
+    { outBlocks[0] = fixture._stone; } ); // 청크마다 모서리 블록 하나
     SW_EXPECT_EQUAL( uint32( 3 ), world.updateResidency( 4, 4, 2, 3 ) );
     SW_EXPECT_EQUAL( uint32( 3 ), world.getResidentChunkCount() );
     SW_EXPECT_TRUE( world.isChunkResident( 4, 4 ) ); // 가운데가 먼저다
     SW_EXPECT_EQUAL( uint32( 25 - 3 ), world.updateResidency( 4, 4, 2, 100 ) );
     SW_EXPECT_EQUAL( uint32( 25 ), world.getResidentChunkCount() );
     SW_EXPECT_FALSE( world.isChunkResident( 7, 4 ) );
-    SW_EXPECT_TRUE( world.getBlock( 4 * kVoxelChunkSize, 0, 4 * kVoxelChunkSize ) == rig._stone );
+    SW_EXPECT_TRUE( world.getBlock( 4 * kVoxelChunkSize, 0, 4 * kVoxelChunkSize ) == fixture._stone );
     SW_EXPECT_TRUE( world.getBlock( 7 * kVoxelChunkSize, 0, 4 * kVoxelChunkSize ) == kVoxelAirBlock );
-    SW_EXPECT_FALSE( world.setBlock( 7 * kVoxelChunkSize, 5, 4 * kVoxelChunkSize, rig._stone ) );
+    SW_EXPECT_FALSE( world.setBlock( 7 * kVoxelChunkSize, 5, 4 * kVoxelChunkSize, fixture._stone ) );
     SW_EXPECT_EQUAL( uint32( 0 ), world.updateResidency( 4, 4, 2, 100 ) ); // 바뀐 것이 없다
     // 같은 인자의 호출을 건너뛰어도, 밖에서 청크를 내리면 다음 호출이 다시 올린다
     world.unloadChunk( 5, 5 );
@@ -593,9 +642,9 @@ SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
 /** @brief [VoxelWorldTest] 월드 안인데 청크가 올라오지 않은 기둥만 기다린다 — 그 자리의 몸은 걷지 않고, 올라온 청크 · 월드 밖(떨어지는 자리)은 기다리지 않는다 */
 SW_TEST_CASE( VoxelWorldTest, OnlyAnUnloadedChunkInsideTheWorldIsAwaited )
 {
-    VoxelFixture rig;
+    VoxelFixture fixture;
     VoxelWorld   world;
-    SW_REQUIRE_TRUE( world.initialize( 4, 4, rig._catalog ) );
+    SW_REQUIRE_TRUE( world.initialize( 4, 4, fixture._catalog ) );
     world.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );
     (void)world.updateResidency( 0, 0, 0, 100 ); // 청크 (0, 0) 하나
     SW_EXPECT_FALSE( world.isAwaitingChunk( 3, kVoxelChunkSize - 1 ) );
@@ -610,18 +659,18 @@ SW_TEST_CASE( VoxelWorldTest, OnlyAnUnloadedChunkInsideTheWorldIsAwaited )
 // 내릴 때는 바뀐 청크만 저장본에 남고, 다시 올리면 생성 훅 대신 저장본을 푼다. 세이브에도 바뀐 청크만 실린다.
 SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem )
 {
-    VoxelFixture rig;
+    VoxelFixture fixture;
     VoxelWorld   world;
     int32        generatedCount = 0;
-    SW_REQUIRE_TRUE( world.initialize( 4, 4, rig._catalog ) );
-    world.setChunkGenerator( [&rig, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
+    SW_REQUIRE_TRUE( world.initialize( 4, 4, fixture._catalog ) );
+    world.setChunkGenerator( [&fixture, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outBlocks )
     {
         ++generatedCount;
-        outBlocks[0] = rig._stone;
+        outBlocks[0] = fixture._stone;
     } );
     (void)world.updateResidency( 1, 1, 1, 100 );
     SW_REQUIRE_EQUAL( 9, generatedCount );
-    SW_REQUIRE_TRUE( world.setBlock( 20, 7, 20, rig._glass ) ); // 청크 (1, 1)
+    SW_REQUIRE_TRUE( world.setBlock( 20, 7, 20, fixture._glass ) ); // 청크 (1, 1)
 
     (void)world.updateResidency( 3, 3, 0, 100 ); // 아홉 청크 모두 내린다
     SW_EXPECT_FALSE( world.isChunkResident( 1, 1 ) );
@@ -630,32 +679,32 @@ SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem
     generatedCount = 0;
     (void)world.updateResidency( 1, 1, 1, 100 );
     SW_EXPECT_EQUAL( 8, generatedCount ); // (1, 1) 은 저장본에서 왔다
-    SW_EXPECT_TRUE( world.getBlock( 20, 7, 20 ) == rig._glass );
-    SW_EXPECT_TRUE( world.getBlock( kVoxelChunkSize, 0, kVoxelChunkSize ) == rig._stone );
+    SW_EXPECT_TRUE( world.getBlock( 20, 7, 20 ) == fixture._glass );
+    SW_EXPECT_TRUE( world.getBlock( kVoxelChunkSize, 0, kVoxelChunkSize ) == fixture._stone );
     (void)world.updateResidency( 3, 3, 0, 100 ); // 바뀌지 않은 채 다시 내려도 저장본은 하나 그대로다
     SW_EXPECT_EQUAL( uint32( 1 ), world.getStoredChunkCount() );
 
     // 세이브는 저장본 하나만 싣는다 — 같은 생성 훅의 새 월드가 읽으면 바뀐 블록과 생성 블록이 함께 나온다
     const vector<uint8> savedList = VoxelFixture::save( world );
     VoxelWorld          restored;
-    SW_REQUIRE_TRUE( restored.initialize( 4, 4, rig._catalog ) );
+    SW_REQUIRE_TRUE( restored.initialize( 4, 4, fixture._catalog ) );
     restored.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );
     Archive reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( uint32( 1 ), restored.getStoredChunkCount() );
     SW_REQUIRE_TRUE( restored.loadChunk( 1, 1 ) );
-    SW_EXPECT_TRUE( restored.getBlock( 20, 7, 20 ) == rig._glass );
+    SW_EXPECT_TRUE( restored.getBlock( 20, 7, 20 ) == fixture._glass );
     SW_EXPECT_TRUE( VoxelFixture::save( restored ) == savedList );
 }
 
 // 세이브는 블록을 id 팔레트로 적는다 — blocks.xml 중간에 블록이 끼어 순서가 바뀌어도 옛 세이브는 같은 블록으로 읽혀야 한다.
 SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 4, 5, rig._water ) );
-    const vector<uint8> savedList = VoxelFixture::save( rig._world );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 4, 5, fixture._water ) );
+    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
 
     // 새 블록을 맨 앞에 넣고 나머지 순서도 뒤집은 카탈로그다
     VoxelBlockCatalog reordered;
@@ -671,7 +720,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
     const VoxelBlockIndex glass = addBlock( "glass" );
     const VoxelBlockIndex water = addBlock( "water" );
     const VoxelBlockIndex stone = addBlock( "stone" );
-    SW_REQUIRE_TRUE( stone != rig._stone && glass != rig._glass );
+    SW_REQUIRE_TRUE( stone != fixture._stone && glass != fixture._glass );
     SW_REQUIRE_TRUE( world.initialize( 2, 2, reordered ) );
 
     Archive reading( savedList.data(), savedList.size() );
@@ -686,10 +735,10 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
 // 도는 월드의 카탈로그가 다시 읽히면 디렉터가 상태를 왕복시킨다 — 새 카탈로그에 묶고 읽으면 올라와 있던 청크의 블록 번호도 id 로 다시 짝지어진다.
 SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
-    const vector<uint8> savedList = VoxelFixture::save( rig._world );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
+    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
 
     VoxelBlockCatalog reordered;
     for ( const utf8* pID : { "sand", "glass", "water", "stone" } )
@@ -699,18 +748,18 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
         block._name = pID;
         SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
     }
-    rig._world.relinkCatalog( reordered );
+    fixture._world.relinkCatalog( reordered );
     Archive reading( savedList.data(), savedList.size() );
-    SW_REQUIRE_TRUE( rig._world.readState( reading ) );
-    SW_EXPECT_TRUE( rig._world.getBlock( 20, 9, 20 ) == reordered.findBlockIndex( hashed_string( "glass" ) ).value() );
-    SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( rig._world, reordered.findBlockIndex( hashed_string( "stone" ) ).value() ) );
+    SW_REQUIRE_TRUE( fixture._world.readState( reading ) );
+    SW_EXPECT_TRUE( fixture._world.getBlock( 20, 9, 20 ) == reordered.findBlockIndex( hashed_string( "glass" ) ).value() );
+    SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( fixture._world, reordered.findBlockIndex( hashed_string( "stone" ) ).value() ) );
 }
 
 // 지금 카탈로그에 없는 블록 id 는 공기로 바꾸지 않고 세이브를 거절한다.
 SW_TEST_CASE( VoxelWorldTest, SaveWithUnknownBlockIsRefused )
 {
-    VoxelFixture        rig;
-    const vector<uint8> savedList = VoxelFixture::save( rig._world );
+    VoxelFixture        fixture;
+    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
 
     VoxelBlockCatalog onlyStone;
     VoxelBlockDef     block;
@@ -727,59 +776,59 @@ SW_TEST_CASE( VoxelWorldTest, SaveWithUnknownBlockIsRefused )
 
 SW_TEST_CASE( VoxelRaycastTest, HitsTheFirstSolidWithFaceAndPlaceCell )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 2, 2, rig._stone ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 2, 2, fixture._stone ) );
     VoxelRayHit hit;
-    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( fixture._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
     SW_EXPECT_TRUE( hit._block == ( VoxelCoord{ 5, 2, 2 } ) );
     SW_EXPECT_TRUE( hit._previous == ( VoxelCoord{ 4, 2, 2 } ) ); // 블록을 놓을 자리다
     SW_EXPECT_TRUE( hit._normal == ( VoxelCoord{ -1, 0, 0 } ) );
     SW_EXPECT_NEAR( 4.5f, hit._distance, 1.0e-4f );
-    SW_EXPECT_TRUE( hit._blockIndex == rig._stone );
+    SW_EXPECT_TRUE( hit._blockIndex == fixture._stone );
 }
 
 SW_TEST_CASE( VoxelRaycastTest, RangeAndBadInputsMiss )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 2, 2, rig._stone ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 5, 2, 2, fixture._stone ) );
     VoxelRayHit  hit;
     const float3 origin{ 0.5f, 2.5f, 2.5f };
-    SW_EXPECT_FALSE( VoxelRayHit::raycast( rig._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 4.0f, hit ) ); // 닿기 전에 끝난다
-    SW_EXPECT_FALSE( VoxelRayHit::raycast( rig._world, origin, float3{ -1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
-    SW_EXPECT_FALSE( VoxelRayHit::raycast( rig._world, origin, float3{ 0.0f, 0.0f, 0.0f }, 10.0f, hit ) );
-    SW_EXPECT_FALSE( VoxelRayHit::raycast( rig._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 0.0f, hit ) );
-    SW_EXPECT_FALSE( VoxelRayHit::raycast( rig._world, float3{ 0.5f, 90.0f, 0.5f }, float3{ 0.0f, 1.0f, 0.0f }, 100.0f, hit ) ); // 위로 빠져나간다
+    SW_EXPECT_FALSE( VoxelRayHit::raycast( fixture._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 4.0f, hit ) ); // 닿기 전에 끝난다
+    SW_EXPECT_FALSE( VoxelRayHit::raycast( fixture._world, origin, float3{ -1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_EXPECT_FALSE( VoxelRayHit::raycast( fixture._world, origin, float3{ 0.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_EXPECT_FALSE( VoxelRayHit::raycast( fixture._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 0.0f, hit ) );
+    SW_EXPECT_FALSE( VoxelRayHit::raycast( fixture._world, float3{ 0.5f, 90.0f, 0.5f }, float3{ 0.0f, 1.0f, 0.0f }, 100.0f, hit ) ); // 위로 빠져나간다
 }
 
 SW_TEST_CASE( VoxelRaycastTest, WaterStopsOnlyWhenAsked )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 2, 2, 2, rig._water ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 2, 2, 2, fixture._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 4, 2, 2, fixture._stone ) );
     const float3 origin{ 0.5f, 2.5f, 2.5f };
     VoxelRayHit  hit;
-    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( fixture._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
     SW_EXPECT_EQUAL( 4, hit._block._x );
-    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit, true ) );
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( fixture._world, origin, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit, true ) );
     SW_EXPECT_EQUAL( 2, hit._block._x );
 }
 
 SW_TEST_CASE( VoxelRaycastTest, BreakableNonSolidBlocksCanBeAimedAt )
 {
-    VoxelFixture          rig;
-    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, rail ) );
+    VoxelFixture          fixture;
+    const VoxelBlockIndex rail = fixture.addBlock( "rail", false, false );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 2, 2, rail ) );
     VoxelRayHit hit;
-    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( fixture._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
     SW_EXPECT_EQUAL( 3, hit._block._x );
 }
 
 SW_TEST_CASE( VoxelRaycastTest, StartingInsideABlockHasNoFace )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 1, 1, 1, rig._stone ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 1, 1, 1, fixture._stone ) );
     VoxelRayHit hit;
-    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, float3{ 1.5f, 1.5f, 1.5f }, float3{ 0.0f, 1.0f, 0.0f }, 5.0f, hit ) );
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( fixture._world, float3{ 1.5f, 1.5f, 1.5f }, float3{ 0.0f, 1.0f, 0.0f }, 5.0f, hit ) );
     SW_EXPECT_TRUE( hit._normal == ( VoxelCoord{ 0, 0, 0 } ) );
     SW_EXPECT_NEAR( 0.0f, hit._distance, 1.0e-6f );
 }
@@ -788,27 +837,27 @@ SW_TEST_CASE( VoxelRaycastTest, StartingInsideABlockHasNoFace )
 
 SW_TEST_CASE( VoxelBodyTest, FallsOntoTheFloorAndStands )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 5.5f, 8.0f, 5.5f } );
-    VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 2.0f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{}, false, 2.0f );
     SW_EXPECT_TRUE( body.isOnGround() );
     SW_EXPECT_NEAR( 3.0f, body.getPosition()._y, 0.01f );
     SW_EXPECT_NEAR( 0.0f, getVelocity( body )._y, 0.5f );
-    SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
+    SW_EXPECT_FALSE( body.isBlockedAt( fixture._world, body.getPosition() ) );
 }
 
 // 빠르게 떨어져도 한 걸음이 짧아 얇은 바닥을 뚫지 않는다.
 SW_TEST_CASE( VoxelBodyTest, LongFrameDoesNotTunnelThroughTheFloor )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 5.5f, 60.0f, 5.5f } );
     for ( int32 frame = 0; frame < 40; ++frame )
     {
-        body.step( rig._world, float3{}, false, false, 0.25f );
+        body.step( fixture._world, float3{}, false, false, 0.25f );
     }
     SW_EXPECT_NEAR( 3.0f, body.getPosition()._y, 0.01f );
     SW_EXPECT_TRUE( body.isOnGround() );
@@ -816,20 +865,20 @@ SW_TEST_CASE( VoxelBodyTest, LongFrameDoesNotTunnelThroughTheFloor )
 
 SW_TEST_CASE( VoxelBodyTest, JumpNeedsTheGroundAndClearsOneBlock )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 5.5f, 3.5f, 5.5f } ); // 공중이다
-    body.step( rig._world, float3{}, true, false, 1.0f / 60.0f );
+    body.step( fixture._world, float3{}, true, false, 1.0f / 60.0f );
     SW_EXPECT_TRUE( getVelocity( body )._y <= 0.0f ); // 공중에서는 뛰지 못한다
 
-    VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 1.0f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{}, false, 1.0f );
     SW_REQUIRE_TRUE( body.isOnGround() );
     float32 peak = 0.0f;
-    body.step( rig._world, float3{}, true, false, 1.0f / 60.0f );
+    body.step( fixture._world, float3{}, true, false, 1.0f / 60.0f );
     for ( int32 frame = 0; frame < 60; ++frame )
     {
-        body.step( rig._world, float3{}, false, false, 1.0f / 60.0f );
+        body.step( fixture._world, float3{}, false, false, 1.0f / 60.0f );
         peak = MathUtil::max( peak, body.getPosition()._y );
     }
     SW_EXPECT_TRUE( peak > 4.0f ); // 블록 하나를 넘는다
@@ -837,16 +886,16 @@ SW_TEST_CASE( VoxelBodyTest, JumpNeedsTheGroundAndClearsOneBlock )
 
 SW_TEST_CASE( VoxelBodyTest, WallStopsOneAxisAndSlidesOnTheOther )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     for ( int32 z = 0; z < 32; ++z )
     {
-        SW_REQUIRE_TRUE( rig._world.setBlock( 8, 3, z, rig._stone ) );
-        SW_REQUIRE_TRUE( rig._world.setBlock( 8, 4, z, rig._stone ) );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( 8, 3, z, fixture._stone ) );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( 8, 4, z, fixture._stone ) );
     }
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ 6.5f, 3.0f, 5.5f } );
-    VoxelBodyTestUtil::run( body, rig._world, float3{ 0.7f, 0.0f, 0.7f }, false, 1.5f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{ 0.7f, 0.0f, 0.7f }, false, 1.5f );
     SW_EXPECT_TRUE( body.getPosition()._x < 8.0f - getSettings( body )._halfWidth + 0.01f );
     SW_EXPECT_TRUE( body.getPosition()._x > 7.5f );
     SW_EXPECT_NEAR( 0.0f, getVelocity( body )._x, 1.0e-3f );
@@ -855,43 +904,43 @@ SW_TEST_CASE( VoxelBodyTest, WallStopsOneAxisAndSlidesOnTheOther )
 
 SW_TEST_CASE( VoxelBodyTest, WaterSlowsAndJumpSwimsUp )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     for ( int32 y = 3; y < 20; ++y )
     {
         for ( int32 z = 0; z < 16; ++z )
         {
             for ( int32 x = 0; x < 16; ++x )
             {
-                SW_REQUIRE_TRUE( rig._world.setBlock( x, y, z, rig._water ) );
+                SW_REQUIRE_TRUE( fixture._world.setBlock( x, y, z, fixture._water ) );
             }
         }
     }
     VoxelBody body = VoxelBodyTestUtil::makeBody();
-    body.setWaterBlock( rig._water );
+    body.setWaterBlock( fixture._water );
     body.setPosition( float3{ 5.5f, 10.0f, 5.5f } );
-    VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 0.2f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{}, false, 0.2f );
     SW_REQUIRE_TRUE( body.isInWater() );
     SW_EXPECT_TRUE( getVelocity( body )._y >= -getSettings( body )._swimSpeed );
 
     const float32 startY = body.getPosition()._y;
-    VoxelBodyTestUtil::run( body, rig._world, float3{}, true, 1.0f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{}, true, 1.0f );
     SW_EXPECT_TRUE( body.getPosition()._y > startY );
 
     VoxelBody dry = VoxelBodyTestUtil::makeBody(); // 물 블록을 알려 주지 않은 몸은 헤엄치지 않는다
     dry.setPosition( float3{ 5.5f, 10.0f, 5.5f } );
-    VoxelBodyTestUtil::run( dry, rig._world, float3{}, false, 0.2f );
+    VoxelBodyTestUtil::run( dry, fixture._world, float3{}, false, 0.2f );
     SW_EXPECT_FALSE( dry.isInWater() );
 }
 
 // 가장자리를 넘은 몸은 보이지 않는 바닥에 서지 않고 월드 아래로 떨어진다(디렉터의 되돌림 높이 -10 에 닿는다). 세이브의 큰 값 · NaN 위치는 받지 않는다.
 SW_TEST_CASE( VoxelBodyTest, BodyPastTheEdgeFallsOutOfTheWorld )
 {
-    VoxelFixture rig;
-    rig.layFloor( 2 );
+    VoxelFixture fixture;
+    fixture.layFloor( 2 );
     VoxelBody body = VoxelBodyTestUtil::makeBody();
     body.setPosition( float3{ -2.0f, 3.0f, 5.5f } ); // 바닥이 깔린 월드의 옆 밖
-    VoxelBodyTestUtil::run( body, rig._world, float3{}, false, 2.0f );
+    VoxelBodyTestUtil::run( body, fixture._world, float3{}, false, 2.0f );
     SW_EXPECT_FALSE( body.isOnGround() );
     SW_EXPECT_TRUE( body.getPosition()._y < -10.0f );
 
@@ -912,48 +961,11 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
 
 // ---- 가방 · 도구 · 제작 ----
 
-namespace
-{
-    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
-  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
-  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
-  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
-  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
-</ItemCatalog>)";
-
-    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
-  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
-  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
-</RecipeCatalog>)";
-
-    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
-  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
-  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
-  <Action id="apple"><Change need="hunger" amount="4"/></Action>
-</NeedCatalog>)";
-
-    struct VoxelSurvivalFixture
-    {
-        ItemCatalog   _items;
-        RecipeCatalog _recipes;
-        NeedCatalog   _needs;
-        VoxelSurvivalState _survival;
-
-        VoxelSurvivalFixture()
-        {
-            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
-            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
-            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
-            _survival.initialize( _items, _recipes, _needs );
-        }
-    };
-} // namespace
-
 /** @brief [VoxelSurvivalTest] 아이템 표의 능력치 이름은 아이템과 강화 단계 모두 본다 */
 SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
 {
-    VoxelSurvivalFixture rig;
-    SW_EXPECT_TRUE( rig._items.validateStatNames( VoxelItemStat::kNames ) );
+    VoxelSurvivalFixture fixture;
+    SW_EXPECT_TRUE( fixture._items.validateStatNames( VoxelItemStat::kNames ) );
 
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     ItemCatalog itemTypo;
@@ -966,8 +978,8 @@ SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
 
 SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 {
-    VoxelSurvivalFixture rig;
-    VoxelSurvivalState&       survival = rig._survival;
+    VoxelSurvivalFixture fixture;
+    VoxelSurvivalState&       survival = fixture._survival;
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "apple" ), 2 ) );
     SW_EXPECT_FALSE( survival.eatSelected() ); // 가득 차 있으면 먹지 않는다
     survival.advanceNeeds( 25.0f ); // 허기가 바닥난다
@@ -987,8 +999,8 @@ SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 
 SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
 {
-    VoxelSurvivalFixture rig;
-    VoxelSurvivalState&       survival = rig._survival;
+    VoxelSurvivalFixture fixture;
+    VoxelSurvivalState&       survival = fixture._survival;
     SW_EXPECT_EQUAL( 0, survival.getSelectedIndex() );
     SW_EXPECT_FALSE( survival.swapSelectedWithBag() ); // 가방이 비었다
     for ( int32 slot = 0; slot < VoxelSurvivalState::kHotbarSlotCount; ++slot )
@@ -1008,8 +1020,8 @@ SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
 
 SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 {
-    VoxelSurvivalFixture rig;
-    VoxelSurvivalState&       survival = rig._survival;
+    VoxelSurvivalFixture fixture;
+    VoxelSurvivalState&       survival = fixture._survival;
     VoxelBlockDef        stone;
     stone._id       = hashed_string( "stone" );
     stone._hardness = 2.0f;
@@ -1039,8 +1051,8 @@ SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
 
 SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 {
-    VoxelSurvivalFixture rig;
-    VoxelSurvivalState&       survival = rig._survival;
+    VoxelSurvivalFixture fixture;
+    VoxelSurvivalState&       survival = fixture._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "log" ), 1 ) );
     SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "ore" ), 2 ) );
     SW_EXPECT_TRUE( survival.craft( hashed_string{} ) == CraftResult::Ok );
@@ -1060,8 +1072,8 @@ SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
 
 SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
 {
-    VoxelSurvivalFixture rig;
-    VoxelSurvivalState&       survival = rig._survival;
+    VoxelSurvivalFixture fixture;
+    VoxelSurvivalState&       survival = fixture._survival;
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
     SW_EXPECT_TRUE( survival.enchant() != InventoryCommandResult::Ok ); // 재료가 없다
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "ingot" ), 1 ) );
@@ -1078,7 +1090,7 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
     survival.writeState( written );
 
     VoxelSurvivalState restored;
-    restored.initialize( rig._items, rig._recipes, rig._needs );
+    restored.initialize( fixture._items, fixture._recipes, fixture._needs );
     SW_REQUIRE_TRUE( StateBytesTestUtil::readFrom( written, restored ) );
     SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
     SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
@@ -1091,17 +1103,17 @@ SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
 
 SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
 {
-    VoxelFixture rig;
-    VoxelTerrainTestUtil::addTerrainBlocks( rig );
-    const VoxelBlockIndex grass   = VoxelTerrainTestUtil::findBlock( rig, "grass" );
-    const VoxelBlockIndex dirt    = VoxelTerrainTestUtil::findBlock( rig, "dirt" );
-    const VoxelBlockIndex bedrock = VoxelTerrainTestUtil::findBlock( rig, "bedrock" );
+    VoxelFixture fixture;
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
+    const VoxelBlockIndex grass   = VoxelTerrainTestUtil::findBlock( fixture, "grass" );
+    const VoxelBlockIndex dirt    = VoxelTerrainTestUtil::findBlock( fixture, "dirt" );
+    const VoxelBlockIndex bedrock = VoxelTerrainTestUtil::findBlock( fixture, "bedrock" );
 
     VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
     settings._treeChance       = 0.0f;
-    const auto loadTerrain     = [&rig, &settings]( VoxelWorld& world )
+    const auto loadTerrain     = [&fixture, &settings]( VoxelWorld& world )
     {
-        SW_REQUIRE_TRUE( world.initialize( 2, 2, rig._catalog ) );
+        SW_REQUIRE_TRUE( world.initialize( 2, 2, fixture._catalog ) );
         world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
         SW_REQUIRE_EQUAL( uint32( 4 ), world.updateResidency( 0, 0, 1, 4 ) );
     };
@@ -1136,33 +1148,33 @@ SW_TEST_CASE( VoxelTerrainTest, SameSeedSameWorldAndColumnsAreLayered )
 SW_TEST_CASE( VoxelTerrainTest, MissingTerrainBlockRefusesPalette )
 {
     SW_EXPECT_LOG( "VoxelTerrain.BlockNotInCatalog" );
-    VoxelFixture            rig; // 돌 · 물 · 유리뿐이다
+    VoxelFixture            fixture; // 돌 · 물 · 유리뿐이다
     const VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
-    SW_EXPECT_FALSE( VoxelTerrainRules::resolvePalette( rig._catalog, settings ).has_value() );
+    SW_EXPECT_FALSE( VoxelTerrainRules::resolvePalette( fixture._catalog, settings ).has_value() );
     vector<VoxelBlockIndex> blocks;
-    (void)VoxelTerrainRules::fillChunk( rig._world, settings, 0, 0, blocks );
+    (void)VoxelTerrainRules::fillChunk( fixture._world, settings, 0, 0, blocks );
     SW_EXPECT_TRUE( VectorUtil::allOf( blocks, []( VoxelBlockIndex block )
     { return block == kVoxelAirBlock; } ) );
 
-    VoxelTerrainTestUtil::addTerrainBlocks( rig );
-    const optional<VoxelTerrainPalette> palette = VoxelTerrainRules::resolvePalette( rig._catalog, settings );
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
+    const optional<VoxelTerrainPalette> palette = VoxelTerrainRules::resolvePalette( fixture._catalog, settings );
     SW_REQUIRE_TRUE( palette.has_value() );
-    SW_EXPECT_TRUE( palette->_snow == VoxelTerrainTestUtil::findBlock( rig, "snow" ) );
+    SW_EXPECT_TRUE( palette->_snow == VoxelTerrainTestUtil::findBlock( fixture, "snow" ) );
 }
 
 // 청크마다 따로 생성해도 청크 경계를 넘는 나무가 맞물린다 — 나무 자리는 이웃 청크를 읽지 않고 정해지고, 잎은 걸친 청크마다 같은 자리에 온다.
 SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
 {
-    VoxelFixture rig;
-    VoxelTerrainTestUtil::addTerrainBlocks( rig );
-    const VoxelBlockIndex log      = VoxelTerrainTestUtil::findBlock( rig, "log" );
-    const VoxelBlockIndex leaves   = VoxelTerrainTestUtil::findBlock( rig, "leaves" );
+    VoxelFixture fixture;
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
+    const VoxelBlockIndex log      = VoxelTerrainTestUtil::findBlock( fixture, "log" );
+    const VoxelBlockIndex leaves   = VoxelTerrainTestUtil::findBlock( fixture, "leaves" );
     VoxelTerrainRules     settings = VoxelTerrainTestUtil::makeSettings();
     settings._treeChance           = 0.3f;
     settings._waterLevel           = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
     settings._heightAmplitude      = 0;
     VoxelWorld world;
-    SW_REQUIRE_TRUE( world.initialize( 2, 1, rig._catalog ) );
+    SW_REQUIRE_TRUE( world.initialize( 2, 1, fixture._catalog ) );
     // 경계(x = 15 | 16)에 맞닿은 두 기둥: 한쪽에 줄기가 있으면 맞은편 같은 높이는 잎이다(잎 덩어리 반경 안). 경계에 나무가 서는 씨앗이 나올 때까지 씨앗을 바꿔 본다.
     uint32 matchedCount = 0;
     for ( uint32 seed = 1; seed <= 64 && matchedCount == 0; ++seed )
@@ -1273,94 +1285,94 @@ SW_TEST_CASE( VoxelTerrainTest, BiomesAndCavesAreDeterministicAndStayDeep )
 
 SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
+    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
     const VoxelCoord source{ 16, 1, 16 };
-    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( source, fixture._water ) );
     fluid.notifyEdit( source );
     for ( int32 step = 0; step < 16; ++step )
     {
-        (void)fluid.step( rig._world );
+        (void)fluid.step( fixture._world );
     }
     SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 23, 1, 16 } ) );
-    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 24, 1, 16 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, fixture._world.getBlock( 24, 1, 16 ) );
 
-    SW_REQUIRE_TRUE( rig._world.setBlock( source, kVoxelAirBlock ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( source, kVoxelAirBlock ) );
     fluid.notifyEdit( source );
     for ( int32 step = 0; step < 64; ++step )
     {
-        (void)fluid.step( rig._world );
+        (void)fluid.step( fixture._world );
     }
     SW_EXPECT_EQUAL( uint32( 0 ), fluid.getFlowingCellCount() );
-    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 20, 1, 16 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, fixture._world.getBlock( 20, 1, 16 ) );
 }
 
 // 이웃 청크가 내려가 있는 가장자리의 흐름은 마르거나 멈춘 채 잊히지 않고, 이웃이 올라오면 이어서 흐른다.
 SW_TEST_CASE( VoxelFluidTest, EdgeFlowWaitsForTheNeighborChunk )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ rig._water, kVoxelAirBlock, kVoxelAirBlock } );
-    (void)rig._world.updateResidency( 0, 0, 0, 4 ); // 청크 (0, 0) 만 남긴다
-    SW_REQUIRE_TRUE( rig._world.isAwaitingChunk( 16, 8 ) );
+    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
+    (void)fixture._world.updateResidency( 0, 0, 0, 4 ); // 청크 (0, 0) 만 남긴다
+    SW_REQUIRE_TRUE( fixture._world.isAwaitingChunk( 16, 8 ) );
     const VoxelCoord source{ 13, 1, 8 };
-    SW_REQUIRE_TRUE( rig._world.setBlock( source, rig._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( source, fixture._water ) );
     fluid.notifyEdit( source );
     for ( int32 step = 0; step < 16; ++step )
     {
-        (void)fluid.step( rig._world );
+        (void)fluid.step( fixture._world );
     }
     SW_EXPECT_EQUAL( uint8( 2 ), fluid.getLevel( VoxelCoord{ 15, 1, 8 } ) );
-    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 15, 1, 8 ) );
+    SW_EXPECT_EQUAL( fixture._water, fixture._world.getBlock( 15, 1, 8 ) );
 
-    (void)rig._world.updateResidency( 0, 0, 2, 4 ); // 이웃이 올라온다(바닥은 저장본에서 돌아온다)
+    (void)fixture._world.updateResidency( 0, 0, 2, 4 ); // 이웃이 올라온다(바닥은 저장본에서 돌아온다)
     for ( int32 step = 0; step < 16; ++step )
     {
-        (void)fluid.step( rig._world );
+        (void)fluid.step( fixture._world );
     }
-    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 16, 1, 8 ) );
+    SW_EXPECT_EQUAL( fixture._water, fixture._world.getBlock( 16, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 7 ), fluid.getLevel( VoxelCoord{ 20, 1, 8 } ) );
-    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 21, 1, 8 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, fixture._world.getBlock( 21, 1, 8 ) );
 }
 
 SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
 {
-    VoxelFixture          rig;
-    const VoxelBlockIndex lava = rig.addBlock( "lava", false, false );
-    rig.layFloor( 0 );
+    VoxelFixture          fixture;
+    const VoxelBlockIndex lava = fixture.addBlock( "lava", false, false );
+    fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ rig._water, lava, rig._stone } );
-    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 4, 3, 4 }, rig._water ) );
+    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, lava, fixture._stone } );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( VoxelCoord{ 4, 3, 4 }, fixture._water ) );
     fluid.notifyEdit( VoxelCoord{ 4, 3, 4 } );
-    (void)fluid.step( rig._world );
-    SW_EXPECT_EQUAL( rig._water, rig._world.getBlock( 4, 2, 4 ) );
-    SW_EXPECT_EQUAL( kVoxelAirBlock, rig._world.getBlock( 5, 3, 4 ) ); // 떨어질 수 있으면 옆으로 번지지 않는다
+    (void)fluid.step( fixture._world );
+    SW_EXPECT_EQUAL( fixture._water, fixture._world.getBlock( 4, 2, 4 ) );
+    SW_EXPECT_EQUAL( kVoxelAirBlock, fixture._world.getBlock( 5, 3, 4 ) ); // 떨어질 수 있으면 옆으로 번지지 않는다
 
-    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 10, 1, 10 }, lava ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 11, 1, 10 }, rig._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( VoxelCoord{ 10, 1, 10 }, lava ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( VoxelCoord{ 11, 1, 10 }, fixture._water ) );
     fluid.notifyEdit( VoxelCoord{ 10, 1, 10 } );
-    (void)fluid.step( rig._world );
-    SW_EXPECT_EQUAL( rig._stone, rig._world.getBlock( 10, 1, 10 ) );
+    (void)fluid.step( fixture._world );
+    SW_EXPECT_EQUAL( fixture._stone, fixture._world.getBlock( 10, 1, 10 ) );
 }
 
 SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
 {
-    VoxelFixture rig;
-    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, rig._stone ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 9, 2, 8, rig._glass ) );
+    VoxelFixture fixture;
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 8, 1, 8, fixture._stone ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 9, 2, 8, fixture._glass ) );
     VoxelBlueprint blueprint;
-    SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( rig._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( fixture._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
     SW_EXPECT_TRUE( blueprint.getCells()[0]._offset == ( VoxelCoord{ 0, 0, 0 } ) );
     SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
 }
 
 SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
     SpawnTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SpawnTable pacing="Interval" minInterval="1" maxInterval="1" maxAlive="1"><Entry id="walker" weight="1"/></SpawnTable>)", "VoxelMobTest" ) );
     VoxelMobRules rules;
@@ -1375,11 +1387,11 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     VoxelMobManager mobs;
     mobs.initialize( table, rules, 7u );
     const float3 target{ 16.5f, 1.01f, 16.5f };
-    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 1.5f );
+    mobs.update( fixture._world, target, true, VoxelLight::kMaxLevel, 1.5f );
     SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 낮의 트인 땅에는 생기지 않는다
     for ( int32 step = 0; step < 600 && mobs.getDealtDamage() == 0; ++step )
     {
-        mobs.update( rig._world, target, true, VoxelLight::kNightSkyLevel, 0.05f );
+        mobs.update( fixture._world, target, true, VoxelLight::kNightSkyLevel, 0.05f );
     }
     SW_REQUIRE_TRUE( mobs.getCount() == 1 );
     SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() ); // 다가와 때렸다
@@ -1395,7 +1407,7 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( mobs, restored ) );
     SW_EXPECT_EQUAL( 1, restored.getCount() );
 
-    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 0.05f );
+    mobs.update( fixture._world, target, true, VoxelLight::kMaxLevel, 0.05f );
     SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 해가 뜨면 탄다
     SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
     SW_EXPECT_EQUAL( 1, restored.getCount() );
@@ -1411,70 +1423,52 @@ SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
     SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() );
 }
 
-namespace
-{
-    struct VoxelRailCartTestUtil
-    {
-        static VoxelRailCartRules makeRules()
-        {
-            VoxelRailCartRules rules;
-            rules._maxSpeed          = 8.0f;
-            rules._pushAcceleration  = 4.0f;
-            rules._friction          = 0.5f;
-            rules._slopeAcceleration = 3.0f;
-            return rules;
-        }
-
-        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
-    };
-} // namespace
-
 SW_TEST_CASE( VoxelRailCartTest, FollowsStraightTurnAndSlopesToTheDeadEnd )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
-    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
+    const VoxelBlockIndex rail = fixture.addBlock( "rail", false, false );
     for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 1, 2 }, VoxelCoord{ 4, 1, 2 }, VoxelCoord{ 4, 1, 3 }, VoxelCoord{ 4, 2, 4 }, VoxelCoord{ 4, 2, 5 }, VoxelCoord{ 4, 1, 6 } } )
     {
-        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( cell, rail ) );
     }
     VoxelRailCart cart;
     cart.initialize( VoxelRailCartTestUtil::makeRules() );
-    SW_EXPECT_FALSE( cart.place( rig._world, rail, VoxelCoord{ 2, 2, 2 } ) ); // 레일이 아니다
-    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
-    cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_EXPECT_FALSE( cart.place( fixture._world, rail, VoxelCoord{ 2, 2, 2 } ) ); // 레일이 아니다
+    SW_REQUIRE_TRUE( cart.place( fixture._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    cart.update( fixture._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 타지 않으면 밀리지 않는다
     SW_REQUIRE_TRUE( cart.board() );
     const float3 end{ 4.5f, 1.0f, 6.5f };
     for ( int32 step = 0; step < 600 && VoxelRailCartTestUtil::isAt( cart, end ) == false; ++step )
     {
-        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+        cart.update( fixture._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
     }
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) );
     SW_EXPECT_NEAR( 0.0f, cart.getSpeed(), 0.001f );
     for ( int32 step = 0; step < 20; ++step )
     {
-        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+        cart.update( fixture._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
     }
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) ); // 막다른 끝에서 계속 밀어도 되돌아가지 않는다
 }
 
 SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
-    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
+    const VoxelBlockIndex rail = fixture.addBlock( "rail", false, false );
     for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 2, 2 }, VoxelCoord{ 4, 3, 2 } } )
     {
-        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( cell, rail ) );
     }
     VoxelRailCart cart;
     cart.initialize( VoxelRailCartTestUtil::makeRules() );
-    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    SW_REQUIRE_TRUE( cart.place( fixture._world, rail, VoxelCoord{ 2, 1, 2 } ) );
     SW_REQUIRE_TRUE( cart.board() );
     for ( int32 step = 0; step < 200 && cart.getPosition()._y < 1.3f; ++step )
     {
-        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+        cart.update( fixture._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
     }
     SW_REQUIRE_TRUE( cart.getPosition()._y >= 1.3f );
 
@@ -1486,24 +1480,24 @@ SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
 
     for ( int32 step = 0; step < 200; ++step )
     {
-        cart.update( rig._world, rail, float3{}, 0.05f );
+        cart.update( fixture._world, rail, float3{}, 0.05f );
     }
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 뒤로 굴러 처음 칸에 섰다
 
-    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 3, 2, 2 }, kVoxelAirBlock ) );
-    restored.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( VoxelCoord{ 3, 2, 2 }, kVoxelAirBlock ) );
+    restored.update( fixture._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
     SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, float3{ 2.5f, 1.0f, 2.5f } ) );
-    SW_EXPECT_NEAR( 1.0f, restored.findDismountPosition( rig._world )._y, 0.001f );
+    SW_EXPECT_NEAR( 1.0f, restored.findDismountPosition( fixture._world )._y, 0.001f );
     SW_REQUIRE_TRUE( restored.remove() );
     SW_EXPECT_FALSE( restored.isRidden() );
 }
 
 SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
     VoxelLight light;
-    light.compute( rig._world, 0, 0, 32, 32 );
+    light.compute( fixture._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, light.getLevel( 8, 1, 8 ) );
 
     // 9x9 지붕 아래 가운데는 지붕 밖 하늘빛이 다섯 칸을 걸어 들어온다.
@@ -1511,10 +1505,10 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     {
         for ( int32 x = 4; x <= 12; ++x )
         {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+            SW_REQUIRE_TRUE( fixture._world.setBlock( x, 2, z, fixture._stone ) );
         }
     }
-    light.compute( rig._world, 0, 0, 32, 32 );
+    light.compute( fixture._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 10 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 0 ), light.getLevel( 8, 2, 8 ) );
 
@@ -1524,14 +1518,14 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     torch._bOpaque = false;
     torch._bSolid  = false;
     torch._light   = 14;
-    const VoxelBlockIndex torchIndex = rig._catalog.addBlock( torch ).value();
-    SW_REQUIRE_TRUE( rig._world.setBlock( 8, 1, 8, torchIndex ) );
-    light.compute( rig._world, 0, 0, 32, 32 );
+    const VoxelBlockIndex torchIndex = fixture._catalog.addBlock( torch ).value();
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 8, 1, 8, torchIndex ) );
+    light.compute( fixture._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
 
     // 밤의 트인 하늘에서도 횃불은 하늘빛보다 밝다.
-    light.compute( rig._world, 0, 0, 32, 32, VoxelLight::computeSkyLevel( 22.0f ) );
+    light.compute( fixture._world, 0, 0, 32, 32, VoxelLight::computeSkyLevel( 22.0f ) );
     SW_EXPECT_EQUAL( VoxelLight::kNightSkyLevel, light.getLevel( 30, 1, 30 ) );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, VoxelLight::computeSkyLevel( 12.0f ) );
@@ -1539,15 +1533,15 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
 
 SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
-    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
+    const auto addRole = [&fixture]( const utf8* pID, VoxelSignalRole role )
     {
         VoxelBlockDef block;
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return rig._catalog.addBlock( block ).value();
+        return fixture._catalog.addBlock( block ).value();
     };
     const VoxelBlockIndex leverOff = addRole( "lever", VoxelSignalRole::LeverOff );
     const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
@@ -1556,100 +1550,100 @@ SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove 
     const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
     const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
     VoxelSignal           signal;
-    signal.setBlocks( rig._catalog );
-    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    signal.setBlocks( fixture._catalog );
+    const auto place = [&fixture, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
     {
-        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
-        signal.notifyEdit( rig._world, coord );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( coord, block ) );
+        signal.notifyEdit( fixture._world, coord );
     };
     const VoxelCoord   farFeet{ 20, 1, 20 };
     vector<VoxelCoord> movedList;
     place( VoxelCoord{ 2, 1, 2 }, leverOff );
     place( VoxelCoord{ 3, 1, 2 }, wire );
     place( VoxelCoord{ 4, 1, 2 }, piston );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 4, 2, 2, rig._stone ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 4, 2, 2, fixture._stone ) );
 
-    signal.step( rig._world, farFeet, movedList );
+    signal.step( fixture._world, farFeet, movedList );
     SW_EXPECT_EQUAL( uint32( 0 ), signal.getPoweredCount() );
     SW_EXPECT_TRUE( movedList.empty() );
 
-    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOff ).value() );
-    signal.step( rig._world, farFeet, movedList );
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( fixture._catalog, leverOff ).value() );
+    signal.step( fixture._world, farFeet, movedList );
     SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == rig._stone );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == wireOn );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == pistonOn );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 4, 3, 2 } ) == fixture._stone );
     // 옮긴 두 칸을 알린다 — 부르는 쪽이 유체의 흐름 단계를 고친다
     SW_REQUIRE_TRUE( movedList.size() == 2 );
     SW_EXPECT_TRUE( movedList[0] == ( VoxelCoord{ 4, 2, 2 } ) && movedList[1] == ( VoxelCoord{ 4, 3, 2 } ) );
 
     // 입력이 그대로인 걸음은 아무것도 바꾸지 않고 켜진 수를 그대로 둔다
-    signal.step( rig._world, farFeet, movedList );
-    signal.step( rig._world, farFeet, movedList );
+    signal.step( fixture._world, farFeet, movedList );
+    signal.step( fixture._world, farFeet, movedList );
     SW_EXPECT_TRUE( movedList.empty() );
     SW_EXPECT_EQUAL( uint32( 3 ), signal.getPoweredCount() );
 
-    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( rig._catalog, leverOn ).value() );
-    signal.step( rig._world, farFeet, movedList );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == rig._stone );
+    place( VoxelCoord{ 2, 1, 2 }, VoxelSignal::findToggled( fixture._catalog, leverOn ).value() );
+    signal.step( fixture._world, farFeet, movedList );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 4, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 4, 2, 2 } ) == fixture._stone );
 }
 
 // 섬 바이트에는 회로 칸이 없다. 불러온 월드에서 칸을 다시 모으면 손대지 않아도 회로가 돈다.
 SW_TEST_CASE( VoxelSignalTest, LoadedIslandCircuitRunsWithoutAnEdit )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
-    const auto addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
+    const auto addRole = [&fixture]( const utf8* pID, VoxelSignalRole role )
     {
         VoxelBlockDef block;
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return rig._catalog.addBlock( block ).value();
+        return fixture._catalog.addBlock( block ).value();
     };
     const VoxelBlockIndex leverOn = addRole( "lever_on", VoxelSignalRole::LeverOn );
     const VoxelBlockIndex wire    = addRole( "wire", VoxelSignalRole::Wire );
     const VoxelBlockIndex wireOn  = addRole( "wire_on", VoxelSignalRole::WireOn );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 2, 3, 5, leverOn ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 3, 5, wire ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 2, 3, 5, leverOn ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 3, 5, wire ) );
     Archive written;
-    rig._world.writeState( written );
+    fixture._world.writeState( written );
     Archive reader( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( rig._world.readState( reader ) );
+    SW_REQUIRE_TRUE( fixture._world.readState( reader ) );
 
     VoxelSignal signal;
-    signal.setBlocks( rig._catalog );
-    signal.collectCells( rig._world );
+    signal.setBlocks( fixture._catalog );
+    signal.collectCells( fixture._world );
     vector<VoxelCoord> movedList;
-    signal.step( rig._world, VoxelCoord{ 20, 1, 20 }, movedList );
+    signal.step( fixture._world, VoxelCoord{ 20, 1, 20 }, movedList );
     SW_EXPECT_EQUAL( uint32( 2 ), signal.getPoweredCount() );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 3, 5 } ) == wireOn );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 3, 5 } ) == wireOn );
 }
 
 // 피스톤은 단단하고 부술 수 있는 블록만 옮긴다. 기반암과 물은 밀리지 않고, 막고 있던 것이 사라지면 다음 걸음에 펴진다.
 SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
 {
-    VoxelFixture rig;
-    rig.layFloor( 0 );
-    const VoxelBlockIndex bedrock = rig.tryAddBlock( "bedrock", true, true, false ).value();
-    const auto            addRole = [&rig]( const utf8* pID, VoxelSignalRole role )
+    VoxelFixture fixture;
+    fixture.layFloor( 0 );
+    const VoxelBlockIndex bedrock = fixture.tryAddBlock( "bedrock", true, true, false ).value();
+    const auto            addRole = [&fixture]( const utf8* pID, VoxelSignalRole role )
     {
         VoxelBlockDef block;
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return rig._catalog.addBlock( block ).value();
+        return fixture._catalog.addBlock( block ).value();
     };
     const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
     const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );
     const VoxelBlockIndex pistonOn = addRole( "piston_on", VoxelSignalRole::PistonOn );
     VoxelSignal           signal;
-    signal.setBlocks( rig._catalog );
-    const auto place = [&rig, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
+    signal.setBlocks( fixture._catalog );
+    const auto place = [&fixture, &signal]( const VoxelCoord& coord, VoxelBlockIndex block )
     {
-        SW_REQUIRE_TRUE( rig._world.setBlock( coord, block ) );
-        signal.notifyEdit( rig._world, coord );
+        SW_REQUIRE_TRUE( fixture._world.setBlock( coord, block ) );
+        signal.notifyEdit( fixture._world, coord );
     };
     const VoxelCoord   farFeet{ 20, 1, 20 };
     vector<VoxelCoord> movedList;
@@ -1657,21 +1651,21 @@ SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
     place( VoxelCoord{ 3, 1, 2 }, piston );
     place( VoxelCoord{ 2, 1, 6 }, leverOn );
     place( VoxelCoord{ 3, 1, 6 }, piston );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, bedrock ) );
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, rig._water ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 2, 2, bedrock ) );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 2, 6, fixture._water ) );
 
-    signal.step( rig._world, farFeet, movedList );
+    signal.step( fixture._world, farFeet, movedList );
     SW_EXPECT_TRUE( movedList.empty() );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 2 } ) == bedrock );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 2, 6 } ) == rig._water );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == piston );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 2, 2 } ) == bedrock );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 2, 6 } ) == fixture._water );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == piston );
 
     // 물이 마르면(회로 블록이 아닌 칸이라 알림이 없다) 피스톤 위 칸이 입력이라 다음 걸음이 다시 계산한다
-    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 6, kVoxelAirBlock ) );
-    signal.step( rig._world, farFeet, movedList );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == pistonOn );
-    SW_EXPECT_TRUE( rig._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
+    SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 2, 6, kVoxelAirBlock ) );
+    signal.step( fixture._world, farFeet, movedList );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 1, 6 } ) == pistonOn );
+    SW_EXPECT_TRUE( fixture._world.getBlock( VoxelCoord{ 3, 1, 2 } ) == piston );
 }
 
 SW_TEST_FILE_END()

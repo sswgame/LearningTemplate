@@ -84,96 +84,96 @@ namespace
 /** @brief [TriggerComponentTest] 한 번만 하는 볼륨은 두 번째 활성자를 거절하고, 관리자에 체크포인트 이름을 넘긴다 */
 SW_TEST_CASE( TriggerComponentTest, OnceFiresOnlyTheFirstTime )
 {
-    AutosaveVolumeFixture     rig;
-    game::ScopedGameScope scopedScope( rig._scope );
-    SW_EXPECT_FALSE( rig._pVolume->activate( nullptr ) );
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_TRUE( rig._pVolume->hasFired() );
-    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+    AutosaveVolumeFixture     fixture;
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_EXPECT_FALSE( fixture._pVolume->activate( nullptr ) );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_FALSE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_TRUE( fixture._pVolume->hasFired() );
+    SW_EXPECT_TRUE( fixture._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
 }
 
 /** @brief [TriggerComponentTest] 일을 못 하면(관리자가 없는 게임) 발동한 것으로 치지 않는다 */
 SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
 {
-    AutosaveVolumeFixture   rig;
+    AutosaveVolumeFixture   fixture;
     SubsystemCollection emptyScope;
     {
         game::ScopedGameScope scopedScope( emptyScope );
-        SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
-        SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+        SW_EXPECT_FALSE( fixture._pVolume->activate( fixture._pWalker ) );
+        SW_EXPECT_FALSE( fixture._pVolume->hasFired() );
     }
-    game::ScopedGameScope scopedScope( rig._scope );
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
 }
 
 /** @brief [TriggerComponentTest] 물리 몸이 없는 활성자는 거리로 들어오고, 반지름이 0 이면 재지 않는다(틱도 없다) */
 SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
 {
-    AutosaveVolumeFixture     rig;
-    game::ScopedGameScope scopedScope( rig._scope );
-    SW_EXPECT_FALSE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) ); // 겹침만 받는 볼륨은 틱하지 않는다
-    rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
-    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+    AutosaveVolumeFixture     fixture;
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_EXPECT_FALSE( ComponentTestAccess::hasTickJobs( *fixture._pVolume ) ); // 겹침만 받는 볼륨은 틱하지 않는다
+    fixture.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
+    SW_EXPECT_FALSE( fixture._pVolume->hasFired() );
 
-    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pVolume, "_activator", rig._pWalker->getHandle() ) );
-    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_radius", 2.0f ) );
-    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
-    rig.moveWalkerAndTick( 50.0f );
-    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
-    rig.moveWalkerAndTick( 1.5f );
-    SW_EXPECT_TRUE( rig._pVolume->hasFired() );
-    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *fixture._pVolume, "_activator", fixture._pWalker->getHandle() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *fixture._pVolume, "_radius", 2.0f ) );
+    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *fixture._pVolume ) );
+    fixture.moveWalkerAndTick( 50.0f );
+    SW_EXPECT_FALSE( fixture._pVolume->hasFired() );
+    fixture.moveWalkerAndTick( 1.5f );
+    SW_EXPECT_TRUE( fixture._pVolume->hasFired() );
+    SW_EXPECT_TRUE( fixture._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
 }
 
 /** @brief [TriggerComponentTest] 자동 저장 동작은 서버 판정이다(동작이 스스로 거른다) — 클라이언트 넷 월드는 진입을 받아도 저장을 부르지 않고(발동 아님), 서버 넷 월드는 부른다 */
 SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
 {
-    AutosaveVolumeFixture     rig;
-    game::ScopedGameScope scopedScope( rig._scope );
+    AutosaveVolumeFixture     fixture;
+    game::ScopedGameScope scopedScope( fixture._scope );
     {
-        SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
-        SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
-        SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pVolume, "_activator", rig._pWalker->getHandle() ) );
-        SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_radius", 2.0f ) );
-        rig.moveWalkerAndTick( 1.0f ); // 거리로 들어와도 같다
-        SW_EXPECT_FALSE( rig._pVolume->hasFired() );
-        SW_EXPECT_FALSE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+        SceneNetLinkTestBinding client( fixture._manager, NetPeerRole::Client );
+        SW_EXPECT_FALSE( fixture._pVolume->activate( fixture._pWalker ) );
+        SW_REQUIRE_TRUE( PropertyTestUtil::write( *fixture._pVolume, "_activator", fixture._pWalker->getHandle() ) );
+        SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *fixture._pVolume, "_radius", 2.0f ) );
+        fixture.moveWalkerAndTick( 1.0f ); // 거리로 들어와도 같다
+        SW_EXPECT_FALSE( fixture._pVolume->hasFired() );
+        SW_EXPECT_FALSE( fixture._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
     }
-    SceneNetLinkTestBinding server( rig._manager, NetPeerRole::Server );
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+    SceneNetLinkTestBinding server( fixture._manager, NetPeerRole::Server );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_TRUE( fixture._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
 }
 
 /** @brief [TriggerComponentTest] 읽히지 않는 진입 동작 글은 오류를 남기고, 고칠 때까지 볼륨이 일하지 않는다(맞은 동작만으로 돌지 않는다) */
 SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
 {
     SW_EXPECT_LOG( "GameAction.Invalid" );
-    AutosaveVolumeFixture     rig;
-    game::ScopedGameScope scopedScope( rig._scope );
-    SW_EXPECT_FALSE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate); no.such.action" ) );
-    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
-    SW_EXPECT_TRUE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    AutosaveVolumeFixture     fixture;
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_EXPECT_FALSE( fixture._pVolume->setEnterActions( "save.autosave(Checkpoint, gate); no.such.action" ) );
+    SW_EXPECT_FALSE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_FALSE( fixture._pVolume->hasFired() );
+    SW_EXPECT_TRUE( fixture._pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
 }
 
 /** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldown`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
 SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
 {
-    AutosaveVolumeFixture     rig;
-    game::ScopedGameScope scopedScope( rig._scope );
-    rig._pVolume->setOnce( false );
-    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_cooldown", Duration::fromMilliseconds( 500 ) ) );
-    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    AutosaveVolumeFixture     fixture;
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._pVolume->setOnce( false );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *fixture._pVolume, "_cooldown", Duration::fromMilliseconds( 500 ) ) );
+    SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *fixture._pVolume ) );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_FALSE( fixture._pVolume->activate( fixture._pWalker ) );
     for ( uint32 frame = 0; frame < 40; ++frame )
     {
-        rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
+        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
-    SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
+    SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
+    SW_EXPECT_EQUAL( 2, fixture._pVolume->getFireCount() );
 }
 
 /** @brief [TriggerComponentTest] 콜라이더는 두고 볼륨 컴포넌트만 껐다 켜면 안에 있던 몸이 들어온 것이 된다. 나타남을 받지 않는 볼륨은 세지 않는다 */

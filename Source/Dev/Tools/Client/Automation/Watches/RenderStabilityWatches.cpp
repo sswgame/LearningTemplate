@@ -54,21 +54,7 @@ namespace sw
             outValue                             = static_cast<float64>( sample._giError );
             return sample._bRealtimeGI != SW_FALSE;
         }
-    } // namespace
 
-    SW_AUTOMATION_WATCH( renderStillFrames, "Render.StillFrames", "Frames in a row the main view kept its TAA history with the camera and objects still (temporal accumulation)",
-                         &tryGetStillFrames, Render );
-    SW_AUTOMATION_WATCH( renderExposureErrorEv, "Render.ExposureErrorEv", "Upper bound (EV) of how far auto exposure may still be from its target on the main view (0 = fixed exposure)",
-                         &tryGetExposureErrorEv, Render );
-    SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
-                              "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
-                              &tryGetPresentedFrames, &AutomationWatchUtil::readValueAsActivity<&tryGetPresentedFrames>, Render );
-    SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
-                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
-    SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
-
-    namespace
-    {
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */
         constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _conditionThresholdMap was not loaded";
 
@@ -148,6 +134,17 @@ namespace sw
             return {};
         }
     } // namespace
+
+    SW_AUTOMATION_WATCH( renderStillFrames, "Render.StillFrames", "Frames in a row the main view kept its TAA history with the camera and objects still (temporal accumulation)",
+                         &tryGetStillFrames, Render );
+    SW_AUTOMATION_WATCH( renderExposureErrorEv, "Render.ExposureErrorEv", "Upper bound (EV) of how far auto exposure may still be from its target on the main view (0 = fixed exposure)",
+                         &tryGetExposureErrorEv, Render );
+    SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
+                              "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
+                              &tryGetPresentedFrames, &AutomationWatchUtil::readValueAsActivity<&tryGetPresentedFrames>, Render );
+    SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
+                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &tryGetExposureAdaptation, Render );
+    SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &tryGetGIError, Render );
 
     // 사진 앞 렌더 정착 — 이력을 든 렌더러 곁에서 등록한다(실행기는 조건 이름만 안다).
     SW_AUTOMATION_STABILITY_CONDITION( renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, &configureTemporalAccumulation );

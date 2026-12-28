@@ -131,6 +131,84 @@ namespace
         }
     };
     using Util = ProjectileTestUtil;
+
+    /** @brief x = `_wallX` 에 벽(두께 `_thickness`) 또는 수면이 있고, 반응 줄은 `_type` 가 고르는 세계입니다. y < 0 은 물속입니다. */
+    class ReactionWorld : public IProjectileWorld
+    {
+    public:
+        SurfaceTypeDef _type{};
+        TagContainer   _shotTags{};
+        float3         _anchorPosition{ 1.0f, 0.0f, 0.0f };
+        float32        _wallX{ 1.0f };
+        float32        _thickness{ 0.0f };
+        bool           _bWater{ false };
+        bool           _bAnchor{ true };
+
+        SurfaceReactionDef& addRow( SurfaceProjectileResult result )
+        {
+            SurfaceReactionDef row;
+            row._event   = SurfaceEvent::ProjectileHit;
+            row._result = result;
+            _type._reactions.push_back( row );
+            return _type._reactions.back();
+        }
+
+        bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
+        {
+            const bool bInside = _wallX <= from._x && from._x < _wallX + _thickness;
+            const bool bCross  = from._x < _wallX && to._x >= _wallX;
+            if ( bInside == false && bCross == false )
+                return false;
+            outHit._position = bInside ? from : from + ( to - from ) * ( ( _wallX - from._x ) / ( to._x - from._x ) );
+            outHit._normal   = float3{ -1.0f, 0.0f, 0.0f };
+            outHit._type     = ProjectileHitType::Surface;
+            outHit._objectID = 5;
+            outHit._bWater  = _bWater;
+            return true;
+        }
+
+        const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& /*hit*/, const SurfaceContact& contact ) const override
+        {
+            return _type.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
+        }
+
+        bool trySampleField( const float3& position, PhysicsFieldSample& outSample ) const override
+        {
+            if ( position._y >= 0.0f )
+                return false;
+            outSample               = PhysicsFieldSample{};
+            outSample._fluidDensity = 1.0f;
+            outSample._immersion    = 1.0f;
+            return true;
+        }
+
+        bool tryGetAnchorTransform( uint64 /*objectID*/, float4x4& outWorld ) const override
+        {
+            outWorld = float4x4::makeTranslation( _anchorPosition );
+            return _bAnchor;
+        }
+    };
+
+    /** @brief 화살 @p count 개를 쏘고 벽에 박힌 것들의 id 를 반환합니다. */
+    vector<uint32> collectStuckIDs( const ReactionWorld& world, uint32 count )
+    {
+        ProjectileSimulation simulation;
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            (void)simulation.spawn( Util::makeBullet( 30.0f ) );
+        }
+        for ( int32 step = 0; step < 5; ++step )
+        {
+            (void)simulation.step( 1.0f / 60.0f, world );
+        }
+        vector<uint32> ids;
+        for ( const ProjectileState& projectile : simulation.getProjectiles() )
+        {
+            if ( projectile._bStuck == SW_TRUE )
+                ids.push_back( projectile._id );
+        }
+        return ids;
+    }
 } // namespace
 
 /** @brief [ProjectileTest] 같은 무기에 다른 탄을 넣으면 피해 · 탄속 · 사거리가 탄을 따른다(조합이 결과를 바꾼다) */
@@ -597,87 +675,6 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
     bullet.deflect( 1, 1.0f, 1.0f );
     SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ 0 } ) );
 }
-
-namespace
-{
-    /** @brief x = `_wallX` 에 벽(두께 `_thickness`) 또는 수면이 있고, 반응 줄은 `_type` 가 고르는 세계입니다. y < 0 은 물속입니다. */
-    class ReactionWorld : public IProjectileWorld
-    {
-    public:
-        SurfaceTypeDef _type{};
-        TagContainer   _shotTags{};
-        float3         _anchorPosition{ 1.0f, 0.0f, 0.0f };
-        float32        _wallX{ 1.0f };
-        float32        _thickness{ 0.0f };
-        bool           _bWater{ false };
-        bool           _bAnchor{ true };
-
-        SurfaceReactionDef& addRow( SurfaceProjectileResult result )
-        {
-            SurfaceReactionDef row;
-            row._event   = SurfaceEvent::ProjectileHit;
-            row._result = result;
-            _type._reactions.push_back( row );
-            return _type._reactions.back();
-        }
-
-        bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
-        {
-            const bool bInside = _wallX <= from._x && from._x < _wallX + _thickness;
-            const bool bCross  = from._x < _wallX && to._x >= _wallX;
-            if ( bInside == false && bCross == false )
-                return false;
-            outHit._position = bInside ? from : from + ( to - from ) * ( ( _wallX - from._x ) / ( to._x - from._x ) );
-            outHit._normal   = float3{ -1.0f, 0.0f, 0.0f };
-            outHit._type     = ProjectileHitType::Surface;
-            outHit._objectID = 5;
-            outHit._bWater  = _bWater;
-            return true;
-        }
-
-        const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& /*hit*/, const SurfaceContact& contact ) const override
-        {
-            return _type.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
-        }
-
-        bool trySampleField( const float3& position, PhysicsFieldSample& outSample ) const override
-        {
-            if ( position._y >= 0.0f )
-                return false;
-            outSample               = PhysicsFieldSample{};
-            outSample._fluidDensity = 1.0f;
-            outSample._immersion    = 1.0f;
-            return true;
-        }
-
-        bool tryGetAnchorTransform( uint64 /*objectID*/, float4x4& outWorld ) const override
-        {
-            outWorld = float4x4::makeTranslation( _anchorPosition );
-            return _bAnchor;
-        }
-    };
-
-    /** @brief 화살 @p count 개를 쏘고 벽에 박힌 것들의 id 를 반환합니다. */
-    vector<uint32> collectStuckIDs( const ReactionWorld& world, uint32 count )
-    {
-        ProjectileSimulation simulation;
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            (void)simulation.spawn( Util::makeBullet( 30.0f ) );
-        }
-        for ( int32 step = 0; step < 5; ++step )
-        {
-            (void)simulation.step( 1.0f / 60.0f, world );
-        }
-        vector<uint32> ids;
-        for ( const ProjectileState& projectile : simulation.getProjectiles() )
-        {
-            if ( projectile._bStuck == SW_TRUE )
-                ids.push_back( projectile._id );
-        }
-        return ids;
-    }
-} // namespace
 
 /** @brief [ProjectileTest] 확률 줄은 탄 id · 시각 씨앗으로 뽑는다 — 같은 입력이면 같은 탄이 박힌다 */
 SW_TEST_CASE( ProjectileTest, ChanceRowIsDeterministic )

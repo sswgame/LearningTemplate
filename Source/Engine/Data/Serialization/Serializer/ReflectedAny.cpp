@@ -19,12 +19,12 @@ namespace sw
         {
             static void writeReflectedAnyBinary( const void* pPointer, vector<uint8>& buffers )
             {
-                const ReflectedAny& any = *static_cast<const ReflectedAny*>( pPointer );
-                const string_view   fqn = any._typeFqn.view();
+                const ReflectedAny& any                = *static_cast<const ReflectedAny*>( pPointer );
+                const string_view   fullyQualifiedName = any._typeFullyQualifiedName.view();
                 ByteWriter          writer{ buffers };
-                writer.reserve( sizeof( uint32 ) * 2 + fqn.size() + any._bytes.size() );
+                writer.reserve( sizeof( uint32 ) * 2 + fullyQualifiedName.size() + any._bytes.size() );
                 // 읽는 쪽(readStringView · readByteVector)과 같은 길이 머리 꼴이다.
-                writer.writeString( fqn );
+                writer.writeString( fullyQualifiedName );
                 writer.writeByteVector( any._bytes );
             }
 
@@ -40,9 +40,9 @@ namespace sw
                 if ( reader.hasFailed() )
                     return false;
                 // 찾기만 한다. 모르는 타입이면 None 으로 남는다(그 값은 어차피 풀 수 없다) — 파일의 이름을 intern 하지 않는다.
-                any._typeFqn = hashed_string::findInterned( typeName );
-                any._bytes   = std::move( bytes );
-                offset       = size - reader.getRemainingByteCount();
+                any._typeFullyQualifiedName = hashed_string::findInterned( typeName );
+                any._bytes                  = std::move( bytes );
+                offset                      = size - reader.getRemainingByteCount();
                 return true;
             }
 
@@ -52,7 +52,7 @@ namespace sw
                 // 텍스트 표현은 `타입FQN|16진수 바이트` 한 줄이다(JSON 오브젝트로 풀지 않는다).
                 const string                             hex = HexUtil::encodeBytes( any._bytes.data(), any._bytes.size() );
                 StringBuilder<constant::buffer::kMax128> sb;
-                sb.append( any._typeFqn.view() ).append( '|' ).append( hex );
+                sb.append( any._typeFullyQualifiedName.view() ).append( '|' ).append( hex );
                 return string{ sb.c_str(), sb.size() };
             }
 
@@ -64,8 +64,8 @@ namespace sw
                 if ( bar == string_view::npos )
                     return false;
                 // 찾기만 한다 — 바이너리 읽기(위)와 같다. 파일의 모르는 타입 이름을 전역 이름 표에 넣지 않는다.
-                any._typeFqn          = hashed_string::findInterned( str.substr( 0, bar ) );
-                const string_view hex = str.substr( bar + 1 );
+                any._typeFullyQualifiedName = hashed_string::findInterned( str.substr( 0, bar ) );
+                const string_view hex       = str.substr( bar + 1 );
                 return HexUtil::decodeBytes( hex, any._bytes );
             }
         };
@@ -79,7 +79,7 @@ namespace sw
         // 바이너리로 싣지 못한 값은 빈 값으로 돌려준다. 반쯤 쓴 바이트를 담으면 꺼낼 때 값이 빠진다. 실패는 직렬화기가 알린다.
         if ( BinarySerializer::serialize( pValue, info, any._bytes ) == false )
             return ReflectedAny{};
-        any._typeFqn = info._fullyQualifiedName.empty() == false ? info._fullyQualifiedName : info._name;
+        any._typeFullyQualifiedName = info._fullyQualifiedName.empty() == false ? info._fullyQualifiedName : info._name;
         return any;
     }
 
@@ -87,9 +87,9 @@ namespace sw
     {
         if ( pOut == nullptr || empty() )
             return false;
-        const hashed_string& expectedFqn =
+        const hashed_string& expectedFullyQualifiedName =
             info._fullyQualifiedName.empty() == false ? info._fullyQualifiedName : info._name;
-        if ( _typeFqn != expectedFqn )
+        if ( _typeFullyQualifiedName != expectedFullyQualifiedName )
             return false;
         return BinarySerializer::deserialize( pOut, info, _bytes.data(), _bytes.size() ).isRead();
     }

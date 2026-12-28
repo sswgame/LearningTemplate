@@ -33,22 +33,22 @@ namespace sw::editor
             {
                 static test::TestStep runAutoplayButton( test::TestStepContext& context )
                 {
-                    AutoplayTestState& probe     = context.getTestState<AutoplayTestState>();
+                    AutoplayTestState& testState     = context.getTestState<AutoplayTestState>();
                     const uint32       stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
-                        probe._registration._pValue = &probe._value;
-                        probe._pAutoRegister           = make_unique<GameAutoplayAutoRegister>( &probe._registration );
+                        testState._registration._pValue = &testState._value;
+                        testState._pAutoRegister           = make_unique<GameAutoplayAutoRegister>( &testState._registration );
                         return test::TestStep::Continue;
                     }
                     const bool bDrawn = getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar().getUIState()._bAutoplayOffered != SW_FALSE;
                     if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );
-                    probe._registration.setEnabled( true );
-                    (void)context.expect( static_cast<int32>( probe._value ) == 1, "the autoplay switch did not turn the game's variable on" );
-                    probe._pAutoRegister.reset();
-                    probe._value = 0;
+                    testState._registration.setEnabled( true );
+                    (void)context.expect( static_cast<int32>( testState._value ) == 1, "the autoplay switch did not turn the game's variable on" );
+                    testState._pAutoRegister.reset();
+                    testState._value = 0;
                     return test::TestStep::Done;
                 }
 

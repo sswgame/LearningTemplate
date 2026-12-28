@@ -9,9 +9,9 @@
 
 namespace sw
 {
-    const utf8* EnumNameCache::findEnumName( const hashed_string& enumTypeFqn, int64 value )
+    const utf8* EnumNameCache::findEnumName( const hashed_string& enumTypeFullyQualifiedName, int64 value )
     {
-        const EnumInfo* const pInfo = EnumNameCache{}.find( enumTypeFqn ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다
+        const EnumInfo* const pInfo = EnumNameCache{}.find( enumTypeFullyQualifiedName ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다
         return pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
     }
 
@@ -22,7 +22,7 @@ namespace sw
         return pInfo->findEnumeratorEditorMetadata( pInfo->getNameByValue( value ) );
     }
 
-    const EnumInfo* EnumNameCache::find( const hashed_string& enumTypeFqn ) const
+    const EnumInfo* EnumNameCache::find( const hashed_string& enumTypeFullyQualifiedName ) const
     {
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();
         if ( pRegistry == nullptr )
@@ -32,12 +32,12 @@ namespace sw
         const EnumInfo* pCached    = nullptr;
         if ( _slot.tryGet( generation, pCached ) )
             return pCached;
-        const EnumInfo* pInfo = pRegistry->findEnumByTypeFqn( enumTypeFqn );
+        const EnumInfo* pInfo = pRegistry->findEnumByTypeFullyQualifiedName( enumTypeFullyQualifiedName );
         _slot.set( generation, pInfo );
         return pInfo;
     }
 
-    const utf8* EnumNameCache::requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFqn )
+    const utf8* EnumNameCache::requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFullyQualifiedName )
     {
         const utf8* const pText = pInfo != nullptr ? pInfo->findTextByValue( value ) : nullptr;
         if ( pText != nullptr )
@@ -45,14 +45,14 @@ namespace sw
         const utf8* pReason = "the value is not a declared enumerator or the enum gives no ENUMERATOR( Text )";
         if ( pInfo == nullptr )
             pReason = TypeRegistry::findBound() != nullptr ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
-        reportFatalError( "enum '%#' has no text for value %# - %#", enumTypeFqn.c_str(), value, pReason );
+        reportFatalError( "enum '%#' has no text for value %# - %#", enumTypeFullyQualifiedName.c_str(), value, pReason );
         return pText;
     }
 
-    void EnumNameCache::reportMissing( const hashed_string& enumTypeFqn )
+    void EnumNameCache::reportMissing( const hashed_string& enumTypeFullyQualifiedName )
     {
         const bool bBound = TypeRegistry::findBound() != nullptr;
-        SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFqn.c_str(),
+        SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFullyQualifiedName.c_str(),
                          bBound ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)" );
     }
 } // namespace sw

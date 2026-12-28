@@ -15,16 +15,16 @@ namespace sw
     class SerializeContext;
 
     /**
-     * @brief 리플렉트 값을 (typeFqn + BinarySerializer 페이로드)로 저장합니다.
+     * @brief 리플렉트 값을 (typeFullyQualifiedName + BinarySerializer 페이로드)로 저장합니다.
      * @details C# dynamic이 아니라 구체 TypeInfo만 허용합니다.
      */
     struct SW_API ReflectedAny
     {
-        hashed_string _typeFqn;
+        hashed_string _typeFullyQualifiedName;
         vector<uint8> _bytes;
 
         /** @brief 비어 있는지 반환합니다. */
-        bool empty() const { return _typeFqn.empty() || _bytes.empty(); }
+        bool empty() const { return _typeFullyQualifiedName.empty() || _bytes.empty(); }
 
         /** @brief @p context 에 ReflectedAny 의 텍스트 · 바이너리 핸들러를 등록합니다. */
         static void registerHandlers( SerializeContext& context );

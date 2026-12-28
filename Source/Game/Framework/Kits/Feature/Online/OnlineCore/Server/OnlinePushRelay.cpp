@@ -35,11 +35,11 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName )
 
-    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn,
+    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FullyQualifiedNameFunction pGetPushEnumFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName,
                                                 ConvertFunction pConvert, source_location site )
         : _pName{ pName }
-        , _pGetPushEnumFqn{ pGetPushEnumFqn }
-        , _pGetBodyFqn{ pGetBodyFqn }
+        , _pGetPushEnumFullyQualifiedName{ pGetPushEnumFullyQualifiedName }
+        , _pGetBodyFullyQualifiedName{ pGetBodyFullyQualifiedName }
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
         , _type{ type }
@@ -59,7 +59,7 @@ namespace sw
 
     bool OnlinePushRelayEntry::matches( const OnlinePushRelay& relay ) const
     {
-        const hashed_string pushEnum = _pGetPushEnumFqn();
+        const hashed_string pushEnum = _pGetPushEnumFullyQualifiedName();
         if ( string_view( pushEnum.c_str() ) != string_view( relay._pushEnum ) )
             return false;
         const utf8* pName = EnumNameCache::findEnumName( pushEnum, _pushValue );
@@ -84,7 +84,7 @@ namespace sw
             log.recordRejected( *this, "this build has no relay entry for the push" );
             return false;
         }
-        if ( string_view( pEntry->_pGetBodyFqn().c_str() ) != string_view( _bodyType ) )
+        if ( string_view( pEntry->_pGetBodyFullyQualifiedName().c_str() ) != string_view( _bodyType ) )
         {
             log.recordRejected( *this, "the push carries another body type in this build" );
             return false;

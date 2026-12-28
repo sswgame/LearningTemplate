@@ -159,6 +159,15 @@ namespace sw
             const GameObject*              pObject = pPawn != nullptr ? &pPawn->getOwner() : nullptr;
             return pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         }
+
+        /** @brief 아레나를 비스듬히 내려다보는 카메라입니다(씬이 자기 바닥을 가지므로 바닥은 깔지 않는다). */
+        const NetSimulationPreviewFraming kShooterFraming{
+            float3{ 0.0f, 0.0f, 0.0f },
+            40.0f, 0.0f, 0.9f, 0.0f
+        };
+
+        /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
+        const NetSimulationGameAutoRegister s_shooterNetSimulationAutoRegister{ ShooterNetSimulationGame::kName, &ShooterNetSimulationGame::create, kShooterFraming };
     } // namespace
 
     unique_ptr<INetSimulationSession> ShooterNetSimulationGame::createSession( NetSimulationWorld& world )
@@ -176,16 +185,4 @@ namespace sw
     {
         return make_unique<ShooterNetSimulationGame>();
     }
-
-    namespace
-    {
-        /** @brief 아레나를 비스듬히 내려다보는 카메라입니다(씬이 자기 바닥을 가지므로 바닥은 깔지 않는다). */
-        const NetSimulationPreviewFraming kShooterFraming{
-            float3{ 0.0f, 0.0f, 0.0f },
-            40.0f, 0.0f, 0.9f, 0.0f
-        };
-
-        /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimulationGameAutoRegister s_shooterNetSimulationAutoRegister{ ShooterNetSimulationGame::kName, &ShooterNetSimulationGame::create, kShooterFraming };
-    } // namespace
 } // namespace sw

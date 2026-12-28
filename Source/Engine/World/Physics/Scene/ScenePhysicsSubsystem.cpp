@@ -166,6 +166,61 @@ namespace sw
                 return collision;
             }
         };
+
+        /** @brief 리플레이 키의 물리 몫입니다(`ScenePhysicsSubsystem::writeSimulationState`). 3D 씬 바이트는 백엔드가 쓴 그대로 싣습니다. */
+        struct PhysicsSimulationState
+        {
+            float32         _accumulator{ 0.0f };
+            uint64          _stepCount{ 0 };
+            vector<uint16>  _clocks; ///< 빠른 객체 시계와 그 누적기의 남은 시간(같은 자리끼리 짝)
+            vector<float32> _clockAccumulators;
+            vector<uint8>   _bytes3D;
+            vector<uint8>   _componentSteps;  ///< 컴포넌트 스텝 상태(`PhysicsComponentStates` 의 바이트, `PhysicsComponent::serializeStepState`)
+            vector<uint8>   _componentInputs; ///< 컴포넌트 입력 상태(같은 형식, `PhysicsComponent::serializeInputState`)
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void PhysicsSimulationState::serializeState( StateIO& io )
+        {
+            io.value( _accumulator );
+            io.value( _stepCount );
+            io.list( _clocks );
+            io.list( _clockAccumulators );
+            io.value( _bytes3D );
+            io.value( _componentSteps );
+            io.value( _componentInputs );
+            io.end();
+        }
+
+        /**
+         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(스텝 상태나 입력 상태, `ScenePhysicsSubsystem::writeComponentStates`).
+         * @details 컴포넌트는 (주인 오브젝트 id, 주인 안의 지역 id `ComponentStableKey::getLocalID`)로 짝짓는다 — 스냅숏 복원 뒤에도 같은 열쇠다.
+         *          같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 그 열쇠 차례로 적는다.
+         */
+        struct PhysicsComponentStates
+        {
+            struct Entry
+            {
+                uint64        _objectID{ 0 };
+                uint64        _componentID{ 0 };
+                vector<uint8> _bytes;
+            };
+            vector<Entry> _entryList;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void PhysicsComponentStates::serializeState( StateIO& io )
+        {
+            io.list( _entryList, []( StateIO& entryIO, Entry& entry )
+            {
+                entryIO.value( entry._objectID );
+                entryIO.value( entry._componentID );
+                entryIO.value( entry._bytes );
+            } );
+            io.end();
+        }
     } // namespace
 
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
@@ -412,64 +467,6 @@ namespace sw
         _pendingComponentSteps.clear();
         _pendingObjectIDMap.clear();
     }
-
-    namespace
-    {
-        /** @brief 리플레이 키의 물리 몫입니다(`ScenePhysicsSubsystem::writeSimulationState`). 3D 씬 바이트는 백엔드가 쓴 그대로 싣습니다. */
-        struct PhysicsSimulationState
-        {
-            float32         _accumulator{ 0.0f };
-            uint64          _stepCount{ 0 };
-            vector<uint16>  _clocks; ///< 빠른 객체 시계와 그 누적기의 남은 시간(같은 자리끼리 짝)
-            vector<float32> _clockAccumulators;
-            vector<uint8>   _bytes3D;
-            vector<uint8>   _componentSteps;  ///< 컴포넌트 스텝 상태(`PhysicsComponentStates` 의 바이트, `PhysicsComponent::serializeStepState`)
-            vector<uint8>   _componentInputs; ///< 컴포넌트 입력 상태(같은 형식, `PhysicsComponent::serializeInputState`)
-
-            SW_DECLARE_STATE_IO();
-        };
-
-        void PhysicsSimulationState::serializeState( StateIO& io )
-        {
-            io.value( _accumulator );
-            io.value( _stepCount );
-            io.list( _clocks );
-            io.list( _clockAccumulators );
-            io.value( _bytes3D );
-            io.value( _componentSteps );
-            io.value( _componentInputs );
-            io.end();
-        }
-
-        /**
-         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(스텝 상태나 입력 상태, `ScenePhysicsSubsystem::writeComponentStates`).
-         * @details 컴포넌트는 (주인 오브젝트 id, 주인 안의 지역 id `ComponentStableKey::getLocalID`)로 짝짓는다 — 스냅숏 복원 뒤에도 같은 열쇠다.
-         *          같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 그 열쇠 차례로 적는다.
-         */
-        struct PhysicsComponentStates
-        {
-            struct Entry
-            {
-                uint64        _objectID{ 0 };
-                uint64        _componentID{ 0 };
-                vector<uint8> _bytes;
-            };
-            vector<Entry> _entryList;
-
-            SW_DECLARE_STATE_IO();
-        };
-
-        void PhysicsComponentStates::serializeState( StateIO& io )
-        {
-            io.list( _entryList, []( StateIO& entryIO, Entry& entry )
-            {
-                entryIO.value( entry._objectID );
-                entryIO.value( entry._componentID );
-                entryIO.value( entry._bytes );
-            } );
-            io.end();
-        }
-    } // namespace
 
     uint64 ScenePhysicsSubsystem::getLastStepSerial( uint16 clock ) const
     {

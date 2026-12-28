@@ -55,6 +55,70 @@ namespace
             return expected == liveEntryCount;
         }
     };
+
+    /** @brief 칸 하나의 내용(어느 배치의 몇 번 항목인지, 빈 칸이면 널)입니다 — GPUScene 후보의 대역이다. */
+    struct SlotContent
+    {
+        const MeshInstanceBatch* _pBatch{ nullptr };
+        uint32                   _index{ 0 };
+        bool                     operator==( const SlotContent& other ) const { return _pBatch == other._pBatch && _index == other._index; }
+    };
+
+    /** @brief 레지스트리를 칸마다 처음부터 읽은 표입니다(전체 수집의 대역). */
+    vector<SlotContent> readAllSlots( const PrimitiveRegistry& registry )
+    {
+        const uint32        meshRegion = static_cast<uint32>( registry.getAll().size() );
+        vector<SlotContent> contents( registry.getSlotCount() );
+        for ( size_t entryIndex = 0; entryIndex < registry.getInstanceEntries().size(); ++entryIndex )
+        {
+            const PrimitiveInstanceEntry& entry  = registry.getInstanceEntries()[entryIndex];
+            contents[meshRegion + entryIndex] = SlotContent{ entry._pBatch, entry._index };
+        }
+        return contents;
+    }
+
+    /**
+     * @brief 대기 함수가 받는 컴포넌트 자리에 세우는 기록입니다. 함수는 컴포넌트 멤버를 읽지 않고 이 기록으로만 쓴다(주소만 빌린다).
+     */
+    struct WaiterTestItem
+    {
+        PrimitiveRegistry* _pRegistry{ nullptr };
+        uint32             _callCount{ 0 };
+    };
+
+    Component* asComponent( WaiterTestItem& testItem )
+    {
+        return reinterpret_cast<Component*>( &testItem );
+    }
+
+    /** @brief 자기를 빼고 다 받았다고 답합니다(함수 안에서 자기 컴포넌트를 내리는 경우). */
+    bool removeSelfAndFinish( Component& component, GameSeconds /*deltaTime*/ )
+    {
+        WaiterTestItem& testItem = reinterpret_cast<WaiterTestItem&>( component );
+        ++testItem._callCount;
+        testItem._pRegistry->removeAssetWaiter( &component );
+        return false;
+    }
+
+    /** @brief 부른 수만 세고 계속 기다립니다. */
+    bool countAndKeepWaiting( Component& component, GameSeconds /*deltaTime*/ )
+    {
+        ++reinterpret_cast<WaiterTestItem&>( component )._callCount;
+        return true;
+    }
+
+    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
+    struct RampTestItem
+    {
+        float32 _appearance{ 0.0f };
+        float32 _rate{ 0.0f };
+    };
+
+    bool stepRamp( Component& component, GameSeconds deltaTime )
+    {
+        RampTestItem& testItem = reinterpret_cast<RampTestItem&>( component );
+        return MeshComponent::stepFadeRamp( testItem._appearance, testItem._rate, deltaTime.count() );
+    }
 } // namespace
 
 /**
@@ -214,30 +278,6 @@ SW_TEST_CASE( PrimitiveRegistryTest, ReusedEntrySlotGetsNewSerial )
     SW_EXPECT_EQUAL( otherSerial, registry.getInstanceEntries()[batches[1]->getFirstEntrySlot()]._serial );
 }
 
-namespace
-{
-    /** @brief 칸 하나의 내용(어느 배치의 몇 번 항목인지, 빈 칸이면 널)입니다 — GPUScene 후보의 대역이다. */
-    struct SlotContent
-    {
-        const MeshInstanceBatch* _pBatch{ nullptr };
-        uint32                   _index{ 0 };
-        bool                     operator==( const SlotContent& other ) const { return _pBatch == other._pBatch && _index == other._index; }
-    };
-
-    /** @brief 레지스트리를 칸마다 처음부터 읽은 표입니다(전체 수집의 대역). */
-    vector<SlotContent> readAllSlots( const PrimitiveRegistry& registry )
-    {
-        const uint32        meshRegion = static_cast<uint32>( registry.getAll().size() );
-        vector<SlotContent> contents( registry.getSlotCount() );
-        for ( size_t entryIndex = 0; entryIndex < registry.getInstanceEntries().size(); ++entryIndex )
-        {
-            const PrimitiveInstanceEntry& entry  = registry.getInstanceEntries()[entryIndex];
-            contents[meshRegion + entryIndex] = SlotContent{ entry._pBatch, entry._index };
-        }
-        return contents;
-    }
-} // namespace
-
 /**
  * @brief [PrimitiveRegistryTest] 더티 칸만 다시 읽어 따라간 표가 프레임마다 처음부터 읽은 표와 같다 (배치를 더하고 지우기를 섞은 200 프레임)
  * @details GPUScene 부분 수집의 전제다 — 후보 번호가 칸 번호이고 빌더는 더티 칸만 다시 채우므로, 레지스트리가 바뀐 칸을 빠짐없이 더티로 올리면 두 길의 결과가 같다.
@@ -297,52 +337,6 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
     SW_EXPECT_TRUE( bAllMatched );
     SW_EXPECT_TRUE( reuseCount > 0u ); // 지운 배치의 자리를 다시 쓴 프레임이 있었다
 }
-
-namespace
-{
-    /**
-     * @brief 대기 함수가 받는 컴포넌트 자리에 세우는 기록입니다. 함수는 컴포넌트 멤버를 읽지 않고 이 기록으로만 쓴다(주소만 빌린다).
-     */
-    struct WaiterTestItem
-    {
-        PrimitiveRegistry* _pRegistry{ nullptr };
-        uint32             _callCount{ 0 };
-    };
-
-    Component* asComponent( WaiterTestItem& probe )
-    {
-        return reinterpret_cast<Component*>( &probe );
-    }
-
-    /** @brief 자기를 빼고 다 받았다고 답합니다(함수 안에서 자기 컴포넌트를 내리는 경우). */
-    bool removeSelfAndFinish( Component& component, GameSeconds /*deltaTime*/ )
-    {
-        WaiterTestItem& probe = reinterpret_cast<WaiterTestItem&>( component );
-        ++probe._callCount;
-        probe._pRegistry->removeAssetWaiter( &component );
-        return false;
-    }
-
-    /** @brief 부른 수만 세고 계속 기다립니다. */
-    bool countAndKeepWaiting( Component& component, GameSeconds /*deltaTime*/ )
-    {
-        ++reinterpret_cast<WaiterTestItem&>( component )._callCount;
-        return true;
-    }
-
-    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
-    struct RampTestItem
-    {
-        float32 _appearance{ 0.0f };
-        float32 _rate{ 0.0f };
-    };
-
-    bool stepRamp( Component& component, GameSeconds deltaTime )
-    {
-        RampTestItem& probe = reinterpret_cast<RampTestItem&>( component );
-        return MeshComponent::stepFadeRamp( probe._appearance, probe._rate, deltaTime.count() );
-    }
-} // namespace
 
 /**
  * @brief [PrimitiveRegistryTest] 게임 시간이 멈춘 도착 단계(경과 0)는 등장 램프를 끝내지 않고, `finishTimedAssetWaits` 는 어느 길이의 램프든 한 번에 끝내 대기자를 뺀다

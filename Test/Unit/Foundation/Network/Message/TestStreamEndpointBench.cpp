@@ -116,24 +116,24 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._dis
                 settings._pingInterval        = Duration::fromNanoseconds( 1 );
                 settings._maxOutstandingPings = kPingPollCount + 1; // 퐁이 오지 않는 전송이라 핑 수만큼 둔다
             }
-            StreamEndpointBenchFixture rig;
-            SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, settings ) );
-            rig.openAll( connectionCount );
-            (void)rig._endpoint.poll( rig._listener ); // 열림을 알리고 핸드셰이크 표를 비운다
-            SW_REQUIRE_EQUAL( connectionCount, rig._listener._openedCount );
+            StreamEndpointBenchFixture fixture;
+            SW_REQUIRE_TRUE( fixture._endpoint.initialize( &fixture._transport, settings ) );
+            fixture.openAll( connectionCount );
+            (void)fixture._endpoint.poll( fixture._listener ); // 열림을 알리고 핸드셰이크 표를 비운다
+            SW_REQUIRE_EQUAL( connectionCount, fixture._listener._openedCount );
 
-            rig._transport._sendCount = 0;
+            fixture._transport._sendCount = 0;
             const int32     pollCount = bPingEveryPoll ? kPingPollCount - 1 : kIdlePollCount; // 앞의 poll 도 핑을 보냈을 수 있다
             const Stopwatch watch;
             for ( int32 index = 0; index < pollCount; ++index )
             {
-                (void)rig._endpoint.poll( rig._listener );
+                (void)fixture._endpoint.poll( fixture._listener );
             }
             const int64 pollNanos = watch.getElapsed().toNanoseconds() / pollCount;
             if ( bPingEveryPoll )
-                SW_EXPECT_EQUAL( static_cast<int64>( pollCount ) * connectionCount, rig._transport._sendCount );
+                SW_EXPECT_EQUAL( static_cast<int64>( pollCount ) * connectionCount, fixture._transport._sendCount );
             SW_LOG_INFO_ID( "StreamEndpointBenchTest.SweepAndPingCost", "%# connections, %#: %# ns per poll (%# pings sent)", connectionCount, bPingEveryPoll ? "ping every poll" : "idle", pollNanos,
-                            rig._transport._sendCount );
+                            fixture._transport._sendCount );
         }
     }
 }
@@ -147,26 +147,26 @@ SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabl
     static constexpr int32 kRoundCount = 5;
     for ( const int32 connectionCount : StreamEndpointBenchInternal::kConnectionCounts )
     {
-        StreamEndpointBenchFixture rig;
-        SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );
+        StreamEndpointBenchFixture fixture;
+        SW_REQUIRE_TRUE( fixture._endpoint.initialize( &fixture._transport, StreamEndpointDesc{} ) );
         int64 openNanos  = 0;
         int64 closeNanos = 0;
         int64 pollNanos  = 0;
         for ( int32 round = 0; round < kRoundCount; ++round )
         {
             const Stopwatch openWatch;
-            rig.openAll( connectionCount );
+            fixture.openAll( connectionCount );
             openNanos += openWatch.getElapsed().toNanoseconds();
             const Stopwatch closeWatch;
-            rig.closeAll();
+            fixture.closeAll();
             closeNanos += closeWatch.getElapsed().toNanoseconds();
             const Stopwatch pollWatch;
-            (void)rig._endpoint.poll( rig._listener );
+            (void)fixture._endpoint.poll( fixture._listener );
             pollNanos += pollWatch.getElapsed().toNanoseconds();
         }
         const int64 totalCount = static_cast<int64>( kRoundCount ) * connectionCount;
-        SW_EXPECT_EQUAL( totalCount, static_cast<int64>( rig._listener._openedCount ) );
-        SW_EXPECT_EQUAL( totalCount, static_cast<int64>( rig._listener._closedCount ) );
+        SW_EXPECT_EQUAL( totalCount, static_cast<int64>( fixture._listener._openedCount ) );
+        SW_EXPECT_EQUAL( totalCount, static_cast<int64>( fixture._listener._closedCount ) );
         SW_LOG_INFO_ID( "StreamEndpointBenchTest.OpenCloseCost", "%# connections: open %# / close %# / poll open and close events %# ns per connection", connectionCount, openNanos / totalCount,
                         closeNanos / totalCount, pollNanos / totalCount );
     }
@@ -183,11 +183,11 @@ SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._tags = "bench"
     static constexpr uint16 kMethod             = 2;
     for ( const int32 inFlightCount : kInFlightCounts )
     {
-        StreamEndpointBenchFixture rig;
-        SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );
+        StreamEndpointBenchFixture fixture;
+        SW_REQUIRE_TRUE( fixture._endpoint.initialize( &fixture._transport, StreamEndpointDesc{} ) );
         const ManualClock clock{ MonotonicMilliseconds{ 1000 } }; // 시한이 지나지 않는다
         NetRequestServer  server{ clock };
-        server.initialize( &rig._endpoint, NetRequestServerDesc{} );
+        server.initialize( &fixture._endpoint, NetRequestServerDesc{} );
         int32 dispatchedCount = 0;
         SW_REQUIRE_TRUE( server.registerMethod( kMethod, SW_DELEGATE_LAMBDA( NetRequestFunction, [&dispatchedCount]( NetRequestServer&, const NetRequestContext& )
         { ++dispatchedCount; } ) ) );

@@ -210,45 +210,45 @@ namespace
 /** @brief [AccountClientTest] 로그인 성공은 토큰 · 신원을 보관하고 로그인 상태가 된다. 요청 id 가 답과 같다 */
 SW_TEST_CASE( AccountClientTest, LoginStoresTokenAndIdentity )
 {
-    AccountClientFixture rig;
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    rig._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    const uint64             requestID = rig._account.login( "alice", "password123" );
-    const AccountClientReply reply     = rig.take();
+    AccountClientFixture fixture;
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    const uint64             requestID = fixture._account.login( "alice", "password123" );
+    const AccountClientReply reply     = fixture.take();
     SW_EXPECT_EQUAL( requestID, reply._requestID );
     SW_EXPECT_TRUE( reply._operation == AccountMethodID::Login );
     SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( OnlineError::kOk, reply._errorCode );
-    SW_EXPECT_TRUE( rig._account.isLoggedIn() );
-    SW_EXPECT_EQUAL( kSessionID, rig._account.getToken()._sessionID );
-    SW_EXPECT_EQUAL( kAccountID, rig._account.getIdentity()._accountID );
+    SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
+    SW_EXPECT_EQUAL( kSessionID, fixture._account.getToken()._sessionID );
+    SW_EXPECT_EQUAL( kAccountID, fixture._account.getIdentity()._accountID );
 }
 
 /** @brief [AccountClientTest] 이쪽에서 연결을 닫아도 로그인 상태가 풀린다. 토큰은 남아 다시 연결하면 재접속에 쓴다 */
 SW_TEST_CASE( AccountClientTest, LocalShutdownLogsOutButKeepsToken )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig.getClient().shutdown();
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    SW_EXPECT_EQUAL( kSessionID, rig._account.getToken()._sessionID );
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture.getClient().shutdown();
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    SW_EXPECT_EQUAL( kSessionID, fixture._account.getToken()._sessionID );
 }
 
 /** @brief [AccountClientTest] 업무 결과가 실패면 토큰 · 로그인 상태를 바꾸지 않는다 */
 SW_TEST_CASE( AccountClientTest, FailedLoginChangesNothing )
 {
-    AccountClientFixture rig;
-    rig._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
-    (void)rig._account.login( "alice", "wrong" );
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::WrongCredentials );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+    AccountClientFixture fixture;
+    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
+    (void)fixture._account.login( "alice", "wrong" );
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::WrongCredentials );
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
 }
 
 /** @brief [AccountClientTest] 성공 응답의 몸이 잘렸거나 깨졌으면 InvalidRequest 이고, 몸에 든 토큰을 믿지 않는다 */
 SW_TEST_CASE( AccountClientTest, TruncatedOrJunkOkBodyIsRefused )
 {
-    AccountClientFixture rig;
+    AccountClientFixture fixture;
     const vector<uint8>  whole = AccountClientTestUtil::makeGrantBody( LoginResult::Ok );
     SW_REQUIRE_TRUE( whole.size() > 8 );
     vector<vector<uint8>> bodies;
@@ -259,107 +259,107 @@ SW_TEST_CASE( AccountClientTest, TruncatedOrJunkOkBodyIsRefused )
     bodies.push_back( vector<uint8>( 32, uint8( 0xFF ) ) );
     for ( const vector<uint8>& body : bodies )
     {
-        rig._service.setBody( AccountMethod::Login::kID, body );
-        (void)rig._account.login( "alice", "password123" );
-        const AccountClientReply reply = rig.take();
+        fixture._service.setBody( AccountMethod::Login::kID, body );
+        (void)fixture._account.login( "alice", "password123" );
+        const AccountClientReply reply = fixture.take();
         SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kUnavailable ) ); // 같은 스키마 해시인데 못 읽은 몸은 기반이 일시 장애로 알린다(`OnlineProtocolClient::onResponse`)
         SW_EXPECT_EQUAL( OnlineError::kUnavailable, reply._errorCode );
-        SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-        SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+        SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+        SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
     }
 }
 
 /** @brief [AccountClientTest] 그 요청의 타입이 아닌 몸(메서드와 타입의 짝이 어긋남)은 스키마 해시 머리로 걸러 공통 범주 kUnavailable 이다. 티켓 · 연동 목록도 같다 */
 SW_TEST_CASE( AccountClientTest, BodyOfAnotherTypeIsRefused )
 {
-    AccountClientFixture rig;
-    rig._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeTicketBody() );
-    (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
+    AccountClientFixture fixture;
+    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeTicketBody() );
+    (void)fixture._account.login( "alice", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
 
-    rig._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.issueGameTicket( "game" );
-    const AccountClientReply ticket = rig.take();
+    fixture._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)fixture._account.issueGameTicket( "game" );
+    const AccountClientReply ticket = fixture.take();
     SW_EXPECT_TRUE( ticket._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( int64( 0 ), ticket._ticket._expiresAt.count() );
 
-    rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.listLinks();
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
+    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)fixture._account.listLinks();
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
 }
 
 /** @brief [AccountClientTest] 티켓 · 연동 목록 응답은 자기 칸에 담는다 */
 SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
 {
-    AccountClientFixture rig;
-    rig._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
-    (void)rig._account.issueGameTicket( "game" );
-    SW_EXPECT_TRUE( rig.take()._ticket._expiresAt == kNow + Duration::fromMilliseconds( 1000 ) );
+    AccountClientFixture fixture;
+    fixture._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
+    (void)fixture._account.issueGameTicket( "game" );
+    SW_EXPECT_TRUE( fixture.take()._ticket._expiresAt == kNow + Duration::fromMilliseconds( 1000 ) );
 
-    rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
-    (void)rig._account.listLinks();
-    SW_EXPECT_TRUE( rig.take()._linkSummary._bHasCredential == SW_TRUE );
+    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
+    (void)fixture._account.listLinks();
+    SW_EXPECT_TRUE( fixture.take()._linkSummary._bHasCredential == SW_TRUE );
 }
 
 /** @brief [AccountClientTest] 공통 오류는 결과에도 같은 범주로 남는다(업무 결과로 바꾸지 않는다). `_errorCode` 는 받은 그대로다 */
 SW_TEST_CASE( AccountClientTest, ErrorCodesStayCommonCategories )
 {
-    AccountClientFixture rig;
+    AccountClientFixture fixture;
     const uint16         errorCodes[] = { OnlineError::kRateLimited, OnlineError::kUpdateRequired, OnlineError::kVersionMismatch, OnlineError::kUnauthenticated, OnlineError::kInvalidRequest,
                                             OnlineError::kUnavailable, OnlineError::kForbidden, OnlineError::kNotFound, OnlineError::kInternal, uint16( 999 ) };
     for ( const uint16 errorCode : errorCodes )
     {
-        rig._service._errorCode = errorCode;
-        (void)rig._account.login( "alice", "password123" );
-        const AccountClientReply reply = rig.take();
+        fixture._service._errorCode = errorCode;
+        (void)fixture._account.login( "alice", "password123" );
+        const AccountClientReply reply = fixture.take();
         SW_EXPECT_TRUE( reply._result.hasError( errorCode ) );
         SW_EXPECT_FALSE( reply._result == LoginResult::Ok );
         SW_EXPECT_EQUAL( errorCode, reply._errorCode );
-        SW_EXPECT_FALSE( rig._account.isLoggedIn() );
+        SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
     }
 }
 
 /** @brief [AccountClientTest] 시도 제한의 상세 몸: 기다릴 시간을 읽는다. 없거나 잘렸거나 int64 를 넘는 값이면 0 이다(음수로 감기지 않는다) */
 SW_TEST_CASE( AccountClientTest, RateLimitDetailIsBounded )
 {
-    AccountClientFixture rig;
-    rig._service._errorCode = OnlineError::kRateLimited;
+    AccountClientFixture fixture;
+    fixture._service._errorCode = OnlineError::kRateLimited;
 
-    rig._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 1500 );
-    (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_TRUE( rig.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 1500 ) );
+    fixture._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 1500 );
+    (void)fixture._account.login( "alice", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 1500 ) );
 
-    rig._service._detailBytes.clear();
-    (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_TRUE( rig.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 0 ) );
+    fixture._service._detailBytes.clear();
+    (void)fixture._account.login( "alice", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 0 ) );
 
-    rig._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 0xFFFFFFFFFFFFFFFFull );
-    (void)rig._account.login( "alice", "password123" );
-    const AccountClientReply overflowed = rig.take();
+    fixture._service._detailBytes = AccountClientTestUtil::makeVarUintBody( 0xFFFFFFFFFFFFFFFFull );
+    (void)fixture._account.login( "alice", "password123" );
+    const AccountClientReply overflowed = fixture.take();
     SW_EXPECT_TRUE( overflowed._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( overflowed._grant._retryAfter == sw::Duration::fromMilliseconds( 0 ) );
 
-    rig._service._detailBytes = { 0xFF };
-    (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_TRUE( rig.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 0 ) );
+    fixture._service._detailBytes = { 0xFF };
+    (void)fixture._account.login( "alice", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._grant._retryAfter == sw::Duration::fromMilliseconds( 0 ) );
 }
 
 /** @brief [AccountClientTest] 업데이트 필요의 상세 몸: 상점 주소를 읽고, 없거나 깨졌으면 결과는 그대로 주소만 빈다 */
 SW_TEST_CASE( AccountClientTest, UpdateDetailIsOptional )
 {
-    AccountClientFixture rig;
-    rig._service._errorCode = OnlineError::kUpdateRequired;
+    AccountClientFixture fixture;
+    fixture._service._errorCode = OnlineError::kUpdateRequired;
 
-    rig._service._detailBytes = AccountClientTestUtil::makeStoreURLBody( "https://store.example/x" );
-    (void)rig._account.login( "alice", "password123" );
-    SW_EXPECT_EQUAL( string( "https://store.example/x" ), rig.take()._grant._storeURL );
+    fixture._service._detailBytes = AccountClientTestUtil::makeStoreURLBody( "https://store.example/x" );
+    (void)fixture._account.login( "alice", "password123" );
+    SW_EXPECT_EQUAL( string( "https://store.example/x" ), fixture.take()._grant._storeURL );
 
     for ( const vector<uint8>& detail : { vector<uint8>{}, vector<uint8>( 16, uint8( 0xFF ) ) } )
     {
-        rig._service._detailBytes = detail;
-        (void)rig._account.login( "alice", "password123" );
-        const AccountClientReply reply = rig.take();
+        fixture._service._detailBytes = detail;
+        (void)fixture._account.login( "alice", "password123" );
+        const AccountClientReply reply = fixture.take();
         SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kUpdateRequired ) );
         SW_EXPECT_TRUE( reply._grant._storeURL.empty() );
     }
@@ -368,212 +368,212 @@ SW_TEST_CASE( AccountClientTest, UpdateDetailIsOptional )
 /** @brief [AccountClientTest] 토큰 없는 재접속은 보내지 않고 바로 InvalidToken 이다 */
 SW_TEST_CASE( AccountClientTest, ResumeWithoutTokenIsNotSent )
 {
-    AccountClientFixture rig;
-    const uint64         requestID = rig._account.resume();
+    AccountClientFixture fixture;
+    const uint64         requestID = fixture._account.resume();
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), requestID );
-    const AccountClientReply reply = rig.take();
+    const AccountClientReply reply = fixture.take();
     SW_EXPECT_EQUAL( requestID, reply._requestID );
     SW_EXPECT_TRUE( reply._result == LoginResult::InvalidToken );
-    SW_EXPECT_TRUE( rig._service._methods.empty() );
+    SW_EXPECT_TRUE( fixture._service._methods.empty() );
 }
 
 /** @brief [AccountClientTest] 재접속 결과: 토큰이 죽었다는 답(InvalidToken · Expired · Revoked)만 토큰을 버린다. 저장소 오류 · 깨진 몸은 토큰을 지켜 다시 시도하게 한다 */
 SW_TEST_CASE( AccountClientTest, ResumeDropsTokenOnlyWhenDead )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._service._errorCode = OnlineError::kUnavailable; // 저장소 장애는 공통 범주로 온다
-    (void)rig._account.resume();
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
-    rig._service._errorCode = OnlineError::kOk;
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._service._errorCode = OnlineError::kUnavailable; // 저장소 장애는 공통 범주로 온다
+    (void)fixture._account.resume();
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
+    fixture._service._errorCode = OnlineError::kOk;
 
-    rig._service.setBody( AccountMethod::Resume::kID, vector<uint8>{ 1, 2, 3 } );
-    (void)rig._account.resume();
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) ); // 못 읽은 몸
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+    fixture._service.setBody( AccountMethod::Resume::kID, vector<uint8>{ 1, 2, 3 } );
+    (void)fixture._account.resume();
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) ); // 못 읽은 몸
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
     for ( LoginResult dead : { LoginResult::InvalidToken, LoginResult::Expired, LoginResult::Revoked } )
     {
-        rig._account.setToken( AccountClientTestUtil::makeToken() );
-        rig._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( dead ) );
-        (void)rig._account.resume();
-        SW_EXPECT_TRUE( rig.take()._result == dead );
-        SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+        fixture._account.setToken( AccountClientTestUtil::makeToken() );
+        fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( dead ) );
+        (void)fixture._account.resume();
+        SW_EXPECT_TRUE( fixture.take()._result == dead );
+        SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
     }
 }
 
 /** @brief [AccountClientTest] 재접속 성공은 서버가 준 새 비밀로 토큰을 갈아 끼운다 */
 SW_TEST_CASE( AccountClientTest, ResumeReplacesTheSecret )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
-    (void)rig._account.resume();
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( uint8( 9 ), rig._account.getToken()._secret.reveal()[0] );
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
+    (void)fixture._account.resume();
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( uint8( 9 ), fixture._account.getToken()._secret.reveal()[0] );
 }
 
 /** @brief [AccountClientTest] Hello 뒤 자동 재접속: 세션 요청을 보류해 모았다가, 성공하면 순서대로 보내고 보류를 푼다. 다른 키트의 요청도 그때 나간다 */
 SW_TEST_CASE( AccountClientTest, AutoResumeHoldsSessionRequestsUntilItSucceeds )
 {
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
-    AccountClientFixture    rig( &token );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._methods.size() );
-    SW_EXPECT_EQUAL( AccountMethod::Resume::kID, rig._service._methods[0] );
-    SW_EXPECT_TRUE( rig.getClient().isHoldingSessionRequests() );
+    AccountClientFixture    fixture( &token );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._service._methods.size() );
+    SW_EXPECT_EQUAL( AccountMethod::Resume::kID, fixture._service._methods[0] );
+    SW_EXPECT_TRUE( fixture.getClient().isHoldingSessionRequests() );
 
-    const uint64 listRequestID = rig._account.listLinks();
-    rig._rig._clients.login( rig._clientIndex, kAccountID ); // 다른 영역(테스트 로그인) — 문 앞에서 기다린다
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._methods.size() );
+    const uint64 listRequestID = fixture._account.listLinks();
+    fixture._rig._clients.login( fixture._clientIndex, kAccountID ); // 다른 영역(테스트 로그인) — 문 앞에서 기다린다
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service._methods.size() );
 
-    rig._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
-    rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
-    rig._service._bHold = SW_FALSE;
-    rig._service.answerHeld( rig._rig._server._host );
+    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9 ) );
+    fixture._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
+    fixture._service._bHold = SW_FALSE;
+    fixture._service.answerHeld( fixture._rig._server._host );
 
-    const vector<AccountClientReply> replies = rig.takeAll();
+    const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( replies[0]._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( listRequestID, replies[1]._requestID );
     SW_EXPECT_TRUE( replies[1]._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( rig._account.isLoggedIn() );
-    SW_EXPECT_FALSE( rig.getClient().isHoldingSessionRequests() );
+    SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
+    SW_EXPECT_FALSE( fixture.getClient().isHoldingSessionRequests() );
     StreamConnectionHandle connection;
-    SW_EXPECT_TRUE( rig._rig._server._host.tryGetConnection( kAccountID, connection ) ); // 문 뒤의 테스트 로그인이 닿았다
+    SW_EXPECT_TRUE( fixture._rig._server._host.tryGetConnection( kAccountID, connection ) ); // 문 뒤의 테스트 로그인이 닿았다
 }
 
 /** @brief [AccountClientTest] 자동 재접속이 저장소 오류로 지면 모은 요청도 같은 범주(kUnavailable)로 끝난다 — 산 세션을 "로그인 안 됨" 으로 알리지 않는다. 보류는 풀린다 */
 SW_TEST_CASE( AccountClientTest, DeferredRequestsEndWithTheResumeResult )
 {
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
-    AccountClientFixture    rig( &token );
-    const uint64            listRequestID = rig._account.listLinks();
-    const uint64            ticketID      = rig._account.issueGameTicket( "game" );
+    AccountClientFixture    fixture( &token );
+    const uint64            listRequestID = fixture._account.listLinks();
+    const uint64            ticketID      = fixture._account.issueGameTicket( "game" );
 
-    rig._service._errorCode = OnlineError::kUnavailable;
-    rig._service._bHold     = SW_FALSE;
-    rig._service.answerHeld( rig._rig._server._host );
+    fixture._service._errorCode = OnlineError::kUnavailable;
+    fixture._service._bHold     = SW_FALSE;
+    fixture._service.answerHeld( fixture._rig._server._host );
 
-    const vector<AccountClientReply> replies = rig.takeAll();
+    const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 3 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( listRequestID, replies[1]._requestID );
     SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( ticketID, replies[2]._requestID );
     SW_EXPECT_TRUE( replies[2]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
-    SW_EXPECT_FALSE( rig.getClient().isHoldingSessionRequests() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._methods.size() ); // 모은 요청은 나가지 않았다
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
+    SW_EXPECT_FALSE( fixture.getClient().isHoldingSessionRequests() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service._methods.size() ); // 모은 요청은 나가지 않았다
 }
 
 /** @brief [AccountClientTest] 자동 재접속이 죽은 토큰으로 지면 토큰을 버리고 모은 요청은 "로그인 안 됨"(kUnauthenticated)으로 끝난다 */
 SW_TEST_CASE( AccountClientTest, DeadTokenEndsDeferredRequests )
 {
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
-    AccountClientFixture    rig( &token );
-    (void)rig._account.logout();
+    AccountClientFixture    fixture( &token );
+    (void)fixture._account.logout();
 
-    rig._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Expired ) );
-    rig._service._bHold = SW_FALSE;
-    rig._service.answerHeld( rig._rig._server._host );
+    fixture._service.setBody( AccountMethod::Resume::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Expired ) );
+    fixture._service._bHold = SW_FALSE;
+    fixture._service.answerHeld( fixture._rig._server._host );
 
-    const vector<AccountClientReply> replies = rig.takeAll();
+    const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._result == LoginResult::Expired );
     SW_EXPECT_TRUE( replies[1]._operation == AccountMethodID::Logout );
     SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
+    SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
 }
 
 /** @brief [AccountClientTest] 재접속 도중 끊기면 재접속과 모은 요청이 모두 kUnavailable 로 끝난다(멈춰 있지 않다). 토큰은 다음 연결을 위해 남는다 */
 SW_TEST_CASE( AccountClientTest, DisconnectDuringResumeFinishesEverything )
 {
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
-    AccountClientFixture    rig( &token );
-    (void)rig._account.listLinks();
-    rig._rig._clients.drop( rig._clientIndex );
+    AccountClientFixture    fixture( &token );
+    (void)fixture._account.listLinks();
+    fixture._rig._clients.drop( fixture._clientIndex );
 
-    const vector<AccountClientReply> replies = rig.takeAll();
+    const vector<AccountClientReply> replies = fixture.takeAll();
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( replies[0]._result.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, replies[0]._errorCode );
     SW_EXPECT_TRUE( replies[1]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 }
 
 /** @brief [AccountClientTest] 로그아웃 · 탈퇴 성공만 토큰을 버린다. 실패한 로그아웃은 세션을 그대로 둔다 */
 SW_TEST_CASE( AccountClientTest, LogoutAndDeletionDropTheToken )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::InvalidToken ) );
-    (void)rig._account.logout();
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::InvalidToken );
-    SW_EXPECT_TRUE( rig._account.isLoggedIn() );
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::InvalidToken ) );
+    (void)fixture._account.logout();
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::InvalidToken );
+    SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
-    rig._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.logout();
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)fixture._account.logout();
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
 
-    rig.logIn();
-    rig._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
-    (void)rig._account.requestDeletion( "wrong pass!" );
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( rig._account.isLoggedIn() ); // 틀린 비밀번호는 서버 세션을 살려 두므로 클라이언트도 로그인 상태를 지키지 않는다
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+    fixture.logIn();
+    fixture._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
+    (void)fixture._account.requestDeletion( "wrong pass!" );
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( fixture._account.isLoggedIn() ); // 틀린 비밀번호는 서버 세션을 살려 두므로 클라이언트도 로그인 상태를 지키지 않는다
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
-    rig._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.requestDeletion( "password123" );
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
+    fixture._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)fixture._account.requestDeletion( "password123" );
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
 }
 
 /** @brief [AccountClientTest] 다른 계정으로 로그인하면 키트에 계정 전환을 알린다. 같은 계정의 다시 로그인에는 알리지 않는다 */
 SW_TEST_CASE( AccountClientTest, AnotherAccountNotifiesKits )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
-    (void)rig._account.logout();
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    rig.logIn();
-    SW_EXPECT_EQUAL( 0u, rig._account.getAccountRevision() );
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._service.setBody( AccountMethod::Logout::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
+    (void)fixture._account.logout();
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    fixture.logIn();
+    SW_EXPECT_EQUAL( 0u, fixture._account.getAccountRevision() );
 
-    rig._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 5, "bob", kAccountID + 1 ) );
-    (void)rig._account.login( "bob", "password123" );
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( 1u, rig._account.getAccountRevision() );
+    fixture._service.setBody( AccountMethod::Login::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 5, "bob", kAccountID + 1 ) );
+    (void)fixture._account.login( "bob", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 1u, fixture._account.getAccountRevision() );
 }
 
 /** @brief [AccountClientTest] 연동 성공은 신원만 갈아 끼우고 토큰은 그대로다(연동 응답은 토큰을 싣지 않는다) */
 SW_TEST_CASE( AccountClientTest, LinkUpdatesIdentityOnly )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._service.setBody( AccountMethod::LinkCredential::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9, "renamed" ) );
-    (void)rig._account.linkCredential( "renamed", "password123" );
-    SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( string( "renamed" ), rig._account.getIdentity()._displayName );
-    SW_EXPECT_EQUAL( uint8( 5 ), rig._account.getToken()._secret.reveal()[0] );
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._service.setBody( AccountMethod::LinkCredential::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok, 9, "renamed" ) );
+    (void)fixture._account.linkCredential( "renamed", "password123" );
+    SW_EXPECT_TRUE( fixture.take()._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( string( "renamed" ), fixture._account.getIdentity()._displayName );
+    SW_EXPECT_EQUAL( uint8( 5 ), fixture._account.getToken()._secret.reveal()[0] );
 }
 
 /** @brief [AccountClientTest] 밀려남 알림: 토큰을 버리고 이유 · 사유 코드를 이벤트로 낸다. 깨진 몸 · 모르는 종류는 무시하고 세션을 지킨다 */
 SW_TEST_CASE( AccountClientTest, RevokedPush )
 {
-    AccountClientFixture rig;
-    rig.logIn();
-    rig._rig._clients.login( rig._clientIndex, kAccountID );
-    rig.poll();
-    OnlineServiceHost& host = rig._rig._server._host;
+    AccountClientFixture fixture;
+    fixture.logIn();
+    fixture._rig._clients.login( fixture._clientIndex, kAccountID );
+    fixture.poll();
+    OnlineServiceHost& host = fixture._rig._server._host;
 
     const BitWriter junk = AccountClientTestUtil::toWriter( vector<uint8>( 8, uint8( 0xFF ) ) );
     SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, junk ) );
@@ -584,20 +584,20 @@ SW_TEST_CASE( AccountClientTest, RevokedPush )
     BitWriter body;
     SW_REQUIRE_TRUE( AccountProtocol::MessageTypes::write( body, push ) );
     SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kType + 1 ), body ) );
-    rig.poll();
+    fixture.poll();
     vector<AccountRevokedPush> events;
-    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( events ) );
-    SW_EXPECT_TRUE( rig._account.isLoggedIn() );
-    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+    SW_EXPECT_EQUAL( 0, fixture._account.pollEvents( events ) );
+    SW_EXPECT_TRUE( fixture._account.isLoggedIn() );
+    SW_EXPECT_FALSE( fixture._account.getToken().isEmpty() );
 
     SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, body ) );
-    rig.poll();
-    SW_REQUIRE_EQUAL( 1, rig._account.pollEvents( events ) );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( 1, fixture._account.pollEvents( events ) );
     SW_EXPECT_EQUAL( string( "ban.spam" ), events[0]._reasonCode );
     SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Sanctioned );
-    SW_EXPECT_FALSE( rig._account.isLoggedIn() );
-    SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
-    SW_EXPECT_EQUAL( 0, rig._account.pollEvents( events ) ); // 꺼낸 이벤트는 다시 나오지 않는다
+    SW_EXPECT_FALSE( fixture._account.isLoggedIn() );
+    SW_EXPECT_TRUE( fixture._account.getToken().isEmpty() );
+    SW_EXPECT_EQUAL( 0, fixture._account.pollEvents( events ) ); // 꺼낸 이벤트는 다시 나오지 않는다
 }
 
 /** @brief [AccountClientTest] 범위 밖 값(상한을 넘는 이름 · 서버 id)은 보내지 않고 kInvalidRequest 로 끝난다. 재접속 중의 세션 요청도 몸을 먼저 쓰므로 같다 */
@@ -606,17 +606,17 @@ SW_TEST_CASE( AccountClientTest, OutOfRangeRequestIsNotSent )
     SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" );
     const string tooLong( static_cast<size_t>( LoginConstant::kMaxLoginNameWireSize ) + 1, 'a' );
     {
-        AccountClientFixture     rig;
-        const uint64             requestID = rig._account.login( tooLong, "password123" );
-        const AccountClientReply reply     = rig.take();
+        AccountClientFixture     fixture;
+        const uint64             requestID = fixture._account.login( tooLong, "password123" );
+        const AccountClientReply reply     = fixture.take();
         SW_EXPECT_EQUAL( requestID, reply._requestID );
         SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kInvalidRequest ) );
         SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, reply._errorCode );
-        SW_EXPECT_TRUE( rig._service._methods.empty() );
+        SW_EXPECT_TRUE( fixture._service._methods.empty() );
 
-        (void)rig._account.issueGameTicket( string( static_cast<size_t>( LoginConstant::kMaxServerIDSize ) + 1, 's' ) );
-        SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-        SW_EXPECT_TRUE( rig._service._methods.empty() );
+        (void)fixture._account.issueGameTicket( string( static_cast<size_t>( LoginConstant::kMaxServerIDSize ) + 1, 's' ) );
+        SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( fixture._service._methods.empty() );
     }
     const LoginSessionToken token = AccountClientTestUtil::makeToken();
     AccountClientFixture    resuming( &token );

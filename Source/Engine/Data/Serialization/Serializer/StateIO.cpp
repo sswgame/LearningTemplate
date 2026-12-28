@@ -663,12 +663,12 @@ namespace sw
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 
-    const TypeInfo& StateIO::requireReflectedType( const hashed_string& fqn )
+    const TypeInfo& StateIO::requireReflectedType( const hashed_string& fullyQualifiedName )
     {
         // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨진다(`LayoutSerializer::findSchema` 과 같은 까닭).
-        const TypeInfo* pType = TypeLookupCache{}.find( fqn );
+        const TypeInfo* pType = TypeLookupCache{}.find( fullyQualifiedName );
         if ( pType == nullptr )
-            reportFatalError( "StateIO::reflected: '%#' is not a registered reflected type - add REFLECT() and REFLECT_BODY() or check the reflection generation", fqn.c_str() );
+            reportFatalError( "StateIO::reflected: '%#' is not a registered reflected type - add REFLECT() and REFLECT_BODY() or check the reflection generation", fullyQualifiedName.c_str() );
         return *pType;
     }
 
@@ -757,12 +757,12 @@ namespace sw
         }
     }
 
-    void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )
+    void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFullyQualifiedName, void* pObject )
     {
-        if ( dynamicType.isDerivedFrom( staticFqn ) == false )
+        if ( dynamicType.isDerivedFrom( staticFullyQualifiedName ) == false )
         {
             reportFatalError( "StateIO::reflectedAs: '%#' is not '%#' or derived from it - the fields would be read at another type's offsets", dynamicType._fullyQualifiedName.c_str(),
-                              staticFqn.c_str() );
+                              staticFullyQualifiedName.c_str() );
         }
         reflectedObject( dynamicType, pObject, findReflectedLayoutHash( dynamicType ) );
     }

@@ -52,7 +52,7 @@ namespace sw::generated
          * @details 틱 특성은 컴포넌트만 켠다. 나머지 칸(프로퍼티 표 · 생성 함수 …)은 생성 코드가 `TypeDesc::with<칸>` 로 잇는다.
          */
         template <typename T>
-        static constexpr TypeDesc makeTypeDesc( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFQN, const utf8* pModuleName )
+        static constexpr TypeDesc makeTypeDesc( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFullyQualifiedName, const utf8* pModuleName )
         {
             uint32 flags = ::sw::HasSerializeState<T>::value ? TypeDescFlag::kOverridesSerializeState : 0u;
             if constexpr ( std::is_base_of_v<::sw::Component, T> )
@@ -62,7 +62,7 @@ namespace sw::generated
                 flags |= ::sw::HasRegistryList<T>::value ? TypeDescFlag::kRegisteredComponent : 0u;
                 flags |= T::kStateBytesRoot ? TypeDescFlag::kStateBytesRoot : 0u;
             }
-            return TypeDesc::of<T>( pName, pFullyQualifiedName, pParentFQN, pModuleName ).withFlags( flags );
+            return TypeDesc::of<T>( pName, pFullyQualifiedName, pParentFullyQualifiedName, pModuleName ).withFlags( flags );
         }
     };
 

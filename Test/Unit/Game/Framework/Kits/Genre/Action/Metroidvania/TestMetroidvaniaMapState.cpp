@@ -98,25 +98,25 @@ namespace
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, BuyingAMapSpendsAndReveals )
 {
-    MapFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kCurrency, 40 );
+    MapFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._wallet.add( kCurrency, 40 );
 
-    SW_EXPECT_TRUE( bench._map.buyRegionMap( sw::hashed_string( "ghost" ), bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::UnknownRegion );
-    SW_EXPECT_TRUE( bench._map.buyRegionMap( kDeep, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::NotEnoughCurrency );
-    SW_EXPECT_EQUAL( int64( 40 ), bench._wallet.getBalance( kCurrency ) );
-    SW_EXPECT_FALSE( bench._map.hasRegionMap( kDeep ) );
-    SW_EXPECT_FALSE( bench._graph.isDiscovered( kPitArea ) );
+    SW_EXPECT_TRUE( fixture._map.buyRegionMap( sw::hashed_string( "ghost" ), fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::UnknownRegion );
+    SW_EXPECT_TRUE( fixture._map.buyRegionMap( kDeep, fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::NotEnoughCurrency );
+    SW_EXPECT_EQUAL( int64( 40 ), fixture._wallet.getBalance( kCurrency ) );
+    SW_EXPECT_FALSE( fixture._map.hasRegionMap( kDeep ) );
+    SW_EXPECT_FALSE( fixture._graph.isDiscovered( kPitArea ) );
 
-    SW_EXPECT_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    SW_EXPECT_EQUAL( int64( 10 ), bench._wallet.getBalance( kCurrency ) );
-    SW_EXPECT_TRUE( bench._graph.isDiscovered( kHallArea ) );
-    SW_EXPECT_TRUE( bench._graph.isDiscovered( kCaveArea ) );
+    SW_EXPECT_TRUE( fixture._map.buyRegionMap( kCrossroads, fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
+    SW_EXPECT_EQUAL( int64( 10 ), fixture._wallet.getBalance( kCurrency ) );
+    SW_EXPECT_TRUE( fixture._graph.isDiscovered( kHallArea ) );
+    SW_EXPECT_TRUE( fixture._graph.isDiscovered( kCaveArea ) );
 
-    SW_EXPECT_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::AlreadyOwned );
-    SW_EXPECT_EQUAL( int64( 10 ), bench._wallet.getBalance( kCurrency ) );
+    SW_EXPECT_TRUE( fixture._map.buyRegionMap( kCrossroads, fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::AlreadyOwned );
+    SW_EXPECT_EQUAL( int64( 10 ), fixture._wallet.getBalance( kCurrency ) );
 
-    SW_EXPECT_TRUE( bench._map.buyRegionMap( kFree, bench._wallet, sw::hashed_string( "nothing" ) ) == sw::MetroidvaniaMapPurchase::Bought );
+    SW_EXPECT_TRUE( fixture._map.buyRegionMap( kFree, fixture._wallet, sw::hashed_string( "nothing" ) ) == sw::MetroidvaniaMapPurchase::Bought );
 }
 
 /**
@@ -124,21 +124,21 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, BuyingAMapSpendsAndReveals )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, RoomsNeedTheRegionMapToBeDrawn )
 {
-    MapFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kCurrency, 40 );
+    MapFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._wallet.add( kCurrency, 40 );
 
-    SW_EXPECT_TRUE( bench._map.enterArea( kHallArea ) );
-    SW_EXPECT_FALSE( bench._map.enterArea( kHallArea ) );
-    SW_EXPECT_FALSE( bench._map.isShownOnMap( kHallArea ) );
+    SW_EXPECT_TRUE( fixture._map.enterArea( kHallArea ) );
+    SW_EXPECT_FALSE( fixture._map.enterArea( kHallArea ) );
+    SW_EXPECT_FALSE( fixture._map.isShownOnMap( kHallArea ) );
 
-    SW_REQUIRE_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    SW_EXPECT_TRUE( bench._map.isShownOnMap( kHallArea ) );
-    SW_EXPECT_TRUE( bench._map.isShownOnMap( kCaveArea ) );
+    SW_REQUIRE_TRUE( fixture._map.buyRegionMap( kCrossroads, fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
+    SW_EXPECT_TRUE( fixture._map.isShownOnMap( kHallArea ) );
+    SW_EXPECT_TRUE( fixture._map.isShownOnMap( kCaveArea ) );
 
-    SW_EXPECT_TRUE( bench._map.enterArea( kPitArea ) );
-    SW_EXPECT_FALSE( bench._map.isShownOnMap( kPitArea ) );
-    SW_EXPECT_FALSE( bench._map.isShownOnMap( sw::hashed_string( "ghost" ) ) );
+    SW_EXPECT_TRUE( fixture._map.enterArea( kPitArea ) );
+    SW_EXPECT_FALSE( fixture._map.isShownOnMap( kPitArea ) );
+    SW_EXPECT_FALSE( fixture._map.isShownOnMap( sw::hashed_string( "ghost" ) ) );
 }
 
 /**
@@ -146,33 +146,33 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, RoomsNeedTheRegionMapToBeDrawn )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
 {
-    MapFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kCurrency, 40 );
+    MapFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._wallet.add( kCurrency, 40 );
 
     sw::vector<const sw::MetroidvaniaPickupDef*> markers;
     markers.push_back( nullptr );
-    bench._map.collectItemMarkers( markers );
+    fixture._map.collectItemMarkers( markers );
     SW_EXPECT_TRUE( markers.empty() ); // 지도 없음
 
-    SW_REQUIRE_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    bench._map.collectItemMarkers( markers );
+    SW_REQUIRE_TRUE( fixture._map.buyRegionMap( kCrossroads, fixture._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
+    fixture._map.collectItemMarkers( markers );
     SW_REQUIRE_EQUAL( size_t( 2 ), markers.size() );
     SW_EXPECT_EQUAL( kMask, markers[0]->_id );
     SW_EXPECT_EQUAL( kVessel, markers[1]->_id );
 
-    SW_REQUIRE_TRUE( bench._map.enterArea( kCaveArea ) ); // 가 본 방은 표시하지 않는다
-    bench._map.collectItemMarkers( markers );
+    SW_REQUIRE_TRUE( fixture._map.enterArea( kCaveArea ) ); // 가 본 방은 표시하지 않는다
+    fixture._map.collectItemMarkers( markers );
     SW_REQUIRE_EQUAL( size_t( 1 ), markers.size() );
     SW_EXPECT_EQUAL( kVessel, markers[0]->_id );
 
-    const sw::MetroidvaniaPickupDef* pPickup = bench._map.collectPickup( kVessel );
+    const sw::MetroidvaniaPickupDef* pPickup = fixture._map.collectPickup( kVessel );
     SW_REQUIRE_NOT_NULL( pPickup );
     SW_EXPECT_EQUAL( kHallArea, pPickup->_area );
-    SW_EXPECT_TRUE( bench._map.collectPickup( kVessel ) == nullptr );
-    SW_EXPECT_TRUE( bench._map.collectPickup( sw::hashed_string( "ghost" ) ) == nullptr );
-    SW_EXPECT_TRUE( bench._map.isCollected( kVessel ) );
-    bench._map.collectItemMarkers( markers );
+    SW_EXPECT_TRUE( fixture._map.collectPickup( kVessel ) == nullptr );
+    SW_EXPECT_TRUE( fixture._map.collectPickup( sw::hashed_string( "ghost" ) ) == nullptr );
+    SW_EXPECT_TRUE( fixture._map.isCollected( kVessel ) );
+    fixture._map.collectItemMarkers( markers );
     SW_EXPECT_TRUE( markers.empty() );
 }
 
@@ -181,26 +181,26 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
 {
-    MapFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( bench._map.activateSite( kBenchSite ) ); // 아직 방문 전
-    SW_EXPECT_FALSE( bench._map.activateSite( sw::hashed_string( "ghost" ) ) );
+    MapFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_FALSE( fixture._map.activateSite( kBenchSite ) ); // 아직 방문 전
+    SW_EXPECT_FALSE( fixture._map.activateSite( sw::hashed_string( "ghost" ) ) );
 
-    SW_REQUIRE_TRUE( bench._map.enterArea( kHallArea ) );
-    SW_EXPECT_TRUE( bench._map.activateSite( kBenchSite ) );
-    SW_EXPECT_FALSE( bench._map.activateSite( kBenchSite ) );
-    SW_EXPECT_TRUE( bench._map.isSiteActive( kBenchSite ) );
-    SW_EXPECT_FALSE( bench._map.canFastTravel( kBenchSite, kStagSite ) ); // 정거장 하나는 닫혔다
+    SW_REQUIRE_TRUE( fixture._map.enterArea( kHallArea ) );
+    SW_EXPECT_TRUE( fixture._map.activateSite( kBenchSite ) );
+    SW_EXPECT_FALSE( fixture._map.activateSite( kBenchSite ) );
+    SW_EXPECT_TRUE( fixture._map.isSiteActive( kBenchSite ) );
+    SW_EXPECT_FALSE( fixture._map.canFastTravel( kBenchSite, kStagSite ) ); // 정거장 하나는 닫혔다
 
-    SW_REQUIRE_TRUE( bench._map.enterArea( kCaveArea ) );
-    SW_REQUIRE_TRUE( bench._map.activateSite( kStagSite ) );
-    SW_EXPECT_TRUE( bench._map.canFastTravel( kBenchSite, kStagSite ) );
-    SW_EXPECT_TRUE( bench._map.canFastTravel( kStagSite, kBenchSite ) );
-    SW_EXPECT_FALSE( bench._map.canFastTravel( kBenchSite, kBenchSite ) );
+    SW_REQUIRE_TRUE( fixture._map.enterArea( kCaveArea ) );
+    SW_REQUIRE_TRUE( fixture._map.activateSite( kStagSite ) );
+    SW_EXPECT_TRUE( fixture._map.canFastTravel( kBenchSite, kStagSite ) );
+    SW_EXPECT_TRUE( fixture._map.canFastTravel( kStagSite, kBenchSite ) );
+    SW_EXPECT_FALSE( fixture._map.canFastTravel( kBenchSite, kBenchSite ) );
 
-    SW_REQUIRE_TRUE( bench._map.activateSite( kSignSite ) );
-    SW_EXPECT_FALSE( bench._map.canFastTravel( kSignSite, kStagSite ) ); // 정거장이 아니다
-    SW_EXPECT_FALSE( bench._map.canFastTravel( sw::hashed_string( "ghost" ), kStagSite ) );
+    SW_REQUIRE_TRUE( fixture._map.activateSite( kSignSite ) );
+    SW_EXPECT_FALSE( fixture._map.canFastTravel( kSignSite, kStagSite ) ); // 정거장이 아니다
+    SW_EXPECT_FALSE( fixture._map.canFastTravel( sw::hashed_string( "ghost" ), kStagSite ) );
 }
 
 /**
@@ -208,17 +208,17 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
 {
-    MapFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_NEAR( 0.0f, bench._map.computeExplorationRatio(), kMapTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._map.computeCollectionRatio(), kMapTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._map.computeCompletionPercent(), kMapTolerance );
+    MapFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_NEAR( 0.0f, fixture._map.computeExplorationRatio(), kMapTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._map.computeCollectionRatio(), kMapTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._map.computeCompletionPercent(), kMapTolerance );
 
-    SW_REQUIRE_TRUE( bench._map.enterArea( kHallArea ) );
-    SW_REQUIRE_NOT_NULL( bench._map.collectPickup( kMask ) );
-    SW_EXPECT_NEAR( 0.25f, bench._map.computeExplorationRatio(), kMapTolerance );
-    SW_EXPECT_NEAR( 0.5f, bench._map.computeCollectionRatio(), kMapTolerance );
-    SW_EXPECT_NEAR( 100.0f / 3.0f, bench._map.computeCompletionPercent(), kMapTolerance ); // (1 + 1) / (4 + 2)
+    SW_REQUIRE_TRUE( fixture._map.enterArea( kHallArea ) );
+    SW_REQUIRE_NOT_NULL( fixture._map.collectPickup( kMask ) );
+    SW_EXPECT_NEAR( 0.25f, fixture._map.computeExplorationRatio(), kMapTolerance );
+    SW_EXPECT_NEAR( 0.5f, fixture._map.computeCollectionRatio(), kMapTolerance );
+    SW_EXPECT_NEAR( 100.0f / 3.0f, fixture._map.computeCompletionPercent(), kMapTolerance ); // (1 + 1) / (4 + 2)
 
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::MetroidvaniaCatalog empty;
@@ -294,8 +294,8 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, VisitedRoomsAreDrawnOnlyAfterRecording )
 {
     sw::string xml( kMapXML );
     xml.insert( xml.find( "</Metroidvania>" ), "<Rules mapVisitedOnRest=\"true\"/>" );
-    const auto setUp = [&xml]( MapFixture& bench )
-    { return bench.setUp() && bench._catalog.loadFromDetachedText( xml, "MetroidvaniaMapStateTest" ); };
+    const auto setUp = [&xml]( MapFixture& fixture )
+    { return fixture.setUp() && fixture._catalog.loadFromDetachedText( xml, "MetroidvaniaMapStateTest" ); };
     MapFixture original;
     SW_REQUIRE_TRUE( setUp( original ) );
     original._wallet.add( kCurrency, 40 );

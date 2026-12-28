@@ -32,7 +32,7 @@ namespace sw
         CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session, string moduleName );
 
         /** @brief FQN을 C++ 식별자로 안전하게 바꿉니다. */
-        static string sanitizeIdentifier( string_view fqn );
+        static string sanitizeIdentifier( string_view fullyQualifiedName );
 
         /**
          * @brief 내장 표의 TYPE 줄마다 primitive TypeAutoRegister 를 담은 `ReflectBuiltins.gen.cpp` 의 내용입니다(`--emit-builtins-gen` 모드).

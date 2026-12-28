@@ -67,19 +67,6 @@ namespace sw
             return left.intersect( right ).isEmpty() == false;
         }
 
-    } // namespace
-
-    bool SceneFrameAccess::hasConflictWith( const SceneFrameAccess& later ) const
-    {
-        // 쓰기 · 쓰기, 쓰기 · 읽기(이번 프레임 · 지난 프레임 모두), 읽기 · 쓰기가 겹침이다. 읽기 · 읽기는 겹치지 않는다.
-        const bool bWriteConflict = intersects( _writes, later._writes ) || intersects( _writes, later._reads ) || intersects( _writes, later._readsPrevious );
-        if ( bWriteConflict )
-            return true;
-        return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
-    }
-
-    namespace
-    {
         /** @brief 같은 프레임을 다시 도는 걸음에서 입력의 눌림 · 뗌을 가립니다. 나갈 때 되돌립니다. */
         class ScopedRepeatedStepInput
         {
@@ -172,8 +159,16 @@ namespace sw
                 return pType;
             }
         };
-
     } // namespace
+
+    bool SceneFrameAccess::hasConflictWith( const SceneFrameAccess& later ) const
+    {
+        // 쓰기 · 쓰기, 쓰기 · 읽기(이번 프레임 · 지난 프레임 모두), 읽기 · 쓰기가 겹침이다. 읽기 · 읽기는 겹치지 않는다.
+        const bool bWriteConflict = intersects( _writes, later._writes ) || intersects( _writes, later._reads ) || intersects( _writes, later._readsPrevious );
+        if ( bWriteConflict )
+            return true;
+        return intersects( _reads, later._writes ) || intersects( _readsPrevious, later._writes );
+    }
 
     void SceneJobContext::deferPostTick( Callback func )
     {

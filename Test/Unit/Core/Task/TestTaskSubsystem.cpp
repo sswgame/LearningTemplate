@@ -173,6 +173,84 @@ namespace
     {
         (void)sw::test::waitUntil( [type]() { return isZoneStarted( type ); }, kWaitTimeout );
     }
+
+    /** @brief 큐 용량을 넘겨 넣는 탐침의 상태입니다. 자식은 넣은 차례 번호를 들고 돌며, 우선순위 큐(High · Low)는 FIFO 라 그 차례대로 돌아야 한다. */
+    struct QueueOverflowTestState
+    {
+        // 용량(High 1024 · Low 1024 · 워커 데크 4096 + Normal 전역 4096, `TaskSubsystem.h`)을 넉넉히 넘긴다.
+        static constexpr int32 kHighCount   = 1024 * 2 + 16;
+        static constexpr int32 kLowCount    = 1024 * 2 + 16;
+        static constexpr int32 kNormalCount = 4096 * 2 + 64;
+        static constexpr int32 kTotalCount  = kHighCount + kLowCount + kNormalCount;
+
+        sw::atomic<int32>  _highNext{ 0 };
+        sw::atomic<int32>  _lowNext{ 0 };
+        sw::atomic<int32>  _highOutOfOrderCount{ 0 };
+        sw::atomic<int32>  _lowOutOfOrderCount{ 0 };
+        sw::atomic<int32>  _normalRanCount{ 0 };
+        sw::atomic<int32>  _doneCount{ 0 };
+        sw::atomic<uint32> _allDoneWord{ 0 }; ///< 마지막 자식이 1 로 세우고 깨운다(메인은 태스크를 돕지 않는 Futex 로 기다린다)
+
+        void finishOne()
+        {
+            if ( _doneCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 != kTotalCount )
+                return;
+            _allDoneWord.store( 1, std::memory_order_release );
+            sw::Futex::wakeAll( _allDoneWord );
+        }
+    };
+
+    /** @brief 이 스레드의 스택에 지금 겹쳐 있는 `DeepNestedWait` 본문 수입니다(스레드마다 따로 센다). */
+    thread_local uint32 t_nestedWaitBodyDepth = 0;
+
+    /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
+    struct DeepNestedWaitTestState
+    {
+        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
+
+        sw::TaskSubsystem* _pManager{ nullptr };
+        sw::atomic<uint32> _maxBodyDepth{ 0 };
+        sw::atomic<uint32> _ranCount{ 0 };
+
+        /** @brief @p level 의 본문입니다. 다음 고리를 스테이지 하나에 넣고 그 스테이지를 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
+        void runLevel( uint32 level )
+        {
+            ++t_nestedWaitBodyDepth;
+            uint32 observed = _maxBodyDepth.load( std::memory_order_relaxed );
+            while ( observed < t_nestedWaitBodyDepth && _maxBodyDepth.compare_exchange_weak( observed, t_nestedWaitBodyDepth, std::memory_order_relaxed ) == false )
+            {
+            }
+            _ranCount.fetch_add( 1, std::memory_order_relaxed );
+            if ( level + 1 < kDepth )
+            {
+                DeepNestedWaitTestState* pProbe = this;
+                sw::TaskGroupHandle  stage  = _pManager->createTaskGroup();
+                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
+                        { pProbe->runLevel( level + 1 ); } ) );
+                stage.addTask( next );
+                next.submit();
+                _pManager->waitTaskGroup( stage );
+            }
+            --t_nestedWaitBodyDepth;
+        }
+    };
+
+    /** @brief 본문에서 다음 태스크를 자식으로 만드는 사슬입니다. 부모는 자식이 끝나야 끝나므로 맨 끝 태스크의 완료가 사슬 전체를 거슬러 올라간다. */
+    struct DeepChildChainTestState
+    {
+        static constexpr uint32 kDepth = 100000;
+
+        sw::TaskSubsystem* _pManager{ nullptr };
+        sw::atomic<uint32> _ranCount{ 0 };
+
+        void runLink()
+        {
+            if ( _ranCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 >= kDepth )
+                return;
+            sw::TaskHandle child = _pManager->emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, this ) );
+            child.submit();
+        }
+    };
 } // namespace
 
 /**
@@ -2426,35 +2504,6 @@ SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
     manager.shutdown();
 }
 
-namespace
-{
-    /** @brief 큐 용량을 넘겨 넣는 탐침의 상태입니다. 자식은 넣은 차례 번호를 들고 돌며, 우선순위 큐(High · Low)는 FIFO 라 그 차례대로 돌아야 한다. */
-    struct QueueOverflowTestState
-    {
-        // 용량(High 1024 · Low 1024 · 워커 데크 4096 + Normal 전역 4096, `TaskSubsystem.h`)을 넉넉히 넘긴다.
-        static constexpr int32 kHighCount   = 1024 * 2 + 16;
-        static constexpr int32 kLowCount    = 1024 * 2 + 16;
-        static constexpr int32 kNormalCount = 4096 * 2 + 64;
-        static constexpr int32 kTotalCount  = kHighCount + kLowCount + kNormalCount;
-
-        sw::atomic<int32>  _highNext{ 0 };
-        sw::atomic<int32>  _lowNext{ 0 };
-        sw::atomic<int32>  _highOutOfOrderCount{ 0 };
-        sw::atomic<int32>  _lowOutOfOrderCount{ 0 };
-        sw::atomic<int32>  _normalRanCount{ 0 };
-        sw::atomic<int32>  _doneCount{ 0 };
-        sw::atomic<uint32> _allDoneWord{ 0 }; ///< 마지막 자식이 1 로 세우고 깨운다(메인은 태스크를 돕지 않는 Futex 로 기다린다)
-
-        void finishOne()
-        {
-            if ( _doneCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 != kTotalCount )
-                return;
-            _allDoneWord.store( 1, std::memory_order_release );
-            sw::Futex::wakeAll( _allDoneWord );
-        }
-    };
-} // namespace
-
 /**
  * @brief 워커가 하나뿐일 때 워커 안에서 큐 용량을 넘겨 넣어도 끝나고, 모두 한 번씩 · 우선순위 큐는 넣은 차례대로 돈다
  * @details 전역 큐는 링이 차면 넘침 목록이 받는다(`QueueFullPolicy::Overflow`) — 넣는 쪽이 유일한 워커여도 기다리지 않고, 링 → 넘침 차례로 꺼내 FIFO 가 남는다.
@@ -2466,8 +2515,8 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
-    QueueOverflowTestState  probe;
-    QueueOverflowTestState* pProbe   = &probe;
+    QueueOverflowTestState  testState;
+    QueueOverflowTestState* pProbe   = &testState;
     sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pProbe]()
          {
         for ( int32 index = 0; index < QueueOverflowTestState::kHighCount; ++index )
@@ -2504,17 +2553,17 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     } ) );
     producer.submit();
 
-    while ( probe._allDoneWord.load( std::memory_order_acquire ) == 0 )
+    while ( testState._allDoneWord.load( std::memory_order_acquire ) == 0 )
     {
-        sw::Futex::wait( probe._allDoneWord, 0 );
+        sw::Futex::wait( testState._allDoneWord, 0 );
     }
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kHighCount, probe._highNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kLowCount, probe._lowNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kNormalCount, probe._normalRanCount.load() );
-    SW_EXPECT_EQUAL( 0, probe._highOutOfOrderCount.load() );
-    SW_EXPECT_EQUAL( 0, probe._lowOutOfOrderCount.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kHighCount, testState._highNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kLowCount, testState._lowNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kNormalCount, testState._normalRanCount.load() );
+    SW_EXPECT_EQUAL( 0, testState._highOutOfOrderCount.load() );
+    SW_EXPECT_EQUAL( 0, testState._lowOutOfOrderCount.load() );
     manager.shutdown();
 }
 
@@ -2646,44 +2695,6 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
     manager.shutdown();
 }
 
-namespace
-{
-    /** @brief 이 스레드의 스택에 지금 겹쳐 있는 `DeepNestedWait` 본문 수입니다(스레드마다 따로 센다). */
-    thread_local uint32 t_nestedWaitBodyDepth = 0;
-
-    /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
-    struct DeepNestedWaitTestState
-    {
-        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
-
-        sw::TaskSubsystem* _pManager{ nullptr };
-        sw::atomic<uint32> _maxBodyDepth{ 0 };
-        sw::atomic<uint32> _ranCount{ 0 };
-
-        /** @brief @p level 의 본문입니다. 다음 고리를 스테이지 하나에 넣고 그 스테이지를 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
-        void runLevel( uint32 level )
-        {
-            ++t_nestedWaitBodyDepth;
-            uint32 observed = _maxBodyDepth.load( std::memory_order_relaxed );
-            while ( observed < t_nestedWaitBodyDepth && _maxBodyDepth.compare_exchange_weak( observed, t_nestedWaitBodyDepth, std::memory_order_relaxed ) == false )
-            {
-            }
-            _ranCount.fetch_add( 1, std::memory_order_relaxed );
-            if ( level + 1 < kDepth )
-            {
-                DeepNestedWaitTestState* pProbe = this;
-                sw::TaskGroupHandle  stage  = _pManager->createTaskGroup();
-                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
-                        { pProbe->runLevel( level + 1 ); } ) );
-                stage.addTask( next );
-                next.submit();
-                _pManager->waitTaskGroup( stage );
-            }
-            --t_nestedWaitBodyDepth;
-        }
-    };
-} // namespace
-
 /**
  * @brief 태스크 안의 대기가 다음 고리를 돕고 그 고리가 다시 기다리는 재귀가 깊어도, 한 스레드의 스택에는 돕기 상한 + 1 겹까지만 쌓이고 끝난다
  * @details 상한이 없으면 기다리는 워커가 제 데크의 다음 고리를 꺼내 48 겹을 한 스택에 쌓는다. 상한에 닿은 스레드는 돕지 않고 기다리고, 남은 고리는 다른 워커가
@@ -2694,9 +2705,9 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepNestedWaitTestState  probe;
-    DeepNestedWaitTestState* pProbe   = &probe;
-    probe._pManager               = &manager;
+    DeepNestedWaitTestState  testState;
+    DeepNestedWaitTestState* pProbe   = &testState;
+    testState._pManager               = &manager;
     sw::TaskGroupHandle rootStage = manager.createTaskGroup();
     sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
               { pProbe->runLevel( 0 ); } ) );
@@ -2705,8 +2716,8 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     manager.waitTaskGroup( rootStage );
 
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, probe._ranCount.load() );
-    SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
+    SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, testState._ranCount.load() );
+    SW_EXPECT_TRUE( testState._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
     manager.shutdown();
 }
 
@@ -2826,26 +2837,6 @@ SW_TEST_CASE( TaskManagerTest, PromiseCopyKeepsTheFuturePendingUntilTheLastHandl
     SW_EXPECT_EQUAL( 3, filled.get() );
 }
 
-namespace
-{
-    /** @brief 본문에서 다음 태스크를 자식으로 만드는 사슬입니다. 부모는 자식이 끝나야 끝나므로 맨 끝 태스크의 완료가 사슬 전체를 거슬러 올라간다. */
-    struct DeepChildChainTestState
-    {
-        static constexpr uint32 kDepth = 100000;
-
-        sw::TaskSubsystem* _pManager{ nullptr };
-        sw::atomic<uint32> _ranCount{ 0 };
-
-        void runLink()
-        {
-            if ( _ranCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 >= kDepth )
-                return;
-            sw::TaskHandle child = _pManager->emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, this ) );
-            child.submit();
-        }
-    };
-} // namespace
-
 /**
  * @brief 본문에서 자식을 만드는 사슬이 10 만 겹이어도 맨 끝 자식의 완료가 스택을 넘치지 않고 조상을 모두 끝낸다(감사 X)
  * @details 완료 처리가 부모로 재귀하던 때는 사슬 깊이만큼 스택이 쌓였다. 이어 실행(`executeTask`)처럼 루프로 올라간다.
@@ -2855,12 +2846,12 @@ SW_TEST_CASE( TaskManagerTest, DeepChildChainCompletesWithoutRecursingPerAncesto
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepChildChainTestState probe;
-    probe._pManager     = &manager;
-    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &probe ) );
+    DeepChildChainTestState testState;
+    testState._pManager     = &manager;
+    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &testState ) );
     root.submit();
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepChildChainTestState::kDepth, probe._ranCount.load() );
+    SW_EXPECT_EQUAL( DeepChildChainTestState::kDepth, testState._ranCount.load() );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     SW_EXPECT_TRUE( root.isCompleted() );
     manager.shutdown();

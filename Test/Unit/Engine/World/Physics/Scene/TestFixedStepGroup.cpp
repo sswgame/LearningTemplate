@@ -169,28 +169,28 @@ namespace
  */
 SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
 {
-    FixedStepFixture  rig;
-    const float32 step = rig.configure();
+    FixedStepFixture  fixture;
+    const float32 step = fixture.configure();
     SW_REQUIRE_TRUE( step > 0.0f );
-    rig.getPhysics().step( GameSeconds{ step * 2.5f } );
+    fixture.getPhysics().step( GameSeconds{ step * 2.5f } );
 
     // 기록은 (그룹, 바디, 캐릭터) 쌍으로 온다 — 그룹마다 두 구성원이 단계 차례로 한 번씩.
-    SW_REQUIRE_TRUE( rig._logs.size() >= 4 && rig._logs.size() % 2 == 0 );
-    const uint32 stepCount = rig.count( FixedStepGroup::PreStep, rig._pBody );
+    SW_REQUIRE_TRUE( fixture._logs.size() >= 4 && fixture._logs.size() % 2 == 0 );
+    const uint32 stepCount = fixture.count( FixedStepGroup::PreStep, fixture._pBody );
     SW_REQUIRE_TRUE( stepCount >= 2 ); // 프레임당 상한이 두 스텝은 넘긴다(엔진 설정)
-    SW_REQUIRE_EQUAL( size_t{ 2 } * ( 2 + 2 * stepCount ), rig._logs.size() );
-    for ( size_t index = 0; index < rig._logs.size(); index += 2 )
+    SW_REQUIRE_EQUAL( size_t{ 2 } * ( 2 + 2 * stepCount ), fixture._logs.size() );
+    for ( size_t index = 0; index < fixture._logs.size(); index += 2 )
     {
-        SW_EXPECT_TRUE( rig._logs[index]._pComponent == rig._pBody );
-        SW_EXPECT_TRUE( rig._logs[index + 1]._pComponent == rig._pLate );
-        SW_EXPECT_TRUE( rig._logs[index]._group == rig._logs[index + 1]._group );
+        SW_EXPECT_TRUE( fixture._logs[index]._pComponent == fixture._pBody );
+        SW_EXPECT_TRUE( fixture._logs[index + 1]._pComponent == fixture._pLate );
+        SW_EXPECT_TRUE( fixture._logs[index]._group == fixture._logs[index + 1]._group );
     }
-    SW_EXPECT_TRUE( rig._logs.front()._group == FixedStepGroup::FrameBegin );
-    SW_EXPECT_TRUE( rig._logs.back()._group == FixedStepGroup::FrameEnd );
+    SW_EXPECT_TRUE( fixture._logs.front()._group == FixedStepGroup::FrameBegin );
+    SW_EXPECT_TRUE( fixture._logs.back()._group == FixedStepGroup::FrameEnd );
     for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
     {
-        const FixedStepCallRecord& pre  = rig._logs[2 + 4 * stepIndex];
-        const FixedStepCallRecord& post = rig._logs[4 + 4 * stepIndex];
+        const FixedStepCallRecord& pre  = fixture._logs[2 + 4 * stepIndex];
+        const FixedStepCallRecord& post = fixture._logs[4 + 4 * stepIndex];
         SW_EXPECT_TRUE( pre._group == FixedStepGroup::PreStep );
         SW_EXPECT_TRUE( post._group == FixedStepGroup::PostStep );
         SW_EXPECT_EQUAL( stepIndex, pre._stepIndex );
@@ -198,7 +198,7 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
         SW_EXPECT_EQUAL( stepCount, pre._stepCount );
     }
     // 프레임 끝은 남은 시간의 보간 비를 받는다(스텝 길이의 반이 남았다).
-    SW_EXPECT_TRUE( rig._logs.back()._alpha > 0.0f && rig._logs.back()._alpha < 1.0f );
+    SW_EXPECT_TRUE( fixture._logs.back()._alpha > 0.0f && fixture._logs.back()._alpha < 1.0f );
 }
 
 /**
@@ -206,13 +206,13 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
  */
 SW_TEST_CASE( FixedStepGroupTest, ZeroStepFrameRunsOnlyFrameGroups )
 {
-    FixedStepFixture  rig;
-    const float32 step = rig.configure();
-    rig.getPhysics().step( GameSeconds{ step * 0.25f } );
-    SW_EXPECT_EQUAL( 2u, rig.count( FixedStepGroup::FrameBegin ) );
-    SW_EXPECT_EQUAL( 0u, rig.count( FixedStepGroup::PreStep ) );
-    SW_EXPECT_EQUAL( 0u, rig.count( FixedStepGroup::PostStep ) );
-    SW_EXPECT_EQUAL( 2u, rig.count( FixedStepGroup::FrameEnd ) );
+    FixedStepFixture  fixture;
+    const float32 step = fixture.configure();
+    fixture.getPhysics().step( GameSeconds{ step * 0.25f } );
+    SW_EXPECT_EQUAL( 2u, fixture.count( FixedStepGroup::FrameBegin ) );
+    SW_EXPECT_EQUAL( 0u, fixture.count( FixedStepGroup::PreStep ) );
+    SW_EXPECT_EQUAL( 0u, fixture.count( FixedStepGroup::PostStep ) );
+    SW_EXPECT_EQUAL( 2u, fixture.count( FixedStepGroup::FrameEnd ) );
 }
 
 /**
@@ -222,28 +222,28 @@ SW_TEST_CASE( FixedStepGroupTest, ZeroStepFrameRunsOnlyFrameGroups )
  */
 SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
 {
-    FixedStepFixture  rig;
-    const float32 step         = rig.configure();
-    rig._pBody->_pToggleTarget = rig._pLate;
-    rig._pBody->_toggleFrame   = rig._pBody->_frameIndex; // 다음 물리 프레임
-    rig.getPhysics().step( GameSeconds{ step * 3.5f } );
-    const uint32 stepCount = rig.count( FixedStepGroup::PreStep, rig._pBody );
+    FixedStepFixture  fixture;
+    const float32 step         = fixture.configure();
+    fixture._pBody->_pToggleTarget = fixture._pLate;
+    fixture._pBody->_toggleFrame   = fixture._pBody->_frameIndex; // 다음 물리 프레임
+    fixture.getPhysics().step( GameSeconds{ step * 3.5f } );
+    const uint32 stepCount = fixture.count( FixedStepGroup::PreStep, fixture._pBody );
     SW_REQUIRE_TRUE( stepCount >= 3 );
 
     // 0 번 PreStep(불림) → 0 번 PostStep(빠짐) → 1 번 PreStep(빠짐 — 켜기는 다음 그룹부터) → 1 번 PostStep 부터 다시.
-    SW_EXPECT_EQUAL( stepCount - 1, rig.count( FixedStepGroup::PreStep, rig._pLate ) );
-    SW_EXPECT_EQUAL( stepCount - 1, rig.count( FixedStepGroup::PostStep, rig._pLate ) );
-    SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameEnd, rig._pLate ) );
-    SW_EXPECT_TRUE( rig._manager.getFixedStepTickList().isEnabled( *rig._pLate ) );
+    SW_EXPECT_EQUAL( stepCount - 1, fixture.count( FixedStepGroup::PreStep, fixture._pLate ) );
+    SW_EXPECT_EQUAL( stepCount - 1, fixture.count( FixedStepGroup::PostStep, fixture._pLate ) );
+    SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::FrameEnd, fixture._pLate ) );
+    SW_EXPECT_TRUE( fixture._manager.getFixedStepTickList().isEnabled( *fixture._pLate ) );
 
     // 끄고 같은 틈에 다시 켜면 켜진 채다(늦은 비교 결함 없음).
-    FixedStepTickList& list = rig._manager.getFixedStepTickList();
-    SW_EXPECT_TRUE( list.setEnabled( *rig._pLate, false ) );
-    SW_EXPECT_TRUE( list.setEnabled( *rig._pLate, true ) );
-    rig._pBody->_pToggleTarget = nullptr;
-    rig._logs.clear();
-    rig.getPhysics().step( GameSeconds{ step * 0.25f } );
-    SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameBegin, rig._pLate ) );
+    FixedStepTickList& list = fixture._manager.getFixedStepTickList();
+    SW_EXPECT_TRUE( list.setEnabled( *fixture._pLate, false ) );
+    SW_EXPECT_TRUE( list.setEnabled( *fixture._pLate, true ) );
+    fixture._pBody->_pToggleTarget = nullptr;
+    fixture._logs.clear();
+    fixture.getPhysics().step( GameSeconds{ step * 0.25f } );
+    SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::FrameBegin, fixture._pLate ) );
 }
 
 /**
@@ -251,17 +251,17 @@ SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
  */
 SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
 {
-    FixedStepFixture       rig;
-    FixedStepTickList& list = rig._manager.getFixedStepTickList();
+    FixedStepFixture       fixture;
+    FixedStepTickList& list = fixture._manager.getFixedStepTickList();
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
-    rig._pLate->getOwner().setActive( false );
-    (void)rig.configure();
-    rig.getPhysics().step( GameSeconds{ 0.0f } );
-    SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameBegin, rig._pLate ) );
+    fixture._pLate->getOwner().setActive( false );
+    (void)fixture.configure();
+    fixture.getPhysics().step( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::FrameBegin, fixture._pLate ) );
 
-    rig._manager.destroyGameObject( &rig._pBody->getOwner() );
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
+    fixture._manager.destroyGameObject( &fixture._pBody->getOwner() );
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } ); // 지연 파괴가 해제(`onUnregister`)에서 목록에서 뺀다
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 
@@ -271,20 +271,20 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
  */
 SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
 {
-    FixedStepFixture       rig;
-    FixedStepTickList& list    = rig._manager.getFixedStepTickList();
-    const float32      step    = rig.configure();
-    rig._pBody->_pRemoveTarget = rig._pLate;
-    rig.getPhysics().step( GameSeconds{ step * 1.5f } );
+    FixedStepFixture       fixture;
+    FixedStepTickList& list    = fixture._manager.getFixedStepTickList();
+    const float32      step    = fixture.configure();
+    fixture._pBody->_pRemoveTarget = fixture._pLate;
+    fixture.getPhysics().step( GameSeconds{ step * 1.5f } );
 
-    SW_REQUIRE_TRUE( rig._pBody->_bRemoved );
-    SW_EXPECT_FALSE( rig._manager.isComponentDestroyDeferred() ); // 물리 프레임이 끝나면 동결이 풀린다
-    SW_EXPECT_TRUE( rig._pBody->isPendingDestroy() );
-    SW_EXPECT_TRUE( rig._pLate->isPendingDestroy() );
-    SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::PreStep, rig._pLate ) ); // 지운 그룹의 이번 구간은 끝까지 돌았다
+    SW_REQUIRE_TRUE( fixture._pBody->_bRemoved );
+    SW_EXPECT_FALSE( fixture._manager.isComponentDestroyDeferred() ); // 물리 프레임이 끝나면 동결이 풀린다
+    SW_EXPECT_TRUE( fixture._pBody->isPendingDestroy() );
+    SW_EXPECT_TRUE( fixture._pLate->isPendingDestroy() );
+    SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::PreStep, fixture._pLate ) ); // 지운 그룹의 이번 구간은 끝까지 돌았다
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
 
-    rig._manager.processDeferredDestruction();
+    fixture._manager.processDeferredDestruction();
     SW_EXPECT_EQUAL( 0u, FixedStepTickListTestAccess::getMemberCount( list ) );
 }
 

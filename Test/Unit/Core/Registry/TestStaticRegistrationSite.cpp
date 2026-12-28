@@ -151,10 +151,10 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
 /** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_AUTO_REGISTER` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
 SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuiltIt )
 {
-    const DuplicateTestItem          probe{ "sited" };
+    const DuplicateTestItem          testItem{ "sited" };
     const uint32                  builtLine = source_location::current().line() + 1;
-    const DuplicateProbeAutoRegister autoRegister{ &probe };
-    const optional<source_location> site = StaticAutoRegisterSite::findSiteOf( &probe );
+    const DuplicateProbeAutoRegister autoRegister{ &testItem };
+    const optional<source_location> site = StaticAutoRegisterSite::findSiteOf( &testItem );
     SW_REQUIRE_TRUE( site.has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( site->file_name(), "TestStaticRegistrationSite" ) );
     SW_EXPECT_EQUAL( builtLine, site->line() );

@@ -48,15 +48,15 @@ namespace sw
         thread_local ComponentIDRestoreState t_componentIDRestore{};
 
         /**
-         * @brief @p pOwner 에 붙는 타입 FQN @p typeFqn 컴포넌트가 복원할 원래 ID 를 가져갑니다. 복원 중이 아니거나 목록에 없으면 false 를 반환합니다.
+         * @brief @p pOwner 에 붙는 타입 FQN @p typeFullyQualifiedName 컴포넌트가 복원할 원래 ID 를 가져갑니다. 복원 중이 아니거나 목록에 없으면 false 를 반환합니다.
          * @details 커서부터 앞으로 찾아 타입이 같은 첫 항목을 가져간다. 목록과 다른 컴포넌트가 끼어들어도(생성 중에 다른
          *          컴포넌트를 스스로 붙이는 타입 등) 그 하나만 새 ID 를 받고 나머지 순서는 어긋나지 않는다.
          *          FQN 으로 맞춘다. 짧은 이름이면 이름이 같은 다른 타입이 id 를 가져가 타입 핸들이 다른 타입을 가리킨다. 빈 FQN 은 맞추지 않는다.
          */
-        bool takeRestoredComponentID( const GameObject* pOwner, hashed_string typeFqn, uint64& outComponentID )
+        bool takeRestoredComponentID( const GameObject* pOwner, hashed_string typeFullyQualifiedName, uint64& outComponentID )
         {
             ComponentIDRestoreState& state = t_componentIDRestore;
-            if ( typeFqn.empty() )
+            if ( typeFullyQualifiedName.empty() )
                 return false;
             if ( state._pIdentity == nullptr || state._pTarget != pOwner )
                 return false;
@@ -64,7 +64,7 @@ namespace sw
             const vector<ObjectIdentity::ComponentEntry>& entries = state._pIdentity->_components;
             for ( size_t entryIndex = state._cursor; entryIndex < entries.size(); ++entryIndex )
             {
-                if ( entries[entryIndex]._typeFqn != typeFqn )
+                if ( entries[entryIndex]._typeFullyQualifiedName != typeFullyQualifiedName )
                     continue;
                 state._cursor  = entryIndex + 1;
                 outComponentID = entries[entryIndex]._componentID;
@@ -707,10 +707,10 @@ namespace sw
     {
         // id 는 매니저의 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
         // 다른 일(이름 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
-        uint64                      restoredComponentID = 0;
-        const hashed_string         typeFqn             = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
-        ObjectIDAllocatorSubsystem& idSpace             = _pOwnerManager->getObjectIDAllocator();
-        pComp->_componentID                             = takeRestoredComponentID( this, typeFqn, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
+        uint64                      restoredComponentID    = 0;
+        const hashed_string         typeFullyQualifiedName = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
+        ObjectIDAllocatorSubsystem& idSpace                = _pOwnerManager->getObjectIDAllocator();
+        pComp->_componentID                                = takeRestoredComponentID( this, typeFullyQualifiedName, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
 
         // 주 틱의 기본은 "onTick 을 오버라이드했는가"다(유니티의 Update). 오버라이드한 타입은 생성자의 값(기본은 켜짐, 끄면 꺼짐)을 그대로 둔다.
         if ( bOverridesTick == false )

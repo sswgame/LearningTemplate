@@ -180,6 +180,170 @@ namespace
             outResult._clientState        = pair.getClient( 0 ).getConnectionState( 0 );
         }
     };
+
+    /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
+    struct BodyCountingHandler
+    {
+        using Message = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>;
+
+        int32 _receivedCount{ 0 };
+
+        NetHandleResult receive( Message, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
+        {
+            ++_receivedCount;
+            return NetHandleResult::Handled;
+        }
+    };
+
+    using HeldTestMessage = NetHeldMessageDesc<NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>, 1000>;
+
+    /** @brief 열쇠가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
+    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
+    {
+    public:
+        struct Entry
+        {
+            uint64 _key{ 0 };
+            uint64 _number{ 0 };
+        };
+
+        vector<uint64> _readyKeys{};
+        vector<Entry>  _handledList{};
+        vector<uint64> _failedKeys{};
+
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
+
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& body )
+        {
+            for ( const uint64 ready : _readyKeys )
+            {
+                if ( ready != body._key )
+                    continue;
+                _handledList.push_back( Entry{ body._key, body._number } );
+                return NetHandleResult::Handled;
+            }
+            return NetHandleResult::NotReady;
+        }
+
+        void onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override
+        {
+            (void)connectionID;
+            (void)type;
+            (void)reason;
+            _failedKeys.push_back( key );
+        }
+    };
+
+    /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
+    struct HoldTestClock
+    {
+        static MonotonicNanoseconds& getNow()
+        {
+            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
+            return s_now;
+        }
+        static MonotonicNanoseconds readNow() { return getNow(); }
+    };
+
+    /** @brief 서버 · 클라이언트 라우터 짝입니다. */
+    struct HoldTestFixture
+    {
+        test::LoopbackCluster _pair{ 83u };
+        NetMessageRouter      _serverRouter{};
+        NetMessageRouter      _clientRouter{};
+
+        HoldTestFixture()
+        {
+            HoldTestClock::getNow() = MonotonicNanoseconds{};
+            NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
+            SW_REQUIRE_TRUE( _pair.getServer().listen() );
+            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+            _serverRouter.setClock( &HoldTestClock::readNow );
+            _clientRouter.setClock( &HoldTestClock::readNow );
+            pollAll();
+        }
+
+        void pollAll()
+        {
+            for ( int32 round = 0; round < 12; ++round )
+            {
+                _pair.run( 0.05 );
+                (void)_serverRouter.poll( _pair.getServer() );
+                (void)_clientRouter.poll( _pair.getClient( 0 ) );
+            }
+        }
+
+        void send( uint64 key, uint64 number )
+        {
+            NetMessageWriter writer;
+            SW_REQUIRE_TRUE( ( writer.writeMessage<NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>( NetNumberBody{ number, key } ) ) );
+            SW_REQUIRE_TRUE( writer.send( _pair.getServer(), NetSendTarget::connection( 0 ) ) );
+        }
+    };
+
+    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
+    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
+    {
+    public:
+        NetMessageRouter* _pRouter{ nullptr };
+        int32             _receivedCount{ 0 };
+        bool              _bReady{ false };
+
+        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
+
+        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
+        {
+            if ( _bReady == false )
+                return NetHandleResult::NotReady;
+            ++_receivedCount;
+            _pRouter->closeSession();
+            return NetHandleResult::Handled;
+        }
+    };
+
+    /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
+    struct WorldTestMessage
+    {
+        using Order = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>;
+        using Pose  = NetLimitedMessageDesc<NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelType::Unreliable>, 1024>;
+        using Table = NetWorldMessageTable<NetMessageRange::kGame, Order, Pose>;
+    };
+
+    class WorldTestHandler final : public NetTableHandler<WorldTestHandler, WorldTestMessage::Table, WorldTestMessage::Order, WorldTestMessage::Pose>
+    {
+    public:
+        vector<uint64> _numbers{};
+        vector<int32>  _enteredList{};
+        vector<int32>  _leftList{};
+        uint32         _openedCount{ 0 };
+
+        void            onPeerEnteredWorld( int32 connectionID ) override { _enteredList.push_back( connectionID ); }
+        void            onPeerLeftWorld( int32 connectionID ) override { _leftList.push_back( connectionID ); }
+        void            onWorldOpened( uint32 ) override { ++_openedCount; }
+        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& /*context*/, const NetNumberBody& body )
+        {
+            _numbers.push_back( body._number );
+            return NetHandleResult::Handled;
+        }
+        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, const NetNumberBody& body )
+        {
+            return receive( WorldTestMessage::Order{}, context, body );
+        }
+    };
+
+    struct WorldTestUtil
+    {
+        static constexpr uint64 kFirstScene  = 11;
+        static constexpr uint64 kSecondScene = 22;
+
+        /** @brief 같은 월드의 상대 모두에게 보내고 보낸 수를 돌려줍니다. */
+        template <typename TMessage>
+        static int32 send( INetPeers& peers, uint64 number )
+        {
+            NetMessageWriter writer;
+            return writer.writeMessage<WorldTestMessage::Table, TMessage>( NetNumberBody{ number } ) ? writer.send( peers, NetSendTarget::peers() ) : 0;
+        }
+    };
 } // namespace
 
 SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhandled )
@@ -716,23 +880,6 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     SW_EXPECT_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
 }
 
-namespace
-{
-    /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
-    struct BodyCountingHandler
-    {
-        using Message = NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>;
-
-        int32 _receivedCount{ 0 };
-
-        NetHandleResult receive( Message, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
-        {
-            ++_receivedCount;
-            return NetHandleResult::Handled;
-        }
-    };
-} // namespace
-
 /**
  * @brief [NetMessageRouterTest] 잘린 본문 · 남는 바이트가 있는 본문은 처리기를 부르지 않고 깨진 메시지가 된다
  */
@@ -818,195 +965,83 @@ SW_TEST_CASE( NetMessageRouterTest, TableMessagesTakeTheirChannelFromTheDescript
     SW_EXPECT_EQUAL( 2, receivedCount );
 }
 
-namespace
-{
-    using HeldTestMessage = NetHeldMessageDesc<NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>, 1000>;
-
-    /** @brief 열쇠가 준비됐을 때만 처리하는 보류 처리기입니다. 처리한 (열쇠, 값)을 순서대로 적습니다. */
-    class HoldingHandler final : public NetTableHandler<HoldingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
-    {
-    public:
-        struct Entry
-        {
-            uint64 _key{ 0 };
-            uint64 _number{ 0 };
-        };
-
-        vector<uint64> _readyKeys{};
-        vector<Entry>  _handledList{};
-        vector<uint64> _failedKeys{};
-
-        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
-
-        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& body )
-        {
-            for ( const uint64 ready : _readyKeys )
-            {
-                if ( ready != body._key )
-                    continue;
-                _handledList.push_back( Entry{ body._key, body._number } );
-                return NetHandleResult::Handled;
-            }
-            return NetHandleResult::NotReady;
-        }
-
-        void onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override
-        {
-            (void)connectionID;
-            (void)type;
-            (void)reason;
-            _failedKeys.push_back( key );
-        }
-    };
-
-    /** @brief 테스트가 정하는 시계입니다 — 보류 시한이 실행 속도와 무관하다. */
-    struct HoldTestClock
-    {
-        static MonotonicNanoseconds& getNow()
-        {
-            static MonotonicNanoseconds s_now{}; // NOLINT(sw-mutable-static): 시계 함수 포인터가 읽는 테스트 값이다
-            return s_now;
-        }
-        static MonotonicNanoseconds readNow() { return getNow(); }
-    };
-
-    /** @brief 서버 · 클라이언트 라우터 짝입니다. */
-    struct HoldTestFixture
-    {
-        test::LoopbackCluster _pair{ 83u };
-        NetMessageRouter      _serverRouter{};
-        NetMessageRouter      _clientRouter{};
-
-        HoldTestFixture()
-        {
-            HoldTestClock::getNow() = MonotonicNanoseconds{};
-            NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
-            SW_REQUIRE_TRUE( _pair.getServer().listen() );
-            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-            _serverRouter.setClock( &HoldTestClock::readNow );
-            _clientRouter.setClock( &HoldTestClock::readNow );
-            pollAll();
-        }
-
-        void pollAll()
-        {
-            for ( int32 round = 0; round < 12; ++round )
-            {
-                _pair.run( 0.05 );
-                (void)_serverRouter.poll( _pair.getServer() );
-                (void)_clientRouter.poll( _pair.getClient( 0 ) );
-            }
-        }
-
-        void send( uint64 key, uint64 number )
-        {
-            NetMessageWriter writer;
-            SW_REQUIRE_TRUE( ( writer.writeMessage<NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>( NetNumberBody{ number, key } ) ) );
-            SW_REQUIRE_TRUE( writer.send( _pair.getServer(), NetSendTarget::connection( 0 ) ) );
-        }
-    };
-} // namespace
-
 /** @brief [NetMessageRouterTest] 대상보다 먼저 온 메시지는 보류됐다가 대상이 서면 순서대로 실행되고, 다른 대상의 메시지는 기다리지 않는다 */
 SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady )
 {
-    HoldTestFixture            rig;
+    HoldTestFixture            fixture;
     HoldingHandler         server;
     HoldingHandler         client;
-    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &server );
-    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &client );
+    const sw::Subscription serverSubscription = fixture._serverRouter.registerHandler( &server );
+    const sw::Subscription clientSubscription = fixture._clientRouter.registerHandler( &client );
     client._readyKeys.push_back( 2 );
-    rig.send( 1, 10 );
-    rig.send( 2, 20 );
-    rig.send( 1, 11 );
-    rig.pollAll();
+    fixture.send( 1, 10 );
+    fixture.send( 2, 20 );
+    fixture.send( 1, 11 );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, client._handledList.size() ); // 대상 2 는 막히지 않는다
     SW_EXPECT_EQUAL( uint64{ 20 }, client._handledList[0]._number );
-    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     client._readyKeys.push_back( 1 );
-    rig.send( 1, 12 ); // 대상이 선 뒤에 온 것도 앞의 것을 앞지르지 않는다
-    rig.pollAll();
+    fixture.send( 1, 12 ); // 대상이 선 뒤에 온 것도 앞의 것을 앞지르지 않는다
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 4 }, client._handledList.size() );
     SW_EXPECT_EQUAL( uint64{ 10 }, client._handledList[1]._number );
     SW_EXPECT_EQUAL( uint64{ 11 }, client._handledList[2]._number );
     SW_EXPECT_EQUAL( uint64{ 12 }, client._handledList[3]._number );
-    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     SW_EXPECT_TRUE( server._failedKeys.empty() );
 }
 
 /** @brief [NetMessageRouterTest] 선언한 시간을 넘긴 보류는 조용히 버리지 않고 보낸 쪽에 알린다. 줄은 상한에서 멈춘다 */
 SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
 {
-    HoldTestFixture            rig;
+    HoldTestFixture            fixture;
     HoldingHandler         server;
     HoldingHandler         client;
-    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &server );
-    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &client );
-    rig.send( 7, 1 );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 1, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    const sw::Subscription serverSubscription = fixture._serverRouter.registerHandler( &server );
+    const sw::Subscription clientSubscription = fixture._clientRouter.registerHandler( &client );
+    fixture.send( 7, 1 );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 1, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     HoldTestClock::getNow() = MonotonicNanoseconds{} + Duration::fromMilliseconds( 1001 );
     SW_EXPECT_LOG( "Net.RouterDeliveryFailed" );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, server._failedKeys.size() );
     SW_EXPECT_EQUAL( uint64{ 7 }, server._failedKeys[0] );
 
     for ( int32 index = 0; index < NetMessageRouter::kMaxHeldMessages; ++index )
     {
-        rig.send( 9, static_cast<uint64>( index ) );
+        fixture.send( 9, static_cast<uint64>( index ) );
     }
-    rig.pollAll();
-    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     // 상대가 일으키는 경고라 한 번만 남긴다(`SW_LOG_WARNING_ONCE_ID`) — 둘째 실패는 로그 없이 알림 · 셈으로만 본다.
-    rig.send( 9, 99 );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    fixture.send( 9, 99 );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, server._failedKeys.size() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getDeliveryFailedCount( rig._clientRouter ).get() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, RouterAccess::getDeliveryFailedCount( fixture._clientRouter ).get() );
 }
 
 /** @brief [NetMessageRouterTest] 처리기를 달기 전(씬을 읽는 동안)에 온 신뢰 메시지는 처리기가 서면 온 순서대로 전해진다 */
 SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
 {
-    HoldTestFixture rig;
-    rig.send( 1, 10 );
-    rig.send( 1, 11 );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    HoldTestFixture fixture;
+    fixture.send( 1, 10 );
+    fixture.send( 1, 11 );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 2, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
     HoldingHandler client;
     client._readyKeys.push_back( 1 );
-    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &client );
-    rig.send( 1, 12 );
-    rig.pollAll();
+    const sw::Subscription clientSubscription = fixture._clientRouter.registerHandler( &client );
+    fixture.send( 1, 12 );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 3 }, client._handledList.size() );
     SW_EXPECT_EQUAL( uint64{ 10 }, client._handledList[0]._number );
     SW_EXPECT_EQUAL( uint64{ 12 }, client._handledList[2]._number );
-    SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( rig._clientRouter ).get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( fixture._clientRouter ).get() );
 }
-
-namespace
-{
-    /** @brief 준비된 뒤 받는 첫 메시지에서 세션을 닫는 보류 처리기입니다(메시지를 받다가 방을 떠나는 게임 코드의 모양). */
-    class SessionClosingHandler final : public NetTableHandler<SessionClosingHandler, NetMessageTable<NetMessageRange::kGame, HeldTestMessage>, HeldTestMessage>
-    {
-    public:
-        NetMessageRouter* _pRouter{ nullptr };
-        int32             _receivedCount{ 0 };
-        bool              _bReady{ false };
-
-        uint64 getHoldKey( HeldTestMessage, const NetNumberBody& body ) const { return body._key; }
-
-        NetHandleResult receive( HeldTestMessage, const NetMessageContext& /*context*/, const NetNumberBody& /*body*/ )
-        {
-            if ( _bReady == false )
-                return NetHandleResult::NotReady;
-            ++_receivedCount;
-            _pRouter->closeSession();
-            return NetHandleResult::Handled;
-        }
-    };
-} // namespace
 
 /**
  * @brief [NetMessageRouterTest] 처리기가 보류 메시지를 받다가 세션을 닫으면 남은 보류는 버려진다 — 다시 세워져 다음 세션의 처리기에 닿지 않는다(감사 M)
@@ -1014,117 +1049,70 @@ namespace
  */
 SW_TEST_CASE( NetMessageRouterTest, HeldMessagesOfAClosedSessionDoNotReachTheNextSession )
 {
-    HoldTestFixture           rig;
+    HoldTestFixture           fixture;
     SessionClosingHandler closing;
-    closing._pRouter                           = &rig._clientRouter;
-    const sw::Subscription closingSubscription = rig._clientRouter.registerHandler( &closing );
-    rig.send( 1, 10 );
-    rig.send( 2, 20 ); // 열쇠가 달라 앞 메시지에 막히지 않는다 — 둘 다 보류된다
-    rig.pollAll();
-    SW_REQUIRE_EQUAL( 2, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    closing._pRouter                           = &fixture._clientRouter;
+    const sw::Subscription closingSubscription = fixture._clientRouter.registerHandler( &closing );
+    fixture.send( 1, 10 );
+    fixture.send( 2, 20 ); // 열쇠가 달라 앞 메시지에 막히지 않는다 — 둘 다 보류된다
+    fixture.pollAll();
+    SW_REQUIRE_EQUAL( 2, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
 
     closing._bReady = true;
-    rig.pollAll(); // 첫 보류를 받으며 세션을 닫는다
+    fixture.pollAll(); // 첫 보류를 받으며 세션을 닫는다
     SW_EXPECT_EQUAL( 1, closing._receivedCount );
-    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( rig._clientRouter ) );
+    SW_EXPECT_EQUAL( 0, RouterAccess::getHeldMessageCount( fixture._clientRouter ) );
 
     HoldingHandler next; // 다음 세션의 처리기
     next._readyKeys.push_back( 1 );
     next._readyKeys.push_back( 2 );
-    const sw::Subscription nextSubscription = rig._clientRouter.registerHandler( &next );
-    rig.pollAll();
+    const sw::Subscription nextSubscription = fixture._clientRouter.registerHandler( &next );
+    fixture.pollAll();
     SW_EXPECT_TRUE( next._handledList.empty() );
 }
-
-namespace
-{
-    /** @brief 월드 범위 표를 받는 처리기입니다 — 받은 값을 순서대로 적습니다. */
-    struct WorldTestMessage
-    {
-        using Order = NetLimitedMessageDesc<NetNumberMessageDesc<0, NetMessageDirection::Both, NetChannelType::ReliableOrdered>, 1024>;
-        using Pose  = NetLimitedMessageDesc<NetNumberMessageDesc<1, NetMessageDirection::Both, NetChannelType::Unreliable>, 1024>;
-        using Table = NetWorldMessageTable<NetMessageRange::kGame, Order, Pose>;
-    };
-
-    class WorldTestHandler final : public NetTableHandler<WorldTestHandler, WorldTestMessage::Table, WorldTestMessage::Order, WorldTestMessage::Pose>
-    {
-    public:
-        vector<uint64> _numbers{};
-        vector<int32>  _enteredList{};
-        vector<int32>  _leftList{};
-        uint32         _openedCount{ 0 };
-
-        void            onPeerEnteredWorld( int32 connectionID ) override { _enteredList.push_back( connectionID ); }
-        void            onPeerLeftWorld( int32 connectionID ) override { _leftList.push_back( connectionID ); }
-        void            onWorldOpened( uint32 ) override { ++_openedCount; }
-        NetHandleResult receive( WorldTestMessage::Order, const NetMessageContext& /*context*/, const NetNumberBody& body )
-        {
-            _numbers.push_back( body._number );
-            return NetHandleResult::Handled;
-        }
-        NetHandleResult receive( WorldTestMessage::Pose, const NetMessageContext& context, const NetNumberBody& body )
-        {
-            return receive( WorldTestMessage::Order{}, context, body );
-        }
-    };
-
-    struct WorldTestUtil
-    {
-        static constexpr uint64 kFirstScene  = 11;
-        static constexpr uint64 kSecondScene = 22;
-
-        /** @brief 같은 월드의 상대 모두에게 보내고 보낸 수를 돌려줍니다. */
-        template <typename TMessage>
-        static int32 send( INetPeers& peers, uint64 number )
-        {
-            NetMessageWriter writer;
-            return writer.writeMessage<WorldTestMessage::Table, TMessage>( NetNumberBody{ number } ) ? writer.send( peers, NetSendTarget::peers() ) : 0;
-        }
-    };
-} // namespace
 
 /**
  * @brief [NetMessageRouterTest] 월드 범위 메시지는 같은 씬을 세운 클라이언트에만 나간다 — 서버가 새 씬을 먼저 열면 클라이언트가 들어올 때까지 보내지 않고, 들어오면 처리기가 한 번 안다
  */
 SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
 {
-    HoldTestFixture            rig;
+    HoldTestFixture            fixture;
     WorldTestHandler       serverHandler;
-    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
-    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 80 ) ); // 아직 서버의 월드를 모른다
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
-    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getServer(), 70 ) ); // 아직 아무도 들어오지 않았다
+    const sw::Subscription serverSubscription = fixture._serverRouter.registerHandler( &serverHandler );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getClient( 0 ), 80 ) ); // 아직 서버의 월드를 모른다
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getServer(), 70 ) ); // 아직 아무도 들어오지 않았다
     WorldTestHandler firstScene;
-    sw::Subscription firstSubscription = rig._clientRouter.registerHandler( &firstScene );
-    rig.pollAll();
+    sw::Subscription firstSubscription = fixture._clientRouter.registerHandler( &firstScene );
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._enteredList.size() );
     SW_EXPECT_EQUAL( 1u, firstScene._openedCount );
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getServer(), 1 ) );
-    rig.pollAll();
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getServer(), 1 ) );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, firstScene._numbers.size() );
 
     // 서버가 다음 씬을 연다 — 클라이언트는 아직 앞 씬이라 받지 않고, 앞 씬에서 이미 보낸 것은 새 씬에 닿지 않는다.
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 90 ) );
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kSecondScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getClient( 0 ), 90 ) );
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kSecondScene );
     SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._leftList.size() );
-    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getServer(), 2 ) );
-    rig.pollAll();
+    SW_EXPECT_EQUAL( 0, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getServer(), 2 ) );
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 1 }, firstScene._numbers.size() );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rig._clientRouter.getWorldGeneration() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( fixture._clientRouter.getWorldGeneration() ) );
     SW_EXPECT_TRUE( serverHandler._numbers.empty() );
-    SW_EXPECT_TRUE( RouterAccess::getOtherWorldCount( rig._serverRouter ).get() >= 1u );
+    SW_EXPECT_TRUE( RouterAccess::getOtherWorldCount( fixture._serverRouter ).get() >= 1u );
 
     // 새 씬이 서면 들어온다.
     firstSubscription.reset();
     WorldTestHandler       secondScene;
-    const sw::Subscription secondSubscription = rig._clientRouter.registerHandler( &secondScene );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kSecondScene );
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 91 ) );
-    rig.pollAll();
+    const sw::Subscription secondSubscription = fixture._clientRouter.registerHandler( &secondScene );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kSecondScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getClient( 0 ), 91 ) );
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 2 }, serverHandler._enteredList.size() );
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getServer(), 4 ) );
-    rig.pollAll();
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getServer(), 4 ) );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, secondScene._numbers.size() );
     SW_EXPECT_EQUAL( uint64{ 4 }, secondScene._numbers[0] );
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._numbers.size() );
@@ -1137,28 +1125,28 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
  */
 SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
 {
-    HoldTestFixture            rig;
+    HoldTestFixture            fixture;
     WorldTestHandler       serverHandler;
     WorldTestHandler       clientHandler;
-    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
-    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &clientHandler );
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
-    rig.pollAll();
+    const sw::Subscription serverSubscription = fixture._serverRouter.registerHandler( &serverHandler );
+    const sw::Subscription clientSubscription = fixture._clientRouter.registerHandler( &clientHandler );
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._enteredList.size() );
 
     NetMessageWriter writer;
     writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 0, 8 ); // 나갔다고만 알리고 이쪽 세대는 그대로 둔 클라이언트
-    SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 50 ) );
-    rig.pollAll();
+    SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getClient( 0 ), 50 ) );
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._leftList.size() );
     SW_EXPECT_TRUE( serverHandler._numbers.empty() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOtherWorldCount( rig._serverRouter ).get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, RouterAccess::getOtherWorldCount( fixture._serverRouter ).get() );
 
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
-    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( rig._pair.getClient( 0 ), 51 ) );
-    rig.pollAll();
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    SW_EXPECT_EQUAL( 1, WorldTestUtil::send<WorldTestMessage::Order>( fixture._pair.getClient( 0 ), 51 ) );
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t{ 1 }, serverHandler._numbers.size() );
     SW_EXPECT_EQUAL( uint64{ 51 }, serverHandler._numbers[0] );
 }
@@ -1166,59 +1154,59 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
 /** @brief [NetMessageRouterTest] 늦게 단 서버 처리기도 이미 들어와 있는 연결을 한 번 알고, 같은 씬을 다시 세우거나(클라이언트) 다시 열면(서버) 다시 들어온 것이다 */
 SW_TEST_CASE( NetMessageRouterTest, EnteredPeersReachLateHandlersAndReenterSameScene )
 {
-    HoldTestFixture rig;
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
-    rig.pollAll();
+    HoldTestFixture fixture;
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    fixture.pollAll();
     WorldTestHandler       lateHandler; // 서버 씬의 처리기는 씬이 시작할 때 달린다 — 그 앞에 들어온 클라이언트가 있다
-    const sw::Subscription lateSubscription = rig._serverRouter.registerHandler( &lateHandler );
+    const sw::Subscription lateSubscription = fixture._serverRouter.registerHandler( &lateHandler );
     WorldTestHandler       clientHandler;
-    const sw::Subscription clientSubscription = rig._clientRouter.registerHandler( &clientHandler );
-    rig.pollAll();
+    const sw::Subscription clientSubscription = fixture._clientRouter.registerHandler( &clientHandler );
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 1 }, lateHandler._enteredList.size() );
 
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene ); // 이쪽만 같은 씬을 다시 세웠다
-    rig.pollAll();
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene ); // 이쪽만 같은 씬을 다시 세웠다
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 1 }, lateHandler._leftList.size() );
     SW_EXPECT_EQUAL( size_t{ 2 }, lateHandler._enteredList.size() );
 
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene ); // 서버가 같은 씬을 다시 열었다(재대결)
-    rig.pollAll();
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene ); // 서버가 같은 씬을 다시 열었다(재대결)
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 3 }, lateHandler._enteredList.size() );
     SW_EXPECT_EQUAL( 1u, clientHandler._openedCount ); // 앞 월드의 상태를 버리는 자리다
 
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kSecondScene ); // 다른 씬으로 나갔다
-    rig.pollAll();
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kSecondScene ); // 다른 씬으로 나갔다
+    fixture.pollAll();
     SW_EXPECT_EQUAL( size_t{ 3 }, lateHandler._leftList.size() );
-    SW_EXPECT_EQUAL( 0, rig._pair.getServer().getInWorldCount() );
+    SW_EXPECT_EQUAL( 0, fixture._pair.getServer().getInWorldCount() );
 }
 
 /** @brief [NetMessageRouterTest] 들고 남을 되풀이해 월드 상태를 거듭 받아 가는 연결은 끊고, 서버가 보낸 들고 남은 거절한다 */
 SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
 {
     {
-        HoldTestFixture rig;
-        rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
-        rig.pollAll();
+        HoldTestFixture fixture;
+        fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene );
+        fixture.pollAll();
         SW_EXPECT_LOG( "Net.RouterMessageMalformed" );
         NetMessageWriter writer;
         writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 1, 8 );
         for ( int32 index = 0; index <= NetMessageRouter::kMaxPresencePerSpan; ++index )
         {
-            SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
+            SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
         }
-        rig.pollAll();
-        SW_EXPECT_EQUAL( 0, rig._pair.getServer().getConnectedCount() );
-        SW_EXPECT_EQUAL( 0, rig._pair.getServer().getInWorldCount() );
+        fixture.pollAll();
+        SW_EXPECT_EQUAL( 0, fixture._pair.getServer().getConnectedCount() );
+        SW_EXPECT_EQUAL( 0, fixture._pair.getServer().getInWorldCount() );
     }
     {
-        HoldTestFixture rig;
+        HoldTestFixture fixture;
         SW_EXPECT_LOG( "Net.RouterWrongDirection" );
         NetMessageWriter writer;
         writer.begin( NetMessageRange::kRouterPresenceType ).writeBits( 1, 8 );
-        SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getServer(), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
-        rig.pollAll();
-        SW_EXPECT_TRUE( rig._pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
+        SW_REQUIRE_TRUE( writer.sendRaw( fixture._pair.getServer(), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
+        fixture.pollAll();
+        SW_EXPECT_TRUE( fixture._pair.getClient( 0 ).getConnectionState( 0 ) != NetConnectionState::Connected );
     }
 }
 
@@ -1226,68 +1214,68 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
 SW_TEST_CASE( NetMessageRouterTest, WorldClockReachesOnlyItsOwnScene )
 {
     constexpr float64 kTolerance = static_cast<float64>( NetMessageRouter::kClockSendTicks );
-    HoldTestFixture       rig;
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
-    rig.pollAll();
-    SW_EXPECT_FALSE( rig._clientRouter.getWorldClock().hasServerTick() );
+    HoldTestFixture       fixture;
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kFirstScene );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
+    fixture.pollAll();
+    SW_EXPECT_FALSE( fixture._clientRouter.getWorldClock().hasServerTick() );
     for ( int32 frame = 0; frame < 30; ++frame )
     {
-        rig._serverRouter.advanceWorldClock( rig._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
+        fixture._serverRouter.advanceWorldClock( fixture._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
     }
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 30u, rig._serverRouter.getWorldClock().getWholeTick() );
-    SW_EXPECT_NEAR( 30.0, rig._clientRouter.getWorldClock().getServerTick(), kTolerance );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 30u, fixture._serverRouter.getWorldClock().getWholeTick() );
+    SW_EXPECT_NEAR( 30.0, fixture._clientRouter.getWorldClock().getServerTick(), kTolerance );
 
-    rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kSecondScene );
-    SW_EXPECT_EQUAL( 0u, rig._serverRouter.getWorldClock().getWholeTick() );
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kSecondScene );
+    SW_EXPECT_EQUAL( 0u, fixture._serverRouter.getWorldClock().getWholeTick() );
     for ( int32 frame = 0; frame < 12; ++frame )
     {
-        rig._serverRouter.advanceWorldClock( rig._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
+        fixture._serverRouter.advanceWorldClock( fixture._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
     }
-    rig.pollAll();
-    SW_EXPECT_FALSE( rig._clientRouter.getWorldClock().hasServerTick() ); // 아직 앞 씬이다
+    fixture.pollAll();
+    SW_EXPECT_FALSE( fixture._clientRouter.getWorldClock().hasServerTick() ); // 아직 앞 씬이다
 
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kSecondScene );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), WorldTestUtil::kSecondScene );
     for ( int32 frame = 0; frame < 6; ++frame )
     {
-        rig._serverRouter.advanceWorldClock( rig._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
+        fixture._serverRouter.advanceWorldClock( fixture._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
     }
-    rig.pollAll();
-    SW_EXPECT_NEAR( 18.0, rig._clientRouter.getWorldClock().getServerTick(), kTolerance );
+    fixture.pollAll();
+    SW_EXPECT_NEAR( 18.0, fixture._clientRouter.getWorldClock().getServerTick(), kTolerance );
 }
 
 /** @brief [NetMessageRouterTest] 결함: 씬을 아직 세우지 않은 클라이언트가 서버의 문서 없는 월드(씬 번호 0)에 들어온 것으로 셌다 — 세운 뒤에만 들어온다 */
 SW_TEST_CASE( NetMessageRouterTest, ClientWithoutASceneStaysOutOfTheUndocumentedWorld )
 {
-    HoldTestFixture            rig;
+    HoldTestFixture            fixture;
     WorldTestHandler       serverHandler;
-    const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
-    rig._serverRouter.openWorld( rig._pair.getServer(), 0 );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rig._clientRouter.getWorldGeneration() ) );
+    const sw::Subscription serverSubscription = fixture._serverRouter.registerHandler( &serverHandler );
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), 0 );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( fixture._clientRouter.getWorldGeneration() ) );
     SW_EXPECT_TRUE( serverHandler._enteredList.empty() );
-    rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), 0 );
-    rig.pollAll();
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rig._clientRouter.getWorldGeneration() ) );
+    fixture._clientRouter.setLocalScene( fixture._pair.getClient( 0 ), 0 );
+    fixture.pollAll();
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( fixture._clientRouter.getWorldGeneration() ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, serverHandler._enteredList.size() );
 }
 
 /** @brief [NetMessageRouterTest] 세대는 255 에서 1 로 돌아도 앞뒤를 안다 */
 SW_TEST_CASE( NetMessageRouterTest, WorldGenerationWrapsAround )
 {
-    HoldTestFixture rig;
+    HoldTestFixture fixture;
     for ( int32 index = 0; index < 255; ++index )
     {
-        rig._serverRouter.openWorld( rig._pair.getServer(), 0 );
+        fixture._serverRouter.openWorld( fixture._pair.getServer(), 0 );
         if ( index % 32 == 31 )
-            rig.pollAll(); // 알림은 신뢰 메시지다 — 상대가 확인할 틈이 없으면 신뢰 창이 차 연결이 닫힌다
+            fixture.pollAll(); // 알림은 신뢰 메시지다 — 상대가 확인할 틈이 없으면 신뢰 창이 차 연결이 닫힌다
     }
-    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( rig._serverRouter.getWorldGeneration() ) );
-    SW_EXPECT_TRUE( rig._serverRouter.isLaterWorld( 1 ) );
-    SW_EXPECT_FALSE( rig._serverRouter.isLaterWorld( 254 ) );
-    rig._serverRouter.openWorld( rig._pair.getServer(), 0 );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rig._serverRouter.getWorldGeneration() ) );
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( fixture._serverRouter.getWorldGeneration() ) );
+    SW_EXPECT_TRUE( fixture._serverRouter.isLaterWorld( 1 ) );
+    SW_EXPECT_FALSE( fixture._serverRouter.isLaterWorld( 254 ) );
+    fixture._serverRouter.openWorld( fixture._pair.getServer(), 0 );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( fixture._serverRouter.getWorldGeneration() ) );
 }
 
 /** @brief [NetMessageRouterTest] 서버는 처리기가 없는 종류의 신뢰 메시지도 요청 상한으로 센다. 넘긴 연결만 끊고, 비신뢰는 세지 않는다 */

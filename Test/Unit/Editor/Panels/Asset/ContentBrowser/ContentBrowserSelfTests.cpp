@@ -82,25 +82,25 @@ namespace sw::editor
                     constexpr const utf8* kDeletedFileName  = "probe.txt";
                     constexpr const utf8* kAddedFileName    = "added.txt";
 
-                    ContentBrowserTestState& probe     = context.getTestState<ContentBrowserTestState>();
+                    ContentBrowserTestState& testState     = context.getTestState<ContentBrowserTestState>();
                     const uint32             stepIndex = context.getStepIndex();
                     ContentBrowserPanel*     pPanel    = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
-                        probe.enterPhase( kPhaseCleanup, stepIndex );
+                        testState.enterPhase( kPhaseCleanup, stepIndex );
 
                     if ( stepIndex == 0 && pPanel != nullptr )
                     {
-                        if ( context.expect( probe.makeProbeFolder( kDeletedFileName ), "could not write the self test folder" ) == false )
+                        if ( context.expect( testState.makeProbeFolder( kDeletedFileName ), "could not write the self test folder" ) == false )
                         {
-                            probe.removeProbeFolder( context );
+                            testState.removeProbeFolder( context );
                             return test::TestStep::Done;
                         }
-                        pPanel->openFolder( probe._folderAbs );
-                        probe.enterPhase( kPhaseWaitListing, stepIndex );
+                        pPanel->openFolder( testState._folderAbs );
+                        testState.enterPhase( kPhaseWaitListing, stepIndex );
                         return test::TestStep::Continue;
                     }
 
-                    switch ( probe._phase )
+                    switch ( testState._phase )
                     {
                         case kPhaseWaitListing:
                         {
@@ -109,53 +109,53 @@ namespace sw::editor
                             const bool bListed     = pPanel->getEntryCount() == 1 && pPanel->isFolderRefreshPending() == false;
                             if ( bListed == false || bImportBusy )
                             {
-                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     fixed_string<constant::buffer::kMax512> text;
                                     formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", pPanel->getEntryCount(),
-                                                  pPanel->isFolderRefreshPending(), bImportBusy, probe._folderAbs.str() );
+                                                  pPanel->isFolderRefreshPending(), bImportBusy, testState._folderAbs.str() );
                                     (void)context.expect( false, text.c_str() );
-                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                    testState.enterPhase( kPhaseCleanup, stepIndex );
                                 }
                                 return test::TestStep::Continue;
                             }
                             // 우클릭 Delete 와 같은 경로로 확인 모달을 열고 확인한다.
-                            pPanel->requestDeleteAsset( probe._folderAbs.join( kDeletedFileName ) );
+                            pPanel->requestDeleteAsset( testState._folderAbs.join( kDeletedFileName ) );
                             (void)context.expect( pPanel->confirmDeleteAsset(), "confirming the delete did not delete the asset" );
                             // 파일 감시도 같은 변경을 알리지만 프레임이 지난 뒤다. 지운 직후 바로 다시 읽어야 한다.
                             (void)context.expect( pPanel->isFolderRefreshPending(), "deleting an asset did not refresh the folder listing" );
-                            probe.enterPhase( kPhaseWaitDeleted, stepIndex );
+                            testState.enterPhase( kPhaseWaitDeleted, stepIndex );
                             return test::TestStep::Continue;
                         }
                         case kPhaseWaitDeleted:
                         {
                             if ( pPanel->getEntryCount() != 0 || pPanel->isFolderRefreshPending() )
                             {
-                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     (void)context.expect( false, "the deleted asset stayed in the list" );
-                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                    testState.enterPhase( kPhaseCleanup, stepIndex );
                                 }
                                 return test::TestStep::Continue;
                             }
                             // 에디터 밖(탐색기, git)의 변경을 흉내 낸다. 패널을 건드리지 않고 파일만 쓴다.
-                            (void)context.expect( FileUtil::writeFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
+                            (void)context.expect( FileUtil::writeFile( testState._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
                                                   "could not write the added file" );
-                            probe.enterPhase( kPhaseWaitAdded, stepIndex );
+                            testState.enterPhase( kPhaseWaitAdded, stepIndex );
                             return test::TestStep::Continue;
                         }
                         case kPhaseWaitAdded:
                         {
                             if ( pPanel->getEntryCount() != 1 )
                             {
-                                if ( probe.hasPhaseTimedOut( stepIndex ) )
+                                if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     (void)context.expect( false, "a file added outside the editor did not show up (file watch)" );
-                                    probe.enterPhase( kPhaseCleanup, stepIndex );
+                                    testState.enterPhase( kPhaseCleanup, stepIndex );
                                 }
                                 return test::TestStep::Continue;
                             }
-                            probe.enterPhase( kPhaseCleanup, stepIndex );
+                            testState.enterPhase( kPhaseCleanup, stepIndex );
                             return test::TestStep::Continue;
                         }
                         default:
@@ -163,7 +163,7 @@ namespace sw::editor
                             break;
                         }
                     }
-                    probe.removeProbeFolder( context );
+                    testState.removeProbeFolder( context );
                     return test::TestStep::Done;
                 }
 
@@ -203,7 +203,7 @@ namespace sw::editor
                     constexpr uint32 kSteadyStepCount    = 10;
                     constexpr uint32 kMaxTotalStepCount  = 600;
 
-                    FolderTreeTestState& probe     = context.getTestState<FolderTreeTestState>();
+                    FolderTreeTestState& testState     = context.getTestState<FolderTreeTestState>();
                     const uint32         stepIndex = context.getStepIndex();
                     ContentBrowserPanel* pPanel    = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
@@ -216,41 +216,41 @@ namespace sw::editor
 
                     // 변경 번호가 바뀌면 패널이 캐시를 비우므로 처음부터 다시 측정한다.
                     const uint64 contentSerial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
-                    if ( stepIndex == 0 || contentSerial != probe._contentSerial )
+                    if ( stepIndex == 0 || contentSerial != testState._contentSerial )
                     {
-                        probe._contentSerial  = contentSerial;
-                        probe._phase          = kPhaseStability;
-                        probe._phaseStartStep = stepIndex;
+                        testState._contentSerial  = contentSerial;
+                        testState._phase          = kPhaseStability;
+                        testState._phaseStartStep = stepIndex;
                         return test::TestStep::Continue;
                     }
 
-                    const uint32 phaseStepCount = stepIndex - probe._phaseStartStep;
-                    switch ( probe._phase )
+                    const uint32 phaseStepCount = stepIndex - testState._phaseStartStep;
+                    switch ( testState._phase )
                     {
                         case kPhaseStability:
                         {
                             if ( phaseStepCount < kStabilityStepCount )
                                 return test::TestStep::Continue;
                             pPanel->clearFolderTreeCache();
-                            probe._scanCountAtStart = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
-                            probe._phase            = kPhaseWarmUp;
-                            probe._phaseStartStep   = stepIndex;
+                            testState._scanCountAtStart = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
+                            testState._phase            = kPhaseWarmUp;
+                            testState._phaseStartStep   = stepIndex;
                             return test::TestStep::WaitStable;
                         }
                         case kPhaseWarmUp:
                         {
-                            probe._scanCountAfterWarmUp = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
-                            if ( context.expect( probe._scanCountAfterWarmUp > probe._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
+                            testState._scanCountAfterWarmUp = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
+                            if ( context.expect( testState._scanCountAfterWarmUp > testState._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
                                 return test::TestStep::Done;
-                            probe._phase          = kPhaseSteady;
-                            probe._phaseStartStep = stepIndex;
+                            testState._phase          = kPhaseSteady;
+                            testState._phaseStartStep = stepIndex;
                             return test::TestStep::Continue;
                         }
                         default:
                         {
                             if ( phaseStepCount < kSteadyStepCount )
                                 return test::TestStep::Continue;
-                            (void)context.expect( editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get() == probe._scanCountAfterWarmUp,
+                            (void)context.expect( editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get() == testState._scanCountAfterWarmUp,
                                                   "the folder tree read the disk again on later frames" );
                             return test::TestStep::Done;
                         }

@@ -53,12 +53,12 @@ namespace sw
         ServerBusReadLog& operator=( const ServerBusReadLog& ) = delete;
 
         /** @brief 거절을 셉니다. 로그는 (타입, 결과, 받은 버전)마다 한 번입니다. 배포 중 채팅 중계에서 메시지마다 로그를 쓰지 않으려는 것입니다. */
-        void recordRejected( const hashed_string& typeFqn, string_view topic, ServerBusReadResult result, uint32 readVersion ) const;
+        void recordRejected( const hashed_string& typeFullyQualifiedName, string_view topic, ServerBusReadResult result, uint32 readVersion ) const;
 
         /** @brief 크기 상한을 넘어 발행하지 않은 메시지를 알립니다(매번). 고칠 곳은 값을 만든 코드라 지표로 세지 않습니다. */
-        static void recordTooLarge( const hashed_string& typeFqn, string_view topic, int32 byteCount );
+        static void recordTooLarge( const hashed_string& typeFullyQualifiedName, string_view topic, int32 byteCount );
         /** @brief 주제 규칙(`IServerBusTransport::isValidTopic`) 밖이라 발행하지 않은 메시지를 알립니다(매번). 고칠 곳은 접미사를 만든 코드입니다. */
-        static void recordInvalidTopic( const hashed_string& typeFqn, string_view topic );
+        static void recordInvalidTopic( const hashed_string& typeFullyQualifiedName, string_view topic );
 
     private:
         MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다. 테스트는 레지스트리에서 같은 카운터를 읽는다

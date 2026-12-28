@@ -75,20 +75,20 @@ namespace
     struct VoxelMesherTestUtil
     {
         /** @brief 씨앗 없는 흩뿌림 — 기둥 · 구멍 · 유리가 섞여 그늘이 고르지 않은 면과 청크 경계 면이 생긴다. */
-        static void fillScatterScene( VoxelMesherFixture& rig )
+        static void fillScatterScene( VoxelMesherFixture& fixture )
         {
-            for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
+            for ( int32 z = 0; z < fixture._world.getSizeZ(); ++z )
             {
-                for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
+                for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
                 {
-                    SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+                    SW_REQUIRE_TRUE( fixture._world.setBlock( x, 2, z, fixture._stone ) );
                     const uint32 hash = ( static_cast<uint32>( x ) * 73856093u ) ^ ( static_cast<uint32>( z ) * 19349663u );
                     if ( hash % 7u == 0u )
-                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 3, z, rig._stone ) );
+                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 3, z, fixture._stone ) );
                     if ( hash % 11u == 0u )
-                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, kVoxelAirBlock ) );
+                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 2, z, kVoxelAirBlock ) );
                     if ( hash % 13u == 0u )
-                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 4, z, rig._glass ) );
+                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 4, z, fixture._glass ) );
                 }
             }
         }
@@ -285,19 +285,19 @@ namespace
 // 그리디 메싱은 면을 합칠 뿐 덮는 표면은 블록마다 면을 내던 메셔와 같아야 한다 — 면 집합이 같고(빠짐 · 겹침 없음), 넓이 합 = 블록 면 수, 타일은 늘지 않는다.
 SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
 {
-    VoxelMesherFixture rig;
-    VoxelMesherTestUtil::fillScatterScene( rig );
+    VoxelMesherFixture fixture;
+    VoxelMesherTestUtil::fillScatterScene( fixture );
     for ( int32 chunkZ = 0; chunkZ < 2; ++chunkZ )
     {
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
         {
             VoxelChunkMesh mesh;
-            VoxelMesher::fillChunkMesh( rig._world, chunkX, chunkZ, mesh );
+            VoxelMesher::fillChunkMesh( fixture._world, chunkX, chunkZ, mesh );
             set<VoxelFaceCell> meshFaceSet;
             uint32             quadCount = 0;
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._opaqueVertices, meshFaceSet, quadCount ) );
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( rig._world, chunkX, chunkZ, mesh._translucentVertices, meshFaceSet, quadCount ) );
-            const set<VoxelFaceCell> expectedSet = VoxelMesherTestUtil::collectExpectedFaces( rig._world, chunkX, chunkZ );
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._opaqueVertices, meshFaceSet, quadCount ) );
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._translucentVertices, meshFaceSet, quadCount ) );
+            const set<VoxelFaceCell> expectedSet = VoxelMesherTestUtil::collectExpectedFaces( fixture._world, chunkX, chunkZ );
             SW_EXPECT_EQUAL( expectedSet.size(), meshFaceSet.size() );
             SW_EXPECT_TRUE( VoxelMesherTestUtil::isSameFaces( expectedSet, meshFaceSet ) );
             SW_EXPECT_TRUE( quadCount < expectedSet.size() ); // 합친 면이 있다
@@ -308,8 +308,8 @@ SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
 // 한 칸짜리 불투명 면의 꼭짓점 그늘은 월드 블록에서 따로 센 값과 같다 — 청크 경계 · 여섯 방향 모두(볼륨을 읽는 방식이 바뀌어도 출력이 같다는 기준).
 SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
 {
-    VoxelMesherFixture rig;
-    VoxelMesherTestUtil::fillScatterScene( rig );
+    VoxelMesherFixture fixture;
+    VoxelMesherTestUtil::fillScatterScene( fixture );
     uint32 checkedQuads = 0;
     uint32 wrongCount   = 0;
     for ( int32 chunkZ = 0; chunkZ < 2; ++chunkZ )
@@ -317,8 +317,8 @@ SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
         {
             VoxelChunkMesh mesh;
-            VoxelMesher::fillChunkMesh( rig._world, chunkX, chunkZ, mesh );
-            wrongCount += VoxelMesherTestUtil::countWrongOcclusion( rig._world, chunkX, chunkZ, mesh._opaqueVertices, checkedQuads );
+            VoxelMesher::fillChunkMesh( fixture._world, chunkX, chunkZ, mesh );
+            wrongCount += VoxelMesherTestUtil::countWrongOcclusion( fixture._world, chunkX, chunkZ, mesh._opaqueVertices, checkedQuads );
         }
     }
     SW_EXPECT_TRUE( checkedQuads > 100u ); // 흩뿌린 장면에 그늘이 고르지 않은 한 칸 면이 충분히 있다
@@ -329,16 +329,16 @@ SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
 SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
 {
     // 맨 아래 층이라 아랫면 앞은 월드 밖(광량 15)이다 — 그늘진 바닥이면 광량이 달라 합치지 않는다.
-    VoxelMesherFixture rig;
-    for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
+    VoxelMesherFixture fixture;
+    for ( int32 z = 0; z < fixture._world.getSizeZ(); ++z )
     {
-        for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
+        for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 0, z, rig._stone ) );
+            SW_REQUIRE_TRUE( fixture._world.setBlock( x, 0, z, fixture._stone ) );
         }
     }
     VoxelChunkMesh mesh;
-    VoxelMesher::fillChunkMesh( rig._world, 0, 0, mesh );
+    VoxelMesher::fillChunkMesh( fixture._world, 0, 0, mesh );
     SW_EXPECT_EQUAL( size_t( 4 * 6 ), mesh._opaqueVertices.size() ); // 위 · 아래 · 월드 끝 -X · -Z
     SW_EXPECT_TRUE( mesh._translucentVertices.empty() );
     // 윗면 사각형의 블록 좌표는 0 ~ 16 이다 — 타일이 16 번 되풀이된다
@@ -358,18 +358,18 @@ SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
 SW_TEST_CASE( VoxelMesherTest, MissingNeighborChunkReadsAsAir )
 {
     // 맨 아래 층이라 아랫면 앞은 월드 밖(광량 15)이다 — 그늘진 바닥이면 광량이 달라 합치지 않는다.
-    VoxelMesherFixture rig;
-    for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
+    VoxelMesherFixture fixture;
+    for ( int32 z = 0; z < fixture._world.getSizeZ(); ++z )
     {
-        for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
+        for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 0, z, rig._stone ) );
+            SW_REQUIRE_TRUE( fixture._world.setBlock( x, 0, z, fixture._stone ) );
         }
     }
-    (void)rig._world.updateResidency( 0, 0, 0, 1 ); // (0, 0) 만 남는다
-    SW_REQUIRE_EQUAL( uint32( 1 ), rig._world.getResidentChunkCount() );
+    (void)fixture._world.updateResidency( 0, 0, 0, 1 ); // (0, 0) 만 남는다
+    SW_REQUIRE_EQUAL( uint32( 1 ), fixture._world.getResidentChunkCount() );
     VoxelChunkMesh mesh;
-    VoxelMesher::fillChunkMesh( rig._world, 0, 0, mesh );
+    VoxelMesher::fillChunkMesh( fixture._world, 0, 0, mesh );
     SW_EXPECT_EQUAL( size_t( 6 * 6 ), mesh._opaqueVertices.size() ); // 위 · 아래 · 네 옆면(+X · +Z 는 내려간 이웃 쪽)
 }
 

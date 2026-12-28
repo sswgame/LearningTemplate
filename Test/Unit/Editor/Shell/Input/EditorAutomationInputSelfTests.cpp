@@ -157,13 +157,13 @@ namespace sw::editor
                 drawHitTestProbeWindow();
                 if ( context.getStepIndex() == 0 )
                     return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
-                HitTestState& probe = context.getTestState<HitTestState>();
-                if ( probe._caseIndex >= SW_COUNT_OF( kCases ) )
+                HitTestState& testState = context.getTestState<HitTestState>();
+                if ( testState._caseIndex >= SW_COUNT_OF( kCases ) )
                 {
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
-                const HitCase&      hitCase = kCases[probe._caseIndex];
+                const HitCase&      hitCase = kCases[testState._caseIndex];
                 string              coverName;
                 const EditorTagHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
                 if ( context.expect( hit != EditorTagHit::Missing, "the hit probe window left no mark" ) == false )
@@ -171,15 +171,15 @@ namespace sw::editor
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
-                if ( hit == EditorTagHit::Pending && ++probe._waitSteps < kMaxHitWaitStep )
+                if ( hit == EditorTagHit::Pending && ++testState._waitSteps < kMaxHitWaitStep )
                     return test::TestStep::Continue;
                 StringBuilder<constant::buffer::kMax256> whatBuilder;
                 whatBuilder.appendFormat( "hover '%#' judged %# (cover '%#'), expected %#", hitCase._pMark, static_cast<uint32>( hit ), coverName.c_str(),
                                           static_cast<uint32>( hitCase._expected ) );
                 const string what{ whatBuilder.view() };
                 (void)context.expect( hit == hitCase._expected, what.c_str() );
-                ++probe._caseIndex;
-                probe._waitSteps = 0;
+                ++testState._caseIndex;
+                testState._waitSteps = 0;
                 return test::TestStep::Continue;
             }
         };

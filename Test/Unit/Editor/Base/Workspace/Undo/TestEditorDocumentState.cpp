@@ -62,29 +62,29 @@ namespace
 SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
 {
     CommandStack       stack{ kTestLimit };
-    DocumentStateTestState<string> probe{ stack, string{ "a" } };
-    SW_EXPECT_FALSE( probe._state.isUnsaved() );
+    DocumentStateTestState<string> testState{ stack, string{ "a" } };
+    SW_EXPECT_FALSE( testState._state.isUnsaved() );
 
-    probe.edit( "b" );
-    SW_EXPECT_TRUE( probe._state.isUnsaved() );
+    testState.edit( "b" );
+    SW_EXPECT_TRUE( testState._state.isUnsaved() );
     SW_EXPECT_TRUE( stack.canUndo() );
 
-    probe._state.markSaved( probe._current );
-    SW_EXPECT_FALSE( probe._state.isUnsaved() );
+    testState._state.markSaved( testState._current );
+    SW_EXPECT_FALSE( testState._state.isUnsaved() );
     SW_EXPECT_TRUE( stack.canUndo() ); // 저장 뒤에도 되돌릴 수 있다
 
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_EQUAL( string{ "a" }, probe._current );
-    SW_EXPECT_TRUE( probe._state.isUnsaved() ); // 저장한 단계는 "b" 다
+    SW_EXPECT_EQUAL( string{ "a" }, testState._current );
+    SW_EXPECT_TRUE( testState._state.isUnsaved() ); // 저장한 단계는 "b" 다
     SW_REQUIRE_TRUE( stack.redo() );
-    SW_EXPECT_EQUAL( string{ "b" }, probe._current );
-    SW_EXPECT_FALSE( probe._state.isUnsaved() );
+    SW_EXPECT_EQUAL( string{ "b" }, testState._current );
+    SW_EXPECT_FALSE( testState._state.isUnsaved() );
 
-    probe._state.reset( string{ "c" } );
+    testState._state.reset( string{ "c" } );
     SW_EXPECT_FALSE( stack.canUndo() );
     SW_EXPECT_FALSE( stack.canRedo() );
-    SW_EXPECT_FALSE( probe._state.isUnsaved() );
-    SW_EXPECT_EQUAL( string{ "c" }, probe._state.getSaved() );
+    SW_EXPECT_FALSE( testState._state.isUnsaved() );
+    SW_EXPECT_EQUAL( string{ "c" }, testState._state.getSaved() );
 }
 
 /**
@@ -132,48 +132,48 @@ SW_TEST_CASE( EditorDocumentStateTest, SharedStackKeepsSavePointPerDocument )
 SW_TEST_CASE( EditorDocumentStateTest, InteractionSpanMergesOneDrag )
 {
     CommandStack      stack{ kTestLimit };
-    DocumentStateTestState<int32> probe{ stack, 0 };
-    SW_EXPECT_FALSE( probe.edit( 0 ) ); // 같은 값 — 단계가 없다
+    DocumentStateTestState<int32> testState{ stack, 0 };
+    SW_EXPECT_FALSE( testState.edit( 0 ) ); // 같은 값 — 단계가 없다
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 
-    probe._interaction = EditInteraction::Continuous;
-    SW_EXPECT_TRUE( probe.edit( 1 ) );
-    SW_EXPECT_TRUE( probe.edit( 2 ) );
-    SW_EXPECT_TRUE( probe._state.isHolding() );
+    testState._interaction = EditInteraction::Continuous;
+    SW_EXPECT_TRUE( testState.edit( 1 ) );
+    SW_EXPECT_TRUE( testState.edit( 2 ) );
+    SW_EXPECT_TRUE( testState._state.isHolding() );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
     SW_EXPECT_FALSE( stack.undo() ); // 쥔 동안은 거절한다
-    probe._state.flush();            // 아직 끄는 중이다
-    SW_EXPECT_TRUE( probe._state.isHolding() );
+    testState._state.flush();            // 아직 끄는 중이다
+    SW_EXPECT_TRUE( testState._state.isHolding() );
 
-    probe._interaction = EditInteraction::Commit; // 놓았다
-    probe._state.flush();
-    SW_EXPECT_FALSE( probe._state.isHolding() );
+    testState._interaction = EditInteraction::Commit; // 놓았다
+    testState._state.flush();
+    SW_EXPECT_FALSE( testState._state.isHolding() );
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCommandCount() );
-    SW_EXPECT_TRUE( probe.edit( 3 ) ); // 놓은 뒤의 편집은 새 단계다
+    SW_EXPECT_TRUE( testState.edit( 3 ) ); // 놓은 뒤의 편집은 새 단계다
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_EQUAL( 2, probe._current );
+    SW_EXPECT_EQUAL( 2, testState._current );
     SW_REQUIRE_TRUE( stack.undo() ); // 끌기 한 번이 되돌리기 한 번이다
-    SW_EXPECT_EQUAL( 0, probe._current );
+    SW_EXPECT_EQUAL( 0, testState._current );
     SW_EXPECT_FALSE( stack.undo() );
     SW_REQUIRE_TRUE( stack.redo() );
-    SW_EXPECT_EQUAL( 2, probe._current );
+    SW_EXPECT_EQUAL( 2, testState._current );
 }
 
 /** @brief [EditorDocumentStateTest] 구간을 쥔 채 문서를 다시 읽으면 쥔 구간을 버린다 — 옛 문서의 전 값이 새 문서의 단계로 오르지 않고, 스택도 되돌리기를 다시 받는다 */
 SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
 {
     CommandStack      stack{ kTestLimit };
-    DocumentStateTestState<int32> probe{ stack, 0 };
-    probe._interaction = EditInteraction::Continuous;
-    SW_EXPECT_TRUE( probe.edit( 1 ) );
-    probe._current = 5;
-    probe._state.reset( 5 );
-    SW_EXPECT_FALSE( probe._state.isHolding() );
+    DocumentStateTestState<int32> testState{ stack, 0 };
+    testState._interaction = EditInteraction::Continuous;
+    SW_EXPECT_TRUE( testState.edit( 1 ) );
+    testState._current = 5;
+    testState._state.reset( 5 );
+    SW_EXPECT_FALSE( testState._state.isHolding() );
     SW_EXPECT_FALSE( stack.isEditOpen() );
-    probe._interaction = EditInteraction::Commit;
-    probe._state.flush();
+    testState._interaction = EditInteraction::Commit;
+    testState._state.flush();
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 }
 
@@ -181,9 +181,9 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
 SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
 {
     CommandStack      stack{ kTestLimit };
-    DocumentStateTestState<int32> probe{ stack, 0 };
-    probe.edit( 1 );
-    probe.edit( 2 );
+    DocumentStateTestState<int32> testState{ stack, 0 };
+    testState.edit( 1 );
+    testState.edit( 2 );
     SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 
     {
@@ -191,13 +191,13 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
         SW_EXPECT_FALSE( stack.undo() ); // 끄는 중에는 되돌리지 않는다
     }
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_EQUAL( 1, probe._current );
+    SW_EXPECT_EQUAL( 1, testState._current );
     SW_REQUIRE_TRUE( stack.redo() );
-    SW_EXPECT_EQUAL( 2, probe._current );
+    SW_EXPECT_EQUAL( 2, testState._current );
 
-    probe.edit( 3 );
-    probe._state.cancelLast(); // 편집을 거절했다
-    SW_EXPECT_EQUAL( 2, probe._current );
+    testState.edit( 3 );
+    testState._state.cancelLast(); // 편집을 거절했다
+    SW_EXPECT_EQUAL( 2, testState._current );
     SW_EXPECT_FALSE( stack.canRedo() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 }

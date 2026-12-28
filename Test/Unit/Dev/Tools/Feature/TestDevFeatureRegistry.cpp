@@ -51,6 +51,21 @@ namespace
     const sw::DevFeatureRegistration kOldImage{ "Probe", &DevFeatureTestState::attachOld };
     const sw::DevFeatureRegistration kNewImage{ "Probe", &DevFeatureTestState::attachNew };
     const sw::DevFeatureRegistration kOther{ "Other", &DevFeatureTestState::attachFailing };
+
+    /** @brief 기능이 데코레이터를 더하는 칸입니다(RHI 의 bindless 검사 칸과 같은 형식 — RHI 없이 세운다). */
+    struct ValidatorTestSlot
+    {
+        static inline sw::DecoratorChain<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
+    };
+
+    bool attachValidationLayer( sw::DevFeatureCleanupList& cleanupList )
+    {
+        cleanupList.addCleanup( ValidatorTestSlot::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorChain<sw::IBindlessIndexValidator>::FactoryDelegate, []( sw::IBindlessIndexValidator& inner )
+        { return sw::unique_ptr<sw::IBindlessIndexValidator>{ sw::make_unique<sw::BindlessIndexValidationLayer>( inner ) }; } ) ) );
+        return true;
+    }
+
+    const sw::DevFeatureRegistration kValidationLayer{ "ValidationLayer", &attachValidationLayer };
 } // namespace
 
 // 등록하면 붙고, 구독을 놓으면(기능 DLL 이 내려가거나 매니페스트에서 빠져 올라오지 않으면) 쥔 관찰자 · 되돌릴 일이 모두 풀린다.
@@ -152,24 +167,6 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
     SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, registry.getAttachTotal() );
 }
-
-namespace
-{
-    /** @brief 기능이 데코레이터를 더하는 칸입니다(RHI 의 bindless 검사 칸과 같은 형식 — RHI 없이 세운다). */
-    struct ValidatorTestSlot
-    {
-        static inline sw::DecoratorChain<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
-    };
-
-    bool attachValidationLayer( sw::DevFeatureCleanupList& cleanupList )
-    {
-        cleanupList.addCleanup( ValidatorTestSlot::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorChain<sw::IBindlessIndexValidator>::FactoryDelegate, []( sw::IBindlessIndexValidator& inner )
-        { return sw::unique_ptr<sw::IBindlessIndexValidator>{ sw::make_unique<sw::BindlessIndexValidationLayer>( inner ) }; } ) ) );
-        return true;
-    }
-
-    const sw::DevFeatureRegistration kValidationLayer{ "ValidationLayer", &attachValidationLayer };
-} // namespace
 
 // 기능이 더한 데코레이터는 프레임 경계에서 사슬에 들고, 기능이 빠지면 바로 허물어진다.
 SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )

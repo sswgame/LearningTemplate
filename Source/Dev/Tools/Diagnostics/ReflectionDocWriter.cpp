@@ -44,10 +44,10 @@ namespace sw
             }
 
             /** @brief 문서 안 이동 고리 이름입니다(`sw::Foo` → `sw-foo`). */
-            static string makeAnchor( const string_view fqn )
+            static string makeAnchor( const string_view fullyQualifiedName )
             {
                 string anchor;
-                for ( const utf8 character : fqn )
+                for ( const utf8 character : fullyQualifiedName )
                 {
                     const bool bAnchorCharacter = CharUtil::isLower( character ) || CharUtil::isDigit( character ) || character == '_';
                     const bool bSeparatorStart  = character == ':' && ( anchor.empty() || anchor.back() != '-' );
@@ -163,8 +163,8 @@ namespace sw
     {
         ReflectionDocWriterInternal::MarkdownBuilder out;
         out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
-        if ( type._parentFQN.empty() == false )
-            out.appendFormat( "- 부모: `%#`\n", type._parentFQN.c_str() );
+        if ( type._parentFullyQualifiedName.empty() == false )
+            out.appendFormat( "- 부모: `%#`\n", type._parentFullyQualifiedName.c_str() );
         if ( type.hasFlag( TypeDescFlag::kAbstract ) )
             out.append( "- Abstract\n" );
         if ( type._addComponent != nullptr )

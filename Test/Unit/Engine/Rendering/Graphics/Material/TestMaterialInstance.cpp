@@ -58,6 +58,63 @@ namespace
 </MaterialDef>
 )";
     };
+
+    struct MaterialInstanceSwitchTestUtil
+    {
+        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
+        static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_QUALITY_SWITCH</item>
+		</_alwaysDefines>
+		<_staticSwitches>
+			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
+			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
+		</_staticSwitches>
+	</_permutations>
+</MaterialDef>
+)";
+    };
+
+    struct MaterialInstanceKeywordValueTestUtil
+    {
+        /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
+        static constexpr const utf8* kKeywordValueMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
+		<item name="_detailMask" type="Bool" defaultValue="0" shaderKeyword="MATERIAL_DETAIL_MASK"/>
+	</_properties>
+</MaterialDef>
+)";
+    };
+
+    struct MaterialInstanceReloadTestUtil
+    {
+        /** @brief 런타임 스위치(Detail, 끔 · 끔 키워드 없음)와 값 칸을 선언한 부모입니다. %# 는 스위치 키워드 · 색 기본값입니다. */
+        static string makeParent( const utf8* pKeyword, const utf8* pColor )
+        {
+            StringBuilder text;
+            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="%#"/>
+		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_staticSwitches>
+			<item name="Detail" keyword="%#" bEnabled="0" bShaderFeature="0"/>
+		</_staticSwitches>
+	</_permutations>
+</MaterialDef>
+)",
+                               pColor, pKeyword );
+            return text.toString();
+        }
+    };
 } // namespace
 
 /**
@@ -243,30 +300,6 @@ SW_TEST_CASE( MaterialInstanceTest, TextureCountDefineReplacesPassValue )
     SW_EXPECT_EQUAL( string( "MATERIAL_ALPHA_CUTOFF" ), defines[3] );
 }
 
-namespace
-{
-    struct MaterialInstanceSwitchTestUtil
-    {
-        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
-        static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_alwaysDefines>
-			<item>MATERIAL_QUALITY_SWITCH</item>
-		</_alwaysDefines>
-		<_staticSwitches>
-			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
-			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
-		</_staticSwitches>
-	</_permutations>
-</MaterialDef>
-)";
-    };
-} // namespace
-
 /**
  * @brief [MaterialInstanceTest] 키워드는 부모가 선언한 런타임 스위치만 받는다 — 모르는 이름 · 에셋 전용 스위치는 오류이고 퍼뮤테이션이 그대로다
  * @details 변이: 이름 검사를 지우면 `MATERIAL_TAG_BENCH_CHURN` 같은 쿠킹하지 않은 define 이 퍼뮤테이션에 섞여(배포에서 대체 해시) 해시 줄이 진다.
@@ -428,22 +461,6 @@ SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlat
     SW_EXPECT_TRUE( material->getPermutationHash() == noCapHash );
 }
 
-namespace
-{
-    struct MaterialInstanceKeywordValueTestUtil
-    {
-        /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
-        static constexpr const utf8* kKeywordValueMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
-		<item name="_detailMask" type="Bool" defaultValue="0" shaderKeyword="MATERIAL_DETAIL_MASK"/>
-	</_properties>
-</MaterialDef>
-)";
-    };
-} // namespace
-
 /**
  * @brief [MaterialInstanceTest] 키워드를 내는 Bool 칸은 값 API 가 오류로 거절해 define · 해시가 그대로다. 런타임 전환은 부모가 선언한 런타임 스위치(`enableKeyword`)로, 고정한 값은 자식 머티리얼로만 된다
  * @details 변이: 값 API 가 키워드 칸을 받으면(예전) 쿠킹하지 않은 `MATERIAL_DETAIL_MASK` 조합이 생겨 해시 줄이 진다.
@@ -471,32 +488,6 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
     SW_EXPECT_TRUE( runtime->enableKeyword( hashed_string( "Detail" ) ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( runtime->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
 }
-
-namespace
-{
-    struct MaterialInstanceReloadTestUtil
-    {
-        /** @brief 런타임 스위치(Detail, 끔 · 끔 키워드 없음)와 값 칸을 선언한 부모입니다. %# 는 스위치 키워드 · 색 기본값입니다. */
-        static string makeParent( const utf8* pKeyword, const utf8* pColor )
-        {
-            StringBuilder text;
-            text.appendFormat( R"(<MaterialDef formatVersion="0" name="Reload" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
-	<_properties>
-		<item name="_color" type="Color" defaultValue="%#"/>
-		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
-	</_properties>
-	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_staticSwitches>
-			<item name="Detail" keyword="%#" bEnabled="0" bShaderFeature="0"/>
-		</_staticSwitches>
-	</_permutations>
-</MaterialDef>
-)",
-                               pColor, pKeyword );
-            return text.toString();
-        }
-    };
-} // namespace
 
 /**
  * @brief [MaterialInstanceTest] 부모를 다시 읽으면 인스턴스의 정의 · 렌더 사본이 새 부모를 따른다 — 부모 자신의 해시가 같아도(덮은 스위치의 키워드 이름만 바뀜) 옛 define 을 쥐지 않는다

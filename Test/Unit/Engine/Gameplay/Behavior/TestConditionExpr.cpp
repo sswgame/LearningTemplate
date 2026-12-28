@@ -98,6 +98,64 @@ namespace
     SW_CONDITION( testSeed, EmptyParams, &XTestUtil::readSeed );
     SW_GAME_ACTION( TestCount, "test.count", EmptyParams, &XTestUtil::runCount );
     SW_GAME_ACTION( TestName, "test.name", ConditionNameParams, &XTestUtil::runName );
+
+    /** @brief 제어 블록을 주어진 버퍼에 두는 할당기입니다 — 일부러 남기는(놓지 않는) 공유 포인터가 힙 누수로 남지 않게 한다. */
+    template <typename T>
+    struct BufferAllocator
+    {
+        using value_type = T;
+
+        uint8* _pBuffer;
+        size_t _size;
+
+        BufferAllocator( uint8* pBuffer, size_t size )
+            : _pBuffer{ pBuffer }
+            , _size{ size }
+        {
+        }
+        template <typename U>
+        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(misc-explicit-constructor): 할당기 되묶기 규칙이다
+            : _pBuffer{ other._pBuffer }
+            , _size{ other._size }
+        {
+        }
+        T* allocate( size_t count )
+        {
+            SW_ASSERT( count * sizeof( T ) <= _size );
+            return reinterpret_cast<T*>( _pBuffer );
+        }
+        void deallocate( T* /*pItem*/, size_t /*count*/ ) {}
+        template <typename U>
+        bool operator==( const BufferAllocator<U>& other ) const
+        {
+            return _pBuffer == other._pBuffer;
+        }
+        template <typename U>
+        bool operator!=( const BufferAllocator<U>& other ) const
+        {
+            return _pBuffer != other._pBuffer;
+        }
+    };
+
+    /** @brief 놓일 때 수를 셉니다(값의 해제 코드가 불렸다). */
+    struct CountingDeleter
+    {
+        int32* _pCount;
+        void   operator()( const void* /*pValue*/ ) const { ++*_pCount; }
+    };
+
+    template <uint32 Index>
+    struct OverflowTestSlot
+    {
+        using Type                      = TestValues;
+        static constexpr uint32 kSlotID = 0x4F560000u + Index;
+    };
+
+    template <size_t... Index>
+    void fillOverflowTestSlots( GameplayContext& inoutContext, TestValues& values, std::index_sequence<Index...> )
+    {
+        ( inoutContext.set<OverflowTestSlot<static_cast<uint32>( Index )>>( &values ), ... );
+    }
 } // namespace
 
 /** @brief [ConditionExprTest] 우선순위 · 괄호 · 부정 · 비교 · 음수 · 소수. 빈 식은 참이다 */
@@ -349,54 +407,6 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     SW_EXPECT_FALSE( assigned.evaluate( context._world ) );
 }
 
-namespace
-{
-    /** @brief 제어 블록을 주어진 버퍼에 두는 할당기입니다 — 일부러 남기는(놓지 않는) 공유 포인터가 힙 누수로 남지 않게 한다. */
-    template <typename T>
-    struct BufferAllocator
-    {
-        using value_type = T;
-
-        uint8* _pBuffer;
-        size_t _size;
-
-        BufferAllocator( uint8* pBuffer, size_t size )
-            : _pBuffer{ pBuffer }
-            , _size{ size }
-        {
-        }
-        template <typename U>
-        BufferAllocator( const BufferAllocator<U>& other ) // NOLINT(misc-explicit-constructor): 할당기 되묶기 규칙이다
-            : _pBuffer{ other._pBuffer }
-            , _size{ other._size }
-        {
-        }
-        T* allocate( size_t count )
-        {
-            SW_ASSERT( count * sizeof( T ) <= _size );
-            return reinterpret_cast<T*>( _pBuffer );
-        }
-        void deallocate( T* /*pItem*/, size_t /*count*/ ) {}
-        template <typename U>
-        bool operator==( const BufferAllocator<U>& other ) const
-        {
-            return _pBuffer == other._pBuffer;
-        }
-        template <typename U>
-        bool operator!=( const BufferAllocator<U>& other ) const
-        {
-            return _pBuffer != other._pBuffer;
-        }
-    };
-
-    /** @brief 놓일 때 수를 셉니다(값의 해제 코드가 불렸다). */
-    struct CountingDeleter
-    {
-        int32* _pCount;
-        void   operator()( const void* /*pValue*/ ) const { ++*_pCount; }
-    };
-} // namespace
-
 /**
  * @brief [ConditionExprTest] 등록 줄이 빠진 뒤 놓이는 칸 값은 해제 코드를 부르지 않는다 — 그 코드는 내린 이미지에 있다(감사 S-14). 줄이 살아 있으면 평소처럼 놓는다.
  */
@@ -469,22 +479,6 @@ SW_TEST_CASE( ConditionExprTest, AppendCompareOnAnEmptyExpressionComparesOne )
     equalZero.appendCompare( CompareOp::Equal, 0.0 );
     SW_EXPECT_FALSE( equalZero.evaluate( context ) );
 }
-
-namespace
-{
-    template <uint32 Index>
-    struct OverflowTestSlot
-    {
-        using Type                      = TestValues;
-        static constexpr uint32 kSlotID = 0x4F560000u + Index;
-    };
-
-    template <size_t... Index>
-    void fillOverflowTestSlots( GameplayContext& inoutContext, TestValues& values, std::index_sequence<Index...> )
-    {
-        ( inoutContext.set<OverflowTestSlot<static_cast<uint32>( Index )>>( &values ), ... );
-    }
-} // namespace
 
 /**
  * @brief [ConditionExprTest] `GameplayContext` 의 칸 표가 차면 새 칸을 적지 않고 오류로 알리며, 표 뒤의 값(씨앗)을 덮지 않는다

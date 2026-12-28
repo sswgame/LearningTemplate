@@ -85,6 +85,27 @@ namespace
             table[RHIFormat::ETC2_RGBA8_UNORM_SRGB]._native = 0u;
         return table;
     }
+
+    /** @brief 역매핑을 보는 작은 백엔드 표입니다. */
+    struct NativeFormatRow
+    {
+        uint32 _native;
+    };
+
+    /** @brief 형식마다 다른 값(100 + 번호)을 두고 R8G8B8A8 은 37, B8G8R8A8 은 44, Unknown 은 0 인 표입니다. */
+    constexpr EnumArray<RHIFormat, NativeFormatRow> makeNativeTable()
+    {
+        EnumArray<RHIFormat, NativeFormatRow> table;
+        for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+        {
+            table[format]._native = 100u + static_cast<uint32>( format );
+        }
+        table[RHIFormat::Unknown]._native        = 0u;
+        table[RHIFormat::R8G8B8A8_UNORM]._native = 37u;
+        table[RHIFormat::B8G8R8A8_UNORM]._native = 44u;
+        return table;
+    }
+    constexpr EnumArray<RHIFormat, NativeFormatRow> kNativeRows = makeNativeTable();
 } // namespace
 
 /** @brief [RHIFormatInfoTest] 백엔드 표 검사는 sRGB 줄이 선형 값을 다시 쓰거나 빠진 표를 거절하고, 둘 다 없는 형식은 받습니다(DX 의 ASTC 자리). */
@@ -138,30 +159,6 @@ SW_TEST_CASE( RHIFormatInfoTest, SwapChainPickReportsTheAdoptedFormat )
     SW_EXPECT_FALSE( RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{ depthOnlyArray } ).has_value() );
     SW_EXPECT_FALSE( RHIFormatInfo::pickSwapChainFormat( RHIFormat::R8G8B8A8_UNORM, span<const RHIFormat>{} ).has_value() );
 }
-
-namespace
-{
-    /** @brief 역매핑을 보는 작은 백엔드 표입니다. */
-    struct NativeFormatRow
-    {
-        uint32 _native;
-    };
-
-    /** @brief 형식마다 다른 값(100 + 번호)을 두고 R8G8B8A8 은 37, B8G8R8A8 은 44, Unknown 은 0 인 표입니다. */
-    constexpr EnumArray<RHIFormat, NativeFormatRow> makeNativeTable()
-    {
-        EnumArray<RHIFormat, NativeFormatRow> table;
-        for ( const RHIFormat format : EnumRange<RHIFormat>{} )
-        {
-            table[format]._native = 100u + static_cast<uint32>( format );
-        }
-        table[RHIFormat::Unknown]._native        = 0u;
-        table[RHIFormat::R8G8B8A8_UNORM]._native = 37u;
-        table[RHIFormat::B8G8R8A8_UNORM]._native = 44u;
-        return table;
-    }
-    constexpr EnumArray<RHIFormat, NativeFormatRow> kNativeRows = makeNativeTable();
-} // namespace
 
 /** @brief [RHIFormatInfoTest] 백엔드 표의 역매핑은 정방향 표 하나로 찾고, 없는 값과 Unknown 행은 찾지 못합니다. */
 SW_TEST_CASE( RHIFormatInfoTest, NativeReverseLookupUsesTheForwardTable )

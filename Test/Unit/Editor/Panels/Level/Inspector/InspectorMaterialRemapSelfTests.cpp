@@ -46,36 +46,36 @@ namespace sw::editor
             {
                 static test::TestStep runExtractAndClear( test::TestStepContext& context )
                 {
-                    MaterialRemapTestState& probe = context.getTestState<MaterialRemapTestState>();
+                    MaterialRemapTestState& testState = context.getTestState<MaterialRemapTestState>();
                     if ( context.getStepIndex() == 0 )
-                        return probe.start( context );
+                        return testState.start( context );
                     string woodText;
-                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( probe._sideFolder, "wood" ), woodText ); // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
+                    (void)FileUtil::readOptionalTextFile( ModelImportMaterial::makeSlotPath( testState._sideFolder, "wood" ), woodText ); // 다시 임포트가 바꿔 쓰는 사이라 못 읽으면 다음에 다시 본다
                     const string wood      = DataInheritance::findBasePath( woodText );
-                    const string woodRemap = DataInheritance::findBasePath( ModelImportMaterial::makeRemapMaterialText( "wood", probe._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
-                    if ( probe._phase == Phase::WaitExtracted )
+                    const string woodRemap = DataInheritance::findBasePath( ModelImportMaterial::makeRemapMaterialText( "wood", testState._woodRemap ) ); // 부모 참조는 에셋 id 로 풀려 나온다
+                    if ( testState._phase == Phase::WaitExtracted )
                     {
                         const bool bApplied = wood == woodRemap;
-                        if ( bApplied == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
+                        if ( bApplied == false && context.getStepIndex() - testState._phaseStep < kMaxWaitSteps )
                             return test::TestStep::WaitStable;
                         if ( context.expect( bApplied, "the reimport after Extract Materials did not point the slot at the extracted material" ) == false )
-                            return probe.finish();
-                        (void)probe._model.refresh( kSourceID );
-                        if ( context.expect( probe._model.clearMaterialRemap( string_view{} ), "Clear All Remaps failed" ) == false )
-                            return probe.finish();
-                        probe._phase     = Phase::WaitCleared;
-                        probe._phaseStep = context.getStepIndex();
+                            return testState.finish();
+                        (void)testState._model.refresh( kSourceID );
+                        if ( context.expect( testState._model.clearMaterialRemap( string_view{} ), "Clear All Remaps failed" ) == false )
+                            return testState.finish();
+                        testState._phase     = Phase::WaitCleared;
+                        testState._phaseStep = context.getStepIndex();
                         return test::TestStep::WaitStable;
                     }
                     const bool bReverted = wood.empty() == false && ( wood == woodRemap ) == false; // 만든 머티리얼은 엔진 견본을 부모로 든다
-                    if ( bReverted == false && context.getStepIndex() - probe._phaseStep < kMaxWaitSteps )
+                    if ( bReverted == false && context.getStepIndex() - testState._phaseStep < kMaxWaitSteps )
                         return test::TestStep::WaitStable;
                     (void)context.expect( bReverted, "the reimport after clearing the remap did not bring back the generated material" );
-                    (void)probe._model.refresh( kSourceID );
-                    const bool bNoRemap = probe._model.getMaterialSlots().size() == 2 && probe._model.getMaterialSlots()[0]._material.empty() && probe._model.getMaterialSlots()[1]._material.empty();
+                    (void)testState._model.refresh( kSourceID );
+                    const bool bNoRemap = testState._model.getMaterialSlots().size() == 2 && testState._model.getMaterialSlots()[0]._material.empty() && testState._model.getMaterialSlots()[1]._material.empty();
                     (void)context.expect( bNoRemap, "the material table still shows a remap after Clear All Remaps" );
-                    (void)context.expect( FileUtil::exists( ModelMaterialExtract::makeExtractPath( probe._sourcePath, "wood" ) ), "clearing the remap removed the extracted material" );
-                    return probe.finish();
+                    (void)context.expect( FileUtil::exists( ModelMaterialExtract::makeExtractPath( testState._sourcePath, "wood" ) ), "clearing the remap removed the extracted material" );
+                    return testState.finish();
                 }
 
             private:

@@ -201,11 +201,11 @@ namespace sw
      */
     struct SW_API EditorMetadataRowTable
     {
-        const utf8*              _pFqn; ///< 타입 · 열거형 FQN(`TypeInfo::_fullyQualifiedName`)
+        const utf8*              _pFullyQualifiedName; ///< 타입 · 열거형 FQN(`TypeInfo::_fullyQualifiedName`)
         const EditorMetadataRow* _pRow;
         uint32                   _rowCount;
 
-        const utf8* getEntryName() const { return _pFqn; }
+        const utf8* getEntryName() const { return _pFullyQualifiedName; }
     };
 
     /**

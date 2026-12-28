@@ -293,8 +293,8 @@ namespace sw
         unordered_map<hashed_string, const PropertyInfo*> _nameToProperty;
         unordered_map<hashed_string, const FunctionInfo*> _nameToMethod;
         /**
-         * @brief `_parentFQN` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
-         * @details `isDerivedFrom` 이 조상마다 `findType(_parentFQN)`(shared_mutex 잠금과 해시맵 조회)을 부르지 않도록,
+         * @brief `_parentFullyQualifiedName` 을 한 번 찾아 둔 부모 `TypeInfo` 입니다. 없거나 아직 찾지 못했으면 nullptr 입니다.
+         * @details `isDerivedFrom` 이 조상마다 `findType(_parentFullyQualifiedName)`(shared_mutex 잠금과 해시맵 조회)을 부르지 않도록,
          *          등록 배치가 끝날 때(`TypeRegistry::relinkAffectedLocked`) 한 번 찾아 둔다. 그러면 조상을 따라가는 비용은 포인터 역참조 몇 번이다.
          *
          *          레지스트리에 든 타입은 쓰기 쪽만 이 값을 바꾼다. 등록 · 별칭 · 해제가 바뀐 타입과 자손의 부모를 독점 잠금 안에서 이름으로 다시 찾아
@@ -304,7 +304,7 @@ namespace sw
          */
         mutable TypeParentLink _parentLink;
         /**
-         * @brief `_parentFQN` 을 이름으로 찾아 봤지만 찾지 못했던 때의 타입 테이블 세대입니다. 0 이면 아직 찾아 보지 않았습니다. 레지스트리 밖 사본만 씁니다.
+         * @brief `_parentFullyQualifiedName` 을 이름으로 찾아 봤지만 찾지 못했던 때의 타입 테이블 세대입니다. 0 이면 아직 찾아 보지 않았습니다. 레지스트리 밖 사본만 씁니다.
          * @details 등록되지 않은 기반 타입은 이름만 적혀 있다. 부모를 물을 때마다(계층 프로퍼티 조회, 이름 따라가기, 기본값 체인 수집)
          *          레지스트리를 잠그고 다시 찾지 않도록, 세대가 같으면 결과도 같으므로 세대를 적어 두고 등록이나 해제로 세대가 바뀔 때만 다시 찾는다.
          */
@@ -378,7 +378,7 @@ namespace sw
         const LayoutSchemaBase* _pLayoutSchema;
         hashed_string           _name;
         hashed_string           _fullyQualifiedName;
-        hashed_string           _parentFQN;
+        hashed_string           _parentFullyQualifiedName;
         hashed_string           _moduleName;
         vector<PropertyInfo>    _propertyList;
         vector<FunctionInfo>    _methods;
@@ -484,8 +484,8 @@ namespace sw
         void computeDerivedFlags( const TypeResolver& resolver );
         /** @brief 판정을 구했는지입니다(`computeDerivedFlags`). 레지스트리에 든 살아 있는 타입은 늘 true 입니다. */
         bool hasDerivedFlags() const { return ( _derived._derivedFlags.load( std::memory_order_acquire ) & kDerivedFlagsBuilt ) != 0; }
-        /** @brief 이 타입이 targetFqn 이거나 그 파생이면 true 입니다. 부모가 등록되지 않았어도 `_parentFQN` 이 같으면 true 입니다. */
-        bool isDerivedFrom( const hashed_string& targetFqn ) const;
+        /** @brief 이 타입이 targetFullyQualifiedName 이거나 그 파생이면 true 입니다. 부모가 등록되지 않았어도 `_parentFullyQualifiedName` 이 같으면 true 입니다. */
+        bool isDerivedFrom( const hashed_string& targetFullyQualifiedName ) const;
         /**
          * @brief 이 타입이 pTarget 이거나 그 파생이면 true 입니다. 인라인 함수이며, 조상 테이블이 있으면 로드 두 번과 비교 한 번으로 끝납니다.
          * @details 캐스트의 핫패스라 DLL 경계를 넘지 않는다. 양쪽 모두 테이블이 있으면 `테이블[pTarget 의 깊이] == pTarget 의 이름` 으로 끝난다.
@@ -541,7 +541,7 @@ namespace sw
          * @brief 자기 이름 맵(아직 없을 때만)을 짓고, 상속 병합 목록 · 그 이름 맵을 지금의 부모 사슬로 새 판으로 지어 발행합니다.
          * @details 레지스트리에 든 타입은 `TypeRegistry` 가 독점 잠금 안에서 부른다(`relinkAffectedLocked` — 사슬 걷기는 레지스트리 타입에서 잠그지 않는다). 레지스트리를
          *          다시 잠그거나 로그를 남기지 않는다. 사슬의 단계마다 자기 선언 목록만 접어 넣으므로(부모의 병합 목록을 읽지 않는다) 같은 배치에서 부모가 아직
-         *          다시 지어지지 않았어도 답이 같다. 사슬이 순환하면(`_parentFQN` 이 자손을 가리키는 핫 리로드) 자기 목록만 둔다 — 오류 로그는 잠금 밖
+         *          다시 지어지지 않았어도 답이 같다. 사슬이 순환하면(`_parentFullyQualifiedName` 이 자손을 가리키는 핫 리로드) 자기 목록만 둔다 — 오류 로그는 잠금 밖
          *          `TypeRegistry::rebuildAffected` 가 남긴다. 판정(POD · 세이브 · 검증)은 부르는 쪽이 이어서 구한다.
          */
         void rebuildDerivedCaches();

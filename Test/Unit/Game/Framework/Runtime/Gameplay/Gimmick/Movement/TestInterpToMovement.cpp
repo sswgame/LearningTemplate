@@ -104,14 +104,14 @@ namespace
 /** @brief [InterpToMovementTest] 바닥은 같은 프레임에 알린 서버 틱의 자리에 선다 — 알리는 차이가 프레임마다 바뀌어 한 프레임 늦으면 어긋난다 */
 SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
 {
-    TickedMoverOrderFixture rig;
+    TickedMoverOrderFixture fixture;
     // 첫 프레임에 바닥이 선행 조건을 건다(틱 중 등록은 틱 뒤에 든다). 그 뒤 프레임부터 순서가 맞아야 한다.
-    rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
+    fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
     for ( uint32 frame = 0; frame < 4; ++frame )
     {
-        rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
-        const float32 expectedX = TickedMoverOrderFixture::computeExpectedX( rig._pSource->_lastServerTick );
-        for ( const SceneComponent* pRoot : rig._moverRoots )
+        fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
+        const float32 expectedX = TickedMoverOrderFixture::computeExpectedX( fixture._pSource->_lastServerTick );
+        for ( const SceneComponent* pRoot : fixture._moverRoots )
         {
             SW_EXPECT_NEAR( expectedX, pRoot->getWorldPosition()._x, 1.0e-4f );
         }

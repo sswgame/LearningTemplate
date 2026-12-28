@@ -51,7 +51,7 @@ namespace sw
         return LayoutSerializer::computeSchemaHash( LayoutSerializer::kVersion, canonical.view(), {} );
     }
 
-    vector<string> OnlineProtocolEntry::collectEnumNames( const hashed_string& enumFqn, const int32 count )
+    vector<string> OnlineProtocolEntry::collectEnumNames( const hashed_string& enumFullyQualifiedName, const int32 count )
     {
         vector<string> names;
         if ( count == 0 )
@@ -59,9 +59,9 @@ namespace sw
         // 해시는 핸드셰이크 때(타입 등록이 끝난 뒤) 계산하므로 레지스트리와 로거가 있다
         for ( int32 index = 0; index < count; ++index )
         {
-            const utf8* pName = EnumNameCache::findEnumName( enumFqn, index );
+            const utf8* pName = EnumNameCache::findEnumName( enumFullyQualifiedName, index );
             if ( pName == nullptr )
-                reportFatalError( "Online method table '%#' has no reflected name for value %# - add ENUM() and a trailing Count enumerator to it", enumFqn.c_str(), index );
+                reportFatalError( "Online method table '%#' has no reflected name for value %# - add ENUM() and a trailing Count enumerator to it", enumFullyQualifiedName.c_str(), index );
             names.push_back( pName );
         }
         return names;

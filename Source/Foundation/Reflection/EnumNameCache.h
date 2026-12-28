@@ -23,7 +23,7 @@ namespace sw
 {
 
     /**
-     * @brief 열거형 하나의 `findEnumByTypeFqn` 결과를 타입 테이블 세대와 함께 기록해 두는 캐시입니다.
+     * @brief 열거형 하나의 `findEnumByTypeFullyQualifiedName` 결과를 타입 테이블 세대와 함께 기록해 두는 캐시입니다.
      * @details `EnumInfo` 의 주소는 레지스트리 안에서 고정이지만(묘비), 모듈 해제는 FQN 조회를 nullptr 로 바꾸고 레지스트리 파괴는 객체를 지웁니다.
      *          둘 다 세대(`TypeRegistry::getGeneration`)를 올리므로, 세대가 그대로일 때만 기록한 답을 씁니다. 답과 세대는 한 쌍으로 기록합니다
      *          (`TypeCacheSlot`, `TypeLookupCache` 와 같은 칸). 찾지 못한 답도 기록하고, 열거형 등록 · 별칭이 세대를 올려 다시 찾게 합니다.
@@ -33,10 +33,10 @@ namespace sw
         static constexpr const utf8* kUnknownName = "Unknown"; ///< 표시용 `getEnumName` 이 이름을 찾지 못했을 때 돌려주는 글입니다
 
         /**
-         * @brief @p enumTypeFqn(`typeFqn<E>()` 또는 등록 이름)의 @p value 이름입니다. 엔진 서비스가 없거나 등록되지 않았거나 범위 밖이면 nullptr 입니다.
+         * @brief @p enumTypeFullyQualifiedName(`typeFullyQualifiedName<E>()` 또는 등록 이름)의 @p value 이름입니다. 엔진 서비스가 없거나 등록되지 않았거나 범위 밖이면 nullptr 입니다.
          * @details 표시용 `getEnumName<E>` 과 달리 대신 쓸 이름이 없습니다. 형식을 실행 중에만 아는 곳(프로퍼티 그리드)과, 이름이 와이어 해시에 들어가는 곳(`OnlineProtocolEntry::computeMethodHash`)처럼 없으면 멈춰야 하는 쪽이 씁니다.
          */
-        static const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value );
+        static const utf8* findEnumName( const hashed_string& enumTypeFullyQualifiedName, int64 value );
 
         /** @brief @p pInfo 의 값 @p value 에 적은 표시 메타(`ENUMERATOR( … )`)입니다. 정보가 없거나 범위 밖이거나 적지 않았거나 배포(메타 없음)면 기본값입니다. 템플릿 `EnumNameCache::getEnumeratorEditorMetadata` 를 씁니다. */
         static const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value );
@@ -45,13 +45,13 @@ namespace sw
          * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
          * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
          */
-        static void reportMissing( const hashed_string& enumTypeFqn );
+        static void reportMissing( const hashed_string& enumTypeFullyQualifiedName );
 
         /**
          * @brief @p pInfo 의 값 @p value 에 적은 고정 글(`ENUMERATOR( Text = … )`)입니다. 정보가 없거나 선언된 열거자가 아니거나 글을 적지 않은 열거형이면 치명 오류로 멈춥니다. 템플릿 `getEnumText` 를 씁니다.
          * @details 글은 와이어 · 데이터에 나가는 값이라 대신 쓸 글이 없다(`getEnumName` 의 `"Unknown"` 같은 표시용 대체를 두면 그 글이 저장 · 전송된다).
          */
-        static const utf8* requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFqn );
+        static const utf8* requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFullyQualifiedName );
 
         /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
         template <typename E>
@@ -59,7 +59,7 @@ namespace sw
         {
             static_assert( std::is_enum_v<E>, "EnumNameCache::findEnumInfo requires an enum type" );
             static const EnumNameCache s_cache;
-            return s_cache.find( typeFqn<E>() );
+            return s_cache.find( typeFullyQualifiedName<E>() );
         }
 
         /** @brief @p value 의 표시 메타(`ENUMERATOR( Color = … )`)입니다. 에디터가 값마다 색 · 단위 · 기호를 switch 로 고르지 않고 이것을 읽는다. 표시 글은 `LocalizedText::findEnum` 이다. */
@@ -71,8 +71,8 @@ namespace sw
 
         TypeCacheSlot<EnumInfo> _slot;
 
-        /** @brief @p enumTypeFqn 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
-        const EnumInfo* find( const hashed_string& enumTypeFqn ) const;
+        /** @brief @p enumTypeFullyQualifiedName 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
+        const EnumInfo* find( const hashed_string& enumTypeFullyQualifiedName ) const;
     };
 
     /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
@@ -95,7 +95,7 @@ namespace sw
         int64           value{ 0 };
         if ( pInfo == nullptr )
         {
-            EnumNameCache::reportMissing( typeFqn<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
+            EnumNameCache::reportMissing( typeFullyQualifiedName<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
             return nullopt;
         }
         if ( pInfo->tryParse( text, value ) == false )
@@ -110,7 +110,7 @@ namespace sw
     template <typename E>
     const utf8* getEnumText( E value )
     {
-        return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), typeFqn<E>() );
+        return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), typeFullyQualifiedName<E>() );
     }
 
     /** @brief 고정 글(`ENUMERATOR( Text = … )`, 철자 그대로)을 값으로 읽습니다. 모르는 글 · 등록되지 않은 열거형이면 빈 값입니다(뒤쪽은 `EnumNameCache::reportMissing` 오류도 남긴다). 열거자 이름은 받지 않는다. */
@@ -121,7 +121,7 @@ namespace sw
         int64           value{ 0 };
         if ( pInfo == nullptr )
         {
-            EnumNameCache::reportMissing( typeFqn<E>() );
+            EnumNameCache::reportMissing( typeFullyQualifiedName<E>() );
             return nullopt;
         }
         if ( pInfo->tryParseDeclaredText( text, value ) == false )

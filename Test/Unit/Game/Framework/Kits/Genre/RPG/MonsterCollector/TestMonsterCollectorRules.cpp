@@ -251,6 +251,17 @@ namespace
             return restored.readState( reading );
         }
     };
+
+    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투는 기본 생성자가 없어 setup 에서 채웁니다. */
+    struct MonsterBattleRun
+    {
+        sw::optional<sw::MonsterBattle> _battle{};
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.value( *_battle );
+        }
+    };
 } // namespace
 
 /**
@@ -1632,20 +1643,6 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogReportsUnknownReferences )
 </MonsterCollectorCatalog>)",
                                                    "MonsterTest" ) );
 }
-
-namespace
-{
-    /** @brief 결정성 도우미가 기본 생성하는 묶음입니다. 전투는 기본 생성자가 없어 setup 에서 채웁니다. */
-    struct MonsterBattleRun
-    {
-        sw::optional<sw::MonsterBattle> _battle{};
-
-        SW_DECLARE_STATE_IO_IN_PLACE()
-        {
-            io.value( *_battle );
-        }
-    };
-} // namespace
 
 /**
  * @brief [MonsterCollectorRulesTest] 결정성: 같은 행동이면 순서 · 피해(난수 폭 · 급소) · 상태이상 · 날씨 · 교체 · 기절 뒤 교체가 같은 바이트를 내고, 중간 저장에서 이어도 같다
