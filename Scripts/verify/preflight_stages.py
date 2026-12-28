@@ -22,12 +22,11 @@ from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD,
 from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
 from verify.verify_record import make_ctest_name_regex
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
-from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, read_lines
+from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, list_failed_cases, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER, make_one_line
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option, read_json_object
 from common.config_file import read_json
 from common.file_store import replace_text_atomically
-from common.key_tables import ReportKey, ReportType, read_test_report
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
 from common.script_command import read_preset_variables
@@ -276,26 +275,20 @@ class ServerUnitJob(CpuFailedTestsJob):
             shell.write_line(f"server unit {shard} exit={code}")
             shell.show_matches(log, "case run")
             shell.show_result_line(log)
-            return [] if code == 0 else self.list_failed_cases(report) or None
+            return [] if code == 0 else list_failed_cases(report) or None   # 이름이 없으면 칸을 지워 다음 실행이 전체를 돈다
 
         results = shell.run_together(run_shard, [f"{index}/{shard_count}" for index in range(shard_count)], min(shard_count, shell.count_ctest_jobs(SERVER.preset)))
         # 이름을 모르는 진 몫이 하나라도 있으면 칸을 비운다 — 아는 이름만 적으면 다음 실행이 그 몫을 돌지 않는다
         shell.record_failed_tests(self.failed_record, [] if None in results else [case for result in results if result is not None for case in result])
+        for index, result in enumerate(results):   # 실패 요약에 케이스 이름을 — 적지 않으면 "갈래가 졌다" 한 줄뿐이라 로그 넷을 열어야 안다
+            for case in [f"server unit 몫 {index}(보고 없이 졌다)"] if result is None else result:
+                shell.record_failure(case, "UnitTest", "서버 단위 테스트가 졌다", log=f"build/{SERVER.preset}/Testing/Logs/verify.unit.{index}.log")
         if any(result != [] for result in results):
             return False
 
         # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
         # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
         return BuildStage.record not in shell.skipped_records or _run_shipping_check(shell)
-
-    @staticmethod
-    def list_failed_cases(report: Path) -> list[str]:
-        """보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이라 칸을 지워 다음 실행이 전체를 돈다."""
-        try:
-            item_list = read_test_report(report, ReportType.UnitTest)[ReportKey.items]
-        except (OSError, ValueError, KeyError):
-            return []
-        return [str(item[ReportKey.name]) for item in item_list if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
 
 
 class ExtensionTestsJob(Job):
