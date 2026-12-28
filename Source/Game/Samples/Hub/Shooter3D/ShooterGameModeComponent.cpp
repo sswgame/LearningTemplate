@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
@@ -521,7 +522,7 @@ namespace sw
                 continue;
             const float32 distance = float3::getDistance( pBody->getWorldPosition(), center );
             if ( distance < radius )
-                pPlayer->takeDamage( barrel.getDamage() * ( 1.0f - distance / radius ) );
+                pPlayer->takeDamage( barrel.getDamage() * GimmickUtil::computeBlastScale( distance, radius, 0.0f ) );
         }
     }
 

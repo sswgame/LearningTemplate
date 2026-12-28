@@ -127,8 +127,6 @@ namespace sw
             }
             /** @brief 받은 스트림 연결의 상한을 엔드포인트 자리의 몇 배로 두는지입니다 — 접속 절차 중이거나 끊긴 것을 아직 모르는 연결이 자리를 다 쓰지 않게. */
             static constexpr int32 kStreamConnectionsPerSlot = 2;
-            /** @brief 비율(0~1)을 백분율로 바꾸는 배수입니다. */
-            static constexpr float32 kPercent = 100.0f;
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
             /** @brief 와이어 버전(32 비트)을 적는 16 진 자릿수입니다. */
@@ -151,7 +149,7 @@ namespace sw
                     report._resentMessageCount += stats._resentMessageCount;
                     report._sentBytesPerSecond += stats._sentBandwidth * kBytesPerKilobit;
                     report._receivedBytesPerSecond += stats._receivedBandwidth * kBytesPerKilobit;
-                    report._lossPercent     = MathUtil::max( report._lossPercent, stats._packetLoss * kPercent );
+                    report._lossPercent     = MathUtil::max( report._lossPercent, stats._packetLoss * constant::ratio::kPercent<float32> );
                     report._rttMilliseconds = MathUtil::max( report._rttMilliseconds, stats._rtt * constant::time::kMillisecondsPerSecond );
                 }
                 return report;

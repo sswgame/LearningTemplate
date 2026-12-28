@@ -268,7 +268,7 @@ namespace sw
         const auto isHit = [team, &point, radius]( const ProjectileState& projectile )
         {
             const float3 closest = float3::getClosestPointOnSegment( point, projectile._previousPosition, projectile._position );
-            return projectile._team == team && float3::getDistanceSquared( closest, point ) <= radius * radius;
+            return projectile._team == team && float3::isWithinDistance( closest, point, radius );
         };
         for ( ProjectileState& projectile : _projectiles.getMutableProjectiles() )
         {

@@ -60,11 +60,9 @@ namespace sw::editor
                 return desc._viewBegin + ratio * computeSpan( desc );
             }
 
-            static float64 snapDelta( const EditorTimeline& desc, float64 delta ) { return desc._snap > 0.0 ? MathUtil::round( delta / desc._snap ) * desc._snap : delta; }
-
             static float64 snapTime( const EditorTimeline& desc, float64 time )
             {
-                return MathUtil::clamp( snapDelta( desc, time ), desc._rangeBegin, MathUtil::max( desc._rangeBegin, desc._rangeEnd ) );
+                return MathUtil::clamp( MathUtil::snapToStep( time, desc._snap ), desc._rangeBegin, MathUtil::max( desc._rangeBegin, desc._rangeEnd ) );
             }
 
             static float32 computeTextTop( float32 top, float32 height ) { return top + ( height - ImGui::GetTextLineHeight() ) * 0.5f; }
@@ -528,7 +526,7 @@ namespace sw::editor
                 if ( state._dragItemID == itemID )
                 {
                     if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
-                        state._dragDelta = Internal::snapDelta( *this, static_cast<float64>( pointer._dragDeltas[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span );
+                        state._dragDelta = MathUtil::snapToStep( static_cast<float64>( pointer._dragDeltas[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span, _snap );
                     if ( ImGui::IsItemDeactivated() )
                     {
                         // 놓을 때 한 번 옮긴다(되돌리기 한 단계)

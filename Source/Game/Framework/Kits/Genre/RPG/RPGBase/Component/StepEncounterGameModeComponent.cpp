@@ -17,7 +17,7 @@ namespace sw
 
     bool StepEncounterGameModeComponent::isNear( const float2& target ) const
     {
-        return float2::getDistanceSquared( getGroundPosition(), target ) <= _useRadius * _useRadius;
+        return float2::isWithinDistance( getGroundPosition(), target, _useRadius );
     }
 
     void StepEncounterGameModeComponent::placeWalker( const float2& ground )

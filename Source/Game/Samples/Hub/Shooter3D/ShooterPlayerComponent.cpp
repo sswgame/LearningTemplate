@@ -151,7 +151,7 @@ namespace sw
             static constexpr float32  kPeekBlend                 = 0.5f;                                     ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
             static constexpr float32  kProbeBack                 = 0.2f;                                     ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
             static constexpr float32  kProbeLength               = 0.4f;                                     ///< 그때 쏘는 광선 길이(m)
-            static constexpr float32  kBlastFalloff              = 0.5f;                                     ///< 폭발 반경 끝에서 줄어드는 피해 비율
+            static constexpr float32  kSelfBlastScale            = 0.5f;                                     ///< 자기가 던진 폭발에 받는 피해 비율
             static constexpr float32  kBodyCenterHeight          = 1.0f;                                     ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
             static constexpr Duration kFireTick                  = Duration::fromMilliseconds( 500 );        ///< 불 지대가 피해를 주는 간격
             static constexpr Duration kPredictHorizon            = Duration::fromSeconds( 2.0 );             ///< 예상 탄착을 내다보는 비행 시간
@@ -1402,7 +1402,7 @@ namespace sw
             }
             const float32 selfDistance = ( getEyePosition() - position ).getLength();
             if ( selfDistance < radius )
-                takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kBlastFalloff * ( 1.0f - selfDistance / radius ) );
+                takeDamage( pDef->_damage * ShooterPlayerComponentInternal::kSelfBlastScale * GimmickUtil::computeBlastScale( selfDistance, radius, 0.0f ) );
         }
         _pendingEffects.push_back( effect );
     }
@@ -1493,7 +1493,7 @@ namespace sw
             hit._pInstigator = &getOwner();
             hit._point       = body;
             hit._direction   = distance > MathUtil::kEpsilon ? ( body - center ) * ( 1.0f / distance ) : float3{ 0.0f, 1.0f, 0.0f };
-            hit._damage      = damage * ( 1.0f - ShooterPlayerComponentInternal::kBlastFalloff * distance / radius );
+            hit._damage      = damage * GimmickUtil::computeBlastScale( distance, radius, GimmickUtil::kFragmentEdgeScale );
             hit._impulse     = _shotImpulse;
             CharacterHitResult::deliverHit( pEnemy->getOwner(), hit );
             bHit = true;

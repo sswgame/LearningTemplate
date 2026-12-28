@@ -173,7 +173,7 @@ namespace sw::editor
             {
                 // 놓일 자리는 격자 걸음의 약수에 맞춘다 — 격자점으로 끌면 그 좌표가 그대로 값이 된다
                 const float32 snap = _gridStep / kSnapDivisions;
-                result._position   = float2{ MathUtil::round( ( position._x + _state._dragOffset._x ) / snap ) * snap, MathUtil::round( ( position._y + _state._dragOffset._y ) / snap ) * snap };
+                result._position   = float2{ MathUtil::snapToStep( position._x + _state._dragOffset._x, snap ), MathUtil::snapToStep( position._y + _state._dragOffset._y, snap ) };
             }
             if ( ImGui::IsItemDeactivated() )
             {

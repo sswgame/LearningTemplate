@@ -515,7 +515,7 @@ namespace sw
         const bool bCanThrow  = canWalk() && bHasTarget;
         if ( bCanThrow == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
-        if ( float2::getDistanceSquared( getGroundPosition(), _fieldMonsterPosition ) > _throwRange * _throwRange )
+        if ( float2::isWithinDistance( getGroundPosition(), _fieldMonsterPosition, _throwRange ) == false )
             return false;
         --_remainingBallCount;
         const bool                     bBackHit   = ( getGroundPosition() - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;

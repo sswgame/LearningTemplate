@@ -74,14 +74,12 @@ namespace sw::editor
 
     float3 EditorAssetPlacement::snapToGrid( const float3& position, float32 step, ViewDimension dimension )
     {
-        if ( step <= 0.0f )
-            return position;
         float3 snapped = position;
-        snapped._x     = MathUtil::round( position._x / step ) * step;
+        snapped._x     = MathUtil::snapToStep( position._x, step );
         if ( dimension == ViewDimension::Flat2D )
-            snapped._y = MathUtil::round( position._y / step ) * step;
+            snapped._y = MathUtil::snapToStep( position._y, step );
         else
-            snapped._z = MathUtil::round( position._z / step ) * step;
+            snapped._z = MathUtil::snapToStep( position._z, step );
         return snapped;
     }
 } // namespace sw::editor

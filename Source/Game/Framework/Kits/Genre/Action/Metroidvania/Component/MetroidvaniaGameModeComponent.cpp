@@ -79,7 +79,7 @@ namespace sw
                         continue;
                     const float32 ratio = float2::getClosestRatioOnSegment( target._position, start, end );
                     const float2  point = start + ( end - start ) * ratio;
-                    if ( float2::getDistanceSquared( point, target._position ) > radius * radius || ratio >= nearest )
+                    if ( float2::isWithinDistance( point, target._position, radius ) == false || ratio >= nearest )
                         continue;
                     nearest          = ratio;
                     outHit._position = float3::fromPlanar( point );
@@ -428,7 +428,7 @@ namespace sw
         const bool bInExplore = isAcceptingInput() && _phase == MetroidvaniaPhase::Explore;
         if ( bInExplore == false || damage <= 0.0f )
             return false;
-        (void)requireRun()._player.getHealthStateMachine().applyDamage( damage, 0.0f );
+        (void)requireRun()._player.getHealthStateMachine().applyDamage( damage );
         return true;
     }
 
@@ -436,7 +436,7 @@ namespace sw
     {
         for ( size_t index = 0; index < _sitePlacements.size(); ++index )
         {
-            if ( float2::getDistanceSquared( _sitePlacements[index]._position, _motor.getPosition() ) <= _markerReach * _markerReach )
+            if ( float2::isWithinDistance( _sitePlacements[index]._position, _motor.getPosition(), _markerReach ) )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -561,7 +561,7 @@ namespace sw
         MetroidvaniaGameState& run = requireRun();
         for ( MetroidvaniaEnemy& enemy : _enemies )
         {
-            if ( enemy._bRush == SW_TRUE || float2::getDistanceSquared( enemy._position, _motor.getPosition() ) > _markerReach * _markerReach )
+            if ( enemy._bRush == SW_TRUE || float2::isWithinDistance( enemy._position, _motor.getPosition(), _markerReach ) == false )
                 continue;
             const StrikeRules&    rules = _pCatalog->findEnemy( enemy._enemyID )->_strike;
             const bool            bDead = run._deathRest.isSpawnAlive( enemy._spawnID ) == false;
@@ -633,7 +633,7 @@ namespace sw
             const float2 offset  = enemy._position - position;
             const bool   bInArc  = bDownSlash ? offset._y < 0.0f : offset._x * facing >= 0.0f;
             const bool   bTarget = isFighting( enemy ) && bInArc;
-            if ( bTarget && offset.getLengthSquared() <= reach * reach )
+            if ( bTarget && float2::isWithinDistance( position, enemy._position, reach ) )
             {
                 hitEnemy( enemy, strength );
                 bBounced = bDownSlash;
@@ -745,7 +745,7 @@ namespace sw
             const bool bStaggered = enemy._duelist.getHealthStateMachine().isPoiseBroken() || enemy._stagger.isActive();
             const bool bGuards    = _pCatalog->findEnemy( enemy._enemyID )->_bGuard && enemy._startup.isActive() == false && bStaggered == false;
             enemy._duelist.setGuarding( bGuards );
-            const bool bInReach = float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= _enemyReach * _enemyReach;
+            const bool bInReach = float2::isWithinDistance( enemy._position, _motor.getPosition(), _enemyReach );
             if ( bStaggered )
             {
                 enemy._startup.clear(); // 무너지거나 패리당한 적의 준비 동작은 끊긴다
@@ -854,7 +854,7 @@ namespace sw
         }
         for ( const MetroidvaniaPickupPlacement& pickup : _pickupPlacements )
         {
-            if ( float2::getDistanceSquared( pickup._position, position ) <= _markerReach * _markerReach )
+            if ( float2::isWithinDistance( pickup._position, position, _markerReach ) )
                 collectPickup( pickup._pickupID.key() );
         }
         (void)run._deathRest.tryRecoverCorpse( _area, position ); // 시체 곁이 아니면 할 일이 없다(되찾음은 알림으로 읽는다)
@@ -1039,7 +1039,7 @@ namespace sw
         {
             const MetroidvaniaEnemyDef& def    = *_pCatalog->findEnemy( enemy._enemyID );
             const bool                  bHeard = def._thought.empty() == false && isFighting( enemy ) &&
-                                                 float2::getDistanceSquared( enemy._position, _motor.getPosition() ) <= reach * reach;
+                                                 float2::isWithinDistance( enemy._position, _motor.getPosition(), reach );
             if ( bHeard )
             {
                 _thought = def._thought;

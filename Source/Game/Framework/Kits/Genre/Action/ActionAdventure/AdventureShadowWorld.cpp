@@ -7,14 +7,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        bool isNear( const float2& lhs, const float2& rhs, float32 radius )
-        {
-            return float2::getDistanceSquared( lhs, rhs ) <= radius * radius;
-        }
-    } // namespace
-
     bool AdventureShadowWorldRules::isBlocked( AdventureWorldLayer layer, const float2& position ) const
     {
         for ( const AdventureLayerWallDef& wall : _walls )
@@ -46,10 +38,10 @@ namespace sw
 
     bool AdventureShadowWorld::isAtPortal( const AdventureShadowWorldRules& rules, const float2& position ) const
     {
-        bool bAtPortal = _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
+        bool bAtPortal = _bHasReturnPortal == SW_TRUE && float2::isWithinDistance( position, _returnPortal, rules._portalRadius );
         for ( const float2& portal : rules._portals )
         {
-            bAtPortal = bAtPortal || isNear( position, portal, rules._portalRadius );
+            bAtPortal = bAtPortal || float2::isWithinDistance( position, portal, rules._portalRadius );
         }
         return bAtPortal;
     }
@@ -60,7 +52,7 @@ namespace sw
             return nullptr;
         for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
         {
-            if ( hasFragment( fragment._id ) || isNear( position, fragment._at, rules._fragmentRadius ) == false )
+            if ( hasFragment( fragment._id ) || float2::isWithinDistance( position, fragment._at, rules._fragmentRadius ) == false )
                 continue;
             _collectedFragments.push_back( fragment._id );
             return &fragment;
@@ -102,7 +94,7 @@ namespace sw
         if ( rules.isBlocked( AdventureWorldLayer::Shadow, position ) )
             return AdventureWorldShift::Blocked;
         // 거울이 남긴 틈은 한 번 쓰면 사라진다(씬의 틈은 남는다)
-        if ( _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius ) )
+        if ( _bHasReturnPortal == SW_TRUE && float2::isWithinDistance( position, _returnPortal, rules._portalRadius ) )
             _bHasReturnPortal = SW_FALSE;
         _layer        = AdventureWorldLayer::Shadow;
         _bTransformed = bHasCharm ? SW_FALSE : SW_TRUE;
@@ -117,7 +109,7 @@ namespace sw
         bool bSafe = _layer != AdventureWorldLayer::Shadow || rules._drainQuarters <= 0;
         for ( const float2& lamp : rules._lamps )
         {
-            bSafe = bSafe || isNear( position, lamp, rules._lampRadius );
+            bSafe = bSafe || float2::isWithinDistance( position, lamp, rules._lampRadius );
         }
         if ( bSafe )
         {

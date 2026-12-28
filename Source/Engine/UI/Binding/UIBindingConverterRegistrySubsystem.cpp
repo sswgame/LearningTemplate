@@ -16,14 +16,11 @@ namespace sw
     {
         struct UIBindingConverterRegistrySubsystemInternal
         {
-            /** @brief 비율 → 백분율 배수입니다(Percent 변환기). */
-            static constexpr float64 kPercentScale = 100.0;
-
             /** @brief 0..1 비율을 "75%" 로 씁니다(반올림). */
             [[nodiscard]] static bool convertPercent( const UIBindingValue& in, UIBindingValue& outValue )
             {
                 utf8 buffers[constant::buffer::kMax64];
-                StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( in.toNumber() * kPercentScale ) );
+                StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( in.toNumber() * constant::ratio::kPercent<float64> ) );
                 fixed_string<constant::buffer::kMax64> text;
                 formatTruncated( text, "%#%%", static_cast<const utf8*>( buffers ) );
                 outValue = UIBindingValue::makeText( text );

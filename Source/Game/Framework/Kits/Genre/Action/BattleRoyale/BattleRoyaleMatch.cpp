@@ -291,7 +291,7 @@ namespace sw
             const float32 zoneDamage = _zone.computeDamagePerSecond( player._position ) * deltaTime;
             if ( zoneDamage > 0.0f )
             {
-                (void)player._healthStateMachine.applyDamage( zoneDamage, 0.0f, nullopt ); // 결과는 processHealthStateMachine 가 사건으로 읽는다
+                (void)player._healthStateMachine.applyDamage( zoneDamage ); // 결과는 processHealthStateMachine 가 사건으로 읽는다
                 processHealthStateMachine( zoneOrders[order] );
             }
         }

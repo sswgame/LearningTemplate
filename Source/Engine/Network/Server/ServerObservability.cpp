@@ -27,13 +27,8 @@ namespace sw
 {
     namespace
     {
-        struct ServerObservabilityInternal
-        {
-            static constexpr float64 kPercentToRatio = 0.01;
-
-            /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
-            static constexpr const utf8* kServerReportsFolderName = "ServerReports";
-        };
+        /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
+        constexpr const utf8* kServerReportsFolderName = "ServerReports";
     } // namespace
 
     ServerObservability::ServerObservability()
@@ -193,7 +188,7 @@ namespace sw
         const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
         if ( crashFolder.empty() )
             return; // 로그 폴더가 서지 않았다 — 덤프를 놓을 곳이 없다
-        const AbsolutePath   reportsFolder = crashFolder.getParent().join( ServerObservabilityInternal::kServerReportsFolderName );
+        const AbsolutePath   reportsFolder = crashFolder.getParent().join( kServerReportsFolderName );
         string               netStatsLine;
         NetSessionSubsystem* pNetSession = engine::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession != nullptr )
@@ -221,7 +216,7 @@ namespace sw
         _loadWindowBusyNanoseconds = 0;
         if ( _pTickUtilizationGauge != nullptr )
             _pTickUtilizationGauge->set( utilization );
-        const float64 warnRatio   = static_cast<float64>( _pServerConfig->_tickLoadWarnPercent ) * ServerObservabilityInternal::kPercentToRatio;
+        const float64 warnRatio   = static_cast<float64>( _pServerConfig->_tickLoadWarnPercent ) / constant::ratio::kPercent<float64>;
         const bool    bOverloaded = warnRatio > 0.0 && utilization > warnRatio;
         const bool    bWarnDue    = now - _lastLoadWarning >= _pServerConfig->_ops._loadWarningInterval;
         if ( bOverloaded && bWarnDue )

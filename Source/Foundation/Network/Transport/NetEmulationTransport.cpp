@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Math/MathUtil.h"
@@ -20,10 +21,7 @@ namespace sw
     {
         struct NetEmulationTransportInternal
         {
-            static constexpr float32 kMaxPercent = 100.0f;
-
-            static constexpr float32 kPercent     = 0.01f;
-            static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
+            static constexpr uint8 kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
 
             /** @brief 받는 줄의 힙 순서입니다. `std::*_heap` 은 가장 큰 것을 앞에 두므로 "늦은 것이 작다" 로 견줘 가장 이른 것(같으면 도착 순서)이 앞에 온다. */
             template <typename TDelayed>
@@ -45,7 +43,7 @@ namespace sw
             static void appendRounded( string& inoutText, float64 value )
             {
                 utf8 buffers[constant::buffer::kMax32];
-                (void)StringUtil::formatNumber( buffers, constant::buffer::kMax32, static_cast<float32>( MathUtil::round( value * kHundredths ) / kHundredths ) );
+                (void)StringUtil::formatNumber( buffers, constant::buffer::kMax32, static_cast<float32>( MathUtil::roundToFraction( value, kHundredths ) ) );
                 inoutText += buffers;
             }
 
@@ -84,12 +82,12 @@ namespace sw
             template <float32 NetEmulationConditions::* TMember>
             static float64 readPercent( const NetEmulationConditions& conditions )
             {
-                return static_cast<float64>( conditions.*TMember / kPercent );
+                return static_cast<float64>( conditions.*TMember * constant::ratio::kPercent<float32> );
             }
             template <float32 NetEmulationConditions::* TMember>
             [[nodiscard]] static bool writePercent( NetEmulationConditions& conditions, float32 value )
             {
-                conditions.*TMember = MathUtil::min( value, kMaxPercent ) * kPercent;
+                conditions.*TMember = MathUtil::min( value, constant::ratio::kPercent<float32> ) / constant::ratio::kPercent<float32>;
                 return true;
             }
             static float64 readKilobytesPerSecond( const NetEmulationConditions& conditions )

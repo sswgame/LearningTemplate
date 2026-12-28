@@ -45,7 +45,7 @@ namespace sw
         {
             if ( clue._order > *openOrder || _clueBoard.hasClue( clue._id ) )
                 continue;
-            if ( float3::getDistanceSquared( position, clue._position ) <= senseRadius * senseRadius )
+            if ( float3::isWithinDistance( position, clue._position, senseRadius ) )
                 outClues.push_back( &clue );
         }
     }
@@ -63,7 +63,7 @@ namespace sw
         const optional<int32> openOrder = computeOpenOrder(); // 못 찾은 단서가 있으니 늘 있다
         if ( openOrder.has_value() && pClue->_order > *openOrder )
             return MonsterHuntClueResult::OutOfOrder;
-        if ( float3::getDistanceSquared( position, pClue->_position ) > pClue->_radius * pClue->_radius )
+        if ( float3::isWithinDistance( position, pClue->_position, pClue->_radius ) == false )
             return MonsterHuntClueResult::TooFar;
 
         (void)_clueBoard.addClue( clueID ); // 위에서 없는 단서임을 확인했다

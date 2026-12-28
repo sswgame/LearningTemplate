@@ -370,7 +370,7 @@ namespace sw
     void AdventureGameModeComponent::cookAtCamp( const AdventureRegionDef& region )
     {
         InventoryComponent* const pBag     = findOnPlayerState<InventoryComponent>();
-        const bool                bAtCamp  = region._camp.isSet() && float2::getDistanceSquared( region._camp._position, _playerPosition ) <= _useRadius * _useRadius;
+        const bool                bAtCamp  = region._camp.isSet() && float2::isWithinDistance( region._camp._position, _playerPosition, _useRadius );
         const bool                bBagOpen = pBag != nullptr && pBag->isOpen();
         const bool                bPotSet  = _pCooking != nullptr && _crafter.has_value();
         const bool                bReady   = bBagOpen && bPotSet;
@@ -650,7 +650,7 @@ namespace sw
     {
         for ( int32 villagerIndex = 0; villagerIndex < getVillagerCount(); ++villagerIndex )
         {
-            if ( float2::getDistanceSquared( computeVillagerPosition( villagerIndex ), _playerPosition ) > _useRadius * _useRadius )
+            if ( float2::isWithinDistance( computeVillagerPosition( villagerIndex ), _playerPosition, _useRadius ) == false )
                 continue;
             SW_LOG_INFO_ID( "Adventure.Greeted", "[Adventure] spoke with '%#' (day %#, %#)", _villagers.getNPCID( villagerIndex ).c_str(), _relicState.getDay(),
                             _relicState.isNight( _relicRules ) ? "night" : "daytime" );
@@ -712,7 +712,7 @@ namespace sw
             const optional<int2> cell = findElementCell( useResult._point );
             if ( cell.has_value() )
                 (void)_elements->applyFire( *cell );
-            if ( float2::getDistanceSquared( useResult._point, _playerPosition ) <= _relicRules._bombRadius * _relicRules._bombRadius )
+            if ( float2::isWithinDistance( useResult._point, _playerPosition, _relicRules._bombRadius ) )
                 (void)applyPlayerDamage( _relicRules._bombDamageQuarters );
             return;
         }

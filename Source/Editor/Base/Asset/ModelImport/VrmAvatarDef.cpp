@@ -15,6 +15,7 @@
 #include "Editor/Base/Asset/ModelImport/VrmAvatarDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
@@ -41,8 +42,6 @@ namespace sw::editor
     {
         struct VrmAvatarDefInternal
         {
-            /** @brief 0.x 가중치(0..100)를 0..1 로 바꾸는 배율입니다. */
-            static constexpr float32 kVrm0WeightScale = 0.01f;
             /** @brief 0.x 바인드에 가중치를 적지 않았을 때입니다(UniVRM, 0..100 단위). 1.0 은 `VrmExpressionBind::_weight` 의 초기값(1)이다. */
             static constexpr float32 kVrm0FullWeight = 100.0f;
             /** @brief 0.x 본 그룹에 적지 않았을 때의 끌림 · 충돌 반지름입니다(UniVRM). 나머지와 1.0 은 `VrmSpringJoint` 의 초기값이다. */
@@ -304,7 +303,7 @@ namespace sw::editor
                             return unexpected( morphTarget.error() );
                         VrmExpressionBind bind;
                         bind._morphTarget = *morphTarget;
-                        bind._weight      = weightParams._weight * kVrm0WeightScale;
+                        bind._weight      = weightParams._weight / constant::ratio::kPercent<float32>; // 0.x 는 0..100
                         expression._binds.push_back( std::move( bind ) );
                     }
                     if ( group.get( "materialValues" ).size() > 0 )

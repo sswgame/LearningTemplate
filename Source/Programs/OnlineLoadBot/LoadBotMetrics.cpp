@@ -29,8 +29,7 @@ namespace sw
             static constexpr int32  kActionColumnWidth    = 22;
             static constexpr int32  kNumberColumnWidth    = 10;
             static constexpr int64  kBasisPointScale      = 10000; ///< 비율을 만분율 정수로 — 표는 "퍼센트.두 자리"
-            static constexpr int64  kPercentScale         = 100;
-            static constexpr int64  kDecimalBase          = 10; ///< 퍼센트의 소수 두 자리를 한 자리씩 쓴다
+            static constexpr int64  kDecimalBase          = 10;    ///< 퍼센트의 소수 두 자리를 한 자리씩 쓴다
 
             /** @brief @p part / @p whole 의 만분율입니다(전체가 0 이면 0). */
             static int64 computeBasisPoints( int64 part, int64 whole ) { return whole > 0 ? part * kBasisPointScale / whole : 0; }
@@ -39,7 +38,7 @@ namespace sw
             static string makePercentText( int64 basisPoints )
             {
                 utf8 buffers[constant::buffer::kMax32];
-                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#%#", basisPoints / kPercentScale, ( basisPoints % kPercentScale ) / kDecimalBase, basisPoints % kDecimalBase );
+                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#%#", basisPoints / constant::ratio::kPercent<int64>, (basisPoints % constant::ratio::kPercent<int64>) / kDecimalBase, basisPoints % kDecimalBase );
                 return string( buffers );
             }
 

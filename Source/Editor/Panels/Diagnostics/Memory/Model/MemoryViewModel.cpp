@@ -3,6 +3,7 @@
 #include "Editor/Panels/Diagnostics/Memory/Model/MemoryViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -32,9 +33,6 @@ namespace sw::editor
         {
             /** @brief 요약에 보이는 태그 막대 수입니다(큰 태그부터). */
             static constexpr uint32 kTagBarCount = 8;
-            /** @brief 몫(0 ~ 1)을 백분율로 옮기는 배율입니다(힙 조각화 칸). */
-            static constexpr float64 kPercentScale = 100.0;
-
             /** @brief 정렬 · 거르기 전의 칸 하나입니다(숫자 칸은 값으로 정렬한다). */
             struct SortCell
             {
@@ -417,7 +415,7 @@ namespace sw::editor
             row._budgetText      = heap._bBudgetKnown != SW_FALSE ? StringUtil::formatByteSize( heap._budgetBytes ) : string{ "-" };
             row._largestFreeText = StringUtil::formatByteSize( heap._largestFreeRangeBytes );
             row._fragmentation   = heap.computeFragmentation();
-            StringUtil::appendNumber( row._fragmentationText, static_cast<float64>( row._fragmentation ) * MemoryViewModelInternal::kPercentScale, 1 );
+            StringUtil::appendNumber( row._fragmentationText, static_cast<float64>( row._fragmentation ) * constant::ratio::kPercent<float64>, 1 );
             row._fragmentationText += " %";
         }
     }

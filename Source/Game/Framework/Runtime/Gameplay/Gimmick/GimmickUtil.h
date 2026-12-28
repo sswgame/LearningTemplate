@@ -25,6 +25,14 @@ namespace sw
     /** @struct GimmickUtil */
     struct SW_GAME_API GimmickUtil
     {
+        static constexpr float32 kFragmentEdgeScale = 0.5f; ///< 파편 · 폭격 폭발이 반경 끝에서 주는 피해 비율
+
+        /**
+         * @brief 폭발 중심에서 @p distance 떨어진 곳의 피해 배율입니다. 중심 1 에서 반경 끝 @p edgeScale 까지 선형입니다(언리얼 `ApplyRadialDamageWithFalloff` 의 MinimumDamage).
+         * @details 반경 안인지는 부르는 쪽이 먼저 본다. @p radius 는 0 보다 커야 합니다.
+         */
+        static float32 computeBlastScale( float32 distance, float32 radius, float32 edgeScale ) { return 1.0f - ( 1.0f - edgeScale ) * distance / radius; }
+
         /**
          * @brief 오브젝트의 몸(장치 논리 컴포넌트와 @p pKeep 을 뺀 모든 컴포넌트)을 켜고 끕니다. 무너진 발판이나 먹은 아이템 상자를 숨기고 복원할 때 씁니다.
          * @details 꺼진 콜라이더는 겹침에 포함되지 않고, 꺼진 그래픽은 그려지지 않는다. 틱 중이면 틱 뒤로 미룬다.

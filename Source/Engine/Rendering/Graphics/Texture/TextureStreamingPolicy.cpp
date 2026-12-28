@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Texture/TextureStreamingPolicy.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/System/Config/EngineConfig.h"
@@ -13,7 +14,6 @@ namespace sw
     {
         struct TextureStreamingPolicyInternal
         {
-            static constexpr uint32 kPercentScale = 100; ///< 비율(%)의 분모
             /** @brief 밉 사슬의 가장 작은 밉 번호입니다(밉이 없으면 0). */
             static uint32 getLastMip( uint32 mipCount ) { return mipCount > 0 ? mipCount - 1u : 0u; }
             /** @brief 유휴를 반영한 필요한 밉입니다 — 오래 안 보인 텍스처는 가장 작은 밉만 있으면 된다. */
@@ -110,7 +110,7 @@ namespace sw
             return candidates[lhs]._idleFrames < candidates[rhs]._idleFrames;
         } );
         // 올리기 선 — 예산에서 여유를 뺀다. 내리기는 예산을 넘을 때라 둘 사이에서는 아무것도 바꾸지 않는다.
-        const uint64 promoteBudget = budgetBytes - budgetBytes / Internal::kPercentScale * MathUtil::min( config._promoteBudgetMarginPercent, Internal::kPercentScale );
+        const uint64 promoteBudget = budgetBytes - budgetBytes / constant::ratio::kPercent<uint64> * MathUtil::min( config._promoteBudgetMarginPercent, constant::ratio::kPercent<uint32> );
         for ( const uint32 index : orders )
         {
             const TextureStreamingCandidate& candidate = candidates[index];

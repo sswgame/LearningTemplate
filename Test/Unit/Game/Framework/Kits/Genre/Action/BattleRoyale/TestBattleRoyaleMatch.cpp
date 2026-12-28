@@ -490,7 +490,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneTieLosesByLowerHealth )
 {
     MatchFixture fixture;
     SW_REQUIRE_TRUE( fixture.setUp( kLethalXML, 1 ) );
-    (void)fixture._match->findPlayerMutable( 1 )->_healthStateMachine.applyDamage( 10.0f, 0.0f, sw::nullopt );
+    (void)fixture._match->findPlayerMutable( 1 )->_healthStateMachine.applyDamage( 10.0f );
     fixture.stepFrames( 1 );
     SW_EXPECT_TRUE( fixture.player( 1 ).isDead() );
     SW_EXPECT_TRUE( fixture.player( 0 ).isAlive() );

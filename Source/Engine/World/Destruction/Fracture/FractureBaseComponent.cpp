@@ -1192,7 +1192,7 @@ namespace sw
                 if ( _physics->readPose( runtime._body, position, rotation ) )
                 {
                     // 마지막으로 쓴 자세와 견준다. 바뀌었을 때만 옮겨야 문턱보다 느린 움직임도 쌓여 그려진다.
-                    const bool bChanged = float3::getDistanceSquared( position, runtime._position ) > MathUtil::kLooseEpsilon * MathUtil::kLooseEpsilon ||
+                    const bool bChanged = float3::isWithinDistance( position, runtime._position, MathUtil::kLooseEpsilon ) == false ||
                                           MathUtil::abs( rotation.dot( runtime._rotation ) ) < 1.0f - FractureBaseComponentInternal::kRotationChangeEpsilon;
                     if ( bChanged )
                     {

@@ -25,7 +25,7 @@ namespace sw
     float32 NeedBodyChannelDef::computeValue( float32 ratio ) const
     {
         const float32 value = _atZero + ( _atOne - _atZero ) * MathUtil::saturate( ratio );
-        return MathUtil::round( value / _step ) * _step;
+        return MathUtil::snapToStep( value, _step );
     }
 
     void NeedCatalog::clear()

@@ -503,7 +503,7 @@ namespace sw
         for ( ProjectileState& projectile : _projectiles )
         {
             const bool bStuck = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_TRUE;
-            if ( bStuck && float3::getDistanceSquared( projectile._position, center ) <= radius * radius )
+            if ( bStuck && float3::isWithinDistance( projectile._position, center, radius ) )
             {
                 outProjectiles.push_back( projectile );
                 projectile._bAlive = SW_FALSE;
@@ -520,7 +520,7 @@ namespace sw
         {
             const bool bFlying = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_FALSE;
             const bool bRoom   = outProjectiles.size() < maxCount;
-            const bool bInside = float3::getDistanceSquared( projectile._position, center ) <= radius * radius;
+            const bool bInside = float3::isWithinDistance( projectile._position, center, radius );
             const bool bTake   = bFlying && bRoom;
             if ( bTake && bInside )
             {

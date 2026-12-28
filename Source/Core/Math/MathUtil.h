@@ -385,6 +385,19 @@ namespace sw
         [[nodiscard]] static SW_INLINE float32 round( const float32 x ) noexcept { return ::roundf( x ); }
         [[nodiscard]] static SW_INLINE float64 round( const float64 x ) noexcept { return ::round( x ); }
 
+        /** @brief @p value 를 @p step 의 가장 가까운 배수로 맞춥니다(반쯤 값은 `round` 처럼 0 에서 먼 쪽). @p step 이 0 이하면 그대로입니다(언리얼 `FMath::GridSnap`). */
+        [[nodiscard]] static SW_INLINE float32 snapToStep( const float32 value, const float32 step ) noexcept { return step > 0.0f ? round( value / step ) * step : value; }
+        /** @brief float64 판입니다. */
+        [[nodiscard]] static SW_INLINE float64 snapToStep( const float64 value, const float64 step ) noexcept { return step > 0.0 ? round( value / step ) * step : value; }
+
+        /**
+         * @brief @p value 를 1 / @p stepsPerUnit 의 가장 가까운 배수로 맞춥니다(100 이면 소수 둘째 자리, 화면 배율이면 물리 픽셀). @p stepsPerUnit 은 0 보다 커야 합니다.
+         * @details 곱하고 반올림해 나누므로 십진 값에 가장 가까운 실수가 나온다. `snapToStep( value, 0.001 )` 은 0.001 의 표현 오차가 곱으로 남아 끝 비트가 다르다.
+         */
+        [[nodiscard]] static SW_INLINE float32 roundToFraction( const float32 value, const float32 stepsPerUnit ) noexcept { return round( value * stepsPerUnit ) / stepsPerUnit; }
+        /** @brief float64 판입니다. */
+        [[nodiscard]] static SW_INLINE float64 roundToFraction( const float64 value, const float64 stepsPerUnit ) noexcept { return round( value * stepsPerUnit ) / stepsPerUnit; }
+
         /**
          * @brief 반올림한 값을 정수 @p TInt 로 돌려줍니다(반쯤 값은 0 에서 먼 쪽, 언리얼 `FMath::RoundToInt` · 유니티 `Mathf.RoundToInt`).
          * @details `static_cast<int32>( x + 0.5f )` 는 음수를 0 쪽으로 자르고, 반올림과 캐스트를 따로 적으면 둘 중 하나를 빠뜨리기 쉬워 한 함수로 묶었다.

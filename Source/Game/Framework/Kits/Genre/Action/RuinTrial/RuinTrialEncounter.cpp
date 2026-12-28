@@ -358,7 +358,7 @@ namespace sw
             damage *= rules._criticalScale;
             ++_stats._criticals;
         }
-        const HealthDamageResult applied = health.applyDamage( damage, poise, nullopt );
+        const HealthDamageResult applied = health.applyDamage( damage, poise );
         if ( foeIndex < 0 && _immobilizeTimer.isActive() )
         {
             _immobilizeDamage += applied._healthDamage;
@@ -430,7 +430,7 @@ namespace sw
             _bMounted = false;
             ++_stats._dismounts;
         }
-        const HealthDamageResult applied = _player.applyDamage( damage, 0.0f, nullopt );
+        const HealthDamageResult applied = _player.applyDamage( damage );
         if ( applied._bDied == SW_TRUE )
             die();
     }
@@ -453,7 +453,7 @@ namespace sw
             --_revivesLeft;
             ++_stats._revives;
             _player.reset();
-            (void)_player.applyDamage( rules._playerHealth * ( 1.0f - rules._reviveRatio ), 0.0f, nullopt );
+            (void)_player.applyDamage( rules._playerHealth * ( 1.0f - rules._reviveRatio ) );
             _player.setInvulnerable( RuinTrialEncounterInternal::kReviveGuard );
             return;
         }
@@ -566,7 +566,7 @@ namespace sw
             if ( bWon )
             {
                 ++_stats._standoffWins;
-                if ( foe._health.applyDamage( foe._health.getHealth(), 0.0f, nullopt )._bDied == SW_TRUE )
+                if ( foe._health.applyDamage( foe._health.getHealth() )._bDied == SW_TRUE )
                     killFoe( _standoffFoe );
                 if ( findFoeDef( _standoffFoe )._bLeader == false ) // 우두머리는 쓰러질 때 이미 겁을 줬다
                     terrify( foe._position );
@@ -773,7 +773,7 @@ namespace sw
             return;
         const float32 target = _pCatalog->getBoss()._health._maxHealth * ratio;
         if ( _boss.getHealth() > target )
-            (void)_boss.applyDamage( _boss.getHealth() - target, 0.0f, nullopt );
+            (void)_boss.applyDamage( _boss.getHealth() - target );
     }
 
     void RuinTrialEncounter::hurtPlayer( float32 damage )
