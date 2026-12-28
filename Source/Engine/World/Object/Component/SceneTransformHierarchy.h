@@ -22,6 +22,8 @@ namespace sw
     class SceneComponent;
     class SceneTransformStorageSubsystem;
 
+    enum class TeleportType : uint8;
+
     /**
      * @class SceneTransformHierarchy
      * @brief 트랜스폼 계층의 상태와 알고리즘입니다. 더티 루트, 틱 중 쓰기와 그 적용, 배치 쓰기, 플러시를 담당하며, `GameObjectManager` 는 이것을 소유하고 단계 순서만 정합니다.
@@ -119,6 +121,12 @@ namespace sw
          */
         bool queueWriteParallel( const SceneTransformWrite& write, uint64 writerID, uint32 dispatchOrdinal );
         /**
+         * @brief 틱 중의 순간이동 표시를 자기 스레드 슬롯에 올립니다(`SceneComponent::teleportTo`). 워커에서 불립니다. `applyTickWrites` 가 자리를 반영한 뒤 표시합니다.
+         * @details 표시는 횟수를 올리고 비트를 세우는 일이라 순서 키가 없다.
+         * @return 큐에 올렸으면 true 입니다. 슬롯이 준비되지 않았으면 false 이고, 부르는 쪽이 지연 델리게이트로 돌립니다.
+         */
+        [[nodiscard]] bool queueTeleportParallel( SceneComponent& target, TeleportType type );
+        /**
          * @brief 이 스레드 슬롯의 대기 목록입니다. 틱 중에 슬롯에 바로 쓴 컴포넌트의 슬롯 번호가 여기에 오릅니다. 워커에서 불립니다.
          * @details 틱 디스패치가 청크마다 한 번 받아 `TickThreadState::_pPendingSlotList` 에 둔다. 세터(`SceneComponent::writeTickTransform`)는
          *          슬롯이 처음 대기에 들어갈 때 그 목록에 슬롯 번호만 올린다(4 바이트) — 세터마다 스레드 슬롯을 다시 묻지 않는다. 대기 값 자체는
@@ -127,7 +135,7 @@ namespace sw
          */
         vector<uint32>* findPendingSlotList();
         /**
-         * @brief 틱 중에 쓴 트랜스폼을 적용하고 목록을 비웁니다(틱 뒤, 게임 스레드). 먼저 대기 슬롯, 다음에 쓰기 큐 순서입니다.
+         * @brief 틱 중에 쓴 트랜스폼을 적용하고 목록을 비웁니다(틱 뒤, 게임 스레드). 먼저 대기 슬롯, 다음에 쓰기 큐, 끝으로 순간이동 표시 순서입니다.
          * @details 대기 슬롯은 모든 스레드 목록을 이어 붙인 번호 공간을 고르게 잘라 잡에 준다(슬롯 하나는 처음 대기에 들어간 스레드의 목록에만 있어
          *          겹치지 않는다 — 목록마다 잡 하나로 주면 가장 많이 틱한 스레드의 목록 하나가 합류를 붙잡는다). 쓰기 큐는
          *          대상 단위로 나눈다. 건을 (대상, 쓴 오브젝트, 순번)으로 정렬하고 대상 경계에서만 잘라 잡에 준다. 그러면 한 컴포넌트는 한
@@ -190,6 +198,12 @@ namespace sw
             uint64                     _targetID{ 0 }; ///< 대상 componentID
             TickWriteKey               _key;
         };
+        /** @brief 틱 중에 순간이동한 컴포넌트 하나입니다. 같은 `tick()` 안에서 적용되므로 대상 포인터를 믿습니다(`SceneComponent::queueTickWrite` 와 같다). */
+        struct QueuedTeleport
+        {
+            SceneComponent* _pTarget;
+            TeleportType    _type;
+        };
         /** @brief 스레드 슬롯 하나가 병렬 틱 중에 혼자 쓰는 목록들입니다. 틱이 끝나면 게임 스레드가 모아 적용한다. */
         struct ThreadScratch
         {
@@ -197,6 +211,7 @@ namespace sw
             vector<SceneTransformWrite> _writes;       ///< 다른 오브젝트의 컴포넌트에 쓴 건
             vector<TickWriteKey>        _writeKeys;    ///< `_writes` 와 같은 위치의 순서 키
             vector<uint32>              _pendingSlots; ///< 슬롯에 바로 쓴 컴포넌트의 트랜스폼 슬롯 번호
+            vector<QueuedTeleport>      _teleports;    ///< 틱 중에 순간이동한 컴포넌트
         };
 
         /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount()`)만큼 스크래치를 잡고 워커가 볼 포인터 · 개수를 맞춥니다(게임 스레드, 병렬 구간 밖). */
@@ -240,6 +255,8 @@ namespace sw
         uint32 applyPendingSlots( PrimitiveRegistry& registry );
         /** @brief 쓰기 큐를 대상 단위로 정렬하고 분할해 적용합니다(`applyTickWrites` 의 뒤 절반). 바뀐 건수를 반환합니다. */
         uint32 applyQueuedWriteSlots();
+        /** @brief 모아 둔 순간이동을 표시합니다(`applyTickWrites` 의 끝, 게임 스레드). 자리는 이미 새 값이다. */
+        void applyQueuedTeleports();
         /** @brief 정렬한 틱 큐 건 [start, end) 를 순서대로 적용합니다. 워커에서 불립니다. 대상은 건이 가진 `_pTarget` 입니다. */
         static uint32 applyOrderedWrites( const OrderedTickWrite* pOrdered, uint32 start, uint32 end );
 

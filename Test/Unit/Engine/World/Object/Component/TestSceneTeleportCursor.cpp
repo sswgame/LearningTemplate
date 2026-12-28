@@ -8,6 +8,7 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestSceneTeleportCursor )
 
@@ -50,6 +51,44 @@ SW_TEST_CASE( SceneTeleportCursorTest, WorldOriginShiftIsNotATeleport )
     SW_EXPECT_NEAR( -1000.0f, pRoot->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_EQUAL( static_cast<int32>( shiftSerial ) + 1, static_cast<int32>( pRoot->getOriginShiftSerial() ) );
     SW_EXPECT_FALSE( cursor.consume( *pRoot ).has_value() );
+}
+
+/**
+ * @brief [SceneTeleportCursorTest] 틱 중의 순간이동은 자리와 표시가 함께 보인다. 같은 틱에 뒤이어 읽는 쪽이 옛 자리에서 표시를 먼저 먹으면, 자리가 뛰는 프레임에는 걸어간 것으로 본다
+ */
+SW_TEST_CASE( SceneTeleportCursorTest, TeleportDuringTickShowsWithThePosition )
+{
+    GameObjectManager                 manager;
+    GameObject*                       pObject = manager.createGameObject( hashed_string( "Mover" ) );
+    SceneComponent*                   pRoot   = pObject->addComponent<SceneComponent>();
+    SceneComponent*                   pHeld   = manager.createGameObject( hashed_string( "Held" ) )->addComponent<SceneComponent>();
+    DeferredSetterProbeTestComponent* pProbe  = pObject->addComponent<DeferredSetterProbeTestComponent>();
+    SW_REQUIRE_TRUE( pHeld->getOwner().attachToParent( pObject ) );
+
+    struct TickRead
+    {
+        SceneTeleportCursor _cursor;
+        SceneTeleportCursor _heldCursor;
+        float32             _position{ -1.0f };
+        bool                _bMarked{ true };
+    };
+    TickRead read;
+    pProbe->_onFirstTick = Delegate<void( Component& )>( [pRoot, pHeld, &read]( Component& /*self*/ )
+    {
+        pRoot->teleportTo( float3{ 5.0f, 0.0f, 0.0f }, TeleportType::ResetPhysics );
+        read._bMarked  = read._cursor.consume( *pRoot ).has_value() || read._heldCursor.consume( *pHeld ).has_value();
+        read._position = pRoot->getWorldPosition()._x;
+    } );
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
+    SW_EXPECT_FALSE( read._bMarked );
+    SW_EXPECT_EQUAL( 0.0f, read._position );
+    SW_EXPECT_EQUAL( 5.0f, pRoot->getWorldPosition()._x );
+    SW_EXPECT_TRUE( read._cursor.consume( *pRoot ) == TeleportType::ResetPhysics );
+    SW_EXPECT_TRUE( read._heldCursor.consume( *pHeld ) == TeleportType::ResetPhysics );
+    SW_EXPECT_FALSE( read._cursor.consume( *pRoot ).has_value() );
 }
 
 SW_TEST_FILE_END()

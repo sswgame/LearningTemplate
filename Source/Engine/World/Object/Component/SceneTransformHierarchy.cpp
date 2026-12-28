@@ -240,6 +240,15 @@ namespace sw
         return true;
     }
 
+    bool SceneTransformHierarchy::queueTeleportParallel( SceneComponent& target, TeleportType type )
+    {
+        const uint32 slot = engine::getParallelScratchSlot();
+        if ( slot >= _threadScratchCount )
+            return false;
+        _pThreadScratch[slot]._teleports.push_back( QueuedTeleport{ &target, type } );
+        return true;
+    }
+
     void SceneTransformHierarchy::clearQueuedWrites()
     {
         for ( ThreadScratch& scratch : _threadScratchList )
@@ -247,6 +256,7 @@ namespace sw
             scratch._writes.clear();
             scratch._writeKeys.clear();
             scratch._pendingSlots.clear();
+            scratch._teleports.clear();
         }
     }
 
@@ -482,6 +492,18 @@ namespace sw
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
+    void SceneTransformHierarchy::applyQueuedTeleports()
+    {
+        for ( const ThreadScratch& scratch : std::as_const( _threadScratchList ) )
+        {
+            for ( const QueuedTeleport& teleport : scratch._teleports )
+            {
+                if ( teleport._pTarget->isPendingDestroy() == false )
+                    teleport._pTarget->markTeleported( teleport._type );
+            }
+        }
+    }
+
     uint32 SceneTransformHierarchy::applyTickWrites( PrimitiveRegistry& registry )
     {
         // 워커가 올리는 더티 루트(계층이 있는 칸)는 슬롯별 스크래치로 간다. 앞에서 슬롯 수만큼 잡아 두고, 끝나면 본 목록으로 합친다.
@@ -493,6 +515,7 @@ namespace sw
             changedCount += applyPendingSlots( registry );
         }
         changedCount += applyQueuedWriteSlots();
+        applyQueuedTeleports();
         mergeQueuedDirtyRoots();
         clearQueuedWrites();
         if ( changedCount > 0 )
