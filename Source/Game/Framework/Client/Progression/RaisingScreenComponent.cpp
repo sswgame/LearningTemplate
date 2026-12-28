@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Client/Raising/RaisingScreenComponent.h"
+#include "Game/Framework/Client/Progression/RaisingScreenComponent.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"

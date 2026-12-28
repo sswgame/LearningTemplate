@@ -835,27 +835,27 @@
 		</entry>
 		<entry key="RaisingScreen.Activity" source="{activity}   fatigue {fatigue}">
 			<origins>
-				<item>Source/Game/Framework/Client/Raising/RaisingScreenComponent.cpp</item>
+				<item>Source/Game/Framework/Client/Progression/RaisingScreenComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RaisingScreen.Form" source="Form: {form}">
 			<origins>
-				<item>Source/Game/Framework/Client/Raising/RaisingScreenComponent.cpp</item>
+				<item>Source/Game/Framework/Client/Progression/RaisingScreenComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RaisingScreen.Resting" source="Resting for {days} more days">
 			<origins>
-				<item>Source/Game/Framework/Client/Raising/RaisingScreenComponent.cpp</item>
+				<item>Source/Game/Framework/Client/Progression/RaisingScreenComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RaisingScreen.Stat" source="{stat}: {value}">
 			<origins>
-				<item>Source/Game/Framework/Client/Raising/RaisingScreenComponent.cpp</item>
+				<item>Source/Game/Framework/Client/Progression/RaisingScreenComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RaisingScreen.Status" source="Fatigue {fatigue}   Mood {mood}   Slots left {slots}">
 			<origins>
-				<item>Source/Game/Framework/Client/Raising/RaisingScreenComponent.cpp</item>
+				<item>Source/Game/Framework/Client/Progression/RaisingScreenComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="ReplayBar.Pause" source="Pause">

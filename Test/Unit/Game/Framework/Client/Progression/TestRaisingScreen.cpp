@@ -4,7 +4,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Client/Raising/RaisingScreenComponent.h"
+#include "Game/Framework/Client/Progression/RaisingScreenComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
