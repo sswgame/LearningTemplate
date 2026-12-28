@@ -4,7 +4,7 @@
  *        id 표는 `SlotHandleTable` 의 키 특수화(`ObjectIDTable`)다. 컴포넌트 풀은 `ComponentPoolTable`, 플레이 수명은 `ComponentBeginPlayQueue` 가 들고, 둘 다 레지스트리 잠금 아래에서 쓴다.
  * @details 언리얼의 `ULevel::Actors` 와 `FUObjectArray`, 유니티 DOTS 의 `EntityManager` 에 해당한다. `GameObjectManager` 가 소유하고, 게임이 부르는
  *          API(`createGameObject`, `resolveComponent`, `destroyGameObject` 등)는 매니저가 같은 이름으로 전달한다. 프레임 순서와 틱 중 규칙은 모르고,
- *          틱 중인지는 `StructuralChangeBuffer::isFrozen` 으로만 읽는다.
+ *          틱 중인지는 `StructuralChangeBuffer`(`isComponentDestroyDeferred` · `assertDestroyOutsideParallelTick`)로만 읽는다.
  *
  *          스레드별 상태와 정적 상태(`ScopedIteration` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
  *          `inline thread_local` 로 옮기면 모듈마다 별도 변수가 생겨 모듈의 순회를 세지 못한다.
@@ -316,9 +316,8 @@ namespace sw
          * @details 비용은 씬에 있는 정확한 타입 수 K 와 맞는 컴포넌트 수의 합이다. 삭제 대기 컴포넌트와 삭제 대기 오브젝트의 컴포넌트는 건너뛴다(오브젝트 순회와 같은 결과).
          *          컴포넌트의 표시 하나만 본다. 삭제 대기 오브젝트의 컴포넌트는 항상 삭제 대기라서(`GameObject::isPendingDestroy` 의 불변식) 소유 오브젝트를
          *          읽지 않는다. 그 읽기는 컴포넌트 풀과 다른 메모리를 건드려, 빼기 전에는 오브젝트 10만 · 말단 질의가 2.8 배 느렸다(8.3 → 3.0 µs).
-         *          병렬 틱의 `destroyGameObject` 는 저장소 잠금 밖에서 표시하므로 이 순회와 겹칠 수 있다. 그때 표시 전에 읽은 컴포넌트는 방문하는데, 그것은
-         *          파괴가 방문 뒤에 일어난 것과 같은 답이다(옛 이중 검사도 같은 창이 있었다). 해체는 틱 뒤 게임 스레드의 지연 파괴에서 배타 잠금으로 하므로
-         *          방문한 포인터는 콜백 동안 유효하다.
+         *          병렬 틱 동안에는 표시가 서지 않아(`StructuralChangeBuffer::assertDestroyOutsideParallelTick`) 틱 안의 순회는 실행 순서와 무관하게 같은 답을 받는다.
+         *          해체는 게임 스레드의 지연 파괴에서 배타 잠금으로 하므로 방문한 포인터는 콜백 동안 유효하다.
          *          순서는 약속하지 않는다. 버킷은 타입이 처음 나온 순서, 버킷 안은 추가 순서지만 제거가 마지막 원소를 빈 자리로 옮긴다.
          *          런타임 `TypeInfo` 로 부를 수 있으므로 타입을 템플릿으로 모르는 곳(인스펙터 선택기)도 쓴다. @p pToType 이 nullptr 이면 아무것도 방문하지 않는다.
          * @note 콜백 안에서 구조를 바꾸면 안 된다(`visitGameObjects` 와 같다).

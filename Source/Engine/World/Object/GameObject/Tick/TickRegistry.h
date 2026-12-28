@@ -122,6 +122,8 @@ namespace sw
     public:
         /** @brief @p pComp 타입의 모드 · 일괄 함수입니다. 표가 없는 매니저(엔진 없는 테스트)이거나 함수 등록이 없으면 가상 호출 함수(`TickBatchUtil::tickVirtual`)입니다. */
         TickTypeDispatch resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
+        /** @brief 항목 @p item 을 도는 일괄 함수입니다 — 게임 스레드 서브틱이면 틱 뒤 큐에 넣는 함수(`TickBatchUtil::tickOnGameThread`), 아니면 그 타입의 함수(`resolve`)입니다. */
+        TickBatchFunction resolveFunction( TickBatchRegistrySubsystem* pBatchRegistry, const TickItem& item );
         /** @brief 기억을 비웁니다. */
         void clear() { _typeDispatchMap.clear(); }
 

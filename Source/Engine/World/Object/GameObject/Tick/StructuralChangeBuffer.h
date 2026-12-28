@@ -237,6 +237,14 @@ namespace sw
         static TickThreadState& getThreadState();
         /** @brief 이 스레드가 지금 틱하는 오브젝트입니다. 틱 밖에서는 nullptr 입니다. */
         static const GameObject* getTickingObject();
+        /**
+         * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지) 안에서 @p targetName 의 것을 파괴하면 검사 구성에서 멈춥니다. 파괴 표시를 세우는 자리가 부릅니다.
+         * @details 삭제 표시는 서는 즉시 조회(`resolveGameObject` · `findGameObjectBy…` · 순회 · `isDestroyed`)에서 빠진다. 병렬 틱이 세우면 같은 디스패치의 다른 틱이
+         *          받는 답이 스레드 순서에 달려 리플레이가 갈린다. 그래서 병렬 틱 동안에는 아무도 표시를 세우지 않고, 파괴는 순서가 정해진 자리
+         *          (틱 뒤 작업 · 게임 스레드 서브틱 `SubTickThread::GameThread` · Main 모드 틱 · 틱 밖)에서만 한다 — 거기서는 처음 지운 쪽이 실행마다 같다.
+         *          언리얼은 게임 스레드 틱이라 표시가 순서대로 서고, 유니티 DOTS 는 잡의 파괴를 `EntityCommandBuffer` 로 미룬다. 여기는 표시는 언리얼처럼 즉시, 병렬 틱의 파괴는 DOTS 처럼 미룬다.
+         */
+        static void assertDestroyOutsideParallelTick( const utf8* pTargetName );
 
     private:
         friend class ScopedStructuralFreeze;

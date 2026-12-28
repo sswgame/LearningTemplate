@@ -337,7 +337,7 @@ namespace sw
     {
     }
 
-    SubTickHandle Component::registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval )
+    SubTickHandle Component::registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval, SubTickThread thread )
     {
         if ( subTickID == 0 )
             return {};
@@ -358,8 +358,8 @@ namespace sw
             priority = kMaxTickPriority;
         }
         // 틱 중이면 목록 · 마스크 모두 틱 뒤로 — 핸들은 목록과 상관없이 정해지므로 바로 돌려준다(헤더 머리말).
-        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [group, subTickID, phase, priority, interval]( Component& self )
-        { self.registerSubTick( group, subTickID, phase, priority, interval ); } ) ) )
+        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [group, subTickID, phase, priority, interval, thread]( Component& self )
+        { self.registerSubTick( group, subTickID, phase, priority, interval, thread ); } ) ) )
             return makeTickHandle( subTickID );
 
         SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
@@ -372,6 +372,7 @@ namespace sw
         pInfo->_group    = group;
         pInfo->_phase    = phase;
         pInfo->_priority = priority;
+        pInfo->_thread   = thread;
         pInfo->_bActive  = SW_TRUE;
         setSubTickRunnable( subTickID, true );
         markOwnerTickOrderDirty();
@@ -498,6 +499,12 @@ namespace sw
     {
         const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
         return pInfo != nullptr && pInfo->isRunnable();
+    }
+
+    bool Component::isGameThreadSubTick( uint32 subTickID ) const
+    {
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );
+        return pInfo != nullptr && pInfo->_thread == SubTickThread::GameThread;
     }
 
     void Component::setSubTickRunnable( uint32 subTickID, bool bRunnable )

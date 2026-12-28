@@ -797,7 +797,7 @@ namespace sw
                         stage._batches.emplace_back(); // 빈 목록 — 항목 번호와 목록 번호를 맞춘다
                     continue;
                 }
-                const TickBatchFunction pFunction   = dispatchCache.resolve( pBatchRegistry, pComp )._pFunction;
+                const TickBatchFunction pFunction   = dispatchCache.resolveFunction( pBatchRegistry, item );
                 const bool              bSameAsLast = bPerItem == false && stage._batches.empty() == false && stage._batches.back().isKeyOf( pFunction, item );
                 if ( bSameAsLast == false )
                     stage._batches.emplace_back().setKey( pFunction, item );

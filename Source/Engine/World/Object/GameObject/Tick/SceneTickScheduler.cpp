@@ -41,8 +41,15 @@ namespace sw
                 Component* const pComp = item._pComponent;
                 if ( pComp == nullptr )
                     return;
-                (void)TickBatchUtil::tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), clock,
-                                                                                         TickBatchCall{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes } );
+                const TickBatchCall call{ dispatch._time, item._subTickID, item._interval, dispatch._clockTimes };
+                // 게임 스레드 서브틱은 칸 길(Task · Main 모드 · 기준 길)에서도 파도 · 스테이지와 같은 함수로 틱 뒤 큐에 간다.
+                if ( item._subTickID != 0 && ReflectAccess<ComponentTickAccessTag>::isGameThreadSubTick( *pComp, item._subTickID ) )
+                {
+                    const TickBatchElement element{ pComp, &pComp->getOwner(), clock };
+                    TickBatchUtil::tickOnGameThread( StructuralChangeBuffer::getThreadState(), &element, 1, call );
+                    return;
+                }
+                (void)TickBatchUtil::tickElement<ReflectAccess<ComponentTickAccessTag>>( *pComp, pComp->getOwner(), clock, call );
             }
 
             /**

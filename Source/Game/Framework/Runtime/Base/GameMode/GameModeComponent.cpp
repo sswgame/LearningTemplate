@@ -228,19 +228,14 @@ namespace sw
         Component::onSubTick( subTickID, context );
         if ( subTickID == kRuleSubTick && _bRuleOnSubTick == SW_TRUE )
             deferRules( context );
-        if ( subTickID == kStatusSubTick )
-        {
-            context.deferPostTickOnComponent( *this, []( GameModeComponent& gameMode )
-            {
-                if ( gameMode._bStarted == SW_TRUE )
-                    gameMode.logStatus();
-            } );
-        }
+        // 상태 로그는 게임 스레드 서브틱이다(`startStatusLog`) — 틱 뒤 큐에서 돌아 파생이 규칙 상태와 남의 오브젝트를 읽어 적는다.
+        if ( subTickID == kStatusSubTick && _bStarted == SW_TRUE )
+            logStatus();
     }
 
     void GameModeComponent::startStatusLog( Duration interval )
     {
-        (void)registerSubTick( TickGroup::PrePhysics, kStatusSubTick, TickPhase::Normal, 0, interval ); // 핸들은 쓰지 않는다 — id 로 다룬다
+        (void)registerSubTick( TickGroup::PrePhysics, kStatusSubTick, TickPhase::Normal, 0, interval, SubTickThread::GameThread ); // 핸들은 쓰지 않는다 — id 로 다룬다
     }
 
     void GameModeComponent::deferRules( TickContext& context )

@@ -19,9 +19,11 @@ namespace sw
     /** @struct ComponentTestAccess @brief 컴포넌트의 protected · private 틱 장부를 테스트에 엽니다(개발 메서드 호출). */
     struct ComponentTestAccess
     {
-        static SubTickHandle registerSubTick( Component& comp, TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval )
+        static SubTickHandle registerSubTick( Component& comp, TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval,
+                                              SubTickThread thread = SubTickThread::AnyThread )
         {
-            return test::ReflectedMethod<SubTickHandle( TickGroup, uint32, TickPhase, uint8, Duration )>::call( comp, "registerSubTick", group, subTickID, phase, priority, interval );
+            return test::ReflectedMethod<SubTickHandle( TickGroup, uint32, TickPhase, uint8, Duration, SubTickThread )>::call( comp, "registerSubTick", group, subTickID, phase, priority, interval,
+                                                                                                                          thread );
         }
         static bool unregisterSubTick( Component& comp, uint32 subTickID ) { return test::ReflectedMethod<bool( uint32 )>::call( comp, "unregisterSubTick", subTickID ); }
         static const vector<SubTickPrerequisite>* findTickPrerequisites( const Component& comp, uint32 subTickID )

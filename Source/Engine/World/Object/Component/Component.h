@@ -75,6 +75,19 @@ namespace sw
     inline constexpr uint8 kMaxTickPriority = 63;
 
     /**
+     * @enum SubTickThread
+     * @brief 서브틱이 도는 자리입니다(`Component::registerSubTick`). 언리얼 `FTickFunction::bRunOnAnyThread` 자리다.
+     * @details 틱은 자기 오브젝트만 읽고 쓴다. 남을 읽고 쓰고 지우는 일은 게임 스레드 서브틱으로 선언하거나 틱 뒤 작업(`TickContext::deferPostTick…`)으로 미룬다 —
+     *          둘은 같은 틱 뒤 큐라 순서 규칙이 하나다(`DeferredDelegateQueue`). 대상이 정해져 있으면 선행 조건(`addTickPrerequisite`)으로 그 순서를 선언한다.
+     */
+    ENUM()
+    enum class SubTickThread : uint8
+    {
+        AnyThread,  ///< 병렬 디스패치의 워커(기본) — 자기 오브젝트만 읽고 쓴다
+        GameThread, ///< 같은 프레임의 적용 단계(틱 뒤 큐)에 게임 스레드에서 (디스패치 순번, 오브젝트 id) 순으로 하나씩 돈다 — 구조가 풀려 있어 남을 읽고 쓰고 지워도 된다
+    };
+
+    /**
      * @struct SubTickHandle
      * @brief 컴포넌트의 틱 하나를 식별하는 핸들이며, 선행 조건(prerequisite)을 연결할 때 씁니다. `_subTickID` 가 0 이면 주 틱 `onTick` 입니다.
      */
@@ -159,6 +172,7 @@ namespace sw
         uint8                       _priority;
         uint8                       _bActive;
         reflected_atomic<uint8>     _bRunnable; ///< 목록 재배치 · 복사가 값만 옮긴다(복사되는 원자 값)
+        SubTickThread               _thread;    ///< 도는 자리. 틱 레지스트리가 항목의 일괄 함수를 고를 때 읽는다
         vector<SubTickPrerequisite> _prerequisites;
 
         SubTickRecord()
@@ -169,6 +183,7 @@ namespace sw
             , _priority{ 0 }
             , _bActive{ SW_TRUE }
             , _bRunnable{ SW_TRUE }
+            , _thread{ SubTickThread::AnyThread }
             , _prerequisites{}
         {
         }
@@ -617,9 +632,13 @@ namespace sw
          *          등록하면 `push_back` 이 겹친다(형제 함수인 `setCanEverTick` 도 같은 이유로 미룬다). 미루더라도 핸들은 바로 반환한다.
          *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickRecord::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
          *          내려서, 이번 틱의 남은 항목이 곧바로 건너뛴다.
+         *
+         *          @p thread 가 `SubTickThread::GameThread` 면 디스패치가 `onSubTick` 을 부르지 않고 그 호출을 틱 뒤 큐에 넣는다(`TickBatchUtil::tickOnGameThread`).
+         *          그룹 · 단계 · 선행 조건 · 주기는 그대로 차례를 정하고(큐의 순서 키가 디스패치 순번이다), 돌 때는 틱 밖이라 `findMutableManager` 로 남을 바꾸고 지울 수 있다.
          */
         FUNCTION( DevOnly )
-        SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero() );
+        SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero(),
+                                       SubTickThread thread = SubTickThread::AnyThread );
         /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
         FUNCTION( DevOnly )
         bool unregisterSubTick( uint32 subTickID );
@@ -694,6 +713,8 @@ namespace sw
             }
         }
         bool isSubTickActiveSlow( uint32 subTickID ) const;
+        /** @brief 서브틱 @p subTickID 가 게임 스레드 서브틱(`SubTickThread::GameThread`)이면 true 입니다. 목록을 훑으므로 항목을 지을 때와 칸 길에서만 묻는다. */
+        bool isGameThreadSubTick( uint32 subTickID ) const;
         /** @brief `_subTicks` 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
         size_t getMainTickSlotCount() const { return ( _subTicks.empty() == false && _subTicks.front()._subTickID == 0 ) ? 1 : 0; }
         /** @brief 틱 @p subTickID(0 이면 주 틱)에 선행 조건을 겁니다. 주 틱 칸은 처음 걸 때 맨 앞에 만든다. 틱 중이면 인자만 검사하고 틱 직후로 미룬다. */
@@ -801,6 +822,8 @@ namespace sw
         static void subTick( Component& comp, uint32 subTickID, TickContext& context ) { comp.onSubTick( subTickID, context ); }
         /** @brief 틱 하나의 선행 조건 목록입니다(`Component::findTickPrerequisites`). 틱 레지스트리가 스테이지를 지을 때 읽는다. */
         static const vector<SubTickPrerequisite>* findTickPrerequisites( const Component& comp, uint32 subTickID ) { return comp.findTickPrerequisites( subTickID ); }
+        /** @brief 서브틱이 게임 스레드 서브틱인지입니다(`Component::isGameThreadSubTick`). 틱 레지스트리 · 스케줄러가 항목의 일괄 함수를 고를 때 읽는다. */
+        static bool isGameThreadSubTick( const Component& comp, uint32 subTickID ) { return comp.isGameThreadSubTick( subTickID ); }
 
         template <typename T>
         static constexpr bool hasOnTickOverride() noexcept
