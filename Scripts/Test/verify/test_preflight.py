@@ -645,10 +645,12 @@ class StageTest(PreflightTest):
         shell = self.shell(fail_with_report)
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.calls, "몫마다의 진 케이스를 모은다")
+        self.assertEqual(shell.recorded_count, 2, "실패 요약에 갈래 이름이 아니라 진 케이스마다 한 줄을 적는다")
         del case_map["1/2"]
         shell = self.shell(fail_with_report)
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.calls, "한 몫이라도 보고 없이 지면(크래시) 칸을 비워 다음 실행이 전체를 돈다")
+        self.assertEqual(shell.recorded_count, 2, "이름을 모르는 진 몫도 실패 요약에서 빠지지 않는다")
         shell = self.shell("Server.exe")
         shell.resume_map = {"cpu.server": (base, ("SessionTest.Login", "ShardTest.Move"))}
         self.assertFalse(ServerUnitJob().run(shell))
@@ -1239,6 +1241,7 @@ class RunTest(PreflightTest):
             (automation / "s.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.s", "result": "Failed", "startedAtUnixMs": 1, "backend": "Vulkan",
                                                                                    "failureType": "GoldenMismatch", "reason": "1.2% differing",
                                                                                    "reproduce": "App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended"})), encoding="utf-8")
+            write_fixture_json(self.root / "build/P/Testing/Reports/UnitTests.1.json", make_test_report(ReportType.UnitTest, {}, [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}]))
             (automation / "t.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.t", "result": "Passed", "startedAtUnixMs": 1, "backend": "Vulkan"})), encoding="utf-8")
 
         seen_before_exit: list[str] = []
@@ -1252,6 +1255,9 @@ class RunTest(PreflightTest):
         self.assertEqual(seen_before_exit, ["game.s", "Scenario.game"], "자식이 끝나기 전에 적었다")
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
                                                                                  'ctest --test-dir build/P -R "^Scenario\\.game$" --output-on-failure'], "항목 하나만 다시 돌리는 명령")
+        shell.output = ["  1/1 Test  #1: UnitTests.1 ......................***Failed   13.02 sec"]
+        self.assertFalse(shell.run_tests("P", "all"))
+        self.assertEqual(read_failures(self.root)[-1].reason, "ctest Failed · SessionTest.Login", "단위 테스트 항목은 보고의 진 케이스 이름을 함께 적는다")
         self.assertIn("| gpu-release | game.s | Vulkan | GoldenMismatch | 1.2% differing | D:/b/s.vk.log | - |", (self.root / "build/Verify/failures.md").read_text(encoding="utf-8"))
 
 

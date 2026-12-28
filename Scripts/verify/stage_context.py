@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence, TypeVar
 
-from common.key_tables import ReportKey, read_script_time_limit
+from common.key_tables import ReportKey, ReportType, read_script_time_limit, read_test_report
 from common.script_command import COMMANDS, run_command
 from common.run_process import CancellationToken, ExitCode, run_process, spawn_process
 from common.git import get_main_working_tree
@@ -107,6 +107,15 @@ def list_failed_ctest(line_list: Iterable[str]) -> list[str]:
         else:
             inside = False
     return name_list
+
+
+def list_failed_cases(report: Path) -> list[str]:
+    """단위 테스트 보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이다."""
+    try:
+        item_list = read_test_report(report, ReportType.UnitTest)[ReportKey.items]
+    except (OSError, ValueError, KeyError):
+        return []
+    return [str(item[ReportKey.name]) for item in item_list if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
 
 
 def list_pending_ctest(line_list: Sequence[str], planned_list: Sequence[str] | None) -> list[str]:
@@ -480,8 +489,11 @@ class StageContext:
             remaining = format_remaining(done, total, time.monotonic() - started_at)
             self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({category}){f' · 남은 {remaining}' if remaining else ''}")
             item_log = f"{folder}/Testing/Logs/{test}.log"
+            report = self.root / folder / "Testing/Reports" / f"{test}.json"   # 크래시면 앞 실행의 것이 남아 있다 — 표지 뒤에 쓴 것만 읽는다
+            is_fresh = report.is_file() and report.stat().st_mtime >= (self.root / marker).stat().st_mtime
+            reason = " · ".join([f"ctest {category}", *(list_failed_cases(report) if is_fresh else ())])
             self.record_failures([*self._read_failed_reports(folder, marker, seen_set),
-                                  VerifyFailure(self.stage_scope[0], test, category, f"ctest {category}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
+                                  VerifyFailure(self.stage_scope[0], test, category, reason, log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
                                                 rerun=f'ctest --test-dir {folder} -R "^{re.escape(test)}$" --output-on-failure')])
 
         code = self.run(["ctest", f"-j{self.count_ctest_jobs(preset)}", "--output-on-failure", *exclude_option, *filters], log, folder=folder, on_line=read_line,
