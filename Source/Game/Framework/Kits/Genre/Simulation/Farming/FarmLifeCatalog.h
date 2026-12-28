@@ -278,19 +278,19 @@ namespace sw
         [[nodiscard]] bool           loadProject( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<FarmLifeCatalog> _fields{};
-        vector<FarmForageDef>                _forages{ _fields.add<&FarmLifeCatalog::_forages>( "Forage" ) };
-        vector<FarmFishDef>                  _fishes{ _fields.add<&FarmLifeCatalog::_fishes>( "Fish" ) };
-        vector<FarmOreDef>                   _ores{ _fields.add<&FarmLifeCatalog::_ores>( "Ore" ) };
-        vector<FarmStockDef>                 _stocks{ _fields.add<&FarmLifeCatalog::_stocks>( "Stock" ) };
-        vector<FarmFoodDef>                  _foods{ _fields.add<&FarmLifeCatalog::_foods>( "Food" ) };
-        GameCatalog<FarmAnimalDef>           _animalCatalog{ _fields.add<&FarmLifeCatalog::_animalCatalog>( "Animal" ) };
+        XMLCatalogFieldList<FarmLifeCatalog> _elementRows{};
+        vector<FarmForageDef>                _forages{ _elementRows.add<&FarmLifeCatalog::_forages>( "Forage" ) };
+        vector<FarmFishDef>                  _fishes{ _elementRows.add<&FarmLifeCatalog::_fishes>( "Fish" ) };
+        vector<FarmOreDef>                   _ores{ _elementRows.add<&FarmLifeCatalog::_ores>( "Ore" ) };
+        vector<FarmStockDef>                 _stocks{ _elementRows.add<&FarmLifeCatalog::_stocks>( "Stock" ) };
+        vector<FarmFoodDef>                  _foods{ _elementRows.add<&FarmLifeCatalog::_foods>( "Food" ) };
+        GameCatalog<FarmAnimalDef>           _animalCatalog{ _elementRows.add<&FarmLifeCatalog::_animalCatalog>( "Animal" ) };
         GameCatalog<FarmProjectDef>          _projectCatalog;
         FarmMineDef                          _mine;
         FarmFamilyDef                        _family;
-        GameCatalog<FarmOrchardTreeDef>      _orchardTreeCatalog{ _fields.add<&FarmLifeCatalog::_orchardTreeCatalog>( "OrchardTree" ) };
-        GameCatalog<FarmLetterDef>           _letterCatalog{ _fields.add<&FarmLifeCatalog::_letterCatalog>( "Letter" ) }; ///< 적은 순서가 읽는 순서다
-        GameCatalog<FarmFairDef>             _fairCatalog{ _fields.add<&FarmLifeCatalog::_fairCatalog>( "Fair" ) };
+        GameCatalog<FarmOrchardTreeDef>      _orchardTreeCatalog{ _elementRows.add<&FarmLifeCatalog::_orchardTreeCatalog>( "OrchardTree" ) };
+        GameCatalog<FarmLetterDef>           _letterCatalog{ _elementRows.add<&FarmLifeCatalog::_letterCatalog>( "Letter" ) }; ///< 적은 순서가 읽는 순서다
+        GameCatalog<FarmFairDef>             _fairCatalog{ _elementRows.add<&FarmLifeCatalog::_fairCatalog>( "Fair" ) };
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, FarmLifeCatalog );

@@ -381,16 +381,16 @@ namespace sw
         [[nodiscard]] bool loadPattern( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<MetroidvaniaCatalog> _fields{};
+        XMLCatalogFieldList<MetroidvaniaCatalog> _elementRows{};
         GameCatalog<MetroidvaniaAbilityDef>      _abilityCatalog;
-        GameCatalog<MetroidvaniaRegionMapDef>    _mapCatalog{ _fields.add<&MetroidvaniaCatalog::_mapCatalog>( "Map" ) };
-        GameCatalog<MetroidvaniaSiteDef>         _siteCatalog{ _fields.add<&MetroidvaniaCatalog::_siteCatalog>( "Site" ) };
-        GameCatalog<MetroidvaniaPickupDef>       _pickupCatalog{ _fields.add<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ) };
+        GameCatalog<MetroidvaniaRegionMapDef>    _mapCatalog{ _elementRows.add<&MetroidvaniaCatalog::_mapCatalog>( "Map" ) };
+        GameCatalog<MetroidvaniaSiteDef>         _siteCatalog{ _elementRows.add<&MetroidvaniaCatalog::_siteCatalog>( "Site" ) };
+        GameCatalog<MetroidvaniaPickupDef>       _pickupCatalog{ _elementRows.add<&MetroidvaniaCatalog::_pickupCatalog>( "Pickup" ) };
         GameCatalog<MetroidvaniaEnemyDef>        _enemyCatalog;
-        GameCatalog<MetroidvaniaCrestDef>        _crestCatalog{ _fields.add<&MetroidvaniaCatalog::_crestCatalog>( "Crest" ) };
-        GameCatalog<MetroidvaniaToolDef>         _toolCatalog{ _fields.add<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ) };
-        GameCatalog<MetroidvaniaSynergyDef>      _synergyCatalog{ _fields.add<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ) };
-        GameCatalog<MetroidvaniaQuestDef>        _questCatalog{ _fields.add<&MetroidvaniaCatalog::_questCatalog>( "Quest" ) };
+        GameCatalog<MetroidvaniaCrestDef>        _crestCatalog{ _elementRows.add<&MetroidvaniaCatalog::_crestCatalog>( "Crest" ) };
+        GameCatalog<MetroidvaniaToolDef>         _toolCatalog{ _elementRows.add<&MetroidvaniaCatalog::_toolCatalog>( "Tool" ) };
+        GameCatalog<MetroidvaniaSynergyDef>      _synergyCatalog{ _elementRows.add<&MetroidvaniaCatalog::_synergyCatalog>( "Synergy" ) };
+        GameCatalog<MetroidvaniaQuestDef>        _questCatalog{ _elementRows.add<&MetroidvaniaCatalog::_questCatalog>( "Quest" ) };
         GameCatalog<MetroidvaniaRushDef>         _rushCatalog;
         GameCatalog<AIPatternDef>                _patternCatalog;
         MetroidvaniaRules                        _rules;

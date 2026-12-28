@@ -53,7 +53,7 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 자물쇠 · 순서 퍼즐 · 추리는 세션의 풀린 집합 하나를 id 로 함께 쓴다. id 가 겹치면 하나를 풀 때 다른 것도 풀린 것이 되므로 파일째 거절한다.
         bool bSharedID = false;
         for ( const SurvivalHorrorSequenceDef& sequence : _sequenceCatalog.getAll() )

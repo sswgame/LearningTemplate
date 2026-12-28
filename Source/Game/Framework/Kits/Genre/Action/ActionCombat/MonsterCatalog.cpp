@@ -49,7 +49,7 @@ namespace sw
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
         // 텅 빈 카탈로그가 되고, 모든 `find` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         if ( validatePatternShots( context ) == false )
             return XMLElementReadResult::makeFailed();
         if ( result.isLoaded() )

@@ -22,7 +22,7 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         if ( _areaCatalog.getAll().empty() )
             context.addError( "AreaSurvivalCatalog.NoArea", "at least one <Area> is required" );

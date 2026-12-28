@@ -148,8 +148,8 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<AdventureCooking> _fields{};
-        GameCatalog<AdventureCookEffectDef>   _effectCatalog{ _fields.add<&AdventureCooking::_effectCatalog>( "Effect" ) };
+        XMLCatalogFieldList<AdventureCooking> _elementRows{};
+        GameCatalog<AdventureCookEffectDef>   _effectCatalog{ _elementRows.add<&AdventureCooking::_effectCatalog>( "Effect" ) };
         AdventureCookingRulesDef              _rules;
     };
 

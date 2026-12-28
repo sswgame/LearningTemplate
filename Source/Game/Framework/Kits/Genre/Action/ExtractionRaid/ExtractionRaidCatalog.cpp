@@ -73,7 +73,7 @@ namespace sw
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다.
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         bool bValid = true;
         if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )

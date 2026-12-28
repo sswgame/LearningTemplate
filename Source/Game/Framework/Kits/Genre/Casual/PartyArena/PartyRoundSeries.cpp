@@ -50,7 +50,7 @@ namespace sw
             }
         }
         // 틀린 판은 readProperties 가 알리고, 하나라도 있으면 파일째 읽지 않는다.
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
         if ( result.isLoaded() == false )
             return result;
         _seriesSettings._winScore = params._winScore;

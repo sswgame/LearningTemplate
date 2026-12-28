@@ -174,7 +174,7 @@ namespace sw
             Element::of<&CreatureLifeCatalog::loadSpecies>( "Species" ),
             Element::of<&CreatureLifeCatalog::loadAppeal>( "Appeal" ).uncounted(), // 틀리면 앞의 단계를 그대로 둔다
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) );
         rebuildHabitatOrder();
         return result;
     }

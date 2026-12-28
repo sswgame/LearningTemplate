@@ -41,7 +41,7 @@ namespace sw
             Element::of<&BattleRoyaleCatalog::loadBombing>( "Bombing" ),
             Element::of<&BattleRoyaleCatalog::loadSeason>( "Season" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         if ( _zone._phases.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result;

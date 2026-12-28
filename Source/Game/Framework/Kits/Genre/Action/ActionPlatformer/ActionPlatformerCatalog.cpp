@@ -200,7 +200,7 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadCutscene>( "Cutscene" ),
             Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
         if ( _grading._grades.empty() )
         {

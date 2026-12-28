@@ -24,7 +24,7 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&EstateCatalog::loadJob>( "Job" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         bool                       bValid = true;
         for ( const EstateLinkDef& link : _links )
         {

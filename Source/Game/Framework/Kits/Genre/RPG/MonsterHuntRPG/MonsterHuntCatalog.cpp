@@ -55,7 +55,7 @@ namespace sw
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
             Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 약점은 종류(`type`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
         // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;

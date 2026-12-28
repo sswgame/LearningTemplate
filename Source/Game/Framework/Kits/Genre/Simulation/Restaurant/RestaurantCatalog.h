@@ -178,10 +178,10 @@ namespace sw
         [[nodiscard]] bool loadCustomer( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<RestaurantCatalog> _fields{};
+        XMLCatalogFieldList<RestaurantCatalog> _elementRows{};
         GameCatalog<DishDef>                   _dishCatalog;
         GameCatalog<CustomerTypeDef>           _customerCatalog;
-        GameCatalog<RestaurantWeatherDef>      _weatherCatalog{ _fields.addUncounted<&RestaurantCatalog::_weatherCatalog>( "Weather" ) };
+        GameCatalog<RestaurantWeatherDef>      _weatherCatalog{ _elementRows.addUncounted<&RestaurantCatalog::_weatherCatalog>( "Weather" ) };
         optional<ExperienceCurve>              _staffCurve;
         float32                                _arrivalRates[kHoursPerDay];
         int32                                  _openHour;

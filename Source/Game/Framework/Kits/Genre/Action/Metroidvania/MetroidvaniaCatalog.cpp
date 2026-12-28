@@ -105,7 +105,7 @@ namespace sw
             // 적 → 패턴 연결과 패턴 안의 상태 이름은 참조 표가 본다.
             Element::of<&MetroidvaniaCatalog::loadPattern>( "Pattern" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )

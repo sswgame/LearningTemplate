@@ -446,16 +446,16 @@ namespace sw
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<MonsterCollectorCatalog> _fields{};
+        XMLCatalogFieldList<MonsterCollectorCatalog> _elementRows{};
         PROPERTY( Transient )
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;
         GameCatalog<MonsterMoveDef>      _moveCatalog;
-        GameCatalog<MonsterNatureDef>    _natureCatalog{ _fields.add<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ) }; ///< up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
-        GameCatalog<MonsterWeatherDef>   _weatherCatalog{ _fields.add<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ) };
+        GameCatalog<MonsterNatureDef>    _natureCatalog{ _elementRows.add<&MonsterCollectorCatalog::_natureCatalog>( "Nature" ) }; ///< up 과 down 이 같으면(적지 않으면 둘 다 Attack) 보정이 없는 성격이다
+        GameCatalog<MonsterWeatherDef>   _weatherCatalog{ _elementRows.add<&MonsterCollectorCatalog::_weatherCatalog>( "Weather" ) };
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         GameCatalog<MonsterTraitDef>     _traitCatalog;
         vector<MonsterStatusImmunityDef> _statusImmunities;
-        MonsterBattleRules               _battleRules{ _fields.add<&MonsterCollectorCatalog::_battleRules>( "Rules" ) };
+        MonsterBattleRules               _battleRules{ _elementRows.add<&MonsterCollectorCatalog::_battleRules>( "Rules" ) };
         BondRules                        _friendshipRules;
         ExperienceCurve                  _expCurves[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
     };

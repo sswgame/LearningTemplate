@@ -50,7 +50,7 @@ namespace sw
             Element::of<&CityCatalog::loadZone>( "Zone" ).uncounted(),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _fields.with( kElements ) ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kElements ) ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
 
         // 땅이 없으면 칸이 무엇인지 모른다 — 기본 땅을 지어내지 않고 로드 실패로 본다(첫 행이 새 도시의 땅이다).
         const size_t terrainCount = _terrainCatalog.getCount();

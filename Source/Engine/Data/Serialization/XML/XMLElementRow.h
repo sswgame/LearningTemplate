@@ -98,9 +98,9 @@ namespace sw
      *          C# `[XmlElement( "Ghost" )]` · 언리얼 `UPROPERTY` 처럼 이름이 칸 옆에 있다.
      *          `add` 들의 몸통은 `XMLElementValueRead.h` 에 있어, 이 목록을 든 형식의 생성자는 그 헤더를 보는 `.cpp` 에 둔다(`X::X() = default;`).
      * @code
-     *     XMLCatalogFieldList<GhostCatalog> _fields{};
-     *     GhostFlashlightDef             _flashlight{ _fields.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
-     *     GameCatalog<GhostDef>          _ghostCatalog{ _fields.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
+     *     XMLCatalogFieldList<GhostCatalog> _elementRows{};
+     *     GhostFlashlightDef             _flashlight{ _elementRows.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
+     *     GameCatalog<GhostDef>          _ghostCatalog{ _elementRows.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
      * @endcode
      */
     template <typename TReader, typename TValueRead = XMLElementValueRead>

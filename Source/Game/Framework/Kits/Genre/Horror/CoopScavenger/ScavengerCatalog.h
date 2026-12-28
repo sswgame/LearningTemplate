@@ -284,17 +284,17 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<ScavengerCatalog> _fields{};
-        GameCatalog<ScavengerMoonDef>         _moonCatalog{ _fields.add<&ScavengerCatalog::_moonCatalog>( "Moon" ) };
-        GameCatalog<ScavengerScrapDef>        _scrapCatalog{ _fields.add<&ScavengerCatalog::_scrapCatalog>( "Scrap" ) };
-        GameCatalog<ScavengerThreatDef>       _threatCatalog{ _fields.add<&ScavengerCatalog::_threatCatalog>( "Threat" ) };
-        vector<ScavengerBuyRatePoint>         _buyRates{ _fields.add<&ScavengerCatalog::_buyRates>( "BuyRate" ) }; ///< 남은 날 오름차순이다
-        ScavengerQuotaDef                     _quota{ _fields.add<&ScavengerCatalog::_quota>( "Quota" ) };
-        ScavengerDayDef                       _day{ _fields.add<&ScavengerCatalog::_day>( "Day" ) };
-        ScavengerInventoryDef                 _carry{ _fields.add<&ScavengerCatalog::_carry>( "Carry" ) };
-        ScavengerPenaltyDef                   _penalty{ _fields.add<&ScavengerCatalog::_penalty>( "Penalty" ) };
-        ScavengerFacilityDef                  _facility{ _fields.add<&ScavengerCatalog::_facility>( "Facility" ) };
-        ScavengerSensesDef                    _senses{ _fields.add<&ScavengerCatalog::_senses>( "Senses" ) };
+        XMLCatalogFieldList<ScavengerCatalog> _elementRows{};
+        GameCatalog<ScavengerMoonDef>         _moonCatalog{ _elementRows.add<&ScavengerCatalog::_moonCatalog>( "Moon" ) };
+        GameCatalog<ScavengerScrapDef>        _scrapCatalog{ _elementRows.add<&ScavengerCatalog::_scrapCatalog>( "Scrap" ) };
+        GameCatalog<ScavengerThreatDef>       _threatCatalog{ _elementRows.add<&ScavengerCatalog::_threatCatalog>( "Threat" ) };
+        vector<ScavengerBuyRatePoint>         _buyRates{ _elementRows.add<&ScavengerCatalog::_buyRates>( "BuyRate" ) }; ///< 남은 날 오름차순이다
+        ScavengerQuotaDef                     _quota{ _elementRows.add<&ScavengerCatalog::_quota>( "Quota" ) };
+        ScavengerDayDef                       _day{ _elementRows.add<&ScavengerCatalog::_day>( "Day" ) };
+        ScavengerInventoryDef                 _carry{ _elementRows.add<&ScavengerCatalog::_carry>( "Carry" ) };
+        ScavengerPenaltyDef                   _penalty{ _elementRows.add<&ScavengerCatalog::_penalty>( "Penalty" ) };
+        ScavengerFacilityDef                  _facility{ _elementRows.add<&ScavengerCatalog::_facility>( "Facility" ) };
+        ScavengerSensesDef                    _senses{ _elementRows.add<&ScavengerCatalog::_senses>( "Senses" ) };
         hashed_string                         _terminalShopID;
         hashed_string                         _currency;
         float32                               _crewHealth; ///< 사람 하나의 체력

@@ -155,7 +155,7 @@ namespace sw
             Element::of<&WesternCatalog::loadCrime>( "Crime" ),
             Element::of<&WesternCatalog::loadRegion>( "Region" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
 
         _law.finishLoad( context );
         VectorUtil::sort<SortStability::Stable>( _bondLevels, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );

@@ -64,7 +64,7 @@ namespace sw
             Element::of<&CardBattleCatalog::loadCard>( "Card" ),
             Element::of<&CardBattleCatalog::loadRun>( "Run" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )

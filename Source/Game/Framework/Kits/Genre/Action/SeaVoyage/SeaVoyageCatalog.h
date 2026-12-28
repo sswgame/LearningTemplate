@@ -160,11 +160,11 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<SeaVoyageCatalog> _fields{};
-        GameCatalog<SeaShipDef>               _ships{ _fields.add<&SeaVoyageCatalog::_ships>( "Ship" ) };
-        GameCatalog<SeaSiteDef>               _sites{ _fields.add<&SeaVoyageCatalog::_sites>( "Site" ) };
-        GameCatalog<SeaIslandDef>             _islands{ _fields.add<&SeaVoyageCatalog::_islands>( "Island" ) };
-        GameCatalog<SeaUpgradeDef>            _upgrades{ _fields.add<&SeaVoyageCatalog::_upgrades>( "Upgrade" ) };
+        XMLCatalogFieldList<SeaVoyageCatalog> _elementRows{};
+        GameCatalog<SeaShipDef>               _ships{ _elementRows.add<&SeaVoyageCatalog::_ships>( "Ship" ) };
+        GameCatalog<SeaSiteDef>               _sites{ _elementRows.add<&SeaVoyageCatalog::_sites>( "Site" ) };
+        GameCatalog<SeaIslandDef>             _islands{ _elementRows.add<&SeaVoyageCatalog::_islands>( "Island" ) };
+        GameCatalog<SeaUpgradeDef>            _upgrades{ _elementRows.add<&SeaVoyageCatalog::_upgrades>( "Upgrade" ) };
         hashed_string                         _currency;
     };
 

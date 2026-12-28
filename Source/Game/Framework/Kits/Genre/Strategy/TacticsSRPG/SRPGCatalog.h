@@ -397,14 +397,14 @@ namespace sw
         [[nodiscard]] bool loadPilot( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<SRPGCatalog>   _fields{};
+        XMLCatalogFieldList<SRPGCatalog>   _elementRows{};
         GameCatalog<SRPGTerrainDef>        _terrainCatalog;
         GameCatalog<SRPGWeaponDef>         _weaponCatalog;
         GameCatalog<SRPGUnitDef>           _unitCatalog;
         GameCatalog<SRPGPilotDef>          _pilotCatalog;
-        ExperienceCurve                    _pilotCurve{ _fields.addUncounted<&SRPGCatalog::_pilotCurve>( "PilotCurve" ) };
-        ExperienceCurve                    _unitCurve{ _fields.addUncounted<&SRPGCatalog::_unitCurve>( "UnitCurve" ) };
-        SRPGRules                          _rules{ _fields.addRequired<&SRPGCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
+        ExperienceCurve                    _pilotCurve{ _elementRows.addUncounted<&SRPGCatalog::_pilotCurve>( "PilotCurve" ) };
+        ExperienceCurve                    _unitCurve{ _elementRows.addUncounted<&SRPGCatalog::_unitCurve>( "UnitCurve" ) };
+        SRPGRules                          _rules{ _elementRows.addRequired<&SRPGCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         SharedAssetRef<ElementRuleCatalog> _pElementRules;
         vector<hashed_string>              _surfaceNames; ///< 읽은 지형이 적은 `surface`
         vector<hashed_string>              _elementNames; ///< 읽은 무기가 적은 `element`

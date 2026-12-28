@@ -310,8 +310,8 @@ namespace sw
         [[nodiscard]] bool loadUnit( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<RTSCatalog> _fields{};
-        RTSRules                        _rules{ _fields.addRequired<&RTSCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
+        XMLCatalogFieldList<RTSCatalog> _elementRows{};
+        RTSRules                        _rules{ _elementRows.addRequired<&RTSCatalog::_rules>( "Rules" ) }; ///< 규칙만 적은 파일은 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         int32                           _supplyMax;
     };
 

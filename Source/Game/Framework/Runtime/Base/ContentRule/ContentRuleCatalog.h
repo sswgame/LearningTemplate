@@ -49,11 +49,11 @@ namespace sw
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<ContentRuleCatalog> _fields{};
-        vector<ContentRegionRating>             _ratings{ _fields.add<&ContentRuleCatalog::_ratings>( "Rating" ) };
-        vector<ContentAgeBand>                  _bands{ _fields.add<&ContentRuleCatalog::_bands>( "Band" ) };
-        vector<ContentProfanityWord>            _profanities{ _fields.add<&ContentRuleCatalog::_profanities>( "Profanity" ) };
-        ContentRatingPolicy                     _policy{ _fields.add<&ContentRuleCatalog::_policy>( "Policy" ) };
+        XMLCatalogFieldList<ContentRuleCatalog> _elementRows{};
+        vector<ContentRegionRating>             _ratings{ _elementRows.add<&ContentRuleCatalog::_ratings>( "Rating" ) };
+        vector<ContentAgeBand>                  _bands{ _elementRows.add<&ContentRuleCatalog::_bands>( "Band" ) };
+        vector<ContentProfanityWord>            _profanities{ _elementRows.add<&ContentRuleCatalog::_profanities>( "Profanity" ) };
+        ContentRatingPolicy                     _policy{ _elementRows.add<&ContentRuleCatalog::_policy>( "Policy" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

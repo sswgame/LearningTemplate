@@ -29,7 +29,7 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&LaneBattleCatalog::loadDefense>( "Defense" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
 
         // 규칙이 이름으로 찾는 것이 빠지면 판이 열린 뒤에 조용히 비므로 여기서 실패시킨다.
         for ( const LaneChampionDef& champion : _championCatalog.getAll() )

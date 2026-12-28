@@ -158,8 +158,8 @@ namespace sw
         [[nodiscard]] bool           loadCurve( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<SpawnTable> _fields{};
-        GameCatalog<SpawnEntryDef>      _catalog{ _fields.add<&SpawnTable::_catalog>( "Entry" ) };
+        XMLCatalogFieldList<SpawnTable> _elementRows{};
+        GameCatalog<SpawnEntryDef>      _catalog{ _elementRows.add<&SpawnTable::_catalog>( "Entry" ) };
         FloatCurve                      _curve;
         SpawnTableRootParams            _params;
     };

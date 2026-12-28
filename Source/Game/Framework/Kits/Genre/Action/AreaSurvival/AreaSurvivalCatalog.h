@@ -174,12 +174,12 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<AreaSurvivalCatalog> _fields{};
+        XMLCatalogFieldList<AreaSurvivalCatalog> _elementRows{};
         SurvivalRulesDef                         _rules;
-        GameCatalog<SurvivalAreaDef>             _areaCatalog{ _fields.add<&AreaSurvivalCatalog::_areaCatalog>( "Area" ) };
-        GameCatalog<SurvivalWildlifeDef>         _wildCatalog{ _fields.add<&AreaSurvivalCatalog::_wildCatalog>( "Wild" ) };
-        GameCatalog<SurvivalGearDef>             _gearCatalog{ _fields.add<&AreaSurvivalCatalog::_gearCatalog>( "Gear" ) };
-        GameCatalog<SurvivalRestrictionDef>      _restrictCatalog{ _fields.add<&AreaSurvivalCatalog::_restrictCatalog>( "Restrict" ) };
+        GameCatalog<SurvivalAreaDef>             _areaCatalog{ _elementRows.add<&AreaSurvivalCatalog::_areaCatalog>( "Area" ) };
+        GameCatalog<SurvivalWildlifeDef>         _wildCatalog{ _elementRows.add<&AreaSurvivalCatalog::_wildCatalog>( "Wild" ) };
+        GameCatalog<SurvivalGearDef>             _gearCatalog{ _elementRows.add<&AreaSurvivalCatalog::_gearCatalog>( "Gear" ) };
+        GameCatalog<SurvivalRestrictionDef>      _restrictCatalog{ _elementRows.add<&AreaSurvivalCatalog::_restrictCatalog>( "Restrict" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

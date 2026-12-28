@@ -229,8 +229,8 @@ namespace sw
         [[nodiscard]] bool validatePatternShots( ValidationContext& context ) const;
 
     private:
-        XMLCatalogFieldList<MonsterCatalog> _fields{};
-        MonsterCombatantDef                 _combatant{ _fields.addOnce<&MonsterCatalog::_combatant>( "Combatant" ) };
+        XMLCatalogFieldList<MonsterCatalog> _elementRows{};
+        MonsterCombatantDef                 _combatant{ _elementRows.addOnce<&MonsterCatalog::_combatant>( "Combatant" ) };
         GameCatalog<AIPatternDef>           _patternCatalog{};
     };
 

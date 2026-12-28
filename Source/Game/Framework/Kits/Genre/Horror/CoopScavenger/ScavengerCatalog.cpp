@@ -51,7 +51,7 @@ namespace sw
             _crewHealth     = rootDef._crewHealth;
         }
         _buyRates.clear();
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
 
         // 매입률 점은 남은 날 순서로 둔다. 같은 날이 두 번이면 어느 값인지 모르므로 오류다.
         VectorUtil::sort<SortStability::Stable>( _buyRates, []( const ScavengerBuyRatePoint& lhs, const ScavengerBuyRatePoint& rhs )

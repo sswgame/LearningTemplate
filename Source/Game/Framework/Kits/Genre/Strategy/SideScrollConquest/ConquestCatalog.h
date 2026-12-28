@@ -231,13 +231,13 @@ namespace sw
         [[nodiscard]] bool           loadSite( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<ConquestCatalog> _fields{};
+        XMLCatalogFieldList<ConquestCatalog> _elementRows{};
         PROPERTY( Transient )
         GameCatalog<ConquestBuildingDef> _buildingCatalog;
         PROPERTY( Transient )
         GameCatalog<ConquestUnitDef> _unitCatalog;
         GameCatalog<ConquestSiteDef> _siteCatalog;
-        ConquestRules                _rules{ _fields.addRequired<&ConquestCatalog::_rules>( "Rules" ) }; ///< 표 순서로 읽어 규칙이 먼저 들어오고 `<Start>` 가 시작 자원 칸을 채운다(적힌 순서와 상관없게)
+        ConquestRules                _rules{ _elementRows.addRequired<&ConquestCatalog::_rules>( "Rules" ) }; ///< 표 순서로 읽어 규칙이 먼저 들어오고 `<Start>` 가 시작 자원 칸을 채운다(적힌 순서와 상관없게)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ConquestCatalog>::acquire` 로 한 벌을 받습니다. */

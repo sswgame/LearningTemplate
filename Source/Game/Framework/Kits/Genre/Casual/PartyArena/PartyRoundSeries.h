@@ -74,8 +74,8 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<PartyRoundSeries> _fields{};
-        vector<PartyRoundDef>                 _rounds{ _fields.add<&PartyRoundSeries::_rounds>( "Round" ) };
+        XMLCatalogFieldList<PartyRoundSeries> _elementRows{};
+        vector<PartyRoundDef>                 _rounds{ _elementRows.add<&PartyRoundSeries::_rounds>( "Round" ) };
         RoundSeriesRules                      _seriesSettings;
     };
 

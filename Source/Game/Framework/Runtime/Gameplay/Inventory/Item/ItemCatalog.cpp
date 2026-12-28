@@ -376,7 +376,7 @@ namespace sw
             Element::of<&ItemCatalog::loadItem>( "Item" ),
             Element::of<&ItemCatalog::loadEnhanceTable>( "EnhanceTable" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool ItemCatalog::loadEnhanceTable( const XMLNode& node, ValidationContext& context )

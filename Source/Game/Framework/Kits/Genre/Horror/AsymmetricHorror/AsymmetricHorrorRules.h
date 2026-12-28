@@ -320,8 +320,8 @@ namespace sw
     private:
         AsymmetricHorrorRules                             _rules;
         TimingJudge                                       _judge;
-        XMLCatalogFieldList<AsymmetricHorrorRulesCatalog> _fields{};
-        GameCatalog<AsymmetricHorrorKillerDef>            _catalogKiller{ _fields.add<&AsymmetricHorrorRulesCatalog::_catalogKiller>( "Killer" ) };
+        XMLCatalogFieldList<AsymmetricHorrorRulesCatalog> _elementRows{};
+        GameCatalog<AsymmetricHorrorKillerDef>            _catalogKiller{ _elementRows.add<&AsymmetricHorrorRulesCatalog::_catalogKiller>( "Killer" ) };
         vector<AsymmetricHorrorScoreRule>                 _scoreRules;
         StatBlock                                         _categoryCap;
     };

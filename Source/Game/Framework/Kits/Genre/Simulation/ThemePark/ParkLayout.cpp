@@ -64,8 +64,8 @@ namespace sw
         {
             ParkLayout&                            _layout;
             const CoasterLayoutCatalog&            _layouts;
-            XMLCatalogFieldList<ParkElementReader> _fields{};
-            ThemeParkRules                         _rules{ _fields.addRequired<&ParkElementReader::_rules>( "Rules" ) }; ///< 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다). 참조 칸은 멤버 포인터로 못 적어 여기 읽고 끝나면 배치에 옮긴다
+            XMLCatalogFieldList<ParkElementReader> _elementRows{};
+            ThemeParkRules                         _rules{ _elementRows.addRequired<&ParkElementReader::_rules>( "Rules" ) }; ///< 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다). 참조 칸은 멤버 포인터로 못 적어 여기 읽고 끝나면 배치에 옮긴다
 
             bool loadFlatRide( const XMLNode& node, ValidationContext& context ) { return _layout.loadFlatRide( node, context ); }
             bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
@@ -78,7 +78,7 @@ namespace sw
             Element::of<&ParkElementReader::loadExhibit>( "Exhibit" ),
         };
         ParkElementReader          reader{ *this, layouts };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, reader._fields.with( kElements ) ); // 놀이기구가 하나도 없는 배치는 실패다
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, reader._elementRows.with( kElements ) ); // 놀이기구가 하나도 없는 배치는 실패다
         _rules                            = reader._rules;
         return bRoot ? result : XMLElementReadResult::makeFailed();
     }

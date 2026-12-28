@@ -38,7 +38,7 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/data_catalog_references.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result;
     }

@@ -72,7 +72,7 @@ namespace sw
             Element::of<&RestaurantCatalog::loadArrival>( "Arrival" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )

@@ -337,9 +337,9 @@ namespace sw
         [[nodiscard]] bool           loadEnhanceTable( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<ItemCatalog>  _fields{};
+        XMLCatalogFieldList<ItemCatalog>  _elementRows{};
         GameCatalog<EnhanceTableDef>      _enhanceCatalog{};
-        GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{ _fields.addUncounted<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ) };
+        GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{ _elementRows.addUncounted<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::acquire` 로 한 벌을 받습니다. */

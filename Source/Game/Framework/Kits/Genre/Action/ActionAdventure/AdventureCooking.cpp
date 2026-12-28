@@ -29,7 +29,7 @@ namespace sw
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, _fields );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows );
     }
 
     AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& ingredients, AdventureDish& outDish ) const

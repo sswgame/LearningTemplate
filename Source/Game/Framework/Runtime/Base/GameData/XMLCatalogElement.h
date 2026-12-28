@@ -10,9 +10,9 @@
  *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/resource/settings/data_catalog_inheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.
  * @code
  *     // GhostCatalog.h
- *     XMLCatalogFieldList<GhostCatalog> _fields{};
- *     GhostFlashlightDef             _flashlight{ _fields.add<&GhostCatalog::_flashlight>( "Flashlight" ) }; // 설정 하나: 다시 적으면 앞의 값을 잇지 않고 바꾼다
- *     GameCatalog<GhostDef>          _ghostCatalog{ _fields.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };  // GameCatalog · vector: 항목을 더한다
+ *     XMLCatalogFieldList<GhostCatalog> _elementRows{};
+ *     GhostFlashlightDef             _flashlight{ _elementRows.add<&GhostCatalog::_flashlight>( "Flashlight" ) }; // 설정 하나: 다시 적으면 앞의 값을 잇지 않고 바꾼다
+ *     GameCatalog<GhostDef>          _ghostCatalog{ _elementRows.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };  // GameCatalog · vector: 항목을 더한다
  *
  *     // GhostCatalog.cpp
  *     GhostCatalog::GhostCatalog() = default;
@@ -22,7 +22,7 @@
  *         static constexpr Element kElements[] = {
  *             Element::of<&GhostCatalog::loadRoom>( "Room" ), // 손 읽기
  *         };
- *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) ); // 틀린 원소가 하나라도 있으면 로드 실패
+ *         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) ); // 틀린 원소가 하나라도 있으면 로드 실패
  *     }
  * @endcode
  */

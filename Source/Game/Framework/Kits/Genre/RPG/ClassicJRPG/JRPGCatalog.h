@@ -404,14 +404,14 @@ namespace sw
         [[nodiscard]] bool           loadPassive( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<JRPGCatalog> _fields{};
+        XMLCatalogFieldList<JRPGCatalog> _elementRows{};
         GameCatalog<JRPGClassDef>        _classCatalog;
-        GameCatalog<JRPGSpellDef>        _spellCatalog{ _fields.add<&JRPGCatalog::_spellCatalog>( "Spell" ) };
+        GameCatalog<JRPGSpellDef>        _spellCatalog{ _elementRows.add<&JRPGCatalog::_spellCatalog>( "Spell" ) };
         GameCatalog<JRPGComboDef>        _comboCatalog;
         GameCatalog<JRPGSkillBookDef>    _manualCatalog;
         GameCatalog<JRPGEnemyDef>        _enemyCatalog;
         GameCatalog<JRPGAreaDef>         _areaCatalog;
-        ExperienceCurve                  _curve{ _fields.add<&JRPGCatalog::_curve>( "ExperienceCurve" ) };
+        ExperienceCurve                  _curve{ _elementRows.add<&JRPGCatalog::_curve>( "ExperienceCurve" ) };
         GameCatalog<JRPGPassiveDef>      _passiveCatalog;
         PassiveRules                     _passiveRules;
         hashed_string                    _currency;

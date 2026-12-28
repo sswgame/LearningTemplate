@@ -202,9 +202,9 @@ namespace sw
         struct RhythmElementReader
         {
             RhythmChart&                             _chart;
-            XMLCatalogFieldList<RhythmElementReader> _fields{};
-            vector<RhythmBpmChange>                  _bpmChanges{ _fields.addUncounted<&RhythmElementReader::_bpmChanges>( "Bpm" ) };
-            vector<RhythmStop>                       _stops{ _fields.addUncounted<&RhythmElementReader::_stops>( "Stop" ) };
+            XMLCatalogFieldList<RhythmElementReader> _elementRows{};
+            vector<RhythmBpmChange>                  _bpmChanges{ _elementRows.addUncounted<&RhythmElementReader::_bpmChanges>( "Bpm" ) };
+            vector<RhythmStop>                       _stops{ _elementRows.addUncounted<&RhythmElementReader::_stops>( "Stop" ) };
 
             bool loadMeasure( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _chart._measureChanges ); }
             bool loadNote( const XMLNode& node, ValidationContext& context ) { return RhythmChartInternal::readNote( node, context, _chart._laneCount, _chart._notes ); }
@@ -215,7 +215,7 @@ namespace sw
             Element::of<&RhythmElementReader::loadNote>( "Note" ).uncounted(),
         };
         RhythmElementReader reader{ *this };
-        bValid                               = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._fields.with( kElements ) ).isClean() && bValid;
+        bValid                               = XMLCatalogLoader::readInDocumentOrder( reader, root, context, reader._elementRows.with( kElements ) ).isClean() && bValid;
         vector<RhythmBpmChange>&  bpmChanges = reader._bpmChanges;
         const vector<RhythmStop>& stops      = reader._stops;
         // `<Bpm>` 이 없으면 루트의 bpm 하나가 처음부터 끝까지의 빠르기다.

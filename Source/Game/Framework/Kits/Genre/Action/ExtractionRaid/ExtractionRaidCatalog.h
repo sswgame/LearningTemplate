@@ -308,17 +308,17 @@ namespace sw
         bool validateOutsideWall( ValidationContext& context, const utf8* pElement, const utf8* pID, float32 x, float32 z ) const;
 
     private:
-        XMLCatalogFieldList<ExtractionRaidCatalog> _fields{};
-        ExtractionRaidRules                        _rules{ _fields.addRequired<&ExtractionRaidCatalog::_rules>( "Rules" ) };
-        ExtractionRaidBaseDef                      _base{ _fields.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
-        GameCatalog<ExtractionRaidAmmoDef>         _ammoCatalog{ _fields.add<&ExtractionRaidCatalog::_ammoCatalog>( "Ammo" ) };
-        GameCatalog<ExtractionRaidArmorDef>        _armorCatalog{ _fields.add<&ExtractionRaidCatalog::_armorCatalog>( "Armor" ) };
-        GameCatalog<ExtractionRaidHealDef>         _healCatalog{ _fields.add<&ExtractionRaidCatalog::_healCatalog>( "Heal" ) };
-        vector<ExtractionRaidSupplyDef>            _supplies{ _fields.add<&ExtractionRaidCatalog::_supplies>( "Supply" ) };
-        GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _fields.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };
-        vector<ExtractionRaidWallDef>              _walls{ _fields.add<&ExtractionRaidCatalog::_walls>( "Wall" ) };
-        GameCatalog<ExtractionRaidCrateDef>        _crateCatalog{ _fields.add<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ) };
-        GameCatalog<ExtractionRaidBotDef>          _botCatalog{ _fields.add<&ExtractionRaidCatalog::_botCatalog>( "Bot" ) };
+        XMLCatalogFieldList<ExtractionRaidCatalog> _elementRows{};
+        ExtractionRaidRules                        _rules{ _elementRows.addRequired<&ExtractionRaidCatalog::_rules>( "Rules" ) };
+        ExtractionRaidBaseDef                      _base{ _elementRows.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
+        GameCatalog<ExtractionRaidAmmoDef>         _ammoCatalog{ _elementRows.add<&ExtractionRaidCatalog::_ammoCatalog>( "Ammo" ) };
+        GameCatalog<ExtractionRaidArmorDef>        _armorCatalog{ _elementRows.add<&ExtractionRaidCatalog::_armorCatalog>( "Armor" ) };
+        GameCatalog<ExtractionRaidHealDef>         _healCatalog{ _elementRows.add<&ExtractionRaidCatalog::_healCatalog>( "Heal" ) };
+        vector<ExtractionRaidSupplyDef>            _supplies{ _elementRows.add<&ExtractionRaidCatalog::_supplies>( "Supply" ) };
+        GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _elementRows.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };
+        vector<ExtractionRaidWallDef>              _walls{ _elementRows.add<&ExtractionRaidCatalog::_walls>( "Wall" ) };
+        GameCatalog<ExtractionRaidCrateDef>        _crateCatalog{ _elementRows.add<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ) };
+        GameCatalog<ExtractionRaidBotDef>          _botCatalog{ _elementRows.add<&ExtractionRaidCatalog::_botCatalog>( "Bot" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ExtractionRaidCatalog>::acquire` 로 한 벌을 받습니다. */

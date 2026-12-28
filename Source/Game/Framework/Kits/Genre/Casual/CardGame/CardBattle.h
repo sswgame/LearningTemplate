@@ -192,9 +192,9 @@ namespace sw
         [[nodiscard]] bool           loadRun( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<CardBattleCatalog> _fields{};
-        GameCatalog<CardBattleDeckDef>         _deckCatalog{ _fields.addUncounted<&CardBattleCatalog::_deckCatalog>( "Deck" ) };
-        GameCatalog<CardBattleEnemyDef>        _enemyCatalog{ _fields.addUncounted<&CardBattleCatalog::_enemyCatalog>( "Enemy" ) };
+        XMLCatalogFieldList<CardBattleCatalog> _elementRows{};
+        GameCatalog<CardBattleDeckDef>         _deckCatalog{ _elementRows.addUncounted<&CardBattleCatalog::_deckCatalog>( "Deck" ) };
+        GameCatalog<CardBattleEnemyDef>        _enemyCatalog{ _elementRows.addUncounted<&CardBattleCatalog::_enemyCatalog>( "Enemy" ) };
         GameCatalog<CardRunDef>                _runCatalog;
     };
 

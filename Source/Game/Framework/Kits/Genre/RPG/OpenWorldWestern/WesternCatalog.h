@@ -520,25 +520,25 @@ namespace sw
         [[nodiscard]] bool loadPursuit( const XMLNode& node, ValidationContext& context ) { return _law.loadPursuit( node, context ); }
 
     private:
-        XMLCatalogFieldList<WesternCatalog> _fields{};
-        GameCatalog<WesternHorseDef>        _horseCatalog{ _fields.add<&WesternCatalog::_horseCatalog>( "Horse" ) };
-        GameCatalog<WesternAnimalDef>       _animalCatalog{ _fields.add<&WesternCatalog::_animalCatalog>( "Animal" ) };
-        GameCatalog<WesternHitZoneDef>      _hitZoneCatalog{ _fields.add<&WesternCatalog::_hitZoneCatalog>( "HitZone" ) };
+        XMLCatalogFieldList<WesternCatalog> _elementRows{};
+        GameCatalog<WesternHorseDef>        _horseCatalog{ _elementRows.add<&WesternCatalog::_horseCatalog>( "Horse" ) };
+        GameCatalog<WesternAnimalDef>       _animalCatalog{ _elementRows.add<&WesternCatalog::_animalCatalog>( "Animal" ) };
+        GameCatalog<WesternHitZoneDef>      _hitZoneCatalog{ _elementRows.add<&WesternCatalog::_hitZoneCatalog>( "HitZone" ) };
         GameCatalog<WesternHonorActionDef>  _honorActionCatalog;
-        GameCatalog<WesternBusinessDef>     _businessCatalog{ _fields.add<&WesternCatalog::_businessCatalog>( "Business" ) };
-        GameCatalog<WesternRaiderDef>       _raiderCatalog{ _fields.add<&WesternCatalog::_raiderCatalog>( "Raider" ) };
-        vector<WesternHonorTierDef>         _honorTiers;                                                                 ///< 낮은 값부터
-        vector<WesternBondLevelDef>         _bondLevels{ _fields.add<&WesternCatalog::_bondLevels>( "Bond" ) };          ///< 낮은 단계부터
-        vector<WesternSlowAimLevelDef>      _slowAimLevels{ _fields.add<&WesternCatalog::_slowAimLevels>( "SlowAim" ) }; ///< 낮은 단계부터
-        vector<float32>                     _gradeScales;                                                                ///< 등급 0..3
+        GameCatalog<WesternBusinessDef>     _businessCatalog{ _elementRows.add<&WesternCatalog::_businessCatalog>( "Business" ) };
+        GameCatalog<WesternRaiderDef>       _raiderCatalog{ _elementRows.add<&WesternCatalog::_raiderCatalog>( "Raider" ) };
+        vector<WesternHonorTierDef>         _honorTiers;                                                                      ///< 낮은 값부터
+        vector<WesternBondLevelDef>         _bondLevels{ _elementRows.add<&WesternCatalog::_bondLevels>( "Bond" ) };          ///< 낮은 단계부터
+        vector<WesternSlowAimLevelDef>      _slowAimLevels{ _elementRows.add<&WesternCatalog::_slowAimLevels>( "SlowAim" ) }; ///< 낮은 단계부터
+        vector<float32>                     _gradeScales;                                                                     ///< 등급 0..3
         ReputationCatalog                   _honorReputation;
-        WesternBondExperience               _bondExperience{ _fields.add<&WesternCatalog::_bondExperience>( "BondExperience" ) };
-        WesternBreedingDef                  _breeding{ _fields.add<&WesternCatalog::_breeding>( "Breeding" ) };
+        WesternBondExperience               _bondExperience{ _elementRows.add<&WesternCatalog::_bondExperience>( "BondExperience" ) };
+        WesternBreedingDef                  _breeding{ _elementRows.add<&WesternCatalog::_breeding>( "Breeding" ) };
         ExperienceCurve                     _bondCurve; ///< 단계 사이 경험치(정렬한 `_bondLevels` 의 임계값 차이)
-        WesternSurvivalDef                  _survival{ _fields.add<&WesternCatalog::_survival>( "Survival" ) };
-        WesternWeaponCareDef                _weaponCare{ _fields.add<&WesternCatalog::_weaponCare>( "WeaponCare" ) };
-        WesternStoreDef                     _store{ _fields.add<&WesternCatalog::_store>( "Store" ) };
-        WesternHaulDef                      _haul{ _fields.add<&WesternCatalog::_haul>( "Haul" ) };
+        WesternSurvivalDef                  _survival{ _elementRows.add<&WesternCatalog::_survival>( "Survival" ) };
+        WesternWeaponCareDef                _weaponCare{ _elementRows.add<&WesternCatalog::_weaponCare>( "WeaponCare" ) };
+        WesternStoreDef                     _store{ _elementRows.add<&WesternCatalog::_store>( "Store" ) };
+        WesternHaulDef                      _haul{ _elementRows.add<&WesternCatalog::_haul>( "Haul" ) };
         LawCatalog                          _law;
         int32                               _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };

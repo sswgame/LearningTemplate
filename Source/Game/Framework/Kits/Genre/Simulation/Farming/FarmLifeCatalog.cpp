@@ -21,7 +21,7 @@ namespace sw
             Element::of<&FarmLifeCatalog::loadFamily>( "Family" ),
             Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool FarmLifeCatalog::loadMine( const XMLNode& node, ValidationContext& context )

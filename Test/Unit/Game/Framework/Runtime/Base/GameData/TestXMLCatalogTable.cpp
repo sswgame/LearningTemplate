@@ -80,11 +80,11 @@ namespace
         /** @brief 칸 선언 옆에 원소 이름을 적은 읽는 형식입니다. 손 읽기는 그때까지 읽은 칸을 적어 둔다. */
         struct FieldReader
         {
-            XMLCatalogFieldList<FieldReader> _fields{};
-            CountedValue                  _unit{ _fields.add<&FieldReader::_unit>( "Unit" ) };
-            CountedValue                  _note{ _fields.addUncounted<&FieldReader::_note>( "Note" ) };
-            CountedValue                  _section{ _fields.addOnce<&FieldReader::_section>( "Section" ) };
-            CountedValue                  _rules{ _fields.addRequired<&FieldReader::_rules>( "Rules" ) };
+            XMLCatalogFieldList<FieldReader> _elementRows{};
+            CountedValue                  _unit{ _elementRows.add<&FieldReader::_unit>( "Unit" ) };
+            CountedValue                  _note{ _elementRows.addUncounted<&FieldReader::_note>( "Note" ) };
+            CountedValue                  _section{ _elementRows.addOnce<&FieldReader::_section>( "Section" ) };
+            CountedValue                  _rules{ _elementRows.addRequired<&FieldReader::_rules>( "Rules" ) };
             uint32                        _unitCountAtHand{ 0 };
 
             bool readHand( const XMLNode& node, ValidationContext& context )
@@ -417,7 +417,7 @@ SW_TEST_CASE( XMLCatalogTableTest, FieldsAreReadBeforeHandRows )
     XMLCatalogTableTestUtil::FieldReader reader;
 
     sw::ValidationContext      context( "test" );
-    const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, XMLCatalogRoot{ document, root }, context, reader._fields.with( XMLCatalogTableTestUtil::kHandArray ) );
+    const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, XMLCatalogRoot{ document, root }, context, reader._elementRows.with( XMLCatalogTableTestUtil::kHandArray ) );
     SW_EXPECT_FALSE( context.hasError() );
     SW_EXPECT_TRUE( result.isClean() );
     SW_EXPECT_EQUAL( 2u, result.getLoadedCount() );
@@ -438,7 +438,7 @@ SW_TEST_CASE( XMLCatalogTableTest, FieldRowsKeepTheRowRules )
     XMLCatalogTableTestUtil::FieldReader reader;
 
     sw::ValidationContext      context;
-    const XMLElementReadResult result = XMLElementReadResult::readChildren( reader, root, context, reader._fields, XMLSourceText{} );
+    const XMLElementReadResult result = XMLElementReadResult::readChildren( reader, root, context, reader._elementRows, XMLSourceText{} );
     SW_EXPECT_EQUAL( 3u, result.getFailedCount() );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RepeatedElement" ) );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "Xml.RequiredElementMissing" ) );

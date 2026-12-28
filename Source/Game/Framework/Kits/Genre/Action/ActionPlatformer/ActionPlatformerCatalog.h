@@ -487,7 +487,7 @@ namespace sw
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<ActionPlatformerCatalog> _fields{};
+        XMLCatalogFieldList<ActionPlatformerCatalog> _elementRows{};
         GameCatalog<ActionStageDef>                  _stageCatalog;
         GameCatalog<AIPatternDef>                    _patternCatalog;
         GameCatalog<ActionRoomDef>                   _roomCatalog;
@@ -497,7 +497,7 @@ namespace sw
         GameCatalog<ActionCutsceneDef>               _cutsceneCatalog;
         GameCatalog<ActionRogueDef>                  _rogueCatalog;
         ActionGradingRules                           _grading;
-        ActionMotorDef                               _actionMotorSettings{ _fields.add<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ) };
+        ActionMotorDef                               _actionMotorSettings{ _elementRows.add<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ) };
         ActionGrapplingHookDef                       _hook;
         DefenseRules                                 _defense;
         PlatformerSettings                           _motorSettings;

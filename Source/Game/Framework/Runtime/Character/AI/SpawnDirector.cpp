@@ -65,7 +65,7 @@ namespace sw
         static constexpr Element kElements[] = {
             Element::of<&SpawnTable::loadCurve>( "Curve" ).uncounted(),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         if ( bValid == false || result.isClean() == false )
         {
             context.addError( "SpawnDirector.SpawnTableInvalidParams", "spawn table has invalid fields - not loaded" );

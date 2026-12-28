@@ -210,14 +210,14 @@ namespace sw
         [[nodiscard]] bool           loadFurniture( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<GhostCatalog> _fields{};
-        GhostFlashlightDef                _flashlight{ _fields.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
+        XMLCatalogFieldList<GhostCatalog> _elementRows{};
+        GhostFlashlightDef                _flashlight{ _elementRows.add<&GhostCatalog::_flashlight>( "Flashlight" ) };
         GhostVacuumDef                    _vacuum;
-        GameCatalog<GhostDef>             _ghostCatalog{ _fields.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
-        GameCatalog<GhostRoomDef>         _roomCatalog{ _fields.add<&GhostCatalog::_roomCatalog>( "Room" ) };
-        GameCatalog<LockDef>              _doorCatalog{ _fields.add<&GhostCatalog::_doorCatalog>( "Lock" ) };
+        GameCatalog<GhostDef>             _ghostCatalog{ _elementRows.add<&GhostCatalog::_ghostCatalog>( "Ghost" ) };
+        GameCatalog<GhostRoomDef>         _roomCatalog{ _elementRows.add<&GhostCatalog::_roomCatalog>( "Room" ) };
+        GameCatalog<LockDef>              _doorCatalog{ _elementRows.add<&GhostCatalog::_doorCatalog>( "Lock" ) };
         GameCatalog<GhostFurnitureDef>    _furnitureCatalog;
-        GameCatalog<HidingGhostDef>       _booCatalog{ _fields.add<&GhostCatalog::_booCatalog>( "Boo" ) };
+        GameCatalog<HidingGhostDef>       _booCatalog{ _elementRows.add<&GhostCatalog::_booCatalog>( "Boo" ) };
         hashed_string                     _currency;
     };
 

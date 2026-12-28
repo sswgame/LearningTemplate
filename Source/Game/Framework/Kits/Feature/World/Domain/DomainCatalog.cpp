@@ -12,7 +12,7 @@ namespace sw
 
     XMLElementReadResult DomainCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields );
+        const XMLElementReadResult result    = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows );
         bool                       bAllValid = true;
         for ( const DomainDef& def : getEntries() )
         {

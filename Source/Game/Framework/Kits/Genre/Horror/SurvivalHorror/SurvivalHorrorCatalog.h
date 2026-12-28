@@ -249,14 +249,14 @@ namespace sw
         [[nodiscard]] bool           loadDeduction( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<SurvivalHorrorCatalog> _fields{};
-        GameCatalog<SurvivalHorrorMonsterDef>      _monsterCatalog{ _fields.add<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ) };
-        GameCatalog<LockDef>                       _lockCatalog{ _fields.add<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ) };
+        XMLCatalogFieldList<SurvivalHorrorCatalog> _elementRows{};
+        GameCatalog<SurvivalHorrorMonsterDef>      _monsterCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ) };
+        GameCatalog<LockDef>                       _lockCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ) };
         GameCatalog<SurvivalHorrorSequenceDef>     _sequenceCatalog;
-        GameCatalog<SurvivalHorrorDocumentDef>     _documentCatalog{ _fields.add<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ) };
+        GameCatalog<SurvivalHorrorDocumentDef>     _documentCatalog{ _elementRows.add<&SurvivalHorrorCatalog::_documentCatalog>( "Document" ) };
         GameCatalog<SurvivalHorrorDeductionDef>    _deductionCatalog;
         RecipeCatalog                              _recipeCatalog;
-        SurvivalHorrorRules                        _rules{ _fields.add<&SurvivalHorrorCatalog::_rules>( "Rules" ) };
+        SurvivalHorrorRules                        _rules{ _elementRows.add<&SurvivalHorrorCatalog::_rules>( "Rules" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SurvivalHorrorCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -53,7 +53,7 @@ namespace sw
             Element::of<&Catalog::loadCategory>( "Category" ).uncounted(),
             Element::of<&Catalog::loadScore>( "Score" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
     }
 
     bool AsymmetricHorrorRulesCatalog::loadCategory( const XMLNode& node, ValidationContext& context )

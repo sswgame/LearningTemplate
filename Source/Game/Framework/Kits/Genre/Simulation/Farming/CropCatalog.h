@@ -149,13 +149,13 @@ namespace sw
         void rebuildItemIndex();
 
     private:
-        XMLCatalogFieldList<CropCatalog>     _fields{};
-        GameCatalog<CropDef>                 _catalog;                                                                      ///< 읽은 순서이며 가게 진열 순서이다
-        unordered_map<hashed_string, uint32> _seedIndexMap;                                                                 ///< 씨앗 아이템에서 index 로 가는 맵
-        unordered_map<hashed_string, uint32> _produceIndexMap;                                                              ///< 수확물 아이템에서 index 로 가는 맵
-        vector<hashed_string>                _knownSeasons;                                                                 ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
-        hashed_string                        _currency;                                                                     ///< 루트 `currency`(`getCurrency`)
-        vector<CropQualityTier>              _qualityTiers{ _fields.add<&CropCatalog::_qualityTiers>( "HarvestQuality" ) }; ///< `<HarvestQuality>` 줄. 비면 수확 품질 규칙이 꺼진다
+        XMLCatalogFieldList<CropCatalog>     _elementRows{};
+        GameCatalog<CropDef>                 _catalog;                                                                           ///< 읽은 순서이며 가게 진열 순서이다
+        unordered_map<hashed_string, uint32> _seedIndexMap;                                                                      ///< 씨앗 아이템에서 index 로 가는 맵
+        unordered_map<hashed_string, uint32> _produceIndexMap;                                                                   ///< 수확물 아이템에서 index 로 가는 맵
+        vector<hashed_string>                _knownSeasons;                                                                      ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
+        hashed_string                        _currency;                                                                          ///< 루트 `currency`(`getCurrency`)
+        vector<CropQualityTier>              _qualityTiers{ _elementRows.add<&CropCatalog::_qualityTiers>( "HarvestQuality" ) }; ///< `<HarvestQuality>` 줄. 비면 수확 품질 규칙이 꺼진다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CropCatalog>::acquire` 로 한 벌을 받습니다. */

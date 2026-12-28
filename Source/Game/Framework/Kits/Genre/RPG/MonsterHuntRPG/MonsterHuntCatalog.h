@@ -385,18 +385,18 @@ namespace sw
         [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<MonsterHuntCatalog> _fields{};
+        XMLCatalogFieldList<MonsterHuntCatalog> _elementRows{};
         GameCatalog<MonsterHuntMonsterDef>      _monsterCatalog;
-        GameCatalog<MonsterHuntSignDef>         _signCatalog{ _fields.add<&MonsterHuntCatalog::_signCatalog>( "Sign" ) };
-        GameCatalog<MonsterHuntStatusDef>       _statusCatalog{ _fields.add<&MonsterHuntCatalog::_statusCatalog>( "Status" ) };
-        GameCatalog<MonsterHuntMutagenDef>      _mutagenCatalog{ _fields.add<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ) };
+        GameCatalog<MonsterHuntSignDef>         _signCatalog{ _elementRows.add<&MonsterHuntCatalog::_signCatalog>( "Sign" ) };
+        GameCatalog<MonsterHuntStatusDef>       _statusCatalog{ _elementRows.add<&MonsterHuntCatalog::_statusCatalog>( "Status" ) };
+        GameCatalog<MonsterHuntMutagenDef>      _mutagenCatalog{ _elementRows.add<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ) };
         GameCatalog<MonsterHuntContractDef>     _contractCatalog;
-        GameCatalog<MonsterHuntSkillColorDef>   _skillColorCatalog{ _fields.add<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ) };
+        GameCatalog<MonsterHuntSkillColorDef>   _skillColorCatalog{ _elementRows.add<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ) };
         GameCatalog<MonsterHuntJobDef>          _jobCatalog;
         JobTreeRules                            _jobTree;
-        vector<MonsterHuntSlotGroupDef>         _slotGroups{ _fields.add<&MonsterHuntCatalog::_slotGroups>( "SlotGroup" ) }; ///< 읽은 순서(그룹 번호)
-        MonsterHuntCombatDef                    _combat{ _fields.add<&MonsterHuntCatalog::_combat>( "Combat" ) };
-        MonsterHuntAlchemyRuleDef               _alchemy{ _fields.add<&MonsterHuntCatalog::_alchemy>( "Alchemy" ) };
+        vector<MonsterHuntSlotGroupDef>         _slotGroups{ _elementRows.add<&MonsterHuntCatalog::_slotGroups>( "SlotGroup" ) }; ///< 읽은 순서(그룹 번호)
+        MonsterHuntCombatDef                    _combat{ _elementRows.add<&MonsterHuntCatalog::_combat>( "Combat" ) };
+        MonsterHuntAlchemyRuleDef               _alchemy{ _elementRows.add<&MonsterHuntCatalog::_alchemy>( "Alchemy" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterHuntCatalog>::acquire` 로 한 벌을 받습니다. */

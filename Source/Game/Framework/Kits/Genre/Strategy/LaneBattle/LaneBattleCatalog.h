@@ -313,13 +313,13 @@ namespace sw
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<LaneBattleCatalog> _fields{};
+        XMLCatalogFieldList<LaneBattleCatalog> _elementRows{};
         LaneRulesDef                           _rules;
-        GameCatalog<LaneChampionDef>           _championCatalog{ _fields.add<&LaneBattleCatalog::_championCatalog>( "Champion" ) };
-        GameCatalog<LaneAbilityDef>            _abilityCatalog{ _fields.add<&LaneBattleCatalog::_abilityCatalog>( "Ability" ) };
-        GameCatalog<LaneItemDef>               _itemCatalog{ _fields.add<&LaneBattleCatalog::_itemCatalog>( "Item" ) };
-        GameCatalog<LaneUnitDef>               _unitCatalog{ _fields.add<&LaneBattleCatalog::_unitCatalog>( "Unit" ) };
-        GameCatalog<LanePlacementDef>          _placeCatalog{ _fields.add<&LaneBattleCatalog::_placeCatalog>( "Place" ) };
+        GameCatalog<LaneChampionDef>           _championCatalog{ _elementRows.add<&LaneBattleCatalog::_championCatalog>( "Champion" ) };
+        GameCatalog<LaneAbilityDef>            _abilityCatalog{ _elementRows.add<&LaneBattleCatalog::_abilityCatalog>( "Ability" ) };
+        GameCatalog<LaneItemDef>               _itemCatalog{ _elementRows.add<&LaneBattleCatalog::_itemCatalog>( "Item" ) };
+        GameCatalog<LaneUnitDef>               _unitCatalog{ _elementRows.add<&LaneBattleCatalog::_unitCatalog>( "Unit" ) };
+        GameCatalog<LanePlacementDef>          _placeCatalog{ _elementRows.add<&LaneBattleCatalog::_placeCatalog>( "Place" ) };
         DefenseRules                           _defense;
     };
 

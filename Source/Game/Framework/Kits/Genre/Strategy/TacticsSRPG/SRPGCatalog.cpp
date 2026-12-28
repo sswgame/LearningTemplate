@@ -73,7 +73,7 @@ namespace sw
             Element::of<&SRPGCatalog::loadUnit>( "Unit" ),
             Element::of<&SRPGCatalog::loadPilot>( "Pilot" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _fields.with( kElements ) );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, _elementRows.with( kElements ) );
         // 칸 읽기는 칸 하나씩의 범위만 안다. 기력 순서(하한 <= 시작 <= 상한)는 칸 사이 관계라 읽은 뒤 한 번 본다(틀린 칸 오류는 읽기가 이미 남겼다).
         if ( _rules._moraleMin > _rules._moraleStart || _rules._moraleStart > _rules._moraleMax )
         {

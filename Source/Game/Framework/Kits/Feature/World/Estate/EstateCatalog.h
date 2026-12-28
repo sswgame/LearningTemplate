@@ -230,14 +230,14 @@ namespace sw
         [[nodiscard]] bool           loadJob( const XMLNode& node, ValidationContext& context );
 
     private:
-        XMLCatalogFieldList<EstateCatalog> _fields{};
-        GameCatalog<EstateNodeDef>         _nodeCatalog{ _fields.add<&EstateCatalog::_nodeCatalog>( "Node" ) };
-        GameCatalog<EstateWorkerDef>       _workerCatalog{ _fields.add<&EstateCatalog::_workerCatalog>( "Worker" ) };
-        GameCatalog<EstateTopicDef>        _topicCatalog{ _fields.add<&EstateCatalog::_topicCatalog>( "Topic" ) };
-        GameCatalog<EstatePersonDef>       _personCatalog{ _fields.add<&EstateCatalog::_personCatalog>( "Person" ) };
-        vector<EstateLinkDef>              _links{ _fields.add<&EstateCatalog::_links>( "Link" ) };
-        vector<EstateFoodDef>              _foods{ _fields.add<&EstateCatalog::_foods>( "Food" ) };
-        vector<EstateGoodDef>              _goodList{ _fields.add<&EstateCatalog::_goodList>( "Good" ) };
+        XMLCatalogFieldList<EstateCatalog> _elementRows{};
+        GameCatalog<EstateNodeDef>         _nodeCatalog{ _elementRows.add<&EstateCatalog::_nodeCatalog>( "Node" ) };
+        GameCatalog<EstateWorkerDef>       _workerCatalog{ _elementRows.add<&EstateCatalog::_workerCatalog>( "Worker" ) };
+        GameCatalog<EstateTopicDef>        _topicCatalog{ _elementRows.add<&EstateCatalog::_topicCatalog>( "Topic" ) };
+        GameCatalog<EstatePersonDef>       _personCatalog{ _elementRows.add<&EstateCatalog::_personCatalog>( "Person" ) };
+        vector<EstateLinkDef>              _links{ _elementRows.add<&EstateCatalog::_links>( "Link" ) };
+        vector<EstateFoodDef>              _foods{ _elementRows.add<&EstateCatalog::_foods>( "Food" ) };
+        vector<EstateGoodDef>              _goodList{ _elementRows.add<&EstateCatalog::_goodList>( "Good" ) };
         vector<EstateJobDef>               _jobs;
         EstateRootDef                      _rootDef;
     };
