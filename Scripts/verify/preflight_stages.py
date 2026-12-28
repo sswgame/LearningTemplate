@@ -30,6 +30,7 @@ from common.file_store import replace_text_atomically
 from common.key_tables import ReportKey, ReportType, read_test_report
 from common.git import list_changed_files, list_tree_changes, read_head_commit
 from common.run_process import ExitCode
+from common.script_command import read_preset_variables
 from common.verify_config import get_machine_slots
 from assets.asset_reference_scan import find_field_table
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
@@ -247,27 +248,40 @@ class CpuFailedTestsJob(Job):
 
 
 class ServerUnitJob(CpuFailedTestsJob):
-    """서버 Release 단위(Server --test). 보고(--test-report)의 진 케이스 이름을 `cpu.server` 칸에 적고, 다음 실행은 그 케이스만 --test-filter 로 돈다."""
+    """서버 Release 단위(Server --test). App 의 `UnitTests.<i>` 처럼 케이스를 몫으로 나눠 프로세스를 겹쳐 돈다(몫의 수는 같은 프리셋 값 `SW_UNIT_TEST_SHARDS`).
+    보고(--test-report)의 진 케이스 이름을 `cpu.server` 칸에 적고, 다음 실행은 그 케이스만 --test-filter 로 한 프로세스에서 돈다(거르면 빈 몫이 생기고 빈 실행은 진다)."""
 
     name = "server unit · shipping"
     record = "server"
-    report = f"build/{SERVER.preset}/Testing/Reports/verify.unit.json"
+
+    @staticmethod
+    def make_report_path(root: Path, shard: str) -> Path:
+        """몫 @p shard(`i/n`)의 보고 자리."""
+        return root / f"build/{SERVER.preset}/Testing/Reports/verify.unit.{shard.partition('/')[0]}.json"
 
     def run(self, shell: StageContext) -> bool:
-        log = f"build/{SERVER.preset}/Testing/Logs/verify.unit.log"
-        report = shell.root / self.report
         list_rerun = shell.find_rerun_tests(self.failed_record)
-        shell.announce("server unit")
-        if not shell.options.dry_run:
-            report.unlink(missing_ok=True)   # 크래시로 보고를 못 쓰면 앞 실행의 진 케이스를 읽지 않게
-        # 보고 경로는 절대 경로로 — 상대 경로는 서버의 작업 폴더 기준이라 이 프로세스의 작업 폴더와 다를 수 있다
-        code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", flag("test", "--"), flag("unattended"), option("test-report", report.as_posix(), "--"),
-                          *([option("test-filter", ",".join(list_rerun), "--")] if list_rerun else [])], log)
-        shell.write_line(f"server unit exit={code}")
-        shell.show_matches(log, "case run")
-        shell.show_result_line(log)
-        shell.record_failed_tests(self.failed_record, [] if code == 0 else self.list_failed_cases(report))
-        if code != 0:
+        shard_count = 1 if list_rerun else int(read_preset_variables(shell.root, SERVER.preset)["SW_UNIT_TEST_SHARDS"])
+        shell.announce(f"server unit · 몫 {shard_count}")
+
+        def run_shard(shard: str) -> list[str] | None:
+            """몫 하나의 진 케이스 이름(통과면 빈 것), 졌는데 이름을 모르면 None."""
+            log = f"build/{SERVER.preset}/Testing/Logs/verify.unit.{shard.partition('/')[0]}.log"
+            report = self.make_report_path(shell.root, shard)
+            if not shell.options.dry_run:
+                report.unlink(missing_ok=True)   # 크래시로 보고를 못 쓰면 앞 실행의 진 케이스를 읽지 않게
+            # 보고 경로는 절대 경로로 — 상대 경로는 서버의 작업 폴더 기준이라 이 프로세스의 작업 폴더와 다를 수 있다
+            code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", flag("test", "--"), flag("unattended"), option("test-report", report.as_posix(), "--"),
+                              option("test-filter", ",".join(list_rerun), "--") if list_rerun else option("test-shard", shard, "--")], log)
+            shell.write_line(f"server unit {shard} exit={code}")
+            shell.show_matches(log, "case run")
+            shell.show_result_line(log)
+            return [] if code == 0 else self.list_failed_cases(report) or None
+
+        results = shell.run_together(run_shard, [f"{index}/{shard_count}" for index in range(shard_count)], min(shard_count, shell.count_ctest_jobs(SERVER.preset)))
+        # 이름을 모르는 진 몫이 하나라도 있으면 칸을 비운다 — 아는 이름만 적으면 다음 실행이 그 몫을 돌지 않는다
+        shell.record_failed_tests(self.failed_record, [] if None in results else [case for result in results if result is not None for case in result])
+        if any(result != [] for result in results):
             return False
 
         # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,

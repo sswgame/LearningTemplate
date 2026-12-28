@@ -29,6 +29,7 @@ from common.host_platform import HOST  # noqa: E402
 from common.project_constants import GAME_NAME  # noqa: E402
 from common.project_paths import BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER, get_project_root  # noqa: E402
 from common.run_process import ExitCode, ProcessResult  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from assets.pack_files import BUILD_RECORD_FILE_NAME, COOK_RECORD_FILE_NAME, NOTICE_FILE_NAME, list_pack_name_of_game  # noqa: E402
 from packaging import build_package  # noqa: E402
 from packaging.build_package import (ANDROID_PLATFORM, ApkError, DESKTOP_PLATFORM, FILE_PACKAGER_PATH, INDEX_HTML, IsolatedRequestHandler, JAVA_SOURCE_ROOT,
@@ -418,9 +419,9 @@ class AndroidApkTest(unittest.TestCase):
         ]
         self.assertEqual((29, "arm64-v8a"), read_preset_android(preset_list, "Android-Release"))
         self.assertEqual((31, "arm64-v8a"), read_preset_android(preset_list, "Android-Other"))
-        with self.assertRaises(ApkError):
+        with self.assertRaises(CommandError):
             read_preset_android(preset_list, "Android-Missing")
-        with self.assertRaises(ApkError):
+        with self.assertRaises(CommandError):
             read_preset_android(preset_list + [{"name": "Android-Loop", "inherits": "Android-Loop"}], "Android-Loop")
 
     def test_window_java_class_has_source(self) -> None:

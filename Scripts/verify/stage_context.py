@@ -13,7 +13,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence, TypeVar
 
 from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
@@ -34,6 +34,8 @@ from verify.verify_record import (VerifyFailure, append_failures, find_resume_po
                                             read_stages)
 
 
+_Item = TypeVar("_Item")
+_Result = TypeVar("_Result")
 SCRIPTS = ("py", "-3", "-m", "Scripts")
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
@@ -363,13 +365,8 @@ class StageContext:
         """
         프리셋 사슬들을 겹쳐 짓고 프리셋마다 바뀐 소스를 묶음 밖에서도 본다(`compile_separate_sources`). 사슬 안은 차례대로다(뒤 프리셋이 앞 프리셋의 산출물을 쓴다).
         하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다. 묶음 밖 컴파일이 져도 그 프리셋의 산출물은 있으므로 사슬을 잇는다.
-        줄 머리 · 시한은 부른 스레드의 것이고, 사슬이 적은 실패 수도 부른 스레드에 더한다. --dry-run 은 차례로 찍는다.
         """
-        scope, limit = self.stage_scope, self.time_limit
-
-        def build_chain(preset_list: Sequence[str]) -> tuple[str, int]:
-            self.enter_stage(*scope)
-            self.use_time_limit(limit)
+        def build_chain(preset_list: Sequence[str]) -> str:
             reason_list: list[str] = []
             for preset in preset_list:
                 try:
@@ -381,14 +378,27 @@ class StageContext:
                     self.compile_separate_sources(preset)
                 except StageFailedError as failed:
                     reason_list.append(str(failed))
-            return " · ".join(reason_list), self.recorded_count
+            return " · ".join(reason_list)
 
-        recorded = self.recorded_count
-        with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else len(chains)) as executor:
-            results = list(executor.map(build_chain, chains))
-        self._local.recorded = recorded + sum(count for _, count in results)
-        if reasons := [reason for reason, _ in results if reason]:
+        if reasons := [reason for reason in self.run_together(build_chain, chains, len(chains)) if reason]:
             raise StageFailedError(" · ".join(reasons))
+
+    def run_together(self, work: Callable[[_Item], _Result], item_list: Sequence[_Item], job_count: int) -> list[_Result]:
+        """
+        @p item_list 의 것마다 @p work 를 @p job_count 개까지 겹쳐 돌고 결과를 적은 차례로 돌려준다. 줄 머리 · 시한은 부른 스레드의 것이고, 적은 실패 수도 부른 스레드에 더한다.
+        --dry-run 은 차례로 찍는다.
+        """
+        scope, limit, recorded = self.stage_scope, self.time_limit, self.recorded_count
+
+        def run_one(item: _Item) -> tuple[_Result, int]:
+            self.enter_stage(*scope)
+            self.use_time_limit(limit)
+            return work(item), self.recorded_count
+
+        with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else job_count) as executor:
+            results = list(executor.map(run_one, item_list))
+        self._local.recorded = recorded + sum(count for _, count in results)
+        return [result for result, _ in results]
 
     def build(self, preset: str) -> None:
         """구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`). 바뀐 소스를 유니티 묶음 밖에서 보는 일은 `compile_separate_sources` 다."""

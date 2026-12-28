@@ -46,7 +46,7 @@ from verify.preflight_stages import (  # noqa: E402
 from verify.changed_tests import FAILED_ROW_HEAD  # noqa: E402
 from verify.separate_compile import SEPARATE_BUILD_FILE, write_separate_build  # noqa: E402
 from verify.stage_scope import GpuPlan  # noqa: E402
-from common.project_constants import DIR_AUTOMATION, FILE_ASSET_REFERENCE_FIELD_TABLE, KEY_NINJA_PATH  # noqa: E402
+from common.project_constants import CMAKE_PRESETS_FILE, DIR_AUTOMATION, FILE_ASSET_REFERENCE_FIELD_TABLE, KEY_NINJA_PATH  # noqa: E402
 from verify.verify_record import VERIFY_FOLDER, read_failures, reset_failures  # noqa: E402
 
 def _wait_process_exit(pid: int, timeout_seconds: float) -> bool:
@@ -151,6 +151,7 @@ class PreflightTest(unittest.TestCase):
         self.root = Path(temp.name)
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).parent.mkdir(parents=True)   # 빌드가 만드는 표 — 빌드 뒤 단계가 있는지 본다
         (self.root / FILE_ASSET_REFERENCE_FIELD_TABLE).write_text('{"owners": []}', encoding="utf-8")
+        write_fixture_json(self.root / CMAKE_PRESETS_FILE, {"configurePresets": [{"name": "base", "cacheVariables": {"SW_UNIT_TEST_SHARDS": "2"}}, {"name": "Ninja-Release-Server", "inherits": "base"}]})
         self.slots = verify_config.CpuSlots(2, self.root / "slots")   # load 단계가 쥐는 토큰 — 이 기계에서 도는 작업자의 토큰과 섞지 않는다
         self.addCleanup(self.slots.close)   # 임시 폴더 정리보다 먼저 돈다(열린 잠금 파일은 Windows 에서 지워지지 않는다)
         patcher = mock.patch.object(preflight_stages, "get_machine_slots", return_value=self.slots)
@@ -374,7 +375,7 @@ class StageTest(PreflightTest):
     def test_jobs(self) -> None:
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
-            (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
+            (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={ServerUnitJob.make_report_path(self.root, shard).as_posix()} --test-shard={shard}" for shard in ("0/2", "1/2")]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"]),
             (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
@@ -387,7 +388,7 @@ class StageTest(PreflightTest):
                 if isinstance(job, ShippingBuildJob):   # 두 사슬이 겹쳐 섞인다 — 기동 확인만 맨 뒤다(사슬 안의 차례는 build_chains 테스트)
                     self.assertEqual(commands[-1], want[-1])
                     commands, want = sorted(commands), sorted(want)
-                self.assertEqual(commands, want)
+                self.assertEqual(sorted(commands) if isinstance(job, ServerUnitJob) else commands, want)   # 서버 몫은 겹쳐 돌아 차례가 없다
                 want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else [("build",)] * sum("cmake --build" in line for line in want)
                 self.assertEqual(shell.scopes, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을, 짓는 갈래는 프리셋마다 build 의 범위 기준을 본다")
                 failing = self.shell(want[-1])
@@ -632,18 +633,27 @@ class StageTest(PreflightTest):
 
     def test_server_unit_records_failed_cases_and_resume_runs_only_failed(self) -> None:
         """server unit 은 보고의 진 케이스 이름을 cpu.server 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 그 케이스만 --test-filter 로 돈다."""
-        report = self.root / ServerUnitJob.report
-        cases = [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}, {"name": "ShardTest.Move", "result": "Failed"}]
+        case_map = {"0/2": [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}], "1/2": [{"name": "ShardTest.Move", "result": "Failed"}]}
+
+        def fail_with_report(line: str) -> bool:
+            shard = line.rpartition("--test-shard=")[2]
+            if shard in case_map:
+                write_fixture_json(ServerUnitJob.make_report_path(self.root, shard), make_test_report(ReportType.UnitTest, {}, case_map[shard]))
+            return "Server.exe" in line
+
         base = "b" * 40
-        shell = self.shell("Server.exe")
-        shell.on_spawn = lambda: (report.parent.mkdir(parents=True, exist_ok=True),
-                                  report.write_text(json.dumps(make_test_report(ReportType.UnitTest, {}, cases)), encoding="utf-8"))
+        shell = self.shell(fail_with_report)
         self.assertFalse(ServerUnitJob().run(shell))
-        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.calls)
+        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.calls, "몫마다의 진 케이스를 모은다")
+        del case_map["1/2"]
+        shell = self.shell(fail_with_report)
+        self.assertFalse(ServerUnitJob().run(shell))
+        self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.calls, "한 몫이라도 보고 없이 지면(크래시) 칸을 비워 다음 실행이 전체를 돈다")
         shell = self.shell("Server.exe")
         shell.resume_map = {"cpu.server": (base, ("SessionTest.Login", "ShardTest.Move"))}
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertTrue(self.commands(shell)[0].endswith(" --test-filter=SessionTest.Login,ShardTest.Move"), self.commands(shell))
+        self.assertEqual(len(self.commands(shell)), 1, "진 케이스만 도는 실행은 나누지 않는다")
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.calls, "보고 없이 지면(크래시) 칸을 지워 다음 실행이 전체를 돈다")
         shell = self.shell()
         self.assertTrue(ServerUnitJob().run(shell))
@@ -867,7 +877,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         key_list: list[str] = []
         for line in shell.line_list:
-            if line.startswith("[dry] ") and not any(word in line for word in ("-- 갈래", "ingest", "cmake --build", SEPARATE_BUILD_FILE, "통과 기록", "(--until)")):
+            if line.startswith("[dry] ") and not any(word in line for word in ("-- 갈래", "ingest", "cmake --build", SEPARATE_BUILD_FILE, "통과 기록", "(--until)", "--test-shard=1/2")):
                 command = f"{line.removeprefix('[dry] ').split(' > ')[0]} "
                 key_list.append(next(key for key in [self.CHANGED, *self.BUILD, "shipping-check", self.PERIODIC, *self.REST, *self.LOAD, *self.AFTER] if f"{key} " in command or (key in command and not key.startswith("--preset"))))
         return key_list
