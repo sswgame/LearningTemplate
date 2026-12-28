@@ -174,17 +174,10 @@ namespace sw
         }, [this, call, retryAfter]( const Done& done )
         {
             if ( done._serviceResult.hasError( OnlineError::kNotFound ) )
-                failRateLimited( call._callID, retryAfter );
+                (void)failRateLimited( call._callID, retryAfter );
             else
                 (void)finish( call, done._serviceResult, done._reply );
         } );
-    }
-
-    void UserContentService::failRateLimited( uint64 callID, Duration retryAfter )
-    {
-        BitWriter detail;
-        OnlineError::writeRetryAfter( detail, retryAfter );
-        (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
     }
 
     template <typename TMethod>
@@ -244,7 +237,7 @@ namespace sw
                 if constexpr ( kIsUpload )
                     submitUploadReplay( call, input, decision._retryAfter );
                 else
-                    failRateLimited( call._callID, decision._retryAfter );
+                    (void)failRateLimited( call._callID, decision._retryAfter );
             } );
         }
         else

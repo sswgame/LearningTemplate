@@ -114,6 +114,7 @@ namespace sw
          */
         bool fail( uint64 callID, uint16 errorCode, const BitWriter* pDetail = nullptr )
         {
+            SW_ASSERT( errorCode != OnlineError::kRateLimited || pDetail != nullptr ); // 몸이 없으면 클라이언트 재시도가 창이 열리기 전에 온다. `failRateLimited` 를 쓴다
             Call call;
             if ( take( callID, call ) == false )
                 return false;
@@ -293,6 +294,19 @@ namespace sw
             if ( _calls.isOpen( callID ) == false )
                 return false;
             return _calls.fail( callID, errorCode );
+        }
+
+        /**
+         * @brief 호출 번호 @p callID 를 `kRateLimited` 로 끝내며 몸에 기다릴 시간 @p retryAfter 를 싣습니다. 표에 없는 번호는 조용히 false 입니다.
+         * @details 몸 없는 `kRateLimited` 는 클라이언트의 재시도가 창이 열리기 전에 다시 옵니다. 창으로 거절하는 키트는 `failCall` 이 아니라 이것을 씁니다.
+         */
+        bool failRateLimited( uint64 callID, Duration retryAfter )
+        {
+            if ( _calls.isOpen( callID ) == false )
+                return false;
+            BitWriter detail;
+            OnlineError::writeRetryAfter( detail, retryAfter );
+            return _calls.fail( callID, OnlineError::kRateLimited, &detail );
         }
 
         /**

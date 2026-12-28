@@ -618,7 +618,11 @@ namespace sw
                         return;
                     }
                     if ( windowReply._result == SharedWindowResult::OverLimit )
+                    {
                         auditRedeemRejection( accountID, now );
+                        if ( failRateLimited( callID, windowReply._retryAfter ) )
+                            return; // 호스트 호출만이다. 같은 프로세스 호출의 응답에는 몸이 없어 아래 길로 간다
+                    }
                     failCallByID( callID, windowReply.getError() );
                 } );
                 return;

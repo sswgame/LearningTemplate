@@ -479,6 +479,7 @@ namespace sw
                              PartyLobbyLimit::kMaxPartySize );
             return false;
         }
+        SW_ASSERT( policy.getInviteSentLimit().isValid() && policy.getInviteReceivedLimit().isValid() ); // 설정 읽기가 범위(PROPERTY)를 지켰다. 코드로 만든 값이 틀리면 조립 실수다
         _store.linkStore( pStore );
         _pRouter      = pRouter;
         _replyOwner   = pRouter != nullptr ? pRouter->createReplySubscription() : Subscription{};
@@ -546,7 +547,7 @@ namespace sw
             return;
         }
         // 보낸 계정 창을 먼저 세고 넘지 않았을 때만 받는 계정 창을 센다. 한도를 넘긴 쪽이 남의 받는 창을 채우지 못한다.
-        _inviteWindow.record( PartyInviteSentWindowKey{ leaderID }.view(), kInviteSentLimit, [this, request]( const SharedWindowDecision& sent )
+        _inviteWindow.record( PartyInviteSentWindowKey{ leaderID }.view(), _policy.getInviteSentLimit(), [this, request]( const SharedWindowDecision& sent )
         {
             if ( finishInviteIfRejected( request, sent ) )
                 return;
@@ -588,7 +589,7 @@ namespace sw
 
     void PartyLobbyLogic::recordReceivedInvite( const Request& request )
     {
-        _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), kInviteReceivedLimit, [this, request]( const SharedWindowDecision& received )
+        _inviteWindow.record( PartyInviteReceivedWindowKey{ request._targetID }.view(), _policy.getInviteReceivedLimit(), [this, request]( const SharedWindowDecision& received )
         {
             if ( finishInviteIfRejected( request, received ) )
                 return;
@@ -600,7 +601,9 @@ namespace sw
     {
         if ( windowReply.isAllowed() )
             return false;
-        completeParty( request, MatchmakingServiceResult::fail( windowReply.getError() ), PartySnapshot{} );
+        PartyLobbyCompletion completion = PartyLobbyLogicInternal::makeCompletion<&PartyLobbyCompletion::_party>( request, MatchmakingServiceResult::fail( windowReply.getError() ), PartySnapshot{} );
+        completion._retryAfter          = windowReply._retryAfter;
+        _completionBuffer.push( std::move( completion ) );
         return true;
     }
 

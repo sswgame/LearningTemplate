@@ -67,8 +67,6 @@ namespace sw
         void submitCall( OnlineServerCall<TMethod> call, const UserContentCallInput& input, typename TMethod::Request request );
         /** @brief 창이 찬 올리기를 끝냅니다. 같은 멱등 키로 이미 올린 콘텐츠가 있으면 그 키이고, 없으면 @p retryAfter 와 함께 `kRateLimited` 입니다. */
         void submitUploadReplay( OnlineServerCall<UserContentMethod::Upload> call, const UserContentCallInput& input, Duration retryAfter );
-        /** @brief 기다릴 시간을 실어 `kRateLimited` 로 끝냅니다. */
-        void failRateLimited( uint64 callID, Duration retryAfter );
 
     private:
         UserContentKitConfig     _config;

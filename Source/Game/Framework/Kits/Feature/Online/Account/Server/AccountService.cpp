@@ -440,8 +440,7 @@ namespace sw
         {
             case OnlineError::kRateLimited:
             {
-                OnlineError::writeRetryAfter( detail, grant._retryAfter );
-                (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
+                (void)failRateLimited( callID, grant._retryAfter );
                 return true;
             }
             case OnlineError::kUpdateRequired:

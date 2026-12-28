@@ -30,6 +30,8 @@ namespace
     constexpr AccountID        kDave     = 14;
     constexpr AccountID        kStranger = 15; ///< 거절될 초대의 대상이다. 받은 초대 한도(창 하나에 2 번)를 수락할 계정과 나누지 않는다
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    const SharedWindowLimit    kInviteSentLimit     = test::MatchmakingTestPolicy::makePartyLobby().getInviteSentLimit();
+    const SharedWindowLimit    kInviteReceivedLimit = test::MatchmakingTestPolicy::makePartyLobby().getInviteReceivedLimit();
 
     /** @brief 파티 찾기의 답을 받습니다. */
     struct PartyFoundSink
@@ -248,13 +250,16 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteFloodIsRateLimited )
 {
     PartyFixture fixture;
     (void)fixture.makeParty( kAlice );
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
+    for ( int32 index = 0; index < kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
-    SW_EXPECT_TRUE( fixture.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
+    fixture._service.inviteToParty( kAlice, 200, kNow, 2 );
+    const PartyLobbyCompletion rejected = fixture.take( 2 );
+    SW_EXPECT_TRUE( rejected._result.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( rejected._retryAfter == kInviteSentLimit._window ); // 서비스가 응답 몸에 싣는다. 없으면 클라이언트 재시도가 창이 열리기 전에 온다
 
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    for ( int32 index = 0; index < kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_FALSE( fixture.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 한도는 쓴다
     }
@@ -267,20 +272,20 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
     PartyFixture      fixture;
     SecondPartyServer second{ fixture };
     (void)fixture.makeParty( kAlice );
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
+    for ( int32 index = 0; index < kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
     SW_EXPECT_TRUE( second.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    for ( int32 index = 0; index < kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_FALSE( fixture.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) );
     }
     SW_EXPECT_TRUE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 
-    static_assert( PartyLobbyLogic::kInviteSentLimit._window >= PartyLobbyLogic::kInviteReceivedLimit._window, "긴 창만큼 밀면 두 창이 다 지난다" );
-    fixture._cache._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
+    SW_EXPECT_TRUE( kInviteSentLimit._window >= kInviteReceivedLimit._window ); // 긴 창만큼 밀면 두 창이 다 지난다
+    fixture._cache._clock.advance( kInviteSentLimit._window );
     SW_EXPECT_FALSE( second.invite( kAlice, 201 ).hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_FALSE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
@@ -290,7 +295,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
 {
     PartyFixture fixture;
     fixture._cache._store.shutdown();
-    for ( int32 index = 0; index <= PartyLobbyLogic::kInviteSentLimit._limit; ++index )
+    for ( int32 index = 0; index <= kInviteSentLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
     }
@@ -310,7 +315,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
     const uint64 bobPartyID   = fixture.makeParty( kBob );
     (void)fixture.takeNotifications();
 
-    for ( int32 index = 0; index <= PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    for ( int32 index = 0; index <= kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::Ok ); // 막히지 않은 초대와 같은 답이다
     }
@@ -323,7 +328,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
     SW_EXPECT_TRUE( invites[0]._recipientIDs == vector<AccountID>{ kDave } );
     SW_EXPECT_EQUAL( bobPartyID, invites[0]._invite._partyID );
 
-    for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
+    for ( int32 index = 0; index < kInviteReceivedLimit._limit; ++index )
     {
         SW_EXPECT_FALSE( fixture.invite( kCarol, kStranger ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 받는 창은 쓴다
     }
@@ -799,8 +804,7 @@ SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
     MetricRegistry     metricRegistry;
     OnlineServiceHost  host;
     MatchmakingService service;
-    service.initialize( &fixture._service, &queue, nullptr, nullptr, metricRegistry );
-    service.setReconnectGrace( kGrace );
+    service.initialize( &fixture._service, &queue, nullptr, nullptr, kGrace, metricRegistry );
 
     const auto tickAndCountMembers = [&fixture, &service, &host]( UnixMilliseconds now )
     {

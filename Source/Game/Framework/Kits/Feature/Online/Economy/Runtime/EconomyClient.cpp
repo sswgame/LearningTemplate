@@ -55,19 +55,21 @@ namespace sw
 
     int64 EconomyClient::getStashAmount( string_view assetID ) const
     {
-        const LedgerBalance* pBalance = VectorUtil::findIf( _stashes, [assetID]( const LedgerBalance& balance )
+        return getAmount( _stashes, assetID );
+    }
+
+    int64 EconomyClient::getAmount( const vector<LedgerBalance>& balances, string_view assetID )
+    {
+        const LedgerBalance* const pBalance = VectorUtil::findIf( balances, [assetID]( const LedgerBalance& balance )
         { return balance._assetID.getText() == assetID; } );
         return pBalance != nullptr ? pBalance->_amount : 0;
     }
 
     void EconomyClient::applyStash( const EconomyStashReply& reply )
     {
-        if ( reply._result == EconomyResult::Ok )
-        {
-            _stashes        = reply._stashes;
-            _stashSlotCount = reply._slotCount;
-            ++_revision;
-        }
+        _stashes        = reply._stashes;
+        _stashSlotCount = reply._slotCount;
+        ++_revision;
         applyChangedBalances( reply._balances );
     }
 
@@ -161,7 +163,7 @@ namespace sw
         _bWearSending = SW_FALSE;
         if ( result.isRetryable() )
             return;
-        const bool bAccepted = result.isOk() && result._reply._result == EconomyResult::Ok;
+        const bool bAccepted = result.isOk();
         if ( bAccepted == false )
             (void)VectorUtil::removeSingleBy<&PendingWear::_assetID>( _pendingWears, _wearRequest._assetID );
         _wearKey = NetIdempotencyKey{};
@@ -173,9 +175,7 @@ namespace sw
 
     int64 EconomyClient::getBalance( string_view assetID ) const
     {
-        const LedgerBalance* pBalance = VectorUtil::findIf( _balances, [assetID]( const LedgerBalance& balance )
-        { return balance._assetID.getText() == assetID; } );
-        return pBalance != nullptr ? pBalance->_amount : 0;
+        return getAmount( _balances, assetID );
     }
 
     void EconomyClient::applyChangedBalances( const vector<LedgerBalance>& balances )
@@ -204,8 +204,6 @@ namespace sw
 
     void EconomyClient::onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply )
     {
-        if ( reply._result != EconomyResult::Ok )
-            return;
         if ( request._cursor.empty() )
             _listings.clear();
         _listings.insert( _listings.end(), reply._listings.begin(), reply._listings.end() );
@@ -246,8 +244,7 @@ namespace sw
     void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest&, const EconomyRedeemReply& reply )
     {
         // 지급 응답은 이번 달 결제 금액을 싣지 않는다 — 지갑을 다시 받을 때까지 "모름" 이다
-        if ( reply._result == EconomyResult::Ok )
-            _monthPaid.reset();
+        _monthPaid.reset();
         applyChangedBalances( reply._balances );
     }
 

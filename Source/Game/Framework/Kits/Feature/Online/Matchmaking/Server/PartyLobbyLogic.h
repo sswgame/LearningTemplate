@@ -31,7 +31,7 @@
 
 namespace sw
 {
-    /** @brief 파티 · 로비 · 초대 레코드가 캐시에 남는 시간입니다(서버 설정 `MatchmakingKitConfig::_partyLobby` — 값이 없으면 기동 오류). 여러 서버가 같은 값을 써야 합니다. */
+    /** @brief 파티 · 로비의 운영 값입니다(서버 설정 `MatchmakingKitConfig::_partyLobby` — 값이 없으면 기동 오류). 캐시 기록을 나눠 쓰므로 여러 서버가 같은 값을 써야 합니다. */
     REFLECT()
     struct PartyLobbySettings
     {
@@ -51,6 +51,23 @@ namespace sw
         /** @brief 로비 하나의 재입장 차단 목록 크기입니다. 차면 가장 오래된 것을 지웁니다. */
         PROPERTY( Required, Min = 1, Max = VoteKickState::kMaxBanCount )
         int32 _maxLobbyBan{ 0 };
+        /** @brief 한 계정이 한꺼번에 보낼 수 있는 파티 초대 수(버킷 크기)입니다. 서버 전체 창 한도가 그 절반이라 2 이상입니다. */
+        PROPERTY( Required, Min = 2 )
+        int32 _inviteSentBurst{ 0 };
+        /** @brief 보낸 계정의 초대 한도가 하나 차는 간격(밀리초)입니다. */
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _inviteSentRefill{};
+        /** @brief 한 계정이 한꺼번에 받을 수 있는 파티 초대 수(버킷 크기)입니다. 여럿이 한 사람에게 몰아 보내는 것을 막습니다. */
+        PROPERTY( Required, Min = 2 )
+        int32 _inviteReceivedBurst{ 0 };
+        /** @brief 받는 계정의 초대 한도가 하나 차는 간격(밀리초)입니다. */
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _inviteReceivedRefill{};
+
+        /** @brief 보낸 계정의 서버 전체 초대 창입니다. 버킷보다 느슨하지 않게 옮긴다(`SharedWindowLimit::fromBucket`). */
+        SharedWindowLimit getInviteSentLimit() const { return SharedWindowLimit::fromBucket( _inviteSentBurst, _inviteSentRefill ); }
+        /** @brief 받는 계정의 서버 전체 초대 창입니다. */
+        SharedWindowLimit getInviteReceivedLimit() const { return SharedWindowLimit::fromBucket( _inviteReceivedBurst, _inviteReceivedRefill ); }
     };
 
     class CacheStoreRouter;
@@ -90,6 +107,7 @@ namespace sw
         LobbySnapshot            _lobby{};
         uint64                   _requestTag{ 0 };
         MatchmakingServiceResult _result{ MatchmakingResult::Ok };
+        Duration                 _retryAfter{}; ///< `_result` 가 `kRateLimited` 일 때 창이 열릴 때까지 남은 시간이다
         PartyLobbyOperation      _operation{ PartyLobbyOperation::PartyCreate };
     };
 
@@ -114,16 +132,6 @@ namespace sw
     {
     public:
         using PartyFoundDelegate = Delegate<void( uint64, MatchmakingServiceResult, const PartySnapshot& )>; ///< 인자는 (요청 태그, 결과, 파티)이다
-
-        // 초대 한도는 보낸 사람 몰아 보내기 · 한 사람 겨냥 둘 다 막는다. 사람이 손으로 보내는 속도보다 넉넉히 둔다.
-        static constexpr int32    kInviteBurst          = 10;                          ///< 보낸 계정이 한 번에 보낼 수 있는 초대 수
-        static constexpr Duration kInviteRefill         = Duration::fromSeconds( 6 );  ///< 보낸 계정의 한도가 하나 차는 간격
-        static constexpr int32    kInviteReceivedBurst  = 5;                           ///< 받는 계정이 한 번에 받을 수 있는 초대 수
-        static constexpr Duration kInviteReceivedRefill = Duration::fromSeconds( 12 ); ///< 받는 계정의 한도가 하나 차는 간격
-        // 서버 전체 셈(`SharedWindowCounter`)의 고정 창이다. 창 경계에 몰아 보내도 위 버킷보다 많이 지나가지 않게 옮긴다(`SharedWindowLimit::fromBucket`).
-        static constexpr SharedWindowLimit kInviteSentLimit     = SharedWindowLimit::fromBucket( kInviteBurst, kInviteRefill );                 ///< 보낸 계정의 서버 전체 한도(5 번 / 30 초)
-        static constexpr SharedWindowLimit kInviteReceivedLimit = SharedWindowLimit::fromBucket( kInviteReceivedBurst, kInviteReceivedRefill ); ///< 받는 계정의 서버 전체 한도(2 번 / 24 초)
-        static_assert( kInviteSentLimit.isValid() && kInviteReceivedLimit.isValid(), "초대 버스트는 2 이상이어야 고정 창으로 옮길 수 있다" );
 
         /** @brief 요청 하나의 컨텍스트입니다. 캐시 단계와 바꾸기 객체가 가지고 다니며 키트 안에서만 씁니다. */
         struct Request
@@ -171,7 +179,7 @@ namespace sw
         // 파티
         void createParty( AccountID accountID, uint64 requestTag );
         /**
-         * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteSentLimit` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
+         * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`PartyLobbySettings::getInviteSentLimit` · `getInviteReceivedLimit`)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
          * @details 한도는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않고, 캐시가 세지 못하면 `kUnavailable` 이다.
          *          보낸 창 다음에 차단을 본다(`setBlockList`). 받는 계정이 막은 사람의 초대는 받는 창에 세지 않는다.
          */
@@ -313,7 +321,7 @@ namespace sw
         ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`initialize`)
         const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
-        PartyLobbySettings                  _policy; ///< 레코드 수명(`initialize`)
+        PartyLobbySettings                  _policy; ///< 운영 값(`initialize`)
         uint32                              _sequence;
     };
 } // namespace sw

@@ -169,8 +169,8 @@ namespace sw
                     _matchState.initialize( context._pStore, context._serverID, _settings._matchState, &_agent );
                     _matchState.startLoading( context._now ); // 지난 실행의 경기 상태 — 게임은 다 읽힌 뒤에 사람을 앉힌다
                 }
-                _service.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
-                _service.setReconnectGrace( _settings._reconnectGrace );
+                _service.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), _settings._reconnectGrace,
+                                     context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
                 _service.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
                 return {};
             }

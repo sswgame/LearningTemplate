@@ -21,6 +21,10 @@ namespace sw::test
             policy._inviteTTL = Duration::fromMilliseconds( 300000 );
             policy._minKickVote = 2;
             policy._maxLobbyBan = 64;
+            policy._inviteSentBurst      = 10;
+            policy._inviteSentRefill     = Duration::fromMilliseconds( 6000 );
+            policy._inviteReceivedBurst  = 5;
+            policy._inviteReceivedRefill = Duration::fromMilliseconds( 12000 );
             return policy;
         }
 
