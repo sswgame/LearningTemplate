@@ -66,8 +66,8 @@ namespace sw
          * @brief 지금 접근성 트리입니다. UI 갱신 뒤 처음 물으면 새로 뽑고(`populateSnapshot`), 다음 갱신까지 같은 트리를 돌려줍니다.
          * @details 브리지가 클라이언트의 물음에 답할 때 부른다. 플랫폼마다 캐시를 따로 들지 않게 서비스가 하나를 든다.
          */
-        const UIAccessibilitySnapshot& acquireSnapshot();
-        /** @brief 캐시 스냅샷을 버립니다 — 다음 `acquireSnapshot` 이 새로 뽑는다. 스크린 리더가 시킨 일(`UIAccessibilityActions`)이 화면을 바꾼 뒤 부른다. */
+        const UIAccessibilitySnapshot& getOrCreateSnapshot();
+        /** @brief 캐시 스냅샷을 버립니다 — 다음 `getOrCreateSnapshot` 이 새로 뽑는다. 스크린 리더가 시킨 일(`UIAccessibilityActions`)이 화면을 바꾼 뒤 부른다. */
         void invalidateSnapshot() { _bSnapshotValid = SW_FALSE; }
         /**
          * @brief @p screens(그리기 순서) 가운데 사람이 입력할 수 있는 화면을 위에서 아래로 모읍니다. 입력을 막는 화면(모달) 아래는 없습니다.
@@ -85,7 +85,7 @@ namespace sw
         Subscription                        _beforeLayoutSubscription; ///< UI 갱신의 레이아웃 앞 칸(`UISubsystem::onUpdateBeforeLayout`) 구독
         UIScreenHandle                      _focusScreen;              ///< 브리지에 마지막으로 알린 포커스 위젯의 화면입니다.
         WidgetID                            _focusWidget;              ///< 브리지에 마지막으로 알린 포커스 위젯입니다(없으면 `kInvalidWidgetID`).
-        unique_ptr<UIAccessibilitySnapshot> _snapshot;                 ///< `acquireSnapshot` 의 캐시입니다.
+        unique_ptr<UIAccessibilitySnapshot> _snapshot;                 ///< `getOrCreateSnapshot` 의 캐시입니다.
         uint8                               _bSnapshotValid : 1;       ///< 지난 UI 갱신 뒤에 뽑은 스냅숏이다.
 
         SW_SUBSYSTEM_SLOT( UIAccessibilitySubsystem, Required, GameVisible );

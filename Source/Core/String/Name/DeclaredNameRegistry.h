@@ -85,7 +85,7 @@ namespace sw
         }
 
         /** @brief 선언된 이름 @p name 입니다. 없으면 비었습니다. */
-        [[nodiscard]] static optional<TName> find( string_view name ) { return acquireDeclared( name, nullptr ); }
+        [[nodiscard]] static optional<TName> find( string_view name ) { return findDeclared( name, nullptr ); }
 
         /**
          * @brief 코드가 아는 이름 @p name(리터럴 상수)입니다. 풀이 쥔 값이 이 이름의 것이면 잠금 없이 돌려주고, 아니면(처음 · 풀이 비거나 선언이 빠진 뒤 · 칸을 다른 이름이 쥠) 표에서 찾아 칸에 쥔다.
@@ -98,7 +98,7 @@ namespace sw
             const utf8* pName = nullptr;
             if ( HashedStringPool::tryReadNativeName( kDomainKey, name._hash, id, pName ) && StringUtil::equals( string_view( pName ), string_view( name._pName ), TextCase::IgnoreCase ) )
                 return DeclaredNameAccess::make<TName>( id, pName );
-            return acquireDeclared( name._pName, &name._hash );
+            return findDeclared( name._pName, &name._hash );
         }
 
         /** @brief id @p id 의 부모 사슬에 @p ancestorID 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
@@ -207,7 +207,7 @@ namespace sw
          * @brief 선언된 이름 @p name 입니다. @p pCacheHash 가 있으면 찾은 값을 그 해시의 칸에 쥔다(`findNative`).
          * @details 칸 쓰기를 표 공유 잠금 안에서 한다: `remove` 가 독점 잠금 안에서 칸을 비우므로, 뺀 이름을 든 칸이 비운 뒤에 쓰이는 길이 없다.
          */
-        [[nodiscard]] static optional<TName> acquireDeclared( string_view name, const NameHash* pCacheHash )
+        [[nodiscard]] static optional<TName> findDeclared( string_view name, const NameHash* pCacheHash )
         {
             const Table* pTable = findTable();
             if ( name.empty() || pTable == nullptr )

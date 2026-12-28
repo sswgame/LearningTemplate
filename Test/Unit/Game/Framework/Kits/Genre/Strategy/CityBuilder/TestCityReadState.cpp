@@ -245,7 +245,7 @@ namespace
         }
 
         /** @brief 도로 · 집 · 나무를 놓고 열 초를 돕니다. */
-        static void build( sw::CitySimulation& city )
+        static void populate( sw::CitySimulation& city )
         {
             SW_REQUIRE_TRUE( city.placeRoad( 0, 0 ) == sw::CityPlaceResult::Ok );
             SW_REQUIRE_TRUE( city.placeBuilding( "hut", 0, 1 ) == sw::CityPlaceResult::Ok );
@@ -741,7 +741,7 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     SW_REQUIRE_TRUE( dirt.has_value() );
     city.setTerrain( 5, 5, *dirt );
     SW_EXPECT_TRUE( city.placeRoad( 5, 5 ) == sw::CityPlaceResult::BadTerrain );
-    Util::build( city );
+    Util::populate( city );
     SW_REQUIRE_TRUE( city.findBuildingAt( 0, 1 ) != nullptr );
     SW_EXPECT_EQUAL( 1, city.findBuildingAt( 0, 1 )->_level );
     SW_EXPECT_NEAR( 1.0f, city.computeCultureCoverage(), 1.0e-5f );
@@ -754,7 +754,7 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     sw::optional<sw::CitySimulation> plainCityMade = sw::CitySimulation::make( plainCatalog, Util::kSize, Util::kSize, wallet );
     SW_REQUIRE_TRUE( plainCityMade.has_value() );
     sw::CitySimulation& plainCity = *plainCityMade;
-    Util::build( plainCity );
+    Util::populate( plainCity );
     SW_EXPECT_EQUAL( 1, plainCity.findBuildingAt( 0, 1 )->_level );
     SW_EXPECT_NEAR( 0.0f, plainCity.computeCultureCoverage(), 1.0e-5f );
 }
@@ -793,7 +793,7 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     SW_REQUIRE_TRUE( cityMade.has_value() );
     sw::CitySimulation& city = *cityMade;
     city.setTerrain( 5, 5, *catalog.findTerrainIndex( sw::hashed_string( "Mud" ) ) );
-    Util::build( city );
+    Util::populate( city );
     sw::Archive written;
     city.writeState( written );
 

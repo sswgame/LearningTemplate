@@ -58,26 +58,26 @@ namespace sw::editor
     {
     public:
         /** @brief 폭을 건드리지 않습니다. 부르는 쪽이 `SetNextItemWidth` · `drawPropertyRowLabel` 로 정한 폭이나 ImGui 기본 폭을 씁니다. */
-        static EditorWidth inherit() { return EditorWidth{ Type::Inherit, 0.0f }; }
+        static EditorWidth inherit() { return EditorWidth{ Mode::Inherit, 0.0f }; }
         /** @brief 줄의 남은 폭을 모두 씁니다. */
-        static EditorWidth fill() { return EditorWidth{ Type::FillLeaving, 0.0f }; }
+        static EditorWidth fill() { return EditorWidth{ Mode::FillLeaving, 0.0f }; }
         /** @brief 줄 끝에 @p trailingScreenPx(뒤에 올 단추 · 글을 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
-        static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Type::FillLeaving, trailingScreenPx }; }
+        static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Mode::FillLeaving, trailingScreenPx }; }
         /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
-        static EditorWidth columns( float32 count ) { return EditorWidth{ Type::Columns, count }; }
+        static EditorWidth columns( float32 count ) { return EditorWidth{ Mode::Columns, count }; }
         /** @brief 글꼴 크기의 @p em 배입니다(`EditorChrome::measureEm`, 테마 `Layout.Field*Em` 토큰을 받는다). */
         static EditorWidth em( float32 em );
         /** @brief 96 DPI 기준 논리 px 입니다. */
         static EditorWidth px( const EditorPx& width );
         /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
-        static EditorWidth measured( float32 screenPx ) { return EditorWidth{ Type::Screen, screenPx }; }
+        static EditorWidth measured( float32 screenPx ) { return EditorWidth{ Mode::Screen, screenPx }; }
 
         /** @brief 다음 항목의 폭을 정합니다. `inherit` 면 아무것도 하지 않습니다. */
         void applyToNextItem() const;
         /** @brief 채우기(`fill` · `fillLeaving`)면 true 입니다. */
-        [[nodiscard]] bool isFill() const { return _type == Type::FillLeaving; }
+        [[nodiscard]] bool isFill() const { return _mode == Mode::FillLeaving; }
         /** @brief 채우기일 때 줄 끝에 남길 화면 px 입니다. 채우기가 아니면 0 입니다. */
-        [[nodiscard]] float32 getTrailing() const { return _type == Type::FillLeaving ? _value : 0.0f; }
+        [[nodiscard]] float32 getTrailing() const { return _mode == Mode::FillLeaving ? _value : 0.0f; }
         /** @brief ImGui 크기 인자 꼴의 화면 px 입니다(0 은 위젯 기본, 음수는 그만큼 남기고 채우기). */
         [[nodiscard]] float32 toImGui() const;
         /** @brief 화면 px 로 푼 폭입니다. `inherit` 와 채우기는 지금 커서 줄의 남은 폭이고, `fillLeaving` 은 거기서 남길 몫을 뺍니다. */
@@ -85,22 +85,22 @@ namespace sw::editor
 
     private:
         ENUM()
-        enum class Type : uint8
+        enum class Mode : uint8
         {
             Inherit,
             FillLeaving,
             Columns,
             Screen,
         };
-        EditorWidth( Type type, float32 value )
+        EditorWidth( Mode mode, float32 value )
             : _value( value )
-            , _type( type )
+            , _mode( mode )
         {
         }
 
     private:
         float32 _value;
-        Type    _type;
+        Mode    _mode;
     };
 
     /**
@@ -112,39 +112,39 @@ namespace sw::editor
     {
     public:
         /** @brief 위젯 기본 높이입니다(자식 창은 남은 높이 전부, 표는 내용 높이, 목록 상자는 약 7 줄). */
-        static EditorHeight inherit() { return EditorHeight{ Type::Inherit, 0.0f }; }
+        static EditorHeight inherit() { return EditorHeight{ Mode::Inherit, 0.0f }; }
         /** @brief 남은 높이를 모두 씁니다. */
-        static EditorHeight fill() { return EditorHeight{ Type::FillLeaving, 0.0f }; }
+        static EditorHeight fill() { return EditorHeight{ Mode::FillLeaving, 0.0f }; }
         /** @brief 아래에 @p trailingScreenPx(뒤에 올 줄 · 단추를 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
-        static EditorHeight fillLeaving( float32 trailingScreenPx ) { return EditorHeight{ Type::FillLeaving, trailingScreenPx }; }
+        static EditorHeight fillLeaving( float32 trailingScreenPx ) { return EditorHeight{ Mode::FillLeaving, trailingScreenPx }; }
         /** @brief 줄 간격을 포함한 글 줄 @p count 줄입니다(`ImGui::GetTextLineHeightWithSpacing`). */
-        static EditorHeight lines( float32 count ) { return EditorHeight{ Type::Lines, count }; }
+        static EditorHeight lines( float32 count ) { return EditorHeight{ Mode::Lines, count }; }
         /** @brief 96 DPI 기준 논리 px 입니다. */
         static EditorHeight px( const EditorPx& height );
         /** @brief 이번 프레임에 ImGui 로 잰 화면 px 입니다. 리터럴은 `lines` · `px` 로 넘긴다. */
-        static EditorHeight measured( float32 screenPx ) { return EditorHeight{ Type::Screen, screenPx }; }
+        static EditorHeight measured( float32 screenPx ) { return EditorHeight{ Mode::Screen, screenPx }; }
 
         /** @brief ImGui 크기 인자 꼴의 화면 px 입니다(0 은 위젯 기본, 음수는 그만큼 남기고 채우기). */
         [[nodiscard]] float32 toImGui() const;
 
     private:
         ENUM()
-        enum class Type : uint8
+        enum class Mode : uint8
         {
             Inherit,
             FillLeaving,
             Lines,
             Screen,
         };
-        EditorHeight( Type type, float32 value )
+        EditorHeight( Mode mode, float32 value )
             : _value( value )
-            , _type( type )
+            , _mode( mode )
         {
         }
 
     private:
         float32 _value;
-        Type    _type;
+        Mode    _mode;
     };
 
     /**

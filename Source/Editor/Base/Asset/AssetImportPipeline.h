@@ -405,7 +405,7 @@ namespace sw::editor
      * @class AssetImportInputIndex
      * @brief 임포트 기록(스탬프의 입력 줄)에서 지은 "입력 파일 → 그 입력을 읽는 원본들" 역참조입니다. 감시 임포트가 바뀐 파일로 다시 대조할 원본을 찾는다.
      * @details 임포터마다 곁 파일 규칙을 따로 짜지 않는다 — 원본을 임포트할 때 해시에 섞은 입력(`IAssetSourceImporter::computeSourceHash`)이 기록이고 이 표는 그 기록의 거꾸로다.
-     *          언리얼 Asset Registry 의 의존(Dependencies) · Godot 의 `.import` 의존 기록과 같은 자리다. 처음 한 번 트리의 기록 파일을 모두 읽어 짓고(`build`), 임포트가 끝날 때 그 묶음의 기록 파일만 다시 읽는다(`refreshRecord`).
+     *          언리얼 Asset Registry 의 의존(Dependencies) · Godot 의 `.import` 의존 기록과 같은 자리다. 처음 한 번 트리의 기록 파일을 모두 읽어 짓고(`rebuild`), 임포트가 끝날 때 그 묶음의 기록 파일만 다시 읽는다(`refreshRecord`).
      *          키는 에셋 id(소문자 · `/`)다. 한 스레드(임포트 잡)만 쓴다.
      */
     class AssetImportInputIndex
@@ -414,7 +414,7 @@ namespace sw::editor
         AssetImportInputIndex();
 
         /** @brief 콘텐츠 루트(@p assetPaths)와 작업 도메인의 기록 파일을 모두 읽어 표를 새로 짓습니다. 훑기를 끝까지 못 했으면(@p stopToken 포함) false 이고 표는 지은 데까지입니다. */
-        [[nodiscard]] bool build( const AssetPaths& assetPaths, const StopToken& stopToken );
+        [[nodiscard]] bool rebuild( const AssetPaths& assetPaths, const StopToken& stopToken );
         /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 원본 폴더는 장부가 든 줄로 안다. 없어진 파일이면 그 짝을 지웁니다. */
         void refreshRecord( const AbsolutePath& digestPath );
         /**
@@ -422,7 +422,7 @@ namespace sw::editor
          * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetIndex` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
          */
         void findDependents( string_view assetPath, vector<string>& outSources ) const;
-        /** @brief `build` 를 한 번 마쳤으면 true 입니다. */
+        /** @brief `rebuild` 를 한 번 마쳤으면 true 입니다. */
         bool isBuilt() const { return _bBuilt != SW_FALSE; }
 
     private:

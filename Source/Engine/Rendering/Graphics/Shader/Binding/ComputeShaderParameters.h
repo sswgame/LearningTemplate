@@ -46,12 +46,12 @@ namespace sw
         uint32                     _value; ///< 걸 디스크립터 번호(무효 번호는 걸지 않는다)
     };
 
-    /** @brief 종류 @p Type 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
-    template <ComputeShaderParameterType Type, typename TIndex>
+    /** @brief 종류 @p TParameterType 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
+    template <ComputeShaderParameterType TParameterType, typename TIndex>
     struct ComputeShaderParameterOf : ComputeShaderParameter
     {
         constexpr explicit ComputeShaderParameterOf( const utf8* pName ) noexcept
-            : ComputeShaderParameter{ pName, Type, static_cast<uint32>( kInvalidDescriptorIndex ) }
+            : ComputeShaderParameter{ pName, TParameterType, static_cast<uint32>( kInvalidDescriptorIndex ) }
         {
         }
 

@@ -31,7 +31,7 @@ namespace sw
         return true;
     }
 
-    void StrandGroomAsset::buildRestPoints( vector<float4>& outPoints ) const
+    void StrandGroomAsset::computeRestPoints( vector<float4>& outPoints ) const
     {
         outPoints.clear();
         outPoints.reserve( _points.size() );

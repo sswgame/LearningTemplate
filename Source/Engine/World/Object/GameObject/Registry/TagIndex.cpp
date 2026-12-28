@@ -42,7 +42,7 @@ namespace sw
         _pPublished.store( _snapshots.back().get(), std::memory_order_release );
     }
 
-    const TagIndex::Snapshot& TagIndex::acquireSnapshot() const
+    const TagIndex::Snapshot& TagIndex::getSnapshot() const
     {
         const Snapshot* pSnapshot = _pPublished.load( std::memory_order_acquire );
         if ( pSnapshot->_generation == _generation.load( std::memory_order_acquire ) )
@@ -78,7 +78,7 @@ namespace sw
         ScopedLock<shared_mutex> lock{ _mutex };
         if ( _snapshots.size() <= 1 )
             return;
-        // 끝이 지금 낸 것이다(`acquireSnapshot` 이 끝에 더한다).
+        // 끝이 지금 낸 것이다(`getSnapshot` 이 끝에 더한다).
         unique_ptr<Snapshot> current = std::move( _snapshots.back() );
         _snapshots.clear();
         _snapshots.push_back( std::move( current ) );
@@ -134,7 +134,7 @@ namespace sw
         if ( requiredList.empty() )
             return;
         // 잠그지 않는다 — 스냅샷은 내면 고치지 않는다(파일 머리말의 "세대 스냅샷").
-        const Snapshot&            snapshot  = acquireSnapshot();
+        const Snapshot&            snapshot  = getSnapshot();
         const vector<GameObject*>* pSmallest = nullptr;
         for ( const TagID& tag : requiredList )
         {

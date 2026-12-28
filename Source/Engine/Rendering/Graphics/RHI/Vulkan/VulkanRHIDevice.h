@@ -1013,7 +1013,7 @@ namespace sw
         /** @brief 버퍼 인덱스(SRV/CB 또는 UAV)를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 부르기 전에 원본 테이블은 비워 둡니다. */
         void deferFreeBufferIndex( RHIDescriptorIndex index, bool bUAV );
         /** @brief 현재 프레임 슬롯의 스테이징에서 sizeBytes 를 bump 할당합니다(부족하면 키우고 이전 버퍼는 펜스 뒤 해제). */
-        bool acquireStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer );
+        bool allocateStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer );
 
     private:
         // 꼭대기 셋은 부모를 위에 적는다. 종료(`shutdownInternal`)가 장치 → 메신저 → 서피스 → 인스턴스 차례로 놓는다. 종료를 거치지 않아도 소멸은 선언의 역순이라 자식이 부모보다 먼저 놓인다.

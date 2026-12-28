@@ -30,7 +30,7 @@ namespace
         graph.addPass( hashed_string( "B" ), { hashed_string( "Color" ) }, { hashed_string( "Blur" ) } );
         graph.addPass( hashed_string( "C" ), { hashed_string( "Color" ) }, { hashed_string( "UI" ) } );
         (void)graph.compile();
-        return RenderGraphSnapshot::build( graph, "view" );
+        return RenderGraphSnapshot::capture( graph, "view" );
     }
 } // namespace
 

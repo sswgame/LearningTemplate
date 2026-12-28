@@ -34,7 +34,7 @@ namespace
         hashed_string _name;
     };
 
-    /** @brief 안쪽 부품(0)과 바깥 부품(1)의 풀이 상태입니다. 형상 · 프로필 · 고리를 채우고 `build` 를 부른 뒤 연산을 겁니다. 겹마다 부품 하나입니다. */
+    /** @brief 안쪽 부품(0)과 바깥 부품(1)의 풀이 상태입니다. 형상 · 프로필 · 고리를 채우고 `populate` 를 부른 뒤 연산을 겁니다. 겹마다 부품 하나입니다. */
     struct FitOperatorTestScene
     {
         AppearanceGeometry  _innerGeometry{};
@@ -51,14 +51,14 @@ namespace
         FitPairContext      _pair{};
         FitOperatorRegistry _registry{};
 
-        void build()
+        void populate()
         {
             _innerInput = FitPartInput{ hashed_string( "Inner" ), &_innerGeometry, &_innerFit };
             _outerInput = FitPartInput{ hashed_string( "Outer" ), &_outerGeometry, &_outerFit };
             _state._parts.resize( 2 );
             _state._layerSurfaces.resize( 2 );
-            buildPart( 0, _innerGeometry, _innerInput, _innerProfile );
-            buildPart( 1, _outerGeometry, _outerInput, _outerProfile );
+            addPart( 0, _innerGeometry, _innerInput, _innerProfile );
+            addPart( 1, _outerGeometry, _outerInput, _outerProfile );
             _state._pReport     = &_report;
             _pair._pInteraction = &_interaction;
             _pair._innerPart    = 0;
@@ -94,7 +94,7 @@ namespace
         }
 
     private:
-        void buildPart( uint32 partIndex, const AppearanceGeometry& geometry, const FitPartInput& input, const FitProfileDef& profile )
+        void addPart( uint32 partIndex, const AppearanceGeometry& geometry, const FitPartInput& input, const FitProfileDef& profile )
         {
             FitPartState& part     = _state._parts[partIndex];
             part._bindPositions = geometry._positions;
@@ -246,7 +246,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingPullsToTargetRadiusWithFalloff )
         float3{0.12f,   0.1f, 0.0f}, // 감쇠 폭 밖
     } );
     scene._outerFit.addRing( Util::makeRing() );
-    scene.build();
+    scene.populate();
     scene.run( "Shrink" );
 
     const FitPartState& inner = scene._state._parts[0];
@@ -268,7 +268,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingIsIdempotentAcrossIterations )
         float3{ 0.12f, 0.0f, 0.0f }
     } );
     scene._outerFit.addRing( Util::makeRing() );
-    scene.build();
+    scene.populate();
 
     scene.run( "Shrink" );
     SW_EXPECT_EQUAL( 1u, scene._state._parts[0]._displacementCounts[0] );
@@ -291,7 +291,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         } );
         scene._innerProfile._rigidity = 0.5f;
         scene._outerFit.addRing( Util::makeRing() );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.011f, 0.0f, 0.0f } ); // 0.022 의 절반
     }
@@ -302,7 +302,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         } );
         scene._innerProfile._rigidity = 1.0f;
         scene._outerFit.addRing( Util::makeRing() );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         Util::expectUntouched( scene._state._parts[0], 0 );
     }
@@ -314,7 +314,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkScalesWithSoftnessAndArguments )
         scene._outerFit.addRing( Util::makeRing() );
         scene.addArgument( "margin", 0.01f );
         scene.addArgument( "strength", 0.5f );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.015f, 0.0f, 0.0f } ); // 0.12 → 0.09 의 절반
     }
@@ -337,7 +337,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkRingFollowsBone )
     FitRingDef ring      = Util::makeRing();
     ring._bone           = hashed_string( "arm" );
     scene._outerFit.addRing( ring );
-    scene.build();
+    scene.populate();
     scene._state._pBindBones = &bones;
     scene.run( "Shrink" );
     Util::expectDisplacement( scene._state._parts[0], 0, float3{ -0.022f, 0.0f, 0.0f } );
@@ -356,7 +356,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceUsesDeepestHit )
     } );
     Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
     Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, -0.01f ); // 더 깊은 안면
-    scene.build();
+    scene.populate();
     scene.run( "Shrink" );
     Util::expectDisplacement( scene._state._parts[0], 0, float3{ 0.0f, 0.0f, -0.032f } ); // 0.03 + 여유 0.002
 }
@@ -377,7 +377,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
         scene._innerGeometry = points;
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
         scene.addArgument( "falloffWidth", 0.0f );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         Util::expectDisplacement( scene._state._parts[0], 0, float3{ 0.0f, 0.0f, -0.012f } );
         Util::expectUntouched( scene._state._parts[0], 1 );
@@ -386,7 +386,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
         FitOperatorTestScene scene;
         scene._innerGeometry = points;
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         Util::expectDisplacement( scene._state._parts[0], 1, float3{ 0.0f, 0.0f, -0.006f } ); // 가중치 0.5
     }
@@ -394,7 +394,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadsWithFalloff )
         FitOperatorTestScene scene;
         scene._innerGeometry = points;
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, 0.01f );
-        scene.build();
+        scene.populate();
         scene._state._parts[0]._falloffAxes[1] = float3::UnitZ; // 축 방향 거리는 0 이라 감쇠가 없다
         scene.run( "Shrink" );
         Util::expectDisplacement( scene._state._parts[0], 1, float3{ 0.0f, 0.0f, -0.012f } );
@@ -420,7 +420,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
         FitOperatorTestScene scene;
         scene._innerGeometry = points;
         Util::addQuad( scene._outerGeometry, -0.01f, 0.01f, kQuadZ );
-        scene.build();
+        scene.populate();
         scene.run( "Shrink" );
         const FitPartState& inner = scene._state._parts[0];
         for ( uint32 vertex = constrainedCount; vertex < points.getVertexCount(); ++vertex )
@@ -485,7 +485,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene._outerGeometry = points;
         Util::addQuad( scene._innerGeometry, -0.05f, 0.05f, 0.0f );
         scene.addArgument( "falloffWidth", 0.0f );
-        scene.build();
+        scene.populate();
         scene.run( "Push" );
         const FitPartState& outer = scene._state._parts[1];
         Util::expectDisplacement( outer, 0, float3{ 0.0f, 0.0f, 0.014f } ); // 0.01 + 기본 거리 0.004
@@ -499,7 +499,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene.addArgument( "falloffWidth", 0.0f );
         scene.addArgument( "distance", 0.006f );
         scene.addArgument( "strength", 0.5f );
-        scene.build();
+        scene.populate();
         scene.run( "Push" );
         Util::expectDisplacement( scene._state._parts[1], 0, float3{ 0.0f, 0.0f, 0.008f } ); // ( 0.01 + 0.006 ) × 0.5
     }
@@ -508,7 +508,7 @@ SW_TEST_CASE( FitOperatorTest, PushMovesBuriedAndNearVertices )
         scene._outerGeometry = points;
         Util::addQuad( scene._innerGeometry, -0.05f, 0.05f, 0.0f );
         scene._outerProfile._rigidity = 1.0f;
-        scene.build();
+        scene.populate();
         scene.run( "Push" );
         Util::expectUntouched( scene._state._parts[1], 0 );
     }
@@ -543,7 +543,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         FitOperatorTestScene scene;
         scene._innerGeometry = makeInner();
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.01f );
-        scene.build();
+        scene.populate();
         scene.run( "Cut" );
         const FitPartState& inner = scene._state._parts[0];
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( inner._coveredList[0] ) );
@@ -555,7 +555,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         FitOperatorTestScene scene;
         scene._innerGeometry = makeInner();
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.05f ); // 프로필의 덮임 거리 0.02 밖
-        scene.build();
+        scene.populate();
         scene.run( "Cut" );
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( scene._state._parts[0]._coveredList[0] ) );
     }
@@ -564,7 +564,7 @@ SW_TEST_CASE( FitOperatorTest, CutMarksOnlyFullyCoveredTriangles )
         scene._innerGeometry = makeInner();
         Util::addQuad( scene._outerGeometry, -0.05f, 0.15f, 0.05f );
         scene.addArgument( "distance", 0.1f );
-        scene.build();
+        scene.populate();
         scene.run( "Cut" );
         SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( scene._state._parts[0]._coveredList[0] ) );
     }
@@ -585,7 +585,7 @@ SW_TEST_CASE( FitOperatorTest, ReportCountsPenetrationWithoutMoving )
     } );
     scene._innerGeometry._indices = { 0u, 1u, 2u };
     Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
-    scene.build();
+    scene.populate();
     scene.run( "Report" );
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( scene._report._penetrations.size() ) );
@@ -614,7 +614,7 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
             float3{ 0.0f, 0.0f, 0.005f }
         } );
         Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
-        scene.build();
+        scene.populate();
         scene.run( "Report" );
         SW_EXPECT_TRUE( scene._report._penetrations.empty() );
         SW_EXPECT_TRUE( scene._report._messages.empty() );
@@ -626,7 +626,7 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
         } );
         Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
         scene.addArgument( "tolerance", 0.01f );
-        scene.build();
+        scene.populate();
         scene.run( "Report" );
         SW_EXPECT_TRUE( scene._report._penetrations.empty() );
     }
@@ -636,7 +636,7 @@ SW_TEST_CASE( FitOperatorTest, ReportIgnoresFrontAndTolerance )
             float3{ 0.0f, 0.0f, -0.005f }
         } );
         Util::addQuad( scene._outerGeometry, -0.1f, 0.1f, 0.0f );
-        scene.build();
+        scene.populate();
         scene._state._pReport = nullptr;
         scene.run( "Report" );
         SW_EXPECT_TRUE( scene._report._penetrations.empty() );

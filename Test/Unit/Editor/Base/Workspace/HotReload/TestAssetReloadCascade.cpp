@@ -37,7 +37,7 @@ namespace
     }
 
     /** @brief (참조자, 대상) 쌍으로 색인을 짓는다(디스크 없이 `applyText`). @p edges 는 `_base` 칸이고 @p plainEdges 는 경로만 적은 칸이다. 대상은 빈 파일로 넣는다. */
-    void buildIndex( EditorAssetIndex& outIndex, std::initializer_list<sw::pair<const char*, const char*>> edges, std::initializer_list<sw::pair<const char*, const char*>> plainEdges = {} )
+    void rebuildIndex( EditorAssetIndex& outIndex, std::initializer_list<sw::pair<const char*, const char*>> edges, std::initializer_list<sw::pair<const char*, const char*>> plainEdges = {} )
     {
         sw::unordered_map<sw::string, sw::string> textMap;
         for ( const auto& [pReferrer, pTarget] : edges )
@@ -108,7 +108,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
     SW_EXPECT_EQUAL( sw::string( "0.5" ), readRoughness( *child ) );
 
     EditorAssetIndex index;
-    buildIndex( index, {
+    rebuildIndex( index, {
                            { childID.c_str(), parentID.c_str() }
     } );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "parent.material" ), makeMaterialText( "Parent", {}, "0.9" ) ).has_value() );
@@ -129,7 +129,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, ParentChangeReloadsLoadedChildWithNewValue
 SW_TEST_CASE( AssetReloadCascadeTest, ThreeLevelChainReloadsInDependencyOrder )
 {
     EditorAssetIndex index;
-    buildIndex( index, {
+    rebuildIndex( index, {
                            {"game/t/z_parent.material",    "game/t/grand.material"},
                            { "game/t/a_child.material", "game/t/z_parent.material"},
                            { "game/t/a_child.material",    "game/t/grand.material"},
@@ -151,7 +151,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, ThreeLevelChainReloadsInDependencyOrder )
 SW_TEST_CASE( AssetReloadCascadeTest, ReferenceCycleIsAnError )
 {
     EditorAssetIndex index;
-    buildIndex( index, {
+    rebuildIndex( index, {
                            {"game/t/a.material", "game/t/base.material"},
                            {"game/t/a.material",    "game/t/b.material"},
                            {"game/t/b.material",    "game/t/a.material"},
@@ -221,7 +221,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogFollowsOnlyBaseReferences )
     const auto inlinesCatalog = []( sw::string_view assetID )
     { return sw::StringUtil::endsWith( assetID, ".xml" ); };
     EditorAssetIndex index;
-    buildIndex( index,
+    rebuildIndex( index,
                 {
                     {"game/t/z_child.xml", "common/data/base.xml"},
                     {"game/t/a_grand.xml",   "game/t/z_child.xml"}
@@ -241,7 +241,7 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogBaseCycleIsAnError )
     const auto inlinesCatalog = []( sw::string_view assetID )
     { return sw::StringUtil::endsWith( assetID, ".xml" ); };
     EditorAssetIndex index;
-    buildIndex( index, {
+    rebuildIndex( index, {
                            {"game/t/a.xml", "common/data/base.xml"},
                            {"game/t/a.xml",         "game/t/b.xml"},
                            {"game/t/b.xml",         "game/t/a.xml"},

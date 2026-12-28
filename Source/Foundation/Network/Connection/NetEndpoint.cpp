@@ -57,7 +57,7 @@ namespace sw
 
     int32 INetPeers::send( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
     {
-        const bool bUnreliableOnly = mode._type == NetSendMode::Type::Notified || mode._order == NetReliableOrder::AfterReliable;
+        const bool bUnreliableOnly = mode._mode == NetSendMode::Mode::Notified || mode._order == NetReliableOrder::AfterReliable;
         const bool bReliable       = channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered;
         if ( mode._order == NetReliableOrder::Barrier && bReliable == false )
         {
@@ -1642,7 +1642,7 @@ namespace sw
     int32 NetEndpoint::sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         // 통지 메시지의 크기는 연결이 본다(`Net.NotifiedMessageSize` — 비신뢰 한 조각 상한).
-        if ( mode._type != NetSendMode::Type::Notified && NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
+        if ( mode._mode != NetSendMode::Mode::Notified && NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
             return 0;
         int32          sentCount = 0;
         INetTransport* pWake     = nullptr;
@@ -1674,10 +1674,10 @@ namespace sw
     {
         NetEndpointSlot* pSlot         = _slotTable.findConnected( connectionID );
         const bool       bReliable     = isReliable( channel );
-        const bool       bChecksWindow = pSlot != nullptr && bReliable && mode._type == NetSendMode::Type::FailOnFull;
+        const bool       bChecksWindow = pSlot != nullptr && bReliable && mode._mode == NetSendMode::Mode::FailOnFull;
         if ( bChecksWindow && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;
-        const bool bNotified = mode._type == NetSendMode::Type::Notified;
+        const bool bNotified = mode._mode == NetSendMode::Mode::Notified;
         const bool bQueued   = pSlot != nullptr && ( bNotified ? pSlot->_connection->sendNotifiedMessage( pData, size, mode._notifyTag, mode._order ) : pSlot->_connection->sendMessage( channel, pData, size, mode._order ) );
         if ( bQueued )
         {
@@ -1686,7 +1686,7 @@ namespace sw
             requestWake( pSlot->_lastSendTime + _settings._sendInterval ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
             return true;
         }
-        const bool bCloseOnFull = pSlot != nullptr && bReliable && mode._type == NetSendMode::Type::CloseOnFull && pSlot->_connection->isReliableWindowFull( size );
+        const bool bCloseOnFull = pSlot != nullptr && bReliable && mode._mode == NetSendMode::Mode::CloseOnFull && pSlot->_connection->isReliableWindowFull( size );
         if ( bCloseOnFull )
         {
             SW_LOG_WARNING_ID( "Net.ReliableOverflow", "NetEndpoint: the reliable window of connection %# is full (the peer does not acknowledge) - closing it instead of dropping a reliable message",

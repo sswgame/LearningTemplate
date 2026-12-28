@@ -367,7 +367,7 @@ namespace sw
         const SharedConstantBufferTable::Entry entry = table.getOrCreate( tableKey, [&]
         {
             SharedConstantBufferTable::Entry made{};
-            const EngineConstantRing::Slot   slot = ring.acquire();
+            const EngineConstantRing::Slot   slot = ring.allocate();
             made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
             Internal::recordConstantBufferUpload( buffer, bytes._size );

@@ -256,7 +256,7 @@ namespace sw::editor
                 ContentBrowserPanelInternal::drawThumbnailImage( pDrawList, minPosition, maxPosition, pRenderedTexture, 1.0f, false );
                 ++_renderedImageCount;
             }
-            const string* pPreviewPath = bDrawn == false && pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+            const string* pPreviewPath = bDrawn == false && pActions != nullptr ? &getOrCreatePreviewPath( *pActions, entry ) : nullptr;
             if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
             {
                 float32 aspect     = 1.0f;
@@ -289,7 +289,7 @@ namespace sw::editor
         pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), ContentBrowserPanelInternal::kThumbnailRounding );
     }
 
-    const string& ContentBrowserPanel::acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
+    const string& ContentBrowserPanel::getOrCreatePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
     {
         const uint32 generation     = EditorAssetTypeRegistry::getGeneration();
         const uint64 sourceRevision = _model.getPreviewSourceRevision();
@@ -380,7 +380,7 @@ namespace sw::editor
         if ( type._pActions != nullptr )
             pTextureID = _renderedThumbnailCache.findTexture( entry._relativePath, type._pActions->findThumbnailSubject( entry._relativePath ) );
         if ( type._pActions != nullptr && pTextureID == nullptr )
-            pTextureID = _thumbnailCache.findTexture( acquirePreviewPath( *type._pActions, entry ), &aspect );
+            pTextureID = _thumbnailCache.findTexture( getOrCreatePreviewPath( *type._pActions, entry ), &aspect );
         if ( pTextureID != nullptr )
         {
             const float32 side   = ContentBrowserPanelInternal::kTooltipPreviewSide.toScreen();

@@ -346,7 +346,7 @@ namespace sw
             syncAbility( *pAbility, abilityID );
             for ( const SkillForm& form : _state._skillForms )
             {
-                if ( acquireBaseAbilityID( form._ability ) == abilityID )
+                if ( resolveBaseAbilityID( form._ability ) == abilityID )
                     syncAbility( *pAbility, form._ability );
             }
         }
@@ -436,7 +436,7 @@ namespace sw
             pMacros->replaceAbility( fromID, toID );
     }
 
-    hashed_string CharacterGrowthComponent::acquireBaseAbilityID( const hashed_string& abilityID )
+    hashed_string CharacterGrowthComponent::resolveBaseAbilityID( const hashed_string& abilityID )
     {
         const SkillForm* const pForm  = VectorUtil::findBy<&SkillForm::_ability>( _state._skillForms, abilityID );
         const SkillDef* const  pSkill = pForm != nullptr ? acquireSkillDef( pForm->_skillID ) : nullptr;
@@ -697,7 +697,7 @@ namespace sw
 
     void CharacterGrowthComponent::syncAbility( AbilitySystemComponent& ability, const hashed_string& abilityID )
     {
-        const int32       proficiencyLevel = findProficiencyLevel( acquireBaseAbilityID( abilityID ) );
+        const int32       proficiencyLevel = findProficiencyLevel( resolveBaseAbilityID( abilityID ) );
         vector<SkillRank> abilities;
         collectTreeAbilities( abilities );
         const SkillRank* const pRank = VectorUtil::findBy<&SkillRank::_id>( abilities, abilityID );
@@ -734,6 +734,6 @@ namespace sw
         // 부여하면 발동하는 패시브는 배우기 · 진화만으로 끝난다 — 사용이 아니다.
         if ( ability.getDef()._bActivateOnGranted == SW_TRUE )
             return;
-        (void)addAbilityExperience( acquireBaseAbilityID( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
+        (void)addAbilityExperience( resolveBaseAbilityID( ability.getDef()._id ), _proficiencyExperiencePerUse ); // 숙련 대상이 아니면 아무 일도 없다
     }
 } // namespace sw

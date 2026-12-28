@@ -386,7 +386,7 @@ namespace sw
         trimToSpan();
     }
 
-    AnimationRewindTrack& AnimationRewindRecorder::acquireTrack( const Component& target, AnimationRewindType type )
+    AnimationRewindTrack& AnimationRewindRecorder::getOrCreateTrack( const Component& target, AnimationRewindType type )
     {
         const ComponentHandle handle  = target.getHandle();
         const auto            foundIt = _trackIndexMap.find( handle );
@@ -431,7 +431,7 @@ namespace sw
     {
         if ( _bEnabled == SW_FALSE || _bScrubbing == SW_TRUE )
             return;
-        AnimationRewindTrack& track = acquireTrack( skeletalMesh, AnimationRewindType::Skeletal );
+        AnimationRewindTrack& track = getOrCreateTrack( skeletalMesh, AnimationRewindType::Skeletal );
         if ( track._parentIndices.size() != skeletalMesh.getSkeleton().getBoneCount() )
             track._parentIndices = skeletalMesh.getSkeleton().getParentIndices();
         AnimationRewindFrame& frame             = appendFrame( track );
@@ -449,7 +449,7 @@ namespace sw
     {
         if ( _bEnabled == SW_FALSE || _bScrubbing == SW_TRUE )
             return;
-        AnimationRewindTrack& track = acquireTrack( target, type );
+        AnimationRewindTrack& track = getOrCreateTrack( target, type );
         AnimationRewindFrame& frame = appendFrame( track );
         frame._time                 = _clock;
         frame._frameIndex           = frameIndex;

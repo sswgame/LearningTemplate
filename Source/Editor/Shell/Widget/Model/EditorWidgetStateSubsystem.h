@@ -80,7 +80,7 @@ namespace sw::editor
         EditorSearchHintRecord&   getSearchHintRecord() { return _searchHintRecord; }
         EditorComponentIconCache& getComponentIconCache() { return _componentIconCache; }
         /** @brief 지금 타입 표 세대의 "Add Component" 메뉴입니다. 반환한 참조는 세대가 바뀐 뒤의 다음 호출까지만 유효하다. */
-        const EditorComponentTypeMenu& acquireComponentTypeMenu();
+        const EditorComponentTypeMenu& refreshComponentTypeMenu();
 
     private:
         EditorGraphClipboard     _graphClipboard{};

@@ -651,7 +651,7 @@ namespace sw
         }
     }
 
-    bool StreamingCellPreview::build( Scene& scene, StreamingCellPreview& outPreview )
+    bool StreamingCellPreview::rebuild( Scene& scene, StreamingCellPreview& outPreview )
     {
         outPreview = StreamingCellPreview{};
         if ( scene.getSceneSettings()._bStreaming == false )

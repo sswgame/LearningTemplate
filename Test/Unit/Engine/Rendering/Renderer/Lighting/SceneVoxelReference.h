@@ -191,7 +191,7 @@ namespace sw::test
                     normalAxis         = ( absX >= absY && absX >= absZ ) ? 0 : ( ( absY >= absZ ) ? 1 : 2 );
                 }
                 outHit._distance = tNear;
-                outHit._normal   = buildNormal( normalAxis, directions[normalAxis] >= 0.0f ? 1 : -1 );
+                outHit._normal   = computeNormal( normalAxis, directions[normalAxis] >= 0.0f ? 1 : -1 );
                 return true;
             }
 
@@ -227,7 +227,7 @@ namespace sw::test
                 if ( isOccupied( static_cast<uint32>( cells[0] ), static_cast<uint32>( cells[1] ), static_cast<uint32>( cells[2] ) ) )
                 {
                     outHit._distance = enterDistance;
-                    outHit._normal   = buildNormal( static_cast<int32>( axis ), steps[axis] );
+                    outHit._normal   = computeNormal( static_cast<int32>( axis ), steps[axis] );
                     return true;
                 }
             }
@@ -437,7 +437,7 @@ namespace sw::test
         }
 
         /** @brief 축 @p axis 를 걸어 들어온 면의 바깥 노멀입니다(걸음 방향 @p stepSign 의 반대). */
-        static float3 buildNormal( int32 axis, int32 stepSign )
+        static float3 computeNormal( int32 axis, int32 stepSign )
         {
             float3 normal{ 0.0f, 0.0f, 0.0f };
             if ( axis == 0 )

@@ -494,7 +494,7 @@ namespace sw
         /** @brief 프레임 시간을 재는 부하 실행이면 true 입니다. 재지 않는 부하 실행(`_bCheckOnly`)은 보통 시나리오처럼 배속 · 그리지 않는 진행을 받는다. */
         [[nodiscard]] bool isLoadMeasured() const;
         /** @brief 쓰기 입구 게이트를 쥡니다(이미 쥐었으면 아무것도 하지 않습니다). 시나리오가 `scratch/` 밖의 에셋 원본에 쓰면 거절된다. */
-        void acquireWriteFilter();
+        void ensureWriteFilter();
         /** @brief 쥔 쓰기 입구 게이트를 놓습니다. 쥐지 않았으면 아무것도 하지 않습니다. */
         void releaseWriteFilter();
         /**

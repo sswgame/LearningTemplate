@@ -521,7 +521,7 @@ namespace sw
             {
                 pRenderDebug->beginFrame( _state._graph.getExecutionOrder() );
                 if ( pRenderDebug->getGraphCaptureRequest().take() )
-                    pRenderDebug->publishGraphs( { RenderGraphSnapshot::build( _state._graph, "view" ), RenderGraphSnapshot::build( _state._frameGraph, "frame" ) } );
+                    pRenderDebug->publishGraphs( { RenderGraphSnapshot::capture( _state._graph, "view" ), RenderGraphSnapshot::capture( _state._frameGraph, "frame" ) } );
             }
 #endif
             SW_PROFILE_SCOPE( "RT.Packet.frameUploads" );

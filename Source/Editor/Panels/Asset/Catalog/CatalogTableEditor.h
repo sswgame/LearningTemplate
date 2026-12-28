@@ -102,7 +102,7 @@ namespace sw::editor
         void drawCurveGraph();
         void drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve );
         /** @brief 행 아래에 곡선이 있으면 true 입니다. 문서가 바뀔 때까지 한 번만 묻는다(그리기마다 곡선 경로 글을 짓지 않는다). */
-        [[nodiscard]] bool                   acquireRowHasCurve( const CatalogDocument& document, int32 elementIndex );
+        [[nodiscard]] bool                   probeRowHasCurve( const CatalogDocument& document, int32 elementIndex );
         [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:

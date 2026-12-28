@@ -142,7 +142,7 @@ namespace sw
                 expected<void>    parsed = UIStyleSheetAsset::parse( text, path, context, sheet );
                 if ( parsed.has_value() == false )
                     return unexpected( parsed.error() );
-                expected<UIWidgetSkin> skin = UIWidgetSkin::build( sheet );
+                expected<UIWidgetSkin> skin = UIWidgetSkin::create( sheet );
                 if ( skin.has_value() == false )
                     return unexpected( skin.error() );
                 return shared_ptr<const void>( make_shared<UIWidgetSkin>( *skin ) );
@@ -150,7 +150,7 @@ namespace sw
         };
     } // namespace
 
-    expected<UIWidgetSkin> UIWidgetSkin::build( const UIStyleSheetAsset& sheet )
+    expected<UIWidgetSkin> UIWidgetSkin::create( const UIStyleSheetAsset& sheet )
     {
         using Reader = UIWidgetSkinInternal::Reader;
         using Field  = UIStyleField;

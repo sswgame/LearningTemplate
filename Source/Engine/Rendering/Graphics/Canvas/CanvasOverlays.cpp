@@ -24,10 +24,10 @@ namespace sw
 
     CanvasOverlayTarget::~CanvasOverlayTarget() = default;
 
-    CanvasDrawList& CanvasOverlayTarget::acquire()
+    CanvasDrawList& CanvasOverlayTarget::getOrCreateDrawList()
     {
         if ( _layer == CanvasOverlayLayer::DevOverlay && _bHostRenderTarget == SW_TRUE )
-            return *const_pointer_cast<CanvasDrawList>( acquireDevOverlayTarget()._pList ); // 이 경로의 목록은 아래에서 만든 것뿐이라 다른 쪽이 쥐지 않는다
+            return *const_pointer_cast<CanvasDrawList>( getOrCreateDevOverlayTarget()._pList ); // 이 경로의 목록은 아래에서 만든 것뿐이라 다른 쪽이 쥐지 않는다
         const bool                  bDev     = _layer == CanvasOverlayLayer::DevOverlay;
         shared_ptr<CanvasDrawList>& pOverlay = bDev ? _pDevOverlay : _pMainOverlay;
         if ( pOverlay == nullptr )
@@ -48,12 +48,12 @@ namespace sw
         if ( _layer == CanvasOverlayLayer::MainOutput )
             _frame._contentRevision = 0;
         else if ( _bHostRenderTarget == SW_TRUE )
-            acquireDevOverlayTarget()._contentRevision = 0;
+            getOrCreateDevOverlayTarget()._contentRevision = 0;
         else
             _frame._devOverlayRevision = 0;
     }
 
-    CanvasTargetDrawList& CanvasOverlayTarget::acquireDevOverlayTarget()
+    CanvasTargetDrawList& CanvasOverlayTarget::getOrCreateDevOverlayTarget()
     {
         // 앞선 개발 겹치기(디버그 HUD 화면)가 이미 실었으면 그 사본에 이어 칠한다(패킷이 든 값이라 제자리에 써도 된다). 대상은 몇 개뿐이라 찾을 때마다 훑는다.
         const hashed_string   targetPath( CanvasFrameData::kDevOverlayTargetPath );

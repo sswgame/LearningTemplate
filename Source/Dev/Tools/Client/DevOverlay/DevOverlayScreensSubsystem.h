@@ -89,7 +89,7 @@ namespace sw
         [[nodiscard]] DevOverlayOwnedScreen open( unique_ptr<UIScreen> screen );
         /**
          * @brief 캔버스 겹치기 등록(`SW_CANVAS_OVERLAY`)이 프레임마다 부릅니다 — 화면을 목록 순서로 @p target 의 개발 겹치기 층에 칠합니다.
-         * @details 화면이 없거나 화면 그리기를 막은 동안(`UISubsystem::isOnScreenSuppressed`)에는 `acquire` 도 부르지 않는다. 목록 크기는 패킷의 뷰포트(@p target 이 안다)가 정한다.
+         * @details 화면이 없거나 화면 그리기를 막은 동안(`UISubsystem::isOnScreenSuppressed`)에는 `getOrCreateDrawList` 도 부르지 않는다. 목록 크기는 패킷의 뷰포트(@p target 이 안다)가 정한다.
          */
         void paint( CanvasOverlayTarget& target ) const;
 

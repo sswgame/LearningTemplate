@@ -126,7 +126,7 @@ namespace sw
         FocusRing   _focusRing{};
 
         /** @brief 시트의 규칙에서 칸을 모두 채웁니다. 빠진 칸이 있으면 첫 칸의 이름(`ButtonWidget:hover _backgroundColor`)을 적은 오류입니다 — 대신 쓸 값이 없다. */
-        [[nodiscard]] static expected<UIWidgetSkin> build( const UIStyleSheetAsset& sheet );
+        [[nodiscard]] static expected<UIWidgetSkin> create( const UIStyleSheetAsset& sheet );
         /**
          * @brief 위젯 부품의 상태 색입니다. 켜져 있으면 그대로, 꺼졌으면 알파에 시트의 `:disabled` `_opacity`(@p disabledOpacity)를 곱합니다.
          * @details CSS `opacity` · 유니티 USS `opacity` · UMG RenderOpacity 처럼 곱한다. 같은 시트 칸을 위젯마다 상한이나 배율로 달리 읽지 않게 여기 하나에 둔다.

@@ -473,7 +473,7 @@ namespace sw
          *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
          *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
          */
-        static AssetDatabase build( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues );
+        static AssetDatabase create( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`Content`)의 모든 도메인(`AssetPaths::collectContentDomains` — 배포 · 원본 · 개발 전용, 있는 것만)을 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.

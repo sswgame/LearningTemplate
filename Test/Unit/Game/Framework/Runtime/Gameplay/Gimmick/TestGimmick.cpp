@@ -142,7 +142,7 @@ namespace
             SW_REQUIRE_TRUE( _def.addWire( "g.Out", "c.In" ) );
         }
 
-        void build()
+        void populate()
         {
             ValidationContext issues;
             SW_REQUIRE_TRUE( _circuit.populate( _def, _registry, issues ) );
@@ -237,7 +237,7 @@ namespace
 SW_TEST_CASE( GimmickTest, SignalsFlowInOneStepInDependencyOrder )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     SW_EXPECT_TRUE( fixture._circuit.isBuilt() );
     SW_EXPECT_EQUAL( 3, fixture._circuit.getNodeCount() );
 
@@ -262,7 +262,7 @@ SW_TEST_CASE( GimmickTest, SignalsFlowInOneStepInDependencyOrder )
 SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     fixture._circuit.step(); // s · g 가 켜진다
     fixture._circuit.step(); // 바뀐 것 없음
@@ -435,7 +435,7 @@ SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
     GimmickFixture  fixture;
     GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
     node.setParam( hashed_string( "Amount" ), "2.5" );
-    fixture.build();
+    fixture.populate();
     const int32                              ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
     const sw::optional<sw::GimmickParamSlot> amount = fixture._circuit.resolveParam( ranged, hashed_string( "Amount" ) );
     const sw::optional<sw::GimmickParamSlot> move   = fixture._circuit.resolveParam( ranged, hashed_string( "Move" ) );
@@ -510,7 +510,7 @@ SW_TEST_CASE( GimmickTest, UndeclaredParameterHasNoSlot )
 {
     GimmickFixture fixture;
     (void)fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-    fixture.build();
+    fixture.populate();
     const int32 ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
     SW_EXPECT_FALSE( fixture._circuit.resolveParam( ranged, hashed_string( "Nope" ) ).has_value() );
     SW_EXPECT_FALSE( fixture._circuit.resolveParam( ranged, hashed_string( "Amout" ) ).has_value() ); // 오타
@@ -534,7 +534,7 @@ SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
     (void)fixture._def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) );
     SW_REQUIRE_TRUE( fixture._def.addWire( "g.Out", "d.In" ) );
     SW_REQUIRE_TRUE( fixture._def.addWire( "d.Out", "g.B", true ) ); // 지연된 자기 부정 — 켰다 껐다 한다
-    fixture.build();
+    fixture.populate();
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     vector<uint8> gates;
     for ( int32 index = 0; index < 6; ++index )
@@ -556,7 +556,7 @@ SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
 SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     fixture._circuit.addTriggerImpulse( fixture._trigger, 2.0f );
     fixture._circuit.addTriggerImpulse( fixture._trigger, 3.0f );
     fixture._circuit.step();
@@ -570,7 +570,7 @@ SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
 SW_TEST_CASE( GimmickTest, UpdateConsumesFixedSteps )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     const float32 stepTime = fixture._circuit.getStepTime();
     SW_EXPECT_EQUAL( 0, fixture._circuit.update( GameSeconds{ stepTime * 0.5f } ) );
     SW_EXPECT_EQUAL( 1, fixture._circuit.update( GameSeconds{ stepTime * 0.6f } ) );
@@ -594,7 +594,7 @@ SW_TEST_CASE( GimmickTest, UnbuiltCircuitDoesNothing )
 SW_TEST_CASE( GimmickTest, ResetReturnsToTheInitialState )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     const uint64 initialHash = fixture._circuit.computeStateHash();
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     fixture._circuit.step();
@@ -610,8 +610,8 @@ SW_TEST_CASE( GimmickTest, SameInputsSameHash )
 {
     GimmickFixture first;
     GimmickFixture second;
-    first.build();
-    second.build();
+    first.populate();
+    second.populate();
     for ( int32 step = 0; step < 8; ++step )
     {
         const float32 value = step % 3 == 0 ? 1.0f : 0.0f;
@@ -628,7 +628,7 @@ SW_TEST_CASE( GimmickTest, SameInputsSameHash )
 SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     fixture._circuit.setTriggerValue( fixture._trigger, 1.0f );
     fixture._circuit.step();
     GimmickState saved;
@@ -713,7 +713,7 @@ SW_TEST_CASE( GimmickTest, StateBytesContinueWaitingNodes )
 SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
 {
     GimmickFixture older;
-    older.build();
+    older.populate();
     older._circuit.setTriggerValue( older._trigger, 1.0f );
     older._circuit.step();
     GimmickState saved;
@@ -721,7 +721,7 @@ SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
 
     GimmickFixture newer;
     (void)newer._def.addNode( hashed_string( "extra" ), hashed_string( "Count" ) );
-    newer.build();
+    newer.populate();
     const GimmickStateLoad refused = newer._circuit.loadState( saved, GimmickStateMatch::Exact );
     SW_EXPECT_TRUE( refused._match == GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_FALSE( refused._bApplied );
@@ -737,7 +737,7 @@ SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
 SW_TEST_CASE( GimmickTest, ChangedNodeTypeIsAMismatch )
 {
     GimmickFixture older;
-    older.build();
+    older.populate();
     GimmickState saved;
     older._circuit.saveState( saved );
 
@@ -759,7 +759,7 @@ SW_TEST_CASE( GimmickTest, ChangedNodeTypeIsAMismatch )
 SW_TEST_CASE( GimmickTest, DuplicateSavedIDIsAMismatch )
 {
     GimmickFixture fixture;
-    fixture.build();
+    fixture.populate();
     GimmickState saved;
     fixture._circuit.saveState( saved );
     saved._nodes.push_back( saved._nodes[0] );

@@ -13,7 +13,7 @@ namespace sw::editor
         _componentTypeMenu  = EditorComponentTypeMenu{};
     }
 
-    const EditorComponentTypeMenu& EditorWidgetStateSubsystem::acquireComponentTypeMenu()
+    const EditorComponentTypeMenu& EditorWidgetStateSubsystem::refreshComponentTypeMenu()
     {
         _componentTypeMenu.refresh();
         return _componentTypeMenu;

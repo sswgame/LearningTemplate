@@ -69,7 +69,7 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
 SW_TEST_CASE( StrandGroomAssetTest, RestPointsCarryRootToTipRatio )
 {
     vector<float4> rests;
-    StrandGroomAssetTestUtil::makeGroom().buildRestPoints( rests );
+    StrandGroomAssetTestUtil::makeGroom().computeRestPoints( rests );
     SW_REQUIRE_EQUAL( rests.size(), size_t{ 6 } );
     SW_EXPECT_NEAR( rests[3]._x, 3.0f, 1e-6f );
     SW_EXPECT_NEAR( rests[3]._w, 0.0f, 1e-6f );

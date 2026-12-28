@@ -89,7 +89,7 @@ namespace sw
 
     /**
      * @class MemoryServiceSnapshot
-     * @brief 메모리 데이터의 한 시점 사본입니다. 원본의 잠금 하나 안에서 표를 복사해, 그 뒤 원본에 끼는 커밋을 보지 않습니다(스냅샷 읽기 일 — `ServiceStoreJobType::SnapshotRead`).
+     * @brief 메모리 데이터의 한 시점 사본입니다. 원본의 잠금 하나 안에서 표를 복사해, 그 뒤 원본에 끼는 커밋을 보지 않습니다(스냅샷 읽기 일 — `ServiceStoreJobMode::SnapshotRead`).
      * @details 읽기만 한다 — 커밋은 `Invalid` 다. 메모리 저장소는 테스트 · 개발용이라 복사 비용을 감수한다.
      */
     class SW_GAME_API MemoryServiceSnapshot final : public IServiceStoreConnection

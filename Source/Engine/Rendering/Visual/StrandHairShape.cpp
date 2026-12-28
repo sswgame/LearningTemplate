@@ -25,7 +25,7 @@ namespace sw
         _droop       = MathUtil::max( _droop, 0.0f );
     }
 
-    void StrandHairShape::buildRestPoints( vector<float4>& outPoints ) const
+    void StrandHairShape::computeRestPoints( vector<float4>& outPoints ) const
     {
         outPoints.clear();
         outPoints.reserve( static_cast<size_t>( _strandCount ) * _pointCount );

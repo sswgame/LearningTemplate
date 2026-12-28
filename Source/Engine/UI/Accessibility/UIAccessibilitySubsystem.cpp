@@ -107,7 +107,7 @@ namespace sw
         }
     }
 
-    const UIAccessibilitySnapshot& UIAccessibilitySubsystem::acquireSnapshot()
+    const UIAccessibilitySnapshot& UIAccessibilitySubsystem::getOrCreateSnapshot()
     {
         if ( _bSnapshotValid == false && _pUI != nullptr )
         {

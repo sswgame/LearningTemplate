@@ -45,7 +45,7 @@ namespace sw
         void updateAvatar( GameObjectManager& manager, ActionCombatGameModeComponent& director );
         void submitInput( const GameModeInput& input, ActionCombatGameModeComponent& director );
         /** @brief 지금 플레이어 HP 를 뷰 오브젝트의 체력 뷰에 넣습니다. 칸이 비었으면 할 일이 없고, 가리킨 오브젝트에 체력 뷰가 없으면 한 번 오류를 남깁니다. */
-        void pushPlayerHealthView( GameObjectManager& manager, const ActionCombatGameModeComponent& director );
+        void updatePlayerHealthView( GameObjectManager& manager, const ActionCombatGameModeComponent& director );
         /** @brief 룸과 플레이어를 보입니다. 룸의 자리는 절대 자리다. */
         void showRoom( const ActionCombatGameModeComponent& director, GameObjectManager& manager );
 
@@ -101,7 +101,7 @@ namespace sw
     void ActionCombatViewComponent::updateAvatar( GameObjectManager& manager, ActionCombatGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        pushPlayerHealthView( manager, director ); // 시간이 멈춘 프레임 · 복원 직후에도 넣는다
+        updatePlayerHealthView( manager, director ); // 시간이 멈춘 프레임 · 복원 직후에도 넣는다
         drawFrame( manager, &ActionCombatViewComponent::showRoom, director, manager );
     }
 
@@ -113,7 +113,7 @@ namespace sw
             (void)director.submitWeaponSwap();
     }
 
-    void ActionCombatViewComponent::pushPlayerHealthView( GameObjectManager& manager, const ActionCombatGameModeComponent& director )
+    void ActionCombatViewComponent::updatePlayerHealthView( GameObjectManager& manager, const ActionCombatGameModeComponent& director )
     {
         if ( _playerView.isValid() == false )
             return;

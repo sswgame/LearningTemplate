@@ -241,7 +241,7 @@ namespace sw
             _renderStablePause.reset();
     }
 
-    void AutomationRunner::acquireWriteFilter()
+    void AutomationRunner::ensureWriteFilter()
     {
         if ( _writeFilterRegistration.isActive() )
             return;
@@ -339,7 +339,7 @@ namespace sw
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
         }
-        acquireWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 에셋 원본 쓰기를 오류로 만든다
+        ensureWriteFilter(); // 사본을 만든 뒤부터 `scratch/` 밖의 에셋 원본 쓰기를 오류로 만든다
         return true;
     }
 

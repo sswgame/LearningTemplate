@@ -186,7 +186,7 @@ namespace sw
         { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
 
-    bool VulkanRHIDevice::acquireStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer )
+    bool VulkanRHIDevice::allocateStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer )
     {
         const uint32                           slotIndex = getFrameSlot();
         VulkanRHIDevice::StructuredUploadSlot& slot      = _structuredUploadSlots[slotIndex];
@@ -230,7 +230,7 @@ namespace sw
             bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
             if ( _memoryAllocator.createBuffer( bufferInfo, VulkanBufferMemory::HostWrite, "StructuredUploadStaging", slot._buffer, slot._memory ) == false )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.AcquireStructuredUploadStagingFailedCreateStaging", "acquireStructuredUploadStaging: failed to create the staging buffer (%# bytes)", newCapacity );
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.AllocateStructuredUploadStagingFailedCreateStaging", "allocateStructuredUploadStaging:failed to create the staging buffer (%# bytes)", newCapacity );
                 return false;
             }
             slot._capacity = newCapacity;
@@ -286,7 +286,7 @@ namespace sw
 
         uint64   stagingOffset{ 0 };
         VkBuffer stagingBuffer{ VK_NULL_HANDLE };
-        if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
+        if ( allocateStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
 
         // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 만들지 않는다). 렌더 스레드가 프레임마다 여러 번 부르는 길이라 조각이 인라인 칸 안이면 힙을 잡지 않는다.
@@ -334,7 +334,7 @@ namespace sw
         const uint64 size = write.getSize();
         uint64       stagingOffset{ 0 };
         VkBuffer     stagingBuffer{ VK_NULL_HANDLE };
-        if ( acquireStructuredUploadStaging( size, stagingOffset, stagingBuffer ) == false )
+        if ( allocateStructuredUploadStaging( size, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
         // 할당은 값으로 쥔다. 본문이 다시 올려 칸의 스테이징이 커져도 이 버퍼와 매핑은 펜스 뒤에야 놓인다.
         const VulkanAllocation staging        = _structuredUploadSlots[getFrameSlot()]._memory;

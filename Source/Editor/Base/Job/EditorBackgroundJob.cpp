@@ -91,7 +91,7 @@ namespace sw::editor
             pJobs->getStopSource().requestStop();
     }
 
-    StopToken EditorBackgroundJobSubsystem::acquireStopSignal()
+    StopToken EditorBackgroundJobSubsystem::getStopSignal()
     {
         const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};

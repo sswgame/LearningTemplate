@@ -326,7 +326,7 @@ namespace sw
         return true;
     }
 
-    bool D3D12RHIDevice::acquireOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
+    bool D3D12RHIDevice::allocateOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
     {
         IDAllocator<uint32, IDPolicy::Reuse>&                 freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
         uint32&                                               nextSlot = bDepth ? _nextOffscreenDSVIndex : _nextOffscreenRTVIndex;
@@ -357,7 +357,7 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIDevice::releaseOffscreenViews( const OffscreenTextureRecord& offscreen )
+    void D3D12RHIDevice::freeOffscreenViews( const OffscreenTextureRecord& offscreen )
     {
         if ( offscreen._bHasRTV != SW_FALSE )
             _freeOffscreenRTV.push( offscreen._rtvIndex );
@@ -436,7 +436,7 @@ namespace sw
         } );
     }
 
-    uint32 D3D12RHIDevice::acquireOnlineBlock()
+    uint32 D3D12RHIDevice::allocateOnlineBlock()
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _onlineBlockMutex };
@@ -459,7 +459,7 @@ namespace sw
         return block;
     }
 
-    void D3D12RHIDevice::releaseOnlineBlocksDeferred( D3D12RecordingState& state )
+    void D3D12RHIDevice::freeOnlineBlocksDeferred( D3D12RecordingState& state )
     {
         state._onlineCursor = 0;
         state._onlineEnd    = 0;
@@ -1052,7 +1052,7 @@ namespace sw
 
         _frameStreamState = D3D12RecordingState{};
 
-        // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`acquireOffscreenView`)이다.
+        // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`allocateOffscreenView`)이다.
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
         rtvHeapDesc.NumDescriptors = _swapChain.getBufferCount();
         rtvHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -1516,7 +1516,7 @@ namespace sw
             if ( _commandQueue != nullptr )
                 _commandQueue->ExecuteCommandLists( 1, commandLists );
             _frameStreamState._bRecording = SW_FALSE;
-            releaseOnlineBlocksDeferred( _frameStreamState );
+            freeOnlineBlocksDeferred( _frameStreamState );
             _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
@@ -1643,7 +1643,7 @@ namespace sw
         // Close 실패는 기록 중 잘못된 명령이 있었다는 뜻이다 — 제출하면 장치가 제거되므로 이유와 함께 멈춘다(아래 Close 도 같다). 네이티브 패스는 리스트를 넘지 못해 먼저 닫는다.
         _frameStreamContext->endRenderPass();
         requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment)" );
-        releaseOnlineBlocksDeferred( _frameStreamState );
+        freeOnlineBlocksDeferred( _frameStreamState );
         _pendingSubmits.push_back( _pActiveFrameList );
         _pendingSubmits.push_back( pList );
         submitPendingIfImmediate();
@@ -1705,7 +1705,7 @@ namespace sw
         {
             _frameStreamContext->endRenderPass();
             requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment, queue sync)" );
-            releaseOnlineBlocksDeferred( _frameStreamState );
+            freeOnlineBlocksDeferred( _frameStreamState );
             _pendingSubmits.push_back( _pActiveFrameList );
         }
         // 구조 버퍼 복사가 앞에 끼고, 실행까지 업로드 락을 쥔다(submitPendingIfImmediate 와 같은 이유).
@@ -2288,7 +2288,7 @@ namespace sw
                 requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (end frame)" );
                 _pendingSubmits.push_back( _pActiveFrameList );
                 _frameStreamState._bRecording = SW_FALSE;
-                releaseOnlineBlocksDeferred( _frameStreamState );
+                freeOnlineBlocksDeferred( _frameStreamState );
             }
 
             // 열어 둔 구조 버퍼 갱신 복사 리스트를 프레임 리스트 앞에 끼우고 한 번에 제출한다. 실행까지 업로드 락을 쥔다 — 닫아서 대기열에 넣은 복사

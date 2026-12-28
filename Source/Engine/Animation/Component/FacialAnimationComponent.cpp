@@ -131,7 +131,7 @@ namespace sw
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
         SkeletalAnimatorComponent* pAnimator = skeletalMesh.getOwner().getComponent<SkeletalAnimatorComponent>();
         _animator                            = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
-        pushWrinkles( skeletalMesh );
+        applyWrinkles( skeletalMesh );
     }
 
     void FacialAnimationComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
@@ -656,7 +656,7 @@ namespace sw
                                 span<const float32>( _scratchExpressionWeights.data(), _scratchExpressionWeights.size() ), _wrinkleWeights );
     }
 
-    void FacialAnimationComponent::pushWrinkles( SkeletalMeshComponent& skeletalMesh )
+    void FacialAnimationComponent::applyWrinkles( SkeletalMeshComponent& skeletalMesh )
     {
         const WrinkleWeights noWrinkle{};
         const bool           bSameWeights = _wrinkleWeights._maskA == _pushedWrinkleWeights._maskA && _wrinkleWeights._maskB == _pushedWrinkleWeights._maskB;

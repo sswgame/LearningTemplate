@@ -87,7 +87,7 @@ namespace
 
         /**
          * @brief 4 x 4 땅, 주인공, (2, 0) 칸의 주민, 판 디렉터를 세운 씬입니다. 디렉터를 먼저 세워 러너보다 먼저 시작한다(복원 순서의 나쁜 쪽).
-         * @details 요구 검사는 케이스 본문에서 하므로 준비가 끝났는지는 `build` 의 값으로 알린다.
+         * @details 요구 검사는 케이스 본문에서 하므로 준비가 끝났는지는 `populate` 의 값으로 알린다.
          */
         struct Town
         {
@@ -96,7 +96,7 @@ namespace
             DialogueRunnerComponent*    _pRunner{ nullptr };
             PawnComponent*              _pHeroPawn{ nullptr };
 
-            [[nodiscard]] bool build()
+            [[nodiscard]] bool populate()
             {
                 GameObject* pDirector = _manager.createGameObject( hashed_string( "Director" ) );
                 _pGameMode            = pDirector != nullptr ? pDirector->addComponent<OverworldGameModeComponent>() : nullptr;
@@ -159,9 +159,9 @@ namespace
             Subscription               _choiceView{}; ///< 선택 화면 대신 거는 구독
             uint32                     _inputTick{ 0 };
 
-            [[nodiscard]] bool build( bool bChoiceView )
+            [[nodiscard]] bool populate( bool bChoiceView )
             {
-                if ( _town.build() == false )
+                if ( _town.populate() == false )
                     return false;
                 _town._pRunner->setGraph( makeQuestion() );
                 if ( bChoiceView )
@@ -201,7 +201,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 {
     using Internal = OverworldGameModeTestInternal;
     Internal::Town saved;
-    SW_REQUIRE_TRUE( saved.build() );
+    SW_REQUIRE_TRUE( saved.populate() );
     saved._manager.beginPlay();
     SW_REQUIRE_TRUE( saved._pGameMode->isStarted() );
     SW_REQUIRE_TRUE( saved._pRunner->startDialogue() );
@@ -211,7 +211,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 
     // 새 씬에 둘 다 시작 전에 받는다(세이브 불러오기). 디렉터가 러너보다 먼저 시작해 복원 때는 러너가 아직 대화 밖이다.
     Internal::Town restored;
-    SW_REQUIRE_TRUE( restored.build() );
+    SW_REQUIRE_TRUE( restored.populate() );
     sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( gameModeBytes ) );
     ComponentStateCodec::restoreComponent( *restored._pRunner, vector<uint8>( runnerBytes ) );
     restored._manager.beginPlay();
@@ -235,7 +235,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceHoldsTheHeroUntilALineIsPicked )
 {
     using Internal = OverworldGameModeTestInternal;
     Internal::QuestionTown fixture;
-    SW_REQUIRE_TRUE( fixture.build( true ) );
+    SW_REQUIRE_TRUE( fixture.populate( true ) );
     const OverworldGameModeComponent& gameMode = *fixture._town._pGameMode;
     DialogueRunnerComponent&          runner   = *fixture._town._pRunner;
     const int32* const                pShown   = PropertyTestUtil::findValue<int32>( *fixture._town._pGameMode, "_shownLineCount" );
@@ -277,7 +277,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceThatEndsTheDialogueClosesTheTalkOnce 
 {
     using Internal = OverworldGameModeTestInternal;
     Internal::QuestionTown fixture;
-    SW_REQUIRE_TRUE( fixture.build( true ) );
+    SW_REQUIRE_TRUE( fixture.populate( true ) );
     const int32* const pEnded = PropertyTestUtil::findValue<int32>( *fixture._town._pGameMode, "_finishedTalkCount" );
     SW_REQUIRE_TRUE( pEnded != nullptr );
     fixture.talk();
@@ -295,7 +295,7 @@ SW_TEST_CASE( OverworldGameModeTest, ChoiceWithoutAViewClosesTheTalk )
     using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.VillagerAsksChoiceBut" );
     Internal::QuestionTown fixture;
-    SW_REQUIRE_TRUE( fixture.build( false ) );
+    SW_REQUIRE_TRUE( fixture.populate( false ) );
     fixture.talk();
     SW_EXPECT_TRUE( fixture._town._pRunner->getState() == DialogueRunnerState::Idle );
     SW_EXPECT_FALSE( fixture._town._pGameMode->isTalking() );
@@ -309,7 +309,7 @@ SW_TEST_CASE( OverworldGameModeTest, WarpArrivalPlacesTheHeroOnlyOnItsMapsWalkab
     SW_EXPECT_LOG( "OverworldGameMode.ArrivalMapMismatch" );
     SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
     Internal::Town town;
-    SW_REQUIRE_TRUE( town.build() );
+    SW_REQUIRE_TRUE( town.populate() );
     SW_EXPECT_FALSE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 1, 2 } ) ); // 판이 열리기 전이다
     town._manager.beginPlay();
     SW_REQUIRE_TRUE( town._pGameMode->isStarted() );
@@ -334,7 +334,7 @@ SW_TEST_CASE( OverworldGameModeTest, FlashTargetBlocksItsTile )
     using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
     Internal::Town town;
-    SW_REQUIRE_TRUE( town.build() );
+    SW_REQUIRE_TRUE( town.populate() );
     GameObject* pTarget = town._manager.createGameObject( hashed_string( "Scarecrow" ) );
     SW_REQUIRE_NOT_NULL( pTarget );
     SceneComponent* pSpot = pTarget->addComponent<SceneComponent>();
@@ -353,7 +353,7 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
     using Internal = OverworldGameModeTestInternal;
     SW_EXPECT_LOG( "OverworldGameMode.EncounterNoMinigame" );
     Internal::Town town;
-    SW_REQUIRE_TRUE( town.build() );
+    SW_REQUIRE_TRUE( town.populate() );
     OverworldTileMoverRules* pRules = PropertyTestUtil::findValue<OverworldTileMoverRules>( *town._pGameMode, "_moverSettings" );
     SW_REQUIRE_TRUE( pRules != nullptr );
     pRules->_encounterRate = 0.5f;
@@ -362,7 +362,7 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
     town._manager.endPlay();
 
     Internal::Town battleTown;
-    SW_REQUIRE_TRUE( battleTown.build() );
+    SW_REQUIRE_TRUE( battleTown.populate() );
     OverworldTileMoverRules* pBattleRules = PropertyTestUtil::findValue<OverworldTileMoverRules>( *battleTown._pGameMode, "_moverSettings" );
     hashed_string*           pMinigame    = PropertyTestUtil::findValue<hashed_string>( *battleTown._pGameMode, "_encounterMinigame" );
     SW_REQUIRE_TRUE( pBattleRules != nullptr && pMinigame != nullptr );

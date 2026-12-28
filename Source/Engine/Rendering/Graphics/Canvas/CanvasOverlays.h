@@ -44,7 +44,7 @@ namespace sw
 
     /**
      * @class CanvasOverlayTarget
-     * @brief 겹치기가 칠할 목록입니다. 층(`setLayer` — `CanvasOverlays::paintAll` 이 등록마다 맞춘다)마다 처음 `acquire` 할 때 그 층의 목록을 베껴 패킷에 싣고,
+     * @brief 겹치기가 칠할 목록입니다. 층(`setLayer` — `CanvasOverlays::paintAll` 이 등록마다 맞춘다)마다 처음 `getOrCreateDrawList` 할 때 그 층의 목록을 베껴 패킷에 싣고,
      *        같은 프레임의 다음 겹치기는 그 사본에 칠한다.
      * @details UI 목록은 공유 값이라 제자리에 칠하지 않는다. 칠하지 않는 프레임은 베끼지 않는다. 주 출력이 호스트 렌더 타깃(에디터 게임 뷰)이면 개발 겹치기 층은
      *          그 타깃이 아니라 자기 렌더 텍스처 대상(`CanvasFrameData::kDevOverlayTargetPath`)에 칠한다.
@@ -58,28 +58,28 @@ namespace sw
         CanvasOverlayTarget( const CanvasOverlayTarget& )            = delete;
         CanvasOverlayTarget& operator=( const CanvasOverlayTarget& ) = delete;
 
-        /** @brief 다음 `acquire` · `markContentChanged` 가 다룰 층을 고릅니다. */
+        /** @brief 다음 `getOrCreateDrawList` · `markContentChanged` 가 다룰 층을 고릅니다. */
         void setLayer( CanvasOverlayLayer layer ) { _layer = layer; }
         /** @brief 지금 층의 칠할 목록입니다. 처음 부르면 그 층의 목록을 베껴 바꿔 싣는다(빈 목록이면 대상 크기를 맞춘다). */
-        CanvasDrawList& acquire();
+        CanvasDrawList& getOrCreateDrawList();
         /** @brief 지금 층의 사각형이 바뀌었음을 알립니다 — 내용 번호를 "모른다"(0)로 두어 렌더러가 늘 올리게 한다(겹친 도형은 프레임마다 바뀐다). */
         void markContentChanged();
 
     private:
         /** @brief 개발 겹치기 렌더 텍스처 대상(호스트 렌더 타깃일 때)입니다. 없으면 빈 대상을 더합니다. */
-        CanvasTargetDrawList& acquireDevOverlayTarget();
+        CanvasTargetDrawList& getOrCreateDevOverlayTarget();
 
     private:
         CanvasFrameData&           _frame;
-        shared_ptr<CanvasDrawList> _pMainOverlay; ///< 주 출력의 베낀 사본(처음 `acquire` 전에는 비어 있다)
-        shared_ptr<CanvasDrawList> _pDevOverlay;  ///< 개발 겹치기의 베낀 사본(백버퍼로 나갈 때, 처음 `acquire` 전에는 비어 있다)
+        shared_ptr<CanvasDrawList> _pMainOverlay; ///< 주 출력의 베낀 사본(처음 `getOrCreateDrawList` 전에는 비어 있다)
+        shared_ptr<CanvasDrawList> _pDevOverlay;  ///< 개발 겹치기의 베낀 사본(백버퍼로 나갈 때, 처음 `getOrCreateDrawList` 전에는 비어 있다)
         float2                     _targetSize;
         CanvasOverlayLayer         _layer;
         uint8                      _bHostRenderTarget : 1; ///< 주 출력이 호스트 렌더 타깃이다 — 개발 겹치기 층은 자기 렌더 텍스처 대상에 칠한다
         [[maybe_unused]] uint8     _reservedFlags     : 7;
     };
 
-    /** @brief 겹치기 하나를 칠하는 함수입니다. 칠할 것이 없으면 `acquire` 를 부르지 않는다. 게임 스레드의 패킷 채우기가 프레임마다 부른다. */
+    /** @brief 겹치기 하나를 칠하는 함수입니다. 칠할 것이 없으면 `getOrCreateDrawList` 를 부르지 않는다. 게임 스레드의 패킷 채우기가 프레임마다 부른다. */
     using CanvasOverlayPaintFunction = void ( * )( const CanvasOverlayContext& context, CanvasOverlayTarget& target );
 
     /** @struct CanvasOverlayRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */

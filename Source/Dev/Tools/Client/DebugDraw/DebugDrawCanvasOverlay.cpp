@@ -57,7 +57,7 @@ namespace sw
                 if ( g_debugDrawGameView == false || context._pViewProj == nullptr )
                     return;
                 const uint32 paintedCount = DebugDrawCanvasOverlay::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
-                                                                           context._glyphFrameIndex, target.acquire() );
+                                                                           context._glyphFrameIndex, target.getOrCreateDrawList() );
                 if ( paintedCount > 0 )
                     target.markContentChanged();
             }

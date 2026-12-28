@@ -230,7 +230,7 @@ namespace sw::editor
         void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                  const AssetEntry& entry );
         /** @brief 항목의 이미지 미리보기 경로입니다. 종류 동작이 지은 값을 캐시에서 돌려주고(없는 종류 · 미리보기 없음은 빈 문자열), 캐시는 종류 등록이 바뀌면 비웁니다. */
-        const string& acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry );
+        const string& getOrCreatePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry );
 
         /** @brief 폴더 카드 아이콘을 그립니다. */
         void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );

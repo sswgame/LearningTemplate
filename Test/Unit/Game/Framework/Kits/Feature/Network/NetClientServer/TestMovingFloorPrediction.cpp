@@ -56,7 +56,7 @@ namespace
         CharacterMovementComponent* _pMovement{ nullptr };
         CharacterMoveState          _state{};
 
-        void build( FloorTestType type )
+        void populate( FloorTestType type )
         {
             RigidBodyComponent* pGround = _manager.createGameObject( hashed_string( "Ground" ) )->addComponent<RigidBodyComponent>();
             PhysicsShapeDesc3D  box;
@@ -137,8 +137,8 @@ namespace
         constexpr uint32 kDelayTicks = 4;
         FloorTestWorld   server;
         FloorTestWorld   client;
-        server.build( type );
-        client.build( type );
+        server.populate( type );
+        client.populate( type );
         ClientPrediction<CharacterMoveState, FloorTestInput> prediction;
         vector<test::PredictionOwnerState>         inFlightList;
         uint32                                               serverTick = 0;
@@ -209,7 +209,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, WalkingOffTheFloorStaysPredicted )
 SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
 {
     FloorTestWorld world;
-    world.build( FloorTestType::PingPong );
+    world.populate( FloorTestType::PingPong );
     const RigidBodyComponent* pBody  = world._pFloor->getOwner().getComponent<RigidBodyComponent>();
     const float3              before = pBody->getWorldPosition();
     world.step( makeInput( 1, 1000 ) );
@@ -229,7 +229,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
 SW_TEST_CASE( MovingFloorPredictionTest, RiderStaysPutAcrossAFloorTickJump )
 {
     FloorTestWorld world;
-    world.build( FloorTestType::PingPong );
+    world.populate( FloorTestType::PingPong );
     world.step( makeInput( 1, 1000 ) );
     const float3    before   = world.computeFloorLocal( 1 );
     constexpr int64 kJump    = MovingPlatformTickOffset::kMaxDrift + 1; // 다시 맞추는 가장 작은 어긋남

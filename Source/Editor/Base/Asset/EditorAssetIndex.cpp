@@ -88,7 +88,7 @@ namespace sw::editor
                 }
 
                 /** @brief @p offset 의 글이 지금 원소의 속성 값 안이면 그 원소의 `name` 값, 아니면 빈 글입니다. `name` 은 @p offset 앞에도 뒤에도 올 수 있다. */
-                [[nodiscard]] string_view acquireName( string_view text, size_t offset )
+                [[nodiscard]] string_view resolveName( string_view text, size_t offset )
                 {
                     if ( _begin == string_view::npos )
                         return {};
@@ -174,7 +174,7 @@ namespace sw::editor
                 if ( inoutComment.advanceTo( text, offset ) )
                     return link;
                 link._bInlined = isBaseAttributeValue( text, offset );
-                link._slotName = string( inoutElement.acquireName( text, offset ) );
+                link._slotName = string( inoutElement.resolveName( text, offset ) );
                 return link;
             }
 

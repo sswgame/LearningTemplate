@@ -59,7 +59,7 @@ namespace sw::editor
          * @brief @p skeleton 의 본마다 줄을 만들어 @p outRows 에 씁니다(먼저 비운다). 마스크가 가리키지만 스켈레톤에 없는 본 이름은 @p outMissingBones 에 겹치지 않게 모읍니다.
          * @details 없는 본은 런타임이 오류로 마스크를 버린다 — 보기는 그 항목을 빼고 나머지로 가중치를 보이며 없는 이름을 따로 알린다(조용히 지우지 않는다).
          */
-        static void build( const Skeleton& skeleton, const AnimationBoneMaskDef& mask, vector<BoneMaskBoneRow>& outRows, vector<hashed_string>& outMissingBones );
+        static void rebuild( const Skeleton& skeleton, const AnimationBoneMaskDef& mask, vector<BoneMaskBoneRow>& outRows, vector<hashed_string>& outMissingBones );
         /**
          * @brief @p bone 에 가중치를 칠합니다(0 이상 1 이하로 묶는다). @p scope 가 `Subtree` 면 자손까지 퍼지는 "roots" 항목을 두고 이 본의 "bones" 항목은 지웁니다(덮어 가리므로).
          *        아니면 이 본 하나의 "bones" 항목을 둡니다. 같은 본 · 같은 종류의 항목이 있으면 값만 바꿉니다.

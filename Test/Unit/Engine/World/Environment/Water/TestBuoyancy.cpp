@@ -34,7 +34,7 @@ namespace
         static constexpr float32 kHalfMass = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * kRadius * kRadius * kRadius;
 
         /** @brief 파도를 끄고 물 머티리얼을 실어 수면을 만듭니다. 모양 · 크기는 부르기 전에 정합니다. */
-        static void buildStillSurface( WaterBodyComponent& water )
+        static void makeStillSurface( WaterBodyComponent& water )
         {
             water.setWaves( {} ); // 잔잔한 수면 — 평형 높이를 정확히 본다
             water.setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
@@ -98,7 +98,7 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    Internal::buildStillSurface( *pWater );
+    Internal::makeStillSurface( *pWater );
 
     RigidBodyComponent* pFloating = Internal::spawnFloater( manager, "Floating", float3{ 0.0f, 1.3f, 0.0f }, Internal::kHalfMass );
     RigidBodyComponent* pOutside  = Internal::spawnFloater( manager, "Outside", float3{ 30.0f, 1.3f, 0.0f }, Internal::kHalfMass );
@@ -126,7 +126,7 @@ SW_TEST_CASE( BuoyancyTest, FloodedPontoonSinksTheBody )
     WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    Internal::buildStillSurface( *pWater );
+    Internal::makeStillSurface( *pWater );
 
     RigidBodyComponent* pBody = Internal::spawnFloater( manager, "Holed", float3{ 0.0f, 0.2f, 0.0f }, Internal::kHalfMass );
     SW_REQUIRE_NOT_NULL( pBody );
@@ -154,7 +154,7 @@ SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    Internal::buildStillSurface( *pWater );
+    Internal::makeStillSurface( *pWater );
 
     RigidBodyComponent* pBody = Internal::spawnFloater( manager, "Damped", float3{ 0.0f, 1.3f, 0.0f }, Internal::kHalfMass );
     SW_REQUIRE_NOT_NULL( pBody );
@@ -183,7 +183,7 @@ SW_TEST_CASE( BuoyancyTest, DriftFollowsTheRiverBendAndStopsAtAWall )
     pRiver->setShape( WaterBodyShape::River );
     pRiver->setRiverPath( { float3{ 0.0f, 1.0f, 0.0f }, float3{ 20.0f, 1.0f, 0.0f }, float3{ 20.0f, 1.0f, 20.0f } }, 6.0f );
     pRiver->setFlow( 2.0f, 0.0f );
-    Internal::buildStillSurface( *pRiver );
+    Internal::makeStillSurface( *pRiver );
 
     // 둘째 구간의 z = 14 를 가로막는 벽 — 상자(반폭 0.4)는 z = 13.6 앞에서 멈춘다.
     GameObject* pWallObject = manager.createGameObject( hashed_string( "Wall" ) );
@@ -235,7 +235,7 @@ SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
     pPool->setFlow( 1.0f, 0.0f );
     for ( WaterBodyComponent* pWater : { pRiver, pPool } )
     {
-        Internal::buildStillSurface( *pWater );
+        Internal::makeStillSurface( *pWater );
     }
 
     RigidBodyComponent* pFalling = Internal::spawnFloater( manager, "Falling", float3{ 14.0f, 4.0f, 0.0f }, Internal::kHalfMass );
@@ -329,7 +329,7 @@ SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
     pPool->setFlow( 1.0f, 0.0f );
     for ( WaterBodyComponent* pWater : { pRiver, pPool } )
     {
-        BuoyancyTestInternal::buildStillSurface( *pWater );
+        BuoyancyTestInternal::makeStillSurface( *pWater );
     }
 
     PhysicsShapeDesc3D ball;
@@ -368,7 +368,7 @@ SW_TEST_CASE( BuoyancyTest, SunkenBodyStaysAsleepOnTheBottom )
     WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    Internal::buildStillSurface( *pWater );
+    Internal::makeStillSurface( *pWater );
 
     RigidBodyComponent*  bodies[3]{}; // 바닥, 무거운 상자(부피 0.064 m³ — 물 64 kg), 가벼운 상자
     const float32        masses[3]{ 1.0f, 200.0f, 20.0f };

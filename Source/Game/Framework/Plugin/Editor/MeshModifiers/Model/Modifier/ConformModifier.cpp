@@ -50,7 +50,7 @@ namespace sw::editor
                 return;
             _sources = triangles;
             _bBuilt  = SW_TRUE;
-            build();
+            rebuild();
         }
 
         uint32 getTriangleCount() const { return _triangleCount; }
@@ -69,7 +69,7 @@ namespace sw::editor
             uint32 _count{ 0 }; ///< 잎의 삼각형 수(0 이면 안쪽)
         };
 
-        void build()
+        void rebuild()
         {
             _triangleCount = static_cast<uint32>( _sources.size() / 3 );
             _packedList.clear();

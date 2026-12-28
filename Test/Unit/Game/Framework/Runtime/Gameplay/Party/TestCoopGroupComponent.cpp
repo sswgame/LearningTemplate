@@ -187,7 +187,7 @@ namespace
         GameObjectManager*        _pManager{ nullptr };
         CoopGroupComponent*       _pGroup{ nullptr };
 
-        [[nodiscard]] bool build()
+        [[nodiscard]] bool populate()
         {
             const bool bQuests = _quests.loadFromDetachedText(
                 R"(<QuestCatalog><Quest id="solo"><Stage id="wait" next="done" time="10"><Objective type="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest></QuestCatalog>)",
@@ -704,7 +704,7 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 {
     CoopSaveFixture fixture;
-    SW_REQUIRE_TRUE( fixture.build() );
+    SW_REQUIRE_TRUE( fixture.populate() );
     SW_REQUIRE_TRUE( fixture._pGroup->join( 1, 0 ) == optional<uint32>( 0u ) );
     SW_REQUIRE_TRUE( fixture._pGroup->join( 2, 0 ) == optional<uint32>( 1u ) );
     const GameObject* const pSecond = fixture.findPlayer( 1 );
@@ -731,7 +731,7 @@ SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 {
     CoopSaveFixture fixture;
-    SW_REQUIRE_TRUE( fixture.build() );
+    SW_REQUIRE_TRUE( fixture.populate() );
     SW_REQUIRE_TRUE( fixture._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
     SW_REQUIRE_TRUE( fixture._pGroup->join( 2, 200 ) == optional<uint32>( 1u ) );
     fixture._pGroup->leave( 2 );

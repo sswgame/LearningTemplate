@@ -177,14 +177,14 @@ namespace sw
          * @param pBoneLOD 본 LOD 표(없으면 nullptr). 손 단계가 있으면 그 표를 따릅니다.
          * @param pMesh 스킨 원본 메시(없으면 nullptr). 손 단계가 없을 때만 읽습니다.
          */
-        [[nodiscard]] static shared_ptr<const SkeletonBoneLODMaskSet> build( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
-                                                                             const vector<hashed_string>& userBones, string_view sourceLabel );
-        /** @brief 같은 입력의 벌이 살아 있으면 그것을, 없으면 `build` 해 넣고 돌려줍니다. */
+        [[nodiscard]] static shared_ptr<const SkeletonBoneLODMaskSet> createMask( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
+                                                                                  const vector<hashed_string>& userBones, string_view sourceLabel );
+        /** @brief 같은 입력의 벌이 살아 있으면 그것을, 없으면 `createMask` 해 넣고 돌려줍니다. */
         [[nodiscard]] shared_ptr<const SkeletonBoneLODMaskSet> acquire( const Skeleton& skeleton, const SkeletonBoneLOD* pBoneLOD, const Mesh* pMesh,
                                                                         const vector<hashed_string>& userBones, string_view sourceLabel );
 
     private:
-        /** @brief 마스크가 읽는 입력입니다. `build` 가 더 읽게 되면 여기에도 더합니다. */
+        /** @brief 마스크가 읽는 입력입니다. `createMask` 가 더 읽게 되면 여기에도 더합니다. */
         struct Entry
         {
             IdentityToken                          _skeletonID{};

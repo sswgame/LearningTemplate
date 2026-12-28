@@ -1568,7 +1568,7 @@ namespace sw::editor
     {
     }
 
-    bool AssetImportInputIndex::build( const AssetPaths& assetPaths, const StopToken& stopToken )
+    bool AssetImportInputIndex::rebuild( const AssetPaths& assetPaths, const StopToken& stopToken )
     {
         _fileRecordMap.clear();
         _dependentMap.clear();

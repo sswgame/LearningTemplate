@@ -468,7 +468,7 @@ namespace sw::editor
         }
         if ( maskKey.finish() != _builtMaskKey || _boneRows.empty() )
         {
-            BoneMaskHierarchy::build( *_pSkeleton, inoutMask, _boneRows, _missingBones );
+            BoneMaskHierarchy::rebuild( *_pSkeleton, inoutMask, _boneRows, _missingBones );
             _builtMaskKey = maskKey.finish();
         }
         // 스켈레톤에 없는 본은 런타임이 마스크를 버리는 오류다 — 색만이 아니라 이름과 함께 알린다.

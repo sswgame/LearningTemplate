@@ -106,7 +106,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     RenderTargetViewParams viewParams;
     viewParams._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
+    SW_REQUIRE_TRUE( histogram.rebuild( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 0.0f, histogram._low );
     SW_EXPECT_EQUAL( 3.0f, histogram._high );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
@@ -117,14 +117,14 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
 
     viewParams._bFixedRange = SW_TRUE;
     viewParams.setValueRange( 0.5f, 2.0f );
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
+    SW_REQUIRE_TRUE( histogram.rebuild( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 2u, histogram._outsideCount ); // 0 과 3
     SW_EXPECT_EQUAL( 1u, histogram._buckets[0] );
     SW_EXPECT_EQUAL( 1u, histogram._buckets[RenderTargetHistogram::kBucketCount - 1] );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
 
     vector<uint8> shortByte( 4 );
-    SW_EXPECT_FALSE( histogram.build( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
+    SW_EXPECT_FALSE( histogram.rebuild( shortByte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 0u, histogram._countedCount );
 }
 
@@ -172,7 +172,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
     viewParams          = RenderTargetViewParams{};
     viewParams._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
-    SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
+    SW_REQUIRE_TRUE( histogram.rebuild( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_TRUE( histogram._high > histogram._low );
     SW_EXPECT_EQUAL( 2u, histogram._countedCount );
     SW_EXPECT_EQUAL( 0u, histogram._skippedCount );

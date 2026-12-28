@@ -686,7 +686,7 @@ namespace sw::editor
         _cpuPreviewMesh = nullptr;
     }
 
-    const vector<float3>& MeshModifierEditorSubsystem::acquirePreviewSegments()
+    const vector<float3>& MeshModifierEditorSubsystem::getOrCreatePreviewSegments()
     {
         const float4x4 meshToWorld = computeMeshToWorld();
         if ( _bPreviewSegmentDirty || ( meshToWorld == _previewSegmentMeshToWorld ) == false )
@@ -698,7 +698,7 @@ namespace sw::editor
         return _previewSegments;
     }
 
-    const vector<float3>& MeshModifierEditorSubsystem::acquireStagePreviewSegments()
+    const vector<float3>& MeshModifierEditorSubsystem::getOrCreateStagePreviewSegments()
     {
         refreshPreview();
         const int32 lastIndex       = _selectedIndex.get();

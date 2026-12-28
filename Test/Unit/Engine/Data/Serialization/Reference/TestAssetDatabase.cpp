@@ -133,7 +133,7 @@ SW_TEST_CASE( AssetDatabaseTest, IndexesSidecarsBothWays )
     };
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/bow.prefab.xml", prefab );
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_TRUE( issues.empty() );
     SW_EXPECT_EQUAL( size_t{ 2 }, database.getCount() );
     SW_EXPECT_EQUAL( string( "common/prefabs/bow.prefab.xml" ), database.findPath( prefab ).value_or( string{} ) );
@@ -174,7 +174,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { AssetPaths::makeAssetID( "common/materials", string( pStem ) += "/mi_eyes.material" ), "<MaterialDef/>" },
         };
         AssetDatabaseTestUtil::addAsset( files, makeID( "", "/mirrors.xml" ), mirror );
-        return AssetDatabase::build( files, rules, outIssues );
+        return AssetDatabase::create( files, rules, outIssues );
     };
     vector<AssetIdentityIssue> issues;
     const AssetDatabase        database = scan( "kaykit/knight/knight", issues );
@@ -202,7 +202,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputGUIDComesFromTheSourceName )
         { "common/models/kaykit/orphan.mesh", {} }, // 원본이 없다
     };
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     const optional<AssetGUID>  mesh     = database.findGUID( "common/models/kaykit/knight/knight.mesh" );
     SW_REQUIRE_TRUE( mesh.has_value() );
     SW_EXPECT_TRUE( *mesh == AssetGUID::fromName( source, ".mesh" ) );
@@ -222,7 +222,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
     vector<AssetIdentityIssue> issues;
     vector<AssetIdentityFile>  files;
     AssetDatabaseTestUtil::addAsset( files, "common/redirects.xml", AssetGUID::create(), table.view() );
-    const AssetIndexLayer layer = AssetDatabase::build( files, rules, issues ).makeIndexLayer( "test" );
+    const AssetIndexLayer layer = AssetDatabase::create( files, rules, issues ).makeIndexLayer( "test" );
     SW_EXPECT_TRUE( issues.empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, layer._redirects.size() );
     SW_EXPECT_TRUE( layer._redirects[0]._from == from && layer._redirects[0]._to == to );
@@ -230,7 +230,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
     SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
     vector<AssetIdentityFile> brokenList;
     AssetDatabaseTestUtil::addAsset( brokenList, "game/redirects.xml", AssetGUID::create(), "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>" );
-    (void)AssetDatabase::build( brokenList, rules, issues );
+    (void)AssetDatabase::create( brokenList, rules, issues );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( issues, AssetIdentityIssueType::InvalidRedirect, "game/redirects.xml" ) );
 }
 
@@ -252,7 +252,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableReadsTheNameIdentity )
         { "common/models/tree.skeleton.xml", {} }, // 표에 없다
     };
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_TRUE( issues.empty() );
     const optional<AssetGUID> skeleton = database.findGUID( "common/models/tree.skeleton.xml" );
     SW_REQUIRE_TRUE( skeleton.has_value() );
@@ -319,7 +319,7 @@ SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/a.prefab.xml", shared );
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/b.prefab.xml", shared ); // 복사본
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( issues, AssetIdentityIssueType::DuplicateGUID, "common/prefabs/b.prefab.xml" ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( issues, AssetIdentityIssueType::MissingMeta, "common/prefabs/c.prefab.xml" ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( issues, AssetIdentityIssueType::MissingMeta, "common/audio/lonely.ogg" ) );
@@ -458,7 +458,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMetaDoesNotRepeatTheTableRowInTheLayer )
     };
     AssetDatabaseTestUtil::addAsset( files, "common/models/tree.skeleton.xml", own, "<Skeleton/>\n" );
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_TRUE( issues.empty() );
     const optional<AssetGUID> guid = database.findGUID( "common/models/tree.skeleton.xml" );
     SW_REQUIRE_TRUE( guid.has_value() );
@@ -600,12 +600,12 @@ SW_TEST_CASE( AssetDatabaseTest, StoredSourceIsIndexedWithoutAFile )
     vector<AssetIdentityFile> files;
     files.push_back( AssetIdentityFile{ "common/a/horse.glb.meta", Util::makeMetaText( Util::makeStoredText( 'a', "/horse.glb" ), {} ) } );
     vector<AssetIdentityIssue> issues;
-    const AssetDatabase        database = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase        database = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_TRUE( issues.empty() );
     SW_EXPECT_TRUE( database.findGUID( "common/a/horse.glb" ).has_value() );
 
     files.push_back( AssetIdentityFile{ "common/a/horse.glb", {} } );
-    const AssetDatabase both = AssetDatabase::build( files, rules, issues );
+    const AssetDatabase both = AssetDatabase::create( files, rules, issues );
     SW_EXPECT_FALSE( both.findGUID( "common/a/horse.glb" ).has_value() );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( issues, AssetIdentityIssueType::InvalidMeta, "common/a/horse.glb.meta" ) );
 }

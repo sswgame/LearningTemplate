@@ -117,7 +117,7 @@ namespace
             _cluster.setConditions( conditions );
             for ( Side& side : _sides )
             {
-                build( side );
+                populate( side );
             }
             start( 0 );
         }
@@ -189,7 +189,7 @@ namespace
         }
 
     private:
-        void build( Side& side )
+        void populate( Side& side )
         {
             GameObject*               pGameMode   = side._manager.createGameObject( hashed_string( "GameMode" ) );
             ShooterGameModeComponent* pArenaRules = pGameMode->addComponent<ShooterGameModeComponent>();

@@ -442,7 +442,7 @@ namespace sw
         // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
         _boneLODMaskSet = _pAnimationSystem != nullptr
                             ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath )
-                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath );
+                            : SkeletonBoneLODMaskCache::createMask( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath );
     }
 
     uint32 SkeletalMeshComponent::getBoneLODMaskCount() const

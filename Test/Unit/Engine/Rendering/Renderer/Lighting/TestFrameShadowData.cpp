@@ -678,7 +678,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
     const uint32         resolution = Internal::kAtlasResolution;
     sw::LocalShadowAtlas atlas;
 
-    atlas.build( resolution, 128u, {
+    atlas.rebuild( resolution, 128u, {
                                        sw::LocalShadowRequest{1u, 1u, resolution},
                                        sw::LocalShadowRequest{2u, 1u,       300u},
                                        sw::LocalShadowRequest{3u, 1u,         0u}
@@ -689,7 +689,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
     SW_EXPECT_EQUAL( atlas.getCell( atlas.getFirstCell( 2 ) )._size, 128u );
 
     sw::LocalShadowAtlas pointAtlas;
-    pointAtlas.build( resolution, 128u, {
+    pointAtlas.rebuild( resolution, 128u, {
                                             sw::LocalShadowRequest{ 7u, sw::shaderslot::kPointShadowFaceCount, resolution }
     } );
     SW_REQUIRE_TRUE( pointAtlas.getFirstCell( 0 ) != sw::LocalShadowAtlas::kNotPlaced );
@@ -704,7 +704,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
         manyList.push_back( sw::LocalShadowRequest{ 100u + lightIndex, 1u, resolution } );
     }
     sw::LocalShadowAtlas manyAtlas;
-    manyAtlas.build( resolution, 128u, manyList );
+    manyAtlas.rebuild( resolution, 128u, manyList );
     for ( uint32 requestIndex = 0; requestIndex < 100; ++requestIndex )
     {
         SW_REQUIRE_TRUE( manyAtlas.getFirstCell( requestIndex ) != sw::LocalShadowAtlas::kNotPlaced );
@@ -712,7 +712,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTileSizeFollowsScreenSizeAndFitsTheAtlas )
     }
 
     sw::LocalShadowAtlas floorAtlas;
-    floorAtlas.build( resolution, 256u, manyList );
+    floorAtlas.rebuild( resolution, 256u, manyList );
     uint32 placedCount = 0;
     for ( uint32 requestIndex = 0; requestIndex < 100; ++requestIndex )
     {

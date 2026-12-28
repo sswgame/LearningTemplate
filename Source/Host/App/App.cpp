@@ -182,7 +182,7 @@ namespace sw
 
         // 부팅 단계. initialize() 가 차례로 부른다.
         /** @brief 플랫폼 창을 확보합니다. Engine 가 이미 만들어 두었으면 그 소유권을 넘겨받습니다. */
-        bool acquireMainWindow( const EngineConfig& engineConfig, const CommandLine& commandLine );
+        bool ensureMainWindow( const EngineConfig& engineConfig, const CommandLine& commandLine );
         /**
          * @brief 기동 단계 `ModuleLoadStage` 의 호스트 로더입니다. 타입 공급자 모듈(GameFramework, 키트, SWGame)의 이미지를 로드해 그 타입을 등록합니다.
          * @details 헤드리스 작업(씬 쿠킹)도 이 단계를 지나므로 쿠킹이 게임과 키트 컴포넌트를 제 타입으로 쿠킹합니다. 인스턴스는 게임 호스트 서비스가 만듭니다.
@@ -223,7 +223,7 @@ namespace sw
          * @details `shutdown` 에서 호스트 서비스를 먼저 내립니다. `_launch` 는 첫 멤버라 암묵적 파괴에서도 마지막에 정리됩니다.
          */
         HostLaunch _launch;
-        /** @brief 주 창입니다(관찰 포인터). 소유자는 엔진 범위의 `MainWindowSubsystem` 이라 엔진 종료 때 창이 파괴된다. `acquireMainWindow` 가 채운다. */
+        /** @brief 주 창입니다(관찰 포인터). 소유자는 엔진 범위의 `MainWindowSubsystem` 이라 엔진 종료 때 창이 파괴된다. `ensureMainWindow` 가 채운다. */
         GenericWindow* _pWindow;
 
         FrameClock       _frameClock;
@@ -384,7 +384,7 @@ namespace sw
 
         // 2. 창 소유권을 가져온다(초기화 중에는 숨긴 상태로 시작한다).
         splash.updateStatus( "Initializing Platform Window & Graphics...", kSplashWindowProgress );
-        if ( acquireMainWindow( *pEngineConfig, *pCommandLine ) == false )
+        if ( ensureMainWindow( *pEngineConfig, *pCommandLine ) == false )
             return false;
         markStartupPhase( "window" );
 
@@ -443,7 +443,7 @@ namespace sw
         return true;
     }
 
-    bool App::acquireMainWindow( const EngineConfig& engineConfig, const CommandLine& commandLine )
+    bool App::ensureMainWindow( const EngineConfig& engineConfig, const CommandLine& commandLine )
     {
         uint32 width  = engineConfig._window._width;
         uint32 height = engineConfig._window._height;

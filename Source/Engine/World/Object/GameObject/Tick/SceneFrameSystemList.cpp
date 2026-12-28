@@ -39,7 +39,7 @@ namespace sw
         };
     } // namespace
 
-    void FrameSystemParallelPlan::build( span<const SceneFrameAccess> accesses )
+    void FrameSystemParallelPlan::rebuild( span<const SceneFrameAccess> accesses )
     {
         // 파도 벡터는 비우되 안의 용량은 프레임 사이에 둔다(파도마다 든 목록만 비운다).
         for ( vector<uint32>& systems : _waves )
@@ -168,7 +168,7 @@ namespace sw
                 const ISceneFrameSystem* pSystem = _entries[systemIndex]._pSystem.get();
                 _accesses.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
             }
-            _parallelPlan.build( span<const SceneFrameAccess>( _accesses.data(), _accesses.size() ) );
+            _parallelPlan.rebuild( span<const SceneFrameAccess>( _accesses.data(), _accesses.size() ) );
         }
         for ( const vector<uint32>& waveSystems : _parallelPlan._waves )
         {

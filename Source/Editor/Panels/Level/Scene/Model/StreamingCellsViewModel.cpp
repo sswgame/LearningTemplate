@@ -138,7 +138,7 @@ namespace sw::editor
         SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr )
             return false; // 활성 씬이 없을 수 있다 — 패널이 빈 안내를 그린다
-        const bool bSplit = StreamingCellPreview::build( *pScene, *_pPreview );
+        const bool bSplit = StreamingCellPreview::rebuild( *pScene, *_pPreview );
         _bLastFailed      = bSplit ? SW_FALSE : SW_TRUE;
         if ( bSplit == false )
             return false;

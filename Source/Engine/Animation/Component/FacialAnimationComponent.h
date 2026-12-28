@@ -158,7 +158,7 @@ namespace sw
         /** @brief 후처리 단계 — 표정 가중치로 주름 마스크 가중치를 구합니다(얼굴을 움직이지 않는 프레임은 0). */
         void computeWrinkles( const SkeletalAnimatorComponent* pAnimator, bool bDriving );
         /** @brief 프레임 끝(게임 스레드) — 주름 가중치를 유닛의 머티리얼 인스턴스에 넣습니다. */
-        void pushWrinkles( SkeletalMeshComponent& skeletalMesh );
+        void applyWrinkles( SkeletalMeshComponent& skeletalMesh );
         /** @brief 지금 입력이 @p pSource 이면 뗍니다(입력 구독이 풀릴 때 — 교체된 옛 구독이면 할 일이 없다). */
         void unregisterLiveSource( const LiveLinkFaceSource* pSource );
 

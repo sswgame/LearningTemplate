@@ -69,7 +69,7 @@ namespace sw::editor
         static void requestStop();
 
         /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
-        [[nodiscard]] static StopToken acquireStopSignal();
+        [[nodiscard]] static StopToken getStopSignal();
 
     private:
         TaskGroupHandle _stage{};
@@ -214,7 +214,7 @@ namespace sw::editor
          */
         uint32 beginRequest( TInput input )
         {
-            StopToken         stopToken = EditorBackgroundJobSubsystem::acquireStopSignal();
+            StopToken         stopToken = EditorBackgroundJobSubsystem::getStopSignal();
             ScopedLock<mutex> lock{ _pState->_mutex };
             ++_pState->_generation;
             _pState->_input     = std::move( input );

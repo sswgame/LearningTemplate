@@ -118,7 +118,7 @@ class FrameBarrier:
         self._closed = False
         self._listener = socket.create_server(("127.0.0.1", 0))
         self.address = f"127.0.0.1:{self._listener.getsockname()[1]}"
-        for target in (self._accept, self._tick):
+        for target in (self._accept, self._run_clock):
             threading.Thread(target=target, daemon=True).start()
 
     def __enter__(self) -> FrameBarrier:
@@ -251,7 +251,7 @@ class FrameBarrier:
             except OSError:
                 pass
 
-    def _tick(self) -> None:
+    def _run_clock(self) -> None:
         while not self._closed:
             time.sleep(_TICK_SECONDS)
             with self._lock:

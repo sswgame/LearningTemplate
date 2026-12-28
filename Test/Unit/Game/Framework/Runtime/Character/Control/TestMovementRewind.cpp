@@ -41,7 +41,7 @@ namespace
             return test::PhysicsTestBodies::addBox( _manager, pName, position, halfExtents, type );
         }
 
-        void build()
+        void populate()
         {
             (void)addBox( "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static );
             (void)addBox( "Platform", float3{ 0.0f, 0.5f, 0.0f }, float3{ 1.5f, 0.5f, 1.5f }, PhysicsBodyType::Static );
@@ -89,8 +89,8 @@ SW_TEST_CASE( MovementRewindTest, SameInputsGiveTheSameStates )
 {
     TestMovementRewindWorld server;
     TestMovementRewindWorld client;
-    server.build();
-    client.build();
+    server.populate();
+    client.populate();
     CharacterMoveState serverState = server._pMovement->getState();
     CharacterMoveState clientState = client._pMovement->getState();
     bool               bFell       = false;
@@ -111,7 +111,7 @@ SW_TEST_CASE( MovementRewindTest, SameInputsGiveTheSameStates )
 SW_TEST_CASE( MovementRewindTest, ReplayEqualsContinuing )
 {
     TestMovementRewindWorld world;
-    world.build();
+    world.populate();
     const vector<ControlIntent> intents = TestMovementRewindWorld::makeIntents();
     vector<CharacterMoveState>  states;
     states.push_back( world._pMovement->getState() );
@@ -136,7 +136,7 @@ SW_TEST_CASE( MovementRewindTest, ReplayDoesNotPushTheWorld )
     for ( const CharacterMotionPass pass : { CharacterMotionPass::Replay, CharacterMotionPass::Live } )
     {
         TestMovementRewindWorld world;
-        world.build();
+        world.populate();
         RigidBodyComponent* pCrate = world.addBox( "Crate", float3{ 5.0f, 0.5f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Dynamic );
         pCrate->setMass( 5.0f ); // 캐릭터가 미는 힘(100 N)이 마찰을 이긴다
         for ( int32 frame = 0; frame < 30; ++frame )
@@ -168,7 +168,7 @@ SW_TEST_CASE( MovementRewindTest, ReplayDoesNotPushTheWorld )
 SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
 {
     TestMovementRewindWorld world;
-    world.build();
+    world.populate();
     CharacterMoveState state = world._pMovement->getState();
     state._motion._position  = float3{ -5.0f, 3.0f, -5.0f }; // 공중 — 물리 스텝이 돌면 떨어진다
     state._facingYaw         = 1.0f;
@@ -194,7 +194,7 @@ SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
 SW_TEST_CASE( MovementRewindTest, LinkTraversalKeepsMomentumAndResetsInterpolation )
 {
     TestMovementRewindWorld world;
-    world.build();
+    world.populate();
     CharacterMoveState state          = world._pMovement->getState();
     state._velocity                   = float3{ 0.0f, 0.0f, 3.0f };
     state._motion._walkVelocity       = float3{ 0.0f, 0.0f, 3.0f };

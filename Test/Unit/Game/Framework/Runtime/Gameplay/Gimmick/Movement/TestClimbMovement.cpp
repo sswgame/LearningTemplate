@@ -53,7 +53,7 @@ namespace
             return pBody;
         }
 
-        void build()
+        void populate()
         {
             (void)addBox( "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, false );
             (void)addBox( "Platform", float3{ 0.0f, 0.5f * kPlatformTop, kPlatformFace + 4.0f }, float3{ 4.0f, 0.5f * kPlatformTop, 4.0f }, false );
@@ -114,7 +114,7 @@ namespace
             return pObject;
         }
 
-        void build()
+        void populate()
         {
             (void)addBox( "Floor2D", float3{ 0.0f, -0.5f, 0.0f }, float2{ 20.0f, 0.5f }, false );
             GameObject* pLadder = addBox( "Ladder2D", float3{ 0.0f, 2.5f, 0.0f }, float2{ 0.5f, 2.5f }, true );
@@ -149,7 +149,7 @@ namespace
 SW_TEST_CASE( ClimbMovementTest, PushingIntoALadderClimbsOntoThePlatform )
 {
     TestClimbMovementWorld world;
-    world.build();
+    world.populate();
     world.drive( 1.0f, 0.0f, 45 ); // 0.75 초 — 구역에 들어 오르는 중이다
     SW_EXPECT_TRUE( world._pMovement->isClimbing() );
     SW_EXPECT_TRUE( world._pController->getMovementMode() == CharacterMovementMode::Climbing );
@@ -167,7 +167,7 @@ SW_TEST_CASE( ClimbMovementTest, PushingIntoALadderClimbsOntoThePlatform )
 SW_TEST_CASE( ClimbMovementTest, ReleasedIntentHoldsAndDownClimbsBack )
 {
     TestClimbMovementWorld world;
-    world.build();
+    world.populate();
     world.drive( 1.0f, 0.0f, 60 );
     SW_REQUIRE_TRUE( world._pMovement->isClimbing() );
 
@@ -188,8 +188,8 @@ SW_TEST_CASE( ClimbMovementTest, SameIntentsGiveTheSamePath )
 {
     TestClimbMovementWorld first;
     TestClimbMovementWorld second;
-    first.build();
-    second.build();
+    first.populate();
+    second.populate();
     for ( const float32 moveForward : { 1.0f, 0.0f, 1.0f, -1.0f } )
     {
         first.drive( moveForward, 0.25f, 30 );
@@ -206,7 +206,7 @@ SW_TEST_CASE( ClimbMovementTest, SameIntentsGiveTheSamePath )
 SW_TEST_CASE( ClimbMovementTest, LadderIn2DHoldsAndReleasesSideways )
 {
     TestClimbMovement2DWorld world;
-    world.build();
+    world.populate();
     SW_REQUIRE_TRUE( world._pController->isGrounded() );
     SW_EXPECT_FALSE( world._pMovement->isClimbing() ); // 겹친 것만으로는 매달리지 않는다
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( ClimbMovementTest, LadderIn2DHoldsAndReleasesSideways )
 SW_TEST_CASE( ClimbMovementTest, ResetTeleportClearsThe2DWalkSpeed )
 {
     TestClimbMovement2DWorld world;
-    world.build();
+    world.populate();
     world.drive( float2{ 1.0f, 0.0f }, 30 );
     SW_REQUIRE_TRUE( world._pMovement->getVelocity() > 1.0f );
 

@@ -111,7 +111,7 @@ namespace sw
         return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
     }
 
-    void LocalShadowAtlas::build( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests )
+    void LocalShadowAtlas::rebuild( uint32 atlasResolution, uint32 minTileResolution, const vector<LocalShadowRequest>& requests )
     {
         const uint32 resolution = MathUtil::max( atlasResolution, 4u );
         const uint32 maxTile    = resolution / 2u;
@@ -350,7 +350,7 @@ namespace sw
             const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
             requests.push_back( LocalShadowRequest{ entry._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
         }
-        inoutLocalAtlas.build( atlasResolution, renderConfig._shadowLocalMinTileResolution, requests );
+        inoutLocalAtlas.rebuild( atlasResolution, renderConfig._shadowLocalMinTileResolution, requests );
 
         for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( orders.size() ); ++requestIndex )
         {

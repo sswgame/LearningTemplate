@@ -258,9 +258,9 @@ namespace sw::editor
         void onShadersReloaded( const vector<string>& shaderPaths );
 
         /** @brief 빈 칸을 잡습니다(`_textureMutex` 안). */
-        uint32 acquireSlot( RHITextureHandle texture, bool bOwned ) SW_REQUIRES_LOCK( _textureMutex );
+        uint32 allocateSlot( RHITextureHandle texture, bool bOwned ) SW_REQUIRES_LOCK( _textureMutex );
         /** @brief 칸을 비웁니다. 이 렌더러가 만든 텍스처면 번호와 텍스처도 놓습니다(렌더 스레드). 패널 텍스처의 번호는 텍스처 주인의 파괴가 놓는다. */
-        void releaseSlot( IRHIDevice& device, uint32 slotIndex );
+        void freeSlot( IRHIDevice& device, uint32 slotIndex );
         /** @brief 텍스처 연산 하나를 적용합니다(렌더 스레드, 패스 기록 밖). 스테이징이 차 다음 프레임에 다시 내야 하면 false 입니다(구간 갱신의 `Busy`). */
         [[nodiscard]] bool applyTextureOp( IRHIDevice& device, TextureOp& op );
         /** @brief 보조 창의 스왑체인을 만들거나 바꾸거나 부수기 전에 낸 스냅샷이 다 그려지기를 기다립니다(UI 스레드, ImGui 창 훅). */
@@ -389,7 +389,7 @@ namespace sw::editor
         impl._applyingOps.clear();
         for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
         {
-            impl.releaseSlot( *impl._pDevice, slotIndex ); // GPU 가 비었다 — 바로 놓는다
+            impl.freeSlot( *impl._pDevice, slotIndex ); // GPU 가 비었다 — 바로 놓는다
         }
         {
             ScopedLock<mutex> lock{ impl._textureMutex };
@@ -647,7 +647,7 @@ namespace sw::editor
         if ( texture == nullptr )
             return nullptr;
         ScopedLock<mutex> lock{ impl._textureMutex };
-        const uint32      slotIndex                      = impl.acquireSlot( texture, false );
+        const uint32      slotIndex                      = impl.allocateSlot( texture, false );
         impl._textureSlots[slotIndex]._renderTargetSpace = renderTargetSpace;
         return reinterpret_cast<void*>( static_cast<uintptr_t>( ImGuiRendererInternal::makeTextureID( slotIndex ) ) );
     }
@@ -662,11 +662,11 @@ namespace sw::editor
         impl._drawReleaseQueue.enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pImpl = &impl, slotIndex]()
         {
             if ( pImpl->_pDevice != nullptr )
-                pImpl->releaseSlot( *pImpl->_pDevice, slotIndex );
+                pImpl->freeSlot( *pImpl->_pDevice, slotIndex );
         } ) );
     }
 
-    uint32 ImGuiRenderer::Impl::acquireSlot( RHITextureHandle texture, bool bOwned )
+    uint32 ImGuiRenderer::Impl::allocateSlot( RHITextureHandle texture, bool bOwned )
     {
         uint32 slotIndex{ 0 };
         if ( _freeSlot.tryPop( slotIndex ) == false )
@@ -684,7 +684,7 @@ namespace sw::editor
         return slotIndex;
     }
 
-    void ImGuiRenderer::Impl::releaseSlot( IRHIDevice& device, uint32 slotIndex )
+    void ImGuiRenderer::Impl::freeSlot( IRHIDevice& device, uint32 slotIndex )
     {
         TextureSlot slot{};
         {
@@ -741,7 +741,7 @@ namespace sw::editor
                 op._height = static_cast<uint32>( texture.Height );
                 Internal::copyRegion( texture, 0, 0, op._width, op._height, op._bytes );
                 ScopedLock<mutex> lock{ impl._textureMutex };
-                op._slot = impl.acquireSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
+                op._slot = impl.allocateSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
                 texture.SetTexID( Internal::makeTextureID( op._slot ) );
                 impl._textureOps.push_back( std::move( op ) );
             }
@@ -767,7 +767,7 @@ namespace sw::editor
     {
         if ( op._type == TextureOp::Type::Destroy )
         {
-            releaseSlot( device, op._slot ); // 렌더 스레드 · 패스 기록 밖 — 백엔드가 GPU 사용 뒤로 미룬다
+            freeSlot( device, op._slot ); // 렌더 스레드 · 패스 기록 밖 — 백엔드가 GPU 사용 뒤로 미룬다
             return true;
         }
         if ( op._type == TextureOp::Type::Create )

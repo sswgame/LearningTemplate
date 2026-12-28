@@ -74,7 +74,7 @@ namespace sw::editor
 
         // 바뀐 파일을 입력으로 적은 원본(곁 파일 · 팩 입력 · 외부 버퍼를 읽는 원본)은 가져간 쪽이 그 원본의 임포터로 올린다. 역참조는 첫 잡에서 한 번 짓는다(트리의 스탬프를 읽는다).
         AssetImportInputIndex& inputIndex = *input._pInputIndex;
-        if ( inputIndex.isBuilt() == false && inputIndex.build( *input._pAssetPaths, stopToken ) == false )
+        if ( inputIndex.isBuilt() == false && inputIndex.rebuild( *input._pAssetPaths, stopToken ) == false )
             SW_LOG_INFO_ID( "EditorAssetImportJob.InputIndexPartial", "Import input index stopped before reading every import stamp - sources that read a changed input may wait for a full import" );
         for ( size_t index = 0; index < input._items.size(); ++index )
         {

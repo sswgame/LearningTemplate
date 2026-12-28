@@ -124,7 +124,7 @@ namespace sw::editor
          *        행은 @p pTasks 로 나눠 돈다(nullptr 이면 부른 스레드가 차례로). 에디터 범위를 찾지 않아 워커에서 부를 수 있다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 이고 값은 비운다.
          */
-        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
-                                  TaskSubsystem* pTasks );
+        [[nodiscard]] bool rebuild( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+                                    TaskSubsystem* pTasks );
     };
 } // namespace sw::editor

@@ -11,7 +11,7 @@
 
 namespace sw::editor
 {
-    void BoneMaskHierarchy::build( const Skeleton& skeleton, const AnimationBoneMaskDef& mask, vector<BoneMaskBoneRow>& outRows, vector<hashed_string>& outMissingBones )
+    void BoneMaskHierarchy::rebuild( const Skeleton& skeleton, const AnimationBoneMaskDef& mask, vector<BoneMaskBoneRow>& outRows, vector<hashed_string>& outMissingBones )
     {
         outRows.clear();
         outMissingBones.clear();

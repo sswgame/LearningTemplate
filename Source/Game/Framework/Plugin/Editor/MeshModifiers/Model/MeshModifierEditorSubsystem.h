@@ -132,7 +132,7 @@ namespace sw::editor
         /** @brief GPU 로 못 옮긴 첫 모디파이어 번호입니다(-1 이면 막는 모디파이어가 없거나 스택 설정이 막는다). 패널 안내에 씁니다. */
         int32 getGPUPreviewBlockingIndex() const { return _gpuBlockingIndex; }
         /** @brief 미리보기 결과의 월드 선분(삼각형 변)입니다(점 둘씩). 세션이 쥔 목록이라 다음 호출 전까지만 유효하고, 결과 · 메시 변환이 바뀔 때만 다시 만든다. */
-        const vector<float3>& acquirePreviewSegments();
+        const vector<float3>& getOrCreatePreviewSegments();
         /** @brief 메시 로컬 → 월드 행렬입니다(대상이 없으면 단위 행렬). */
         float4x4 computeMeshToWorld() const;
         /** @brief 원본 메시의 로컬 경계 상자입니다. */
@@ -183,9 +183,9 @@ namespace sw::editor
 
         /**
          * @brief 고른 모디파이어까지만 건 결과의 월드 선분입니다(점 둘씩, 변형 영향 미리보기). 세션이 쥔 목록이라 다음 호출 전까지만 유효합니다.
-         * @details 고른 모디파이어가 없거나 마지막이면 비웁니다 — 전체 결과(`acquirePreviewSegments`)와 같기 때문이다. 결과는 스택 · 고른 번호 · 메시 변환이 바뀔 때만 다시 만든다.
+         * @details 고른 모디파이어가 없거나 마지막이면 비웁니다 — 전체 결과(`getOrCreatePreviewSegments`)와 같기 때문이다. 결과는 스택 · 고른 번호 · 메시 변환이 바뀔 때만 다시 만든다.
          */
-        const vector<float3>& acquireStagePreviewSegments();
+        const vector<float3>& getOrCreateStagePreviewSegments();
         /**
          * @brief 고른 모디파이어의 입력 메시(앞선 켜진 모디파이어까지 건 결과)의 로컬 경계 상자입니다. 범위 · 격자 상자를 그릴 때 씁니다.
          * @details 고른 것이 없거나 첫 모디파이어면, 또는 결과가 무효면 원본 상자입니다. 스택이나 고른 번호가 바뀔 때만 다시 계산하고,
@@ -277,9 +277,9 @@ namespace sw::editor
         MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
         vector<AABB>                _prefixInputBoundsList;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
         vector<vector<float32>>     _prefixInputWeights;        ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
-        vector<float3>              _previewSegments;           ///< `acquirePreviewSegments` 의 캐시(월드 선분 끝점)
+        vector<float3>              _previewSegments;           ///< `getOrCreatePreviewSegments` 의 캐시(월드 선분 끝점)
         float4x4                    _previewSegmentMeshToWorld; ///< 위 캐시를 만든 메시 변환
-        vector<float3>              _stageSegments;             ///< `acquireStagePreviewSegments` 의 캐시
+        vector<float3>              _stageSegments;             ///< `getOrCreateStagePreviewSegments` 의 캐시
         float4x4                    _stageSegmentMeshToWorld;   ///< 위 캐시를 만든 메시 변환
         vector<AABB>                _previewInputBoundsList;    ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
         vector<vector<float32>>     _previewInputWeights;       ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)

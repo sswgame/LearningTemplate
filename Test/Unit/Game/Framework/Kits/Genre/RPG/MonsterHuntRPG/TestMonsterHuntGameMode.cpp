@@ -50,7 +50,7 @@ namespace
     constexpr const utf8* kHuntChartBody = R"(<Element id="Beast"/><Element id="BeastOil"/><Element id="Gust"/><Rule attack="BeastOil" defend="Beast" multiplier="1.5"/>)";
 
     /** @brief 루트 @p root 로 감싼 본문 뒤에 시험용 줄 @p extra 를 붙여 @p outValue 에 짓습니다(상태이상 시험만 카탈로그 · 상성표에 줄을 더한다). */
-    void buildHuntText( StringBuilder<constant::buffer::kMax4096>& outValue, string_view root, const utf8* pBody, string_view extra )
+    void makeHuntText( StringBuilder<constant::buffer::kMax4096>& outValue, string_view root, const utf8* pBody, string_view extra )
     {
         outValue.appendFormat( "<%#>%#%#</%#>", root, pBody, extra, root );
     }
@@ -102,8 +102,8 @@ namespace
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
             StringBuilder<constant::buffer::kMax4096> chartText;
             StringBuilder<constant::buffer::kMax4096> catalogText;
-            buildHuntText( chartText, "ElementChart", kHuntChartBody, extraChart );
-            buildHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, extraCatalog );
+            makeHuntText( chartText, "ElementChart", kHuntChartBody, extraChart );
+            makeHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, extraCatalog );
             if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), chartText.view() ).has_value() == false )
                 return false;
             const bool bCatalogsLoaded = _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) && _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) &&
@@ -178,7 +178,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     ItemCatalog         items;
     SubsystemCollection scope;
     StringBuilder<constant::buffer::kMax4096> catalogText;
-    buildHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, {} );
+    makeHuntText( catalogText, "MonsterHuntCatalog", kHuntCatalogBody, {} );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( catalogText.view(), "MonsterHuntGameModeTest" ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed<const MonsterHuntCatalog>( &catalog ) && scope.registerBorrowed<const RecipeCatalog>( &recipes ) && scope.registerBorrowed<const ItemCatalog>( &items ) );
     game::ScopedGameScope         scopedScope( scope );

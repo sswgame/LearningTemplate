@@ -29,7 +29,7 @@ namespace sw
         ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
     };
 
-    /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`build` 가 비우고 채운다). */
+    /** @brief 파도의 순서 목록입니다. 호출처가 재사용해도 됩니다(`rebuild` 가 비우고 채운다). */
     struct FrameSystemParallelPlan
     {
         vector<vector<uint32>> _waves; ///< 파도마다 그 파도에 든 시스템 번호(입력 순서대로)
@@ -40,7 +40,7 @@ namespace sw
          * @brief 접근 선언의 목록(붙인 순서)으로 파도 계획을 다시 채웁니다. 계획의 시스템 번호는 @p accesses 의 번호입니다.
          * @details 시스템 j 의 파도는 "앞 시스템 중 j 와 겹치는 것의 가장 늦은 파도 + 1" 이다. 겹침이 없으면 0.
          */
-        SW_API void build( span<const SceneFrameAccess> accesses );
+        SW_API void rebuild( span<const SceneFrameAccess> accesses );
     };
 
     /** @brief 붙인 순서를 지키는 프레임 시스템 목록입니다. 소유하고, 오브젝트보다 먼저 비운다(시스템이 컴포넌트를 가리킬 수 있다). */

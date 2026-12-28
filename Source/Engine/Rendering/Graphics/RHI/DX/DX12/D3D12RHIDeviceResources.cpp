@@ -258,7 +258,7 @@ namespace sw
         return true;
     }
 
-    bool D3D12RHIDevice::acquireUploadStaging( uint64 sizeBytes, uint64 alignment, uint32& outSlotIndex, uint64& outOffset, void*& pOutMapped )
+    bool D3D12RHIDevice::allocateUploadStaging( uint64 sizeBytes, uint64 alignment, uint32& outSlotIndex, uint64& outOffset, void*& pOutMapped )
     {
         const bool bCannotAcquireStaging = sizeBytes == 0 || _device == nullptr || _commandQueue == nullptr;
         if ( bCannotAcquireStaging )
@@ -300,7 +300,7 @@ namespace sw
             void*                                  pMapped{ nullptr };
             if ( createMappedUploadBuffer( newCapacity, L"StructuredUploadStaging", newHeap, pMapped ) == false )
             {
-                SW_LOG_ERROR_ID( "D3D12RHIDevice.AcquireUploadStagingFailedCreateMap", "acquireUploadStaging: failed to create or map staging upload buffer (%# bytes)", newCapacity );
+                SW_LOG_ERROR_ID( "D3D12RHIDevice.AllocateUploadStagingFailedCreateMap", "allocateUploadStaging:failed to create or map staging upload buffer (%# bytes)", newCapacity );
                 return false;
             }
 
@@ -351,7 +351,7 @@ namespace sw
         uint32 slotIndex{ 0 };
         uint64 stagingOffset{ 0 };
         void*  pMapped{ nullptr };
-        if ( acquireUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
+        if ( allocateUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
             return RHISubmitResult::Busy; // 스테이징 힙을 못 만들었다(메모리). 장치 · 큐가 없는 경우는 위에서 걸렀다
 
         regions.packTo( static_cast<uint8*>( pMapped ) + stagingOffset );
@@ -395,10 +395,10 @@ namespace sw
         uint64                                 reservedSerial{ 0 };
         void*                                  pMapped{ nullptr };
         {
-            const ScopedDeferredLog deferredLog; // 스테이징을 못 만들면 `acquireUploadStaging` 이 로그를 남긴다
+            const ScopedDeferredLog deferredLog; // 스테이징을 못 만들면 `allocateUploadStaging` 이 로그를 남긴다
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
             uint32                  slotIndex{ 0 };
-            if ( acquireUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
+            if ( allocateUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
                 return RHISubmitResult::Busy;
             stagingHeap    = _structuredUploadSlots[slotIndex]._uploadHeap;
             reservedSerial = _frameFenceRing.getRecordingSerial();
@@ -916,7 +916,7 @@ namespace sw
                 const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      rtvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
-                if ( acquireOffscreenView( false, rtvSlot, rtvHandle ) == false )
+                if ( allocateOffscreenView( false, rtvSlot, rtvHandle ) == false )
                 {
                     bViewsCreated = false;
                     break;
@@ -961,7 +961,7 @@ namespace sw
                 const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      dsvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
-                if ( acquireOffscreenView( true, dsvSlot, dsvHandle ) == false )
+                if ( allocateOffscreenView( true, dsvSlot, dsvHandle ) == false )
                 {
                     bViewsCreated = false;
                     break;
@@ -1000,7 +1000,7 @@ namespace sw
             }
 
             if ( bViewsCreated == false )
-                releaseOffscreenViews( record );
+                freeOffscreenViews( record );
         }
         if ( bViewsCreated == false )
         {
@@ -1027,9 +1027,9 @@ namespace sw
         if ( _gpuTextures.take( texture, taken ) == false )
             return false;
         {
-            // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`releaseOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
+            // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`freeOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
             ScopedLock<mutex> offscreenLock{ _offscreenViewMutex };
-            releaseOffscreenViews( taken._offscreen );
+            freeOffscreenViews( taken._offscreen );
         }
         Microsoft::WRL::ComPtr<ID3D12Resource> owned = std::move( taken._resource );
 
@@ -1057,7 +1057,7 @@ namespace sw
         return handle;
     }
 
-    RHIDescriptorIndex D3D12RHIDevice::acquireBindlessIndex()
+    RHIDescriptorIndex D3D12RHIDevice::allocateBindlessIndex()
     {
         // 반납된 슬롯이 있으면 그것부터 쓴다(펜스 뒤에 회수된 것들이다). SRV/CBV 와 UAV 가 등록표 둘에 나뉘어도 힙 인덱스 공간은 하나라 발급기도 하나다.
         uint32 index{ 0 };
@@ -1105,7 +1105,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex();
+        const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1125,7 +1125,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex();
+        const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1179,7 +1179,7 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex();
+        const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
@@ -1257,7 +1257,7 @@ namespace sw
         record._entry._buffer      = buffer;
         record._entry._texture     = texture;
         record._entry._sliceOffset = sliceOffset;
-        // 번호는 `acquireBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
+        // 번호는 `allocateBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
         if ( target.assign( index, record, link ) == false )
             reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
         publishBindlessReadSlot( index, registry,
@@ -1288,7 +1288,7 @@ namespace sw
         // 고르고, 루트 시그니처의 UAV 무제한 범위가 힙 시작(offset 0)을 가리키므로 인덱스 = 힙 슬롯이어야 한다
         // (UAV 목록 안의 순번을 돌려주면 안 된다).
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex();
+        const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
@@ -1328,7 +1328,7 @@ namespace sw
 
         // 텍스처 UAV 도 같은 힙 인덱스 공간이다. 셰이더가 RWTexture2D g_SwBindlessRWTex2D[] (u0 space1) 을 이 인덱스로 고른다.
         UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIDescriptorIndex     index = acquireBindlessIndex();
+        const RHIDescriptorIndex     index = allocateBindlessIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
 
