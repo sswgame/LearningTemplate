@@ -8,15 +8,18 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
-    /** @brief 테스트 케이스 하나의 상태입니다. */
+    /** @brief 테스트 케이스 하나의 상태입니다. 글(`getEnumText`)은 결과 칸에 적는 글이다. */
+    ENUM()
     enum class TestRunCaseState : uint8
     {
-        Running = 0, ///< `[ RUN ]` 은 봤고 끝 줄은 아직이다(프로세스가 그 케이스에서 죽었으면 이대로 남는다)
-        Passed,
-        Failed,
-        Skipped,
+        Running ENUMERATOR( Text = "DID NOT FINISH" ) = 0, ///< `[ RUN ]` 은 봤고 끝 줄은 아직이다(프로세스가 그 케이스에서 죽었으면 이대로 남는다)
+        Passed  ENUMERATOR( Text = "OK" ),
+        Failed  ENUMERATOR( Text = "FAILED" ),
+        Skipped ENUMERATOR( Text = "SKIPPED" ),
     };
 
     /** @brief 케이스 하나의 결과입니다. `--test_repeat` 실행은 반복마다 한 줄입니다. */

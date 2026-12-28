@@ -87,10 +87,7 @@ namespace sw::editor
                     (void)duplicateAsset( request._absolutePath ); // 실패는 copyFile 이 알린다
                     break;
                 }
-                case ContentBrowserRequestType::ShowReferences:
-                case ContentBrowserRequestType::ShowDependencies:
-                case ContentBrowserRequestType::Rename:
-                case ContentBrowserRequestType::Delete:
+                default: // 나머지는 창이 다룬다(이름 칸 · 확인 창 · 참조 창)
                 {
                     outRequest = std::move( request );
                     return true;

@@ -63,42 +63,16 @@ namespace sw::editor
             /** @brief 그린 선 · 글자 하나를 그 통계 칸에 셉니다. */
             static void count( EditorVisualizerStats& stats, EditorVisualizerStatSlot slot, bool bText )
             {
-                switch ( slot )
-                {
-                    case EditorVisualizerStatSlot::PhysicsShape:
-                        ++stats._shape._physicsSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::NavMesh:
-                        ++stats._shape._navMeshSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::DebugDraw:
-                        ++( bText ? stats._debugDraw._textCount : stats._debugDraw._segmentCount );
-                        break;
-                    case EditorVisualizerStatSlot::Bone:
-                        ++stats._shape._boneSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::Socket:
-                        ++stats._shape._socketSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::AISense:
-                        ++stats._shape._aiSenseSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::AIPath:
-                        ++stats._shape._aiPathSegmentCount;
-                        break;
-                    case EditorVisualizerStatSlot::AIState:
-                        ++stats._shape._aiStateTextCount;
-                        break;
-                    case EditorVisualizerStatSlot::None:
-                        break;
-                }
+                ++stats._drawnCounts[slot];
+                if ( slot == EditorVisualizerStatSlot::DebugDraw )
+                    ++( bText ? stats._debugDraw._textCount : stats._debugDraw._segmentCount );
             }
 
             /** @brief 모은 선분은 근평면에서 잘라, 글자는 점으로 투영해 그립니다. */
             static void drawShapes( const EditorViewportVisualizerArgs& args, const EditorVisualizerDrawList& drawList )
             {
-                EditorVisualizerStats& stats   = *args._pStats;
-                stats._shape                   = EditorShapeVisualizerStats{};
+                EditorVisualizerStats& stats = *args._pStats;
+                stats._drawnCounts.fill( 0 );
                 stats._debugDraw._segmentCount = 0;
                 stats._debugDraw._textCount    = 0;
                 if ( drawList._bDebugDrawGathered )

@@ -95,10 +95,7 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "CookedScene" ) );
                 return;
             }
-            case StreamingCellsContent::NoPreview:
-            case StreamingCellsContent::Violations:
-            case StreamingCellsContent::Cells:
-            case StreamingCellsContent::GridInvalid:
+            default: // 나머지는 미리 나누기 단추를 먼저 그린다
             {
                 break;
             }

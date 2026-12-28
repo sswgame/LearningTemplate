@@ -61,14 +61,14 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 물리 셰이프 · 내비메시 시각화가 지난 프레임에 그린 양의 칸 @p TField 입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
-        template <auto TField>
+        /** @brief 시각화가 지난 프레임에 그린 선 · 글자 가운데 칸 @p TSlot 의 수입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
+        template <EditorVisualizerStatSlot TSlot>
         [[nodiscard]] bool tryGetShapeVisualizer( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const EditorViewportClient* pClient = findSceneViewClient();
             if ( pClient == nullptr )
                 return false;
-            EditorPanelWatch::write( pClient->getVisualizerStats()._shape.*TField, outValue );
+            EditorPanelWatch::write( pClient->getVisualizerStats()._drawnCounts[TSlot], outValue );
             return true;
         }
 
@@ -339,19 +339,19 @@ namespace sw::editor
                          "Major grid lines drawn off a world multiple of 5 x spacing (0 unless major lines slide with the camera)",
                          &tryGetRecentGrid<&EditorGridStats::_misplacedMajorCount>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorPhysicsShapeSegments, "Editor.PhysicsShapeSegments", "Line segments the physics_shapes visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_physicsSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::PhysicsShape>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorNavMeshSegments, "Editor.NavMeshSegments", "Line segments the navmesh visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_navMeshSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::NavMesh>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorBoneSegments, "Editor.BoneSegments", "Bone segments the skeleton visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_boneSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::Bone>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSocketSegments, "Editor.SocketSegments", "Socket axis segments the skeleton visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_socketSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::Socket>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAISenseSegments, "Editor.AISenseSegments", "Sight, noise and memory segments the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiSenseSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::AISense>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAIPathSegments, "Editor.AIPathSegments", "Path segments the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiPathSegmentCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::AIPath>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorAIStateTexts, "Editor.AIStateTexts", "Decision state labels the AI visualizer drew in the last frame",
-                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_aiStateTextCount>, DrawnFrame );
+                         &tryGetShapeVisualizer<EditorVisualizerStatSlot::AIState>, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X",
                          (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y",
