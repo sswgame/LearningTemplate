@@ -133,7 +133,7 @@ SW_TEST_CASE( ReplicatedLayoutTest, QuantizedFloatRoundTripsWithinHalfAStep )
  * @brief [ReplicatedLayoutTest] 씬 오브젝트 하나의 복제 상태 쓰기 비용(ns) — 전체 스키마 `LayoutSerializer::write` 의 1.5 배 안이 목표다
  * @details 재는 법: Release `App --test --test-filter=ReplicatedLayoutTest.EncodeCost` 5 번, 로그 `ReplicatedLayoutTest.EncodeCost` 의 중앙값. 넘으면 해석기의 칸 건너뛰기를 본다.
  */
-SW_TEST_CASE( ReplicatedLayoutTest, EncodeCost, ._tags = "bench" )
+SW_TEST_CASE( ReplicatedLayoutTest, EncodeCost, ._pTags = "bench" )
 {
     static constexpr int32 kRepeatCount = 100000;
 

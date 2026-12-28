@@ -80,7 +80,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
 /**
  * @brief 자식은 인자를 받고 그 출력이 돌아오며 통과하면 0 으로 끝난다
  */
-SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "marker42", Duration::fromSeconds( 120 ) );
     SW_EXPECT_FALSE( child._bTimedOut );
@@ -92,7 +92,7 @@ SW_TEST_CASE( TestFrameworkTest, ChildRoleGetsItsArgumentAndOutputIsCaptured, ._
 /**
  * @brief 멈춘 자식은 시한에 죽고 그 사실이 남는다 — 시한이 없으면 이 케이스는 자식의 600 초를 기다린다(실행 전체가 케이스 시한에 진다).
  */
-SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )
+SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._pTags = "slow", ._timeout = Duration::fromSeconds( 60 ) )
 {
     const Stopwatch            stopwatch;
     const test::ChildRunResult child = test::runChildRole( "TestFrameworkTest.ChildEchoesOrHangs", "hang", Duration::fromSeconds( 3 ) );

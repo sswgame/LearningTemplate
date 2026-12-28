@@ -347,9 +347,9 @@ namespace sw
                         it->second.push_back( std::move( records ) );
                     }
                 }
-                for ( const auto& [path, listRecords] : scenarioRecords )
+                for ( const auto& [path, records] : scenarioRecords )
                 {
-                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( listRecords ) )
+                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( records ) )
                     {
                         StringBuilder<>::emplaceFormatTo( problems, "%#: %#", path, mismatch );
                     }

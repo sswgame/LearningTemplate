@@ -56,7 +56,7 @@ class VerifyHistoryTest(unittest.TestCase):
                      "Test/Unit/Editor/Panel/TestPanel2.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Engine/Foo/TestFooBench.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False)}
         # 케이스가 모두 꺼진 벤치 TU 는 `--test-run-disabled` 없이 아무것도 돌지 않아(NO_TESTS) 바뀌어도 · 닿아도 고르지 않는다. 하나라도 켜진 TU 는 고른다.
-        bench_case = 'SW_TEST_CASE( FooBench, Cost, ._tags = "bench", ._disabledReason = "bench" )\n{\n}\n'
+        bench_case = 'SW_TEST_CASE( FooBench, Cost, ._pTags = "bench", ._pDisabledReason = "bench" )\n{\n}\n'
         text_map = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}
         list_changed += parse_name_status("M\tTest/Unit/Engine/Foo/TestFooBench.cpp\nM\tTest/Unit/Engine/Foo/TestFooMixed.cpp\n")
         def read_text(path: str) -> str:

@@ -42,8 +42,8 @@ SW_TEST_FILE_END()
 선언은 셋이고, 모두 끝에 옵션을 붙일 수 있다.
 
 ```cpp
-SW_TEST_CASE( PoolTest, Grows, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) ) { … }       // 함수 하나
-SW_TEST_CASE( NetTest, Reconnects, ._disabledReason = "서버 픽스처를 고칠 때까지" ) { … } // 지우지 않고 끈다(보고에 까닭이 남는다)
+SW_TEST_CASE( PoolTest, Grows, ._pTags = "slow", ._timeout = Duration::fromSeconds( 60 ) ) { … }       // 함수 하나
+SW_TEST_CASE( NetTest, Reconnects, ._pDisabledReason = "서버 픽스처를 고칠 때까지" ) { … } // 지우지 않고 끈다(보고에 까닭이 남는다)
 
 struct TempSceneFixture { TempSceneFixture() { /* 준비 */ } ~TempSceneFixture() { /* 정리 */ } Scene _scene; };
 SW_TEST_CASE_F( TempSceneFixture, SpawnsOne ) { SW_EXPECT_EQUAL( 0u, _scene.count() ); }  // 케이스마다 새 픽스처

@@ -86,7 +86,7 @@ namespace
 } // namespace
 
 /** @brief [AudioEffectBenchTest] 리버브(콤 8 + 올패스 4 + 사전 지연, 젖은 채널마다)의 블록 처리 비용 — 스테레오와 7.1 */
-SW_TEST_CASE( AudioEffectBenchTest, ReverbCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( AudioEffectBenchTest, ReverbCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     vector<AudioEffectParameterDef> parameters;
     parameters.push_back( Internal::makeParameter( "preDelayMs", 20.0f ) );
@@ -95,7 +95,7 @@ SW_TEST_CASE( AudioEffectBenchTest, ReverbCost, ._tags = "bench", ._disabledReas
 }
 
 /** @brief [AudioEffectBenchTest] 딜레이(2 초 교차 지연선, 읽기 위치가 파라미터)의 블록 처리 비용 — 스테레오와 7.1 */
-SW_TEST_CASE( AudioEffectBenchTest, DelayCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( AudioEffectBenchTest, DelayCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     vector<AudioEffectParameterDef> parameters;
     parameters.push_back( Internal::makeParameter( "timeMs", 250.0f ) );
@@ -105,7 +105,7 @@ SW_TEST_CASE( AudioEffectBenchTest, DelayCost, ._tags = "bench", ._disabledReaso
 }
 
 /** @brief [AudioEffectBenchTest] 리미터(미리 보기 지연선 + 상자 평균 링 + 단조 덱)의 블록 처리 비용 — 스테레오와 7.1 */
-SW_TEST_CASE( AudioEffectBenchTest, LimiterCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( AudioEffectBenchTest, LimiterCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     vector<AudioEffectParameterDef> parameters;
     parameters.push_back( Internal::makeParameter( "ceilingDb", -6.0f ) );

@@ -535,7 +535,7 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
  * @brief [StreamTransportBenchTest] 보낼 줄에 덩이(64 KB) 하나를 쌓고 다 보내기(`append` · `consume`)를 1 만 번 하는 비용입니다. 다 보낸 덩이를 지워 돌려놓는 값이 들어간다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=StreamTransportBenchTest.*` 5 번, 중앙값. 값은 덩이 하나의 ns 다(`StreamTransportBenchTest.SendQueueChunkCost`).
  */
-SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kRoundCount = 10000;
     const vector<uint8>    chunk       = makePattern( StreamSendQueue::kChunkBytes, 5u );

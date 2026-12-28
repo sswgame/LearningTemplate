@@ -31,7 +31,7 @@ namespace
 /**
  * @brief [LocalizedTextBenchTest] 에디터 문자열 하나(`EdFormat.Tests` — 복수형 인자 하나)를 `SW_LOCKEYFORMAT` 으로 한 번 포맷하는 비용과, 같은 원문을 `TextFormatter` 로만 포맷하는 비용(ns)입니다.
  */
-SW_TEST_CASE( LocalizedTextBenchTest, FormatCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( LocalizedTextBenchTest, FormatCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = LocalizedTextBenchInternal;
     size_t totalLength = 0; // 결과를 써서 최적화가 호출을 지우지 못하게 한다

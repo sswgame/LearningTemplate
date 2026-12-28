@@ -127,7 +127,7 @@ SW_TEST_CASE( NetPrioritizerTest, NonFinitePriorityIsNotAccumulated )
  * @brief [NetPrioritizerBenchTest] 관련 오브젝트 N 개의 순서 매기기(`collectOrder` — 전체 정렬) 비용입니다(감사 072-17 의 후보: 예산이 앞 몇 개만 쓰면 부분 정렬로 줄일 수 있다). 값을 로그(`NetPrioritizerBenchTest.CollectOrderCost`)로 남긴다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetPrioritizerBenchTest.*` 5 번, 중앙값. 연결 × 틱마다 부르므로 오브젝트 수천에서 틱 예산의 몫을 보고 고칠지 정한다.
  */
-SW_TEST_CASE( NetPrioritizerBenchTest, CollectOrderCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetPrioritizerBenchTest, CollectOrderCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kRoundCount = 100;
     for ( const uint32 objectCount : { 256u, 1024u, 4096u } )

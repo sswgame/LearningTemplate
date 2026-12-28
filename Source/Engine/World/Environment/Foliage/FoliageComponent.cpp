@@ -779,12 +779,12 @@ namespace sw
         // 레이어 안의 후보 판정도 병렬 for 라 겹쳐 돈다(`PlacementRule::sampleCandidates`). 작업 시스템이 없으면(테스트) 이 스레드에서 차례로 돈다.
         // 결과 칸은 `parallelFor` 가 레이어마다 건넨다. 이 레이어의 후보 목록은 부르는 스레드에서 집은 포인터로 받는다(워커가 바깥 목록에 쓰기 접근을 하지 않게),
         // 오너는 const 로 받는다(워커는 멤버를 읽기만 한다 — 경합 감지기는 비-const 접근을 쓰기로 센다).
-        const FoliageComponent* const          pSelf          = this;
-        vector<PlacementCandidate>* const      candidateArray = _layerCandidates.data();
-        const vector<PlacedVolumeShape>* const pExclusion     = &exclusions;
+        const FoliageComponent* const          pSelf       = this;
+        vector<PlacementCandidate>* const      pCandidates = _layerCandidates.data();
+        const vector<PlacedVolumeShape>* const pExclusion  = &exclusions;
         engine::parallelFor( span<vector<PlacementInstance>>( outLayerInstances ), ParallelSchedule::byCost(),
-                             [pSelf, pTerrain, pDirtyArea, pExclusion, candidateArray]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
-        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusion, &candidateArray[layerIndex], outInstances ); } );
+                             [pSelf, pTerrain, pDirtyArea, pExclusion, pCandidates]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
+        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusion, &pCandidates[layerIndex], outInstances ); } );
     }
 
     void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& exclusions,

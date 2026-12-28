@@ -123,7 +123,7 @@ using namespace sw;
  * @brief [MemoryBenchTest] 스레드 1 · 4 · 8 × 16 · 64 · 256 · 4096 B × 같은 스레드 풀기 · 다른 스레드 풀기 · 살아 있는 1000 개 무작위의 한 쌍 비용(ns)입니다.
  * @details 값은 스레드 하나의 몫(10 만 쌍)을 끝내는 벽시계 시간 ÷ 10 만 — 스레드가 다투면 1 스레드보다 커진다.
  */
-SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr uint32      kThreadCounts[] = { 1, 4, 8 };
     static constexpr size_t      kSizes[]        = { 16, 64, 256, 4096 };
@@ -150,7 +150,7 @@ SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._tags = "bench", ._disabledRea
  * @brief [MemoryBenchTest] `Memory::secureZero` 로 1200 B(게임 패킷 하나)를 10 만 번 지우는 비용입니다(1000 번의 ns). 옛 판(바이트마다 volatile 쓰기)과 같은 줄로 견준다.
  * @details 지운 바이트는 읽지 않는다. 지우기가 남는지는 플랫폼 함수(SecureZeroMemory · explicit_bzero · volatile 함수 포인터 memset)가 보장한다.
  */
-SW_TEST_CASE( MemoryBenchTest, WipeCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MemoryBenchTest, WipeCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr size_t kPacketSize = 1200;
     uint8                   packets[kPacketSize];

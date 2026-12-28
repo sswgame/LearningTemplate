@@ -171,7 +171,7 @@ namespace
 } // namespace
 
 /** @brief [CookBenchTest] 파일 100 · 1 천 · 1 만 개 팩의 쓰기와 몫 나누기(`PackCooker::splitIntoParts`) 비용입니다. */
-SW_TEST_CASE( CookBenchTest, PackWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( CookBenchTest, PackWriteCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = CookBenchInternal;
     SW_EXPECT_TRUE( Internal::measurePackWrite( 100 ) );
@@ -180,7 +180,7 @@ SW_TEST_CASE( CookBenchTest, PackWriteCost, ._tags = "bench", ._disabledReason =
 }
 
 /** @brief [CookBenchTest] 입력이 그대로인 출력 100 · 1 천 개를 다시 돌리는 비용입니다(기록 읽기 · 입력 해시 견주기 — 굽지 않는 실행의 바닥). */
-SW_TEST_CASE( CookBenchTest, UnchangedCookCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( CookBenchTest, UnchangedCookCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = CookBenchInternal;
     SW_EXPECT_TRUE( Internal::measureUnchangedCook( 100 ) );
@@ -188,7 +188,7 @@ SW_TEST_CASE( CookBenchTest, UnchangedCookCost, ._tags = "bench", ._disabledReas
 }
 
 /** @brief [CookBenchTest] 파일 100 · 1 천 · 1 만 개 가운데 1 % 가 바뀐 빌드의 내용 목록 쓰기와 패치 만들기 비용입니다. */
-SW_TEST_CASE( CookBenchTest, PatchCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( CookBenchTest, PatchCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = CookBenchInternal;
     SW_EXPECT_TRUE( Internal::measurePatch( 100 ) );

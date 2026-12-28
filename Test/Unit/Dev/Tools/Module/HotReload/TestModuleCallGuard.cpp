@@ -75,7 +75,7 @@ SW_TEST_CHILD_ROLE( ModuleCallGuardTest, ChildFaultsInsideTheGuard )
 }
 
 /** @brief [ModuleCallGuardTest] 지키는 호출 안의 접근 위반은 그 호출만 실패시키고 프로세스는 이어 간다 — 새 모듈이 리로드 직후 죽어도 에디터가 산다 */
-SW_TEST_CASE( ModuleCallGuardTest, FaultInsideTheGuardFailsOnlyThatCall, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( ModuleCallGuardTest, FaultInsideTheGuardFailsOnlyThatCall, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "ModuleCallGuardTest.ChildFaultsInsideTheGuard", "", kGuardChildTimeout );
     SW_REQUIRE_TRUE( child._bLaunched && child._bTimedOut == false );

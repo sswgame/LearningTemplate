@@ -138,7 +138,7 @@ SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
  * @brief [BodyDataEditBench] 큰 몸 프로필 파일에서 슬라이더 끌기 한 번(120 프레임 편집 → 놓기 → 되돌리기)의 시간입니다. 글은 단계를 올릴 때만 굳힌다.
  * @details 값만 로그로 남긴다(문턱은 통합이 정한다). 편집마다 글을 굳히던 판과 같은 명령으로 견준다.
  */
-SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr uint32 kProfileCount = 400;
     static constexpr uint32 kFrameCount   = 120;

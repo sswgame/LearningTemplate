@@ -195,7 +195,7 @@ SW_TEST_CASE( NavClusterGraphTest, LinkPastTheNeighbourTileIsRejected )
  * @brief [NavClusterGraphTest] 64 × 64 타일 격자(타일마다 덩어리 하나, 네 이웃과 이음)에서 맞모서리까지 A* 한 번의 시간입니다(먼 경로 계획 비용 — 판정은 통합이 한다).
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=NavClusterGraphTest.RouteCostBench` 5 번, 로그(`NavClusterGraphTest.RouteCostBench`) 값의 중앙값.
  */
-SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
+SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
 {
     constexpr int32        kSide     = 64;
     constexpr float32      kTileSize = 9.6f;

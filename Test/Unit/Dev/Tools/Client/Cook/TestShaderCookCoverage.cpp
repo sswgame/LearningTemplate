@@ -63,7 +63,7 @@ namespace
  *             런타임이 만들지 않고(`RenderPassTypeInfo::hasEngineGraphicsSlot`) 팩에서 버릴 수도 없다. 변이: 표 단계가 모든 메시 패스 종류를 곱하면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
-SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
+SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._pTags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
 {
     const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
     SW_REQUIRE_NOT_NULL( pAssets.get() );

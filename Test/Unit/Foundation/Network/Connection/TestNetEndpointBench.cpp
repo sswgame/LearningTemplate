@@ -122,7 +122,7 @@ namespace
  * @brief [NetEndpointBenchTest] 연결 10 · 100 · 1000 의 서버 갱신 하나와 받기를 잽니다. 정원을 연결 수와 같게, 그리고 4096 으로 둔 값을 견줍니다.
  * @details 정원이 커도 값이 같아야 한다. 받기는 한꺼번에 꺼내기(`pollInbound`)와 하나씩 꺼내기(`receiveMessage`)를 따로 잰다.
  */
-SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = NetEndpointBenchInternal;
     for ( const int32 connectionCount : Internal::kConnectionCounts )
@@ -176,7 +176,7 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
  * @brief [NetEndpointBenchTest] 한 주소가 연결 10 · 100 · 1000 개를 연 표에서 접속 응답마다 하는 주소당 상한 확인과, 연결 하나를 열고 닫는 비용(ns)을 잽니다.
  * @details 엔드포인트는 루프백 주소를 상한에서 빼므로(`NetEndpointDesc::_maxConnectionsPerRemote`) 바깥 주소를 줄 수 있는 표를 바로 부른다.
  */
-SW_TEST_CASE( NetEndpointBenchTest, SameRemoteLimitCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetEndpointBenchTest, SameRemoteLimitCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kCheckCount  = 200000;
     static constexpr int32 kReopenCount = 2000;
@@ -215,7 +215,7 @@ SW_TEST_CASE( NetEndpointBenchTest, SameRemoteLimitCost, ._tags = "bench", ._dis
 /**
  * @brief [NetEndpointBenchTest] 오지 않을 신뢰 메시지를 기다리는 비신뢰 메시지가 0 · 1 천 · 1 만 · 3 만 개 쌓인 연결이 그 뒤의 패킷 하나를 읽는 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( NetEndpointBenchTest, HeldUnreliableCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetEndpointBenchTest, HeldUnreliableCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kHeldCounts[]    = { 0, 1000, 10000, 30000 }; ///< 상한(1 MiB, 빈 메시지 하나가 32 바이트)보다 작다
     static constexpr int32 kMessagesPerPacket = 100;
@@ -276,7 +276,7 @@ SW_TEST_CASE( NetEndpointBenchTest, HeldUnreliableCost, ._tags = "bench", ._disa
 /**
  * @brief [NetEndpointBenchTest] 연결 10 · 100 · 1000 이 모두 보류 줄을 상한(64)까지 채운 라우터의 `poll` 하나를 잽니다. 처리기가 없을 때와 처리기가 미룰 때를 따로 잽니다.
  */
-SW_TEST_CASE( NetEndpointBenchTest, RouterHoldLimitCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetEndpointBenchTest, RouterHoldLimitCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kPollCount = 100;
     for ( const int32 connectionCount : NetEndpointBenchInternal::kConnectionCounts )

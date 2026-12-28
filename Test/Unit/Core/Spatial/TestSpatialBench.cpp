@@ -88,7 +88,7 @@ namespace
 /**
  * @brief [SpatialBenchTest] 격자에 1 천 · 1 만 · 10 만 개와 큰 핸들 0 · 100 · 1000 개를 넣고, 넣기 · 옮기기(작은 것과 큰 것) · 원 질의 하나의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = SpatialBenchInternal;
     for ( const uint32 handleCount : Internal::kHandleCounts )
@@ -134,7 +134,7 @@ SW_TEST_CASE( SpatialBenchTest, GridMoveAndCircleQueryCost, ._tags = "bench", ._
 /**
  * @brief [SpatialBenchTest] BVH 에 1 천 · 1 만 · 10 만 개를 넣고, 넣기 · 옮기기 · 구 질의 하나와 일괄 구성의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SpatialBenchTest, BVHMoveAndSphereQueryCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = SpatialBenchInternal;
     for ( const uint32 handleCount : Internal::kHandleCounts )

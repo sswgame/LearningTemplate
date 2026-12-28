@@ -56,18 +56,18 @@ namespace sw::test
             return GamePackDataUtil::tryMakeTypePath( "game", "gamesettings", hubSettingsPath ) && _settings.loadFromAsset( AssetID{ hubSettingsPath } ) && _settings._statCatalog.isSet();
         }
 
-        /** @brief 플랫폼 클라우드 파일 @p fileName 의 봉투를 깨고 그 바이트를 @p outBytes 에 돌려줍니다(저장소는 Corrupt 로 답한다 — 한 번만 쓴 슬롯이라 직전 세대가 없다). */
-        [[nodiscard]] bool corruptCloudFile( const utf8* fileName, vector<uint8>& outBytes ) const
+        /** @brief 플랫폼 클라우드 파일 @p pFileName 의 봉투를 깨고 그 바이트를 @p outBytes 에 돌려줍니다(저장소는 Corrupt 로 답한다 — 한 번만 쓴 슬롯이라 직전 세대가 없다). */
+        [[nodiscard]] bool corruptCloudFile( const utf8* pFileName, vector<uint8>& outBytes ) const
         {
             outBytes = { 0xDE, 0xAD, 0xBE, 0xEF };
-            return FileUtil::writeFile( makeCloudPath( fileName ), outBytes.data(), outBytes.size() ).has_value();
+            return FileUtil::writeFile( makeCloudPath( pFileName ), outBytes.data(), outBytes.size() ).has_value();
         }
 
-        /** @brief 플랫폼 클라우드 파일 @p fileName 이 저장소에서 놓인 경로입니다. */
-        [[nodiscard]] AbsolutePath makeCloudPath( const utf8* fileName ) const
+        /** @brief 플랫폼 클라우드 파일 @p pFileName 이 저장소에서 놓인 경로입니다. */
+        [[nodiscard]] AbsolutePath makeCloudPath( const utf8* pFileName ) const
         {
             string slot( LocalPlatformServices::kCloudSlotPrefix );
-            slot.append( fileName );
+            slot.append( pFileName );
             return FileLocalStoreBackend{ _root }.makeSlotPath( slot );
         }
     };

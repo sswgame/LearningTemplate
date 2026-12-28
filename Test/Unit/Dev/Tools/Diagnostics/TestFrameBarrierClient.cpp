@@ -103,7 +103,7 @@ SW_TEST_CHILD_ROLE( FrameBarrierClientTest, ClosedBarrierChild )
 }
 
 /** @brief [FrameBarrierClientTest] 조정자가 끊으면 까닭을 남기고 프로세스를 멈춘다 — 풀리지 않을 장벽을 기다리며 매달리지 않는다 */
-SW_TEST_CASE( FrameBarrierClientTest, ClosedBarrierStopsTheProcess, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( FrameBarrierClientTest, ClosedBarrierStopsTheProcess, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const test::ChildRunResult child = test::runChildRole( "FrameBarrierClientTest.ClosedBarrierChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

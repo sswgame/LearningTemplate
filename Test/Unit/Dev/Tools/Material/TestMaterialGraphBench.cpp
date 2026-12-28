@@ -114,7 +114,7 @@ namespace
 } // namespace
 
 /** @brief [MaterialGraphBenchTest] 노드 10 · 100 · 1000 사슬 그래프의 컴파일 비용입니다. */
-SW_TEST_CASE( MaterialGraphBenchTest, CompileCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MaterialGraphBenchTest, CompileCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MaterialGraphBenchInternal;
     SW_EXPECT_TRUE( Internal::measureCompile( 10 ) );
@@ -123,7 +123,7 @@ SW_TEST_CASE( MaterialGraphBenchTest, CompileCost, ._tags = "bench", ._disabledR
 }
 
 /** @brief [MaterialGraphBenchTest] 같은 그래프를 다시 쿠킹하는 비용입니다(읽기 · 컴파일 · 디스크 글과 견주기까지 하고 쓰지 않는다). */
-SW_TEST_CASE( MaterialGraphBenchTest, UnchangedCookCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( MaterialGraphBenchTest, UnchangedCookCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = MaterialGraphBenchInternal;
     const test::ScopedScratchDomain domain;

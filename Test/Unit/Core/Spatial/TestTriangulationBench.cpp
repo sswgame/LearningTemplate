@@ -70,7 +70,7 @@ namespace
 /**
  * @brief [TriangulationBenchTest] 꼭짓점 64 · 256 · 1024 의 별과 구멍 0 · 8 개를 나누는 한 번의 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( TriangulationBenchTest, StarPolygonCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( TriangulationBenchTest, StarPolygonCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = TriangulationBenchInternal;
     for ( const uint32 holeCount : Internal::kHoleCounts )

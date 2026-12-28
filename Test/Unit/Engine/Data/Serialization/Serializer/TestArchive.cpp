@@ -681,7 +681,7 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
  * @brief [ArchiveBenchTest] 작은 상태(정수 몇 개 · 글 하나)를 쓰고 해시하는 비용을 새 아카이브와 `resetForWrite` 로 다시 쓰는 아카이브로 잽니다. 게임 모드 상태 해시(`GameModeComponent::hashCombineState`)의 틱마다 비용이다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=ArchiveBenchTest.*` 5 번, 중앙값. 값은 쓰기 1000 번의 ns 다.
  */
-SW_TEST_CASE( ArchiveBenchTest, SmallStateWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = sw::Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ArchiveBenchTest, SmallStateWriteCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = sw::Duration::fromSeconds( 600 ) )
 {
     static constexpr uint32 kRepeatCount = 100000;
     const auto              writeState   = []( sw::Archive& arch, uint32 round )

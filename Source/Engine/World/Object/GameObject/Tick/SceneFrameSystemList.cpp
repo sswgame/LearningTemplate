@@ -25,7 +25,7 @@ namespace sw
         {
             const GameObjectManager*        _pManager{ nullptr };
             StructuralChangeBuffer*         _pCommandBuffer{ nullptr };
-            const FrameSystemParallelEntry* _entries{ nullptr };
+            const FrameSystemParallelEntry* _pEntries{ nullptr };
             GameSeconds                     _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const
@@ -35,8 +35,8 @@ namespace sw
                 SceneJobContext             context{ *_pManager, *_pCommandBuffer, _deltaTime };
                 for ( uint32 jobIndex = start; jobIndex < end; ++jobIndex )
                 {
-                    const ScopedFrameProfile systemScope{ _entries[jobIndex]._scopeID };
-                    _entries[jobIndex]._pSystem->runOnAnyThread( context );
+                    const ScopedFrameProfile systemScope{ _pEntries[jobIndex]._scopeID };
+                    _pEntries[jobIndex]._pSystem->runOnAnyThread( context );
                 }
             }
         };

@@ -13,7 +13,7 @@
  *          - 쓰기는 `makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
  *          - 손으로 옮겨 적는 기대값 대신 스냅숏(`SW_EXPECT_SNAPSHOT`, `--update-snapshots` 로 갱신)을 쓴다.
  *          - 멈춘 케이스는 시한(`TestCaseParams::_timeout`, 기본 `kDefaultCaseTimeout`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
- *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeout = Duration::fromSeconds( 60 )` · `._bIsolated = true`):
+ *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._pTags = "slow"` · `._pDisabledReason = "…"` · `._timeout = Duration::fromSeconds( 60 )` · `._bIsolated = true`):
  *          - `SW_TEST_CASE( Suite, Name )` — 함수 하나.
  *          - `SW_TEST_CASE_F( Fixture, Name )` — 케이스마다 `Fixture` 를 새로 만들고(생성자 = 준비, 소멸자 = 정리) 본문은 그 멤버 함수다(GoogleTest TEST_F).
  *          - `SW_TEST_CASE_EACH( Suite, Name, 배열 )` — 배열 원소마다 케이스 `Name/<번호>` 하나, 본문은 `param` 을 받는다(GoogleTest TEST_P · Catch2 GENERATE).
@@ -65,12 +65,12 @@ namespace sw::test
 
     /**
      * @struct TestCaseParams
-     * @brief 케이스 선언 끝에 붙이는 옵션입니다(지정 초기화 — `SW_TEST_CASE( A, B, ._tags = "slow" )`).
+     * @brief 케이스 선언 끝에 붙이는 옵션입니다(지정 초기화 — `SW_TEST_CASE( A, B, ._pTags = "slow" )`).
      */
     struct TestCaseParams
     {
-        const utf8* _tags{ "" };                ///< 공백으로 가른 태그 — 거르개의 `[태그]` 가 고른다(`--test-filter=[slow]`, 빼기는 `-[slow]`)
-        const utf8* _disabledReason{ nullptr }; ///< 주면 돌리지 않는다. 까닭은 보고에 남는다(`--test-run-disabled` 면 돈다) — 지우지 않고 끄는 자리
+        const utf8* _pTags{ "" };                ///< 공백으로 가른 태그 — 거르개의 `[태그]` 가 고른다(`--test-filter=[slow]`, 빼기는 `-[slow]`)
+        const utf8* _pDisabledReason{ nullptr }; ///< 주면 돌리지 않는다. 까닭은 보고에 남는다(`--test-run-disabled` 면 돈다) — 지우지 않고 끄는 자리
         Duration    _timeout{};                 ///< 0 이면 `kDefaultCaseTimeout`
         bool        _bIsolated{ false };        ///< 자식 프로세스에서 돈다 — 크래시 · 교착 · 강제 종료가 이 케이스의 실패로 남고 나머지 케이스와 보고는 이어진다(엔진 기동 비용이 붙어 필요한 케이스만)
     };
@@ -359,7 +359,7 @@ using SwTestFileScope = std::false_type;
 #if !defined( SW_SHIPPING )
     /**
      * @brief 케이스 하나를 정의합니다 — `SW_TEST_CASE( Base64UtilTest, RoundTrips ) { … }`(`Test/Unit/` 의 파일, 파일 범위). 이름은 `<스위트>.<케이스>` 입니다.
-     * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )`.
+     * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._pTags = "slow", ._timeout = Duration::fromSeconds( 60 ) )`.
      */
     #define SW_TEST_CASE( suite, name, ... )                                                                                                      \
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
@@ -505,9 +505,9 @@ using SwTestFileScope = std::false_type;
 #define SW_REQUIRE_TRUE( condition )                                     \
     do                                                                   \
     {                                                                    \
-        const bool swRequirePassed = static_cast<bool>( condition );     \
-        (void)::sw::test::checkCondition( swRequirePassed, #condition ); \
-        if ( swRequirePassed == false )                                  \
+        const bool bSwRequirePassed = static_cast<bool>( condition );     \
+        (void)::sw::test::checkCondition( bSwRequirePassed, #condition ); \
+        if ( bSwRequirePassed == false )                                  \
             return;                                                      \
     } while ( false )
 /** @brief 조건이 거짓이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
@@ -518,9 +518,9 @@ using SwTestFileScope = std::false_type;
 #define SW_REQUIRE_TRUE_MSG( condition, message )                                                \
     do                                                                                           \
     {                                                                                            \
-        const bool swRequirePassed = static_cast<bool>( condition );                             \
-        (void)::sw::test::checkConditionWithMessage( swRequirePassed, #condition, ( message ) ); \
-        if ( swRequirePassed == false )                                                          \
+        const bool bSwRequirePassed = static_cast<bool>( condition );                             \
+        (void)::sw::test::checkConditionWithMessage( bSwRequirePassed, #condition, ( message ) ); \
+        if ( bSwRequirePassed == false )                                                          \
             return;                                                                              \
     } while ( false )
 /** @brief 두 값이 같아야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */

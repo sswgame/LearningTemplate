@@ -44,7 +44,7 @@ namespace
 /**
  * @brief [SerializationBenchTest] 비트 쓰개로 11 비트 정수와 bool 을 번갈아 쓰고 읽는 처리량, 32 비트 정수만 쓰고 읽는 처리량입니다.
  */
-SW_TEST_CASE( SerializationBenchTest, BitStreamThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SerializationBenchTest, BitStreamThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = SerializationBenchInternal;
     static constexpr int32 kPackedBits   = 11;
@@ -91,7 +91,7 @@ SW_TEST_CASE( SerializationBenchTest, BitStreamThroughput, ._tags = "bench", ._d
 /**
  * @brief [SerializationBenchTest] 바이트 쓰개로 32 비트 정수와 가변 길이 정수를 쓰고 읽는 처리량입니다.
  */
-SW_TEST_CASE( SerializationBenchTest, ByteStreamThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SerializationBenchTest, ByteStreamThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = SerializationBenchInternal;
     for ( const bool bVarInt : { false, true } )
@@ -131,7 +131,7 @@ SW_TEST_CASE( SerializationBenchTest, ByteStreamThroughput, ._tags = "bench", ._
 /**
  * @brief [SerializationBenchTest] 정수 · 글 · 실수를 든 객체 5 만 개의 JSON 배열을 차례로 쓰는 처리량과, 문서 트리로 읽는 처리량입니다.
  */
-SW_TEST_CASE( SerializationBenchTest, JSONThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SerializationBenchTest, JSONThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                      = SerializationBenchInternal;
     static constexpr int32 kObjectCount = 50000;
@@ -169,7 +169,7 @@ SW_TEST_CASE( SerializationBenchTest, JSONThroughput, ._tags = "bench", ._disabl
 /**
  * @brief [SerializationBenchTest] 같은 바이트가 64 개씩 이어지는 8 MB 와 이어지지 않는 8 MB 의 RLE 압축 · 풀기 처리량입니다.
  */
-SW_TEST_CASE( SerializationBenchTest, RLEThroughput, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( SerializationBenchTest, RLEThroughput, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                       = SerializationBenchInternal;
     static constexpr size_t kSourceBytes = 8 * constant::memory::kBytesPerMegabyte;

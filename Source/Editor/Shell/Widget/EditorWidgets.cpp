@@ -1114,14 +1114,14 @@ namespace sw::editor
             drawPropertyRowLabel( pLabel );
         else
             ImGui::SetNextItemWidth( -1.0f );
-        float32 colorArray[4]{ color._r, color._g, color._b, color._a };
+        float32 pColor[4]{ color._r, color._g, color._b, color._a };
         bool    bChanged{ false };
-        if ( ImGui::ColorEdit4( "##color", colorArray, ImGuiColorEditFlags_AlphaBar ) )
+        if ( ImGui::ColorEdit4( "##color", pColor, ImGuiColorEditFlags_AlphaBar ) )
         {
-            color._r = colorArray[0];
-            color._g = colorArray[1];
-            color._b = colorArray[2];
-            color._a = colorArray[3];
+            color._r = pColor[0];
+            color._g = pColor[1];
+            color._b = pColor[2];
+            color._a = pColor[3];
             bChanged = true;
         }
         return bChanged;
@@ -1285,9 +1285,9 @@ namespace sw::editor
         EditorWidgetsInternal::recordNumberFieldMark( pMark, step > 0 );
         return bChanged;
     }
-    bool EditorWidgets::inputInt2( EditorWidgetID id, int32* valueArray, int32 flags )
+    bool EditorWidgets::inputInt2( EditorWidgetID id, int32* pValues, int32 flags )
     {
-        return ImGui::InputInt2( id.c_str(), valueArray, flags );
+        return ImGui::InputInt2( id.c_str(), pValues, flags );
     }
     bool EditorWidgets::inputFloat( EditorWidgetID id, float32* pValue, float32 step, float32 stepFast, const utf8* pFormat, int32 flags, const utf8* pMark )
     {
@@ -1295,13 +1295,13 @@ namespace sw::editor
         EditorWidgetsInternal::recordNumberFieldMark( pMark, step > 0.0f );
         return bChanged;
     }
-    bool EditorWidgets::inputFloat2( EditorWidgetID id, float32* valueArray, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::inputFloat2( EditorWidgetID id, float32* pValues, const utf8* pFormat, int32 flags )
     {
-        return ImGui::InputFloat2( id.c_str(), valueArray, pFormat, flags );
+        return ImGui::InputFloat2( id.c_str(), pValues, pFormat, flags );
     }
-    bool EditorWidgets::inputFloat4( EditorWidgetID id, float32* valueArray, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::inputFloat4( EditorWidgetID id, float32* pValues, const utf8* pFormat, int32 flags )
     {
-        return ImGui::InputFloat4( id.c_str(), valueArray, pFormat, flags );
+        return ImGui::InputFloat4( id.c_str(), pValues, pFormat, flags );
     }
     bool EditorWidgets::inputScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pStep, const void* pStepFast, const utf8* pFormat, int32 flags, const utf8* pMark )
     {
@@ -1413,17 +1413,17 @@ namespace sw::editor
         ImGui::SetNextItemWidth( -FLT_MIN );
         return dragDuration( SW_WIDGET_ID( "##value" ), *value, minDuration, maxDuration, "%.2f s" ) || bChanged;
     }
-    bool EditorWidgets::dragFloat2( EditorWidgetID id, float32* valueArray, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::dragFloat2( EditorWidgetID id, float32* pValues, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
-        return ImGui::DragFloat2( id.c_str(), valueArray, speed, minValue, maxValue, pFormat, flags );
+        return ImGui::DragFloat2( id.c_str(), pValues, speed, minValue, maxValue, pFormat, flags );
     }
-    bool EditorWidgets::dragFloat3( EditorWidgetID id, float32* valueArray, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::dragFloat3( EditorWidgetID id, float32* pValues, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
-        return ImGui::DragFloat3( id.c_str(), valueArray, speed, minValue, maxValue, pFormat, flags );
+        return ImGui::DragFloat3( id.c_str(), pValues, speed, minValue, maxValue, pFormat, flags );
     }
-    bool EditorWidgets::dragFloat4( EditorWidgetID id, float32* valueArray, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::dragFloat4( EditorWidgetID id, float32* pValues, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
-        return ImGui::DragFloat4( id.c_str(), valueArray, speed, minValue, maxValue, pFormat, flags );
+        return ImGui::DragFloat4( id.c_str(), pValues, speed, minValue, maxValue, pFormat, flags );
     }
     bool EditorWidgets::dragInt( EditorWidgetID id, int32* pValue, float32 speed, int32 minValue, int32 maxValue, const utf8* pFormat, int32 flags )
     {
@@ -1501,13 +1501,13 @@ namespace sw::editor
         // 인스펙터 행(`PropertyGridViewModel::appendValueRow`)과 같은 규칙이다. 두 곳의 선택지 이름이 갈리면 같은 값이 패널마다 다른 글로 보인다.
         return EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
     }
-    bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* colorArray, int32 flags )
+    bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* pColor, int32 flags )
     {
-        return ImGui::ColorEdit3( id.c_str(), colorArray, flags );
+        return ImGui::ColorEdit3( id.c_str(), pColor, flags );
     }
-    bool EditorWidgets::colorEdit4( EditorWidgetID id, float32* colorArray, int32 flags )
+    bool EditorWidgets::colorEdit4( EditorWidgetID id, float32* pColor, int32 flags )
     {
-        return ImGui::ColorEdit4( id.c_str(), colorArray, flags );
+        return ImGui::ColorEdit4( id.c_str(), pColor, flags );
     }
     ScopedEditorMenu EditorWidgets::beginListBox( EditorWidgetID id, const EditorSize& size )
     {

@@ -81,7 +81,7 @@ namespace
 } // namespace
 
 /** @brief [NetSimulationBenchTest] 클라이언트 월드 1 · 4 · 16 개의 600 스텝 비용입니다(월드마다 움직이는 강체 32 개). */
-SW_TEST_CASE( NetSimulationBenchTest, StepCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetSimulationBenchTest, StepCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = NetSimulationBenchInternal;
     SW_EXPECT_TRUE( Internal::measureSteps( 1 ) );

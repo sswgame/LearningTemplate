@@ -97,7 +97,7 @@ namespace
 } // namespace
 
 /** @brief [DebugDrawBenchTest] 한 프레임짜리 도형 1 천 · 1 만 · 10 만 개의 넣기 · 확정 · 비우기 비용입니다. */
-SW_TEST_CASE( DebugDrawBenchTest, OneFrameShapeCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( DebugDrawBenchTest, OneFrameShapeCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = DebugDrawBenchInternal;
     SW_EXPECT_TRUE( Internal::measureOneFrame( 1000 ) );
@@ -106,7 +106,7 @@ SW_TEST_CASE( DebugDrawBenchTest, OneFrameShapeCost, ._tags = "bench", ._disable
 }
 
 /** @brief [DebugDrawBenchTest] 비주얼 로거의 600 프레임 기록 비용입니다. 프레임마다 32 개는 용량 안이고 128 개는 오래된 기록을 버리는 길을 지난다. */
-SW_TEST_CASE( DebugDrawBenchTest, VisualLogCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( DebugDrawBenchTest, VisualLogCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = DebugDrawBenchInternal;
     SW_EXPECT_TRUE( Internal::measureVisualLog( 600, 32 ) );

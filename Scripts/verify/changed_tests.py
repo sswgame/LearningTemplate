@@ -225,9 +225,9 @@ def _describe_change(file_list: Sequence[ChangedFile]) -> str:
 
 
 def _is_disabled_only(path: str, read_text: Callable[[str], str]) -> bool:
-    """케이스가 모두 `._disabledReason` 을 단 테스트 TU(벤치). `--test-run-disabled` 없이는 아무것도 돌지 않아, 고르면 실행이 NO_TESTS 로 진다."""
+    """케이스가 모두 `._pDisabledReason` 을 단 테스트 TU(벤치). `--test-run-disabled` 없이는 아무것도 돌지 않아, 고르면 실행이 NO_TESTS 로 진다."""
     heads = TEST_CASE_HEAD.findall(read_text(path))
-    return bool(heads) and all("_disabledReason" in head for head in heads)
+    return bool(heads) and all("_pDisabledReason" in head for head in heads)
 
 
 def select_unit_tests(list_changed: Sequence[ChangedFile], reach_map: Mapping[str, UnitReach], read_text: Callable[[str], str],

@@ -1304,7 +1304,7 @@ SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
 /**
  * @brief [DelegateTest] 래퍼를 거치지 않고 지운 출처는 기반 소멸자가 멈춘다(래퍼 없이 공개 소멸자를 둔 파생은 그 형식을 지우는 첫 테스트에서 드러난다)
  */
-SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "DelegateTest.OpenSourceChild", {}, kOpenSourceChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );

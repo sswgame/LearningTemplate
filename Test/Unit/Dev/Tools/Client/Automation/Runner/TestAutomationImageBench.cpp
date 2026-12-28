@@ -77,7 +77,7 @@ namespace
 } // namespace
 
 /** @brief [AutomationImageBenchTest] 1920×1080 · 3840×2160 사진 한 장의 읽기 · 줄이기 · 골든 비교 비용입니다(시나리오의 사진 단계마다 든다). */
-SW_TEST_CASE( AutomationImageBenchTest, GoldenCheckCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( AutomationImageBenchTest, GoldenCheckCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = AutomationImageBenchInternal;
     SW_EXPECT_TRUE( Internal::measureImage( 1920, 1080 ) );

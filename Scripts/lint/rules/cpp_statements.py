@@ -499,6 +499,8 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 # 35. 생성자 초기화 목록의 칸은 중괄호(`docs/agents/CppStyle.md` "Constructors and fields"): `_x( … )` 를 짚는다. 반복자 쌍(`x.begin()` 에서 시작)은 뺀다. 소괄호도 합법 C++ 이라 형식으로 못 막는다.
 #    소괄호가 있어야 뜻이 맞는 템플릿 전달 · 할당자 생성은 `_parenInit` 에 `경로|칸` → 까닭으로 적는다.
 #
+# 36. 원시 포인터는 `p`, bool 은 `b` 접두어(`docs/agents/NamingCpp.md` Pointers and containers). 형식에 이름을 묶는 일은 C++ 가 못 막는다. 예외는 없다.
+#
 # `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 # ------------------------------------------------------------------------------
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -697,6 +699,26 @@ NOT_OPERATOR = re.compile(r"(?<![!=<>\w'])!(?!=)")
 VOID_DISCARD = re.compile(r"\(\s*void\s*\)\s*$")
 
 
+_QUALIFIERS = r"(?:(?:static|const|constexpr|mutable|inline|volatile|thread_local|extern)\s+)*"
+_DECLARATION_HEAD = r"(?:^|(?<=[;{}(,]))\s*" + _QUALIFIERS
+POINTER_DECLARATION = re.compile(_DECLARATION_HEAD + r"[A-Za-z_][\w:]*(?:<[^;{}()]*?>)?(?:\s+const)?\*+\s+(?:const\s+)?(?P<name>[A-Za-z_]\w*)\s*(?=[;=,){])", re.MULTILINE)
+BOOL_DECLARATION = re.compile(_DECLARATION_HEAD + r"bool(?:\s*&\s*|\s+)(?P<name>[A-Za-z_]\w*)\s*(?=[;=,){]|:(?!:))", re.MULTILINE)   # 배열(`bool arrSeen[8]`)은 naming-words 의 배열 접두어가 본다
+STORAGE_PREFIX = re.compile(r"^(?:_s_|_t_|s_|t_|gv_|_)")
+POINTER_NAME = re.compile(r"^(?:p{1,2}|pfn|pb|pOut|ppOut|pInOut)(?:[A-Z0-9]|$)|^k[A-Z]")
+BOOL_NAME = re.compile(r"^b[A-Z0-9]|^(?:out|inout)b?(?:[A-Z]|$)|^kb?[A-Z0-9]|^T[A-Z]|_v$")   # `TX` 는 템플릿 값 인자, `_v` 는 std 꼴 형질 변수
+
+
+def _find_prefix_problems(code: str) -> list[tuple[int, str]]:
+    """원시 포인터 이름의 `p`, bool 이름의 `b` 접두어가 빠진 선언을 짚는다(규칙 36)."""
+    problems: list[tuple[int, str]] = []
+    for pattern, shape, hint in ((POINTER_DECLARATION, POINTER_NAME, "원시 포인터 이름은 `p` 로 시작한다"), (BOOL_DECLARATION, BOOL_NAME, "bool 이름은 `b` 로 시작한다")):
+        for match in pattern.finditer(code):
+            name = match.group("name")
+            if shape.search(STORAGE_PREFIX.sub("", name)) is None and name not in ("operator", "this", "argv"):
+                problems.append((get_line_of(code, match.start("name")), f"'{name}' — {hint}(docs/agents/NamingCpp.md)"))
+    return problems
+
+
 def _find_not_operator_problems(code: str) -> list[tuple[int, str]]:
     """`!` 부정을 짚는다(규칙 15). `operator!` · `!=` · `(void)!call()` 은 뺀다."""
     code = re.sub(r"\boperator\s*!", lambda match: " " * len(match.group()), code)
@@ -890,6 +912,7 @@ class CppStyleRule(LintRule):
         findings += [(line, name, DELEGATE_PENDING, "") for line, name in _find_delegate_create_candidates(code, file.path)]
         plains += _find_visible_type_auto_problems(code)
         plains += _find_not_operator_problems(code)
+        plains += _find_prefix_problems(code)
         if "PROPERTY" in file.text or file.path.endswith(".cpp"):
             local_list, pending_list = inspect_property_ctor_constants(file.path, code, file.text)
             plains += local_list
@@ -971,6 +994,8 @@ class CppStyleRule(LintRule):
         assert _find_long_condition_problems(short_conditions) == [], "two parts · range checks · return expressions · lambda bodies pass"
         ctor = "struct A\n{\n    A( int32 n ) : _x( n ), _y{ n }, _list( other.begin(), other.end() ) {}\n};\n"
         assert [key for *_, key in find_paren_init_problems(strip_code(ctor), ["A"], "Source/X/A.h")] == ["Source/X/A.h|_x"], "a parenthesised member is flagged, braces and an iterator pair pass"
+        prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
+        assert [message.split("'")[1] for _, message in _find_prefix_problems(prefixed)] == ["str", "_values", "value"], "pointers need p and bools need b"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"
         assert _find_internal_name_problems(internal, "Source/X/Foo.cpp") == [], "the TU helper passes"
         assert _find_internal_name_problems(internal.replace("Foo", "FooTest"), "Test/Unit/TestFoo.cpp") == [], "a test TU helper passes"

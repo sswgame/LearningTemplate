@@ -75,7 +75,7 @@ namespace
 /**
  * @brief [ConcurrencyBenchTest] 스핀 락을 잡아 수를 하나 올리고 놓는 비용(ns)을 스레드 1 · 4 · 16 에서 잽니다.
  */
-SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ConcurrencyBenchInternal;
     for ( const int32 threadCount : Internal::kThreadCounts )
@@ -98,7 +98,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._tags = "bench", ._disabledRe
 /**
  * @brief [ConcurrencyBenchTest] 잠금 없는 객체 풀에서 하나를 꺼냈다 돌려주는 비용(ns)을 스레드 1 · 4 · 16 에서 잽니다. 풀이 스레드 수보다 커 바닥나지 않습니다.
  */
-SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal = ConcurrencyBenchInternal;
     for ( const int32 threadCount : Internal::kThreadCounts )
@@ -124,7 +124,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._tags = "bench", ._disabled
 /**
  * @brief [ConcurrencyBenchTest] 슬롯 핸들 표에서 넣고 지우는 비용과 찾기만 하는 비용(ns)을 스레드 1 · 4 · 16 에서 잽니다. 넣기 · 지우기는 뮤텍스 하나를 다투고 찾기는 잠금이 없습니다.
  */
-SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                    = ConcurrencyBenchInternal;
     static constexpr int32 kLiveCount = 1024;
@@ -167,7 +167,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._tags = "bench", ._dis
 /**
  * @brief [ConcurrencyBenchTest] 비동기 로그 백엔드에 한 줄을 남기는 비용(ns)을 스레드 1 · 4 · 16 에서 잽니다. 큐(4096 칸)에 다 들어가는 1600 줄과, 큐가 차 쓰는 스레드가 자리를 기다리는 16 만 줄을 견줍니다.
  */
-SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Internal                          = ConcurrencyBenchInternal;
     static constexpr int32 kLineCounts[] = { 1600, 160000 };
@@ -198,7 +198,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._tags = "bench", ._disabledRe
  * @brief [ConcurrencyBenchTest] 넘침 큐에 밀린 항목이 0 · 1 천 · 10 만 개 남은 채로 하나 넣고 하나 꺼내기를 이어 갈 때의 비용(ns)과, 끝에 모두 비우는 비용을 잽니다.
  * @details 꺼낸 앞부분을 당기지 않으면 넘침 목록이 넣은 수만큼 자라 재할당과 메모리가 는다.
  */
-SW_TEST_CASE( ConcurrencyBenchTest, OverflowQueueBacklogCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ConcurrencyBenchTest, OverflowQueueBacklogCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     using Queue                             = ConcurrentQueue<uint64, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
     static constexpr int32 kRingCount       = 1024;

@@ -79,7 +79,7 @@ namespace sw::test
         uint32            _shardCount{ 1 };  ///< 몫 수 — 케이스는 이름 해시로 나뉜다(섞기 · 거르개와 무관하게 늘 같은 몫)
         BaselineWriteMode _snapshotWriteMode{ BaselineWriteMode::Off };
         bool              _bListOnly{ false };
-        bool              _bRunDisabled{ false }; ///< `_disabledReason` 이 있는 케이스도 돈다(고친 뒤 확인)
+        bool              _bRunDisabled{ false }; ///< `_pDisabledReason` 이 있는 케이스도 돈다(고친 뒤 확인)
         Delegate<void()>  _onCaseBegin{};         ///< 케이스 앞에 부른다 — 부르는 쪽(엔진을 아는 쪽)이 프로세스 상태를 찍는다
         /// 케이스 뒤, 로그를 아직 이 케이스의 것으로 모으는 동안 부른다 — 케이스가 흘린 것을 한 줄씩 채우면 그 케이스가 `StateLeak` 으로 진다(`Dev/Tools/Diagnostics/TestCaseStateSnapshot`)
         Delegate<void( vector<string>& )> _onCaseEnd{};

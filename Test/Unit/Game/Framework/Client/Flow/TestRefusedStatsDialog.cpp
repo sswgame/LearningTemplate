@@ -21,14 +21,14 @@ namespace
 {
     struct RefusedStatsDialogTestInternal
     {
-        /** @brief 맨 위 화면의 단추 @p command 를 누릅니다. 화면이나 단추가 없으면 false 입니다. */
-        [[nodiscard]] static bool press( UISubsystem& ui, const utf8* command )
+        /** @brief 맨 위 화면의 단추 @p pCommand 를 누릅니다. 화면이나 단추가 없으면 false 입니다. */
+        [[nodiscard]] static bool press( UISubsystem& ui, const utf8* pCommand )
         {
             if ( ui.getScreens().empty() )
                 return false;
             UIScreen&     screen  = *ui.getScreens().back();
-            Widget* const pButton = screen.getTree().findWidgetByName( hashed_string( command ) );
-            return pButton != nullptr && screen.onCommand( hashed_string( command ), *pButton );
+            Widget* const pButton = screen.getTree().findWidgetByName( hashed_string( pCommand ) );
+            return pButton != nullptr && screen.onCommand( hashed_string( pCommand ), *pButton );
         }
     };
 } // namespace

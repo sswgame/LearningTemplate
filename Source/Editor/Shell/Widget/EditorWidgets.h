@@ -668,10 +668,10 @@ namespace sw::editor
 
         /** @brief 단계 단추(-, +)가 붙는 숫자 칸입니다. @p pMark 는 시나리오가 누를 레이블로, 글 칸 부분에 찍는다 — 부르는 쪽이 뒤에 찍으면 마지막 항목(단추 묶음)에 찍혀 클릭이 `+` 를 누른다. */
         static bool inputInt( EditorWidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputInt2( EditorWidgetID id, int32* valueArray, int32 flags = 0 );
+        static bool inputInt2( EditorWidgetID id, int32* pValues, int32 flags = 0 );
         static bool inputFloat( EditorWidgetID id, float32* pValue, float32 step = 0.0f, float32 stepFast = 0.0f, const utf8* pFormat = "%.3f", int32 flags = 0, const utf8* pMark = nullptr );
-        static bool inputFloat2( EditorWidgetID id, float32* valueArray, const utf8* pFormat = "%.3f", int32 flags = 0 );
-        static bool inputFloat4( EditorWidgetID id, float32* valueArray, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputFloat2( EditorWidgetID id, float32* pValues, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool inputFloat4( EditorWidgetID id, float32* pValues, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool inputScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pStep = nullptr, const void* pStepFast = nullptr, const utf8* pFormat = nullptr,
                                  int32 flags = 0, const utf8* pMark = nullptr );
         static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
@@ -701,11 +701,11 @@ namespace sw::editor
          * @details 인스펙터의 optional 행(`PropertyGridViewModel` 의 `_bOptional`)과 같은 꼴이다. 음수 같은 표지 값으로 "적지 않음" 을 나타내지 않는다.
          */
         static bool dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText );
-        static bool dragFloat2( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat2( EditorWidgetID id, float32* pValues, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat3( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat3( EditorWidgetID id, float32* pValues, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
-        static bool dragFloat4( EditorWidgetID id, float32* valueArray, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
+        static bool dragFloat4( EditorWidgetID id, float32* pValues, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
         static bool dragInt( EditorWidgetID id, int32* pValue, float32 speed = 1.0f, int32 minValue = 0, int32 maxValue = 0, const utf8* pFormat = "%d", int32 flags = 0 );
         static bool dragScalar( EditorWidgetID id, int32 dataType, void* pData, float32 speed = 1.0f, const void* pMin = nullptr, const void* pMax = nullptr,
@@ -766,8 +766,8 @@ namespace sw::editor
         }
         /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
         static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
-        static bool        colorEdit3( EditorWidgetID id, float32* colorArray, int32 flags = 0 );
-        static bool        colorEdit4( EditorWidgetID id, float32* colorArray, int32 flags = 0 );
+        static bool        colorEdit3( EditorWidgetID id, float32* pColor, int32 flags = 0 );
+        static bool        colorEdit4( EditorWidgetID id, float32* pColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
         [[nodiscard]] static ScopedEditorMenu beginListBox( EditorWidgetID id, const EditorSize& size );
 

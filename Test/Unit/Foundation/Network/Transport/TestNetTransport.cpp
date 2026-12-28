@@ -208,7 +208,7 @@ SW_TEST_CASE( NetTransportTest, DefaultWaitReturnsOnWake )
  * @brief [NetTransportBenchTest] 루프백 망으로 1200 바이트 데이터그램 10 만 개를 보내고 일괄로 받는(`receiveBatch`) 비용입니다. 받는 버퍼를 다시 채울 때 앞 데이터그램을 지우는 값이 들어간다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetTransportBenchTest.*` 5 번, 중앙값. 값은 데이터그램 하나의 ns 다(`NetTransportBenchTest.LoopbackDatagramCost`).
  */
-SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kDatagramCount = 100000;
     static constexpr int32 kBatchCount    = 50;

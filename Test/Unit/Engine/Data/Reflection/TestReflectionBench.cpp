@@ -35,7 +35,7 @@ using namespace sw;
 /**
  * @brief [ReflectionBenchTest] 프로퍼티 셋을 가진 형식 1 천 개를 두 모듈(900 · 100)로 등록하고, 작은 모듈과 큰 모듈을 차례로 내리는 비용을 잽니다.
  */
-SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32        kTypeCount       = 1000;
     static constexpr int32        kSmallModuleSize = 100;
@@ -83,7 +83,7 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._tags = "bench", ._di
 /**
  * @brief [ReflectionBenchTest] 상속이 다섯 번 이어진 형식에서 맨 위 기반의 프로퍼티, 자기 프로퍼티, 없는 이름을 찾는 비용(ns)을 잽니다.
  */
-SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32        kDepthCount    = 6; ///< 기반 하나와 그 아래 다섯
     static constexpr int32        kFindCount     = 1000000;
@@ -134,7 +134,7 @@ SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._tags = "bench", 
 /**
  * @brief [ReflectionBenchTest] 글 인자로 함수를 부르는 비용(ns)을 잽니다. 정수 인자와 빠진 기본 인자, 글 인자와 글 반환을 따로 잽니다.
  */
-SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kCallCount = 200000;
     const TypeInfo* const  pType      = InvokeDemoSubject::StaticType();
@@ -172,7 +172,7 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._tags = "bench", ._disable
  * @details 두 크기의 원소당 값이 같아야 한다. 원소마다 형제를 처음부터 훑으면 원소 수를 따라 는다.
  *          자식 원소로 적는 목록 둘(부모 바로 아래에 되풀이하는 `RepeatedElement`, 감싼 원소 안에 적는 `ItemElement`)도 같은 크기로 잰다 — 카탈로그 · 에셋 파일이 줄을 이렇게 적는다.
  */
-SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kElementCounts[] = { 1000, 10000 };
     const TypeInfo* const  pType              = NestedContainerSubject::StaticType();
