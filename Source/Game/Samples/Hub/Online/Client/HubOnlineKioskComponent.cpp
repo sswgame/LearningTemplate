@@ -544,6 +544,8 @@ namespace sw
         const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
         if ( pDirectory == nullptr )
             return;
+        if ( const optional<ChannelResult>& dropped = pDirectory->getQueueDropReason() )
+            addRow( *dropped == ChannelResult::QueueTimedOut ? SW_LOCKEYREF( "HubKiosk", "ChannelQueueTimedOut" ) : SW_LOCKEYREF( "HubKiosk", "ChannelQueueClosed" ), nullptr, 0 );
         // 판정(가득 참 · 입장 조건 · 밴)은 서버가 한다. 화면은 마지막으로 받은 목록을 보이고 옮기기를 청할 뿐이다
         const uint32 current = pDirectory->getChannelNumber();
         for ( const ChannelEntry& entry : pDirectory->getChannelList()._channels )
@@ -562,6 +564,8 @@ namespace sw
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelClosed" ) );
             if ( entry._number == current )
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
+            if ( entry._number == pDirectory->getQueuedChannelNumber() )
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelQueued" ) );
             addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), entry.canEnterFrom( current ) ? SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, channelMove ) : nullptr, static_cast<int32>( entry._number ) );
         }
     }

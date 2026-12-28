@@ -2413,6 +2413,21 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.ChannelQueueClosed" source="The channel you were waiting for closed">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ChannelQueueTimedOut" source="Left the channel queue: the wait timed out">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="HubKiosk.ChannelQueued" source="(waiting in queue)">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.ChannelRefused" source="Channel request refused: {result}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>

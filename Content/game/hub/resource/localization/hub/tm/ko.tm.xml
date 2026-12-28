@@ -9,6 +9,7 @@
 		<entry source="    Topic {topic}   ({turns} left, interest {interest})"
 		       text="    화제 {topic}   ({turns}번 남음, 관심 {interest})" />
 		<entry source="(here)" text="(현재)" />
+		<entry source="(waiting in queue)" text="(대기 중)" />
 		<entry source="+2" text="+2" />
 		<entry source="...I only went back for my coat." text="...외투만 가지러 갔던 겁니다." />
 		<entry source="/" text="/" />
@@ -577,6 +578,8 @@
 		<entry source="Leave the room" text="방 나가기" />
 		<entry source="Leaves" text="나뭇잎" />
 		<entry source="Ledge" text="절벽 턱" />
+		<entry source="Left the channel queue: the wait timed out"
+		       text="대기 시간이 지나 채널 대기열에서 빠졌습니다" />
 		<entry source="Left to buy {left} / {limit}" text="남은 구매 {left} / {limit}" />
 		<entry source="Let {account} take up to {limit} {asset}"
 		       text="{account} 에게 {asset} {limit} 까지 꺼내기 허용" />
@@ -1022,6 +1025,7 @@
 		<entry source="The bell of the tower rings again" text="탑의 종이 다시 울립니다" />
 		<entry source="The bell... I was to ring the bell." text="종을... 내가 종을 울려야 했는데." />
 		<entry source="The books do not balance" text="장부가 맞지 않습니다" />
+		<entry source="The channel you were waiting for closed" text="기다리던 채널이 닫혔습니다" />
 		<entry source="The charge does not stand. Court is adjourned."
 		       text="혐의는 성립하지 않습니다. 폐정합니다." />
 		<entry source="The collection is complete" text="수집을 마쳤습니다" />

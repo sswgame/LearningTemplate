@@ -83,6 +83,15 @@ namespace sw
                 return true;
             }
 
+            [[nodiscard]] static bool tryGetQueuedChannel( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<ServerDirectoryClient>().getQueuedChannelNumber() );
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetChannelCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
@@ -155,6 +164,7 @@ namespace sw
                     &OnlineChannelDevCommandsInternal::runChannel );
 
     SW_AUTOMATION_WATCH( hubChannel, "Hub.Channel", "Game channel this player is in (0 when in none)", &OnlineChannelDevCommandsInternal::tryGetChannel, Simulation );
+    SW_AUTOMATION_WATCH( hubQueuedChannel, "Hub.QueuedChannel", "Game channel this player waits for (0 when not waiting)", &OnlineChannelDevCommandsInternal::tryGetQueuedChannel, Simulation );
     SW_AUTOMATION_WATCH( hubAnnouncementCount, "Hub.AnnouncementCount", "Announcements in the last service status (asked or pushed)",
                          &OnlineChannelDevCommandsInternal::tryGetStatusCount<&ServerDirectoryStatus::_announcements>, Simulation );
     SW_AUTOMATION_WATCH( hubMaintenanceCount, "Hub.MaintenanceCount", "Maintenance windows in the last service status (asked or pushed)",

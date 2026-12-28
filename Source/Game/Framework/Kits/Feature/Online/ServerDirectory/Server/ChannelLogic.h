@@ -7,6 +7,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ChannelSettings.h"
@@ -25,6 +26,13 @@ namespace sw
         uint32    _to{ 0 };
     };
 
+    /** @brief 계정 하나가 대기열에 섰거나(`Queued`) 빠진 일입니다. 빠진 까닭은 앉음 · 떠남이면 `Ok`, 서버가 버렸으면 `QueueTimedOut` · `Closed` 입니다. */
+    struct ChannelQueueChange
+    {
+        AccountID     _accountID{ 0 };
+        ChannelResult _result{ ChannelResult::Ok };
+    };
+
     /** @brief 계정 하나가 앉은 자리입니다. */
     struct ChannelSeat
     {
@@ -34,7 +42,7 @@ namespace sw
 
     /**
      * @class ChannelLogic
-     * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves` 로 거둡니다.
+     * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves`, 대기의 바뀜은 `takeQueueChanges` 로 거둡니다.
      */
     class SW_KIT_SERVER_API ChannelLogic final
     {
@@ -45,7 +53,7 @@ namespace sw
         [[nodiscard]] expected<void> initialize( const ChannelSettings& policy );
 
         /** @brief @p members(파티는 함께)를 채널 @p number 로 옮깁니다. 모두 앉지 못하면 함께 대기열에 섭니다. */
-        ChannelResult enter( const vector<AccountID>& members, uint32 number, UnixMilliseconds now, int32& outQueuePosition );
+        ChannelResult enter( const vector<AccountID>& members, uint32 number, UnixMilliseconds now );
         /** @brief 좌석과 대기를 모두 내놓습니다. */
         void leave( AccountID accountID );
         /** @brief 채널에서 내보내고 `_kickBanDuration` 동안 다시 못 들어오게 합니다. */
@@ -58,6 +66,7 @@ namespace sw
         /** @brief 시한이 지난 대기를 버리고 자리가 난 채널의 대기열 앞부터 앉힙니다. */
         void update( UnixMilliseconds now );
         void takeMoves( vector<ChannelMove>& outMoves );
+        void takeQueueChanges( vector<ChannelQueueChange>& outChanges ) { _waitingLines.takeChanges( outChanges ); }
 
         const ChannelSettings& getPolicy() const { return _policy; }
         const ChannelDef*      findDef( uint32 number ) const;
@@ -65,7 +74,9 @@ namespace sw
         int32                  getMemberCount( uint32 number ) const;
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
-        /** @brief 계정이 대기 중이거나 앉은 채널입니다(둘 다면 대기). 채널 밖이면 비어 있습니다. */
+        /** @brief @p result 에 계정의 지금 자리와 대기를 채운 본문입니다. 응답과 알림은 모두 이것으로 만듭니다. */
+        ChannelReply makeReply( AccountID accountID, ChannelResult result ) const;
+        /** @brief 계정이 앉았거나 대기 중이면 그 상태입니다(결과는 대기면 `Queued`, 아니면 `Ok`). 채널 밖이면 비어 있습니다. */
         optional<ChannelReply> findSeat( AccountID accountID ) const;
         bool                   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
         /** @brief 채널 @p number 의 지금 경험치 배율입니다. 채널이 아니면 기본 100 이고, 채널의 이벤트가 열려 있으면 이벤트 배율을 곱합니다. */
@@ -98,6 +109,7 @@ namespace sw
          * @class WaitingLineTable
          * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._channels` 의 순서입니다.
          * @details 줄 · 사람 수 · 색인을 함께 고친다. 따로 들면 한쪽만 고친 자리가 없는 줄을 가리킨다. 계정은 한 줄에만 선다.
+         *          서고 빠질 때마다 바뀜을 스스로 남긴다. 고치는 쪽이 따로 남기면 빠뜨린 길에서 클라이언트가 낡은 대기를 보인다.
          */
         class WaitingLineTable
         {
@@ -108,10 +120,11 @@ namespace sw
             void reset( size_t lineCount );
             /** @brief 묶음 @p members 를 줄 @p lineIndex 의 끝에 세웁니다. 다른 줄에 선 멤버는 먼저 뺍니다. */
             void push( size_t lineIndex, const vector<AccountID>& members, UnixMilliseconds since );
-            /** @brief 계정 하나를 선 줄에서 뺍니다. 남은 멤버는 자리를 지키고, 빈 묶음은 사라집니다. */
+            /** @brief 옮기거나 떠나는 계정 하나를 선 줄에서 뺍니다. 남은 멤버는 자리를 지키고, 빈 묶음은 사라집니다. */
             void remove( AccountID accountID );
-            /** @brief 앞 묶음 @p groupCount 개를 한 번에 뺍니다. */
-            void removeFront( size_t lineIndex, size_t groupCount );
+            /** @brief 앞 묶음 @p groupCount 개를 까닭 @p result 로 한 번에 뺍니다. */
+            void removeFront( size_t lineIndex, size_t groupCount, ChannelResult result );
+            void takeChanges( vector<ChannelQueueChange>& outChanges ) { _changeBuffer.takeAll( outChanges ); }
 
             /** @brief 줄 @p lineIndex 의 묶음들입니다. 앞이 먼저 선 것이다. */
             const vector<Waiting>& getGroups( size_t lineIndex ) const { return _lines[lineIndex]._groups; }
@@ -129,6 +142,7 @@ namespace sw
         private:
             vector<Line>                     _lines;
             unordered_map<AccountID, size_t> _accountToLine;
+            EventBuffer<ChannelQueueChange>  _changeBuffer;
         };
 
         struct Channel

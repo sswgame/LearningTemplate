@@ -584,6 +584,13 @@
 		<entry key="HubKiosk.ChannelClosed" text="닫힘" sourceHash="85530f5090e836c5" />
 		<entry key="HubKiosk.ChannelHere" text="(현재)" sourceHash="77799f4030a46258" />
 		<entry key="HubKiosk.ChannelPlayerKill" text="PK 가능" sourceHash="85ae24cbfd0ff4c0" />
+		<entry key="HubKiosk.ChannelQueueClosed"
+		       text="기다리던 채널이 닫혔습니다"
+		       sourceHash="297861863ebccd53" />
+		<entry key="HubKiosk.ChannelQueueTimedOut"
+		       text="대기 시간이 지나 채널 대기열에서 빠졌습니다"
+		       sourceHash="44f09a170042a82e" />
+		<entry key="HubKiosk.ChannelQueued" text="(대기 중)" sourceHash="a882e656a46153a9" />
 		<entry key="HubKiosk.ChannelRefused"
 		       text="채널 요청이 거절됐습니다: {result}"
 		       sourceHash="3cee2075a9c416e0" />

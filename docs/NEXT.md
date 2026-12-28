@@ -69,7 +69,7 @@
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
-- 채널 대기열에 선 동안 창구에 표시한다. 먼저 서버가 대기 시한(`ChannelLogic::update` 의 `_queueTimeout`)으로 줄에서 뺄 때 알림을 보내게 한다 — 지금은 알리지 않아 표시만 더하면 낡은 채 남는다(`reports/w-gamesmall.md` 남긴 것 1).
+- 채널 대기 순번을 창구에 보인다(와우 · 파이널 판타지 14 의 서버 대기열이 순번을 보인다). 응답은 이미 `ChannelReply::_queuePosition` 을 싣지만 앞사람이 빠져도 갱신되지 않는다: 한 사람이 빠질 때마다 줄 전체에 알리지 않고, 창구가 열린 동안 주기로 다시 묻거나 서버가 주기마다 모아 알린다(주기는 설정 칸).
 - 임무가 만든 것의 치움 목록을 하나로 모은다(둘째 임무형 미니게임이 생길 때).
 - 무료 상용 리소스를 더 넣는다(모델 · 텍스처 · UI 그림은 메인 폴더에서 임포트).
 - DLC: 스토어 SDK 의 소유 조회를 붙인다.
@@ -176,6 +176,7 @@
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 게임 기능(`w-gamefeat`)을 본다(`reports/w-gamefeat.md`): 단위 테스트 `AdventureTargetingTest` · `FarmingTest` · `MonsterCollectorRulesTest`, 새 판정이 든 시나리오 `shooter_3d_binoculars`(쌍안경 중 발사 0) · `stomp_radio`(잡음 횟수). 슈터의 엄폐 · 명중 표시 · 때맞춘 장전에는 시나리오 판정이 없다: 한 번 돌려 값을 얻은 뒤 적는다.
 - 게임 기능의 남은 건(`w-gamefeat2`)을 본다(`reports/w-gamefeat2.md`): 단위 테스트 `MonsterCollectorRulesTest` · `PhysicsOriginShiftTest` · `PulleyRigTest` · `WaterTest` · `TamingTest` · `NeedsComponentTest` · `VehicleSeatTest` · `MatchmakingTypesTest` · `RaisingTest` · `RaisingScreenTest` · `StrikeStateTest`, 시나리오 `debug_stats` · `monster_collector_slice`, 허브의 방 창구(`LobbyDesk`) · 초원 마을의 육성 판(`SproutBoard`) · 전장의 전투기 총과 파괴. 방 창구와 육성 판에는 시나리오 판정이 없다.
+- 채널 대기열 알림(`w-queuenotice`)을 본다(`reports/w-queuenotice.md`): 단위 테스트 `ChannelLogicTest.*` · `HubReplyStateTest.*`, `py -3 -m Scripts online-service-session` 의 `channel_queue` · `channels` · `maintenance` · `resume`. 온라인 스키마가 바뀌어 서버와 클라이언트를 함께 빌드한다.
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
 - 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.
