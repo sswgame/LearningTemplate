@@ -340,7 +340,7 @@ namespace sw
             subject.appendFormat( "(%#)", key );
         if ( readRegistered( context, *pRegistration, target, key, outValue ) == false )
         {
-            const string reason = outValue._bText && outValue._text.empty() == false ? outValue._text : string( "no target in the scene" );
+            const string reason = outValue._bText && outValue.getText().empty() == false ? outValue.getText() : string( "no target in the scene" );
             subject.appendFormat( " has no value (%#)", reason );
             outMessage = subject.toString();
             return false;
@@ -379,7 +379,7 @@ namespace sw
         if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             if ( bBuild )
-                outMessage = AutomationEvaluatorInternal::formatText( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
+                outMessage = AutomationEvaluatorInternal::formatText( "%# is text ('%#') - compare it with is=\"…\"", subject, value.getText() );
             return false;
         }
         const AutomationWatchCheck  check{ params, value, _stored, *comparison->_pOperand, valueText, subject, bBuild };
@@ -568,11 +568,11 @@ namespace sw
             return;
         }
         // 골든 꼬리는 쿠킹 표의 명령줄 이름이다(`AutomationGoldenUtil::findBackendTag`) — 손으로 적은 표가 WebGPU 를 빠뜨려 그 골든을 뜰 수 없었다.
-        const optional<RHIBackend>  backend    = tryParseEnum<RHIBackend>( backendValue._text ); // 감시 값은 열거자 이름이다
+        const optional<RHIBackend>  backend    = tryParseEnum<RHIBackend>( backendValue.getText() ); // 감시 값은 열거자 이름이다
         const optional<string_view> backendTag = backend.has_value() ? AutomationGoldenUtil::findBackendTag( static_cast<uint32>( *backend ) ) : nullopt;
         if ( backendTag.has_value() == false )
         {
-            context.recordFailureFormat( step, "the RHI backend '%#' is not in the cook table - no golden name for it", backendValue._text );
+            context.recordFailureFormat( step, "the RHI backend '%#' is not in the cook table - no golden name for it", backendValue.getText() );
             return;
         }
         _deferredImages.push_back( DeferredImageCheck{ &step, string( *backendTag ) } );

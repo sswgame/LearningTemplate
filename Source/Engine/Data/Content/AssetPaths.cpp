@@ -128,7 +128,9 @@ namespace sw
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
 
         // --- 읽기 문맥 ---
-        atomic<uint64> _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`advanceReadContextRevision`)
+        atomic<uint64>                                      _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`markReadContextChanged`)
+        mutex                                               _readContextMutex{};
+        unordered_map<string, uint64> _changedKeyToRevision SW_GUARDED_BY( _readContextMutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
 
         // --- 쓰기 정책 ---
         FileWritePolicy::RuleSubscription         _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
@@ -760,9 +762,21 @@ namespace sw
         return _pState->_readContextRevision.load( std::memory_order_acquire );
     }
 
-    void AssetPaths::advanceReadContextRevision()
+    bool AssetPaths::isReadContextChanged( const string& key, uint64 sinceRevision ) const
     {
-        _pState->_readContextRevision.fetch_add( 1, std::memory_order_release );
+        ScopedLock<mutex> lock{ _pState->_readContextMutex };
+        const auto        it = _pState->_changedKeyToRevision.find( key );
+        return it != _pState->_changedKeyToRevision.end() && it->second > sinceRevision;
+    }
+
+    void AssetPaths::markReadContextChanged( const vector<string>& keys )
+    {
+        ScopedLock<mutex> lock{ _pState->_readContextMutex };
+        const uint64      revision = _pState->_readContextRevision.fetch_add( 1, std::memory_order_acq_rel ) + 1;
+        for ( const string& key : keys )
+        {
+            _pState->_changedKeyToRevision[key] = revision;
+        }
     }
 
     bool AssetPaths::isAssetIDChar( utf8 ch )

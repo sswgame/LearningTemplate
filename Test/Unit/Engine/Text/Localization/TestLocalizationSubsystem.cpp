@@ -447,8 +447,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeKeepsAnUnchangedGamePro
     const sw::AbsolutePath folder    = _domain.getFolder();
     const sw::AssetID      projectID = ScopedScratchDomain::toID( Internal::writeSampleProject( folder ) );
     SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
-    // 첫 시작은 언어를 바꿔(en → ko_kr) 읽기 문맥 번호를 올린다 — 그 앞에 뜬 지문은 한 번 낡는다(`AssetReadDigest::isCurrent`). 언어가 자리 잡은 뒤의 시작부터 그대로다.
-    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    // 첫 시작은 언어를 바꾼다(en → ko_kr). 프로젝트 읽기는 언어 태그를 묻지 않으므로 바로 다음 시작부터 다시 올리지 않는다(`AssetReadDigest::isCurrent`).
 
     uint32                 notifiedCount{ 0 };
     const sw::Subscription subscription = _loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )

@@ -40,7 +40,7 @@ namespace sw::editor
             unique_ptr<EditorSubsystem> pSubsystem = registration._pCreate();
             if ( pSubsystem == nullptr )
                 continue;
-            if ( pSubsystem->initializeSubsystem() == SubsystemInitResult::Failed )
+            if ( SubsystemCollection::initializeUnderMemoryTag( *pSubsystem ) == SubsystemInitResult::Failed )
             {
                 SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemFailed", "Extension editor subsystem '%#' failed to initialize", registration._pID );
                 continue;

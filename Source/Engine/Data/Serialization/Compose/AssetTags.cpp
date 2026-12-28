@@ -136,13 +136,29 @@ namespace sw
 
     AssetTagSet::AssetTagSet()
         : _tags{}
+        , _bCaptured{ SW_FALSE }
     {
+    }
+
+    bool AssetTagSet::operator==( const AssetTagSet& other ) const
+    {
+        if ( _bCaptured == SW_TRUE || other._bCaptured == SW_TRUE )
+            AssetReadTrace::recordContextRead( AssetReadTrace::kAllTagsKey );
+        return _tags == other._tags;
+    }
+
+    const vector<string>& AssetTagSet::getTags() const
+    {
+        if ( _bCaptured == SW_TRUE )
+            AssetReadTrace::recordContextRead( AssetReadTrace::kAllTagsKey );
+        return _tags;
     }
 
     bool AssetTagSet::contains( string_view tag ) const
     {
-        return ContainerUtil::containsIf( _tags, [tag]( const string& existing )
-        { return existing == tag; } );
+        if ( _bCaptured == SW_TRUE )
+            AssetReadTrace::recordContextRead( tag );
+        return VectorUtil::contains( _tags, tag );
     }
 
     bool AssetTagSet::contains( string_view axisName, string_view value ) const
@@ -152,8 +168,8 @@ namespace sw
 
     void AssetTagSet::add( string_view tag )
     {
-        if ( contains( tag ) )
-            return;
+        if ( VectorUtil::contains( _tags, tag ) )
+            return; // 쓰기는 묻는 것이 아니다 — 읽기 기록에 남기지 않는다
         _tags.emplace_back( tag );
         VectorUtil::sort( _tags );
     }
@@ -328,9 +344,10 @@ namespace sw
 
     AssetTagSet AssetTags::capture() const
     {
-        AssetReadTrace::recordContextRead(); // 태그를 본 읽기의 결과는 태그가 바뀌면 달라진다 — 읽어 둔 결과의 지문이 문맥 번호를 대조하게 한다
         ScopedLock<mutex> lock{ _mutex };
-        return _tags;
+        AssetTagSet       tags = _tags;
+        tags._bCaptured        = SW_TRUE; // 이 사본에 묻는 것이 읽기 기록에 남는다(`AssetTagSet::contains`)
+        return tags;
     }
 
     AssetTagSet AssetTags::captureWith( const AssetTagSet& overrideTags ) const
@@ -358,7 +375,8 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             mutate( _storedTags );
-            changedList = rebuildTags();
+            _storedTags._bCaptured = SW_FALSE; // 뜬 사본을 넣어도 든 값은 뜬 사본이 아니다
+            changedList            = rebuildTags();
         }
         if ( changedList.empty() == false )
             _composition.notifyTagsChanged( changedList );

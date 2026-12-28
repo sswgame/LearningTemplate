@@ -162,6 +162,22 @@ namespace sw
         }
 
         /**
+         * @brief 목록에 넣지 않고 부른 쪽이 따로 드는 서브시스템을 만듭니다(모듈이 기여해 핫 리로드로 낱개로 내리는 에디터 서브시스템).
+         * @details `emplaceSubsystem` · `add` 와 같이 만드는 동안 용도 태그를 걸고 인스턴스에 붙인다. 초기화는 `initializeUnderMemoryTag` 로 한다.
+         */
+        template <class TSubsystem, class... TArgs>
+        static unique_ptr<TSubsystem> makeDetached( TArgs&&... args )
+        {
+            const ScopedMemoryTag  memoryScope{ TSubsystem::kSubsystemMemoryTag };
+            unique_ptr<TSubsystem> subsystem = sw::make_unique<TSubsystem>( std::forward<TArgs>( args )... );
+            markMemoryTag( *subsystem );
+            return subsystem;
+        }
+
+        /** @brief 서브시스템의 용도 태그 아래에서 `initializeSubsystem` 을 부릅니다. 목록의 초기화와 따로 든 서브시스템의 초기화가 함께 지나는 한 곳입니다. */
+        static SubsystemInitResult initializeUnderMemoryTag( Subsystem& subsystem );
+
+        /**
          * @brief 서브시스템을 넘겨받아 더하고 타입 @p TSubsystem 으로 찾게 합니다. 넘긴 객체를 돌려줍니다(소유는 컬렉션).
          * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::LowLevelReportUtil::reportContractViolation`). 단언만 두면 배포 구성에서
          *          둘째가 목록에서는 초기화 · 종료되면서 조회에는 없어 조용히 갈라진다.
@@ -189,9 +205,7 @@ namespace sw
             // 형식 없는 길(`Subsystem*` → `void*` → 반사 호출 · 칸 캐스트)은 기반이 객체 맨 앞에 있어야 맞다. 다중 상속으로 밀리면 여기서 멈춘다(RTTI 가 없어 다른 길로 못 고친다).
             if ( static_cast<const void*>( static_cast<Subsystem*>( &added ) ) != static_cast<const void*>( &added ) )
                 ::sw::internal::LowLevelReportUtil::reportFatal( "SubsystemCollection::add: the Subsystem base is not at the start of the object (multiple inheritance) - keep one base chain" );
-            // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다.
-            if ( static_cast<Subsystem&>( added )._memoryTag == MemoryTag::Unknown )
-                static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag;
+            markMemoryTag( added );
             if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
             {
                 static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),
@@ -495,6 +509,14 @@ namespace sw
         static void destroyAs( Subsystem* pSubsystem )
         {
             default_delete<TSubsystem>{}( static_cast<TSubsystem*>( pSubsystem ) );
+        }
+
+        /** @brief 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다. */
+        template <class TSubsystem>
+        static void markMemoryTag( TSubsystem& subsystem )
+        {
+            if ( static_cast<Subsystem&>( subsystem )._memoryTag == MemoryTag::Unknown )
+                static_cast<Subsystem&>( subsystem )._memoryTag = TSubsystem::kSubsystemMemoryTag;
         }
 
         void addInternal( const OwnedSubsystem& owned );

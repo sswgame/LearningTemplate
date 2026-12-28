@@ -43,10 +43,6 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
-- 감시 값의 글 칸이 "표의 글 / 그대로 보일 글" 을 형식으로 들게 한다(뷰모델 글 칸은 `UIBindingManager` 가 늘 풀고 그대로 보일 글은 `LocalizedMessage::literal` 이다. 감시 값은 지금 자리마다 손으로 푼다 — `Commerce.PanelLabel` · `Career.Summary` 두 곳이 push 뒤에 드러났다).
-- 기여 에디터 서브시스템의 초기화가 제 메모리 용도로 돌게 한다(지금은 부르는 쪽 용도 그대로다).
-- 값이 안 풀리는 탈퇴 줄을 건너뛰는 귓속말 정리의 속도(`_deleteCount` 32)를 감사 표 크기에 맞춰 설정으로 올릴지 본다.
-- 태그가 바뀔 때마다 조건 · 층을 푼 지문이 모두 낡는 것을 지문이 기댄 태그를 적어 좁힌다(`AssetComposition` 의 에셋별 태그 목록을 쓴다). 언어 바꿈도 같은 읽기 문맥 번호를 올려, 언어를 바꾼 뒤의 첫 게임 재시작이 게임 현지화 프로젝트와 쥐어 둔 것을 한 번 다시 읽는다(`LocalizationManagerEngineTest.InitializeKeepsAnUnchangedGameProject`).
 - 틱이 멤버나 람다 캡처로 든 쓰기 가능한 `GameObjectManager` 로 지우는 우회를 형식으로 막을지 정한다(지금은 단언 `assertDestroyOutsideParallelTick` 이 검사 구성에서만 잡는다 — `reports/w-selfstate.md` 남긴 것).
 - 씬 · 프리팹 저장과 로드 오류의 남은 몫(`reports/w-localid2.md` 남긴 것):
   - 로드를 실패시키지 않는 상태 오류 둘(`ObjectStateSerializer.ComponentNotPlaceable` · `ObjectStateBatch` 의 `AttachKeyNotKeyed`)에 파일 이름을 싣는다(`SerializeContext` · `ObjectStateBatch` 에 출처 칸이 필요하다).
@@ -179,6 +175,7 @@
 - 목록 · 호출체 · 전역 변수 개명(`w-names2`)을 본다(`reports/w-names2.md`): **린트보다 생성 단계가 먼저다** — `build/Cache/AssetReferenceFields.generated.json` 의 키가 `fields` · `writeTargetFields` 로 바뀌어 낡은 표로는 린트가 `Config` 오류를 낸다. 생성 코드의 새 이름(`s_layoutFields` · `s_replicatedFields` · `s_layoutDependencies` · `kEnumTexts`)의 컴파일과 파서 통합 테스트, 전역 변수를 인자로 받는 시나리오(`-g_이름=값`), VS Code 확장 통합 테스트. 개인 `.vscode` 의 `launchArgs.json` 에 남은 옛 접두어 인자는 다시 고른다.
 - 동사 · Mode 개명(`w-verbs`)을 본다(`reports/w-verbs.md`): `UIGridTrack` 의 칸이 `_sizeMode` 로 바뀌어 쿠킹본을 다시 구워야 읽힌다(저장소 XML 에 이 칸을 적은 문서는 0 곳). Linux 전용 `Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp` 는 컴파일해 보지 못했다(호출 한 줄, 다음 Linux 검증에서 본다).
 - 체형 마디 비율(`w-body`)을 본다(`reports/w-body.md`): 단위 테스트 `PoseTest` · `BodyShapeChannelsTest` · `RigIKTest` · `LocomotionSpeedUtilTest` · `FirstPersonCameraTest`, 시나리오 `shooter_3d_body_shape_hands`(새 감시 값 `Shooter.ArmLengthRatio`). 화면: 팔 · 다리 길이 극값에서 손 · 발이 늘어나지 않고 굽힌 관절의 길이가 그대로인지, `Body.Weight` 극값의 몸통 · 넓적다리 · 정강이, 어깨 폭 슬라이더의 + 가 벌어지는지(이전과 반대로 보인다), 3인칭 두 손 견착(짧은 팔 · 어깨 폭 양 극값의 왼손과 개머리), 3인칭에서 체형을 바꾸고 1인칭으로 돌아온 첫 프레임의 시점 총 자리, 해골 전사의 어깨 · 다리 극값(가슴 비율을 팔 · 머리가 물려받지 않는다). 골든이 바뀔 수 있는 시나리오: `customize_body` · `customize_heels` · `harvest_valley_weight` · `body_dynamics` · 아바타 커스터마이즈. `_bodyArmRatio` 가 `RuntimeState` 가 돼 플레이어 상태 바이트가 바뀐다.
+- 감시 글 · 기여 서브시스템의 메모리 용도 · 읽기 지문(`w-misc2`)을 본다(`reports/w-misc2.md`): 단위 테스트 `AutomationWatchGroupTest` · `SubsystemCollectionTest` · `AssetReadTraceTest` · `LocalizationManagerEngineTest` · `AssetConditionTest` 계열 · `LoginStoreLogicTest`, 감시 값 `Commerce.PanelLabel` · `Career.Summary` · `Western.OutlawStatus` · `HUD.WidgetText` 를 보는 시나리오, 언어를 바꾼 뒤 게임을 다시 시작할 때 현지화 프로젝트 · 입력 맵 · 오디오 이벤트를 다시 읽지 않는지, 에디터 확장을 핫 리로드한 뒤 기여 서브시스템의 할당이 제 메모리 태그에 쌓이는지.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

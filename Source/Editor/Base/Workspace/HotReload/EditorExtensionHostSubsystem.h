@@ -37,8 +37,7 @@ namespace sw::editor
         template <typename TSubsystem>
         static unique_ptr<EditorSubsystem> create()
         {
-            const ScopedMemoryTag memoryScope{ TSubsystem::kSubsystemMemoryTag }; // 범위의 `emplaceSubsystem` 을 지나지 않는 길이라 만드는 동안의 용도를 여기서 건다
-            return make_unique<TSubsystem>();
+            return SubsystemCollection::makeDetached<TSubsystem>(); // 호스트 서브시스템이 낱개로 들고 내린다 — 용도 태그는 컬렉션과 같은 길로 걸고 붙인다
         }
         template <typename TSubsystem>
         [[nodiscard]] static bool registerBorrowed( SubsystemCollection& scope, EditorSubsystem& subsystem )
