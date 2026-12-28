@@ -4,9 +4,9 @@ SW Engine glTF 내보내기 — 고른 오브젝트 · 아마추어 · 애니메
 `SOCKET_` 엠프티를 메시 옆 `<이름>.sockets.xml` 초안으로 쓰고, `App --import-models` 를 띄워 `.mesh` 로 임포트한다.
 
 설치: Blender → Edit → Preferences → Add-ons → Install… 에서 이 폴더를 zip 으로 묶어 고르거나, 이 폴더를 Blender 의
-`scripts/addons/` 에 링크한다. 자세한 것은 Tools/DCC/Blender/README.md.
+`scripts/addons/` 에 링크한다.
 
-이 파일만 bpy 를 쓴다. 규약 · 소켓 XML · 임포트 명령은 bpy 없는 모듈(`Conventions` · `SocketXml` · `EngineImport`)에 있고 CI 가 테스트한다.
+이 파일만 bpy 를 쓴다. 규약 · 소켓 XML · 임포트 명령은 bpy 없는 모듈(`Conventions` · `SocketXml` · `EngineImport`)에 있다.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ bl_info = {
     "blender": (3, 6, 0),
     "location": "File > Export > SW Engine (.glb) · View3D > Sidebar > SW Engine",
     "description": "Export selection to glTF with SW Engine conventions, write a socket draft and import it into the engine",
-    "socketType": "Import-Export",
+    "category": "Import-Export",
 }
 
 
@@ -42,38 +42,38 @@ class SwEngineExporterPreferences(AddonPreferences):
         self.layout.prop(self, "app_path")
 
 
-def getPreferencesInternal(context: bpy.types.Context) -> SwEngineExporterPreferences:
+def _get_preferences(context: bpy.types.Context) -> SwEngineExporterPreferences:
     return context.preferences.addons[__package__].preferences
 
 
-def toListMatrixInternal(matrix: Sequence[Sequence[float]]) -> list[list[float]]:
+def _to_list_matrix(matrix: Sequence[Sequence[float]]) -> list[list[float]]:
     return [[float(matrix[row][column]) for column in range(4)] for row in range(4)]
 
 
-def collectSocketsInternal(objectList: Sequence[bpy.types.Object]) -> list[SocketXml.SocketDraft]:
+def _collect_sockets(objects: Sequence[bpy.types.Object]) -> list[SocketXml.SocketDraft]:
     """고른 오브젝트(와 그 자식) 가운데 소켓 엠프티를 엔진 공간 소켓으로 바꿉니다. 부모 본이 있으면 본 기준, 없으면 뿌리 기준입니다."""
-    socketList: list[SocketXml.SocketDraft] = []
-    visitedSet: set[str] = set()
-    candidateList = list(objectList)
-    for selected in objectList:
-        candidateList.extend(selected.children_recursive)
-    for candidate in candidateList:
-        if candidate.name in visitedSet or candidate.type != "EMPTY":
+    sockets: list[SocketXml.SocketDraft] = []
+    visited_names: set[str] = set()
+    candidates = list(objects)
+    for selected in objects:
+        candidates.extend(selected.children_recursive)
+    for candidate in candidates:
+        if candidate.name in visited_names or candidate.type != "EMPTY":
             continue
-        visitedSet.add(candidate.name)
-        if not Conventions.isSocketObjectName(candidate.name, "sw_socket" in candidate.keys()):
+        visited_names.add(candidate.name)
+        if not Conventions.is_socket_object_name(candidate.name, "sw_socket" in candidate.keys()):
             continue
-        parentBone = ""
-        localMatrix = candidate.matrix_world
+        parent_bone = ""
+        local_matrix = candidate.matrix_world
         if candidate.parent is not None and candidate.parent_type == "BONE" and candidate.parent.type == "ARMATURE":
             bone = candidate.parent.data.bones[candidate.parent_bone]
-            boneWorld = candidate.parent.matrix_world @ bone.matrix_local
-            localMatrix = boneWorld.inverted() @ candidate.matrix_world
-            parentBone = candidate.parent_bone
-        socketType = str(candidate.get("sw_socket_type", "Attach"))
+            bone_world = candidate.parent.matrix_world @ bone.matrix_local
+            local_matrix = bone_world.inverted() @ candidate.matrix_world
+            parent_bone = candidate.parent_bone
+        socket_type = str(candidate.get("sw_socket_type", "Attach"))
         preview = str(candidate.get("sw_socket_preview", ""))
-        socketList.append(SocketXml.makeSocketDraft(candidate.name, parentBone, toListMatrixInternal(localMatrix), socketType, preview))
-    return socketList
+        sockets.append(SocketXml.make_socket_draft(candidate.name, parent_bone, _to_list_matrix(local_matrix), socket_type, preview))
+    return sockets
 
 
 class SW_OT_export_engine_gltf(Operator):
@@ -94,18 +94,18 @@ class SW_OT_export_engine_gltf(Operator):
         return context.window_manager.invoke_props_dialog(self)
 
     def execute(self, context: bpy.types.Context) -> set[str]:
-        preferences = getPreferencesInternal(context)
-        repositoryRoot = bpy.path.abspath(preferences.repository_root).rstrip("/\\")
-        if not repositoryRoot or not Path(repositoryRoot, "Content").is_dir():
+        preferences = _get_preferences(context)
+        repository_root = bpy.path.abspath(preferences.repository_root).rstrip("/\\")
+        if not repository_root or not Path(repository_root, "Content").is_dir():
             self.report({"ERROR"}, "Set the engine repository (the folder with Content/) in the add-on preferences")
             return {"CANCELLED"}
-        selectedList = list(context.selected_objects)
-        if not selectedList:
+        selected_objects = list(context.selected_objects)
+        if not selected_objects:
             self.report({"ERROR"}, "Select the objects to export")
             return {"CANCELLED"}
         try:
-            paths = Conventions.makeExportPaths(repositoryRoot, self.pack_name, self.asset_name or selectedList[0].name)
-            socketList = collectSocketsInternal(selectedList)
+            paths = Conventions.make_export_paths(repository_root, self.pack_name, self.asset_name or selected_objects[0].name)
+            sockets = _collect_sockets(selected_objects)
         except ValueError as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
@@ -123,22 +123,22 @@ class SW_OT_export_engine_gltf(Operator):
             export_cameras=False,
             export_lights=False,
         )
-        bWritten = SocketXml.writeSocketXmlIfMissing(paths["sockets"], socketList)
-        socketNote = f", {len(socketList)} socket(s) -> {paths['sockets']}" if bWritten else (
-            f", sockets kept ({paths['sockets']} exists)" if socketList else "")
-        self.report({"INFO"}, f"Exported {paths['source']}{socketNote}")
+        written = SocketXml.write_socket_xml_if_missing(paths["sockets"], sockets)
+        socket_note = f", {len(sockets)} socket(s) -> {paths['sockets']}" if written else (
+            f", sockets kept ({paths['sockets']} exists)" if sockets else "")
+        self.report({"INFO"}, f"Exported {paths['source']}{socket_note}")
 
         if self.run_import:
-            appPath = EngineImport.findAppExecutable(repositoryRoot, bpy.path.abspath(preferences.app_path) if preferences.app_path else "")
-            if not appPath:
+            app_path = EngineImport.find_app_executable(repository_root, bpy.path.abspath(preferences.app_path) if preferences.app_path else "")
+            if not app_path:
                 self.report({"WARNING"}, "App was not found (build Ninja-Debug first) - run App --import-models yourself")
                 return {"FINISHED"}
-            process = EngineImport.startImport(appPath)
+            process = EngineImport.start_import(app_path)
             output, _ = process.communicate()
-            bClean, lineList = EngineImport.summarizeImportOutput(output)
-            for line in lineList:
-                self.report({"INFO"} if bClean else {"WARNING"}, line)
-            if process.returncode != 0 or not bClean:
+            clean, lines = EngineImport.summarize_import_output(output)
+            for line in lines:
+                self.report({"INFO"} if clean else {"WARNING"}, line)
+            if process.returncode != 0 or not clean:
                 self.report({"ERROR"}, f"App --import-models failed (exit {process.returncode}) - see the lines above")
                 return {"CANCELLED"}
             self.report({"INFO"}, f"Imported: {paths['meshID']}")
@@ -156,20 +156,20 @@ class SW_PT_engine_exporter(Panel):
         self.layout.label(text="Sockets: empties named SOCKET_<Name>")
 
 
-def drawExportMenuInternal(self: bpy.types.Menu, context: bpy.types.Context) -> None:
+def _draw_export_menu(self: bpy.types.Menu, context: bpy.types.Context) -> None:
     self.layout.operator(SW_OT_export_engine_gltf.bl_idname, text="SW Engine (.glb)")
 
 
-_kClass = (SwEngineExporterPreferences, SW_OT_export_engine_gltf, SW_PT_engine_exporter)
+_CLASSES = (SwEngineExporterPreferences, SW_OT_export_engine_gltf, SW_PT_engine_exporter)
 
 
 def register() -> None:
-    for cls in _kClass:
+    for cls in _CLASSES:
         bpy.utils.register_class(cls)
-    bpy.types.TOPBAR_MT_file_export.append(drawExportMenuInternal)
+    bpy.types.TOPBAR_MT_file_export.append(_draw_export_menu)
 
 
 def unregister() -> None:
-    bpy.types.TOPBAR_MT_file_export.remove(drawExportMenuInternal)
-    for cls in reversed(_kClass):
+    bpy.types.TOPBAR_MT_file_export.remove(_draw_export_menu)
+    for cls in reversed(_CLASSES):
         bpy.utils.unregister_class(cls)

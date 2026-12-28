@@ -706,6 +706,7 @@ class NamingWordsRule(LintRule):
 
     def self_check(self) -> None:
         assert self.selects("Content/engine/resource/shaders/a.hlsl") and self.names.classify_acronyms("Content/a.hlsl", "float2 screenUv;"), "shader acronyms are checked"
+        assert self.selects("Tools/DCC/a.py") and list_file_names("Tools/DCC/a.py", "class SW_OT_a: ...\ndef makeName(): ...\n") == [("function", "makeName")], "addon names"
 
         def find_code_problems(code: str, table: Mapping, path: str = "a.h") -> dict[str, set[str]]:
             name_map: dict[str, set[str]] = {rule: set() for rule in (*NAME_RULES, "banned")}

@@ -904,12 +904,12 @@ def _find_component_key_problems(fact_map: Mapping[str, Mapping[str, Any]]) -> l
         owner_map.update({f"id:{unit['id']}": key for key, unit in map_unit.items() if unit["id"]})
         for unit_key, unit in map_unit.items():
             label = unit["label"]
-            bOwn = unit_key in set_own
-            bOverlaid = not is_state_final(unit)
-            if bOwn:   # 물려받기만 한 노드의 자기 문제는 바탕 파일에서 본다
-                base = collect_base_keys(unit) if bOverlaid and unit["keys"] is not None else None
+            own = unit_key in set_own
+            overlaid = not is_state_final(unit)
+            if own:   # 물려받기만 한 노드의 자기 문제는 바탕 파일에서 본다
+                base = collect_base_keys(unit) if overlaid and unit["keys"] is not None else None
                 prefab_keys = collect_prefab_keys(unit["prefab"], 0) if unit["ids"] is None else None
-                written_list = [local_id for local_id in (unit["ids"] or []) + (unit["added"] or [] if bOverlaid else []) if local_id is not None]
+                written_list = [local_id for local_id in (unit["ids"] or []) + (unit["added"] or [] if overlaid else []) if local_id is not None]
                 taken_list = written_list + sorted(int(key[1:], 16) for key in prefab_keys or ())
                 for local_id in sorted({local_id for local_id in written_list if taken_list.count(local_id) > 1}):
                     problem_list.append(f"{path}: {label} 의 컴포넌트 둘에 같은 {_ComponentField._localID} {local_id}({_format_component_key(local_id)})가 적혀 있다 — 한쪽에 새 id 를 준다"
@@ -923,9 +923,9 @@ def _find_component_key_problems(fact_map: Mapping[str, Mapping[str, Any]]) -> l
                     if key_set is not None:
                         problem_list += [f"{path}: {label} 의 <{PART_TAG} path='{part_path}'> <{tag}> 가 가리키는 컴포넌트 {key} 가 내부 씬에 없다 — 내부 씬의 노드 id · {_ComponentField._localID} 가 바뀌었는지 본다"
                                          for tag, key in list_part_key if key not in key_set]
-            for owner, key, field_name in (unit["references"] or []) + (unit["addedReferences"] or [] if bOverlaid else []):
+            for owner, key, field_name in (unit["references"] or []) + (unit["addedReferences"] or [] if overlaid else []):
                 target_key = unit_key if not owner else owner_map.get(owner)
-                if target_key is None or not (bOwn or target_key in set_own):
+                if target_key is None or not (own or target_key in set_own):
                     continue
                 key_set = collect_keys(map_unit[target_key])
                 if key_set is not None and key not in key_set:
