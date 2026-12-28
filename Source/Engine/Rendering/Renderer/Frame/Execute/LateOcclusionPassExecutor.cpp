@@ -29,7 +29,7 @@ namespace sw
         {
             FrameRecorder& recorder = input._recorder;
             // 깊이 프리패스가 그린 깊이로 HZB 를 다시 짓고 앞 단계에서 가려졌던 것만 다시 컬링해 이 뒤 불투명 패스가 함께 그린다.
-            // 자원은 모두 이 패스의 선언이다. 돌지 않는 뷰 · 프레임은 등록이 없어 아무것도 기록하지 않는다(`FramePassRecorder::registerViewGraphResources`).
+            // 자원은 모두 이 패스의 선언이다. 돌지 않는 뷰 · 프레임에는 자원을 등록하지 않고(`FramePassRecorder::registerViewGraphResources`) 계획에서도 뺀다(`FrameViewResources::applyRecordPassSelection`).
             recorder._framePassRecorder.recordLateOcclusion( *input._context._pGraphPass, *recorder._pActiveView );
         }
     };

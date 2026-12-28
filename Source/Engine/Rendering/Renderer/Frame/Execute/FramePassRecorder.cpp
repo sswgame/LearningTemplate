@@ -1118,7 +1118,7 @@ namespace sw
                _occludedOrders._uav != kInvalidDescriptorIndex && _lateCullCb.isValid();
     }
 
-    void FramePassRecorder::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
+    bool FramePassRecorder::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
     {
         // 뒤 단계는 주 시점에서 앞 단계가 차례를 적은 프레임에만 돈다 — 그 판정이 곧 등록이고 "뒤 단계를 기록했는가" 다(패스 몸통은 판정을 다시 하지 않는다).
         const bool bMainView      = &view == &_state.getMainView();
@@ -1136,7 +1136,7 @@ namespace sw
             table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, 0, view._occlusionTiles, RenderGraphAccess::ShaderRead );
         }
         if ( bLateOcclusion == false )
-            return;
+            return false;
         // 주 시점 컬링 슬롯(0)의 산출물과 차례 표시 — 뒤 단계가 UAV 로 더하고 그리는 쪽 상태로 돌린다. 장면 깊이는 그 패스 안에서 셰이더 읽기로 갔다가 깊이 쓰기로 돌아온다.
         const uint32    cullViewIndex = view._cullSlot;
         const GPUScene& scene         = _state._gpuScene;
@@ -1148,6 +1148,7 @@ namespace sw
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
         table.registerBuffer( ViewGraphResource::getOccludedOrders()._name, FrameGraphResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
         table.registerAttachment( AttachmentNames::getBuiltin()._sceneDepth, view.findSceneDepth()._texture );
+        return true;
     }
 
     bool FramePassRecorder::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
