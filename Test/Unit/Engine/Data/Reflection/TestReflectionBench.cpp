@@ -48,9 +48,9 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._tags = "bench", ._di
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "BenchType%#", index );
-        StringBuilder<constant::buffer::kMax64> fqn;
-        fqn.appendFormat( "swtest::BenchType%#", index );
-        const TypeDesc desc{ name.c_str(), fqn.c_str(), "", index < kSmallModuleSize ? kSmallModule : kLargeModule, 16 };
+        StringBuilder<constant::buffer::kMax64> fullyQualifiedName;
+        fullyQualifiedName.appendFormat( "swtest::BenchType%#", index );
+        const TypeDesc desc{ name.c_str(), fullyQualifiedName.c_str(), "", index < kSmallModuleSize ? kSmallModule : kLargeModule, 16 };
         types.push_back( TypeInfo{ desc.withProperties( kProperties ) } );
     }
 

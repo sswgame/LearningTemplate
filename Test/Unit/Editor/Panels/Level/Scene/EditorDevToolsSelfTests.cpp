@@ -248,8 +248,8 @@ namespace sw::editor
                         return test::TestStep::Done;
                     if ( context.expect( pManager != nullptr && pScene != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
-                    GizmoTestState&  probe     = context.getTestState<GizmoTestState>();
-                    const uint32     stepIndex = context.getStepIndex() - probe._hoverSteps; // 조준하는 동안 같은 단계에 머문다
+                    GizmoTestState&  testState     = context.getTestState<GizmoTestState>();
+                    const uint32     stepIndex = context.getStepIndex() - testState._hoverSteps; // 조준하는 동안 같은 단계에 머문다
                     CameraComponent* pCamera   = EditorCamera::find( pScene );
                     if ( context.expect( pCamera != nullptr, "no editor camera" ) == false )
                         return test::TestStep::Done;
@@ -260,17 +260,17 @@ namespace sw::editor
                         GameObject*       pObject = EditorSceneCommands::create( transaction, pManager, nullptr );
                         if ( context.expect( pObject != nullptr && pObject->getPrimarySceneComponent() != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID = pObject->getObjectID();
+                        testState._objectID = pObject->getObjectID();
                         static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )
                             ->setLocalPosition( pCamera->getWorldPosition() + pCamera->getCameraForward() * 6.0f );
                         pManager->flushSceneTransforms();
-                        probe._startPosition = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition();
+                        testState._startPosition = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition();
                         return test::TestStep::WaitStable; // 선택과 기즈모가 그려지게 한다
                     }
-                    GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
+                    GameObject* pObject = pManager->findGameObjectByID( testState._objectID );
                     if ( context.expect( pObject != nullptr, "the probe object vanished" ) == false )
                     {
-                        probe.finishGizmo( pManager );
+                        testState.finishGizmo( pManager );
                         return test::TestStep::Done;
                     }
                     // 아래부터는 프레임마다 한 걸음인 입력(옮기기 · 누르기 · 끌기 · 놓기)이다 — 프레임 자체가 시험 내용이다.
@@ -279,9 +279,9 @@ namespace sw::editor
                         // 기즈모 가운데 사각형(화면 평면 이동)에 포인터를 둔다 — 시나리오 · 다른 자체 테스트와 같은 입구(`hoverMark`)라 툴바 오버레이가 덮으면 누르지 않고 실패한다.
                         string              coverName;
                         const EditorTagHit hit = EditorAutomationInput::hoverMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, coverName );
-                        if ( hit == EditorTagHit::Pending && probe._hoverSteps < kMaxHoverSteps )
+                        if ( hit == EditorTagHit::Pending && testState._hoverSteps < kMaxHoverSteps )
                         {
-                            ++probe._hoverSteps; // 같은 단계에 머문다(단계 번호에서 뺀다)
+                            ++testState._hoverSteps; // 같은 단계에 머문다(단계 번호에서 뺀다)
                             return test::TestStep::Continue;
                         }
                         const bool                              bOnTarget = hit == EditorTagHit::Reachable;
@@ -292,25 +292,25 @@ namespace sw::editor
                             what = "the gizmo center was not drawn or never settled under the pointer";
                         if ( context.expect( bOnTarget, what.c_str() ) == false )
                         {
-                            probe.finishGizmo( pManager );
+                            testState.finishGizmo( pManager );
                             return test::TestStep::Done;
                         }
                         return test::TestStep::Continue;
                     }
                     if ( stepIndex == 2 )
                     {
-                        probe._bWasOver = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
+                        testState._bWasOver = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
                         EditorAutomationInput::releaseMouseHold(); // 아래 누름 · 끌기 이동이 포인터를 이어받는다
                         string coverName;
                         if ( context.expect( EditorAutomationInput::pressMark( kGizmoCenterMark, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName ) == EditorTagHit::Reachable,
                                              "the gizmo center stopped being pressable between hovering and pressing" ) == false )
                         {
-                            probe.finishGizmo( pManager );
+                            testState.finishGizmo( pManager );
                             return test::TestStep::Done;
                         }
                         return test::TestStep::Continue;
                     }
-                    probe._bWasUsing = ( probe._bWasUsing || ImGuizmo::IsUsing() ) ? SW_TRUE : SW_FALSE;
+                    testState._bWasUsing = ( testState._bWasUsing || ImGuizmo::IsUsing() ) ? SW_TRUE : SW_FALSE;
                     if ( stepIndex < 3 + kDragStepCount )
                     {
                         const float32 offset = kDragPixel * static_cast<float32>( stepIndex - 2 ) / static_cast<float32>( kDragStepCount );
@@ -324,12 +324,12 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
                     pManager->flushSceneTransforms();
-                    const float3 moved = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition() - probe._startPosition;
+                    const float3 moved = static_cast<SceneComponent*>( pObject->getPrimarySceneComponent() )->getWorldPosition() - testState._startPosition;
                     string       what{ "the gizmo did not move the selection (gizmo hovered before the press: " };
-                    what += probe._bWasOver ? "yes" : "no";
-                    what += probe._bWasUsing ? ", dragging: yes)" : ", dragging: no)";
+                    what += testState._bWasOver ? "yes" : "no";
+                    what += testState._bWasUsing ? ", dragging: yes)" : ", dragging: no)";
                     (void)context.expect( moved.getLength() > 0.01f, what.c_str() );
-                    probe.finishGizmo( pManager );
+                    testState.finishGizmo( pManager );
                     return test::TestStep::Done;
                 }
 
@@ -368,12 +368,12 @@ namespace sw::editor
                                                       context.expect( pManager != nullptr && pCamera != nullptr, "no active scene or editor camera" ) == false;
                     if ( bMissingSceneContext )
                         return test::TestStep::Done;
-                    OverlayTestState& probe     = context.getTestState<OverlayTestState>();
+                    OverlayTestState& testState     = context.getTestState<OverlayTestState>();
                     const uint32      stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
-                        probe._objectID = createSelectedProbe( pManager, pCamera );
-                        (void)context.expect( probe._objectID != 0, "could not create the probe object" );
+                        testState._objectID = createSelectedProbe( pManager, pCamera );
+                        (void)context.expect( testState._objectID != 0, "could not create the probe object" );
                         return test::TestStep::Continue;
                     }
                     const int32                 frame     = ImGui::GetFrameCount();
@@ -388,7 +388,7 @@ namespace sw::editor
                     (void)context.expect( bSceneRan, "the scene view was not drawn while its tab was in front" );
                     (void)context.expect( bGrid, "the scene view did not draw the grid" );
                     (void)context.expect( bGizmo, "the scene view did not draw the gizmo of the selection" );
-                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                     return test::TestStep::Done;
                 }
                 static test::TestStep runGameViewHidesEditorOverlays( test::TestStepContext& context )
@@ -400,13 +400,13 @@ namespace sw::editor
                                                       context.expect( pManager != nullptr && pCamera != nullptr, "no active scene or editor camera" ) == false;
                     if ( bMissingSceneContext )
                         return test::TestStep::Done;
-                    OverlayTestState& probe     = context.getTestState<OverlayTestState>();
+                    OverlayTestState& testState     = context.getTestState<OverlayTestState>();
                     const uint32      stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
                         // 선택이 있어야 "기즈모를 그리지 않는다" 는 검사가 의미가 있다.
-                        probe._objectID = createSelectedProbe( pManager, pCamera );
-                        (void)context.expect( probe._objectID != 0, "could not create the probe object" );
+                        testState._objectID = createSelectedProbe( pManager, pCamera );
+                        (void)context.expect( testState._objectID != 0, "could not create the probe object" );
                         return test::TestStep::Continue;
                     }
                     const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
@@ -428,7 +428,7 @@ namespace sw::editor
                         what += " indices)";
                         (void)context.expect( vertexCount == 0, what.c_str() );
                     }
-                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                     // 다음 테스트가 기본 탭(씬 뷰)에서 시작하게 되돌린다.
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( SceneViewPanel::kPanelTitle ).c_str() );
                     return test::TestStep::Done;

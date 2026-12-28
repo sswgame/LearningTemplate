@@ -35,7 +35,7 @@ namespace sw::editor
                     constexpr const utf8* kObjectName = "MapCheckSelfTestObject";
 
                     GameObjectManager* pManager  = editor::EditorSceneUtil::getActiveObjectManager();
-                    MapCheckTestState& probe     = context.getTestState<MapCheckTestState>();
+                    MapCheckTestState& testState     = context.getTestState<MapCheckTestState>();
                     const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
@@ -48,13 +48,13 @@ namespace sw::editor
                         GameObject* pObject = pManager->createGameObject( hashed_string( kObjectName ) );
                         if ( context.expect( pObject != nullptr, "could not create the self test object" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID = pObject->getObjectID();
+                        testState._objectID = pObject->getObjectID();
                         ValidationIssue issue{};
                         issue._message     = "self test issue";
                         issue._sourceLabel = kObjectName;
                         issue._typeName    = hashed_string( "sw::PointLightComponent" );
                         issue._severity    = LogLevel::Error;
-                        pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( probe._objectID, { issue } );
+                        pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( testState._objectID, { issue } );
                         editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
                         (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
@@ -68,13 +68,13 @@ namespace sw::editor
                         if ( pPanel->selectRowObject( rowIndex ) == false )
                             continue;
                         const GameObject* pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-                        bSelected                  = pPrimary != nullptr && pPrimary->getObjectID() == probe._objectID;
+                        bSelected                  = pPrimary != nullptr && pPrimary->getObjectID() == testState._objectID;
                     }
                     (void)context.expect( bSelected, "clicking the issue row did not select its object" );
 
-                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( probe._objectID );
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( testState._objectID );
                     editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
-                    GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
+                    GameObject* pObject = pManager->findGameObjectByID( testState._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
@@ -94,7 +94,7 @@ namespace sw::editor
                 {
                     constexpr float32     kFixedRadius = 7.0f;
                     GameObjectManager*    pManager     = editor::EditorSceneUtil::getActiveObjectManager();
-                    MapCheckFixTestState& probe        = context.getTestState<MapCheckFixTestState>();
+                    MapCheckFixTestState& testState        = context.getTestState<MapCheckFixTestState>();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
 
@@ -103,7 +103,7 @@ namespace sw::editor
                         GameObject* pObject = pManager->createGameObject( hashed_string( "MapCheckFixSelfTestObject" ) );
                         if ( context.expect( pObject != nullptr, "could not create the self test object" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID              = pObject->getObjectID();
+                        testState._objectID              = pObject->getObjectID();
                         PointLightComponent* pFirst  = pObject->addComponent<PointLightComponent>();
                         PointLightComponent* pSecond = pObject->addComponent<PointLightComponent>();
                         const bool           bBoth   = pFirst != nullptr && pSecond != nullptr && pFirst->getCachedTypeInfo() != nullptr;
@@ -112,14 +112,14 @@ namespace sw::editor
                             pManager->destroyGameObject( pObject );
                             return test::TestStep::Done;
                         }
-                        probe._firstID     = pFirst->getComponentID();
-                        probe._secondID    = pSecond->getComponentID();
-                        probe._firstRadius = pFirst->getRadius();
+                        testState._firstID     = pFirst->getComponentID();
+                        testState._secondID    = pSecond->getComponentID();
+                        testState._firstRadius = pFirst->getRadius();
                         ValidationIssue issue{};
                         issue._message           = "self test fix";
                         issue._typeName          = pFirst->getCachedTypeInfo()->_fullyQualifiedName;
-                        issue._sourceID          = probe._objectID;
-                        issue._componentID       = probe._secondID;
+                        issue._sourceID          = testState._objectID;
+                        issue._componentID       = testState._secondID;
                         issue._fix._propertyName = hashed_string( "_radius" );
                         issue._fix._valueText    = "7";
                         issue._fix._description  = "Set Radius to 7 m";
@@ -127,21 +127,21 @@ namespace sw::editor
                         return test::TestStep::WaitStable; // 게임 단계가 요청을 실행한다
                     }
 
-                    GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
+                    GameObject* pObject = pManager->findGameObjectByID( testState._objectID );
                     if ( context.expect( pObject != nullptr, "the self test object is gone" ) == false )
                         return test::TestStep::Done;
-                    const PointLightComponent* pFirst  = static_cast<const PointLightComponent*>( pObject->findComponentByID( probe._firstID ) );
-                    const PointLightComponent* pSecond = static_cast<const PointLightComponent*>( pObject->findComponentByID( probe._secondID ) );
+                    const PointLightComponent* pFirst  = static_cast<const PointLightComponent*>( pObject->findComponentByID( testState._firstID ) );
+                    const PointLightComponent* pSecond = static_cast<const PointLightComponent*>( pObject->findComponentByID( testState._secondID ) );
                     if ( context.expect( pFirst != nullptr && pSecond != nullptr, "a point light is gone" ) )
                     {
                         (void)context.expect( pSecond->getRadius() == kFixedRadius, "the second light did not get the fix" );
-                        (void)context.expect( pFirst->getRadius() == probe._firstRadius, "the fix went to the first light of the same type" );
+                        (void)context.expect( pFirst->getRadius() == testState._firstRadius, "the fix went to the first light of the same type" );
                         CommandStack* pStack = editor::findSubsystem<CommandStack>();
                         if ( pStack != nullptr )
                             (void)pStack->undo(); // 고침 단계를 남기지 않는다 — 뒤 테스트가 되돌리기 수를 본다
                     }
-                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( probe._objectID );
-                    pObject = pManager->findGameObjectByID( probe._objectID );
+                    pManager->getSubsystem<SceneValidationIssuesSubsystem>().removeSource( testState._objectID );
+                    pObject = pManager->findGameObjectByID( testState._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
                     return test::TestStep::Done;

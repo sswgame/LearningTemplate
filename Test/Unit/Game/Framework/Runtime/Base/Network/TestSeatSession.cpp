@@ -66,36 +66,36 @@ namespace
 /** @brief [SeatSessionTest] 들어온 연결은 호스트 몫 뒤의 빈 자리를 받고, 자리가 다 차면 구경만 한다. 떠난 자리는 다시 쓴다 */
 SW_TEST_CASE( SeatSessionTest, PeersTakeFreeSeatsAfterTheHost )
 {
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig.join( 1 );
-    rig.join( 2 );
-    SW_EXPECT_EQUAL( uint32{ 0b110 }, rig._server.getRemoteMask() );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 1 );
-    SW_EXPECT_EQUAL( 2, rig._client.getSeat() );
-    rig._server.onPeerLeftWorld( 0 );
-    SW_EXPECT_EQUAL( uint32{ 0b100 }, rig._server.getRemoteMask() );
-    rig.join( 3 );
-    SW_EXPECT_EQUAL( uint32{ 0b110 }, rig._server.getRemoteMask() );
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture.join( 1 );
+    fixture.join( 2 );
+    SW_EXPECT_EQUAL( uint32{ 0b110 }, fixture._server.getRemoteMask() );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 1 );
+    SW_EXPECT_EQUAL( 2, fixture._client.getSeat() );
+    fixture._server.onPeerLeftWorld( 0 );
+    SW_EXPECT_EQUAL( uint32{ 0b100 }, fixture._server.getRemoteMask() );
+    fixture.join( 3 );
+    SW_EXPECT_EQUAL( uint32{ 0b110 }, fixture._server.getRemoteMask() );
 }
 
 /** @brief [SeatSessionTest] 걸음은 길이 1 로 잘리고, 행동은 보낸 연결의 자리로 찍힌다 */
 SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
 {
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 0 );
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 0 );
     SeatInput input;
     input._move = float2{ 50.0f, 0.0f };
-    rig._client.sendInput( input );
-    rig._client.sendAction( 7, -1 );
-    rig.deliverToServer( 0 );
-    const SeatInput* pReceived = rig._server.findInput( 1 );
+    fixture._client.sendInput( input );
+    fixture._client.sendAction( 7, -1 );
+    fixture.deliverToServer( 0 );
+    const SeatInput* pReceived = fixture._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
     SW_EXPECT_NEAR( 1.0f, pReceived->_move._x, SeatSessionTestFixture::kTolerance );
-    const vector<SeatAction> actions = rig._server.takeActions();
+    const vector<SeatAction> actions = fixture._server.takeActions();
     SW_REQUIRE_EQUAL( size_t( 1 ), actions.size() );
     SW_EXPECT_EQUAL( 1, actions[0]._seat );
     SW_EXPECT_EQUAL( uint32{ 7 }, actions[0]._action );
@@ -105,20 +105,20 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
 /** @brief [SeatSessionTest] 늦게 온 낡은 입력은 더 새 입력을 덮지 않는다 */
 SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
 {
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 0 );
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 0 );
     SeatInput input;
     input._buttonMask                                    = 1u;
-    const uint32                           firstSequence = rig._client.sendInput( input );
-    const vector<test::FakeNetPeers::Sent> firstList     = rig._clientPeers.takeSent();
+    const uint32                           firstSequence = fixture._client.sendInput( input );
+    const vector<test::FakeNetPeers::Sent> firstList     = fixture._clientPeers.takeSent();
     input._buttonMask                                    = 2u;
-    SW_EXPECT_TRUE( rig._client.sendInput( input ) > firstSequence );
-    rig.deliverToServer( 0 );
+    SW_EXPECT_TRUE( fixture._client.sendInput( input ) > firstSequence );
+    fixture.deliverToServer( 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( rig._server.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
-    const SeatInput* pReceived = rig._server.findInput( 1 );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    const SeatInput* pReceived = fixture._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
     SW_EXPECT_EQUAL( uint32{ 2 }, pReceived->_buttonMask );
 }
@@ -126,26 +126,26 @@ SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
 /** @brief [SeatSessionTest] 늦게 온 낡은 상태는 버리고, 레코드는 바뀐 것만 보내며 늦게 들어온 연결도 받는다 */
 SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
 {
-    SeatSessionTestFixture  rig;
+    SeatSessionTestFixture  fixture;
     const vector<uint8> record{ uint8{ 9 } };
-    rig._server.publishRecord( 4, record ); // 연결이 들어오기 전에 낸 값
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 0 );
-    const vector<SeatRecord> records = rig._client.takeRecords();
+    fixture._server.publishRecord( 4, record ); // 연결이 들어오기 전에 낸 값
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 0 );
+    const vector<SeatRecord> records = fixture._client.takeRecords();
     SW_REQUIRE_EQUAL( size_t( 1 ), records.size() );
     SW_EXPECT_TRUE( records[0]._bytes == record );
-    rig._server.publishRecord( 4, record );
-    SW_EXPECT_TRUE( rig._serverPeers.takeSent().empty() );
+    fixture._server.publishRecord( 4, record );
+    SW_EXPECT_TRUE( fixture._serverPeers.takeSent().empty() );
 
-    SW_EXPECT_TRUE( rig._server.sendState( 1, vector<uint8>{ uint8{ 1 } } ) );
-    const vector<test::FakeNetPeers::Sent> firstList = rig._serverPeers.takeSent();
-    SW_EXPECT_TRUE( rig._server.sendState( 1, vector<uint8>{ uint8{ 2 } } ) );
-    rig.deliverToClient( 0 );
+    SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 1 } } ) );
+    const vector<test::FakeNetPeers::Sent> firstList = fixture._serverPeers.takeSent();
+    SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 2 } } ) );
+    fixture.deliverToClient( 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( rig._client.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
     vector<uint8> state;
-    SW_REQUIRE_TRUE( rig._client.takeState( state ) );
+    SW_REQUIRE_TRUE( fixture._client.takeState( state ) );
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
 }
 
@@ -154,40 +154,40 @@ SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
 {
     SW_EXPECT_LOG( "SeatSession.RecordTooLarge" );
     SW_EXPECT_LOG( "SeatSession.TooManyRecords" );
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    (void)rig._serverPeers.takeSent();
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    (void)fixture._serverPeers.takeSent();
     for ( int32 repeat = 0; repeat < 2; ++repeat )
     {
-        rig._server.publishRecord( 0, vector<uint8>( static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) + 1u, uint8{ 1 } ) );
+        fixture._server.publishRecord( 0, vector<uint8>( static_cast<size_t>( SeatSessionMessage::kMaxRecordBytes ) + 1u, uint8{ 1 } ) );
     }
-    SW_EXPECT_TRUE( rig._serverPeers.takeSent().empty() );
+    SW_EXPECT_TRUE( fixture._serverPeers.takeSent().empty() );
     for ( uint32 key = 0; key <= SeatSessionMessage::kMaxRecordKeys; ++key )
     {
-        rig._server.publishRecord( key, vector<uint8>{ uint8{ 1 } } );
+        fixture._server.publishRecord( key, vector<uint8>{ uint8{ 1 } } );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kMaxRecordKeys ), rig._serverPeers.takeSent().size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( SeatSessionMessage::kMaxRecordKeys ), fixture._serverPeers.takeSent().size() );
 }
 
 /** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
 SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 {
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 0 );
-    rig._client.sendVoice( vector<uint8>{} );
-    rig._client.sendVoice( vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1, uint8{ 0 } ) );
-    SW_EXPECT_TRUE( rig._clientPeers.takeSent().empty() );
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 0 );
+    fixture._client.sendVoice( vector<uint8>{} );
+    fixture._client.sendVoice( vector<uint8>( VoiceChatFormat::kMaxPacketBytes + 1, uint8{ 0 } ) );
+    SW_EXPECT_TRUE( fixture._clientPeers.takeSent().empty() );
     const int32         sendCount = static_cast<int32>( SeatSessionMessage::kVoiceBurstBlocks ) * 2;
     const vector<uint8> packet( 40, uint8{ 7 } );
     for ( int32 index = 0; index < sendCount; ++index )
     {
-        rig._client.sendVoice( packet );
+        fixture._client.sendVoice( packet );
     }
-    rig.deliverToServer( 0 );
-    const vector<SeatVoiceBlock> voices = rig._server.takeVoice();
+    fixture.deliverToServer( 0 );
+    const vector<SeatVoiceBlock> voices = fixture._server.takeVoice();
     SW_REQUIRE_EQUAL( static_cast<size_t>( SeatSessionMessage::kVoiceBurstBlocks ), voices.size() );
     SW_EXPECT_EQUAL( 1, voices.front()._seat );
     SW_EXPECT_EQUAL( uint32{ 1 }, voices.front()._sequence );
@@ -197,17 +197,17 @@ SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 /** @brief [SeatSessionTest] 다시 온 음성 패킷은 버리고, 넘겨받은 쪽은 흐름 · 순번 · 감쇠를 그대로 받으며 잘린 메시지는 거절한다 */
 SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected )
 {
-    SeatSessionTestFixture rig;
-    rig.join( 0 );
-    rig._server.flush( 0.0f );
-    rig.deliverToClient( 0 );
+    SeatSessionTestFixture fixture;
+    fixture.join( 0 );
+    fixture._server.flush( 0.0f );
+    fixture.deliverToClient( 0 );
     const vector<uint8> packet( 40, uint8{ 7 } );
-    rig._client.sendVoice( packet );
-    const vector<test::FakeNetPeers::Sent> sentList = rig._clientPeers.takeSent();
+    fixture._client.sendVoice( packet );
+    const vector<test::FakeNetPeers::Sent> sentList = fixture._clientPeers.takeSent();
     SW_REQUIRE_EQUAL( size_t( 1 ), sentList.size() );
-    SW_EXPECT_TRUE( rig._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( rig._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._server.takeVoice().size() );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._server.takeVoice().size() );
 
     SeatVoiceBlock block;
     block._bytes    = packet;
@@ -215,14 +215,14 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     block._seat     = 0;
     block._epoch    = 3;
     block._sequence = 9;
-    rig._server.sendHeard( 1, block );
-    vector<test::FakeNetPeers::Sent> heardSentList = rig._serverPeers.takeSent();
+    fixture._server.sendHeard( 1, block );
+    vector<test::FakeNetPeers::Sent> heardSentList = fixture._serverPeers.takeSent();
     SW_REQUIRE_EQUAL( size_t( 1 ), heardSentList.size() );
     vector<uint8> truncated = heardSentList[0]._bytes;
     truncated.resize( truncated.size() / 2 );
-    SW_EXPECT_TRUE( rig._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( rig._client.handleMessage( 0, heardSentList[0]._bytes ) == NetHandleResult::Handled );
-    const vector<SeatVoiceBlock> heardList = rig._client.takeHeard();
+    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, heardSentList[0]._bytes ) == NetHandleResult::Handled );
+    const vector<SeatVoiceBlock> heardList = fixture._client.takeHeard();
     SW_REQUIRE_EQUAL( size_t( 1 ), heardList.size() );
     SW_EXPECT_EQUAL( uint32{ 3 }, heardList[0]._epoch );
     SW_EXPECT_EQUAL( uint32{ 9 }, heardList[0]._sequence );

@@ -83,7 +83,7 @@ namespace sw
             template <typename E>
             static bool isEnumerator( int32 value )
             {
-                return EnumNameCache::findEnumName( typeFqn<E>(), static_cast<int64>( value ) ) != nullptr;
+                return EnumNameCache::findEnumName( typeFullyQualifiedName<E>(), static_cast<int64>( value ) ) != nullptr;
             }
 
             static bool failParam( GimmickNodeContext& context, const utf8* pMessage )

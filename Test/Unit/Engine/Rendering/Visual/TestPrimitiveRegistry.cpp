@@ -309,17 +309,17 @@ namespace
         uint32             _callCount{ 0 };
     };
 
-    Component* asComponent( WaiterTestItem& probe )
+    Component* asComponent( WaiterTestItem& testItem )
     {
-        return reinterpret_cast<Component*>( &probe );
+        return reinterpret_cast<Component*>( &testItem );
     }
 
     /** @brief 자기를 빼고 다 받았다고 답합니다(함수 안에서 자기 컴포넌트를 내리는 경우). */
     bool removeSelfAndFinish( Component& component, GameSeconds /*deltaTime*/ )
     {
-        WaiterTestItem& probe = reinterpret_cast<WaiterTestItem&>( component );
-        ++probe._callCount;
-        probe._pRegistry->removeAssetWaiter( &component );
+        WaiterTestItem& testItem = reinterpret_cast<WaiterTestItem&>( component );
+        ++testItem._callCount;
+        testItem._pRegistry->removeAssetWaiter( &component );
         return false;
     }
 
@@ -339,8 +339,8 @@ namespace
 
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
-        RampTestItem& probe = reinterpret_cast<RampTestItem&>( component );
-        return MeshComponent::stepFadeRamp( probe._appearance, probe._rate, deltaTime.count() );
+        RampTestItem& testItem = reinterpret_cast<RampTestItem&>( component );
+        return MeshComponent::stepFadeRamp( testItem._appearance, testItem._rate, deltaTime.count() );
     }
 } // namespace
 

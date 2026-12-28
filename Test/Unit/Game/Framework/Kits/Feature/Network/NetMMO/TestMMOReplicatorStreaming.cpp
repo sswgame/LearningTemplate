@@ -575,59 +575,59 @@ namespace
 SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWithoutDuplicateSpawn )
 {
     using Rig = NetMMOStreamingFixture;
-    Rig rig;
-    SW_REQUIRE_TRUE( rig.initialize() );
-    const MMOSceneClientWorld worldA( rig._clientSceneA );
-    const MMOSceneClientWorld worldB( rig._clientSceneB );
-    SW_REQUIRE_TRUE( rig._views[0].setWorld( worldA, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
-    SW_REQUIRE_TRUE( rig._views[1].setWorld( worldB, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
+    Rig fixture;
+    SW_REQUIRE_TRUE( fixture.initialize() );
+    const MMOSceneClientWorld worldA( fixture._clientSceneA );
+    const MMOSceneClientWorld worldB( fixture._clientSceneB );
+    SW_REQUIRE_TRUE( fixture._views[0].setWorld( worldA, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
+    SW_REQUIRE_TRUE( fixture._views[1].setWorld( worldB, MMOReplicatorStreamingTestInternal::makeViewConfig() ) );
 
     // 1) A 는 셀 0(x 5), B 는 셀 7(x 150). B 의 클라이언트 씬은 아직 스트리밍하지 않는다(셀이 늦게 오른다).
-    rig._clientStreams[1] = false;
-    rig.runTicks( 10 );
+    fixture._clientStreams[1] = false;
+    fixture.runTicks( 10 );
     // 서버: A 둘레 25 m = 셀 0 · 1, B 둘레 = 셀 6 · 7 · 8 — 합집합만 올랐다.
-    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ) | ( 1u << 6 ) | ( 1u << 7 ) | ( 1u << 8 ), Rig::collectLoadedMask( rig._serverScene ) );
-    SW_EXPECT_EQUAL( 2, rig._server.getVisibleCount( 0 ) ); // 자기 + 셀 0 상자
-    SW_EXPECT_EQUAL( 2, rig._server.getVisibleCount( 1 ) ); // 자기 + 셀 7 상자
-    SW_EXPECT_TRUE( rig._views[0].findNetObject( Rig::kAvatarA ) != nullptr );
-    SW_EXPECT_TRUE( rig._views[0].findNetObject( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
-    const MMONetObject* pCrate0 = rig._views[0].findNetObject( Rig::kStaticBase + 1 );
+    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ) | ( 1u << 6 ) | ( 1u << 7 ) | ( 1u << 8 ), Rig::collectLoadedMask( fixture._serverScene ) );
+    SW_EXPECT_EQUAL( 2, fixture._server.getVisibleCount( 0 ) ); // 자기 + 셀 0 상자
+    SW_EXPECT_EQUAL( 2, fixture._server.getVisibleCount( 1 ) ); // 자기 + 셀 7 상자
+    SW_EXPECT_TRUE( fixture._views[0].findNetObject( Rig::kAvatarA ) != nullptr );
+    SW_EXPECT_TRUE( fixture._views[0].findNetObject( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
+    const MMONetObject* pCrate0 = fixture._views[0].findNetObject( Rig::kStaticBase + 1 );
     SW_REQUIRE_TRUE( pCrate0 != nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
     // 묶인 것은 클라이언트 A 씬이 셀 0 에서 지은 그 상자다(새 오브젝트가 아니다).
     SW_EXPECT_TRUE( worldA.findStaticObject( 1 ) != 0 );
-    SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._eventLists[0], Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( fixture._eventLists[0], Rig::kStaticBase + 1 ) );
     // B 는 셀 7 이 오르지 않아 자기 아바타 · 셀 7 상자를 보류 중이다.
-    SW_EXPECT_EQUAL( 0, rig._views[1].getNetObjectCount() );
-    SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( rig._views[1] ) );
+    SW_EXPECT_EQUAL( 0, fixture._views[1].getNetObjectCount() );
+    SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( fixture._views[1] ) );
 
     // 2) B 의 셀이 오르면 보류가 풀려 보인다.
-    rig._clientStreams[1] = true;
-    rig.runTicks( 3 );
-    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( rig._views[1] ) );
-    SW_EXPECT_TRUE( rig._views[1].findNetObject( Rig::kAvatarB ) != nullptr );
-    SW_EXPECT_TRUE( rig._views[1].findNetObject( Rig::kAvatarA ) == nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[1], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 8 ) );
+    fixture._clientStreams[1] = true;
+    fixture.runTicks( 3 );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( fixture._views[1] ) );
+    SW_EXPECT_TRUE( fixture._views[1].findNetObject( Rig::kAvatarB ) != nullptr );
+    SW_EXPECT_TRUE( fixture._views[1].findNetObject( Rig::kAvatarA ) == nullptr );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[1], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 8 ) );
 
     // 3) B 가 경계를 넘어 A 곁(x 14, 셀 0)으로 온다. 서버 셀은 A · B 둘레 합집합(셀 0 · 1)로 줄고, 셀 7 상자는 풀린다.
-    rig._avatars[1] = float3{ 14.0f, 0.0f, 10.0f };
-    rig.runTicks( 10 );
-    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Rig::collectLoadedMask( rig._serverScene ) );
-    SW_EXPECT_TRUE( rig._views[0].findNetObject( Rig::kAvatarB ) != nullptr );
-    SW_EXPECT_TRUE( rig._views[1].findNetObject( Rig::kAvatarA ) != nullptr );
-    SW_EXPECT_TRUE( rig._views[1].findNetObject( Rig::kStaticBase + 8 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[1], MMOClientEvent::Type::Unbound, Rig::kStaticBase + 8 ) );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
-    SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._eventLists[1], Rig::kStaticBase + 1 ) );
+    fixture._avatars[1] = float3{ 14.0f, 0.0f, 10.0f };
+    fixture.runTicks( 10 );
+    SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Rig::collectLoadedMask( fixture._serverScene ) );
+    SW_EXPECT_TRUE( fixture._views[0].findNetObject( Rig::kAvatarB ) != nullptr );
+    SW_EXPECT_TRUE( fixture._views[1].findNetObject( Rig::kAvatarA ) != nullptr );
+    SW_EXPECT_TRUE( fixture._views[1].findNetObject( Rig::kStaticBase + 8 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[1], MMOClientEvent::Type::Unbound, Rig::kStaticBase + 8 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( fixture._eventLists[1], Rig::kStaticBase + 1 ) );
     // 중복 스폰 0: 상자는 어느 클라이언트에서도 Entered 가 아니고, A 의 셀 0 상자는 B 가 와도 다시 묶이지 않으며, 아바타는 한 번씩만 들어왔다.
     for ( int32 index = 0; index < Rig::kClientCount; ++index )
     {
-        SW_EXPECT_EQUAL( 0, rig.countStaticSpawns( index ) );
-        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[index], MMOClientEvent::Type::Entered, Rig::kAvatarA ) );
-        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[index], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
+        SW_EXPECT_EQUAL( 0, fixture.countStaticSpawns( index ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[index], MMOClientEvent::Type::Entered, Rig::kAvatarA ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[index], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
     }
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._eventLists[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( fixture._eventLists[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
 }
 
 SW_TEST_FILE_END()

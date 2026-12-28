@@ -122,14 +122,14 @@ namespace
 
 SW_TEST_CASE( HousingPartCatalogTest, LoadsPartsSocketsAndReplacement )
 {
-    HousingFixture rig;
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( rig._catalog.getParts().size() ) );
-    const HousingPartDef* pWall = rig._catalog.findPart( hashed_string( "wall" ) );
+    HousingFixture fixture;
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( fixture._catalog.getParts().size() ) );
+    const HousingPartDef* pWall = fixture._catalog.findPart( hashed_string( "wall" ) );
     SW_REQUIRE_TRUE( pWall != nullptr );
     SW_EXPECT_TRUE( pWall->_layer == HousingPartLayer::Structure );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( pWall->_sockets.size() ) );
-    SW_EXPECT_TRUE( rig._catalog.findReplacement( hashed_string( "cot" ) ) == rig._catalog.findPart( hashed_string( "bed" ) ) );
-    SW_EXPECT_TRUE( rig._catalog.findPart( hashed_string( "table" ) )->_bFreePlacement );
+    SW_EXPECT_TRUE( fixture._catalog.findReplacement( hashed_string( "cot" ) ) == fixture._catalog.findPart( hashed_string( "bed" ) ) );
+    SW_EXPECT_TRUE( fixture._catalog.findPart( hashed_string( "table" ) )->_bFreePlacement );
 }
 
 // 스냅 지점 검증(에디터 저작의 정본): 점유 상자 밖의 소켓, 아무 부품에도 없는 소켓 종류, 판보다 높은 최소 판은 파일 전체를 거절한다.
@@ -159,14 +159,14 @@ SW_TEST_CASE( HousingPartCatalogTest, RefusesBadSnapPointsAndVersions )
 // 격자: 90 도로 맞추고 돌린 점유 칸의 왼쪽 아래 칸을 반올림한다. 2 x 1 탁자를 80 도로 들면 1 x 2 로 선다.
 SW_TEST_CASE( HousingLayoutTest, GridSnapRoundsCellsAndQuarterTurns )
 {
-    HousingFixture          rig;
-    const HousingPlacementValidation flat = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
+    HousingFixture          fixture;
+    const HousingPlacementValidation flat = fixture._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 10.0f ) );
     SW_EXPECT_NEAR( 2.0f, flat._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.5f, flat._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, flat._transform._yaw, 1.0e-5f );
     SW_EXPECT_TRUE( flat._result == HousingPlaceResult::NoSupport ); // 바닥이 없다
 
-    const HousingPlacementValidation turned = rig._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
+    const HousingPlacementValidation turned = fixture._layout.evaluate( HousingFixture::makeCandidate( "table", 2.3f, 1.2f, 0, 80.0f ) );
     SW_EXPECT_NEAR( 2.5f, turned._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, turned._transform._position._y, 1.0e-5f );
     SW_EXPECT_NEAR( MathUtil::kHalfPi, turned._transform._yaw, 1.0e-5f );
@@ -179,18 +179,18 @@ SW_TEST_CASE( HousingLayoutTest, GridSnapRoundsCellsAndQuarterTurns )
 // 소켓: 문이 벽 끝 소켓에 자기 소켓을 맞춰 붙는다(발하임식 점 대 점). 날 자리가 반지름 밖이면 격자로 간다.
 SW_TEST_CASE( HousingLayoutTest, DoorSnapsToWallEndSocket )
 {
-    HousingFixture rig;
-    rig.layFloors( 4 );
+    HousingFixture fixture;
+    fixture.layFloors( 4 );
     uint32 wallID = 0;
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), wallID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), wallID ) == HousingPlaceResult::Ok );
 
-    const HousingPlacementValidation snapped = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
+    const HousingPlacementValidation snapped = fixture._layout.evaluate( HousingFixture::makeCandidate( "door", 1.3f, 0.6f, 0, 0.0f ) );
     SW_EXPECT_TRUE( snapped._result == HousingPlaceResult::Ok );
     SW_EXPECT_EQUAL( wallID, snapped._socketPlacementID );
     SW_EXPECT_NEAR( 1.5f, snapped._transform._position._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, snapped._transform._position._y, 1.0e-5f );
 
-    const HousingPlacementValidation far = rig._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
+    const HousingPlacementValidation far = fixture._layout.evaluate( HousingFixture::makeCandidate( "door", 3.4f, 2.6f, 0, 0.0f ) );
     SW_EXPECT_EQUAL( 0u, far._socketPlacementID );
     SW_EXPECT_NEAR( 3.5f, far._transform._position._x, 1.0e-5f );
 }
@@ -217,20 +217,20 @@ SW_TEST_CASE( HousingLayoutTest, FreePlacementNeedsPlotAndPart )
 // 옛 접기(몫을 floor 로 곱해 빼기)는 요 1.5213715e7 라디안을 -1 로 접어 자유 배치가 범위 밖 요를 저장했다.
 SW_TEST_CASE( HousingLayoutTest, HugeRawTransformIsRefusedOrFolded )
 {
-    HousingFixture rig( true );
-    rig.layFloors( 4 );
-    SW_EXPECT_TRUE( rig.place( "floor", 1.0e30f, 0.5f ) == HousingPlaceResult::OutOfPlot );
-    SW_EXPECT_TRUE( rig.place( "floor", -1.0e30f, -1.0e30f ) == HousingPlaceResult::OutOfPlot );
-    SW_EXPECT_TRUE( rig.place( "table", 1.0e30f, 2.0f, 0, 0.0f, HousingPlacementMode::Free ) == HousingPlaceResult::OutOfPlot );
+    HousingFixture fixture( true );
+    fixture.layFloors( 4 );
+    SW_EXPECT_TRUE( fixture.place( "floor", 1.0e30f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( fixture.place( "floor", -1.0e30f, -1.0e30f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( fixture.place( "table", 1.0e30f, 2.0f, 0, 0.0f, HousingPlacementMode::Free ) == HousingPlaceResult::OutOfPlot );
 
     HousingCandidate freeCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f, HousingPlacementMode::Free );
     freeCandidate._transform._yaw  = 1.5213715e7f;
-    const HousingPlacementValidation free   = rig._layout.evaluate( freeCandidate );
+    const HousingPlacementValidation free   = fixture._layout.evaluate( freeCandidate );
     SW_EXPECT_TRUE( 0.0f <= free._transform._yaw && free._transform._yaw < MathUtil::kTwoPi );
 
     HousingCandidate gridCandidate = HousingFixture::makeCandidate( "table", 2.0f, 2.0f, 0, 0.0f );
     gridCandidate._transform._yaw  = 1.0e30f;
-    const HousingPlacementValidation grid   = rig._layout.evaluate( gridCandidate );
+    const HousingPlacementValidation grid   = fixture._layout.evaluate( gridCandidate );
     SW_EXPECT_TRUE( 0.0f <= grid._transform._yaw && grid._transform._yaw < MathUtil::kTwoPi );
 }
 
@@ -238,43 +238,43 @@ SW_TEST_CASE( HousingLayoutTest, HugeRawTransformIsRefusedOrFolded )
 
 SW_TEST_CASE( HousingLayoutTest, RefusalsNameTheReason )
 {
-    HousingFixture rig;
-    SW_EXPECT_TRUE( rig.place( "sofa", 0.5f, 0.5f ) == HousingPlaceResult::UnknownPart );
-    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
-    SW_EXPECT_TRUE( rig.place( "floor", 0.5f, 0.5f, 2 ) == HousingPlaceResult::BadLevel );
-    SW_EXPECT_TRUE( rig.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::NoSupport );
-    rig.layFloors( 3 );
-    SW_EXPECT_TRUE( rig.place( "floor", 0.5f, 0.5f ) == HousingPlaceResult::Overlap );
-    SW_EXPECT_TRUE( rig.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig.place( "wall", 1.5f, 0.5f ) == HousingPlaceResult::Overlap );       // 구조물과 가구는 칸을 나누지 않는다
-    SW_EXPECT_TRUE( rig.place( "floor", 2.5f, 2.5f, 1 ) == HousingPlaceResult::NoSupport ); // 받칠 벽이 없다
-    SW_EXPECT_TRUE( rig.place( "wall", 2.5f, 2.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig.place( "floor", 2.5f, 2.5f, 1 ) == HousingPlaceResult::Ok );
+    HousingFixture fixture;
+    SW_EXPECT_TRUE( fixture.place( "sofa", 0.5f, 0.5f ) == HousingPlaceResult::UnknownPart );
+    SW_EXPECT_TRUE( fixture.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( fixture.place( "floor", 0.5f, 0.5f, 2 ) == HousingPlaceResult::BadLevel );
+    SW_EXPECT_TRUE( fixture.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::NoSupport );
+    fixture.layFloors( 3 );
+    SW_EXPECT_TRUE( fixture.place( "floor", 0.5f, 0.5f ) == HousingPlaceResult::Overlap );
+    SW_EXPECT_TRUE( fixture.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture.place( "wall", 1.5f, 0.5f ) == HousingPlaceResult::Overlap );       // 구조물과 가구는 칸을 나누지 않는다
+    SW_EXPECT_TRUE( fixture.place( "floor", 2.5f, 2.5f, 1 ) == HousingPlaceResult::NoSupport ); // 받칠 벽이 없다
+    SW_EXPECT_TRUE( fixture.place( "wall", 2.5f, 2.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture.place( "floor", 2.5f, 2.5f, 1 ) == HousingPlaceResult::Ok );
 }
 
 // ---- 비용 · 회수 · 받침 ----
 
 SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
 {
-    HousingFixture rig;
-    rig._wallet.setBalance( hashed_string( "Gold" ), 100 );
+    HousingFixture fixture;
+    fixture._wallet.setBalance( hashed_string( "Gold" ), 100 );
     uint32 floorID = 0;
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f ), floorID ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 95, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig._layout.remove( floorID ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 97, static_cast<int32>( rig.getFunds() ) ); // 5 의 절반 내림 = 2
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f ), floorID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 95, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture._layout.remove( floorID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 97, static_cast<int32>( fixture.getFunds() ) ); // 5 의 절반 내림 = 2
 
-    rig.layFloors( 2 );
-    rig._wallet.setBalance( hashed_string( "Gold" ), 10 );
-    SW_EXPECT_TRUE( rig._layout.evaluate( HousingFixture::makeCandidate( "bed", 1.0f, 1.0f, 0, 0.0f ) )._result == HousingPlaceResult::NotEnoughFunds );
-    SW_EXPECT_TRUE( rig.place( "bed", 1.0f, 1.0f ) == HousingPlaceResult::NotEnoughFunds );
-    SW_EXPECT_EQUAL( 10, static_cast<int32>( rig.getFunds() ) );
+    fixture.layFloors( 2 );
+    fixture._wallet.setBalance( hashed_string( "Gold" ), 10 );
+    SW_EXPECT_TRUE( fixture._layout.evaluate( HousingFixture::makeCandidate( "bed", 1.0f, 1.0f, 0, 0.0f ) )._result == HousingPlaceResult::NotEnoughFunds );
+    SW_EXPECT_TRUE( fixture.place( "bed", 1.0f, 1.0f ) == HousingPlaceResult::NotEnoughFunds );
+    SW_EXPECT_EQUAL( 10, static_cast<int32>( fixture.getFunds() ) );
 
-    rig._wallet.setBalance( hashed_string( "Gold" ), 1000 );
-    SW_REQUIRE_TRUE( rig.place( "bed", 1.0f, 1.0f ) == HousingPlaceResult::Ok );
-    const uint32 underBed = rig._layout.getPlacements().front()._placementID;
-    SW_EXPECT_TRUE( rig._layout.remove( underBed ) == HousingPlaceResult::SupportsOthers );
-    SW_EXPECT_TRUE( rig._layout.move( underBed, HousingTransform{
+    fixture._wallet.setBalance( hashed_string( "Gold" ), 1000 );
+    SW_REQUIRE_TRUE( fixture.place( "bed", 1.0f, 1.0f ) == HousingPlaceResult::Ok );
+    const uint32 underBed = fixture._layout.getPlacements().front()._placementID;
+    SW_EXPECT_TRUE( fixture._layout.remove( underBed ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( fixture._layout.move( underBed, HousingTransform{
                                                     float2{ 4.5f, 4.5f },
                                                     0, 0.0f
     },
@@ -284,37 +284,37 @@ SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
 // 받침은 제 발자국 칸에 걸친 것만 본다: 위층 바닥을 받치는 벽 · 벽을 받치는 바닥은 못 치우고, 얹힌 것이 없는 벽과 맨 위층 벽은 치운다.
 SW_TEST_CASE( HousingLayoutTest, SupportIsJudgedOnThePartsOwnCells )
 {
-    HousingFixture rig;
-    rig.layFloors( 3 );
+    HousingFixture fixture;
+    fixture.layFloors( 3 );
     uint32 heldWall   = 0;
     uint32 freeWall   = 0;
     uint32 upperFloor = 0;
     uint32 topWall    = 0;
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), heldWall ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 2.5f, 2.5f, 0, 0.0f ), freeWall ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 1, 0.0f ), upperFloor ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 1, 0.0f ), topWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 0, 0.0f ), heldWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "wall", 2.5f, 2.5f, 0, 0.0f ), freeWall ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 1, 0.0f ), upperFloor ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "wall", 0.5f, 0.5f, 1, 0.0f ), topWall ) == HousingPlaceResult::Ok );
 
-    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::SupportsOthers );
-    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::SupportsOthers );
-    SW_EXPECT_TRUE( rig._layout.remove( freeWall ) == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.remove( topWall ) == HousingPlaceResult::Ok ); // 맨 위층 구조물 위에는 층이 없다
-    SW_EXPECT_TRUE( rig._layout.remove( upperFloor ) == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.remove( heldWall ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( heldWall ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( fixture._layout.remove( upperFloor ) == HousingPlaceResult::SupportsOthers );
+    SW_EXPECT_TRUE( fixture._layout.remove( freeWall ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( topWall ) == HousingPlaceResult::Ok ); // 맨 위층 구조물 위에는 층이 없다
+    SW_EXPECT_TRUE( fixture._layout.remove( upperFloor ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( heldWall ) == HousingPlaceResult::Ok );
 }
 
 // 꾸밈 점수는 지금 놓인 부품의 합이다 — 치우면 빠지고 되돌리면 돌아온다.
 SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
 {
-    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold"><Part id="rug" name="Rug" prefab="r.prefab.xml" layer="Floor" decor="3"/></HousingPartCatalog>)" );
-    SW_EXPECT_EQUAL( 0, rig._layout.computeDecorScore() );
-    SW_REQUIRE_TRUE( rig.place( "rug", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig.place( "rug", 1.5f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
-    SW_EXPECT_TRUE( rig._layout.remove( rig._layout.getPlacements().front()._placementID ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 3, rig._layout.computeDecorScore() );
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
+    HousingFixture fixture( false, R"(<HousingPartCatalog currency="Gold"><Part id="rug" name="Rug" prefab="r.prefab.xml" layer="Floor" decor="3"/></HousingPartCatalog>)" );
+    SW_EXPECT_EQUAL( 0, fixture._layout.computeDecorScore() );
+    SW_REQUIRE_TRUE( fixture.place( "rug", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture.place( "rug", 1.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, fixture._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( fixture._layout.remove( fixture._layout.getPlacements().front()._placementID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 3, fixture._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, fixture._layout.computeDecorScore() );
 }
 
 // ---- 부지 구매 · 확장 ----
@@ -322,44 +322,44 @@ SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
 // 값을 내야 차지하고, 확장은 다음 단계를 사며 공유 땅의 새 칸이 남의 것이면 값도 크기도 그대로다. 넓힌 크기는 세이브를 따라온다.
 SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
 {
-    HousingFixture rig;
-    rig._settings._price         = 100;
-    rig._settings._expansions = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
-    SW_REQUIRE_TRUE( rig._settings.isExpansionOrdered() );
-    rig._layout.initialize( rig._settings, rig._catalog, rig._wallet );
+    HousingFixture fixture;
+    fixture._settings._price         = 100;
+    fixture._settings._expansions = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
+    SW_REQUIRE_TRUE( fixture._settings.isExpansionOrdered() );
+    fixture._layout.initialize( fixture._settings, fixture._catalog, fixture._wallet );
     LandRegistry land;
     land.initialize( 8, 8, 1.0f, AbsolutePosition{} );
-    SW_REQUIRE_TRUE( rig._layout.claimLand( land, int2{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( fixture._layout.claimLand( land, int2{ 0, 0 } ) );
     LandBinding neighbor;
     neighbor.link( land, int2{ 0, 0 }, hashed_string( "neighbor" ) );
     SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) );
 
-    SW_EXPECT_TRUE( rig._layout.buyPlot() == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
-    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::LandTaken );
-    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_EQUAL( 6, rig._layout.getSizeX() );
+    SW_EXPECT_TRUE( fixture._layout.buyPlot() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( fixture._layout.expand() == HousingPlaceResult::LandTaken );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_EQUAL( 6, fixture._layout.getSizeX() );
 
     neighbor.releaseRect( 7, 0, 7, 0 );
-    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 600, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_EQUAL( 8, rig._layout.getSizeX() );
-    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 600, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_EQUAL( 8, fixture._layout.getSizeX() );
+    SW_EXPECT_TRUE( fixture.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
     SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandTraversal::Walkable ) ); // 새 칸은 부지의 것이다
-    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::NotEnoughFunds );
+    SW_EXPECT_TRUE( fixture._layout.expand() == HousingPlaceResult::NotEnoughFunds );
 
-    const vector<uint8> bytes = HousingFixture::save( rig._layout );
+    const vector<uint8> bytes = HousingFixture::save( fixture._layout );
     HousingFixture      loaded;
-    loaded._layout.initialize( rig._settings, loaded._catalog, loaded._wallet );
+    loaded._layout.initialize( fixture._settings, loaded._catalog, loaded._wallet );
     SW_REQUIRE_TRUE( HousingFixture::load( loaded._layout, bytes ) );
     SW_EXPECT_EQUAL( 8, loaded._layout.getSizeX() );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( loaded._layout.getPlacements().size() ) );
 
-    rig._wallet.setBalance( hashed_string( "Gold" ), 900 );
-    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::MaxExpansion );
-    rig._layout.releaseLand();
+    fixture._wallet.setBalance( hashed_string( "Gold" ), 900 );
+    SW_EXPECT_TRUE( fixture._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.expand() == HousingPlaceResult::MaxExpansion );
+    fixture._layout.releaseLand();
     SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandTraversal::Walkable ) ); // 넓힌 칸까지 돌려놓았다
 }
 
@@ -368,59 +368,59 @@ SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
 // 이력은 편집의 역이고 값도 그대로 되돌린다. 되돌린 배치는 같은 안정 id 로 돌아온다. 새 편집은 다시 할 것을 버린다.
 SW_TEST_CASE( HousingLayoutTest, UndoRedoRestoresPlacementsAndFunds )
 {
-    HousingFixture rig;
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::NothingToUndo );
+    HousingFixture fixture;
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::NothingToUndo );
     uint32 floorID = 0;
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f ), floorID ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.move( floorID, HousingTransform{
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f ), floorID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.move( floorID, HousingTransform{
                                                     float2{ 1.4f, 0.6f },
                                                     0, 0.0f
     },
                                        HousingPlacementMode::Grid ) == HousingPlaceResult::Ok );
-    SW_EXPECT_NEAR( 1.5f, rig._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
-    SW_EXPECT_EQUAL( 995, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_NEAR( 1.5f, fixture._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 995, static_cast<int32>( fixture.getFunds() ) );
 
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok ); // 옮기기
-    SW_EXPECT_NEAR( 0.5f, rig._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok ); // 놓기 — 낸 값 전부
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rig._layout.getPlacements().size() ) );
-    SW_EXPECT_EQUAL( 1000, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::NothingToUndo );
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::Ok ); // 옮기기
+    SW_EXPECT_NEAR( 0.5f, fixture._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::Ok ); // 놓기 — 낸 값 전부
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( fixture._layout.getPlacements().size() ) );
+    SW_EXPECT_EQUAL( 1000, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::NothingToUndo );
 
-    SW_EXPECT_TRUE( rig._layout.redo() == HousingPlaceResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.redo() == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.findPlacement( floorID ) != nullptr );
-    SW_EXPECT_NEAR( 1.5f, rig._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
-    SW_EXPECT_EQUAL( 995, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig._layout.redo() == HousingPlaceResult::NothingToRedo );
+    SW_EXPECT_TRUE( fixture._layout.redo() == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.redo() == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.findPlacement( floorID ) != nullptr );
+    SW_EXPECT_NEAR( 1.5f, fixture._layout.findPlacement( floorID )->_transform._position._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 995, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture._layout.redo() == HousingPlaceResult::NothingToRedo );
 
-    SW_REQUIRE_TRUE( rig._layout.remove( floorID ) == HousingPlaceResult::Ok );
-    SW_EXPECT_EQUAL( 997, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok ); // 치우기 — 돌려받은 값을 다시 낸다
-    SW_EXPECT_EQUAL( 995, static_cast<int32>( rig.getFunds() ) );
-    SW_EXPECT_TRUE( rig._layout.findPlacement( floorID ) != nullptr );
-    SW_EXPECT_TRUE( rig._layout.canRedo() );
-    SW_EXPECT_TRUE( rig.place( "floor", 3.5f, 3.5f ) == HousingPlaceResult::Ok );
-    SW_EXPECT_FALSE( rig._layout.canRedo() );
-    SW_EXPECT_EQUAL( 2u, rig._layout.getPlacements().back()._placementID ); // id 는 다시 쓰지 않는다
+    SW_REQUIRE_TRUE( fixture._layout.remove( floorID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 997, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture._layout.undo() == HousingPlaceResult::Ok ); // 치우기 — 돌려받은 값을 다시 낸다
+    SW_EXPECT_EQUAL( 995, static_cast<int32>( fixture.getFunds() ) );
+    SW_EXPECT_TRUE( fixture._layout.findPlacement( floorID ) != nullptr );
+    SW_EXPECT_TRUE( fixture._layout.canRedo() );
+    SW_EXPECT_TRUE( fixture.place( "floor", 3.5f, 3.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_FALSE( fixture._layout.canRedo() );
+    SW_EXPECT_EQUAL( 2u, fixture._layout.getPlacements().back()._placementID ); // id 는 다시 쓰지 않는다
 }
 
 // ---- 저장 · 불러오기 ----
 
 SW_TEST_CASE( HousingLayoutTest, SaveLoadRoundTripsStableIDs )
 {
-    HousingFixture rig;
-    rig.layFloors( 3 );
-    SW_REQUIRE_TRUE( rig.place( "wall", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig.place( "floor", 0.5f, 0.5f, 1 ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig.place( "table", 2.3f, 1.2f, 0, 80.0f ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.remove( 5 ) == HousingPlaceResult::Ok ); // 가운데가 빈 id 가 남는다
-    const vector<uint8> bytes = HousingFixture::save( rig._layout );
+    HousingFixture fixture;
+    fixture.layFloors( 3 );
+    SW_REQUIRE_TRUE( fixture.place( "wall", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture.place( "floor", 0.5f, 0.5f, 1 ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture.place( "table", 2.3f, 1.2f, 0, 80.0f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.remove( 5 ) == HousingPlaceResult::Ok ); // 가운데가 빈 id 가 남는다
+    const vector<uint8> bytes = HousingFixture::save( fixture._layout );
 
     HousingFixture loaded;
     SW_REQUIRE_TRUE( HousingFixture::load( loaded._layout, bytes ) );
-    SW_EXPECT_EQUAL( rig._layout.getPlacements().size(), loaded._layout.getPlacements().size() );
-    SW_EXPECT_EQUAL( rig._layout.getNextPlacementID(), loaded._layout.getNextPlacementID() );
+    SW_EXPECT_EQUAL( fixture._layout.getPlacements().size(), loaded._layout.getPlacements().size() );
+    SW_EXPECT_EQUAL( fixture._layout.getNextPlacementID(), loaded._layout.getNextPlacementID() );
     SW_EXPECT_TRUE( loaded._layout.findPlacement( 5 ) == nullptr );
     SW_EXPECT_FALSE( loaded._layout.canUndo() ); // 이력은 싣지 않는다
     SW_EXPECT_TRUE( HousingFixture::save( loaded._layout ) == bytes );
@@ -430,11 +430,11 @@ SW_TEST_CASE( HousingLayoutTest, SaveLoadRoundTripsStableIDs )
 // 다른 부지 · 없는 부품 · 읽지 못하는 판 · 지금 규칙을 어기는 배치는 거절하고 상태를 그대로 둔다. 지운 부품은 이어받은 부품으로 읽는다.
 SW_TEST_CASE( HousingLayoutTest, LoadRefusesMismatchesAndFollowsReplacement )
 {
-    HousingFixture rig;
-    rig.layFloors( 2 );
-    SW_REQUIRE_TRUE( rig.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig.place( "bed", 4.0f, 4.0f ) == HousingPlaceResult::NoSupport );
-    const vector<uint8> bytes = HousingFixture::save( rig._layout );
+    HousingFixture fixture;
+    fixture.layFloors( 2 );
+    SW_REQUIRE_TRUE( fixture.place( "table", 1.0f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture.place( "bed", 4.0f, 4.0f ) == HousingPlaceResult::NoSupport );
+    const vector<uint8> bytes = HousingFixture::save( fixture._layout );
 
     HousingFixture otherPlot;
     otherPlot._settings._plotID = hashed_string( "barn" );
@@ -505,23 +505,23 @@ SW_TEST_CASE( HousingLayoutTest, PlotClaimsItsCellsOnTheSharedLand )
 /** @brief [HousingLayoutTest] 조준 광선은 그 층의 바닥 평면(층 × 층 높이)과 만나는 XZ 로 내려온다. 평면과 나란하거나 평면이 뒤에 있으면 false 이고 출력을 건드리지 않는다. */
 SW_TEST_CASE( HousingLayoutTest, RayProjectsOntoTheLevelFloor )
 {
-    HousingFixture rig; // 층 높이 3
+    HousingFixture fixture; // 층 높이 3
     const float3   origin{ 1.0f, 6.0f, 2.0f };
     float2         position{ -1.0f, -1.0f };
 
     // 아래로 45 도: 1 층 바닥(y 0)까지 6 내려가는 동안 x 로 6 간다(방향은 정규화하지 않아도 된다)
-    SW_REQUIRE_TRUE( rig._layout.projectRay( origin, float3{ 1.0f, -1.0f, 0.0f }, 0, position ) );
+    SW_REQUIRE_TRUE( fixture._layout.projectRay( origin, float3{ 1.0f, -1.0f, 0.0f }, 0, position ) );
     SW_EXPECT_NEAR( 7.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 2.0f, position._y, 1.0e-4f );
 
     // 2 층 바닥(y 3)에서는 그 절반만 간다
-    SW_REQUIRE_TRUE( rig._layout.projectRay( origin, float3{ 1.0f, -1.0f, 0.0f }, 1, position ) );
+    SW_REQUIRE_TRUE( fixture._layout.projectRay( origin, float3{ 1.0f, -1.0f, 0.0f }, 1, position ) );
     SW_EXPECT_NEAR( 4.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 2.0f, position._y, 1.0e-4f );
 
     position = float2{ -1.0f, -1.0f };
-    SW_EXPECT_FALSE( rig._layout.projectRay( origin, float3{ 1.0f, 0.0f, 0.0f }, 0, position ) ); // 바닥과 나란하다
-    SW_EXPECT_FALSE( rig._layout.projectRay( origin, float3{ 0.0f, 1.0f, 0.0f }, 0, position ) ); // 바닥이 뒤에 있다
+    SW_EXPECT_FALSE( fixture._layout.projectRay( origin, float3{ 1.0f, 0.0f, 0.0f }, 0, position ) ); // 바닥과 나란하다
+    SW_EXPECT_FALSE( fixture._layout.projectRay( origin, float3{ 0.0f, 1.0f, 0.0f }, 0, position ) ); // 바닥이 뒤에 있다
     SW_EXPECT_NEAR( -1.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, position._y, 1.0e-4f );
 }
@@ -529,8 +529,8 @@ SW_TEST_CASE( HousingLayoutTest, RayProjectsOntoTheLevelFloor )
 /** @brief [HousingLayoutTest] 벽으로 닫힌 바닥 덩어리만 방이고, 벽이 하나 빠지면 방이 아니다. 방의 쓰임은 안에 든 가구가 정한다 */
 SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
 {
-    HousingFixture rig;
-    rig.layFloors( 4 );
+    HousingFixture fixture;
+    fixture.layFloors( 4 );
     uint32 lastWallID = 0;
     for ( int32 z = 0; z < 4; ++z )
     {
@@ -541,24 +541,24 @@ SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
             if ( bEdgeX == false && bEdgeZ == false )
                 continue;
             const HousingCandidate wall = HousingFixture::makeCandidate( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f, 0, 0.0f );
-            SW_REQUIRE_TRUE( rig._layout.place( wall, lastWallID ) == HousingPlaceResult::Ok );
+            SW_REQUIRE_TRUE( fixture._layout.place( wall, lastWallID ) == HousingPlaceResult::Ok );
         }
     }
-    SW_REQUIRE_TRUE( rig.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
     vector<HousingRoom> rooms;
-    rig._layout.computeRooms( rooms );
+    fixture._layout.computeRooms( rooms );
     SW_REQUIRE_TRUE( rooms.size() == 1 );
     SW_EXPECT_EQUAL( 4, rooms[0]._cellCount );
     SW_EXPECT_EQUAL( 5u, static_cast<uint32>( rooms[0]._placementIDs.size() ) ); // 안쪽 바닥 4 + 침대
     SW_EXPECT_TRUE( rooms[0].hasFunction( HousingFurnitureFunction::Bed ) );
     SW_EXPECT_FALSE( rooms[0].hasFunction( HousingFurnitureFunction::Storage ) );
-    SW_REQUIRE_TRUE( rig._layout.remove( lastWallID ) == HousingPlaceResult::Ok ); // 모서리 벽 — 대각선은 새지 않는다
-    rig._layout.computeRooms( rooms );
+    SW_REQUIRE_TRUE( fixture._layout.remove( lastWallID ) == HousingPlaceResult::Ok ); // 모서리 벽 — 대각선은 새지 않는다
+    fixture._layout.computeRooms( rooms );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rooms.size() ) );
-    const HousingPlacement* pSide = rig._layout.findPlacement( lastWallID - 1 ); // 아래 변의 벽
+    const HousingPlacement* pSide = fixture._layout.findPlacement( lastWallID - 1 ); // 아래 변의 벽
     SW_REQUIRE_TRUE( pSide != nullptr );
-    SW_REQUIRE_TRUE( rig._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
-    rig._layout.computeRooms( rooms );
+    SW_REQUIRE_TRUE( fixture._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
+    fixture._layout.computeRooms( rooms );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( rooms.size() ) );
 }
 
@@ -599,46 +599,46 @@ SW_TEST_CASE( HousingFurnitureStateTest, FurnitureDoesItsJobAndBlocksRemovalWhil
 {
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" name="Wood" maxStack="20"/></ItemCatalog>)", "test" ) );
-    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+    HousingFixture fixture( false, R"(<HousingPartCatalog currency="Gold">
         <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor"/>
         <Part id="lamp" name="Lamp" prefab="p.prefab.xml" prefabOn="q.prefab.xml" function="Light"/>
         <Part id="chair" name="Chair" prefab="p.prefab.xml" function="Seat"/>
         <Part id="chest" name="Chest" prefab="p.prefab.xml" function="Storage" storageSlots="2"/>
         <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
     </HousingPartCatalog>)" );
-    rig.layFloors( 2 );
+    fixture.layFloors( 2 );
     uint32 lampID  = 0;
     uint32 seatID = 0;
     uint32 chestID = 0;
     uint32 bedID   = 0;
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "lamp", 0.5f, 0.5f, 0, 0.0f ), lampID ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chair", 1.5f, 0.5f, 0, 0.0f ), seatID ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chest", 0.5f, 1.5f, 0, 0.0f ), chestID ) == HousingPlaceResult::Ok );
-    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "bed", 1.5f, 1.5f, 0, 0.0f ), bedID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "lamp", 0.5f, 0.5f, 0, 0.0f ), lampID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "chair", 1.5f, 0.5f, 0, 0.0f ), seatID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "chest", 0.5f, 1.5f, 0, 0.0f ), chestID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( fixture._layout.place( HousingFixture::makeCandidate( "bed", 1.5f, 1.5f, 0, 0.0f ), bedID ) == HousingPlaceResult::Ok );
     HousingFurnitureState furnitureState;
-    SW_EXPECT_TRUE( furnitureState.use( rig._layout, lampID, 1 ) == HousingUseResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.findPlacement( lampID )->_bSwitchedOn );
-    SW_EXPECT_TRUE( furnitureState.use( rig._layout, bedID, 1 ) == HousingUseResult::NotInRoom ); // 벽이 없다
+    SW_EXPECT_TRUE( furnitureState.use( fixture._layout, lampID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.findPlacement( lampID )->_bSwitchedOn );
+    SW_EXPECT_TRUE( furnitureState.use( fixture._layout, bedID, 1 ) == HousingUseResult::NotInRoom ); // 벽이 없다
 
-    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok );
-    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::InUse );
-    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok ); // 일어난다
-    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( furnitureState.use( fixture._layout, seatID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( seatID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.use( fixture._layout, seatID, 1 ) == HousingUseResult::Ok ); // 일어난다
+    SW_EXPECT_TRUE( fixture._layout.remove( seatID ) == HousingPlaceResult::Ok );
 
     Inventory bag{ items, 4 };
     SW_EXPECT_EQUAL( 5, bag.addItem( hashed_string( "wood" ), 5 ) );
-    SW_EXPECT_TRUE( furnitureState.deposit( rig._layout, items, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( furnitureState.deposit( fixture._layout, items, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
     SW_EXPECT_EQUAL( 4, furnitureState.getStoredItemCount() );
-    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::InUse );
-    SW_EXPECT_TRUE( furnitureState.withdraw( rig._layout, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( chestID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.withdraw( fixture._layout, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
     SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
-    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( fixture._layout.remove( chestID ) == HousingPlaceResult::Ok );
 }
 
 /** @brief [HousingLayoutTest] 입주 NPC 는 꾸밈 조건을 넘는 침실 하나를 차지하고, 펫 조건이 있으면 파티에 그 펫이 있어야 온다 */
 SW_TEST_CASE( HousingLayoutTest, ResidentsMoveIntoFittingBedrooms )
 {
-    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+    HousingFixture fixture( false, R"(<HousingPartCatalog currency="Gold">
         <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor" decor="1"/>
         <Part id="wall" name="Wall" prefab="p.prefab.xml" layer="Structure"/>
         <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
@@ -646,24 +646,24 @@ SW_TEST_CASE( HousingLayoutTest, ResidentsMoveIntoFittingBedrooms )
         <Resident id="keeper" name="Keeper" requiresPet="pet.a"/>
         <Resident id="guest" name="Guest" minDecor="1"/>
     </HousingPartCatalog>)" );
-    rig.layFloors( 3 );
+    fixture.layFloors( 3 );
     for ( int32 z = 0; z < 3; ++z )
     {
         for ( int32 x = 0; x < 3; ++x )
         {
             const bool bMiddle = x == 1 && z == 1;
             if ( bMiddle == false )
-                SW_REQUIRE_TRUE( rig.place( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f ) == HousingPlaceResult::Ok );
+                SW_REQUIRE_TRUE( fixture.place( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f ) == HousingPlaceResult::Ok );
         }
     }
     vector<const HousingResidentDef*> residentList;
-    rig._layout.computeResidents( {}, residentList );
+    fixture._layout.computeResidents( {}, residentList );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( residentList.size() ) ); // 침대가 없다
-    SW_REQUIRE_TRUE( rig.place( "bed", 1.5f, 1.5f ) == HousingPlaceResult::Ok );
-    rig._layout.computeResidents( {}, residentList );
+    SW_REQUIRE_TRUE( fixture.place( "bed", 1.5f, 1.5f ) == HousingPlaceResult::Ok );
+    fixture._layout.computeResidents( {}, residentList );
     SW_REQUIRE_TRUE( residentList.size() == 1 );
     SW_EXPECT_TRUE( residentList[0]->_id == hashed_string( "guest" ) );
-    rig._layout.computeResidents( { hashed_string( "pet.a" ) }, residentList );
+    fixture._layout.computeResidents( { hashed_string( "pet.a" ) }, residentList );
     SW_REQUIRE_TRUE( residentList.size() == 1 ); // 침실 하나에 한 명 — 카탈로그 앞의 keeper 가 차지한다
     SW_EXPECT_TRUE( residentList[0]->_id == hashed_string( "keeper" ) );
 }

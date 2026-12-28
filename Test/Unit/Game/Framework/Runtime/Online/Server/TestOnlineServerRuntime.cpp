@@ -427,15 +427,15 @@ namespace
             runtime.update( now );
             CacheStoreRouter&  router = *runtime.getContext()._pRouter;
             const Subscription owner  = router.createReplySubscription();
-            CacheResultTestState   probe;
-            router.submit( CacheRequest::makeGet( key ), owner, [&probe]( const CacheReply& reply )
-            { probe.onReply( reply ); } );
-            for ( int32 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
+            CacheResultTestState   testState;
+            router.submit( CacheRequest::makeGet( key ), owner, [&testState]( const CacheReply& reply )
+            { testState.onReply( reply ); } );
+            for ( int32 tick = 0; tick < 10 && testState._replyCount == 0; ++tick )
             {
                 runtime.update( now );
             }
-            SW_EXPECT_EQUAL( probe._replyCount, int32( 1 ) );
-            return probe._result;
+            SW_EXPECT_EQUAL( testState._replyCount, int32( 1 ) );
+            return testState._result;
         }
     };
 } // namespace
@@ -829,16 +829,16 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
     const Subscription  owner  = router.createReplySubscription();
-    DirectoryIndexTestState probe;
+    DirectoryIndexTestState testState;
     router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverType }.view(), 0, 16 ),
-                   owner, [&probe]( const CacheReply& reply )
-    { probe.onReply( reply ); } );
-    for ( int64 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
+                   owner, [&testState]( const CacheReply& reply )
+    { testState.onReply( reply ); } );
+    for ( int64 tick = 0; tick < 10 && testState._replyCount == 0; ++tick )
     {
         runtime.update( UnixMilliseconds{ 1000 + tick } );
     }
-    SW_REQUIRE_EQUAL( probe._replyCount, int32( 1 ) );
-    SW_EXPECT_EQUAL( probe._memberCount, int32( 1 ) );
+    SW_REQUIRE_EQUAL( testState._replyCount, int32( 1 ) );
+    SW_EXPECT_EQUAL( testState._memberCount, int32( 1 ) );
     runtime.shutdown();
 }
 
@@ -853,16 +853,16 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     runtime.update( UnixMilliseconds{ 1001 } );
     CacheStoreRouter&    router = *runtime.getContext()._pRouter;
     const Subscription   owner  = router.createReplySubscription();
-    DirectoryRecordTestState probe;
+    DirectoryRecordTestState testState;
     router.submit( CacheRequest::makeGet( ServerRecord::RecordKey{ runtime.getContext()._serverID }.view() ),
-                   owner, [&probe]( const CacheReply& reply )
-    { probe.onReply( reply ); } );
-    for ( int64 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
+                   owner, [&testState]( const CacheReply& reply )
+    { testState.onReply( reply ); } );
+    for ( int64 tick = 0; tick < 10 && testState._replyCount == 0; ++tick )
     {
         runtime.update( UnixMilliseconds{ 1002 + tick } );
     }
-    SW_REQUIRE_EQUAL( probe._replyCount, int32( 1 ) );
-    SW_EXPECT_EQUAL( probe._status._load, int32( 3 ) );
+    SW_REQUIRE_EQUAL( testState._replyCount, int32( 1 ) );
+    SW_EXPECT_EQUAL( testState._status._load, int32( 3 ) );
     runtime.shutdown();
 }
 

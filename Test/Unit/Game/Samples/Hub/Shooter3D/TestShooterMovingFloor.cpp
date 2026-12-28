@@ -325,17 +325,17 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
     SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
-    ShooterNetFixture rig{
+    ShooterNetFixture fixture{
         float3{ 12.0f, 0.25f, 12.0f }
     };
-    rig.start( 1 );
-    rig.run( 2.0f );
-    rig.start( 2 ); // 늦은 참가
-    rig.run( 3.0f );
-    SW_REQUIRE_EQUAL( 1u, rig.getClient( 0 )._pNetPawn->getRemotePawnCount() );
-    SW_REQUIRE_EQUAL( 1u, rig.getClient( 1 )._pNetPawn->getRemotePawnCount() );
-    const uint32 firstCount  = rig.getClient( 0 )._pNetPawn->getCorrectionCount();
-    const uint32 secondCount = rig.getClient( 1 )._pNetPawn->getCorrectionCount();
+    fixture.start( 1 );
+    fixture.run( 2.0f );
+    fixture.start( 2 ); // 늦은 참가
+    fixture.run( 3.0f );
+    SW_REQUIRE_EQUAL( 1u, fixture.getClient( 0 )._pNetPawn->getRemotePawnCount() );
+    SW_REQUIRE_EQUAL( 1u, fixture.getClient( 1 )._pNetPawn->getRemotePawnCount() );
+    const uint32 firstCount  = fixture.getClient( 0 )._pNetPawn->getCorrectionCount();
+    const uint32 secondCount = fixture.getClient( 1 )._pNetPawn->getCorrectionCount();
     float3       firstGap{};
     float32      lowestX   = 1000.0f;
     float32      highestX  = -1000.0f;
@@ -343,11 +343,11 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     float32      worstSlip = 0.0f; // 한 화면에서 간격이 흔들린 크기
     for ( int32 frame = 0; frame < 240; ++frame )
     {
-        rig.runFrame();
+        fixture.runFrame();
         float3 gaps[ShooterNetFixture::kClientCount]{}; // 손님 − 씬의 몸
         for ( int32 clientIndex = 0; clientIndex < ShooterNetFixture::kClientCount; ++clientIndex )
         {
-            ShooterNetFixture::Side&             client = rig.getClient( clientIndex );
+            ShooterNetFixture::Side&             client = fixture.getClient( clientIndex );
             const AbsolutePosition           own    = client._pMovement->getFeetPosition();
             const optional<AbsolutePosition> other  = client._pNetPawn->findNearestRemotePawn( own );
             SW_REQUIRE_TRUE( other.has_value() );
@@ -358,18 +358,18 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
             firstGap = gaps[0];
         worstGap  = MathUtil::max( worstGap, ( gaps[0] - gaps[1] ).getLength() );
         worstSlip = MathUtil::max( worstSlip, ( gaps[0] - firstGap ).getLength() );
-        lowestX   = MathUtil::min( lowestX, rig.getClient( 0 )._pMovement->getFeetPosition()._value._x );
-        highestX  = MathUtil::max( highestX, rig.getClient( 0 )._pMovement->getFeetPosition()._value._x );
+        lowestX   = MathUtil::min( lowestX, fixture.getClient( 0 )._pMovement->getFeetPosition()._value._x );
+        highestX  = MathUtil::max( highestX, fixture.getClient( 0 )._pMovement->getFeetPosition()._value._x );
     }
     SW_EXPECT_TRUE( highestX - lowestX > 4.0f ); // 바닥이 오가는 만큼 실려 갔다
     SW_EXPECT_TRUE( worstGap < 0.1f );           // 절대 자리로 보내면 보간 지연만큼(3 m/s x 0.2 초 = 0.6 m) 서로 다르게 본다
     SW_EXPECT_TRUE( worstSlip < 0.1f );
-    SW_EXPECT_TRUE( rig.getClient( 0 )._pNetPawn->getCorrectionCount() <= firstCount + 1u );
-    SW_EXPECT_TRUE( rig.getClient( 1 )._pNetPawn->getCorrectionCount() <= secondCount + 1u );
+    SW_EXPECT_TRUE( fixture.getClient( 0 )._pNetPawn->getCorrectionCount() <= firstCount + 1u );
+    SW_EXPECT_TRUE( fixture.getClient( 1 )._pNetPawn->getCorrectionCount() <= secondCount + 1u );
     // 남의 몸이 제 틱에서 읽는 자세(`tryComputeRemotePose`)는 그 프레임에 표가 적은 자리와 같다 — 따로 받아 둔 사본이 없다. 두 자리 번호 가운데 남의 것만 읽히고, 아무도 쏘지 않은 판은 반동이 없다.
     for ( int32 clientIndex = 0; clientIndex < ShooterNetFixture::kClientCount; ++clientIndex )
     {
-        ShooterNetFixture::Side& client = rig.getClient( clientIndex );
+        ShooterNetFixture::Side& client = fixture.getClient( clientIndex );
         ShooterAvatarPose    poses[2]{};
         const bool           bSceneBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID, poses[0] );
         const bool           bGuestBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID + 1u, poses[1] );
@@ -389,24 +389,24 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, CrossingAndJumpingStayPredicted, ._time
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
     SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
-    ShooterNetFixture rig{
+    ShooterNetFixture fixture{
         float3{ 8.0f, 0.25f, 2.0f }
     };
-    rig.start( 1 );
-    rig.run( 2.0f );
-    ShooterNetFixture::Side& client      = rig.getClient( 0 );
+    fixture.start( 1 );
+    fixture.run( 2.0f );
+    ShooterNetFixture::Side& client      = fixture.getClient( 0 );
     const uint32         beforeCount = client._pNetPawn->getCorrectionCount();
-    const auto           walk        = [&rig, &client]( float32 forward, bool bJump, float32 seconds )
+    const auto           walk        = [&fixture, &client]( float32 forward, bool bJump, float32 seconds )
     {
         client._intent       = ControlIntent{};
         client._intent._move = float2{ 0.0f, forward };
         if ( bJump )
         {
             client._intent.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() );
-            rig.runFrame();
+            fixture.runFrame();
             client._intent._triggers.clear();
         }
-        rig.run( seconds );
+        fixture.run( seconds );
     };
     walk( 1.0f, false, 0.9f ); // FloorB 로 옮겨 탄다(초당 5.5 m)
     SW_EXPECT_NEAR( 0.25f, client._pMovement->getFeetPosition()._value._y, 0.02f );
@@ -418,7 +418,7 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, CrossingAndJumpingStayPredicted, ._time
     walk( 0.0f, false, 1.5f );
 
     const float3 own    = client._pMovement->getFeetPosition()._value;
-    const float3 server = rig.getServerFeet( 0 );
+    const float3 server = fixture.getServerFeet( 0 );
     SW_EXPECT_NEAR( 0.25f, own._y, 0.02f ); // 자리(x)는 바닥을 따라 움직인다 — 서버는 회선 지연만큼 앞의 명령을 풀었다
     SW_EXPECT_NEAR( own._y, server._y, 0.02f );
     SW_EXPECT_NEAR( own._z, server._z, 0.02f );

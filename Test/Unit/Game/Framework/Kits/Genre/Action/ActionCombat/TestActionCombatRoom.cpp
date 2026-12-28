@@ -174,9 +174,9 @@ namespace
  */
 SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
@@ -202,9 +202,9 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
 /** @brief [ActionCombatRoomTest] 공격 상자의 거리 · 크기는 룸 규칙에서 온다. 코드 상수였을 때는 데이터를 바꿔도 판정이 그대로였다(AC-02). */
 SW_TEST_CASE( ActionCombatRoomTest, AttackBoxFollowsRules )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
@@ -225,9 +225,9 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackBoxFollowsRules )
  */
 SW_TEST_CASE( ActionCombatRoomTest, AttackDirectionsAndMinimumDamage )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
@@ -248,9 +248,9 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDirectionsAndMinimumDamage )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ClearReportsOnce )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom idle;
     SW_EXPECT_FALSE( idle.isActive() );
@@ -277,9 +277,9 @@ SW_TEST_CASE( ActionCombatRoomTest, EmptyBossRoomIsNotABossKill )
 {
     SW_EXPECT_LOG( "Action.RoomLayoutNoSpawns" );
     SW_EXPECT_LOG( "Action.RoomMonsterNotInCatalog" );
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom empty;
     empty.startBoss();
@@ -303,9 +303,9 @@ SW_TEST_CASE( ActionCombatRoomTest, MissingCatalogServiceSpawnsNothing )
     SW_EXPECT_LOG( "ActionCombatRoom.MonsterNoMonsterCatalogRegistered" );
     sw::Archive written;
     {
-        RoomFixture bench;
-        SW_REQUIRE_TRUE( bench.setUp() );
-        sw::game::ScopedGameScope scopedScope( bench._scope );
+        RoomFixture fixture;
+        SW_REQUIRE_TRUE( fixture.setUp() );
+        sw::game::ScopedGameScope scopedScope( fixture._scope );
         sw::ActionCombatRoom      source;
         ActionCombatRoomTestUtil::startHallWith( source, kGrunt, sw::float2{ 1.0f, 0.0f } );
         source.writeState( written );
@@ -325,9 +325,9 @@ SW_TEST_CASE( ActionCombatRoomTest, MissingCatalogServiceSpawnsNothing )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ContactDamageRespectsInvulnerability )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } );
@@ -350,9 +350,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ContactDamageRespectsInvulnerability )
  */
 SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoomRules settings = ActionCombatRoomTestUtil::makeSettings();
     settings._dashCooldown             = sw::Duration::fromSeconds( 1 );
@@ -394,9 +394,9 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
  */
 SW_TEST_CASE( ActionCombatRoomTest, HitMonsterIsInvincibleForItsInvincibilityTime )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
@@ -416,9 +416,9 @@ SW_TEST_CASE( ActionCombatRoomTest, HitMonsterIsInvincibleForItsInvincibilityTim
  */
 SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startBossWith( room, kHeavy, sw::float2{ 1.0f, 0.0f } );
@@ -436,9 +436,9 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
  */
 SW_TEST_CASE( ActionCombatRoomTest, RangedShooterHoldsItsGround )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kShooter, sw::float2{ 2.0f, 0.0f } );
@@ -454,9 +454,9 @@ SW_TEST_CASE( ActionCombatRoomTest, RangedShooterHoldsItsGround )
  */
 SW_TEST_CASE( ActionCombatRoomTest, WalkersApproachAndNegativeTimeIsIgnored )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kWalker, sw::float2{ 5.0f, 0.0f } );
@@ -485,9 +485,9 @@ SW_TEST_CASE( ActionCombatRoomTest, WalkersApproachAndNegativeTimeIsIgnored )
  */
 SW_TEST_CASE( ActionCombatRoomTest, VolleysFollowDelayAndCoolTime )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kGunner, sw::float2{ 20.0f, 0.0f } ); // 탄이 닿지 않는 거리
@@ -514,9 +514,9 @@ SW_TEST_CASE( ActionCombatRoomTest, VolleysFollowDelayAndCoolTime )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope            scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope            scopedScope( fixture._scope );
     const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
 
     // x = 1.5 에서 쏜 탄(속도 2)은 쏜 프레임에 1.0, 다음 프레임에 0.5 로, 그 상자 끝 0.25 가 몸 끝 0.28 안이다.
@@ -543,9 +543,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
  */
 SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     // x = 3 에서 쏜 탄은 한 걸음에 10 을 날아 몸(x = 0)을 지나 -7 에 선다.
     sw::ActionCombatRoom hit;
@@ -583,9 +583,9 @@ SW_TEST_CASE( ActionCombatRoomTest, FastProjectileHitsTheBodyItPassed )
  */
 SW_TEST_CASE( ActionCombatRoomTest, WillAttackHitMatchesTheUpdate )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     const sw::GameSeconds     step{ kRoomStep };
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
@@ -610,9 +610,9 @@ SW_TEST_CASE( ActionCombatRoomTest, WillAttackHitMatchesTheUpdate )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ShotAngleRotatesTheAim )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     // 적 (0, 1.5), 플레이어 (0, 0): 겨눈 방향 (0, −1), 돌리면 (1, 0). 탄은 x = 0.5 → 1.0 으로 간다.
     const sw::float2 spots[] = {
@@ -639,9 +639,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
     SW_EXPECT_LOG( "ActionCombatRoom.ShotProjectileUnusable" );
     SW_EXPECT_LOG( "ActionCombatRoom.ShooterNoProjectileCatalog" );
     {
-        RoomFixture bench;
-        SW_REQUIRE_TRUE( bench.setUp() );
-        sw::game::ScopedGameScope scopedScope( bench._scope );
+        RoomFixture fixture;
+        SW_REQUIRE_TRUE( fixture.setUp() );
+        sw::game::ScopedGameScope scopedScope( fixture._scope );
         sw::ActionCombatRoom      ghost;
         ActionCombatRoomTestUtil::startHallWith( ghost, sw::hashed_string( "ghostShot" ), sw::float2{ 5.0f, 0.0f } );
         SW_EXPECT_EQUAL( 0, ghost.getAliveEnemyCount() );
@@ -668,9 +668,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ClearRemovesRemainingProjectiles )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kSlowGunner, sw::float2{ 1.0f, 0.0f } );
@@ -689,11 +689,11 @@ SW_TEST_CASE( ActionCombatRoomTest, ClearRemovesRemainingProjectiles )
  */
 SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
     sw::EventDispatcherSubsystem dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    SW_REQUIRE_TRUE( fixture._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::vector<sw::string> logs;
     sw::string             lastZone;
@@ -758,11 +758,11 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
  */
 SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
     sw::EventDispatcherSubsystem dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    SW_REQUIRE_TRUE( fixture._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     int32                  gateCount        = 0;
     const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::GameEventUtil::getChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
@@ -800,9 +800,9 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
  */
 SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom source;
     ActionCombatRoomTestUtil::startHallWith( source, kGunner, sw::float2{ 20.0f, 0.0f } );
@@ -862,9 +862,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
 SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsUnknownMonster )
 {
     SW_EXPECT_LOG( "Action.RoomMonsterNotInCatalog" );
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom source;
     ActionCombatRoomTestUtil::startHallWith( source, kGrunt, sw::float2{ 5.0f, 0.0f } );
@@ -885,9 +885,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsUnknownMonster )
  */
 SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     const auto setup = []( sw::ActionCombatRoom& room )
     {
@@ -1070,9 +1070,9 @@ SW_TEST_CASE( MonsterCatalogTest, UnusedAIFieldIsRejected )
 /** @brief [ActionCombatRoomTest] 록온 후보는 살아 있는 적만이고, 자리는 룸 평면 (x, y) 를 (x, 0, y) 로 둔 것이며, id 는 순번 + 1 이라 죽은 적이 있어도 남은 적의 번호가 바뀌지 않는다 */
 SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom         room;
     sw::ActionCombatRoomLayout   layout;
@@ -1109,9 +1109,9 @@ SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
 /** @brief [ActionCombatRoomTest] 게임이 더한 무적(주목 회피)은 늘기만 하고 줄지 않으며, 그 동안 닿은 피해가 들지 않는다 */
 SW_TEST_CASE( ActionCombatRoomTest, ExtendedInvulnerabilityBlocksTouchDamage )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
@@ -1144,9 +1144,9 @@ SW_TEST_CASE( ActionCombatRoomTest, FacingFromOffsetPicksTheDominantAxis )
  */
 SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     sw::ActionCombatRoomLayout layout;
@@ -1197,9 +1197,9 @@ SW_TEST_CASE( MonsterCatalogTest, PatternsBelongToTheTable )
  */
 SW_TEST_CASE( ActionCombatRoomTest, PatternDrivesWalkTouchAndVolley )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startBossWith( room, kCharger, sw::float2{ 0.5f, 0.0f } ); // 몸(반지름 0.5)이 플레이어(0.28)와 겹친다
@@ -1237,9 +1237,9 @@ SW_TEST_CASE( ActionCombatRoomTest, PatternDrivesWalkTouchAndVolley )
 /** @brief [ActionCombatRoomTest] 맞은 패턴 종은 `onHit` 상태로 가고(reel — 물러난다), 체력이 절반 아래로 내려가면 `<Phase>` 의 상태로 건너뛴다(rage 2 프레임 뒤 바로 rush) */
 SW_TEST_CASE( ActionCombatRoomTest, PatternReactsToHitsAndPhases )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startBossWith( room, kCharger, sw::float2{ 1.2f, 0.0f } ); // 공격 상자(0.4 ~ 1.3)에 닿고 몸은 닿지 않는다
@@ -1265,9 +1265,9 @@ SW_TEST_CASE( ActionCombatRoomTest, PatternReactsToHitsAndPhases )
 /** @brief [ActionCombatRoomTest] 쓰고 읽은 룸은 패턴의 상태 · 프레임까지 이어져 원본과 같은 걸음에 걷고 쏜다 */
 SW_TEST_CASE( ActionCombatRoomTest, PatternStateRoundTripResumes )
 {
-    RoomFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kPatternMonsterXML ) );
-    sw::game::ScopedGameScope scopedScope( bench._scope );
+    RoomFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kPatternMonsterXML ) );
+    sw::game::ScopedGameScope scopedScope( fixture._scope );
 
     sw::ActionCombatRoom original;
     original.setSettings( ActionCombatRoomTestUtil::makeSettings() );

@@ -33,11 +33,11 @@ SW_TEST_CASE( EnumNameTest, SparseEnumNamesOnlyDeclaredValues )
     SW_EXPECT_EQUAL( string( "Custom" ), string( getEnumName( CompressionCodecType::Custom ) ) );
     SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( static_cast<CompressionCodecType>( 7 ) ) ) );
 
-    const hashed_string& fqn  = typeFqn<CompressionCodecType>();
-    const utf8*          pLZ4 = EnumNameCache::findEnumName( fqn, 2 );
+    const hashed_string& fullyQualifiedName  = typeFullyQualifiedName<CompressionCodecType>();
+    const utf8*          pLZ4 = EnumNameCache::findEnumName( fullyQualifiedName, 2 );
     SW_REQUIRE_TRUE( pLZ4 != nullptr );
     SW_EXPECT_EQUAL( string( "LZ4" ), string( pLZ4 ) );
-    SW_EXPECT_TRUE( EnumNameCache::findEnumName( fqn, 7 ) == nullptr );
+    SW_EXPECT_TRUE( EnumNameCache::findEnumName( fullyQualifiedName, 7 ) == nullptr );
 }
 
 /**
@@ -45,8 +45,8 @@ SW_TEST_CASE( EnumNameTest, SparseEnumNamesOnlyDeclaredValues )
  */
 SW_TEST_CASE( EnumNameTest, UnregisteredEnumHasNoNames )
 {
-    const hashed_string unknownFqn( "sw::EnumNameTestNoSuchEnum" );
-    SW_EXPECT_TRUE( EnumNameCache::findEnumName( unknownFqn, 0 ) == nullptr );
+    const hashed_string unknownFullyQualifiedName( "sw::EnumNameTestNoSuchEnum" );
+    SW_EXPECT_TRUE( EnumNameCache::findEnumName( unknownFullyQualifiedName, 0 ) == nullptr );
 }
 
 /**

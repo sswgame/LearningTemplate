@@ -64,8 +64,8 @@ namespace sw::editor
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
 
-                    TypingTestState& probe = context.getTestState<TypingTestState>();
-                    switch ( probe._phase )
+                    TypingTestState& testState = context.getTestState<TypingTestState>();
+                    switch ( testState._phase )
                     {
                         case 0:
                         {
@@ -73,54 +73,54 @@ namespace sw::editor
                             if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                                 return test::TestStep::Done;
                             pObject->addTag( "SwSelfTest.Typed"_tag );
-                            probe._objectID = pObject->getObjectID();
+                            testState._objectID = pObject->getObjectID();
                             pHierarchy->setFilterText( "" );
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue; // 패널이 한 번 그려져 레이블이 생기게 한다
                         }
                         case 1:
                         case 5:
                         {
                             // 검색 입력란을 누른다(InputText 는 누를 때 잡힌다). 두 번째(5)는 지운 입력란을 다시 잡는다.
-                            const PressStep press = EditorSelfTestUtil::pressOnMark( context, "hierarchy.filter", probe._hoverSteps );
+                            const PressStep press = EditorSelfTestUtil::pressOnMark( context, "hierarchy.filter", testState._hoverSteps );
                             if ( press == PressStep::Hovering )
                                 return test::TestStep::Continue;
                             if ( press == PressStep::Failed )
                             {
-                                probe.finishTyping( pHierarchy, pManager );
+                                testState.finishTyping( pHierarchy, pManager );
                                 return test::TestStep::Done;
                             }
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue;
                         }
                         case 2:
                         case 6:
                         {
-                            if ( probe._phase == 2 )
-                                probe._pressDiagnosis = describeInputTarget( "hierarchy.filter" );
+                            if ( testState._phase == 2 )
+                                testState._pressDiagnosis = describeInputTarget( "hierarchy.filter" );
                             EditorSelfTestUtil::releaseOnMark( "hierarchy.filter" );
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue;
                         }
                         case 3:
                         {
                             EditorAutomationInput::typeText( "tag:SwSelfTest" );
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue;
                         }
                         case 4:
                         {
                             // 글자 이벤트가 마우스 이벤트와 같은 프레임에 들어오면 ImGui 가 다음 프레임으로 흘려 보낸다(io.ConfigInputTrickleEventQueue). 그래서 몇 프레임 기다린다.
-                            if ( pHierarchy->getFilterText() != "tag:SwSelfTest" && probe._waitFrames < TypingTestState::kMaxWaitFrames )
+                            if ( pHierarchy->getFilterText() != "tag:SwSelfTest" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
-                                ++probe._waitFrames;
+                                ++testState._waitFrames;
                                 return test::TestStep::Continue;
                             }
-                            probe._waitFrames = 0;
+                            testState._waitFrames = 0;
                             // 글자가 들어온 프레임에 패널이 입력란, 트리 순서로 그렸다. 글자가 입력란에 도착했는지, 필터가 프로브를 찾았는지 확인한다.
                             // 실패하면 이유에 누른 뒤와 현재의 입력 대상을 붙인다. 실행 한 번으로 "클릭이 입력란을 못 잡았다" 와 "글자가 안 들어갔다" 를 구분할 수 있다.
                             string what{ "typing did not reach the search field [after press: " };
-                            what += probe._pressDiagnosis;
+                            what += testState._pressDiagnosis;
                             what += " | now: ";
                             what += describeInputTarget( "hierarchy.filter" );
                             what += "]";
@@ -132,26 +132,26 @@ namespace sw::editor
                             // 지우고 없는 이름을 입력한다. 입력 중인 입력란은 ImGui 가 가진 텍스트를 쓰므로, 먼저 놓고 지운 뒤 다시 누른다.
                             ImGui::ClearActiveID();
                             pHierarchy->setFilterText( "" );
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue;
                         }
                         case 7:
                         {
                             EditorAutomationInput::typeText( "zzSelfTestNoSuchObject" );
-                            ++probe._phase;
+                            ++testState._phase;
                             return test::TestStep::Continue;
                         }
                         default:
                         {
-                            if ( pHierarchy->getFilterText() != "zzSelfTestNoSuchObject" && probe._waitFrames < TypingTestState::kMaxWaitFrames )
+                            if ( pHierarchy->getFilterText() != "zzSelfTestNoSuchObject" && testState._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
-                                ++probe._waitFrames;
+                                ++testState._waitFrames;
                                 return test::TestStep::Continue;
                             }
                             (void)context.expect( pHierarchy->getFilterText() == "zzSelfTestNoSuchObject", "the second typing did not reach the search field" );
                             (void)context.expect( pHierarchy->getVisibleRootCount() == 0, "a name that matches nothing still shows roots" );
                             (void)context.expect( EditorWidgets::wasFilteredNoResultHintDrawnRecently(), "zero matches did not draw the no-result hint" );
-                            probe.finishTyping( pHierarchy, pManager );
+                            testState.finishTyping( pHierarchy, pManager );
                             return test::TestStep::Done;
                         }
                     }

@@ -44,7 +44,7 @@ static_assert( sw::StateIO::findStateValue<sw::SlotHandle>() == nullptr );
 /** @brief [RTSUnitIDStateTest] 유닛 id 칸과 그 시퀀스에 생성 코드가 값 코덱을 묶고, 상태 바이트는 packed uint64 그대로이며 세대까지 왕복한다 */
 SW_TEST_CASE( RTSUnitIDStateTest, GeneratedCodeBindsAndRoundTripsTheIDCodec )
 {
-    const sw::TypeInfo* pType = sw::TypeLookupCache{}.find( sw::typeFqn<sw::RTSUnitIDStateTestState>() );
+    const sw::TypeInfo* pType = sw::TypeLookupCache{}.find( sw::typeFullyQualifiedName<sw::RTSUnitIDStateTestState>() );
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pUnit = pType->findProperty( sw::hashed_string( "_unit" ) );
     const sw::PropertyInfo* pList = pType->findProperty( sw::hashed_string( "_unitList" ) );

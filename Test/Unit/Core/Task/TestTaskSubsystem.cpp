@@ -2466,8 +2466,8 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
-    QueueOverflowTestState  probe;
-    QueueOverflowTestState* pProbe   = &probe;
+    QueueOverflowTestState  testState;
+    QueueOverflowTestState* pProbe   = &testState;
     sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pProbe]()
          {
         for ( int32 index = 0; index < QueueOverflowTestState::kHighCount; ++index )
@@ -2504,17 +2504,17 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     } ) );
     producer.submit();
 
-    while ( probe._allDoneWord.load( std::memory_order_acquire ) == 0 )
+    while ( testState._allDoneWord.load( std::memory_order_acquire ) == 0 )
     {
-        sw::Futex::wait( probe._allDoneWord, 0 );
+        sw::Futex::wait( testState._allDoneWord, 0 );
     }
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kHighCount, probe._highNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kLowCount, probe._lowNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowTestState::kNormalCount, probe._normalRanCount.load() );
-    SW_EXPECT_EQUAL( 0, probe._highOutOfOrderCount.load() );
-    SW_EXPECT_EQUAL( 0, probe._lowOutOfOrderCount.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kHighCount, testState._highNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kLowCount, testState._lowNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kNormalCount, testState._normalRanCount.load() );
+    SW_EXPECT_EQUAL( 0, testState._highOutOfOrderCount.load() );
+    SW_EXPECT_EQUAL( 0, testState._lowOutOfOrderCount.load() );
     manager.shutdown();
 }
 
@@ -2694,9 +2694,9 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepNestedWaitTestState  probe;
-    DeepNestedWaitTestState* pProbe   = &probe;
-    probe._pManager               = &manager;
+    DeepNestedWaitTestState  testState;
+    DeepNestedWaitTestState* pProbe   = &testState;
+    testState._pManager               = &manager;
     sw::TaskGroupHandle rootStage = manager.createTaskGroup();
     sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
               { pProbe->runLevel( 0 ); } ) );
@@ -2705,8 +2705,8 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     manager.waitTaskGroup( rootStage );
 
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, probe._ranCount.load() );
-    SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
+    SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, testState._ranCount.load() );
+    SW_EXPECT_TRUE( testState._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
     manager.shutdown();
 }
 
@@ -2855,12 +2855,12 @@ SW_TEST_CASE( TaskManagerTest, DeepChildChainCompletesWithoutRecursingPerAncesto
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepChildChainTestState probe;
-    probe._pManager     = &manager;
-    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &probe ) );
+    DeepChildChainTestState testState;
+    testState._pManager     = &manager;
+    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &testState ) );
     root.submit();
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepChildChainTestState::kDepth, probe._ranCount.load() );
+    SW_EXPECT_EQUAL( DeepChildChainTestState::kDepth, testState._ranCount.load() );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     SW_EXPECT_TRUE( root.isCompleted() );
     manager.shutdown();

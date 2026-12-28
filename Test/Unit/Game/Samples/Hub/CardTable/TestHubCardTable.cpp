@@ -443,10 +443,10 @@ namespace
 /** @brief [HubCardTableTest] 두 클라이언트가 탁자를 레지스트리에서 찾아 앉고(hub.cards 의 길), 서버가 나눈 패로 번갈아 둔다 — 서버가 보낸 모습만으로 낼 패를 고르고 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 {
-    HubCardTwoClientFixture rig;
-    rig.seatBoth( HubCardGameType::Shedding );
-    HubCardTableComponent* const* const tables = rig._tables;
-    SW_EXPECT_TRUE( HubCardTableComponent::findClientTable( rig._server._manager ) == nullptr ); // 서버의 탁자는 앉는 자리가 아니다
+    HubCardTwoClientFixture fixture;
+    fixture.seatBoth( HubCardGameType::Shedding );
+    HubCardTableComponent* const* const tables = fixture._tables;
+    SW_EXPECT_TRUE( HubCardTableComponent::findClientTable( fixture._server._manager ) == nullptr ); // 서버의 탁자는 앉는 자리가 아니다
     for ( int32 index = 0; index < 2; ++index )
     {
         SW_EXPECT_EQUAL( 1, tables[index]->getStartedValue() );
@@ -459,11 +459,11 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 
     for ( int32 turn = 0; turn < 12; ++turn )
     {
-        HubCardTableComponent& mover = rig.getMover();
+        HubCardTableComponent& mover = fixture.getMover();
         if ( mover.getView()._winner >= 0 )
             break;
         SW_REQUIRE_TRUE( mover.requestPlay( turn % 3 == 0 ) );
-        rig.poll();
+        fixture.poll();
         SW_EXPECT_EQUAL( turn + 1, tables[0]->getActionCount() );
         SW_EXPECT_EQUAL( tables[0]->getHandCount(), tables[1]->getOpponentCardCount() );
         SW_EXPECT_EQUAL( tables[1]->getHandCount(), tables[0]->getOpponentCardCount() );
@@ -472,12 +472,12 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 
     SW_REQUIRE_TRUE( tables[0]->requestLeave() );
     SW_EXPECT_FALSE( tables[0]->requestLeave() );
-    rig.poll();
+    fixture.poll();
     SW_EXPECT_EQUAL( -1, tables[0]->getSeat() );
     SW_EXPECT_EQUAL( 0, tables[0]->getHandCount() );
     SW_EXPECT_EQUAL( 0, tables[0]->getStartedValue() );
     SW_REQUIRE_TRUE( tables[0]->requestSeat( HubCardGameType::Shedding ) ); // 첫 탁자는 차 있으니 다음 탁자에 앉는다
-    rig.poll();
+    fixture.poll();
     SW_EXPECT_EQUAL( 0, tables[0]->getSeat() );
     SW_EXPECT_EQUAL( 0, tables[0]->getStartedValue() );
 }
@@ -485,9 +485,9 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 /** @brief [HubCardTableTest] 같은 중계로 맞고를 둔다 — 열 장씩 받고 바닥이 보이며 서버가 낼 수 있는 패를 골라 보내 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayMatgoOnTheSameRelay )
 {
-    HubCardTwoClientFixture rig;
-    rig.seatBoth( HubCardGameType::Matgo );
-    for ( HubCardTableComponent* pTable : rig._tables )
+    HubCardTwoClientFixture fixture;
+    fixture.seatBoth( HubCardGameType::Matgo );
+    for ( HubCardTableComponent* pTable : fixture._tables )
     {
         SW_EXPECT_EQUAL( 1, pTable->getStartedValue() );
         SW_EXPECT_EQUAL( 10, pTable->getHandCount() );
@@ -495,26 +495,26 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayMatgoOnTheSameRelay )
         SW_EXPECT_TRUE( pTable->getView()._gameType == HubCardGameType::Matgo );
         SW_EXPECT_EQUAL( size_t( 8 ), pTable->getView()._tableCardIDs.size() );
     }
-    SW_EXPECT_EQUAL( 1, rig._tables[0]->getMyTurnValue() + rig._tables[1]->getMyTurnValue() );
+    SW_EXPECT_EQUAL( 1, fixture._tables[0]->getMyTurnValue() + fixture._tables[1]->getMyTurnValue() );
 
     constexpr int32 kTurnCount = 6;
     for ( int32 turn = 0; turn < kTurnCount; ++turn )
     {
-        SW_REQUIRE_TRUE( rig.getMover().requestPlay( false ) ); // 낼 수 있는 첫 패(고 · 스톱 차례면 고)
-        rig.poll();
-        SW_EXPECT_EQUAL( turn + 1, rig._tables[0]->getActionCount() );
+        SW_REQUIRE_TRUE( fixture.getMover().requestPlay( false ) ); // 낼 수 있는 첫 패(고 · 스톱 차례면 고)
+        fixture.poll();
+        SW_EXPECT_EQUAL( turn + 1, fixture._tables[0]->getActionCount() );
     }
-    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( rig._tables[0], rig._tables[1] ) );
-    SW_EXPECT_EQUAL( rig._tables[0]->getHandCount(), rig._tables[1]->getOpponentCardCount() );
-    SW_EXPECT_EQUAL( rig._tables[1]->getHandCount(), rig._tables[0]->getOpponentCardCount() );
+    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( fixture._tables[0], fixture._tables[1] ) );
+    SW_EXPECT_EQUAL( fixture._tables[0]->getHandCount(), fixture._tables[1]->getOpponentCardCount() );
+    SW_EXPECT_EQUAL( fixture._tables[1]->getHandCount(), fixture._tables[0]->getOpponentCardCount() );
 }
 
 /** @brief [HubCardTableTest] 같은 중계로 포커를 둔다 — 콜과 체크로 플랍까지 가고, 폴드하면 판이 끝나 두 자리에 이긴 자리가 보인다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayPokerOnTheSameRelay )
 {
-    HubCardTwoClientFixture rig;
-    rig.seatBoth( HubCardGameType::Poker );
-    for ( HubCardTableComponent* pTable : rig._tables )
+    HubCardTwoClientFixture fixture;
+    fixture.seatBoth( HubCardGameType::Poker );
+    for ( HubCardTableComponent* pTable : fixture._tables )
     {
         SW_EXPECT_EQUAL( 1, pTable->getStartedValue() );
         SW_EXPECT_EQUAL( 2, pTable->getHandCount() );
@@ -524,20 +524,20 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayPokerOnTheSameRelay )
     }
     for ( int32 turn = 0; turn < 2; ++turn )
     {
-        SW_REQUIRE_TRUE( rig.getMover().requestPlay( false ) ); // 스몰 블라인드의 콜, 빅 블라인드의 체크
-        rig.poll();
+        SW_REQUIRE_TRUE( fixture.getMover().requestPlay( false ) ); // 스몰 블라인드의 콜, 빅 블라인드의 체크
+        fixture.poll();
     }
-    for ( HubCardTableComponent* pTable : rig._tables )
+    for ( HubCardTableComponent* pTable : fixture._tables )
     {
         SW_EXPECT_EQUAL( size_t( 3 ), pTable->getView()._tableCardIDs.size() ); // 프리플롭이 끝나 플랍이 깔렸다
         SW_EXPECT_EQUAL( 4, pTable->getView()._pot );
     }
 
-    HubCardTableComponent& folder = rig.getMover();
+    HubCardTableComponent& folder = fixture.getMover();
     SW_REQUIRE_TRUE( folder.requestPlay( true ) ); // 다른 길은 폴드
-    rig.poll();
-    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( rig._tables[0], rig._tables[1] ) );
-    for ( HubCardTableComponent* pTable : rig._tables )
+    fixture.poll();
+    SW_EXPECT_EQUAL( 0, HubCardTableTestUtil::sumRejected( fixture._tables[0], fixture._tables[1] ) );
+    for ( HubCardTableComponent* pTable : fixture._tables )
     {
         SW_EXPECT_TRUE( pTable->getView()._winner >= 0 );
         SW_EXPECT_EQUAL( 0, pTable->getMyTurnValue() );

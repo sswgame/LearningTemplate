@@ -469,7 +469,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        const string_view parent   = type._parentFQN.view();
+        const string_view parent   = type._parentFullyQualifiedName.view();
         const size_t      colon    = parent.rfind( ':' );
         const string_view leafName = colon == string_view::npos ? parent : parent.substr( colon + 1 );
         if ( leafName.empty() == false )

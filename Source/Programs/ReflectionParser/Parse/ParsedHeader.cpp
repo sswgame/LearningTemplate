@@ -264,7 +264,7 @@ namespace sw
     ParsedTypeInfo::ParsedTypeInfo() noexcept
         : _name{}
         , _fullyQualifiedName{}
-        , _parentFQN{}
+        , _parentFullyQualifiedName{}
         , _category{}
         , _displayName{}
         , _tooltip{}

@@ -102,44 +102,44 @@ namespace
 /** @brief [AccountGMLoginTest] Ready 에서 로그인을 한 번 보내 LoggedIn 이 되고, 토큰을 받은 뒤의 Ready(다시 연결)는 로그인을 다시 보내지 않는다 */
 SW_TEST_CASE( AccountGMLoginTest, LogsInOnceOnReady )
 {
-    GMLoginFixture rig;
-    SW_EXPECT_TRUE( rig._login.attach( rig.getClient(), AccountClientInfo{} ) ); // 두 번 붙여도 한 번이다
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::Idle );
+    GMLoginFixture fixture;
+    SW_EXPECT_TRUE( fixture._login.attach( fixture.getClient(), AccountClientInfo{} ) ); // 두 번 붙여도 한 번이다
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
 
-    rig._login.onReady( rig.getClient() );
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggingIn );
-    rig.poll();
-    rig._login.update();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
-    SW_EXPECT_TRUE( rig._login.getFailureText().empty() );
-    SW_EXPECT_EQUAL( kAccountID, test::ReflectedFieldRead::readReference<AccountClient>( rig._login, kAccountField ).getIdentity()._accountID );
-    SW_EXPECT_EQUAL( 1, rig._service.countLogins() );
+    fixture._login.onReady( fixture.getClient() );
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggingIn );
+    fixture.poll();
+    fixture._login.update();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_TRUE( fixture._login.getFailureText().empty() );
+    SW_EXPECT_EQUAL( kAccountID, test::ReflectedFieldRead::readReference<AccountClient>( fixture._login, kAccountField ).getIdentity()._accountID );
+    SW_EXPECT_EQUAL( 1, fixture._service.countLogins() );
 
-    rig.readyAndSettle();
-    SW_EXPECT_EQUAL( 1, rig._service.countLogins() );
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
+    fixture.readyAndSettle();
+    SW_EXPECT_EQUAL( 1, fixture._service.countLogins() );
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
 }
 
 /** @brief [AccountGMLoginTest] 거절되면 Failed 와 이유이고, 계정을 다시 정할 때까지 Ready 가 와도 보내지 않는다 */
 SW_TEST_CASE( AccountGMLoginTest, RefusedLoginWaitsForNewCredentials )
 {
-    GMLoginFixture rig;
-    rig._service._result = LoginResult::WrongCredentials;
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "wrong-password" ) );
-    rig.readyAndSettle();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::Failed );
-    SW_EXPECT_FALSE( rig._login.getFailureText().empty() );
+    GMLoginFixture fixture;
+    fixture._service._result = LoginResult::WrongCredentials;
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "wrong-password" ) );
+    fixture.readyAndSettle();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Failed );
+    SW_EXPECT_FALSE( fixture._login.getFailureText().empty() );
 
-    rig.readyAndSettle();
-    SW_EXPECT_EQUAL( 1, rig._service.countLogins() );
+    fixture.readyAndSettle();
+    SW_EXPECT_EQUAL( 1, fixture._service.countLogins() );
 
-    rig._service._result = LoginResult::Ok;
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
-    SW_EXPECT_TRUE( rig._login.getFailureText().empty() );
-    rig.readyAndSettle();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
-    SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
+    fixture._service._result = LoginResult::Ok;
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
+    SW_EXPECT_TRUE( fixture._login.getFailureText().empty() );
+    fixture.readyAndSettle();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
 /**
@@ -148,49 +148,49 @@ SW_TEST_CASE( AccountGMLoginTest, RefusedLoginWaitsForNewCredentials )
  */
 SW_TEST_CASE( AccountGMLoginTest, LateReplyDoesNotFailTheNextLogin )
 {
-    GMLoginFixture rig;
-    rig._service._result = LoginResult::WrongCredentials;
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "wrong-password" ) );
-    rig._login.onReady( rig.getClient() );
-    rig.poll(); // 답은 왔지만 아직 꺼내지 않았다
+    GMLoginFixture fixture;
+    fixture._service._result = LoginResult::WrongCredentials;
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "wrong-password" ) );
+    fixture._login.onReady( fixture.getClient() );
+    fixture.poll(); // 답은 왔지만 아직 꺼내지 않았다
 
-    rig._service._result = LoginResult::Ok;
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
-    rig._login.update();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::Idle );
-    rig.readyAndSettle();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
-    SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
+    fixture._service._result = LoginResult::Ok;
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
+    fixture._login.update();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
+    fixture.readyAndSettle();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
 /** @brief [AccountGMLoginTest] 로그인한 뒤 계정을 다시 정하면 앞 계정의 토큰으로 재접속하지 않고 새 계정으로 로그인한다 */
 SW_TEST_CASE( AccountGMLoginTest, NewCredentialsDropThePreviousToken )
 {
-    GMLoginFixture rig;
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_kim", "secret-password" ) );
-    rig.readyAndSettle();
-    SW_REQUIRE_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
+    GMLoginFixture fixture;
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_kim", "secret-password" ) );
+    fixture.readyAndSettle();
+    SW_REQUIRE_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
 
-    SW_REQUIRE_TRUE( rig._login.setCredentials( "gm_lee", "other-password" ) );
-    rig.readyAndSettle();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
-    SW_EXPECT_EQUAL( 2, rig._service.countLogins() );
+    SW_REQUIRE_TRUE( fixture._login.setCredentials( "gm_lee", "other-password" ) );
+    fixture.readyAndSettle();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::LoggedIn );
+    SW_EXPECT_EQUAL( 2, fixture._service.countLogins() );
 }
 
 /** @brief [AccountGMLoginTest] 빈 이름 · 빈 비밀번호는 받지 않고, 계정을 정하지 않았거나 붙이지 않았으면 Ready 가 와도 보내지 않는다 */
 SW_TEST_CASE( AccountGMLoginTest, MissingCredentialsOrAttachSendNothing )
 {
-    GMLoginFixture rig;
+    GMLoginFixture fixture;
     SW_EXPECT_LOG( "AccountGMLogin.GMLoginNeedsBoth" );
-    SW_EXPECT_FALSE( rig._login.setCredentials( "", "secret-password" ) );
-    SW_EXPECT_FALSE( rig._login.setCredentials( "gm_kim", "" ) );
-    rig.readyAndSettle();
-    SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::Idle );
-    SW_EXPECT_EQUAL( 0, rig._service.countLogins() );
+    SW_EXPECT_FALSE( fixture._login.setCredentials( "", "secret-password" ) );
+    SW_EXPECT_FALSE( fixture._login.setCredentials( "gm_kim", "" ) );
+    fixture.readyAndSettle();
+    SW_EXPECT_TRUE( fixture._login.getState() == AccountGMLoginState::Idle );
+    SW_EXPECT_EQUAL( 0, fixture._service.countLogins() );
 
     AccountGMLogin detached;
     SW_REQUIRE_TRUE( detached.setCredentials( "gm_kim", "secret-password" ) );
-    detached.onReady( rig.getClient() );
+    detached.onReady( fixture.getClient() );
     detached.update();
     SW_EXPECT_TRUE( detached.getState() == AccountGMLoginState::Idle );
 }

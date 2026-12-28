@@ -217,100 +217,100 @@ namespace
 SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
 
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
-    vector<SocialNotification> notifications = rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
+    vector<SocialNotification> notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._type == SocialNotificationType::FriendRequested );
     SW_EXPECT_EQUAL( kBob, notifications[0]._recipientID );
     SW_EXPECT_EQUAL( kAlice, notifications[0]._otherID );
 
-    vector<SocialLink> alices = rig.links( kAlice );
+    vector<SocialLink> alices = fixture.links( kAlice );
     SW_REQUIRE_EQUAL( size_t( 1 ), alices.size() );
     SW_EXPECT_TRUE( alices[0]._state == SocialLinkState::Outgoing );
     SW_EXPECT_EQUAL( kNow.count(), alices[0]._since.count() );
-    vector<SocialLink> bobs = rig.links( kBob );
+    vector<SocialLink> bobs = fixture.links( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), bobs.size() );
     SW_EXPECT_TRUE( bobs[0]._state == SocialLinkState::Incoming );
 
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
-    notifications = rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
+    notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._type == SocialNotificationType::FriendAdded );
     SW_EXPECT_TRUE( notifications[1]._type == SocialNotificationType::FriendAdded );
-    SW_EXPECT_TRUE( rig.links( kAlice )[0]._state == SocialLinkState::Friend );
+    SW_EXPECT_TRUE( fixture.links( kAlice )[0]._state == SocialLinkState::Friend );
 
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Remove, kAlice, kBob ) == SocialResult::Ok );
-    notifications = rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Remove, kAlice, kBob ) == SocialResult::Ok );
+    notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._type == SocialNotificationType::FriendRemoved );
-    SW_EXPECT_TRUE( rig.links( kBob ).empty() );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    SW_EXPECT_TRUE( fixture.links( kBob ).empty() );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
 
 /** @brief [SocialLogicTest] 이름으로 신청: 찾으면 그 계정에 신청하고 완료에 계정을 싣는다. 없으면 kNotFound, 자신은 Invalid, 빈 이름은 Invalid, 저장소 실패는 Unavailable 이다 */
 SW_TEST_CASE( SocialLogicTest, RequestByName )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    rig._service.requestFriendByName( kAlice, "bob", kNow, 1 );
-    const SocialCompletion found = rig.take();
+    SocialFixture& fixture = world._rig;
+    fixture._service.requestFriendByName( kAlice, "bob", kNow, 1 );
+    const SocialCompletion found = fixture.take();
     SW_EXPECT_TRUE( found._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( kBob, found._otherID );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.links( kBob ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.links( kBob ).size() );
 
-    rig._service.requestFriendByName( kAlice, "nobody", kNow, 2 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kNotFound ) );
-    rig._service.requestFriendByName( kAlice, "alice", kNow, 3 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-    rig._service.requestFriendByName( kAlice, "", kNow, 4 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
-    rig._service.requestFriendByName( kAlice, "unavailable", kNow, 5 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
+    fixture._service.requestFriendByName( kAlice, "nobody", kNow, 2 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kNotFound ) );
+    fixture._service.requestFriendByName( kAlice, "alice", kNow, 3 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.requestFriendByName( kAlice, "", kNow, 4 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.requestFriendByName( kAlice, "unavailable", kNow, 5 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
 }
 
 /** @brief [SocialLogicTest] 없는 계정: id 로 받은 신청 · 차단은 이름 색인에 없는 계정이면 kNotFound 이고 줄을 쓰지 않는다 */
 SW_TEST_CASE( SocialLogicTest, OpeningLinkToUnknownAccountIsRefused )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( rig.links( kAlice ).empty() );
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kGhost ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( fixture.links( kAlice ).empty() );
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 }
 
 /** @brief [SocialLogicTest] 차단 조회: 관계를 바꾸면 이 서버 메모리가 따라가고, 막은 쪽에서만 Blocked 다. 관계를 읽지 않은 계정은 Unknown 이다 */
 SW_TEST_CASE( SocialLogicTest, BlockedLookupFollowsChanges )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    (void)rig.links( kAlice );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Unknown ); // 밥의 관계는 이 서버가 읽지 않았다
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Unblock, kAlice, kBob ) == SocialResult::Ok );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
+    SocialFixture& fixture = world._rig;
+    (void)fixture.links( kAlice );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kBob, kAlice ) == AccountBlockState::Unknown ); // 밥의 관계는 이 서버가 읽지 않았다
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Unblock, kAlice, kBob ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
 }
 
 /** @brief [SocialLogicTest] 로그인 직후: 관계를 읽기 전 차단 조회는 Unknown 이고(막지 않음으로 접지 않는다), 로그인 때 건 읽기가 끝나면 친구 기능을 부르지 않아도 Blocked 다 */
 SW_TEST_CASE( SocialLogicTest, BlockIsUnknownUntilTheLoginLoadEnds )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
-    (void)rig.takeAll();
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    fixture._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)fixture.takeAll();
 
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
-    rig._service.attachAccount( kAlice );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽는 중
-    rig.poll();
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    fixture._service.attachAccount( kAlice );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽는 중
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
 }
 
 /** @brief [SocialLogicTest] 다른 서버가 관계를 바꾸면 버스 알림으로 다시 읽는다. 읽는 도중 알림이 와도 끝난 뒤 한 번 더 읽어 새 값이 된다 — 막음이 빠지면 차단이 샌다 */
@@ -339,18 +339,18 @@ SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
 SW_TEST_CASE( SocialLogicTest, StoreFailures )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    (void)rig.takeNotifications();
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    (void)fixture.takeNotifications();
 
     world._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 
     world._database.armFault( ServiceStoreFault::RejectRead );
-    rig._service.listLinks( kAlice, 9 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    fixture._service.listLinks( kAlice, 9 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
 }
 
 /**
@@ -360,24 +360,24 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
 SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
-    (void)rig.takeAll();
+    SocialFixture& fixture = world._rig;
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    fixture._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)fixture.takeAll();
 
     world._database.armFault( ServiceStoreFault::RejectRead );
-    rig._service.attachAccount( kAlice );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽기가 실패했다
+    fixture._service.attachAccount( kAlice );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown ); // 읽기가 실패했다
 
-    rig._service.update( kNow );
-    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() );
-    rig._service.update( kNow ); // 읽는 중에는 또 맡기지 않는다
-    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
-    rig._service.update( kNow + Duration::fromSeconds( 60 ) ); // 읽은 뒤에는 다시 읽지 않는다
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    fixture._service.update( kNow );
+    SW_EXPECT_EQUAL( 1, fixture._service.getPendingCount() );
+    fixture._service.update( kNow ); // 읽는 중에는 또 맡기지 않는다
+    SW_EXPECT_EQUAL( 1, fixture._service.getPendingCount() );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    fixture._service.update( kNow + Duration::fromSeconds( 60 ) ); // 읽은 뒤에는 다시 읽지 않는다
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
 
 /**
@@ -389,21 +389,21 @@ SW_TEST_CASE( SocialLogicTest, CorruptLinkKeepsTheBlockUnknown )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
-    rig._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
-    (void)rig.takeAll();
+    SocialFixture& fixture = world._rig;
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    fixture._service.removeAccount( kAlice ); // 떠났다가 다시 로그인한다
+    (void)fixture.takeAll();
     world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
 
-    rig._service.attachAccount( kAlice );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
-    rig._service.update( kNow );
-    SW_EXPECT_EQUAL( 1, rig._service.getPendingCount() ); // 실패한 읽기라 다시 맡긴다
-    rig.poll();
-    SW_EXPECT_TRUE( rig._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
-    rig._service.listLinks( kAlice, 50 );
-    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kUnavailable ) );
+    fixture._service.attachAccount( kAlice );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    fixture._service.update( kNow );
+    SW_EXPECT_EQUAL( 1, fixture._service.getPendingCount() ); // 실패한 읽기라 다시 맡긴다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Unknown );
+    fixture._service.listLinks( kAlice, 50 );
+    SW_EXPECT_TRUE( fixture.take()._result.hasError( OnlineError::kUnavailable ) );
 }
 
 /**
@@ -415,15 +415,15 @@ SW_TEST_CASE( SocialLogicTest, CorruptCountIsNotReadAsZero )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
-    (void)rig.takeNotifications();
+    SocialFixture& fixture = world._rig;
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
+    (void)fixture.takeNotifications();
     world.corruptOwnedRecord( SocialLogic::getCountTable().getName(), kAlice );
     const uint64 contentHash = world._database.computeContentHash();
 
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kCarol ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( contentHash, world._database.computeContentHash() );
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 }
 
 /**
@@ -435,19 +435,19 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionWithCorruptRecords )
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_LOG( "SocialLogic.RecordCorrupt" );
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    SocialFixture& fixture = world._rig;
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
     world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> blockedByList;
     SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, SocialLogic::getBlockedByTable().getName(),{ "", "", 100 }, blockedByList ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( blockedByList.empty() );
 
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kCarol, kBob ) == SocialResult::Ok );
-    (void)rig.takeNotifications();
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Request, kCarol, kBob ) == SocialResult::Ok );
+    (void)fixture.takeNotifications();
     world.corruptOwnedRecord( SocialLogic::getCountTable().getName(), kBob );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kCarol, kNow ) == ServiceStoreResult::Corrupt );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.links( kCarol ).size() ); // 아무 줄도 지우지 않았다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.links( kCarol ).size() ); // 아무 줄도 지우지 않았다
 }
 
 /** @brief [SocialLogicTest] 접속 상태: 친구에게 알리고, 친구가 아니면 안 알린다. 조회는 이 서버 계정은 메모리, 다른 서버 계정은 캐시에서 읽는다. 틀린 값은 Invalid 다 */
@@ -491,20 +491,20 @@ SW_TEST_CASE( SocialLogicTest, PresenceFanoutFollowsFriendIndex )
 {
     constexpr AccountID kDave = 14; // 이 서버에 있지만 친구가 아니다
     SocialWorld         world;
-    SocialFixture&      rig = world._rig;
-    rig.befriend( kAlice, kBob );
-    rig.befriend( kAlice, kCarol );
-    (void)rig.links( kAlice );
-    (void)rig.links( kBob );
-    (void)rig.links( kCarol );
-    (void)rig.links( kDave );
-    (void)rig.takeNotifications();
+    SocialFixture&      fixture = world._rig;
+    fixture.befriend( kAlice, kBob );
+    fixture.befriend( kAlice, kCarol );
+    (void)fixture.links( kAlice );
+    (void)fixture.links( kBob );
+    (void)fixture.links( kCarol );
+    (void)fixture.links( kDave );
+    (void)fixture.takeNotifications();
 
-    const auto collectRecipients = [&rig]( SocialPresenceStatus status )
+    const auto collectRecipients = [&fixture]( SocialPresenceStatus status )
     {
-        SW_EXPECT_TRUE( rig.setPresence( kAlice, status ) == SocialResult::Ok );
+        SW_EXPECT_TRUE( fixture.setPresence( kAlice, status ) == SocialResult::Ok );
         vector<AccountID> recipients;
-        for ( const SocialNotification& notification : rig.takeNotifications() )
+        for ( const SocialNotification& notification : fixture.takeNotifications() )
         {
             if ( notification._type == SocialNotificationType::PresenceChanged && notification._otherID == kAlice )
                 recipients.push_back( notification._recipientID );
@@ -518,21 +518,21 @@ SW_TEST_CASE( SocialLogicTest, PresenceFanoutFollowsFriendIndex )
     SW_EXPECT_EQUAL( kBob, recipients[0] );
     SW_EXPECT_EQUAL( kCarol, recipients[1] );
 
-    SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Remove, kBob, kAlice ) == SocialResult::Ok ); // 두 사람 모두 다시 읽는다
-    (void)rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Remove, kBob, kAlice ) == SocialResult::Ok ); // 두 사람 모두 다시 읽는다
+    (void)fixture.takeNotifications();
     recipients = collectRecipients( SocialPresenceStatus::Away );
     SW_REQUIRE_EQUAL( size_t( 1 ), recipients.size() );
     SW_EXPECT_EQUAL( kCarol, recipients[0] );
 
-    rig._service.removeAccount( kCarol ); // 접속 상태를 쓰지 않았으니 조용히 떠난다
+    fixture._service.removeAccount( kCarol ); // 접속 상태를 쓰지 않았으니 조용히 떠난다
     SW_EXPECT_TRUE( collectRecipients( SocialPresenceStatus::Busy ).empty() );
 
-    (void)rig.links( kCarol ); // 다시 접속하면 역색인에 돌아온다
+    (void)fixture.links( kCarol ); // 다시 접속하면 역색인에 돌아온다
     recipients = collectRecipients( SocialPresenceStatus::Online );
     SW_REQUIRE_EQUAL( size_t( 1 ), recipients.size() );
     SW_EXPECT_EQUAL( kCarol, recipients[0] );
 
-    (void)rig.links( kCarol ); // 같은 목록을 다시 읽어도 두 번 받지 않는다
+    (void)fixture.links( kCarol ); // 같은 목록을 다시 읽어도 두 번 받지 않는다
     SW_EXPECT_EQUAL( size_t( 1 ), collectRecipients( SocialPresenceStatus::InGame ).size() );
 }
 
@@ -540,25 +540,25 @@ SW_TEST_CASE( SocialLogicTest, PresenceFanoutFollowsFriendIndex )
 SW_TEST_CASE( SocialLogicTest, LeavingGoesOffline )
 {
     SocialWorld    world;
-    SocialFixture& rig = world._rig;
-    rig.befriend( kAlice, kBob );
-    (void)rig.links( kAlice );
-    (void)rig.links( kBob );
-    SW_EXPECT_TRUE( rig.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
-    (void)rig.takeNotifications();
+    SocialFixture& fixture = world._rig;
+    fixture.befriend( kAlice, kBob );
+    (void)fixture.links( kAlice );
+    (void)fixture.links( kBob );
+    SW_EXPECT_TRUE( fixture.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
+    (void)fixture.takeNotifications();
 
-    rig._service.removeAccount( kCarol ); // 모르는 계정
-    rig._service.removeAccount( kAlice );
-    const vector<SocialNotification> notifications = rig.takeNotifications();
+    fixture._service.removeAccount( kCarol ); // 모르는 계정
+    fixture._service.removeAccount( kAlice );
+    const vector<SocialNotification> notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._presence._status == SocialPresenceStatus::Offline );
 
-    const vector<SocialPresence> presences = rig.queryPresence( kBob );
+    const vector<SocialPresence> presences = fixture.queryPresence( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), presences.size() );
     SW_EXPECT_TRUE( presences[0]._status == SocialPresenceStatus::Offline );
 
-    rig._service.removeAccount( kBob ); // 쓰지 않았으니 알림이 없다
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    fixture._service.removeAccount( kBob ); // 쓰지 않았으니 알림이 없다
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 }
 
 /** @brief [SocialLogicTest] 접속 상태 값은 시한이 있어 주기마다 연장한다 — 연장이 멈춘(죽은) 서버의 계정은 시한 뒤 Offline 으로 보인다 */
@@ -566,15 +566,15 @@ SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
 {
     SocialWorld    world;
     SocialFixture  other( world._database, world._cache._database, nullptr, kServerB );
-    SocialFixture& rig = world._rig;
-    rig.befriend( kAlice, kBob );
+    SocialFixture& fixture = world._rig;
+    fixture.befriend( kAlice, kBob );
     (void)other.links( kBob );
     constexpr sw::Duration kTTL = sw::Duration::fromMilliseconds( 90000 ); // `SocialLogic.cpp` 의 접속 상태 시한
-    SW_EXPECT_TRUE( rig.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( fixture.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
 
     world._cache._clock.advance( kTTL - sw::Duration::fromMilliseconds( 1000 ) );
-    rig._service.update( kNow + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
-    rig.poll();
+    fixture._service.update( kNow + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
+    fixture.poll();
     world._cache._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), other.queryPresence( kBob ).size() );
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Online );
@@ -590,35 +590,35 @@ SW_TEST_CASE( SocialLogicTest, PresenceRefreshIsSpreadOverTicks )
     constexpr int32  kBatch        = 256; // `SocialLogic.cpp` 의 한 틱 연장 상한
     constexpr uint64 kFirstID      = 1000;
     SocialWorld      world;
-    SocialFixture&   rig = world._rig;
+    SocialFixture&   fixture = world._rig;
     for ( int32 index = 0; index < kAccountCount; ++index )
     {
-        SW_REQUIRE_TRUE( rig.setPresence( kFirstID + static_cast<uint64>( index ), SocialPresenceStatus::Online ) == SocialResult::Ok );
+        SW_REQUIRE_TRUE( fixture.setPresence( kFirstID + static_cast<uint64>( index ), SocialPresenceStatus::Online ) == SocialResult::Ok );
     }
-    rig._service.removeAccount( kFirstID + 299 );
-    rig.poll();
+    fixture._service.removeAccount( kFirstID + 299 );
+    fixture.poll();
 
-    rig._service.update( kNow + Duration::fromSeconds( 29 ) ); // 아직 연장 간격 전이다
-    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
+    fixture._service.update( kNow + Duration::fromSeconds( 29 ) ); // 아직 연장 간격 전이다
+    SW_EXPECT_EQUAL( 0, fixture._cache.getPendingCount() );
     const UnixMilliseconds due = kNow + Duration::fromSeconds( 30 );
-    rig._service.update( due );
-    SW_EXPECT_EQUAL( kBatch, rig._cache.getPendingCount() );
-    rig.poll();
-    rig._service.update( due );
-    SW_EXPECT_EQUAL( kAccountCount - 1 - kBatch, rig._cache.getPendingCount() );
-    rig.poll();
-    rig._service.update( due );
-    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
+    fixture._service.update( due );
+    SW_EXPECT_EQUAL( kBatch, fixture._cache.getPendingCount() );
+    fixture.poll();
+    fixture._service.update( due );
+    SW_EXPECT_EQUAL( kAccountCount - 1 - kBatch, fixture._cache.getPendingCount() );
+    fixture.poll();
+    fixture._service.update( due );
+    SW_EXPECT_EQUAL( 0, fixture._cache.getPendingCount() );
 }
 
 /** @brief [SocialLogicTest] 다시 시도할 공통 범주(일시 장애 · 경합)는 요청 층이 기억하지 않아 같은 멱등 키의 관계 바꾸기 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */
 SW_TEST_CASE( SocialLogicTest, RetryableReplyReachesTheServiceAgain )
 {
-    test::ReplyRetentionFixture<SocialProtocol, SocialLinkReply> rig;
+    test::ReplyRetentionFixture<SocialProtocol, SocialLinkReply> fixture;
     SocialLinkReply                                              finished;
     finished._result = SocialResult::Ok;
-    rig.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kUnavailable, finished );
-    rig.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kBusy, finished );
+    fixture.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kUnavailable, finished );
+    fixture.expectFailureReachesService( SocialMethod::RequestFriend::kID, OnlineError::kBusy, finished );
 }
 
 /**
@@ -629,12 +629,12 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
 {
     constexpr AccountID kBlocker = 15;
     SocialWorld         world;
-    SocialFixture&      rig = world._rig;
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kCarol ) == SocialResult::Ok );
-    SW_REQUIRE_TRUE( rig.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
-    (void)rig.takeNotifications();
+    SocialFixture&      fixture = world._rig;
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Request, kAlice, kCarol ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Block, kBlocker, kAlice ) == SocialResult::Ok );
+    (void)fixture.takeNotifications();
 
     SW_REQUIRE_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok );
     const string aliceHex = ServiceKeyUtil::makeHex64( kAlice );
@@ -647,9 +647,9 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
             SW_EXPECT_TRUE( record._key.find( aliceHex ) == string::npos );
         }
     }
-    SW_EXPECT_TRUE( rig.links( kBob ).empty() );
-    SW_EXPECT_TRUE( rig.links( kCarol ).empty() );
-    SW_EXPECT_TRUE( rig.links( kBlocker ).empty() );
+    SW_EXPECT_TRUE( fixture.links( kBob ).empty() );
+    SW_EXPECT_TRUE( fixture.links( kCarol ).empty() );
+    SW_EXPECT_TRUE( fixture.links( kBlocker ).empty() );
     SW_EXPECT_TRUE( SocialLogic::deleteAccount( world._database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }
 

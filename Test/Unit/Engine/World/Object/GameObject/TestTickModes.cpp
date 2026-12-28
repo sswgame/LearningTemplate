@@ -866,25 +866,25 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 {
     const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderFixture               rig{ services, TickPrerequisiteType::OrderOnly };
-    TickModeMainChainTestComponent* pFollower = rig._pFollower;
+    MainTickLeaderFixture               fixture{ services, TickPrerequisiteType::OrderOnly };
+    TickModeMainChainTestComponent* pFollower = fixture._pFollower;
     SW_EXPECT_FALSE( pFollower->addTickPrerequisite( Component::kMainTickID, pFollower->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
     const vector<SubTickPrerequisite>* pPrerequisites = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
     SW_REQUIRE_TRUE( pPrerequisites != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pPrerequisites->size() );
 
-    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
-    const TickRegistry& registry = rig._manager.getTickRegistry();
+    fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    const TickRegistry& registry = fixture._manager.getTickRegistry();
     const TickStage*    pStage   = findMainTickStage( registry, pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::PostPhysics ), static_cast<uint32>( pStage->_group ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, pFollower->_frame );
-    SW_EXPECT_EQUAL( uint32{ 1 }, rig._pLeader->_tickCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, fixture._pLeader->_tickCount );
 
-    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( Component::kMainTickID, rig._pLeader->getTickHandle() ) );
-    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( Component::kMainTickID, rig._pLeader->getTickHandle() ) ); // 이미 빠졌다
-    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    SW_EXPECT_TRUE( pFollower->removeTickPrerequisite( Component::kMainTickID, fixture._pLeader->getTickHandle() ) );
+    SW_EXPECT_FALSE( pFollower->removeTickPrerequisite( Component::kMainTickID, fixture._pLeader->getTickHandle() ) ); // 이미 빠졌다
+    fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( findMainTickStage( registry, pFollower ) == nullptr );
     SW_EXPECT_FALSE( registry.hasPrerequisites() );
     SW_EXPECT_EQUAL( uint32{ 2 }, pFollower->_frame ); // 기본 경로로 돌아가 계속 돈다
@@ -896,22 +896,22 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderFixture           rig{ services, TickPrerequisiteType::ReadsWrites };
-    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
-    const TickRegistry& registry = rig._manager.getTickRegistry();
-    const TickStage*    pStage   = findMainTickStage( registry, rig._pFollower );
+    MainTickLeaderFixture           fixture{ services, TickPrerequisiteType::ReadsWrites };
+    fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    const TickRegistry& registry = fixture._manager.getTickRegistry();
+    const TickStage*    pStage   = findMainTickStage( registry, fixture._pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr );
     SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::PostPhysics ), static_cast<uint32>( pStage->_group ) );
 
-    rig._manager.destroyGameObject( &rig._pLeader->getOwner() );
-    rig._pLeader = nullptr;
-    rig._manager.processDeferredDestruction();
-    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
-    rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
-    pStage = findMainTickStage( registry, rig._pFollower );
+    fixture._manager.destroyGameObject( &fixture._pLeader->getOwner() );
+    fixture._pLeader = nullptr;
+    fixture._manager.processDeferredDestruction();
+    fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    fixture._manager.update( GameSeconds{ kMainChainDeltaTime } );
+    pStage = findMainTickStage( registry, fixture._pFollower );
     SW_REQUIRE_TRUE( pStage != nullptr ); // 선행 목록은 그대로라 스테이지에 남는다 — 찾지 못한 대상은 순서를 만들지 않는다
     SW_EXPECT_EQUAL( static_cast<uint32>( TickGroup::DuringPhysics ), static_cast<uint32>( pStage->_group ) );
-    SW_EXPECT_EQUAL( uint32{ 3 }, rig._pFollower->_frame );
+    SW_EXPECT_EQUAL( uint32{ 3 }, fixture._pFollower->_frame );
 }
 
 /**

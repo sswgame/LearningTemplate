@@ -9,16 +9,16 @@
 
 namespace sw
 {
-    void AutomationWatchValue::setEnumValue( const hashed_string& enumTypeFqn, int64 value )
+    void AutomationWatchValue::setEnumValue( const hashed_string& enumTypeFullyQualifiedName, int64 value )
     {
-        const utf8* pName = EnumNameCache::findEnumName( enumTypeFqn, value );
+        const utf8* pName = EnumNameCache::findEnumName( enumTypeFullyQualifiedName, value );
         if ( pName != nullptr )
         {
             setText( pName );
             return;
         }
         StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%# value %# has no ENUM() name", enumTypeFqn.view(), value );
+        text.appendFormat( "%# value %# has no ENUM() name", enumTypeFullyQualifiedName.view(), value );
         setText( text.view() );
     }
 } // namespace sw

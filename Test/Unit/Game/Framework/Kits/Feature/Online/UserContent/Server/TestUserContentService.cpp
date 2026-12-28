@@ -158,54 +158,54 @@ SW_TEST_CASE( UserContentServiceTest, EntryRules )
         SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.list( anonymous._authorClient )._errorCode );
         SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.upload( anonymous._authorClient )._errorCode );
     }
-    UserContentFixture rig( makeConfig() );
-    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.upload( rig._authorClient, 0 )._errorCode );
-    const OnlineResult<UserContentUploadReply> unknownType = rig.upload( rig._authorClient, 64, "hide_seek_map" );
+    UserContentFixture fixture( makeConfig() );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.upload( fixture._authorClient, 0 )._errorCode );
+    const OnlineResult<UserContentUploadReply> unknownType = fixture.upload( fixture._authorClient, 64, "hide_seek_map" );
     SW_EXPECT_EQUAL( OnlineError::kOk, unknownType._errorCode );
     SW_EXPECT_TRUE( unknownType._reply._result == UserContentResult::UnknownType );
-    const OnlineResult<UserContentUploadReply> tooLarge = rig.upload( rig._authorClient, static_cast<size_t>( kMaxBytes ) + 1 );
+    const OnlineResult<UserContentUploadReply> tooLarge = fixture.upload( fixture._authorClient, static_cast<size_t>( kMaxBytes ) + 1 );
     SW_EXPECT_EQUAL( OnlineError::kOk, tooLarge._errorCode );
     SW_EXPECT_TRUE( tooLarge._reply._result == UserContentResult::TooLarge );
-    SW_EXPECT_EQUAL( 0, rig.countContentRows() );
-    SW_EXPECT_TRUE( rig.upload( rig._authorClient, static_cast<size_t>( kMaxBytes ) ).isOk() ); // 상한까지는 받는다
-    SW_EXPECT_EQUAL( 1, rig.countContentRows() );
+    SW_EXPECT_EQUAL( 0, fixture.countContentRows() );
+    SW_EXPECT_TRUE( fixture.upload( fixture._authorClient, static_cast<size_t>( kMaxBytes ) ).isOk() ); // 상한까지는 받는다
+    SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 올린 콘텐츠를 다른 계정이 목록에서 보고(서버가 정한 올린이 이름) 그대로 받으며, 신고는 신고 큐에 쌓인다. 남의 것은 지우지 못하고 올린 계정이 지우면 목록 캐시에서도 빠진다 */
 SW_TEST_CASE( UserContentServiceTest, ContentIsSharedAcrossAccounts )
 {
-    UserContentFixture                         rig( makeConfig() );
-    const OnlineResult<UserContentUploadReply> uploaded = rig.upload( rig._authorClient );
+    UserContentFixture                         fixture( makeConfig() );
+    const OnlineResult<UserContentUploadReply> uploaded = fixture.upload( fixture._authorClient );
     SW_REQUIRE_TRUE( uploaded.isOk() );
     const string contentKey = uploaded._reply._contentKey;
 
-    const OnlineResult<UserContentListReply> listed = rig.list( rig._strangerClient );
+    const OnlineResult<UserContentListReply> listed = fixture.list( fixture._strangerClient );
     SW_REQUIRE_TRUE( listed.isOk() && listed._reply._contents.size() == 1 );
     SW_EXPECT_EQUAL( contentKey, listed._reply._contents[0]._contentKey );
     SW_EXPECT_EQUAL( string( kAuthorName ), listed._reply._contents[0]._authorName );
     SW_EXPECT_TRUE( listed._reply._contents[0]._bMine == SW_FALSE );
-    SW_EXPECT_TRUE( rig._strangerClient.getViews().size() == 1 );
+    SW_EXPECT_TRUE( fixture._strangerClient.getViews().size() == 1 );
 
-    const OnlineResult<UserContentDownloadReply> fetched = rig.call<UserContentMethod::Download>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) );
+    const OnlineResult<UserContentDownloadReply> fetched = fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) );
     SW_REQUIRE_TRUE( fetched.isOk() );
     SW_EXPECT_TRUE( fetched._reply._bytes == vector<uint8>( 64, uint8( 0x5A ) ) );
 
-    SW_EXPECT_TRUE( rig.report( rig._authorClient, contentKey )._reply._result == UserContentResult::OwnContent );
-    SW_EXPECT_EQUAL( 0, rig.countReports() );
-    SW_EXPECT_TRUE( rig.report( rig._strangerClient, contentKey ).isOk() );
-    SW_EXPECT_EQUAL( 1, rig.countReports() );
-    SW_EXPECT_TRUE( rig.report( rig._strangerClient, contentKey ).isOk() ); // 새 멱등 키의 재신고도 신고를 늘리지 않는다
-    SW_EXPECT_EQUAL( 1, rig.countReports() );
+    SW_EXPECT_TRUE( fixture.report( fixture._authorClient, contentKey )._reply._result == UserContentResult::OwnContent );
+    SW_EXPECT_EQUAL( 0, fixture.countReports() );
+    SW_EXPECT_TRUE( fixture.report( fixture._strangerClient, contentKey ).isOk() );
+    SW_EXPECT_EQUAL( 1, fixture.countReports() );
+    SW_EXPECT_TRUE( fixture.report( fixture._strangerClient, contentKey ).isOk() ); // 새 멱등 키의 재신고도 신고를 늘리지 않는다
+    SW_EXPECT_EQUAL( 1, fixture.countReports() );
 
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.call<UserContentMethod::Delete>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
-    SW_EXPECT_EQUAL( 1, rig.countContentRows() );
-    SW_REQUIRE_TRUE( rig.list( rig._authorClient ).isOk() );
-    SW_REQUIRE_TRUE( rig._authorClient.getViews().size() == 1 );
-    SW_EXPECT_TRUE( rig._authorClient.getViews()[0]._bMine == SW_TRUE );
-    SW_EXPECT_TRUE( rig.call<UserContentMethod::Delete>( rig._authorClient, UserContentFixture::makeKeyRequest( contentKey ) ).isOk() );
-    SW_EXPECT_TRUE( rig._authorClient.getViews().empty() );
-    SW_EXPECT_EQUAL( 0, rig.countContentRows() );
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.call<UserContentMethod::Download>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Delete>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
+    SW_REQUIRE_TRUE( fixture.list( fixture._authorClient ).isOk() );
+    SW_REQUIRE_TRUE( fixture._authorClient.getViews().size() == 1 );
+    SW_EXPECT_TRUE( fixture._authorClient.getViews()[0]._bMine == SW_TRUE );
+    SW_EXPECT_TRUE( fixture.call<UserContentMethod::Delete>( fixture._authorClient, UserContentFixture::makeKeyRequest( contentKey ) ).isOk() );
+    SW_EXPECT_TRUE( fixture._authorClient.getViews().empty() );
+    SW_EXPECT_EQUAL( 0, fixture.countContentRows() );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
 }
 
 /** @brief [UserContentServiceTest] 올리기 창을 넘으면 기다릴 시간과 함께 kRateLimited 이고 저장하지 않는다. 다른 계정의 창은 따로 센다 */
@@ -213,15 +213,15 @@ SW_TEST_CASE( UserContentServiceTest, UploadWindowLimitsEachAccount )
 {
     UserContentKitConfig config = makeConfig();
     config._uploadLimit         = 2;
-    UserContentFixture rig( config );
-    SW_EXPECT_TRUE( rig.upload( rig._authorClient ).isOk() );
-    SW_EXPECT_TRUE( rig.upload( rig._authorClient ).isOk() );
-    const OnlineResult<UserContentUploadReply> limited = rig.upload( rig._authorClient );
+    UserContentFixture fixture( config );
+    SW_EXPECT_TRUE( fixture.upload( fixture._authorClient ).isOk() );
+    SW_EXPECT_TRUE( fixture.upload( fixture._authorClient ).isOk() );
+    const OnlineResult<UserContentUploadReply> limited = fixture.upload( fixture._authorClient );
     SW_EXPECT_EQUAL( OnlineError::kRateLimited, limited._errorCode );
     SW_EXPECT_TRUE( OnlineError::readRetryAfter( limited._errorDetail.data(), static_cast<int32>( limited._errorDetail.size() ) ) == kWindow );
-    SW_EXPECT_EQUAL( 2, rig.countContentRows() );
-    SW_EXPECT_TRUE( rig.upload( rig._strangerClient ).isOk() );
-    SW_EXPECT_EQUAL( 3, rig.countContentRows() );
+    SW_EXPECT_EQUAL( 2, fixture.countContentRows() );
+    SW_EXPECT_TRUE( fixture.upload( fixture._strangerClient ).isOk() );
+    SW_EXPECT_EQUAL( 3, fixture.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 창이 찬 뒤에도 이미 받은 올리기의 재전송은 앞의 키를 받고, 새 올리기만 kRateLimited 다 */
@@ -229,7 +229,7 @@ SW_TEST_CASE( UserContentServiceTest, ReplayAfterTheUploadWindowGetsItsKey )
 {
     UserContentKitConfig config = makeConfig();
     config._uploadLimit         = 1;
-    UserContentFixture rig( config );
+    UserContentFixture fixture( config );
 
     // 서버가 받아 놓고 답을 잃은 올리기다. 호스트의 멱등 응답이 아니라 저장소에만 남아 있다
     const NetIdempotencyKey  key = NetIdempotencyKey::create();
@@ -244,33 +244,33 @@ SW_TEST_CASE( UserContentServiceTest, ReplayAfterTheUploadWindowGetsItsKey )
     input._uniqueID             = 1;
     input._maxContentPerAccount = config._maxContentPerAccount;
     UserContentUploadReply lost;
-    SW_REQUIRE_TRUE( UserContentStoreLogic::upload( rig._rig._database, request, input, lost ) == UserContentResult::Ok );
+    SW_REQUIRE_TRUE( UserContentStoreLogic::upload( fixture._rig._database, request, input, lost ) == UserContentResult::Ok );
 
-    SW_EXPECT_TRUE( rig.upload( rig._authorClient ).isOk() ); // 창을 채운다
-    const OnlineResult<UserContentUploadReply> replayed = rig.upload( rig._authorClient, 64, kType, key );
+    SW_EXPECT_TRUE( fixture.upload( fixture._authorClient ).isOk() ); // 창을 채운다
+    const OnlineResult<UserContentUploadReply> replayed = fixture.upload( fixture._authorClient, 64, kType, key );
     SW_EXPECT_TRUE( replayed.isOk() );
     SW_EXPECT_EQUAL( lost._contentKey, replayed._reply._contentKey );
-    SW_EXPECT_EQUAL( OnlineError::kRateLimited, rig.upload( rig._authorClient )._errorCode );
-    SW_EXPECT_EQUAL( 2, rig.countContentRows() );
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, fixture.upload( fixture._authorClient )._errorCode );
+    SW_EXPECT_EQUAL( 2, fixture.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 설정이 정한 제재(영구 정지)가 걸린 계정의 콘텐츠는 다른 계정의 목록 · 받기에서 빠진다. 줄은 남는다 */
 SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
 {
-    UserContentFixture rig( makeConfig() );
-    const string       contentKey = rig.upload( rig._authorClient )._reply._contentKey;
-    SW_REQUIRE_TRUE( rig.list( rig._strangerClient )._reply._contents.size() == 1 );
+    UserContentFixture fixture( makeConfig() );
+    const string       contentKey = fixture.upload( fixture._authorClient )._reply._contentKey;
+    SW_REQUIRE_TRUE( fixture.list( fixture._strangerClient )._reply._contents.size() == 1 );
 
     ServiceSanctionState banned;
     banned._untilArray[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kAuthor, banned );
-    SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
-    const OnlineResult<UserContentListReply> listed = rig.list( rig._strangerClient );
+    const OnlineResult<UserContentListReply> listed = fixture.list( fixture._strangerClient );
     SW_EXPECT_TRUE( listed.isOk() && listed._reply._contents.empty() );
-    SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.call<UserContentMethod::Download>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
-    SW_EXPECT_EQUAL( 1, rig.countContentRows() );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, fixture.call<UserContentMethod::Download>( fixture._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 신고 창을 넘은 신고는 kRateLimited 이고 신고 큐에 쌓이지 않는다 */
@@ -278,23 +278,23 @@ SW_TEST_CASE( UserContentServiceTest, ReportWindowLimitsTheReporter )
 {
     UserContentKitConfig config = makeConfig();
     config._reportLimit         = 1;
-    UserContentFixture rig( config );
-    const string       contentKey = rig.upload( rig._authorClient )._reply._contentKey;
-    SW_EXPECT_TRUE( rig.report( rig._strangerClient, contentKey ).isOk() );
-    SW_EXPECT_EQUAL( OnlineError::kRateLimited, rig.report( rig._strangerClient, contentKey )._errorCode );
-    SW_EXPECT_EQUAL( 1, rig.countReports() );
+    UserContentFixture fixture( config );
+    const string       contentKey = fixture.upload( fixture._authorClient )._reply._contentKey;
+    SW_EXPECT_TRUE( fixture.report( fixture._strangerClient, contentKey ).isOk() );
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, fixture.report( fixture._strangerClient, contentKey )._errorCode );
+    SW_EXPECT_EQUAL( 1, fixture.countReports() );
 }
 
 /** @brief [UserContentServiceTest] 같은 멱등 키로 다시 보낸 올리기는 같은 키를 받고 콘텐츠가 둘이 되지 않는다 */
 SW_TEST_CASE( UserContentServiceTest, ReplayedUploadKeepsOneContent )
 {
-    UserContentFixture                         rig( makeConfig() );
+    UserContentFixture                         fixture( makeConfig() );
     const NetIdempotencyKey                    key    = NetIdempotencyKey::create();
-    const OnlineResult<UserContentUploadReply> first  = rig.upload( rig._authorClient, 64, kType, key );
-    const OnlineResult<UserContentUploadReply> second = rig.upload( rig._authorClient, 64, kType, key );
+    const OnlineResult<UserContentUploadReply> first  = fixture.upload( fixture._authorClient, 64, kType, key );
+    const OnlineResult<UserContentUploadReply> second = fixture.upload( fixture._authorClient, 64, kType, key );
     SW_REQUIRE_TRUE( first.isOk() && second.isOk() );
     SW_EXPECT_EQUAL( first._reply._contentKey, second._reply._contentKey );
-    SW_EXPECT_EQUAL( 1, rig.countContentRows() );
+    SW_EXPECT_EQUAL( 1, fixture.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 종류가 없거나 키 글자 밖의 종류가 있거나 상한이 범위 밖인 설정으로는 서지 않는다(오류로 알린다) */

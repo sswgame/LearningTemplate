@@ -138,7 +138,7 @@ namespace
 /** @brief [CharacterGrowthTest] 스킬 진화는 숙련 레벨을 보고 어빌리티를 바꾸며, 저장 · 랭크 되돌리기를 건너 남고, 되돌릴 수 있다 */
 SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
 {
-    Rig              rig;
+    Rig              fixture;
     SkillTreeCatalog forms;
     SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
         <Tree id="hero">
@@ -149,8 +149,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
     const hashed_string             patience( "patience" );
     const hashed_string             wait( "GA_Wait" );
     const hashed_string             tough( "GA_Tough" );
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     pGrowth->setSkillTreeCatalog( &forms );
     (void)pGrowth->addExperience( 100 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( patience ) == SkillResult::Ok );
@@ -166,8 +166,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
     SW_EXPECT_FALSE( pGrowth->evolveSkill( patience, tough ) );
     SW_EXPECT_TRUE( pQuickSlot->getBar().getEntry( 0 )._entryID == tough ); // 퀵슬롯은 새 어빌리티를 가리킨다
 
-    AbilitySystemComponent* const   pOther   = rig.makeHero( "Other" );
-    CharacterGrowthComponent* const pRestore = rig.addGrowth( *pOther );
+    AbilitySystemComponent* const   pOther   = fixture.makeHero( "Other" );
+    CharacterGrowthComponent* const pRestore = fixture.addGrowth( *pOther );
     pRestore->setSkillTreeCatalog( &forms );
     SW_REQUIRE_TRUE( Rig::read( Rig::write( *pGrowth ), *pRestore ) );
     SW_EXPECT_TRUE( pRestore->canDevolveSkill( patience ) );
@@ -181,7 +181,7 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSwapsTheAbilityAndReverts )
 /** @brief [CharacterGrowthTest] 재료가 드는 스킬 진화는 가방에 없으면 거절하고, 진화할 때 빼며, 되돌려도 돌려주지 않는다 */
 SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
 {
-    Rig              rig;
+    Rig              fixture;
     SkillTreeCatalog forms;
     SW_REQUIRE_TRUE( forms.loadFromDetachedText( R"(<SkillTreeCatalog>
         <Tree id="hero">
@@ -194,8 +194,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
     const hashed_string             patience( "patience" );
     const hashed_string             tough( "GA_Tough" );
     const hashed_string             shard( "shard" );
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     pGrowth->setSkillTreeCatalog( &forms );
     InventoryComponent* const pBag = pHero->getOwner().addComponent<InventoryComponent>();
     SW_REQUIRE_TRUE( pBag->initialize( items, InventoryDesc{ 4 } ) == GameStateInitResult::Fresh );
@@ -212,8 +212,8 @@ SW_TEST_CASE( CharacterGrowthTest, SkillEvolutionSpendsMaterialsFromTheBag )
 
 SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 {
-    Rig                           rig;
-    AbilitySystemComponent* const pHero  = rig.makeHero( "Hero" );
+    Rig                           fixture;
+    AbilitySystemComponent* const pHero  = fixture.makeHero( "Hero" );
     const ActiveEffectHandle      handle = pHero->applyEffectToSelf( hashed_string( "GE_Grow" ), 2 );
     SW_REQUIRE_TRUE( handle.isValid() );
     SW_EXPECT_NEAR( 120.0f, Rig::maxHealth( *pHero ), 1.0e-4f );
@@ -229,8 +229,8 @@ SW_TEST_CASE( AbilityLevelTest, ActiveEffectLevelRecomputesInPlace )
 
 SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
 {
-    Rig                           rig;
-    AbilitySystemComponent* const pHero = rig.makeHero( "Hero" );
+    Rig                           fixture;
+    AbilitySystemComponent* const pHero = fixture.makeHero( "Hero" );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 2 );
     (void)pHero->applyEffectToSelf( hashed_string( "GE_Stack" ), 1 );
     SW_EXPECT_NEAR( 12.0f, Rig::attack( *pHero ), 1.0e-4f );
@@ -241,9 +241,9 @@ SW_TEST_CASE( AbilityLevelTest, StackingKeepsTheHigherLevel )
 
 SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
 {
-    Rig                           rig;
-    AbilitySystemComponent* const pSource = rig.makeHero( "Source" );
-    AbilitySystemComponent* const pTarget = rig.makeHero( "Target" );
+    Rig                           fixture;
+    AbilitySystemComponent* const pSource = fixture.makeHero( "Source" );
+    AbilitySystemComponent* const pTarget = fixture.makeHero( "Target" );
     const Archive                 before  = Rig::write( *pSource );
 
     SW_REQUIRE_TRUE( pSource->learnAbility( hashed_string( "GA_Tough" ) ).isValid() );
@@ -269,9 +269,9 @@ SW_TEST_CASE( AbilityLevelTest, LearnedAbilityAndItsLevelSurviveSaveAndRewind )
 
 SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
 {
-    Rig                           rig;
-    AbilitySystemComponent* const pSource = rig.makeHero( "Source" );
-    AbilitySystemComponent* const pTarget = rig.makeHero( "Target" );
+    Rig                           fixture;
+    AbilitySystemComponent* const pSource = fixture.makeHero( "Source" );
+    AbilitySystemComponent* const pTarget = fixture.makeHero( "Target" );
     const AbilitySpecHandle       handle  = pSource->learnAbility( hashed_string( "GA_Wait" ) );
     SW_REQUIRE_TRUE( pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     pSource->advanceTime( GameSeconds{ 0.2f } );
@@ -285,9 +285,9 @@ SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
 
 SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     SW_EXPECT_FALSE( pGrowth->allocateStat( hashed_string( "strength" ), 1 ) ); // 점수가 아직 없다
 
     SW_EXPECT_EQUAL( 2, pGrowth->addExperience( 200 ) );
@@ -307,9 +307,9 @@ SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )
 
 SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
 
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
@@ -329,9 +329,9 @@ SW_TEST_CASE( CharacterGrowthTest, SkillRankGrantsAbilityLevelAndRefundRemovesIt
 
 SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "patience" ) ) == SkillResult::Ok );
 
@@ -349,9 +349,9 @@ SW_TEST_CASE( CharacterGrowthTest, UsingAbilityRaisesItsProficiencyLevel )
 /** @brief [CharacterGrowthTest] 랭크 0 인 트리 어빌리티를 다른 경로로 배웠으면 숙련 레벨이 올라도 남고 레벨만 맞춘다 */
 SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTree )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     SW_REQUIRE_TRUE( pHero->learnAbility( hashed_string( "GA_Wait" ) ).isValid() );
 
     SW_REQUIRE_TRUE( pGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
@@ -361,16 +361,16 @@ SW_TEST_CASE( CharacterGrowthTest, ProficiencyKeepsAnAbilityLearnedOutsideTheTre
 
 SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pSource       = rig.makeHero( "Source" );
-    CharacterGrowthComponent* const pSourceGrowth = rig.addGrowth( *pSource );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pSource       = fixture.makeHero( "Source" );
+    CharacterGrowthComponent* const pSourceGrowth = fixture.addGrowth( *pSource );
     (void)pSourceGrowth->addExperience( 250 );
     SW_REQUIRE_TRUE( pSourceGrowth->allocateStat( hashed_string( "strength" ), 2 ) );
     SW_REQUIRE_TRUE( pSourceGrowth->rankUpSkill( hashed_string( "toughness" ) ) == SkillResult::Ok );
     SW_REQUIRE_TRUE( pSourceGrowth->addAbilityExperience( hashed_string( "GA_Wait" ), 10 ) );
 
-    AbilitySystemComponent* const   pTarget       = rig.makeHero( "Target" );
-    CharacterGrowthComponent* const pTargetGrowth = rig.addGrowth( *pTarget );
+    AbilitySystemComponent* const   pTarget       = fixture.makeHero( "Target" );
+    CharacterGrowthComponent* const pTargetGrowth = fixture.addGrowth( *pTarget );
     const Archive                   ability       = Rig::write( *pSource );
     const Archive                   growth        = Rig::write( *pSourceGrowth );
     SW_REQUIRE_TRUE( Rig::read( ability, *pTarget ) );
@@ -387,9 +387,9 @@ SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
 /** @brief [CharacterGrowthTest] 트리 둘이 점수를 나눠 쓰고, 되돌리기 비용을 못 내면 그대로이며, 프리셋 적용도 랭크를 내리면 같은 비용을 낸다 */
 SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     pGrowth->addExtraSkillTreeID( hashed_string( "scout" ) );
     WalletComponent* const pWallet = pHero->getOwner().addComponent<WalletComponent>();
     test::ReflectedFieldRead::edit<hashed_string>( *pWallet, "_currency" ) = hashed_string( "Gold" );
@@ -418,9 +418,9 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 /** @brief [CharacterGrowthTest] 전수는 점수를 쓰지 않고, 되돌려도 점수가 늘지 않으며 다시 전수받을 수 있다 */
 SW_TEST_CASE( CharacterGrowthTest, GrantedSkillDoesNotFarmPoints )
 {
-    Rig                             rig;
-    AbilitySystemComponent* const   pHero   = rig.makeHero( "Hero" );
-    CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pHero   = fixture.makeHero( "Hero" );
+    CharacterGrowthComponent* const pGrowth = fixture.addGrowth( *pHero );
     (void)pGrowth->addExperience( 100 );
     const int32 points = pGrowth->getSkillPoints();
 
@@ -444,13 +444,13 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
     PlayerStats                 stats( catalog ); // 컴포넌트가 빌려 쓰므로 무대보다 먼저 선언한다
     const vector<GrowthLinkDef> links{ GrowthLinkDef{ hashed_string( "link_donor" ), CatalogKey<AbilityEffectDef>( hashed_string( "GE_Strength" ) ), 3, 2 } };
 
-    Rig                             rig;
-    AbilitySystemComponent* const   pDonor       = rig.makeHero( "Donor" );
-    CharacterGrowthComponent* const pDonorGrowth = rig.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), links );
+    Rig                             fixture;
+    AbilitySystemComponent* const   pDonor       = fixture.makeHero( "Donor" );
+    CharacterGrowthComponent* const pDonorGrowth = fixture.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), links );
     (void)pDonorGrowth->addExperience( 200 ); // 레벨 3 = 연계 1
-    AbilitySystemComponent* const   pReceiver   = rig.makeHero( "Receiver" );
+    AbilitySystemComponent* const   pReceiver   = fixture.makeHero( "Receiver" );
     const float32                   baseAttack  = Rig::attack( *pReceiver );
-    CharacterGrowthComponent* const pLinkGrowth = rig.addGrowth( *pReceiver, &stats, hashed_string{}, links );
+    CharacterGrowthComponent* const pLinkGrowth = fixture.addGrowth( *pReceiver, &stats, hashed_string{}, links );
     SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f );
     const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
 

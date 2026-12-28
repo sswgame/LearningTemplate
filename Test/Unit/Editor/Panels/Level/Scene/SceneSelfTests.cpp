@@ -75,7 +75,7 @@ namespace sw::editor
 
                     vector<const ImGuiDockNode*> leaves;
                     EditorDockLayout::collectVisibleLeaves( pRoot, leaves );
-                    DockResizeTestState& probe = context.getTestState<DockResizeTestState>();
+                    DockResizeTestState& testState = context.getTestState<DockResizeTestState>();
                     const ImVec2         workMax{ pMain->WorkPos.x + pMain->WorkSize.x, pMain->WorkPos.y + pMain->WorkSize.y };
                     for ( const ImGuiDockNode* pLeaf : leaves )
                     {
@@ -87,10 +87,10 @@ namespace sw::editor
                         const float32 shareY = pLeaf->Size.y / pRoot->Size.y;
                         if ( bCompareShare == false )
                         {
-                            probe._shares.push_back( DockResizeTestState::NodeShare{ pLeaf->ID, shareX, shareY } );
+                            testState._shares.push_back( DockResizeTestState::NodeShare{ pLeaf->ID, shareX, shareY } );
                             continue;
                         }
-                        for ( const DockResizeTestState::NodeShare& share : probe._shares )
+                        for ( const DockResizeTestState::NodeShare& share : testState._shares )
                         {
                             if ( share._id != pLeaf->ID )
                                 continue;
@@ -112,28 +112,28 @@ namespace sw::editor
                     if ( context.expect( pWindow != nullptr, "no active window" ) == false )
                         return test::TestStep::Done;
 
-                    DockResizeTestState& probe     = context.getTestState<DockResizeTestState>();
+                    DockResizeTestState& testState     = context.getTestState<DockResizeTestState>();
                     const uint32         stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
-                        probe._originalWidth  = pWindow->getWidth();
-                        probe._originalHeight = pWindow->getHeight();
+                        testState._originalWidth  = pWindow->getWidth();
+                        testState._originalHeight = pWindow->getHeight();
                         (void)context.expect( pWindow->setDisplayMode( WindowDisplayMode::Windowed, kWideWidth, kWideHeight ), "this platform cannot resize the window" );
                         return test::TestStep::Continue;
                     }
                     // 단계마다 크기 바꾸기가 다 닿을 때까지 기다린다(프레임 수를 어림하지 않는다). 시한을 넘기면 실패로 적고 다음 단계로 간다.
-                    if ( isWindowSizeApplied( *pWindow ) == false && stepIndex - probe._phaseStartStep < kMaxStabilitySteps )
+                    if ( isWindowSizeApplied( *pWindow ) == false && stepIndex - testState._phaseStartStep < kMaxStabilitySteps )
                         return test::TestStep::Continue;
                     (void)context.expect( isWindowSizeApplied( *pWindow ), "the window size did not reach the editor viewport and dockspace" );
-                    probe._phaseStartStep = stepIndex;
-                    ++probe._phase;
-                    if ( probe._phase == 1 )
+                    testState._phaseStartStep = stepIndex;
+                    ++testState._phase;
+                    if ( testState._phase == 1 )
                     {
                         expectDockFitsViewport( context, *pWindow, false );
                         (void)pWindow->setDisplayMode( WindowDisplayMode::Windowed, kNarrowWidth, kNarrowHeight );
                         return test::TestStep::Continue;
                     }
-                    if ( probe._phase == 2 )
+                    if ( testState._phase == 2 )
                     {
                         expectDockFitsViewport( context, *pWindow, true );
                         expectTransformBarStaysInSceneView( context );
@@ -141,7 +141,7 @@ namespace sw::editor
                         const uint32 minHeight = pWindow->getMinimumClientHeight();
                         (void)context.expect( minWidth > 0 && minHeight > 0, "the editor window has no minimum size" );
                         (void)context.expect( pWindow->getWidth() >= minWidth && pWindow->getHeight() >= minHeight, "the window shrank below the editor minimum size" );
-                        (void)pWindow->setDisplayMode( WindowDisplayMode::Windowed, probe._originalWidth, probe._originalHeight );
+                        (void)pWindow->setDisplayMode( WindowDisplayMode::Windowed, testState._originalWidth, testState._originalHeight );
                         return test::TestStep::Continue;
                     }
 
@@ -211,7 +211,7 @@ namespace sw::editor
                     };
                     constexpr uint32 kCaseCount = static_cast<uint32>( sizeof( kFilterCases ) / sizeof( kFilterCases[0] ) );
 
-                    HierarchyTestState& probe = context.getTestState<HierarchyTestState>();
+                    HierarchyTestState& testState = context.getTestState<HierarchyTestState>();
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     if ( context.expect( pHierarchy != nullptr, "no hierarchy panel" ) == false )
@@ -227,7 +227,7 @@ namespace sw::editor
                         if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
                         pObject->addTag( "SwSelfTest.Child"_tag );
-                        probe._objectID = pObject->getObjectID();
+                        testState._objectID = pObject->getObjectID();
                     }
                     else
                     {
@@ -244,7 +244,7 @@ namespace sw::editor
                     }
 
                     pHierarchy->setFilterText( "" );
-                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                     return test::TestStep::Done;
                 }
 
@@ -261,7 +261,7 @@ namespace sw::editor
                 {
                     constexpr uint32 kRootCount = 300;
 
-                    OffscreenRowTestState& probe = context.getTestState<OffscreenRowTestState>();
+                    OffscreenRowTestState& testState = context.getTestState<OffscreenRowTestState>();
                     (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
@@ -280,9 +280,9 @@ namespace sw::editor
                             {
                                 GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestRow" ) );
                                 if ( pObject != nullptr )
-                                    probe._objectIDs.push_back( pObject->getObjectID() );
+                                    testState._objectIDs.push_back( pObject->getObjectID() );
                             }
-                            (void)context.expect( probe._objectIDs.size() == kRootCount, "could not create the probe rows" );
+                            (void)context.expect( testState._objectIDs.size() == kRootCount, "could not create the probe rows" );
                             return test::TestStep::Continue;
                         }
                         case 1:
@@ -297,7 +297,7 @@ namespace sw::editor
                                 break;
                             }
                             (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn anyway" );
-                            probe._scrollMaxWithSkip = pTree->ScrollMax.y;
+                            testState._scrollMaxWithSkip = pTree->ScrollMax.y;
                             HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, false );
                             return test::TestStep::Continue;
                         }
@@ -309,7 +309,7 @@ namespace sw::editor
                         {
                             // 빈 공간의 높이가 그린 행의 높이와 같아야 스크롤 길이가 같다. 다르면 스크롤이 튄다.
                             if ( pTree != nullptr )
-                                (void)context.expect( EditorSelfTestUtil::isNear( pTree->ScrollMax.y, probe._scrollMaxWithSkip, 0.5f ), "skipped rows changed the scroll length" );
+                                (void)context.expect( EditorSelfTestUtil::isNear( pTree->ScrollMax.y, testState._scrollMaxWithSkip, 0.5f ), "skipped rows changed the scroll length" );
                             HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                             if ( pTree != nullptr )
                                 ImGui::SetScrollY( pTree, pTree->ScrollMax.y ); // 맨 아래로 내린다. 다음 프레임에 반영된다
@@ -321,7 +321,7 @@ namespace sw::editor
                         }
                         default:
                         {
-                            (void)context.expect( probe._objectIDs.empty() == false && pHierarchy->getLastDrawnRootID() == probe._objectIDs.back(),
+                            (void)context.expect( testState._objectIDs.empty() == false && pHierarchy->getLastDrawnRootID() == testState._objectIDs.back(),
                                                   "scrolled to the bottom, the last root was not drawn" );
                             (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn at the bottom" );
                             bDone = true;
@@ -333,7 +333,7 @@ namespace sw::editor
                     HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                     if ( pTree != nullptr )
                         ImGui::SetScrollY( pTree, 0.0f );
-                    for ( const uint64 objectID : probe._objectIDs )
+                    for ( const uint64 objectID : testState._objectIDs )
                     {
                         EditorSelfTestUtil::destroyProbeObject( objectID );
                     }

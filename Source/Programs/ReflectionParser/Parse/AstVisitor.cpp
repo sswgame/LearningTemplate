@@ -310,7 +310,7 @@ namespace sw
         reportMarker( marker, reason.view() );
     }
 
-    bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fqn, bool& bOutHidden ) const
+    bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fullyQualifiedName, bool& bOutHidden ) const
     {
         bOutHidden  = false;
         bool bValid = true;
@@ -325,7 +325,7 @@ namespace sw
             {
                 bOutHidden = true;
                 // 숨은 구조체의 등록기는 private 멤버를 만지므로 바깥 형식의 `REFLECT_BODY()` friend 가 있어야 한다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다).
-                // 열거는 형식 이름만 받으면 되어 friend 가 없어도 된다. 클래스 템플릿 안은 등록 이름이 `typeFqn<E>()` 와 어긋나 둘 다 막는다.
+                // 열거는 형식 이름만 받으면 되어 friend 가 없어도 된다. 클래스 템플릿 안은 등록 이름이 `typeFullyQualifiedName<E>()` 와 어긋나 둘 다 막는다.
                 const bool bEnum      = clang_getCursorKind( cursor ) == CXCursor_EnumDecl;
                 const bool bReachable = parentType != CXCursor_ClassTemplate && ( bEnum || CursorReader::isReflectedRecord( parent ) );
                 if ( bReachable == false )
@@ -333,7 +333,7 @@ namespace sw
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedOwnerNotReflected", CursorReader::makeSourceSite( cursor ),
                                             "'%#' is a private or protected nested type, but its owner '%#' is a class template or is not REFLECT - the generated desc provider reaches a hidden class only through the owner's REFLECT_BODY(). "
                                             "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
-                                            fqn, CursorReader::makeFullyQualifiedName( parent ) );
+                                            fullyQualifiedName, CursorReader::makeFullyQualifiedName( parent ) );
                     bValid = false;
                 }
             }

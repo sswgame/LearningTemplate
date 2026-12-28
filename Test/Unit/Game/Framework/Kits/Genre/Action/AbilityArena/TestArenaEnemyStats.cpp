@@ -57,15 +57,15 @@ namespace
 /** @brief [ArenaEnemyStatsTest] 행의 체력 · 공격력 · 이동 속도와 세트의 방어 · 마나가 한 몸에 모인다 */
 SW_TEST_CASE( ArenaEnemyStatsTest, RowAndSetFillTheCombatSet )
 {
-    Fixture rig;
-    SW_REQUIRE_TRUE( rig._bReady == SW_TRUE );
-    SW_REQUIRE_TRUE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), &rig._monsters, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
-    SW_EXPECT_EQUAL( 40.0f, rig.read( CombatAttributes::health() ) );
-    SW_EXPECT_EQUAL( 40.0f, rig.read( CombatAttributes::maxHealth() ) );
-    SW_EXPECT_EQUAL( 4.0f, rig.read( CombatAttributes::attackPower() ) );
-    SW_EXPECT_EQUAL( 3.0f, rig.read( CombatAttributes::moveSpeed() ) );
-    SW_EXPECT_EQUAL( 20.0f, rig.read( CombatAttributes::armor() ) );
-    SW_EXPECT_EQUAL( 100.0f, rig.read( CombatAttributes::mana() ) );
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SW_REQUIRE_TRUE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
+    SW_EXPECT_EQUAL( 40.0f, fixture.read( CombatAttributes::health() ) );
+    SW_EXPECT_EQUAL( 40.0f, fixture.read( CombatAttributes::maxHealth() ) );
+    SW_EXPECT_EQUAL( 4.0f, fixture.read( CombatAttributes::attackPower() ) );
+    SW_EXPECT_EQUAL( 3.0f, fixture.read( CombatAttributes::moveSpeed() ) );
+    SW_EXPECT_EQUAL( 20.0f, fixture.read( CombatAttributes::armor() ) );
+    SW_EXPECT_EQUAL( 100.0f, fixture.read( CombatAttributes::mana() ) );
 }
 
 /** @brief [ArenaEnemyStatsTest] 결함 방지: 몬스터 표가 없거나 행이 없으면 세트만으로 적을 세우지 않고 어빌리티 시스템에 아무것도 주지 않는다 */
@@ -73,11 +73,11 @@ SW_TEST_CASE( ArenaEnemyStatsTest, MissingTableOrRowGivesNothing )
 {
     SW_EXPECT_LOG( "ArenaGameMode.MonsterCatalogMissing" );
     SW_EXPECT_LOG( "ArenaGameMode.EnemyRowMissing" );
-    Fixture rig;
-    SW_REQUIRE_TRUE( rig._bReady == SW_TRUE );
-    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
-    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), &rig._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );
-    SW_EXPECT_FALSE( rig._pUnit->hasAttribute( CombatAttributes::health() ) );
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
+    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );
+    SW_EXPECT_FALSE( fixture._pUnit->hasAttribute( CombatAttributes::health() ) );
 }
 
 SW_TEST_FILE_END()

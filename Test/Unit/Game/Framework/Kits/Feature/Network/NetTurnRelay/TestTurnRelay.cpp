@@ -266,24 +266,24 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsBeforeStartOrOutsideAreRejected )
 // 정책이 허용과 차례를 정한다. 자기 차례인데 거절되면 규칙 위반이다.
 SW_TEST_CASE( TurnRelayPolicyTest, PolicyDecidesAndCanChangeDirection )
 {
-    TurnRelayTest  rig;
+    TurnRelayTest  fixture;
     EvenOnlyPolicy policy;
     TurnRelayDesc  config;
     config._seatCount = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
-    rig.startRoom();
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
 
-    (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( 3 ) );
-    rig.poll();
-    const vector<TurnRelayEvent> events = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( 3 ) );
+    fixture.poll();
+    const vector<TurnRelayEvent> events = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     SW_REQUIRE_EQUAL( events.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( events[0]._reason == TurnRejectReason::InvalidAction );
 
-    (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( 4 ) );
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 7 )->_direction, -1 );
-    SW_EXPECT_EQUAL( rig._server.findRoom( 7 )->_currentSeat, 0 );
+    (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( 4 ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 7 )->_direction, -1 );
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 7 )->_currentSeat, 0 );
 }
 
 // 기본 정책은 방향을 뒤집어도 자리 범위 안에서 돈다.
@@ -530,30 +530,30 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
 // 결함: 받은 메시지마다 방 · 기록을 끝없이 늘릴 수 있었다 - 방 수와 방의 행동 수에 상한을 둔다(설정).
 SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
 {
-    TurnRelayTest rig;
+    TurnRelayTest fixture;
     TurnRelayDesc config;
     config._seatCount         = 1;
     config._maxRoomCount      = 2;
     config._maxActionsPerRoom = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
 
-    rig.addClient()._relay.join( 1 );
-    rig.addClient()._relay.join( 2 );
-    rig.addClient()._relay.join( 3 );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._server.findRoom( 3 ) == nullptr );
-    const vector<TurnRelayEvent> deniedList = TurnRelayTest::pollAll( rig.relay( 2 ) );
+    fixture.addClient()._relay.join( 1 );
+    fixture.addClient()._relay.join( 2 );
+    fixture.addClient()._relay.join( 3 );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._server.findRoom( 3 ) == nullptr );
+    const vector<TurnRelayEvent> deniedList = TurnRelayTest::pollAll( fixture.relay( 2 ) );
     SW_REQUIRE_EQUAL( deniedList.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( deniedList[0]._reason == TurnRejectReason::ServerFull );
 
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
     for ( uint8 value = 0; value < 3; ++value )
     {
-        (void)rig.relay( 0 ).submitAction( TurnRelayTest::makeAction( value ) );
+        (void)fixture.relay( 0 ).submitAction( TurnRelayTest::makeAction( value ) );
     }
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_actions.size(), size_t{ 2 } );
-    vector<TurnRelayEvent> events    = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 1 )->_actions.size(), size_t{ 2 } );
+    vector<TurnRelayEvent> events    = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     bool                   bHistoryFull = false;
     for ( const TurnRelayEvent& event : events )
     {
@@ -593,31 +593,31 @@ SW_TEST_CASE_F( TurnRelayTest, RoomFloodIsRefused )
 // 결함: 방당 · 서버 전체 바이트 상한이 없어 방 수 × 행동 수 × 8 KB 까지 쌓였다 - 바이트 상한을 넘는 행동은 거절한다.
 SW_TEST_CASE( TurnRelayPolicyTest, ActionBytesAreCappedPerRoomAndInTotal )
 {
-    TurnRelayTest rig;
+    TurnRelayTest fixture;
     TurnRelayDesc config;
     config._seatCount             = 1;
     config._maxActionBytesPerRoom = 5;
     config._maxTotalActionBytes   = 7;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
-    rig.addClient()._relay.join( 1 );
-    rig.addClient()._relay.join( 2 );
-    rig.poll();
-    (void)TurnRelayTest::pollAll( rig.relay( 0 ) );
-    (void)TurnRelayTest::pollAll( rig.relay( 1 ) );
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, nullptr, TurnRelayTest::kTokenSeed ) );
+    fixture.addClient()._relay.join( 1 );
+    fixture.addClient()._relay.join( 2 );
+    fixture.poll();
+    (void)TurnRelayTest::pollAll( fixture.relay( 0 ) );
+    (void)TurnRelayTest::pollAll( fixture.relay( 1 ) );
 
     const vector<uint8> threeBytes{ 1, 2, 3 };
-    (void)rig.relay( 0 ).submitAction( threeBytes );
-    (void)rig.relay( 0 ).submitAction( threeBytes ); // 방 1 은 6 바이트가 되므로 거절
-    rig.poll();
-    SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_actions.size(), size_t{ 1 } );
-    vector<TurnRelayEvent> events = TurnRelayTest::pollAll( rig.relay( 0 ) );
+    (void)fixture.relay( 0 ).submitAction( threeBytes );
+    (void)fixture.relay( 0 ).submitAction( threeBytes ); // 방 1 은 6 바이트가 되므로 거절
+    fixture.poll();
+    SW_EXPECT_EQUAL( fixture._server.findRoom( 1 )->_actions.size(), size_t{ 1 } );
+    vector<TurnRelayEvent> events = TurnRelayTest::pollAll( fixture.relay( 0 ) );
     SW_REQUIRE_FALSE( events.empty() );
     SW_EXPECT_TRUE( events.back()._type == TurnRelayEvent::Type::ActionRejected && events.back()._reason == TurnRejectReason::HistoryFull );
 
-    (void)rig.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
-    rig.poll();
-    SW_EXPECT_TRUE( rig._server.findRoom( 2 )->_actions.empty() );
-    events = TurnRelayTest::pollAll( rig.relay( 1 ) );
+    (void)fixture.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._server.findRoom( 2 )->_actions.empty() );
+    events = TurnRelayTest::pollAll( fixture.relay( 1 ) );
     SW_REQUIRE_FALSE( events.empty() );
     SW_EXPECT_TRUE( events.back()._reason == TurnRejectReason::ServerFull );
 }
@@ -720,34 +720,34 @@ namespace
 SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 {
     SeatViewTestPolicy policy;
-    TurnRelayTest      rig;
+    TurnRelayTest      fixture;
     TurnRelayDesc      config;
     config._seatCount = 2;
-    SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
-    rig.startRoom();
+    SW_REQUIRE_TRUE( fixture._server.initialize( &fixture._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
+    fixture.startRoom();
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_EQUAL( size_t( 2 ), rig.relay( index ).getView().size() );
-        SW_EXPECT_EQUAL( rig.relay( index ).getSeat(), static_cast<int32>( rig.relay( index ).getView()[0] ) );
-        SW_EXPECT_EQUAL( uint8( 0 ), rig.relay( index ).getView()[1] );
+        SW_REQUIRE_EQUAL( size_t( 2 ), fixture.relay( index ).getView().size() );
+        SW_EXPECT_EQUAL( fixture.relay( index ).getSeat(), static_cast<int32>( fixture.relay( index ).getView()[0] ) );
+        SW_EXPECT_EQUAL( uint8( 0 ), fixture.relay( index ).getView()[1] );
     }
 
-    const int32 firstSeat = rig._server.findRoom( 7 )->_currentSeat;
+    const int32 firstSeat = fixture._server.findRoom( 7 )->_currentSeat;
     for ( int32 index = 0; index < 2; ++index )
     {
-        if ( rig.relay( index ).getSeat() == firstSeat )
-            (void)rig.relay( index ).submitAction( vector<uint8>{ 1 } );
+        if ( fixture.relay( index ).getSeat() == firstSeat )
+            (void)fixture.relay( index ).submitAction( vector<uint8>{ 1 } );
     }
-    rig.poll();
+    fixture.poll();
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_EXPECT_EQUAL( rig.relay( index ).getSeat(), static_cast<int32>( rig.relay( index ).getView()[0] ) );
-        SW_EXPECT_EQUAL( uint8( 1 ), rig.relay( index ).getView()[1] );
+        SW_EXPECT_EQUAL( fixture.relay( index ).getSeat(), static_cast<int32>( fixture.relay( index ).getView()[0] ) );
+        SW_EXPECT_EQUAL( uint8( 1 ), fixture.relay( index ).getView()[1] );
     }
 
     // 다른 방으로 가면 지난 방의 모습을 버린다.
-    rig.relay( 0 ).join( 8 );
-    SW_EXPECT_TRUE( rig.relay( 0 ).getView().empty() );
+    fixture.relay( 0 ).join( 8 );
+    SW_EXPECT_TRUE( fixture.relay( 0 ).getView().empty() );
 }
 
 namespace

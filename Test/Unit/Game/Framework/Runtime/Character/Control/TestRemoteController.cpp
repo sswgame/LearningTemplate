@@ -57,57 +57,57 @@ namespace
 /** @brief [RemoteControllerTest] 새 틱이 없는 프레임은 마지막 의도를 잇되 발동은 한 번만 낸다. */
 SW_TEST_CASE( RemoteControllerTest, HoldsTheLastIntentAndTriggersOnce )
 {
-    RemoteControllerTestFixture rig;
-    rig._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 2, true ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 2 ) );
-    SW_EXPECT_TRUE( rig._pPawn->wasButtonTriggered( 2 ) );
-    SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._controlYaw, 1e-3f );
+    RemoteControllerTestFixture fixture;
+    fixture._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 2, true ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 2 ) );
+    SW_EXPECT_TRUE( fixture._pPawn->wasButtonTriggered( 2 ) );
+    SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._controlYaw, 1e-3f );
 
-    rig.update();
-    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 2 ) );
-    SW_EXPECT_FALSE( rig._pPawn->wasButtonTriggered( 2 ) );
-    SW_EXPECT_NEAR( 1.0f, rig._pPawn->getIntent()._move._y, 1e-3f );
-    SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._controlYaw, 1e-3f );
-    SW_EXPECT_EQUAL( 0u, rig._pRemote->getMissingTickCount().get() ); // 프레임이 네트 틱보다 빠른 것은 빠진 틱이 아니다
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 2 ) );
+    SW_EXPECT_FALSE( fixture._pPawn->wasButtonTriggered( 2 ) );
+    SW_EXPECT_NEAR( 1.0f, fixture._pPawn->getIntent()._move._y, 1e-3f );
+    SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._controlYaw, 1e-3f );
+    SW_EXPECT_EQUAL( 0u, fixture._pRemote->getMissingTickCount().get() ); // 프레임이 네트 틱보다 빠른 것은 빠진 틱이 아니다
 }
 
 /** @brief [RemoteControllerTest] uint32 끝 틱까지 받은 의도를 읽어도 끝난다. 고치기 전에는 32 비트 `<=` 반복이 끝 틱 다음 0 으로 감겨 프레임이 끝나지 않았다. */
 SW_TEST_CASE( RemoteControllerTest, ReadingUpToTheLastTickEnds )
 {
-    RemoteControllerTestFixture rig;
+    RemoteControllerTestFixture fixture;
     constexpr uint32        kEnd = constant::invalid_index::kUint32;
-    rig._pRemote->setNextInputTick( kEnd - 1u );
-    rig._pRemote->receiveIntent( kEnd - 1u, RemoteControllerTestFixture::makeIntent( 1.0f, 2, false ) );
-    rig._pRemote->receiveIntent( kEnd, RemoteControllerTestFixture::makeIntent( -1.0f, 3, false ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 2 ) ); // 끝 틱 값은 고리의 빈 칸 표시라 담기지 않는다 — 앞 틱의 의도다
-    SW_EXPECT_NEAR( 1.0f, rig._pPawn->getIntent()._move._y, 1e-3f );
+    fixture._pRemote->setNextInputTick( kEnd - 1u );
+    fixture._pRemote->receiveIntent( kEnd - 1u, RemoteControllerTestFixture::makeIntent( 1.0f, 2, false ) );
+    fixture._pRemote->receiveIntent( kEnd, RemoteControllerTestFixture::makeIntent( -1.0f, 3, false ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 2 ) ); // 끝 틱 값은 고리의 빈 칸 표시라 담기지 않는다 — 앞 틱의 의도다
+    SW_EXPECT_NEAR( 1.0f, fixture._pPawn->getIntent()._move._y, 1e-3f );
 }
 
 /** @brief [RemoteControllerTest] 한 프레임에 여러 틱이 쌓이면 마지막 값에 그 사이의 발동을 모은다. */
 SW_TEST_CASE( RemoteControllerTest, MergesTheTicksOfOneFrame )
 {
-    RemoteControllerTestFixture rig;
+    RemoteControllerTestFixture fixture;
     ControlIntent           first = RemoteControllerTestFixture::makeIntent( 1.0f, 1, false );
     first.addTrigger( 1, 0.25f, 0.125f, ControlViewTick::makeSeen( 10.0 ) );
     ControlIntent second = RemoteControllerTestFixture::makeIntent( -1.0f, 3, false );
     second.addTrigger( 1, 0.75f, 0.125f, ControlViewTick::makeSeen( 11.0 ) );
-    rig._pRemote->receiveIntent( 0, first );
-    rig._pRemote->receiveIntent( 1, second );
-    rig.update();
-    SW_EXPECT_TRUE( rig._pPawn->wasButtonTriggered( 1 ) );
-    SW_EXPECT_FALSE( rig._pPawn->isButtonDown( 1 ) ); // 눌림은 마지막 틱의 값이다
-    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 3 ) );
-    SW_EXPECT_NEAR( -1.0f, rig._pPawn->getIntent()._move._y, 1e-3f );
+    fixture._pRemote->receiveIntent( 0, first );
+    fixture._pRemote->receiveIntent( 1, second );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pPawn->wasButtonTriggered( 1 ) );
+    SW_EXPECT_FALSE( fixture._pPawn->isButtonDown( 1 ) ); // 눌림은 마지막 틱의 값이다
+    SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 3 ) );
+    SW_EXPECT_NEAR( -1.0f, fixture._pPawn->getIntent()._move._y, 1e-3f );
     // 같은 버튼의 두 발동이 저마다의 시선 · 보던 시각으로 남는다.
-    const vector<ControlTrigger>& triggers = rig._pPawn->getIntent()._triggers;
+    const vector<ControlTrigger>& triggers = fixture._pPawn->getIntent()._triggers;
     SW_REQUIRE_EQUAL( size_t{ 2 }, triggers.size() );
     SW_EXPECT_NEAR( 0.25f, triggers[0].getYaw(), 1e-3f );
     SW_EXPECT_NEAR( 10.0, triggers[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
     SW_EXPECT_NEAR( 0.75f, triggers[1].getYaw(), 1e-3f );
     SW_EXPECT_NEAR( 11.0, triggers[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
-    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
+    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
 }
 
 /**
@@ -116,7 +116,7 @@ SW_TEST_CASE( RemoteControllerTest, MergesTheTicksOfOneFrame )
  */
 SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
 {
-    RemoteControllerTestFixture rig;
+    RemoteControllerTestFixture fixture;
     ControlIntent           crowded = RemoteControllerTestFixture::makeIntent( 1.0f, 1, false );
     for ( int32 index = 0; index < ControlIntent::kMaxTriggers - 1; ++index )
     {
@@ -125,51 +125,51 @@ SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
     ControlIntent next = RemoteControllerTestFixture::makeIntent( -1.0f, 3, false );
     SW_REQUIRE_TRUE( next.addTrigger( 3, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
     SW_REQUIRE_TRUE( next.addTrigger( 3, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
-    rig._pRemote->receiveIntent( 0, crowded );
-    rig._pRemote->receiveIntent( 1, next );
-    rig.update();
-    const ControlIntent& first = rig._pPawn->getIntent();
+    fixture._pRemote->receiveIntent( 0, crowded );
+    fixture._pRemote->receiveIntent( 1, next );
+    fixture.update();
+    const ControlIntent& first = fixture._pPawn->getIntent();
     SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers - 1 ), first._triggers.size() );
     SW_EXPECT_TRUE( first.isDown( 1 ) );
-    SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
+    SW_EXPECT_EQUAL( 1u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
     BitWriter writer;
     SW_EXPECT_TRUE( first.write( writer ) );
 
-    rig.update();
-    SW_EXPECT_EQUAL( size_t{ 2 }, rig._pPawn->getIntent()._triggers.size() );
-    SW_EXPECT_TRUE( rig._pPawn->wasButtonTriggered( 3 ) );
-    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *rig._pRemote, kNextInputTickField ) );
-    SW_EXPECT_EQUAL( 0u, rig._pRemote->getMissingTickCount().get() );
+    fixture.update();
+    SW_EXPECT_EQUAL( size_t{ 2 }, fixture._pPawn->getIntent()._triggers.size() );
+    SW_EXPECT_TRUE( fixture._pPawn->wasButtonTriggered( 3 ) );
+    SW_EXPECT_EQUAL( 2u, test::ReflectedFieldRead::read<uint32>( *fixture._pRemote, kNextInputTickField ) );
+    SW_EXPECT_EQUAL( 0u, fixture._pRemote->getMissingTickCount().get() );
 }
 
 /** @brief [RemoteControllerTest] 뒤의 틱이 왔는데 빠진 틱만 센다. 이미 읽은 틱은 버린다. */
 SW_TEST_CASE( RemoteControllerTest, CountsGapsAndDropsOldTicks )
 {
-    RemoteControllerTestFixture rig;
-    rig._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 0, false ) );
-    rig.update();
-    rig._pRemote->receiveIntent( 3, RemoteControllerTestFixture::makeIntent( 0.5f, 0, false ) );
-    rig.update();
-    SW_EXPECT_EQUAL( 2u, rig._pRemote->getMissingTickCount().get() );
-    SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._move._y, 1e-2f );
+    RemoteControllerTestFixture fixture;
+    fixture._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 0, false ) );
+    fixture.update();
+    fixture._pRemote->receiveIntent( 3, RemoteControllerTestFixture::makeIntent( 0.5f, 0, false ) );
+    fixture.update();
+    SW_EXPECT_EQUAL( 2u, fixture._pRemote->getMissingTickCount().get() );
+    SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._move._y, 1e-2f );
 
-    rig._pRemote->receiveIntent( 2, RemoteControllerTestFixture::makeIntent( -1.0f, 0, true ) );
-    rig.update();
-    SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._move._y, 1e-2f );
-    SW_EXPECT_FALSE( rig._pPawn->wasButtonTriggered( 0 ) );
+    fixture._pRemote->receiveIntent( 2, RemoteControllerTestFixture::makeIntent( -1.0f, 0, true ) );
+    fixture.update();
+    SW_EXPECT_NEAR( 0.5f, fixture._pPawn->getIntent()._move._y, 1e-2f );
+    SW_EXPECT_FALSE( fixture._pPawn->wasButtonTriggered( 0 ) );
 }
 
 /** @brief [RemoteControllerTest] 잊으면 되풀이도 멈춘다 — 새 연결이 앞 연결의 눌림을 물려받지 않는다. */
 SW_TEST_CASE( RemoteControllerTest, ClearReceivedStopsTheRepeat )
 {
-    RemoteControllerTestFixture rig;
-    rig._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 0, false ) );
-    rig.update();
-    SW_EXPECT_TRUE( rig._pPawn->isButtonDown( 0 ) );
-    rig._pRemote->clearReceived();
-    rig.update();
-    SW_EXPECT_FALSE( rig._pPawn->isButtonDown( 0 ) );
-    SW_EXPECT_NEAR( 0.0f, rig._pPawn->getIntent()._move._y, 1e-5f );
+    RemoteControllerTestFixture fixture;
+    fixture._pRemote->receiveIntent( 0, RemoteControllerTestFixture::makeIntent( 1.0f, 0, false ) );
+    fixture.update();
+    SW_EXPECT_TRUE( fixture._pPawn->isButtonDown( 0 ) );
+    fixture._pRemote->clearReceived();
+    fixture.update();
+    SW_EXPECT_FALSE( fixture._pPawn->isButtonDown( 0 ) );
+    SW_EXPECT_NEAR( 0.0f, fixture._pPawn->getIntent()._move._y, 1e-5f );
 }
 
 /**
@@ -185,8 +185,8 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     const vector<hashed_string> placeables = GameObjectManager::getRegisteredComponentTypeNames();
     SW_EXPECT_TRUE( VectorUtil::contains( placeables, pType->_name ) == false );
 
-    RemoteControllerTestFixture rig; // 코드의 정본 길(`spawnForConnection`)로 선 조종자를 글로 적어 씬 데이터처럼 읽힌다
-    const expected<string>  saved = ObjectStateSerializer::save( &rig._pRemote->getOwner(), SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
+    RemoteControllerTestFixture fixture; // 코드의 정본 길(`spawnForConnection`)로 선 조종자를 글로 적어 씬 데이터처럼 읽힌다
+    const expected<string>  saved = ObjectStateSerializer::save( &fixture._pRemote->getOwner(), SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
     SW_REQUIRE_TRUE( saved->find( pType->_name.c_str() ) != string::npos );
     GameObjectManager placed;

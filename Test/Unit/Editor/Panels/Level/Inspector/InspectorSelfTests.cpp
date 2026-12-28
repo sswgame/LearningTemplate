@@ -35,7 +35,7 @@ namespace sw::editor
             {
                 static test::TestStep runInspectorDrawLeavesTheObjectAlone( test::TestStepContext& context )
                 {
-                    InspectorTestState& probe = context.getTestState<InspectorTestState>();
+                    InspectorTestState& testState = context.getTestState<InspectorTestState>();
                     if ( context.getStepIndex() == 0 )
                     {
                         GameObjectManager* pManager = EditorSelfTestUtil::getActiveManager( context );
@@ -52,26 +52,26 @@ namespace sw::editor
                         const expected<string> before = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
                         if ( context.expect( before.has_value(), "the probe object could not be saved" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID  = pObject->getObjectID();
-                        probe._xmlBefore = *before;
+                        testState._objectID  = pObject->getObjectID();
+                        testState._xmlBefore = *before;
                         (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
                         return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
                     GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                    GameObject*        pObject  = ( pManager != nullptr ) ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
+                    GameObject*        pObject  = ( pManager != nullptr ) ? pManager->findGameObjectByID( testState._objectID ) : nullptr;
                     if ( context.expect( pObject != nullptr, "the probe object disappeared" ) )
                     {
                         const CameraComponent* pCamera = pObject->getComponent<CameraComponent>();
                         (void)context.expect( pCamera != nullptr && pCamera->getRole() == CameraRole::Custom, "the inspector changed the camera role" );
                         (void)context.expect( pCamera != nullptr && pCamera->isOrthographic(), "the inspector cleared the bool next to the enum" );
                         const expected<string> after = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
-                        (void)context.expect( after.has_value() && *after == probe._xmlBefore, "drawing the inspector changed the object" );
+                        (void)context.expect( after.has_value() && *after == testState._xmlBefore, "drawing the inspector changed the object" );
                     }
                     const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );
                     (void)context.expect( pInspector != nullptr && pInspector->Hidden == false, "the inspector was not drawn" );
-                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                     return test::TestStep::Done;
                 }
 
@@ -90,7 +90,7 @@ namespace sw::editor
 
                 static test::TestStep runResetToDefaultClearsTheModifiedMark( test::TestStepContext& context )
                 {
-                    ResetToDefaultTestState& probe = context.getTestState<ResetToDefaultTestState>();
+                    ResetToDefaultTestState& testState = context.getTestState<ResetToDefaultTestState>();
                     CommandStack&            stack = editor::getSubsystem<CommandStack>();
                     if ( context.getStepIndex() == 0 )
                     {
@@ -101,38 +101,38 @@ namespace sw::editor
                         CameraComponent* pCamera = pObject != nullptr ? pObject->addComponent<CameraComponent>() : nullptr;
                         if ( context.expect( pCamera != nullptr, "could not create the probe camera" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID              = pObject->getObjectID();
-                        probe._componentID           = pCamera->getComponentID();
-                        const PropertyValueRow* pRow = probe.gatherRow();
+                        testState._objectID              = pObject->getObjectID();
+                        testState._componentID           = pCamera->getComponentID();
+                        const PropertyValueRow* pRow = testState.gatherRow();
                         if ( context.expect( pRow != nullptr, "the grid has no Orthographic row" ) == false )
-                            return probe.finish();
+                            return testState.finish();
                         (void)context.expect( pRow->_bModified == SW_FALSE, "a freshly added camera is marked as differing from its default" );
 
                         pCamera->setOrthographic( pCamera->isOrthographic() == false );
-                        pRow = probe.gatherRow();
+                        pRow = testState.gatherRow();
                         const bool bModifiedAndCanReset = pRow != nullptr && pRow->_bModified != SW_FALSE && pRow->_bCanReset != SW_FALSE;
                         if ( context.expect( bModifiedAndCanReset, "changing the value did not mark the row as differing from its default" ) == false )
-                            return probe.finish();
-                        probe._undoIndexBefore = stack.getCurrentIndex();
-                        probe._model.resetToDefault( pRow->_rowID );
-                        probe._model.endFrame();
-                        probe._model.endTarget();
+                            return testState.finish();
+                        testState._undoIndexBefore = stack.getCurrentIndex();
+                        testState._model.resetToDefault( pRow->_rowID );
+                        testState._model.endFrame();
+                        testState._model.endTarget();
                         return test::TestStep::Continue;
                     }
 
                     GameObjectManager*     pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                    GameObject*            pObject  = pManager != nullptr ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
+                    GameObject*            pObject  = pManager != nullptr ? pManager->findGameObjectByID( testState._objectID ) : nullptr;
                     const CameraComponent* pCamera  = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
                     if ( context.expect( pCamera != nullptr, "the probe camera disappeared" ) == false )
-                        return probe.finish();
-                    const bool bApplied = pCamera->isOrthographic() == false && stack.getCurrentIndex() != probe._undoIndexBefore;
+                        return testState.finish();
+                    const bool bApplied = pCamera->isOrthographic() == false && stack.getCurrentIndex() != testState._undoIndexBefore;
                     if ( bApplied == false && context.getStepIndex() < kMaxWaitSteps )
                         return test::TestStep::Continue;
                     (void)context.expect( pCamera->isOrthographic() == false, "Reset to Default did not bring the value back" );
-                    (void)context.expect( stack.getCurrentIndex() == probe._undoIndexBefore + 1, "Reset to Default did not leave exactly one undo step" );
-                    const PropertyValueRow* pRow = probe.gatherRow();
+                    (void)context.expect( stack.getCurrentIndex() == testState._undoIndexBefore + 1, "Reset to Default did not leave exactly one undo step" );
+                    const PropertyValueRow* pRow = testState.gatherRow();
                     (void)context.expect( pRow != nullptr && pRow->_bModified == SW_FALSE, "the row still differs from its default after Reset to Default" );
-                    return probe.finish();
+                    return testState.finish();
                 }
 
             private:

@@ -52,7 +52,7 @@ namespace sw
                 for ( uint32 index = 0; index < schema._dependencyCount; ++index )
                 {
                     const LayoutSchema::Dependency& dependency = schema._pDependency[index];
-                    const TypeInfo*                 pType      = registry.findType( dependency._fqn );
+                    const TypeInfo*                 pType      = registry.findType( dependency._fullyQualifiedName );
                     const LayoutSchema*             pNested    = pType != nullptr ? static_cast<const LayoutSchema*>( pType->_pLayoutSchema ) : nullptr;
                     string_view                     nestedReason;
                     expected<void>                  nested{};
@@ -77,7 +77,7 @@ namespace sw
 
                     visitedList.pop_back();
                     Error error{ ErrorType::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
-                    error.appendDetail( " (" ).appendDetail( dependency._fqn.c_str() ).appendDetail( "): " );
+                    error.appendDetail( " (" ).appendDetail( dependency._fullyQualifiedName.c_str() ).appendDetail( "): " );
                     if ( nested.has_value() )
                         error.appendDetail( nestedReason );
                     else
@@ -107,18 +107,18 @@ namespace sw
                 return MathUtil::min( maxValue, minValue + static_cast<float32>( index ) * step );
             }
 
-            static StringBuilder<constant::buffer::kMax256> makeName( const utf8* pTypeFqn, uint64 fromSchemaHash )
+            static StringBuilder<constant::buffer::kMax256> makeName( const utf8* pTypeFullyQualifiedName, uint64 fromSchemaHash )
             {
                 StringBuilder<constant::buffer::kMax256> name;
-                name.appendFormat( "%#:%#", pTypeFqn != nullptr ? pTypeFqn : "", fromSchemaHash );
+                name.appendFormat( "%#:%#", pTypeFullyQualifiedName != nullptr ? pTypeFullyQualifiedName : "", fromSchemaHash );
                 return name;
             }
         };
     } // namespace
 
-    LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFqn )
+    LayoutSchema::Dependency::Dependency( const utf8* pFieldName, const utf8* pTypeFullyQualifiedName )
         : _pFieldName{ pFieldName }
-        , _fqn{ pTypeFqn }
+        , _fullyQualifiedName{ pTypeFullyQualifiedName }
         , _cache{}
     {
     }
@@ -447,10 +447,10 @@ namespace sw
                 if ( dependencyIndex == LayoutFieldDesc::kSelfDependency )
                     return schema;
                 const LayoutSchema::Dependency& dependency = schema._pDependency[dependencyIndex];
-                const TypeInfo*                 pType      = dependency._cache.find( dependency._fqn );
+                const TypeInfo*                 pType      = dependency._cache.find( dependency._fullyQualifiedName );
                 const LayoutSchema*             pNested    = pType != nullptr ? static_cast<const LayoutSchema*>( pType->_pLayoutSchema ) : nullptr;
                 if ( pNested == nullptr || pNested->isEligible() == false )
-                    reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fqn.c_str() );
+                    reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fullyQualifiedName.c_str() );
                 return *pNested;
             }
             static const LayoutSchema& requireDependency( LayoutSchema&& schema, uint32 dependencyIndex ) = delete; ///< 임시 값을 받으면 돌려준 참조가 끊긴다
@@ -859,7 +859,7 @@ namespace sw
                 // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
                 // 처리기를 올린 형식(TagContainer)은 나무가 아니라 지금 빠지는 값이 없다. 나무 형식에 처리기를 올리면 스키마가 자기 FQN 을 들어야 한다.
                 if ( result == LayoutReadResult::Ok && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
-                    SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fqn.view(), pValue );
+                    SerializePostReadEntry::apply( schema._pDependency[desc._dependencyIndex]._fullyQualifiedName.view(), pValue );
                 return result;
             }
 
@@ -1053,10 +1053,10 @@ namespace sw
         return hash;
     }
 
-    void LayoutSerializer::stopForMissingSchema( const hashed_string& fqn, const Error& reason )
+    void LayoutSerializer::stopForMissingSchema( const hashed_string& fullyQualifiedName, const Error& reason )
     {
         // 대체 값(0 해시, 빈 결과)을 돌려주면 그 값이 핸드셰이크 해시나 롤백 상태에 섞입니다. 고칠 곳은 선언이므로 멈춥니다.
-        reportFatalError( "'%#' has no layout schema: %#", fqn.c_str(), reason );
+        reportFatalError( "'%#' has no layout schema: %#", fullyQualifiedName.c_str(), reason );
     }
 
     bool LayoutSerializer::writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
@@ -1065,7 +1065,7 @@ namespace sw
         return LayoutInterpreter::writeObject( schema, writer, pObject );
     }
 
-    LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
+    LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject )
     {
         const uint64 schemaHash = reader.readBits64( BitMath::kUint64Bits );
         if ( reader.hasFailed() )
@@ -1073,7 +1073,7 @@ namespace sw
         if ( schemaHash != getSchemaHash( schema ) )
         {
             // 마이그레이션 표: 키는 (대상 타입, 기록된 해시), 값은 옛 비트를 지금 객체로 읽는 함수다. 없으면 거절한다 — 옛 비트를 지금 배치로 읽는 폴백은 없다.
-            const LayoutSchemaMigration* pMigration = LayoutSchemaMigration::find( typeFqn, schemaHash );
+            const LayoutSchemaMigration* pMigration = LayoutSchemaMigration::find( typeFullyQualifiedName, schemaHash );
             if ( pMigration == nullptr )
                 return LayoutReadResult::SchemaMismatch;
             const LayoutReadResult result = pMigration->_pFunction( reader, pObject );
@@ -1087,22 +1087,22 @@ namespace sw
                 return validated;
             const LayoutReadResult bodyEnd = LayoutInterpreter::validateBodyEnd( reader );
             if ( bodyEnd == LayoutReadResult::Ok )
-                SerializePostReadEntry::apply( typeFqn.view(), pObject );
+                SerializePostReadEntry::apply( typeFullyQualifiedName.view(), pObject );
             return bodyEnd;
         }
-        return readBodyWithSchema( schema, typeFqn, reader, pObject );
+        return readBodyWithSchema( schema, typeFullyQualifiedName, reader, pObject );
     }
 
     SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, "LayoutSchemaMigrations", RegistrationOrder::Insertion )
 
     string LayoutSchemaMigration::getEntryName() const
     {
-        return LayoutSerializerInternal::makeName( _pTypeFqn, _fromSchemaHash ).toString();
+        return LayoutSerializerInternal::makeName( _pTypeFullyQualifiedName, _fromSchemaHash ).toString();
     }
 
-    const LayoutSchemaMigration* LayoutSchemaMigration::find( const hashed_string& typeFqn, const uint64 fromSchemaHash )
+    const LayoutSchemaMigration* LayoutSchemaMigration::find( const hashed_string& typeFullyQualifiedName, const uint64 fromSchemaHash )
     {
-        return getEntries().findByName( LayoutSerializerInternal::makeName( typeFqn.c_str(), fromSchemaHash ).view() ); // 읽기 길에서 할당하지 않는다(스택 글)
+        return getEntries().findByName( LayoutSerializerInternal::makeName( typeFullyQualifiedName.c_str(), fromSchemaHash ).view() ); // 읽기 길에서 할당하지 않는다(스택 글)
     }
 
     bool LayoutSerializer::writeBodyWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
@@ -1124,14 +1124,14 @@ namespace sw
         return LayoutInterpreter::equalsChildren( schema, fieldIndex, 1, pA, pB );
     }
 
-    LayoutReadResult LayoutSerializer::readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
+    LayoutReadResult LayoutSerializer::readBodyWithSchema( const LayoutSchema& schema, const hashed_string& typeFullyQualifiedName, BitReader& reader, void* pObject )
     {
         const LayoutReadResult result = readPropertiesWithSchema( schema, reader, pObject );
         if ( result != LayoutReadResult::Ok )
             return result;
         const LayoutReadResult bodyEnd = LayoutInterpreter::validateBodyEnd( reader );
         if ( bodyEnd == LayoutReadResult::Ok )
-            SerializePostReadEntry::apply( typeFqn.view(), pObject ); // 안쪽 의존 객체는 `readField` 가 이미 세웠다
+            SerializePostReadEntry::apply( typeFullyQualifiedName.view(), pObject ); // 안쪽 의존 객체는 `readField` 가 이미 세웠다
         return bodyEnd;
     }
 

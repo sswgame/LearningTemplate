@@ -21,7 +21,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryType = "Serialize post-read handler";
 
-        const utf8*               _pName;     ///< 구조체 형식의 FQN(`TypeInfo::_fullyQualifiedName` · `typeFqn<T>()` · Layout 의존 이름과 같은 글)
+        const utf8*               _pName;     ///< 구조체 형식의 FQN(`TypeInfo::_fullyQualifiedName` · `typeFullyQualifiedName<T>()` · Layout 의존 이름과 같은 글)
         SerializePostReadFunction _pPostRead; ///< 읽은 뒤 처리기
 
         const utf8* getEntryName() const { return _pName; }
@@ -30,12 +30,12 @@ namespace sw
         SW_API static LockedRegistrationList<const SerializePostReadEntry>& getEntries();
 
         /**
-         * @brief FQN @p typeFqn 형식의 처리기가 있으면 칸을 다 채운 @p pObject 에 부릅니다. 반사 직렬화기 · Layout · 상태 바이트의 읽기 끝이 모두 이것을 부른다.
+         * @brief FQN @p typeFullyQualifiedName 형식의 처리기가 있으면 칸을 다 채운 @p pObject 에 부릅니다. 반사 직렬화기 · Layout · 상태 바이트의 읽기 끝이 모두 이것을 부른다.
          * @details 객체마다 잠금 목록을 이름으로 한 번 찾는다. 형식 키로 미리 풀어 둘 칸이 없다 — `TypeInfo` 는 Foundation 이고 이 목록은 Engine 이며, Layout 스키마는 이름을 들지 않는다.
          */
-        static void apply( string_view typeFqn, void* pObject )
+        static void apply( string_view typeFullyQualifiedName, void* pObject )
         {
-            const SerializePostReadEntry* pEntry = getEntries().findByName( typeFqn );
+            const SerializePostReadEntry* pEntry = getEntries().findByName( typeFullyQualifiedName );
             if ( pEntry != nullptr )
                 pEntry->_pPostRead( pObject );
         }

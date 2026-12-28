@@ -276,8 +276,8 @@ namespace
             Refund      ///< 끼우는 일은 tx1 환불(Debt)이다
         };
 
-        InterleavingConnection( ReceiptFixture& rig, Cut cut )
-            : _rig{ rig }
+        InterleavingConnection( ReceiptFixture& fixture, Cut cut )
+            : _rig{ fixture }
             , _cut{ cut }
         {
         }
@@ -584,74 +584,74 @@ namespace
 /** @brief [EconomyReceiptsTest] 지급: 카탈로그의 지급대로 받고, 같은 거래를 다시 내면 재생으로 한 번만 받으며, 다른 계정은 AlreadyRedeemed 다 */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemGrantsOncePerTransaction )
 {
-    ReceiptFixture           rig;
-    const EconomyRedeemReply first = rig.redeem( kBuyer );
+    ReceiptFixture           fixture;
+    const EconomyRedeemReply first = fixture.redeem( kBuyer );
     SW_EXPECT_TRUE( first._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( first._bReplayed == SW_FALSE );
     SW_EXPECT_EQUAL( string( "com.x.gem100" ), first._productID );
     SW_EXPECT_EQUAL( size_t( 2 ), first._balances.size() );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 10 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
-    const EconomyRedeemReply again = rig.redeem( kBuyer );
+    const EconomyRedeemReply again = fixture.redeem( kBuyer );
     SW_EXPECT_TRUE( again._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( again._bReplayed == SW_TRUE );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kOther ) );
+    SW_EXPECT_TRUE( fixture.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kOther ) );
 }
 
 /** @brief [EconomyReceiptsTest] 여러 개 · 여러 상품 주문은 산 수대로 한 번 지급하고, 다시 보내기는 항목 순서가 달라도 재생이며, 환불은 지급한 만큼 거둔다(결함: 첫 상품 하나만 지급했다) */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemGrantsEveryItemTimesItsQuantity )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                  ReceiptLineItem{ "com.x.gold5", 4},
                                                  ReceiptLineItem{"com.x.gem100", 3}
     } )
                         ._result == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) ); // 3 x 10 + 4 x 5
+    SW_EXPECT_EQUAL( int64( 300 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 50 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) ); // 3 x 10 + 4 x 5
 
-    const EconomyRedeemReply again = rig.redeemItems( kBuyer, {
+    const EconomyRedeemReply again = fixture.redeemItems( kBuyer, {
                                                                   ReceiptLineItem{"com.x.gem100", 3},
                                                                   ReceiptLineItem{ "com.x.gold5", 4}
     } );
     SW_EXPECT_TRUE( again._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( again._bReplayed == SW_TRUE );
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                  ReceiptLineItem{ "com.x.gem100", 9 }
     } )
                         ._result == EconomyResult::AlreadyRedeemed ); // 같은 거래의 다른 내용은 더 지급하지 않는다
     // 결함: 한 분개의 한도를 넘는 다시 보내기가 이미 준 주문을 "환불하라" 는 오류로 남겼다(기대하지 않은 오류 로그는 케이스가 진다).
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                  ReceiptLineItem{ "com.x.gem100", LedgerConstant::kMaxAmount }
     } )
                         ._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 300 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 50 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
-    rig.spend( kBuyer, 30, "cur.gold" );
-    SW_EXPECT_TRUE( rig.refundVia( rig._database, EconomyRefundRecoveryMode::Unspent ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    fixture.spend( kBuyer, 30, "cur.gold" );
+    SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 }
 
 /** @brief [EconomyReceiptsTest] 한 줄이라도 지급할 수 없는 주문(모르는 상품, 수가 없거나 틀림, 원장 상한 넘음)은 아무것도 지급하지 않고 거래도 쓰지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, OrderWithABadItemGrantsNothing )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.ReceiptGrantTooLarge" );
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {} )._result == EconomyResult::ReceiptInvalid );
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {} )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                  ReceiptLineItem{"com.x.gem100", 1},
                                                  ReceiptLineItem{  "com.x.none", 1}
     } )
                         ._result == EconomyResult::UnknownProduct );
     for ( const int64 quantity : { int64( 0 ), int64( -2 ) } )
     {
-        SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+        SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                      ReceiptLineItem{ "com.x.gold5",        1},
                                                      ReceiptLineItem{"com.x.gem100", quantity}
         } )
@@ -659,19 +659,19 @@ SW_TEST_CASE( EconomyReceiptsTest, OrderWithABadItemGrantsNothing )
     }
     for ( const int64 quantity : { LedgerConstant::kMaxAmount, std::numeric_limits<int64>::max() } )
     {
-        (void)rig.redeemItems( kBuyer, {
+        (void)fixture.redeemItems( kBuyer, {
                                            ReceiptLineItem{ "com.x.gem100", quantity }
         } );
-        SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
     }
-    (void)rig.redeemItems( kBuyer, {
+    (void)fixture.redeemItems( kBuyer, {
                                        ReceiptLineItem{ "com.x.gold5", LedgerConstant::kMaxAmount / 5},
                                        ReceiptLineItem{"com.x.gem100",                              1}
     } ); // 줄마다는 들어가도 합이 넘는다
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok ); // 거래를 쓰지 않았으므로 고친 뒤 지급된다
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok ); // 거래를 쓰지 않았으므로 고친 뒤 지급된다
 }
 
 /**
@@ -681,38 +681,38 @@ SW_TEST_CASE( EconomyReceiptsTest, OrderWithABadItemGrantsNothing )
  */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
-    rig.sweepJournal();
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    fixture.sweepJournal();
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
 /** @brief [EconomyReceiptsTest] 분개가 지워진 뒤 다시 낸 영수증은 잔액이 상한에 차 새 지급이면 거절될 때도 AlreadyRedeemed 다(결함: 원장이 새 지급으로 보고 낸 상한 오류가 나갔다) */
 SW_TEST_CASE( EconomyReceiptsTest, SweptReceiptAtTheBalanceCapIsAlreadyRedeemed )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig._currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem_paid" paid="true" cap="100"/></CurrencyCatalog>)", "test" ) );
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig.sweepJournal();
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture._currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem_paid" paid="true" cap="100"/></CurrencyCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture.sweepJournal();
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 지급한 뒤 상품이 카탈로그에서 빠져도 다시 낸 영수증은 AlreadyRedeemed 다(결함: UnknownProduct 라 클라이언트가 거래를 마치지 못했다). 지급한 적 없는 거래는 그대로 UnknownProduct 다 */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptOfARemovedProductIsAlreadyRedeemed )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    SW_REQUIRE_TRUE( rig._offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx_never_granted" )._result == EconomyResult::UnknownProduct );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( fixture._offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx_never_granted" )._result == EconomyResult::UnknownProduct );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /**
@@ -723,21 +723,21 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptOfARemovedProductIsAlreadyRede
  */
 SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAnonymous )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
-    rig.deleteAccount( kBuyer );
+    fixture.deleteAccount( kBuyer );
     vector<LedgerBalance> balances;
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( balances.empty() );
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 
     // 영수증은 남지만(다시 내면 AlreadyRedeemed) 계정과 이어지는 값은 없다. 상태와 줄(상품 · 수 · 한 개마다 준 것)만 든 레코드를 인코딩한 바이트와 같다
     vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
     EconomyReceiptRecord mark;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().decode( marks[0], mark ) );
@@ -752,57 +752,57 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SecretBytes expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( marks[0] ) == expected.reveal() );
-    SW_EXPECT_TRUE( rig.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( fixture.redeem( kOther )._result == EconomyResult::AlreadyRedeemed );
 
     // 지운 계정의 환불: 거둘 이가 없어 회수하지 않고 영수증만 환불로 바꾼다 — 지운 계정에 빚 레코드가 생기지 않는다
     vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( rig.refund( "tx1", &changes ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.refund( "tx1", &changes ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( changes.empty() );
     balances.clear();
-    SW_REQUIRE_TRUE( LedgerStore::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::listBalances( fixture._database, LedgerHolder::makeAccount( kBuyer ), balances ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( balances.empty() );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
 /** @brief [EconomyReceiptsTest] 외부 로그인 묶기: 답의 스토어 신원이 그 계정에 연동된 주체여야 받는다 — 남의 주문 번호를 먼저 낸 계정이 받던 결함이다. 진 뒤에도 진짜 구매자는 받는다 */
 SW_TEST_CASE( EconomyReceiptsTest, LinkedLoginBuyerMustMatchTheAccount )
 {
-    ReceiptFixture    rig;
+    ReceiptFixture    fixture;
     FakeExternalLinks links;
-    SW_EXPECT_TRUE( rig.redeemBound( kOther, ReceiptBuyerBinding::LinkedLogin, "S1", &links ) == EconomyResult::NotPurchaser );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kOther ) );
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S2", &links ) == EconomyResult::NotPurchaser );
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "", &links ) == EconomyResult::NotPurchaser ); // 답이 구매자를 말하지 않으면 통과시키지 않는다
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", nullptr ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kOther, ReceiptBuyerBinding::LinkedLogin, "S1", &links ) == EconomyResult::NotPurchaser );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kOther ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S2", &links ) == EconomyResult::NotPurchaser );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "", &links ) == EconomyResult::NotPurchaser ); // 답이 구매자를 말하지 않으면 통과시키지 않는다
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", nullptr ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 
     links._read = ServiceStoreResult::Unavailable;
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", &links ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", &links ).hasError( OnlineError::kUnavailable ) );
     links._read = ServiceStoreResult::Ok;
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", &links ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::LinkedLogin, "S1", &links ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 계정 토큰 묶기: 답의 토큰이 그 계정의 것이어야 받는다(대소문자 무시). 토큰이 없으면 까닭을 말하며 거절한다. 묶지 않는 규칙은 먼저 낸 계정이 받는다 */
 SW_TEST_CASE( EconomyReceiptsTest, AccountTokenBuyerMustMatchTheAccount )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.BuyerTokenMissing" );
-    ReceiptFixture rig;
+    ReceiptFixture fixture;
     const string   token = ReceiptBuyerToken::make( kBuyer );
-    SW_EXPECT_TRUE( rig.redeemBound( kOther, ReceiptBuyerBinding::AccountToken, token, nullptr ) == EconomyResult::NotPurchaser );
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::AccountToken, "", nullptr ) == EconomyResult::BuyerTokenMissing );
+    SW_EXPECT_TRUE( fixture.redeemBound( kOther, ReceiptBuyerBinding::AccountToken, token, nullptr ) == EconomyResult::NotPurchaser );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::AccountToken, "", nullptr ) == EconomyResult::BuyerTokenMissing );
     string upper = token;
     for ( utf8& character : upper )
     {
         character = CharUtil::toUpper( character );
     }
-    SW_EXPECT_TRUE( rig.redeemBound( kBuyer, ReceiptBuyerBinding::AccountToken, upper, nullptr ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kBuyer, ReceiptBuyerBinding::AccountToken, upper, nullptr ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.redeemBound( kOther, ReceiptBuyerBinding::None, "", nullptr, "tx2" ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kOther ) );
+    SW_EXPECT_TRUE( fixture.redeemBound( kOther, ReceiptBuyerBinding::None, "", nullptr, "tx2" ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kOther ) );
 }
 
 /** @brief [EconomyReceiptsTest] 계정 토큰: 애플이 받는 UUID 모양(36 자)이고 구글 상한(64 자) 안이며 계정의 모든 자리가 값을 바꾼다 */
@@ -855,58 +855,58 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
 /** @brief [EconomyReceiptsTest] 지급 거절: 검증 결과 · 샌드박스 · 모르는 상품 · 계정 0 은 아무것도 주지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemRefusalsGrantNothing )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Invalid )._result == EconomyResult::ReceiptInvalid );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Refunded )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Retry )._result == EconomyResult::ReceiptPending );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Count )._result == EconomyResult::ReceiptInvalid );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.unknown" )._result == EconomyResult::UnknownProduct );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.gem100", true, false )._result == EconomyResult::ReceiptInvalid );
-    (void)rig.redeem( kInvalidAccountID );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Invalid )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Refunded )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Retry )._result == EconomyResult::ReceiptPending );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Count )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.unknown" )._result == EconomyResult::UnknownProduct );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.gem100", true, false )._result == EconomyResult::ReceiptInvalid );
+    (void)fixture.redeem( kInvalidAccountID );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.gem100", true, true )._result == EconomyResult::Ok ); // 개발 서버는 샌드박스를 받는다
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1", ReceiptStatus::Valid, "com.x.gem100", true, true )._result == EconomyResult::Ok ); // 개발 서버는 샌드박스를 받는다
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 지급 응답을 잃어도 같은 거래를 다시 내면 한 번만 받는다 */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemSurvivesLostCommitReply )
 {
-    ReceiptFixture rig;
-    rig._database.armFault( ServiceStoreFault::LoseCommitReply );
-    (void)rig.redeem( kBuyer );
-    const EconomyRedeemReply retried = rig.redeem( kBuyer );
+    ReceiptFixture fixture;
+    fixture._database.armFault( ServiceStoreFault::LoseCommitReply );
+    (void)fixture.redeem( kBuyer );
+    const EconomyRedeemReply retried = fixture.redeem( kBuyer );
     SW_EXPECT_TRUE( retried._result == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 환불: 지급한 만큼 회수하고 이미 쓴 부분은 빚이 된다. 두 번 와도 한 번만 회수하고, 환불된 거래는 다시 받을 수 없다 */
 SW_TEST_CASE( EconomyReceiptsTest, RefundRevokesOnceIntoDebt )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig.spend( kBuyer, 70 );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture.spend( kBuyer, 70 );
 
     vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( rig.refund( "tx1", &changes ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.refund( "tx1", &changes ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), changes.size() );
     SW_EXPECT_EQUAL( kBuyer, changes[0]._accountID );
-    SW_EXPECT_EQUAL( int64( -70 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( -70 ), fixture.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_EQUAL( int64( -70 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_EQUAL( int64( -70 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( -70 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_EQUAL( int64( -70 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 지급보다 먼저 온 환불은 표시만 남기고, 뒤에 온 지급을 막는다 */
 SW_TEST_CASE( EconomyReceiptsTest, RefundBeforeRedeemBlocksIt )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /**
@@ -915,14 +915,14 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundBeforeRedeemBlocksIt )
  */
 SW_TEST_CASE( EconomyReceiptsTest, RefundBetweenReadAndCommitRefusesTheGrant )
 {
-    ReceiptFixture         rig;
-    InterleavingConnection cut( rig, InterleavingConnection::Cut::Refund );
-    SW_EXPECT_TRUE( rig.redeemVia( cut, kBuyer )._result == EconomyResult::ReceiptRefunded );
+    ReceiptFixture         fixture;
+    InterleavingConnection cut( fixture, InterleavingConnection::Cut::Refund );
+    SW_EXPECT_TRUE( fixture.redeemVia( cut, kBuyer )._result == EconomyResult::ReceiptRefunded );
     SW_EXPECT_TRUE( cut._cutResult == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded ); // 같은 환불을 다시 보내도 멱등이다
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded ); // 같은 환불을 다시 보내도 멱등이다
 }
 
 /**
@@ -931,93 +931,93 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundBetweenReadAndCommitRefusesTheGrant )
  */
 SW_TEST_CASE( EconomyReceiptsTest, GrantBetweenReadAndCommitIsRevokedByTheRefund )
 {
-    ReceiptFixture              rig;
-    InterleavingConnection      cut( rig, InterleavingConnection::Cut::Redeem );
+    ReceiptFixture              fixture;
+    InterleavingConnection      cut( fixture, InterleavingConnection::Cut::Redeem );
     vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( rig.refundVia( cut, EconomyRefundRecoveryMode::Debt, "tx1", &changes ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.refundVia( cut, EconomyRefundRecoveryMode::Debt, "tx1", &changes ) == EconomyResult::Ok );
     SW_EXPECT_TRUE( cut._cutResult == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), changes.size() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
 /** @brief [EconomyReceiptsTest] 회수 정책 Unspent: 남은 잔액 안에서만 회수해 빚을 만들지 않고, 다시 온 환불은 멱등이며 환불된 거래는 다시 받을 수 없다 */
 SW_TEST_CASE( EconomyReceiptsTest, UnspentRecoveryTakesOnlyWhatIsLeft )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig.spend( kBuyer, 70 );
-    rig.spend( kBuyer, 10, "cur.gold" );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture.spend( kBuyer, 70 );
+    fixture.spend( kBuyer, 10, "cur.gold" );
 
     vector<LedgerBalanceChange> changes;
-    SW_EXPECT_TRUE( rig.refundVia( rig._database, EconomyRefundRecoveryMode::Unspent, "tx1", &changes ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent, "tx1", &changes ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), changes.size() ); // 금은 다 썼으므로 보석만 움직인다
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.refundVia( rig._database, EconomyRefundRecoveryMode::Unspent ) == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refundVia( fixture._database, EconomyRefundRecoveryMode::Unspent ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 영수증 상태 레코드가 깨지면 지급 · 환불 · 철회 모두 오류 로그와 Unavailable 이고 아무것도 움직이지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, UnreadableReceiptRecordHoldsTheTransaction )
 {
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
     vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getReceiptTable(), marks[0]._key, vector<uint8>{ 9 } );
-    SW_REQUIRE_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( rig.refund().hasError( OnlineError::kUnavailable ) );
-    (void)rig.redeem( kBuyer );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
-    (void)rig.withdraw( kBuyer );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
+    (void)fixture.redeem( kBuyer );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnavailable ) );
+    (void)fixture.withdraw( kBuyer );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 환불 저장소 실패는 Unavailable 이고 스토어가 다시 보내면 한 번만 회수한다 */
 SW_TEST_CASE( EconomyReceiptsTest, RefundRetriesAfterStoreFailure )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.refund().hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 
-    rig._database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_TRUE( rig.refund( "tx2" ).hasError( OnlineError::kUnavailable ) );
+    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    SW_EXPECT_TRUE( fixture.refund( "tx2" ).hasError( OnlineError::kUnavailable ) );
 }
 
 /** @brief [EconomyReceiptsTest] 청약철회: 쓰지 않은 만큼만 돌려받고 내역을 알린다. 다시 하면 AlreadyRefunded, 그 뒤 온 스토어 환불은 또 회수하지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesBackOnlyUnused )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig.spend( kBuyer, 70 );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture.spend( kBuyer, 70 );
 
-    const EconomyWithdrawReply withdrawn = rig.withdraw( kBuyer );
+    const EconomyWithdrawReply withdrawn = fixture.withdraw( kBuyer );
     SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 2 ), withdrawn._withdrawnList.size() );
     SW_EXPECT_EQUAL( int64( 30 ), withdrawn._withdrawnList[0]._amount + withdrawn._withdrawnList[1]._amount - 10 );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer )._result == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.withdraw( kBuyer )._result == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /**
@@ -1027,33 +1027,33 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesBackOnlyUnused )
 SW_TEST_CASE( EconomyReceiptsTest, PartialRefundRevokesOnlyItsUnits )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.RefundExceedsRemaining" );
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeemItems( kBuyer, {
                                                   ReceiptLineItem{"com.x.gem100", 3},
                                                   ReceiptLineItem{ "com.x.gold5", 4}
     } )
                          ._result == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
-    SW_REQUIRE_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_REQUIRE_EQUAL( int64( 300 ), fixture.getBalanceOf( kBuyer ) );
+    SW_REQUIRE_EQUAL( int64( 50 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded ); // 겹친 조회의 같은 환불
-    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 200 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 40 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded ); // 겹친 조회의 같은 환불
+    SW_EXPECT_EQUAL( int64( 200 ), fixture.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.gem100", 5 ) == EconomyResult::Ok ); // 남은 둘만 거둔다
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 20 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r2", "com.x.gem100", 5 ) == EconomyResult::Ok ); // 남은 둘만 거둔다
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 20 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
 
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok ); // 주문 전체: 금 상품 넷만 남았다
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_TRUE( rig.refundUnits( "r3", "com.x.gold5", 1 ) == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "cur.gold" ) ); // 빚이 생기지 않는다(이중 회수 없음)
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok ); // 주문 전체: 금 상품 넷만 남았다
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r3", "com.x.gold5", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) ); // 빚이 생기지 않는다(이중 회수 없음)
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
@@ -1111,72 +1111,72 @@ namespace
  */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentIsBoundAndIssuedOnce )
 {
-    EquipmentReceiptFixture rig;
+    EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
-    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> firstList = rig.listOwnedItems( buyer );
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> firstList = fixture.listOwnedItems( buyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "item.blade" ) );
     LedgerItemState state;
-    SW_REQUIRE_TRUE( LedgerStore::readItem( rig._database, firstList[0], state ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, firstList[0], state ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( state._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 40.0f, state._durability, 1.0e-4f );
 
-    const EconomyRedeemReply replayed = rig.redeemBlade( 1, 0x2222 );
+    const EconomyRedeemReply replayed = fixture.redeemBlade( 1, 0x2222 );
     SW_EXPECT_TRUE( replayed._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( replayed._bReplayed == SW_TRUE );
-    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == firstList );
-    SW_EXPECT_TRUE( rig.moveBlade( firstList[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == firstList );
+    SW_EXPECT_TRUE( fixture.moveBlade( firstList[0], LedgerHolder::makeAccount( kOther ), "test/move/other", false ) == LedgerResult::Invalid );
 }
 
 /** @brief [EconomyReceiptsTest] 분개가 보존 정리로 지워진 뒤 같은 장비 영수증을 다시 내면 AlreadyRedeemed 이고 개체가 늘지 않는다(결함: 이미 있는 개체를 다시 발행하려 해 잘못된 요청이 나갔다) */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemedEquipmentStaysSpentAfterTheJournalIsSwept )
 {
-    EquipmentReceiptFixture rig;
+    EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
-    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> firstList = rig.listOwnedItems( buyer );
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> firstList = fixture.listOwnedItems( buyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    rig.sweepJournal();
+    fixture.sweepJournal();
 
-    SW_EXPECT_TRUE( rig.redeemBlade( 1, 0x2222 )._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ) == firstList );
+    SW_EXPECT_TRUE( fixture.redeemBlade( 1, 0x2222 )._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ) == firstList );
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
 /** @brief [EconomyReceiptsTest] 탈퇴가 소각한 장비의 환불은 상태만 바꾸고 거두지 못했다는 경고를 남기지 않는다(운영이 거둘 것이 없다 — 남기면 기대하지 않은 경고로 진다) */
 SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundOfADeletedAccountIsQuiet )
 {
-    EquipmentReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    rig.deleteAccount( kBuyer );
-    SW_REQUIRE_TRUE( rig.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) ).empty() );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
+    EquipmentReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    fixture.deleteAccount( kBuyer );
+    SW_REQUIRE_TRUE( fixture.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) ).empty() );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
 }
 
 /** @brief [EconomyReceiptsTest] 장비의 부분 환불은 개체를 하나씩 거두고 창고에 넣은 것도 거둔다. 모두 거둔 뒤 빚이 남지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundTakesOneInstancePerUnit )
 {
-    EquipmentReceiptFixture rig;
+    EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
     const LedgerHolder      stash = EconomyStoreLogic::makeStashHolder( kBuyer );
-    SW_REQUIRE_TRUE( rig.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = rig.listOwnedItems( buyer );
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( buyer );
     SW_REQUIRE_EQUAL( size_t( 2 ), ownedList.size() );
-    SW_REQUIRE_TRUE( rig.moveBlade( ownedList[1], stash, "test/move/stash", true ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( fixture.moveBlade( ownedList[1], stash, "test/move/stash", true ) == LedgerResult::Ok );
 
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.listOwnedItems( buyer ).size() + rig.listOwnedItems( stash ).size() );
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.blade", 1 ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.listOwnedItems( buyer ).empty() );
-    SW_EXPECT_TRUE( rig.listOwnedItems( stash ).empty() );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.listOwnedItems( buyer ).size() + fixture.listOwnedItems( stash ).size() );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.blade", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r2", "com.x.blade", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( buyer ).empty() );
+    SW_EXPECT_TRUE( fixture.listOwnedItems( stash ).empty() );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "item.blade" ) );
     LedgerAuditReport audit;
-    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( rig._database, audit ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerAuditReport::computeReport( fixture._database, audit ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( audit.isBalanced() );
 }
 
@@ -1184,38 +1184,38 @@ SW_TEST_CASE( EconomyReceiptsTest, EquipmentRefundTakesOneInstancePerUnit )
 SW_TEST_CASE( EconomyReceiptsTest, MissingEquipmentIsNeverDebt )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.EquipmentNotRecovered" );
-    EquipmentReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = rig.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) );
+    EquipmentReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 1, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( LedgerHolder::makeAccount( kBuyer ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), ownedList.size() );
-    SW_REQUIRE_TRUE( rig.moveBlade( ownedList[0], LedgerHolder::makeSink(), "test/move/broken", false ) == LedgerResult::Ok );
+    SW_REQUIRE_TRUE( fixture.moveBlade( ownedList[0], LedgerHolder::makeSink(), "test/move/broken", false ) == LedgerResult::Ok );
 
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, "item.blade" ) );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer, ownedList[0].getText() ) );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, "item.blade" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer, ownedList[0].getText() ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::AlreadyRefunded );
 }
 
 /** @brief [EconomyReceiptsTest] 청약철회는 손대지 않은 장비만 돌려받고, 손댄 것은 계정에 남긴다 */
 SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesOnlyUntouchedEquipment )
 {
-    EquipmentReceiptFixture rig;
+    EquipmentReceiptFixture fixture;
     const LedgerHolder      buyer = LedgerHolder::makeAccount( kBuyer );
-    SW_REQUIRE_TRUE( rig.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
-    const vector<LedgerAssetID> ownedList = rig.listOwnedItems( buyer );
+    SW_REQUIRE_TRUE( fixture.redeemBlade( 2, 0x1111 )._result == EconomyResult::Ok );
+    const vector<LedgerAssetID> ownedList = fixture.listOwnedItems( buyer );
     SW_REQUIRE_EQUAL( size_t( 2 ), ownedList.size() );
     LedgerItemState worn;
-    SW_REQUIRE_TRUE( LedgerStore::readItem( rig._database, ownedList[0], worn ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::readItem( fixture._database, ownedList[0], worn ) == ServiceStoreResult::Ok );
     worn._durability = 12.0f;
     ServiceTransaction wear;
-    SW_REQUIRE_TRUE( LedgerStore::stageItemState( rig._database, kBuyer, ownedList[0], worn, wear ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( rig._database.commit( wear ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( LedgerStore::stageItemState( fixture._database, kBuyer, ownedList[0], worn, wear ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._database.commit( wear ) == ServiceStoreResult::Ok );
 
-    const EconomyWithdrawReply withdrawn = rig.withdraw( kBuyer );
+    const EconomyWithdrawReply withdrawn = fixture.withdraw( kBuyer );
     SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._withdrawnList.size() );
     SW_EXPECT_TRUE( withdrawn._withdrawnList[0]._assetID == ownedList[1] );
-    const vector<LedgerAssetID> leftList = rig.listOwnedItems( buyer );
+    const vector<LedgerAssetID> leftList = fixture.listOwnedItems( buyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), leftList.size() );
     SW_EXPECT_TRUE( leftList[0] == ownedList[0] );
 }
@@ -1224,13 +1224,13 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawTakesOnlyUntouchedEquipment )
 SW_TEST_CASE( EconomyReceiptsTest, PartialRefundWithoutProductNeedsASingleLine )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.RefundUnknownLine" );
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeemItems( kBuyer, {
                                                   ReceiptLineItem{ "com.x.gem100", 3 }
     } )
                          ._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.refundUnits( "1700000000000.1", "", 1 ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "1700000000000.1", "", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 200 ), fixture.getBalanceOf( kBuyer ) );
 
     ReceiptFixture multi;
     SW_REQUIRE_TRUE( multi.redeemItems( kBuyer, {
@@ -1245,17 +1245,17 @@ SW_TEST_CASE( EconomyReceiptsTest, PartialRefundWithoutProductNeedsASingleLine )
 /** @brief [EconomyReceiptsTest] 지급 전에 온 부분 환불은 그 수를 빼고 지급하게 한다. 다시 온 같은 환불은 더 거두지 않고, 모두 돌려준 주문은 지급하지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, PartialRefundBeforeRedeemGrantsTheRest )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.redeemItems( kBuyer, {
                                                  ReceiptLineItem{ "com.x.gem100", 3 }
     } )
                         ._result == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
-    SW_EXPECT_EQUAL( int64( 200 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_TRUE( rig.refund() == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 200 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 200 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 
     ReceiptFixture all;
     SW_EXPECT_TRUE( all.refundUnits( "r1", "com.x.gem100", 2 ) == EconomyResult::Ok );
@@ -1269,73 +1269,73 @@ SW_TEST_CASE( EconomyReceiptsTest, PartialRefundBeforeRedeemGrantsTheRest )
 /** @brief [EconomyReceiptsTest] 부분 환불 뒤 청약철회는 남은 수의 몫만 돌려받고, 그 뒤 온 부분 환불은 거두지 않는다. 변이: 철회가 분개의 다리를 그대로 쓰면 금이 0 이라 진다 */
 SW_TEST_CASE( EconomyReceiptsTest, WithdrawAfterPartialRefundTakesOnlyTheRest )
 {
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeemItems( kBuyer, {
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeemItems( kBuyer, {
                                                   ReceiptLineItem{ "com.x.gem100", 3 }
     } )
                          ._result == EconomyResult::Ok );
-    SW_REQUIRE_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
+    SW_REQUIRE_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ) == EconomyResult::Ok );
     // 남은 몫은 보석 200 · 금 20 이다. 다른 주문으로 금 5 를 더 받아 두면 잔액이 남은 몫보다 많다(철회는 남은 몫까지만 거둔다)
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer, "tx2", ReceiptStatus::Valid, "com.x.gold5" )._result == EconomyResult::Ok );
-    const EconomyWithdrawReply withdrawn = rig.withdraw( kBuyer );
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer, "tx2", ReceiptStatus::Valid, "com.x.gold5" )._result == EconomyResult::Ok );
+    const EconomyWithdrawReply withdrawn = fixture.withdraw( kBuyer );
     SW_EXPECT_TRUE( withdrawn._result == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
-    SW_EXPECT_TRUE( rig.refundUnits( "r2", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r2", "com.x.gem100", 1 ) == EconomyResult::AlreadyRefunded );
 }
 
 /** @brief [EconomyReceiptsTest] 줄 없는 지급 레코드(줄을 적기 전의 형식)는 깨진 레코드로 거절한다 — 판 번호 0 이라 옮기지 않고 형식 검사로 멈춘다 */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemedReceiptWithoutLinesIsRejected )
 {
     SW_EXPECT_LOG( "EconomyStoreLogic.ReceiptRecordShape" );
-    ReceiptFixture rig;
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
+    ReceiptFixture fixture;
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
     vector<ServiceRecord> marks;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, EconomyStoreLogic::getReceiptTable(), { "", "", 10 }, marks ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), marks.size() );
     EconomyReceiptRecord legacy;
     legacy._state = EconomyReceiptState::Redeemed;
     ServiceTransaction overwrite;
     overwrite.put( EconomyStoreLogic::getReceiptTable(), marks[0]._key, legacy );
-    SW_REQUIRE_TRUE( rig._database.commit( overwrite ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture._database.commit( overwrite ) == ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( rig.refund().hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.refundUnits( "r1", "com.x.gem100", 1 ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.refundUnits( "r1", "com.x.gem100", 1 ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 청약철회 거절: 다른 계정 · 없는 거래는 NotPurchaser, 기한이 지나면 WithdrawalExpired, 다 썼으면 NothingToWithdraw 다 */
 SW_TEST_CASE( EconomyReceiptsTest, WithdrawRefusals )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.withdraw( kOther )._result == EconomyResult::NotPurchaser );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow, "tx-none" )._result == EconomyResult::NotPurchaser );
-    (void)rig.withdraw( kInvalidAccountID );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow + kWindow + Duration::fromMilliseconds( 1 ) )._result == EconomyResult::WithdrawalExpired );
-    SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.withdraw( kOther )._result == EconomyResult::NotPurchaser );
+    SW_EXPECT_TRUE( fixture.withdraw( kBuyer, kNow, "tx-none" )._result == EconomyResult::NotPurchaser );
+    (void)fixture.withdraw( kInvalidAccountID );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.withdraw( kBuyer, kNow + kWindow + Duration::fromMilliseconds( 1 ) )._result == EconomyResult::WithdrawalExpired );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
 
-    rig.spend( kBuyer, 100 );
-    rig.spend( kBuyer, 10, "cur.gold" );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow + kWindow )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
+    fixture.spend( kBuyer, 100 );
+    fixture.spend( kBuyer, 10, "cur.gold" );
+    SW_EXPECT_TRUE( fixture.withdraw( kBuyer, kNow + kWindow )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
 }
 
 /** @brief [EconomyReceiptsTest] 지갑과 내역: 지급 · 사용이 부호와 함께 최근 내역에 나온다 */
 SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
 {
-    ReceiptFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
-    rig.spend( kBuyer, 30 );
+    ReceiptFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
+    fixture.spend( kBuyer, 30 );
 
     EconomyWalletReply wallet;
-    SW_EXPECT_TRUE( EconomyStoreLogic::readWallet( rig._database, kBuyer, wallet ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readWallet( fixture._database, kBuyer, wallet ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), wallet._balances.size() );
 
     EconomyHistoryRequest request;
     request._maxCount = 10;
     EconomyHistoryReply history;
-    SW_EXPECT_TRUE( EconomyStoreLogic::readHistory( rig._database, kBuyer, request, history ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readHistory( fixture._database, kBuyer, request, history ) == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 2 ), history._histories.size() );
     int64 total = 0;
     for ( const EconomyHistoryEntry& entry : history._histories )
@@ -1352,26 +1352,26 @@ SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
 /** @brief [EconomyReceiptsTest] 서비스: 영수증은 스토어 검증 뒤에 지급한다. 등록 안 된 스토어 · 깨진 영수증 · 샌드박스는 거절, 멱등 키 없는 구매 · 로그인 전 요청도 거절한다 */
 SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
 {
-    EconomyServiceFixture  rig;
-    const EconomyCallReply redeemed = rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" );
+    EconomyServiceFixture  fixture;
+    const EconomyCallReply redeemed = fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" );
     SW_EXPECT_TRUE( redeemed._result == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 100 ), rig._data.getBalanceOf( kBuyer ) );
+    SW_EXPECT_EQUAL( int64( 100 ), fixture._data.getBalanceOf( kBuyer ) );
 
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "not a receipt" )._result == EconomyResult::ReceiptInvalid );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx2|sandbox" )._result == EconomyResult::ReceiptInvalid );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx3|refunded" )._result == EconomyResult::ReceiptRefunded );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx4|retry" )._result == EconomyResult::ReceiptPending );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "not a receipt" )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx2|sandbox" )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx3|refunded" )._result == EconomyResult::ReceiptRefunded );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx4|retry" )._result == EconomyResult::ReceiptPending );
 
     EconomyCall other{ kNow };
     other._redeem._storeName = "apple";
     other._redeem._payload   = "x";
-    SW_EXPECT_TRUE( rig.call( EconomyMethod::RedeemReceipt::kID, kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
+    SW_EXPECT_TRUE( fixture.call( EconomyMethod::RedeemReceipt::kID, kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
 
-    (void)rig.call( EconomyMethod::Purchase::kID, kBuyer );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    (void)rig.call( EconomyMethod::GetWallet::kID, kInvalidAccountID );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig.call( EconomyMethod::GetWallet::kID, kBuyer )._balances.size() );
+    (void)fixture.call( EconomyMethod::Purchase::kID, kBuyer );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+    (void)fixture.call( EconomyMethod::GetWallet::kID, kInvalidAccountID );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.call( EconomyMethod::GetWallet::kID, kBuyer )._balances.size() );
 }
 
 /** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
@@ -1383,61 +1383,61 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
     stash._maxExpansionCount = 1;
     stash._expansionCurrency = "cur.gold";
     stash._expansionPrice    = 100;
-    EconomyServiceFixture rig{ false, makeEconomyPolicy()._receiptRedeemLimit, stash };
-    SW_REQUIRE_TRUE( rig.redeem( kBuyer, "fake|com.x.gold5|tx1|ok" )._result == EconomyResult::Ok );
+    EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, stash };
+    SW_REQUIRE_TRUE( fixture.redeem( kBuyer, "fake|com.x.gold5|tx1|ok" )._result == EconomyResult::Ok );
 
     EconomyCall move{ kNow };
     move._stashMove._assetID = LedgerAssetID::parseOrEmpty( "cur.gold" );
     move._stashMove._amount  = 5;
     for ( const uint16 method : { EconomyMethod::StashDeposit::kID, EconomyMethod::StashWithdraw::kID, EconomyMethod::StashExpand::kID } )
     {
-        (void)rig.call( method, kBuyer, &move );
-        SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+        (void)fixture.call( method, kBuyer, &move );
+        SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
     }
-    (void)rig.call( EconomyMethod::GetStash::kID, kInvalidAccountID );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
-    SW_EXPECT_EQUAL( int64( 5 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
+    (void)fixture.call( EconomyMethod::GetStash::kID, kInvalidAccountID );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 1u };
-    SW_REQUIRE_TRUE( rig.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._bReplayed == SW_TRUE );
-    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
-    const EconomyCallReply held = rig.call( EconomyMethod::GetStash::kID, kBuyer );
+    SW_REQUIRE_TRUE( fixture.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._bReplayed == SW_TRUE );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
+    const EconomyCallReply held = fixture.call( EconomyMethod::GetStash::kID, kBuyer );
     SW_REQUIRE_EQUAL( size_t( 1 ), held._stashes.size() );
     SW_EXPECT_EQUAL( int64( 5 ), held._stashes[0]._amount );
     SW_EXPECT_EQUAL( 1, held._slotCount );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 2u };
-    SW_EXPECT_TRUE( rig.call( EconomyMethod::StashWithdraw::kID, kBuyer, &move )._stashes.empty() );
-    SW_EXPECT_EQUAL( int64( 5 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
+    SW_EXPECT_TRUE( fixture.call( EconomyMethod::StashWithdraw::kID, kBuyer, &move )._stashes.empty() );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._data.getBalanceOf( kBuyer, "cur.gold" ) );
 
     move._idempotencyKey = NetIdempotencyKey{ 1u, 3u };
-    (void)rig.call( EconomyMethod::StashExpand::kID, kBuyer, &move );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInsufficientFunds ) );
+    (void)fixture.call( EconomyMethod::StashExpand::kID, kBuyer, &move );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kInsufficientFunds ) );
 }
 
 /** @brief [EconomyReceiptsTest] 서비스: 스토어가 보낸 환불 알림을 회수한다 */
 SW_TEST_CASE( EconomyReceiptsTest, ServiceRevokesPushedRefunds )
 {
-    EconomyServiceFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    rig._validator.pushRefund( "tx1", kNow );
-    rig._validator.pushRefund( "tx1", kNow ); // 스토어는 다시 보낼 수 있다
-    rig.poll();
-    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer ) );
+    EconomyServiceFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
+    fixture._validator.pushRefund( "tx1", kNow );
+    fixture._validator.pushRefund( "tx1", kNow ); // 스토어는 다시 보낼 수 있다
+    fixture.poll();
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer ) );
 }
 
 /** @brief [EconomyReceiptsTest] 원장 보존 검사: 지급 · 사용 · 환불 뒤에도 잔액 합이 발행 - 소각과 맞는다(환불의 빚도 포함) */
 SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
 {
-    EconomyServiceFixture rig;
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    rig._data.spend( kBuyer, 70 );
-    rig._validator.pushRefund( "tx1", kNow );
-    rig.poll();
-    EconomyServiceTestAccess::requestLedgerAudit( rig._service );
-    rig.poll();
-    SW_EXPECT_TRUE( EconomyServiceTestAccess::wasLastAuditBalanced( rig._service ) );
+    EconomyServiceFixture fixture;
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
+    fixture._data.spend( kBuyer, 70 );
+    fixture._validator.pushRefund( "tx1", kNow );
+    fixture.poll();
+    EconomyServiceTestAccess::requestLedgerAudit( fixture._service );
+    fixture.poll();
+    SW_EXPECT_TRUE( EconomyServiceTestAccess::wasLastAuditBalanced( fixture._service ) );
 }
 
 /** @brief [EconomyReceiptsTest] 지급 알림: 지급이 커밋된 뒤에만 스토어에 맡기고 레코드가 함께 남으며, 받았다는 답에 지운다. 지급 분개와 레코드는 한 트랜잭션이다 */
@@ -1445,16 +1445,16 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryIsConfirmedAfterTheGrant )
 {
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
-    DeliveryServiceFixture rig( data, store );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    DeliveryServiceFixture fixture( data, store );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 100 ), data.getBalanceOf( kBuyer ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "key.tx1" ), rig._validator._askedList[0]._deliveryKey );
-    SW_EXPECT_EQUAL( string( "fake" ), rig._validator._askedList[0]._storeName );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( string( "key.tx1" ), fixture._validator._askedList[0]._deliveryKey );
+    SW_EXPECT_EQUAL( string( "fake" ), fixture._validator._askedList[0]._storeName );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 
-    rig._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
-    rig.poll();
+    fixture._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
+    fixture.poll();
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1463,24 +1463,24 @@ SW_TEST_CASE( EconomyReceiptsTest, FailedGrantIsNotConfirmed )
 {
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
-    DeliveryServiceFixture rig( data, store );
-    rig.poll(); // 기동 직후의 훑기를 먼저 끝낸다
+    DeliveryServiceFixture fixture( data, store );
+    fixture.poll(); // 기동 직후의 훑기를 먼저 끝낸다
 
     data._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig._validator._askedList.empty() );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture._validator._askedList.empty() );
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
     SW_EXPECT_EQUAL( int64( 0 ), data.getBalanceOf( kBuyer ) );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
 
-    SW_EXPECT_TRUE( rig.redeem( kOther, "tx1" ) == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
+    SW_EXPECT_TRUE( fixture.redeem( kOther, "tx1" ) == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
 
-    rig._validator._buyerRule._binding = ReceiptBuyerBinding::AccountToken;
-    rig._validator._storeBuyerID       = ReceiptBuyerToken::make( kBuyer );
-    SW_EXPECT_TRUE( rig.redeem( kOther, "tx2" ) == EconomyResult::NotPurchaser );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
+    fixture._validator._buyerRule._binding = ReceiptBuyerBinding::AccountToken;
+    fixture._validator._storeBuyerID       = ReceiptBuyerToken::make( kBuyer );
+    SW_EXPECT_TRUE( fixture.redeem( kOther, "tx2" ) == EconomyResult::NotPurchaser );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1489,24 +1489,24 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRetriesUntilAnswered )
 {
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
-    DeliveryServiceFixture rig( data, store );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
+    DeliveryServiceFixture fixture( data, store );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
 
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() ); // 아직 날아가는 중이다
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() ); // 아직 날아가는 중이다
 
-    rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
-    rig.poll();
+    fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
+    fixture.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() ); // 간격 전이다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() ); // 간격 전이다
 
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._validator._askedList.size() );
-    rig._validator.answer( 1, ReceiptDeliveryStatus::Refused );
-    rig.poll();
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    fixture._validator.answer( 1, ReceiptDeliveryStatus::Refused );
+    fixture.poll();
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1531,16 +1531,16 @@ SW_TEST_CASE( EconomyReceiptsTest, ReplayedGrantIsConfirmedAgain )
 {
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
-    DeliveryServiceFixture rig( data, store );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
-    rig._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
-    rig.poll();
+    DeliveryServiceFixture fixture( data, store );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    fixture._validator.answer( 0, ReceiptDeliveryStatus::Confirmed );
+    fixture.poll();
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
 
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 100 ), data.getBalanceOf( kBuyer ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._validator._askedList.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
 }
 
@@ -1550,24 +1550,24 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryNearTheDeadlineAlarmsOnce )
     SW_EXPECT_LOG( "EconomyService.DeliveryNearDeadline" );
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
-    DeliveryServiceFixture rig( data, store );
-    rig._validator._deadline = kNow + Duration::fromMilliseconds( 1000 );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
-    rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
-    rig._now += Duration::fromMilliseconds( 1000 ); // 기한이 경고 폭(100) 안으로 왔다
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._validator._askedList.size() );
-    rig._validator.answer( 1, ReceiptDeliveryStatus::Retry );
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 3 ), rig._validator._askedList.size() ); // 기한이 지나도 스토어가 거절할 때까지 보낸다
+    DeliveryServiceFixture fixture( data, store );
+    fixture._validator._deadline = kNow + Duration::fromMilliseconds( 1000 );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
+    fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
+    fixture._now += Duration::fromMilliseconds( 1000 ); // 기한이 경고 폭(100) 안으로 왔다
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    fixture._validator.answer( 1, ReceiptDeliveryStatus::Retry );
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 3 ), fixture._validator._askedList.size() ); // 기한이 지나도 스토어가 거절할 때까지 보낸다
 }
 
 /** @brief [EconomyReceiptsTest] 지급 알림 레코드: 판 번호가 다르거나 깨진 레코드는 오류와 함께 건너뛰고 나머지를 읽는다. 알림 키가 없는 결과는 일감을 만들지 않는다 */
 SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
 {
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
-    ReceiptFixture          rig;
+    ReceiptFixture          fixture;
     ReceiptValidationResult receipt;
     receipt._storeName     = "fake";
     receipt._transactionID = "tx1";
@@ -1579,12 +1579,12 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRecordRules )
 
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getDeliveryTable(), "a", vector<uint8>{ 0xFF } );
-    SW_EXPECT_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
     ServiceScanPage<ReceiptDeliveryTask> page;
-    SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( rig._database, "", 10, page ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::listDeliveries( fixture._database, "", 10, page ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( page._itemList.empty() );
     SW_EXPECT_FALSE( page.hasMore() );
-    SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( rig._database, "a" ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::removeDelivery( fixture._database, "a" ) == ServiceStoreResult::Ok );
 }
 
 /**
@@ -1599,23 +1599,23 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryScanResumesAfterTheLastKey )
     DeliveryTestUtil::putRecord( data, "d/0", "other" );
     DeliveryTestUtil::putRecord( data, "d/1", "other" );
     DeliveryTestUtil::putRecord( data, "d/2", "fake" );
-    DeliveryServiceFixture rig( data, store, kNow, 2 );
-    rig.poll(); // 기동 직후 훑기는 앞 두 자리(d/0 · d/1)만 읽는다
-    SW_EXPECT_TRUE( rig._validator._askedList.empty() );
+    DeliveryServiceFixture fixture( data, store, kNow, 2 );
+    fixture.poll(); // 기동 직후 훑기는 앞 두 자리(d/0 · d/1)만 읽는다
+    SW_EXPECT_TRUE( fixture._validator._askedList.empty() );
 
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "d/2" ), rig._validator._askedList[0]._recordKey );
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._askedList[0]._recordKey );
 
-    rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll(); // d/2 의 쪽이 가득 차지 않아 이 훑기는 처음(d/0 · d/1)부터다
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._askedList.size() );
-    rig._now += Duration::fromMilliseconds( 1000 );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._validator._askedList.size() );
-    SW_EXPECT_EQUAL( string( "d/2" ), rig._validator._askedList[1]._recordKey );
+    fixture._validator.answer( 0, ReceiptDeliveryStatus::Retry );
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll(); // d/2 의 쪽이 가득 차지 않아 이 훑기는 처음(d/0 · d/1)부터다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._validator._askedList.size() );
+    fixture._now += Duration::fromMilliseconds( 1000 );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._validator._askedList.size() );
+    SW_EXPECT_EQUAL( string( "d/2" ), fixture._validator._askedList[1]._recordKey );
 }
 
 /** @brief [EconomyReceiptsTest] 환불 조회 기준: 기동 때 저장소에서 읽어 넘기고, 옮겨진 기준을 쓰며, 다시 켠 서비스가 그 값을 받는다 — 전에는 메모리에만 있어 재시작이 구간을 비웠다 */
@@ -1721,18 +1721,18 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
 SW_TEST_CASE( EconomyReceiptsTest, RefundCursorRecord )
 {
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
-    ReceiptFixture   rig;
+    ReceiptFixture   fixture;
     UnixMilliseconds lastRead{ 7 };
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( fixture._database, "google", lastRead ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), lastRead.count() );
-    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( rig._database, "google", kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( fixture._database, "google", kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( fixture._database, "google", lastRead ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( kNow.count(), lastRead.count() );
 
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getRefundCursorTable(), "apple", vector<uint8>{} );
-    SW_EXPECT_TRUE( rig._database.commit( broken ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "apple", lastRead ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( fixture._database, "apple", lastRead ) == ServiceStoreResult::Invalid );
 }
 
 /** @brief [EconomyReceiptsTest] 시작: 카탈로그가 없거나 환불 회수 정책을 정하지 않으면 서지 않는다 */
@@ -1888,19 +1888,19 @@ namespace
  */
 SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
 {
-    EconomyServiceFixture rig{ false, 2 };
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx2|ok" )._result == EconomyResult::Ok );
-    (void)rig.redeem( kBuyer, "fake|com.x.gem100|tx3|ok" );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( rig.redeem( kOther, "fake|com.x.gem100|tx3|ok" )._result == EconomyResult::Ok ); // kBuyer 의 셋째 요청은 tx3 를 쓰지 않았다
-    SW_EXPECT_EQUAL( 1, countRedeemDeniedOf( rig._data._database, kBuyer ) );
-    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) );
+    EconomyServiceFixture fixture{ false, 2 };
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx2|ok" )._result == EconomyResult::Ok );
+    (void)fixture.redeem( kBuyer, "fake|com.x.gem100|tx3|ok" );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.redeem( kOther, "fake|com.x.gem100|tx3|ok" )._result == EconomyResult::Ok ); // kBuyer 의 셋째 요청은 tx3 를 쓰지 않았다
+    SW_EXPECT_EQUAL( 1, countRedeemDeniedOf( fixture._data._database, kBuyer ) );
+    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( fixture._data._database, kOther ) );
 
-    rig._cache._store.shutdown(); // 캐시가 닿지 않는다
-    (void)rig.redeem( kOther, "fake|com.x.gem100|tx4|ok" );
-    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
+    fixture._cache._store.shutdown(); // 캐시가 닿지 않는다
+    (void)fixture.redeem( kOther, "fake|com.x.gem100|tx4|ok" );
+    SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( fixture._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
 }
 
 /** @brief [EconomyReceiptsTest] 거래소를 연 서비스는 틱에서 기간이 끝난 등록을 판 사람에게 돌려준다(판 사람이 거두지 않아도 된다) */
@@ -1915,8 +1915,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
     market._listingDuration     = Duration::fromHours( 1 );
     market._expirySweepInterval = Duration::fromSeconds( 60 );
     market._expirySweepMaxCount = 64;
-    EconomyServiceFixture rig{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
-    test::LedgerTestUtil::grant( rig._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
+    EconomyServiceFixture fixture{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
+    test::LedgerTestUtil::grant( fixture._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
     EconomyMarketInput input;
     input._assetID    = LedgerAssetID::parseOrEmpty( "item.hat" );
     input._listingID  = "l1";
@@ -1926,11 +1926,11 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
     input._accountID  = kBuyer;
     input._now        = kNow - Duration::fromHours( 2 );
     EconomyPurchaseReply reply;
-    SW_REQUIRE_TRUE( EconomyMarketLogic::sell( rig._data._database, rig._data._currencies, market, input, reply ) == EconomyResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
-    rig.poll();
-    SW_EXPECT_EQUAL( int64( 1 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
-    SW_EXPECT_EQUAL( 0, rig._data._database.countRecords( EconomyMarketLogic::getListingTable() ) );
+    SW_REQUIRE_TRUE( EconomyMarketLogic::sell( fixture._data._database, fixture._data._currencies, market, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer, "item.hat" ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( int64( 1 ), fixture._data.getBalanceOf( kBuyer, "item.hat" ) );
+    SW_EXPECT_EQUAL( 0, fixture._data._database.countRecords( EconomyMarketLogic::getListingTable() ) );
 }
 
 SW_TEST_FILE_END()

@@ -192,11 +192,11 @@ namespace
 {
     using sw::test::ScopedTestModule;
 
-    /** @brief @p pFqn 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
-    sw::EnumInfo makeTestEnum( const utf8* pFqn, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> enumerators )
+    /** @brief @p pFullyQualifiedName 에 열거자 목록을 채운 EnumInfo 입니다(모듈 @p pModuleName). */
+    sw::EnumInfo makeTestEnum( const utf8* pFullyQualifiedName, const utf8* pModuleName, std::initializer_list<sw::pair<const utf8*, int64>> enumerators )
     {
         sw::EnumInfo info;
-        info._fullyQualifiedName = sw::hashed_string( pFqn );
+        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
         info._name               = info._fullyQualifiedName;
         info._moduleName         = sw::hashed_string( pModuleName );
         info._size               = 1;
@@ -314,11 +314,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     SW_REQUIRE_NOT_NULL( pRole );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "CameraRole" ) ) == pRole );
 
-    const auto makeEnum = []( const sw::string& fqn, int64 valueCount )
+    const auto makeEnum = []( const sw::string& fullyQualifiedName, int64 valueCount )
     {
         sw::EnumInfo info;
-        info._fullyQualifiedName = sw::hashed_string( fqn.c_str() );
-        info._name               = sw::hashed_string( fqn.substr( fqn.rfind( ':' ) + 1 ).c_str() );
+        info._fullyQualifiedName = sw::hashed_string( fullyQualifiedName.c_str() );
+        info._name               = sw::hashed_string( fullyQualifiedName.substr( fullyQualifiedName.rfind( ':' ) + 1 ).c_str() );
         info._moduleName         = sw::hashed_string( "TestEnumGrowth" );
         info._size               = 1;
         for ( int64 value = 0; value < valueCount; ++value )
@@ -388,7 +388,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
 /**
  * @brief [ReflectionEnumInfoTest] FQN 으로 못 찾아 짧은 이름으로 찾을 때는 앞 범위만 덜 적은 같은 열거형만 받는다. 다른 이름공간의 같은 짧은 이름 열거형은 돌려주지 않는다
  */
-SW_TEST_CASE( ReflectionEnumInfoTest, TypeFqnLeafFallbackKeepsTheNamespace )
+SW_TEST_CASE( ReflectionEnumInfoTest, TypeFullyQualifiedNameLeafFallbackKeepsTheNamespace )
 {
     sw::TypeRegistry&      registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule scopedModule( "TestEnumLeafFallback" );
@@ -398,10 +398,10 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TypeFqnLeafFallbackKeepsTheNamespace )
     const sw::EnumInfo* pAlpha = registry.findEnum( sw::hashed_string( "swtest::alpha::LeafFallbackType" ) );
     SW_REQUIRE_NOT_NULL( pAlpha );
 
-    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "alpha::LeafFallbackType" ) ) == pAlpha );
-    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "sw::swtest::alpha::LeafFallbackType" ) ) == pAlpha );
-    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::beta::LeafFallbackType" ) ) );
-    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::xalpha::LeafFallbackType" ) ) );
+    SW_EXPECT_TRUE( registry.findEnumByTypeFullyQualifiedName( sw::hashed_string( "alpha::LeafFallbackType" ) ) == pAlpha );
+    SW_EXPECT_TRUE( registry.findEnumByTypeFullyQualifiedName( sw::hashed_string( "sw::swtest::alpha::LeafFallbackType" ) ) == pAlpha );
+    SW_EXPECT_NULL( registry.findEnumByTypeFullyQualifiedName( sw::hashed_string( "swtest::beta::LeafFallbackType" ) ) );
+    SW_EXPECT_NULL( registry.findEnumByTypeFullyQualifiedName( sw::hashed_string( "swtest::xalpha::LeafFallbackType" ) ) );
 }
 
 /**
@@ -492,11 +492,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
     SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
     SW_EXPECT_EQUAL( sw::string_view( "Unknown" ), sw::string_view( sw::getEnumName( static_cast<sw::SampleStatus>( 7 ) ) ) );
 
-    for ( const utf8* pFqn : { "sw::TestHighBitEnum", "sw::TestSignedNarrowEnum", "sw::DummyBitFlag" } )
+    for ( const utf8* pFullyQualifiedName : { "sw::TestHighBitEnum", "sw::TestSignedNarrowEnum", "sw::DummyBitFlag" } )
     {
-        const sw::EnumInfo* pSparse = findEnum( pFqn );
+        const sw::EnumInfo* pSparse = findEnum( pFullyQualifiedName );
         SW_REQUIRE_NOT_NULL( pSparse );
-        SW_EXPECT_TRUE_MSG( pSparse->_denseNames.empty(), pFqn );
+        SW_EXPECT_TRUE_MSG( pSparse->_denseNames.empty(), pFullyQualifiedName );
     }
     SW_EXPECT_EQUAL( sw::string_view( "High" ), sw::string_view( sw::getEnumName( sw::TestHighBitEnum::High ) ) );
     SW_EXPECT_EQUAL( sw::string_view( "Negative" ), sw::string_view( sw::getEnumName( sw::TestSignedNarrowEnum::Negative ) ) );
@@ -511,11 +511,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
 {
     sw::TypeRegistry&       registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule  scopedModule( "TestOwnedDenseEnum" );
-    const sw::hashed_string fqn( "swtest::OwnedDenseEnum" );
+    const sw::hashed_string fullyQualifiedName( "swtest::OwnedDenseEnum" );
     {
         sw::EnumInfo source;
         source._name               = sw::hashed_string( "OwnedDenseEnum" );
-        source._fullyQualifiedName = fqn;
+        source._fullyQualifiedName = fullyQualifiedName;
         source._moduleName         = sw::hashed_string( "TestOwnedDenseEnum" );
         source._nameToValue     = {
             { sw::hashed_string( "First" ), 0},
@@ -530,13 +530,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo 
         source._denseNames.clear(); // 등록이 복사했으면 원본을 비워도 등록된 쪽은 그대로다
     }
 
-    const sw::EnumInfo* pInfo = registry.findEnum( fqn );
+    const sw::EnumInfo* pInfo = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pInfo );
     SW_EXPECT_EQUAL( size_t( 2 ), pInfo->_denseNames.size() );
     SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
 
     registry.unregisterTypesByModule( "TestOwnedDenseEnum" );
-    SW_EXPECT_NULL( registry.findEnum( fqn ) );
+    SW_EXPECT_NULL( registry.findEnum( fullyQualifiedName ) );
     SW_EXPECT_EQUAL( sw::string_view( "Second" ), sw::string_view( pInfo->getCStringByValue( 1 ) ) );
     SW_EXPECT_TRUE( pInfo->getCStringByValue( 1 ) == sw::hashed_string( "Second" ).c_str() );
 }
@@ -550,15 +550,15 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
 {
     sw::TypeRegistry&       registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule  scopedModule( "TestEnumNameCache" );
-    const sw::hashed_string fqn( "swtest::CachedNameEnum" );
+    const sw::hashed_string fullyQualifiedName( "swtest::CachedNameEnum" );
     const sw::EnumNameCache cache;
 
-    SW_EXPECT_NULL( cache.find( fqn ) );
-    SW_EXPECT_NULL( cache.find( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
 
     sw::EnumInfo info;
     info._name               = sw::hashed_string( "CachedNameEnum" );
-    info._fullyQualifiedName = fqn;
+    info._fullyQualifiedName = fullyQualifiedName;
     info._moduleName         = sw::hashed_string( "TestEnumNameCache" );
     info._nameToValue     = {
         { sw::hashed_string( "Only" ), 0 }
@@ -570,13 +570,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumNameCacheFollowsRegistryGeneration )
     registry.registerEnum( info );
     SW_EXPECT_TRUE( sw::TypeRegistry::getGeneration() != generationBefore );
 
-    const sw::EnumInfo* pFound = cache.find( fqn );
+    const sw::EnumInfo* pFound = cache.find( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pFound );
-    SW_EXPECT_TRUE( pFound == registry.findEnum( fqn ) );
-    SW_EXPECT_TRUE( cache.find( fqn ) == pFound );
+    SW_EXPECT_TRUE( pFound == registry.findEnum( fullyQualifiedName ) );
+    SW_EXPECT_TRUE( cache.find( fullyQualifiedName ) == pFound );
 
     registry.unregisterTypesByModule( "TestEnumNameCache" );
-    SW_EXPECT_NULL( cache.find( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
 }
 
 /**
@@ -711,24 +711,24 @@ SW_TEST_CASE( ReflectionEnumInfoTest, PropertyValueBindingsFollowModuleUnload )
 {
     sw::TypeRegistry&               registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule          scopedModule( "TestValueBinding" );
-    const sw::hashed_string         fqn( "swtest::BoundEnum" );
+    const sw::hashed_string         fullyQualifiedName( "swtest::BoundEnum" );
     const sw::PropertyValueBindings bindings{};
     registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", { { "A0", 0 } } ) );
-    const sw::EnumInfo* pFirst = registry.findEnum( fqn );
+    const sw::EnumInfo* pFirst = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pFirst );
-    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst );
-    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pFirst ); // 묶은 답
+    SW_EXPECT_TRUE( bindings._value.resolve( fullyQualifiedName, registry )._pEnum == pFirst );
+    SW_EXPECT_TRUE( bindings._value.resolve( fullyQualifiedName, registry )._pEnum == pFirst ); // 묶은 답
 
     registry.unregisterTypesByModule( "TestValueBinding" );
-    SW_EXPECT_NULL( bindings._value.resolve( fqn, registry )._pEnum );
+    SW_EXPECT_NULL( bindings._value.resolve( fullyQualifiedName, registry )._pEnum );
 
     registry.registerEnum( makeTestEnum( "swtest::BoundEnum", "TestValueBinding", {
                                                                                        {"A0", 0},
                                                                                        {"A1", 1}
     } ) );
-    const sw::EnumInfo* pSecond = registry.findEnum( fqn );
+    const sw::EnumInfo* pSecond = registry.findEnum( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pSecond );
-    SW_EXPECT_TRUE( bindings._value.resolve( fqn, registry )._pEnum == pSecond );
+    SW_EXPECT_TRUE( bindings._value.resolve( fullyQualifiedName, registry )._pEnum == pSecond );
 }
 
 /**

@@ -235,14 +235,14 @@ namespace
 /** @brief [ServerDirectoryLogicTest] 배정: 등록된 서버를 고른다. 모르는 종류 · 틀린 지역 이름은 Invalid, 시작 중인 서버뿐이면 NoServer 이다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, AssignPicksRegisteredServer )
 {
-    DirectoryServiceFixture rig;
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::NoServer );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryError::kUnknownType ) );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryError::kUnknownType ) );
+    DirectoryServiceFixture fixture;
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::NoServer );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryError::kUnknownType ) );
 
-    rig.startServer();
+    fixture.startServer();
     ServerAssignment assignment;
-    SW_EXPECT_FALSE( rig.assign( kPlayer, makeAssignment(), &assignment ).isFailed() );
+    SW_EXPECT_FALSE( fixture.assign( kPlayer, makeAssignment(), &assignment ).isFailed() );
     SW_EXPECT_TRUE( assignment._result == ServerDirectoryResult::Ok );
     SW_EXPECT_EQUAL( kServerID, assignment._serverID );
     SW_EXPECT_EQUAL( string( "10.0.0.1" ), assignment._address );
@@ -252,105 +252,105 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AssignPicksRegisteredServer )
 /** @brief [ServerDirectoryLogicTest] 목록: 찬 비율을 계산하고 오래된 서버는 뺀다. 모르는 종류는 Invalid 이다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, ListServersSkipsStale )
 {
-    DirectoryServiceFixture rig;
-    rig.startServer( ServerState::Open, 25 );
+    DirectoryServiceFixture fixture;
+    fixture.startServer( ServerState::Open, 25 );
 
     vector<ServerListEntry> entries;
-    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, entries ).hasError( ServerDirectoryError::kUnknownType ) );
-    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow, entries ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.listServers( "unknown", kNow, entries ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( fixture._service.listServers( "game", kNow, entries ) == ServerDirectoryResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
     SW_EXPECT_EQUAL( uint8( 25 ), entries[0]._fillPercent );
     SW_EXPECT_EQUAL( string( "kr" ), entries[0]._region );
 
     entries.clear();
-    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow + Duration::fromMilliseconds( 60000 ), entries ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.listServers( "game", kNow + Duration::fromMilliseconds( 60000 ), entries ) == ServerDirectoryResult::Ok );
     SW_EXPECT_TRUE( entries.empty() );
 }
 
 /** @brief [ServerDirectoryLogicTest] 점검: 쓰기 뒤 다시 읽어 막는다. 끝 시각과 안내 키를 주고, 범위 밖 종류와 기간 밖은 막지 않으며, 지우면 풀린다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBlocksAssignment )
 {
-    DirectoryServiceFixture rig;
-    rig.startServer();
+    DirectoryServiceFixture fixture;
+    fixture.startServer();
     const UnixMilliseconds now{ kNow };
 
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Ok ); // 아직 다시 읽기 전이다
-    rig.update( kNow );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Ok ); // 아직 다시 읽기 전이다
+    fixture.update( kNow );
 
     ServerAssignment blocked;
-    SW_EXPECT_FALSE( rig.assign( kPlayer, makeAssignment(), &blocked ).isFailed() );
+    SW_EXPECT_FALSE( fixture.assign( kPlayer, makeAssignment(), &blocked ).isFailed() );
     SW_EXPECT_TRUE( blocked._result == ServerDirectoryResult::Maintenance );
     SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 1000 ) ).count(), blocked._maintenanceEnd.count() );
     SW_EXPECT_EQUAL( string( "maint.key" ), blocked._messageKey );
 
     MaintenanceSpan window;
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now, &window ) );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now, &window ) );
     SW_EXPECT_EQUAL( string( "game" ), window._scope );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, kNow + Duration::fromMilliseconds( 1000 ) ) );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "game", kPlayer, kNow + Duration::fromMilliseconds( 1000 ) ) );
 
-    rig._service.clearMaintenance( "game", makeGM(), "memo", now, 2 );
-    SW_REQUIRE_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    fixture._service.clearMaintenance( "game", makeGM(), "memo", now, 2 );
+    SW_REQUIRE_TRUE( fixture.finishOne() == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 허용 계정: 점검 중에도 배정받고, 점검 상태의 서버도 후보다. 다른 계정은 막히며 상태에 허용 목록이 보이지 않는 것은 형식이 보장한다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, AllowedAccountPassesMaintenance )
 {
-    DirectoryServiceFixture rig;
-    rig.startServer( ServerState::Maintenance );
-    SW_EXPECT_TRUE( rig.assign( kTester, makeAssignment() ) == ServerDirectoryResult::NoServer ); // 점검이 걸리지 않았으면 점검 서버는 후보가 아니다
+    DirectoryServiceFixture fixture;
+    fixture.startServer( ServerState::Maintenance );
+    SW_EXPECT_TRUE( fixture.assign( kTester, makeAssignment() ) == ServerDirectoryResult::NoServer ); // 점검이 걸리지 않았으면 점검 서버는 후보가 아니다
 
     MaintenanceSpan window = makeSpan( MaintenanceSpan::kScopeAll );
     window._allowedAccounts.push_back( kTester );
-    SW_REQUIRE_TRUE( rig.setMaintenance( window ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( window ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
 
-    SW_EXPECT_TRUE( rig.assign( kTester, makeAssignment() ) == ServerDirectoryResult::Ok );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Maintenance );
+    SW_EXPECT_TRUE( fixture.assign( kTester, makeAssignment() ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Maintenance );
 }
 
 /** @brief [ServerDirectoryLogicTest] 변경 규칙: 틀린 범위 · 뒤집힌 기간 · 빈 공지 · id 0 · 너무 큰 값은 Invalid 이고 저장소가 그대로다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
 {
-    DirectoryServiceFixture rig;
-    const uint64            hashBefore = rig._database.computeContentHash();
+    DirectoryServiceFixture fixture;
+    const uint64            hashBefore = fixture._database.computeContentHash();
 
-    SW_EXPECT_TRUE( rig.setMaintenance( makeSpan( "Bad.Scope" ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.setMaintenance( makeSpan( "game", UnixMilliseconds{ 10 }, UnixMilliseconds{ 10 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "Bad.Scope" ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "game", UnixMilliseconds{ 10 }, UnixMilliseconds{ 10 } ) ).hasError( OnlineError::kInvalidRequest ) );
     MaintenanceSpan tooMany = makeSpan();
     tooMany._allowedAccounts.assign( static_cast<size_t>( ServerDirectoryLimit::kMaxAllowedAccountCount ) + 1, kPlayer );
-    SW_EXPECT_TRUE( rig.setMaintenance( tooMany ).hasError( OnlineError::kInvalidRequest ) );
-    rig._service.clearMaintenance( "Bad.Scope", makeGM(), "memo", kNow, 1 );
-    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.setMaintenance( tooMany ).hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.clearMaintenance( "Bad.Scope", makeGM(), "memo", kNow, 1 );
+    SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kInvalidRequest ) );
 
-    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 0 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 0 ) ).hasError( OnlineError::kInvalidRequest ) );
     ServiceAnnouncement emptyText = makeAnnouncement();
     emptyText._text.clear();
-    SW_EXPECT_TRUE( rig.postAnnouncement( emptyText ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 1, UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( emptyText ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ).hasError( OnlineError::kInvalidRequest ) );
 
-    SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
 }
 
 /** @brief [ServerDirectoryLogicTest] 없는 것을 지우면 NotFound 이고, 있는 공지를 지우면 Ok 이며 쓴 변경마다 감사 기록이 남는다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
 {
-    DirectoryServiceFixture rig;
-    rig._service.removeAnnouncement( 9, makeGM(), kNow, 1 );
-    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
-    rig._service.clearMaintenance( "game", makeGM(), "memo", kNow, 2 );
-    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
+    DirectoryServiceFixture fixture;
+    fixture._service.removeAnnouncement( 9, makeGM(), kNow, 1 );
+    SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kNotFound ) );
+    fixture._service.clearMaintenance( "game", makeGM(), "memo", kNow, 2 );
+    SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kNotFound ) );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 9 ) ) == ServerDirectoryResult::Ok );
-    rig._service.removeAnnouncement( 9, makeGM(), kNow, 3 );
-    SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 9 ) ) == ServerDirectoryResult::Ok );
+    fixture._service.removeAnnouncement( 9, makeGM(), kNow, 3 );
+    SW_EXPECT_TRUE( fixture.finishOne() == ServerDirectoryResult::Ok );
 
     vector<ServiceAuditEntry> entries;
     string                    nextCursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( fixture._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), entries.size() ); // 찾지 못한 지우기는 기록하지 않는다
 }
 
@@ -359,21 +359,21 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 {
     SW_EXPECT_LOG( "ServiceAuditLog.WriteWithoutGuard" ); // 권한 확인 없는 운영자 쓰기는 감사 기록이 거절하며 오류로 남긴다
     SW_EXPECT_LOG( "ServiceAuditedWriteQueue.UntrackedRequestFailed" );
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
     const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
     const ServiceOperator   withoutGuard{ kStranger, nullptr };
 
-    rig._service.setMaintenance( makeSpan(), stranger, "memo", now, 1 );
-    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kForbidden ) );
-    rig._service.postAnnouncement( makeAnnouncement( 4 ), withoutGuard, now, 2 );
-    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kForbidden ) );
+    fixture._service.setMaintenance( makeSpan(), stranger, "memo", now, 1 );
+    SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kForbidden ) );
+    fixture._service.postAnnouncement( makeAnnouncement( 4 ), withoutGuard, now, 2 );
+    SW_EXPECT_TRUE( fixture.finishOne().hasError( OnlineError::kForbidden ) );
 
-    IServerDirectoryControl& control = rig._service;
+    IServerDirectoryControl& control = fixture._service;
     control.clearMaintenance( "game", stranger, "memo", now, 3 );
     control.removeAnnouncement( 4, stranger, now, 4 );
     control.removeAnnouncement( 5, stranger, now, ServiceControlCompletion::kUntrackedRequest ); // 답할 호출이 없으니 완료로 나오지 않는다
-    rig.poll();
+    fixture.poll();
     vector<ServiceControlCompletion> completions;
     control.pollControlCompletions( completions );
     SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
@@ -383,12 +383,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     }
 
     ServiceRecord record;
-    SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getMaintenanceTable(), "game", record ) == ServiceStoreResult::NotFound );
-    SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getAnnouncementTable(), ServiceKeyUtil::makeHex64( 4 ), record ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture._database.readRecord( ServerDirectoryLogic::getMaintenanceTable(), "game", record ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture._database.readRecord( ServerDirectoryLogic::getAnnouncementTable(), ServiceKeyUtil::makeHex64( 4 ), record ) == ServiceStoreResult::NotFound );
 
     vector<ServiceAuditEntry> entries;
     string                    nextCursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( fixture._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 5 ), entries.size() );
     const auto countAction = [&entries]( string_view action )
     {
@@ -410,11 +410,11 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     }
 
     // 운영자는 통과하고 효과 줄이 남는다
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     entries.clear();
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( fixture._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 6 ), entries.size() ); // 거절 다섯에 이 쓰기 하나
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.set" ) );
 }
@@ -422,57 +422,57 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 /** @brief [ServerDirectoryLogicTest] 저장소 실패: 쓰기 실패는 Unavailable 이고 다시 읽지 않는다. 읽기 실패는 있던 값을 둔다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
 {
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_REQUIRE_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_REQUIRE_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.setMaintenance( makeSpan( "chat" ) ).hasError( OnlineError::kUnavailable ) );
-    rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    SW_EXPECT_TRUE( fixture.setMaintenance( makeSpan( "chat" ) ).hasError( OnlineError::kUnavailable ) );
+    fixture.update( kNow );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 
-    rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig._service.notifyChanged();
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
-    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
 }
 
 /** @brief [ServerDirectoryLogicTest] 손상 레코드: 규칙을 어긴 레코드가 있으면 그 읽기 전체를 버리고 있던 값을 지킨다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 {
     SW_EXPECT_LOG( "ServiceRecordReader.RecordBreaksWriteRules" );
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
 
-    rig.writeMaintenanceDirectly( makeSpan( "chat", UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ); // 기간이 뒤집혔다
-    rig._service.notifyChanged();
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+    fixture.writeMaintenanceDirectly( makeSpan( "chat", UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ); // 기간이 뒤집혔다
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 공지 표가 읽기 상한(128)에 닿으면 새 공지 게시를 거절하고, 넘쳐도 점검은 반영한다 — 공지가 점검 · 기동을 막지 않는다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintenance )
 {
     SW_EXPECT_LOG( "ServiceRecordReader.TableTooLarge" );
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
-    rig.writeAnnouncementRange( 1, 128 );
-    rig._service.notifyChanged();
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 500 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.postAnnouncement( makeAnnouncement( 7 ) ) == ServerDirectoryResult::Ok ); // 있는 공지를 고치는 것은 받는다
+    fixture.writeAnnouncementRange( 1, 128 );
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 500 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.postAnnouncement( makeAnnouncement( 7 ) ) == ServerDirectoryResult::Ok ); // 있는 공지를 고치는 것은 받는다
 
-    rig.writeAnnouncementRange( 129, 129 ); // 다른 서버가 넘겼다
-    rig.writeMaintenanceDirectly( makeSpan() );
-    rig._service.notifyChanged();
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    fixture.writeAnnouncementRange( 129, 129 ); // 다른 서버가 넘겼다
+    fixture.writeMaintenanceDirectly( makeSpan() );
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /**
@@ -481,31 +481,31 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AnnouncementOverflowDoesNotBlockMaintena
  */
 SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceRejectsDirectGameConnects )
 {
-    DirectoryServiceFixture  rig;
-    const IConnectAdmission& admission = rig._service.getConnectAdmission();
+    DirectoryServiceFixture  fixture;
+    const IConnectAdmission& admission = fixture._service.getConnectAdmission();
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) ); // 아직 점검 표를 읽지 않았다
-    rig.update( kNow );
+    fixture.update( kNow );
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
 
-    rig.writeMaintenanceDirectly( makeSpan( "chat" ) );
-    rig._service.notifyChanged();
-    rig.update( kNow + Duration::fromMilliseconds( 1 ) );
+    fixture.writeMaintenanceDirectly( makeSpan( "chat" ) );
+    fixture._service.notifyChanged();
+    fixture.update( kNow + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) ); // 다른 종류의 점검이다
 
     MaintenanceSpan window = makeSpan( "game" );
     window._allowedAccounts.push_back( kTester );
-    rig.writeMaintenanceDirectly( window );
-    rig._service.notifyChanged();
-    rig.update( kNow + Duration::fromMilliseconds( 2 ) );
+    fixture.writeMaintenanceDirectly( window );
+    fixture._service.notifyChanged();
+    fixture.update( kNow + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
     SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
 
-    rig.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 점검 끝 시각부터 열린다(다시 읽지 않아도)
+    fixture.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 점검 끝 시각부터 열린다(다시 읽지 않아도)
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) );
 
-    rig.writeMaintenanceDirectly( makeSpan( MaintenanceSpan::kScopeAll, kNow + Duration::fromMilliseconds( 1000 ), kNow + Duration::fromMilliseconds( 5000 ) ) );
-    rig._service.notifyChanged();
-    rig.update( kNow + Duration::fromMilliseconds( 1001 ) );
+    fixture.writeMaintenanceDirectly( makeSpan( MaintenanceSpan::kScopeAll, kNow + Duration::fromMilliseconds( 1000 ), kNow + Duration::fromMilliseconds( 5000 ) ) );
+    fixture._service.notifyChanged();
+    fixture.update( kNow + Duration::fromMilliseconds( 1001 ) );
     SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
     SW_EXPECT_FALSE( admission.isAccepted( kTester ) ); // 허용 목록은 창마다다
 }
@@ -517,12 +517,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceRejectsDirectGameConnects )
 SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePortAsks )
 {
     {
-        DirectoryServiceFixture rig;
+        DirectoryServiceFixture fixture;
         MaintenanceSpan         window = makeSpan( "game" );
         window._allowedAccounts.push_back( kTester );
-        rig.writeMaintenanceDirectly( window );
-        SW_REQUIRE_TRUE( rig._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
-        const IConnectAdmission& admission = rig._service.getConnectAdmission();
+        fixture.writeMaintenanceDirectly( window );
+        SW_REQUIRE_TRUE( fixture._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
+        const IConnectAdmission& admission = fixture._service.getConnectAdmission();
         SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
         SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
     }
@@ -535,35 +535,35 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
 /** @brief [ServerDirectoryLogicTest] 다시 읽기: 다른 서버의 변경은 알림이나 주기로 들어온다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, ReloadOnNotifyAndPeriod )
 {
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
-    rig.update( kNow );
+    fixture.update( kNow );
 
-    rig.writeMaintenanceDirectly( makeSpan( "game" ) );
-    rig.update( kNow + Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
-    rig._service.notifyChanged();
-    rig.update( kNow + Duration::fromMilliseconds( 2 ) );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    fixture.writeMaintenanceDirectly( makeSpan( "game" ) );
+    fixture.update( kNow + Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    fixture._service.notifyChanged();
+    fixture.update( kNow + Duration::fromMilliseconds( 2 ) );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 
-    rig.writeMaintenanceDirectly( makeSpan( "chat" ) );
-    rig.update( kNow + Duration::fromMilliseconds( 3 ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
-    rig.update( kNow + Duration::fromMilliseconds( 2 + 30000 ) );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+    fixture.writeMaintenanceDirectly( makeSpan( "chat" ) );
+    fixture.update( kNow + Duration::fromMilliseconds( 3 ) );
+    SW_EXPECT_FALSE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
+    fixture.update( kNow + Duration::fromMilliseconds( 2 + 30000 ) );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 상태: 기간 안의 것만 우선순위 순서로 보인다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusShowsActiveByPriority )
 {
-    DirectoryServiceFixture rig;
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 1 ) ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 2, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 9 ) ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 3, kNow + Duration::fromMilliseconds( 500 ), UnixMilliseconds{}, 99 ) ) == ServerDirectoryResult::Ok ); // 아직 시작 전이다
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
+    DirectoryServiceFixture fixture;
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 1 ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 2, kNow - Duration::fromMilliseconds( 1 ), UnixMilliseconds{}, 9 ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 3, kNow + Duration::fromMilliseconds( 500 ), UnixMilliseconds{}, 99 ) ) == ServerDirectoryResult::Ok ); // 아직 시작 전이다
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
 
-    const ServerDirectoryStatus status = rig._service.makeStatus( kNow );
+    const ServerDirectoryStatus status = fixture._service.makeStatus( kNow );
     SW_REQUIRE_EQUAL( size_t( 2 ), status._announcements.size() );
     SW_EXPECT_EQUAL( uint64( 2 ), status._announcements[0]._announcementID );
     SW_EXPECT_EQUAL( uint64( 1 ), status._announcements[1]._announcementID );
@@ -574,57 +574,57 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StatusShowsActiveByPriority )
 /** @brief [ServerDirectoryLogicTest] 바뀜 표시: 처음 읽은 빈 상태는 알리지 않고, 변경과 기간 경계에서 한 번씩 켜지며 읽으면 꺼진다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeMarksOnVisibleChange )
 {
-    DirectoryServiceFixture rig;
-    rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.takeStatusChange() );
+    DirectoryServiceFixture fixture;
+    fixture.update( kNow );
+    SW_EXPECT_FALSE( fixture._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow + Duration::fromMilliseconds( 100 ), kNow + Duration::fromMilliseconds( 200 ) ) ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.takeStatusChange() ); // 아직 기간 전이라 보이지 않는다
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, kNow + Duration::fromMilliseconds( 100 ), kNow + Duration::fromMilliseconds( 200 ) ) ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_EXPECT_FALSE( fixture._service.takeStatusChange() ); // 아직 기간 전이라 보이지 않는다
 
-    rig.update( kNow + Duration::fromMilliseconds( 100 ) );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
-    SW_EXPECT_FALSE( rig._service.takeStatusChange() );
-    const uint64 revision = getStatusRevision( rig._service );
+    fixture.update( kNow + Duration::fromMilliseconds( 100 ) );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
+    SW_EXPECT_FALSE( fixture._service.takeStatusChange() );
+    const uint64 revision = getStatusRevision( fixture._service );
 
-    rig.update( kNow + Duration::fromMilliseconds( 200 ) );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
-    SW_EXPECT_EQUAL( revision + 1, getStatusRevision( rig._service ) );
+    fixture.update( kNow + Duration::fromMilliseconds( 200 ) );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
+    SW_EXPECT_EQUAL( revision + 1, getStatusRevision( fixture._service ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 바뀜 표시: 클라이언트가 받는 칸이면 시각이나 문구 방식만 바뀌어도 알린다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeCoversEveryVisibleField )
 {
-    DirectoryServiceFixture rig;
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 1000 ) ) ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
+    DirectoryServiceFixture fixture;
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 1000 ) ) ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 끝 시각만 늘렸다
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 1 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 끝 시각만 늘렸다
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 2 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 시작 시각만 바꿨다
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 2 ), kNow + Duration::fromMilliseconds( 2000 ) ) ) == ServerDirectoryResult::Ok ); // 시작 시각만 바꿨다
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
 
     ServiceAnnouncement literal = makeAnnouncement( 1, kNow - Duration::fromMilliseconds( 2 ), kNow + Duration::fromMilliseconds( 2000 ) );
     literal._bLiteralText       = SW_TRUE;
-    SW_REQUIRE_TRUE( rig.postAnnouncement( literal ) == ServerDirectoryResult::Ok );
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
+    SW_REQUIRE_TRUE( fixture.postAnnouncement( literal ) == ServerDirectoryResult::Ok );
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
 
-    SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan( "game", kNow - Duration::fromMilliseconds( 2 ) ) ) == ServerDirectoryResult::Ok ); // 점검 시작 시각만 바꿨다
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.takeStatusChange() );
+    SW_REQUIRE_TRUE( fixture.setMaintenance( makeSpan( "game", kNow - Duration::fromMilliseconds( 2 ) ) ) == ServerDirectoryResult::Ok ); // 점검 시작 시각만 바꿨다
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.takeStatusChange() );
 }
 
 /** @brief [ServerDirectoryLogicTest] GM 창구: 변경 값이 그대로 저장되고 결과가 창구의 형식으로 바뀐다 */
 SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
 {
-    DirectoryServiceFixture  rig;
-    IServerDirectoryControl& control = rig._service;
+    DirectoryServiceFixture  fixture;
+    IServerDirectoryControl& control = fixture._service;
     const UnixMilliseconds   now{ kNow };
 
     ServerDirectoryMaintenanceChange maintenance;
@@ -643,9 +643,9 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     announcement._priority       = 2;
     announcement._bLiteralText   = SW_TRUE;
     control.postAnnouncement( announcement, makeGM(), now, 14 );
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
     control.clearMaintenance( "game", makeGM(), "memo", now, 15 );
-    rig.poll();
+    fixture.poll();
 
     vector<ServiceControlCompletion> completions;
     control.pollControlCompletions( completions );
@@ -665,30 +665,30 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     SW_EXPECT_EQUAL( OnlineError::kOk, getErrorOf( 14 ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, getErrorOf( 15 ) );
 
-    rig.update( kNow );
-    const ServerDirectoryStatus status = rig._service.makeStatus( now );
+    fixture.update( kNow );
+    const ServerDirectoryStatus status = fixture._service.makeStatus( now );
     SW_REQUIRE_EQUAL( size_t( 1 ), status._announcements.size() );
     SW_EXPECT_EQUAL( string( "literal" ), status._announcements[0]._text );
     SW_EXPECT_EQUAL( 2, status._announcements[0]._priority );
     SW_EXPECT_EQUAL( SW_TRUE, status._announcements[0]._bLiteralText );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 점검 표는 첫 쪽(64 행) 뒤까지 다 읽는다 — 앞 범위의 점검이 많아도 뒤 범위(game)의 점검이 빠져 열리지 않는다(감사 O-18) */
 SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks )
 {
-    DirectoryServiceFixture rig;
+    DirectoryServiceFixture fixture;
     const UnixMilliseconds  now{ kNow };
     for ( int32 index = 0; index < 70; ++index )
     {
         fixed_string<constant::buffer::kMax16> scope;
         formatstring( scope, "aa%#", 100 + index );
-        rig.writeMaintenanceDirectly( makeSpan( scope.view() ) ); // 키 순서로 game 앞에 온다
+        fixture.writeMaintenanceDirectly( makeSpan( scope.view() ) ); // 키 순서로 game 앞에 온다
     }
-    rig.writeMaintenanceDirectly( makeSpan( "game" ) );
-    rig._service.notifyChanged();
-    rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    fixture.writeMaintenanceDirectly( makeSpan( "game" ) );
+    fixture._service.notifyChanged();
+    fixture.update( kNow );
+    SW_EXPECT_TRUE( fixture._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 SW_TEST_FILE_END()

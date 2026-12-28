@@ -140,8 +140,8 @@ namespace
     class ProbeSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        explicit ProbeSubscriptionSourceImpl( ReleaseTestState& probe )
-            : _probe{ probe }
+        explicit ProbeSubscriptionSourceImpl( ReleaseTestState& testState )
+            : _probe{ testState }
         {
         }
         ProbeSubscriptionSourceImpl( const ProbeSubscriptionSourceImpl& )            = delete;
@@ -156,16 +156,16 @@ namespace
         void releaseSubscription( uint64 id ) override
         {
             (void)id;
-            ReleaseTestState& probe = _probe;
+            ReleaseTestState& testState = _probe;
             _releasedHere.fetch_add( 1 ); // 파생 멤버 — 출처가 소멸한 뒤라면 ASan 이 해제 뒤 사용으로 잡는다
-            probe._bEntered.store( true );
-            while ( probe._bReleaseHeld.load() )
+            testState._bEntered.store( true );
+            while ( testState._bReleaseHeld.load() )
             {
                 sw::ThreadUtil::yield();
             }
-            probe._releasedCount.fetch_add( 1 );
-            if ( probe._pSourceToDestroy != nullptr )
-                probe._pSourceToDestroy->reset(); // 이 객체를 지운다 — 아래로 멤버를 만지지 않는다
+            testState._releasedCount.fetch_add( 1 );
+            if ( testState._pSourceToDestroy != nullptr )
+                testState._pSourceToDestroy->reset(); // 이 객체를 지운다 — 아래로 멤버를 만지지 않는다
         }
 
     private:
@@ -581,32 +581,32 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
         int32                         _markerAfterReset{ 0 };
         size_t                        _countInsideBroadcast{ 0 };
     };
-    BroadcastTestState probe;
+    BroadcastTestState testState;
 
-    probe._self = probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe, marker = int32{ 1234 }]()
+    testState._self = testState._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&testState, marker = int32{ 1234 }]()
     {
-        ++probe._selfCallCount;
-        probe._self.reset();
+        ++testState._selfCallCount;
+        testState._self.reset();
         for ( int32 addIndex = 0; addIndex < 64; ++addIndex )
         {
-            probe._addedList.push_back( probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe]()
-            { ++probe._addedCallCount; } ) ) );
+            testState._addedList.push_back( testState._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&testState]()
+            { ++testState._addedCallCount; } ) ) );
         }
-        probe._addedList.front().reset(); // 아직 붙지 않은 항목을 푼다
-        probe._markerAfterReset     = marker;
-        probe._countInsideBroadcast = probe._multiDel.getCount();
+        testState._addedList.front().reset(); // 아직 붙지 않은 항목을 푼다
+        testState._markerAfterReset     = marker;
+        testState._countInsideBroadcast = testState._multiDel.getCount();
     } ) );
 
-    probe._multiDel.broadcast();
-    SW_EXPECT_EQUAL( 1, probe._selfCallCount );
-    SW_EXPECT_EQUAL( 1234, probe._markerAfterReset );            // 자기 구독을 푼 뒤에도 캡처가 살아 있다
-    SW_EXPECT_EQUAL( size_t{ 1 }, probe._countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
-    SW_EXPECT_EQUAL( 0, probe._addedCallCount );
-    SW_EXPECT_EQUAL( size_t{ 63 }, probe._multiDel.getCount() );
+    testState._multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, testState._selfCallCount );
+    SW_EXPECT_EQUAL( 1234, testState._markerAfterReset );            // 자기 구독을 푼 뒤에도 캡처가 살아 있다
+    SW_EXPECT_EQUAL( size_t{ 1 }, testState._countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
+    SW_EXPECT_EQUAL( 0, testState._addedCallCount );
+    SW_EXPECT_EQUAL( size_t{ 63 }, testState._multiDel.getCount() );
 
-    probe._multiDel.broadcast();
-    SW_EXPECT_EQUAL( 1, probe._selfCallCount );
-    SW_EXPECT_EQUAL( 63, probe._addedCallCount );
+    testState._multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, testState._selfCallCount );
+    SW_EXPECT_EQUAL( 63, testState._addedCallCount );
 }
 
 /**
@@ -1183,7 +1183,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastKeepsOneCaptureAndDestroysItOnRelease
 SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsReset )
 {
     constexpr uint32                        kRoundCount = 10000;
-    ReleaseTestState                            probe;
+    ReleaseTestState                            testState;
     sw::unique_ptr<ProbeSubscriptionSource> pSource;
     sw::Subscription                        subscription;
     sw::atomic<uint32>                      startedRound{ 0 };  // 본 스레드가 출처와 구독을 준비한 회차
@@ -1209,7 +1209,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
     sw::thread destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", runWorker, true };
     for ( uint32 round = 1; round <= kRoundCount; ++round )
     {
-        pSource      = sw::make_unique<ProbeSubscriptionSource>( probe );
+        pSource      = sw::make_unique<ProbeSubscriptionSource>( testState );
         subscription = pSource->issue();
         startedRound.store( round );
         sw::Futex::wakeAll( startedRound );
@@ -1222,7 +1222,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
     destroyWorker.join();
     SW_EXPECT_TRUE( pSource == nullptr );
     SW_EXPECT_FALSE( subscription.isActive() );
-    SW_EXPECT_TRUE( probe._releasedCount.load() <= kRoundCount ); // 출처가 먼저 닫힌 회차는 해제를 부르지 않는다
+    SW_EXPECT_TRUE( testState._releasedCount.load() <= kRoundCount ); // 출처가 먼저 닫힌 회차는 해제를 부르지 않는다
 }
 
 /**
@@ -1233,15 +1233,15 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
 SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 {
     constexpr sw::Duration                  kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
-    ReleaseTestState                            probe;
-    sw::unique_ptr<ProbeSubscriptionSource> pSource      = sw::make_unique<ProbeSubscriptionSource>( probe );
+    ReleaseTestState                            testState;
+    sw::unique_ptr<ProbeSubscriptionSource> pSource      = sw::make_unique<ProbeSubscriptionSource>( testState );
     sw::Subscription                        subscription = pSource->issue();
-    probe._bReleaseHeld.store( true );
+    testState._bReleaseHeld.store( true );
 
     sw::thread resetWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&subscription]()
     { subscription.reset(); } };
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&probe]()
-    { return probe._bEntered.load(); } ) );
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&testState]()
+    { return testState._bEntered.load(); } ) );
 
     sw::atomic<bool> bCloseStarted{ false };
     sw::atomic<bool> bCloseFinished{ false };
@@ -1257,11 +1257,11 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
     { return bCloseFinished.load(); }, kCloseFinishedEarly );
     SW_EXPECT_FALSE( bClosedWhileReleasing );
 
-    probe._bReleaseHeld.store( false );
+    testState._bReleaseHeld.store( false );
     resetWorker.join();
     destroyWorker.join();
     SW_EXPECT_TRUE( bCloseFinished.load() );
-    SW_EXPECT_EQUAL( 1u, probe._releasedCount.load() );
+    SW_EXPECT_EQUAL( 1u, testState._releasedCount.load() );
 }
 
 /**
@@ -1269,13 +1269,13 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
  */
 SW_TEST_CASE( DelegateTest, SourceClosedInsideItsOwnReleaseDoesNotWait )
 {
-    ReleaseTestState                            probe;
-    sw::unique_ptr<ProbeSubscriptionSource> pSource = sw::make_unique<ProbeSubscriptionSource>( probe );
-    probe._pSourceToDestroy                         = &pSource;
+    ReleaseTestState                            testState;
+    sw::unique_ptr<ProbeSubscriptionSource> pSource = sw::make_unique<ProbeSubscriptionSource>( testState );
+    testState._pSourceToDestroy                         = &pSource;
     sw::Subscription subscription                   = pSource->issue();
     subscription.reset();
     SW_EXPECT_TRUE( pSource == nullptr );
-    SW_EXPECT_EQUAL( 1u, probe._releasedCount.load() );
+    SW_EXPECT_EQUAL( 1u, testState._releasedCount.load() );
     SW_EXPECT_FALSE( subscription.isActive() );
 }
 

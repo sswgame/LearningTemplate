@@ -253,44 +253,44 @@ namespace
 SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetFixture rig;
-    rig._clientID = 2;
-    rig.enter( 1, 100 );
-    rig.enter( 2, 200 );
-    SW_EXPECT_TRUE( rig.updateServer().size() == 2 );
+    CoopNetFixture fixture;
+    fixture._clientID = 2;
+    fixture.enter( 1, 100 );
+    fixture.enter( 2, 200 );
+    SW_EXPECT_TRUE( fixture.updateServer().size() == 2 );
 
-    rig.submitRecruit( "a" );
-    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 0 ); // 클라이언트는 스스로 바꾸지 않는다
-    rig.deliverCommands( 2 );
-    SW_EXPECT_TRUE( rig.updateServer().size() == 2 );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 1 );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
-    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 1 );
-    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+    fixture.submitRecruit( "a" );
+    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 0 ); // 클라이언트는 스스로 바꾸지 않는다
+    fixture.deliverCommands( 2 );
+    SW_EXPECT_TRUE( fixture.updateServer().size() == 2 );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
 }
 
 /** @brief [CoopGroupComponentTest] 도중에 들어온 연결은 바뀐 것이 없어도 상태를 받는다. 자리 없는 연결의 요청과 정의에 없는 이름은 버린다 */
 SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetFixture rig;
-    rig.enter( 1, 100 );
-    SW_EXPECT_TRUE( rig.updateServer().size() == 1 );
-    SW_EXPECT_TRUE( rig.updateServer().empty() );
-    rig.enter( 2, 200 );
-    const vector<int32> targets = rig.updateServer();
+    CoopNetFixture fixture;
+    fixture.enter( 1, 100 );
+    SW_EXPECT_TRUE( fixture.updateServer().size() == 1 );
+    SW_EXPECT_TRUE( fixture.updateServer().empty() );
+    fixture.enter( 2, 200 );
+    const vector<int32> targets = fixture.updateServer();
     SW_EXPECT_TRUE( targets.size() == 1 && targets[0] == 2 );
 
-    rig.enter( 3, 300 ); // 자리가 둘뿐이다
-    (void)rig.updateServer();
-    rig.submitRecruit( "a" );
-    rig.deliverCommands( 3 );
-    (void)rig.updateServer();
-    rig.submitRecruit( "ghost" );
-    rig.deliverCommands( 1 );
-    (void)rig.updateServer();
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+    fixture.enter( 3, 300 ); // 자리가 둘뿐이다
+    (void)fixture.updateServer();
+    fixture.submitRecruit( "a" );
+    fixture.deliverCommands( 3 );
+    (void)fixture.updateServer();
+    fixture.submitRecruit( "ghost" );
+    fixture.deliverCommands( 1 );
+    (void)fixture.updateServer();
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
 }
 
 /** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 표식 수 · 이름 길이는 싣지 못하고, 자리 수를 넘는 자리 번호는 받는 쪽이 거절한다 */
@@ -329,33 +329,33 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetFixture rig;
-    rig._clientID = 1;
-    rig.enter( 1, 100 );
-    rig.enter( 2, 200 );
-    rig.enter( 3, 300 ); // 자리가 둘뿐이다
-    (void)rig.updateServer();
+    CoopNetFixture fixture;
+    fixture._clientID = 1;
+    fixture.enter( 1, 100 );
+    fixture.enter( 2, 200 );
+    fixture.enter( 3, 300 ); // 자리가 둘뿐이다
+    (void)fixture.updateServer();
     PartyCommand recruit;
     recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
-    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
-    (void)rig.updateServer();
+    SW_REQUIRE_TRUE( fixture._serverSeats._pGroup->executeFrom( 1, recruit ) );
+    (void)fixture.updateServer();
 
-    rig._clientSeats._pGroup->submitMark( PingType::Move, float3{ 2.0f, 0.0f, 0.0f } );
-    rig._client.update( *rig._clientSeats._pGroup );
-    rig.deliverCommands( 1 );
-    (void)rig.updateServer();
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->collectMarks().size() == 1 );
-    SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+    fixture._clientSeats._pGroup->submitMark( PingType::Move, float3{ 2.0f, 0.0f, 0.0f } );
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 1 );
+    (void)fixture.updateServer();
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->collectMarks().size() == 1 );
+    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 3, PingType::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) ); // 도배 제한
+    SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 3, PingType::Danger, float3{} ) );
+    SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{} ) );
+    SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) ); // 도배 제한
 
     // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
-    const vector<int32> targets = rig.updateServer();
+    const vector<int32> targets = fixture.updateServer();
     SW_EXPECT_TRUE( targets.size() == 2 && VectorUtil::contains( targets, 3 ) == false );
 }
 
@@ -363,38 +363,38 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetFixture rig;
-    rig._clientID = 1;
-    rig.enter( 1, 100 );
-    (void)rig.updateServer();
-    GameObject* const pFoe = rig._serverManager.createGameObject( hashed_string( "Foe" ) );
+    CoopNetFixture fixture;
+    fixture._clientID = 1;
+    fixture.enter( 1, 100 );
+    (void)fixture.updateServer();
+    GameObject* const pFoe = fixture._serverManager.createGameObject( hashed_string( "Foe" ) );
     pFoe->addComponent<SceneComponent>();
-    rig._serverManager.mergePendingAdds();
+    fixture._serverManager.mergePendingAdds();
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 3.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
-    const vector<int32> targets = rig.updateServer();
+    fixture._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 3.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
+    const vector<int32> targets = fixture.updateServer();
     SW_EXPECT_TRUE( VectorUtil::contains( targets, 1 ) );
-    SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
-    SW_EXPECT_NEAR( 3.0f, rig._clientSeats._pGroup->getReplicatedMarks()[0]._position._x, 0.01f );
+    SW_REQUIRE_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_NEAR( 3.0f, fixture._clientSeats._pGroup->getReplicatedMarks()[0]._position._x, 0.01f );
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 4.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
-    SW_EXPECT_TRUE( rig.updateServer().empty() );
+    fixture._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 4.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
+    SW_EXPECT_TRUE( fixture.updateServer().empty() );
 }
 
 /** @brief [CoopGroupComponentTest] 요청의 대상은 두 월드를 씬 번호로 잇고 동료에게 공격 · 따라와를 내린다. 서버가 모르는 번호와 태그할 수 없는 대상은 버린다 */
 SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetFixture rig;
-    rig._clientID = 1;
-    rig.enter( 1, 100 );
-    rig.enter( 2, 200 );
-    (void)rig.updateServer();
+    CoopNetFixture fixture;
+    fixture._clientID = 1;
+    fixture.enter( 1, 100 );
+    fixture.enter( 2, 200 );
+    (void)fixture.updateServer();
     PartyCommand recruit;
     recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
-    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
-    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 2, recruit ) );
+    SW_REQUIRE_TRUE( fixture._serverSeats._pGroup->executeFrom( 1, recruit ) );
+    SW_REQUIRE_TRUE( fixture._serverSeats._pGroup->executeFrom( 2, recruit ) );
 
     const auto spawnFighter = []( GameObjectManager& manager, const utf8* pName )
     {
@@ -403,39 +403,39 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
         pObject->addComponent<AbilitySystemComponent>();
         return pObject;
     };
-    GameObject* const pServerFoe   = spawnFighter( rig._serverManager, "Foe" );
-    GameObject* const pClientFoe   = spawnFighter( rig._clientManager, "Foe" );
-    GameObject* const pClientGhost = spawnFighter( rig._clientManager, "Ghost" ); // 서버에 없다
-    rig._serverManager.mergePendingAdds();
-    rig._clientManager.mergePendingAdds();
-    rig._serverManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
-    rig._clientManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
+    GameObject* const pServerFoe   = spawnFighter( fixture._serverManager, "Foe" );
+    GameObject* const pClientFoe   = spawnFighter( fixture._clientManager, "Foe" );
+    GameObject* const pClientGhost = spawnFighter( fixture._clientManager, "Ghost" ); // 서버에 없다
+    fixture._serverManager.mergePendingAdds();
+    fixture._clientManager.mergePendingAdds();
+    fixture._serverManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
+    fixture._clientManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
 
-    rig._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientGhost->getHandle() );
-    rig._client.update( *rig._clientSeats._pGroup );
-    rig.deliverCommands( 1 );
-    (void)rig.updateServer();
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->collectMarks().empty() );
+    fixture._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientGhost->getHandle() );
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 1 );
+    (void)fixture.updateServer();
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->collectMarks().empty() );
 
-    rig._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientFoe->getHandle() );
-    rig._client.update( *rig._clientSeats._pGroup );
-    rig.deliverCommands( 1 );
-    (void)rig.updateServer();
-    PartyComponent* const pParty = rig._serverSeats._pGroup->findParty( 0 );
+    fixture._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientFoe->getHandle() );
+    fixture._client.update( *fixture._clientSeats._pGroup );
+    fixture.deliverCommands( 1 );
+    (void)fixture.updateServer();
+    PartyComponent* const pParty = fixture._serverSeats._pGroup->findParty( 0 );
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
     SW_REQUIRE_NOT_NULL( pParty->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_TRUE( pParty->findMember( hashed_string( "a" ) )->_attackTarget == pServerFoe->getHandle() );
-    SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
-    SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks()[0]._target == pClientFoe->getHandle() );
+    SW_REQUIRE_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_TRUE( fixture._clientSeats._pGroup->getReplicatedMarks()[0]._target == pClientFoe->getHandle() );
 
-    GameObject* const pRock = rig._serverManager.createGameObject( hashed_string( "Rock" ) );
+    GameObject* const pRock = fixture._serverManager.createGameObject( hashed_string( "Rock" ) );
     pRock->addComponent<SceneComponent>();
-    rig._serverManager.mergePendingAdds();
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Enemy, float3{}, pRock->getHandle() ) );
+    fixture._serverManager.mergePendingAdds();
+    SW_EXPECT_FALSE( fixture._serverSeats._pGroup->placePing( 2, PingType::Enemy, float3{}, pRock->getHandle() ) );
 
-    PartyComponent* const pOther = rig._serverSeats._pGroup->findParty( 1 );
+    PartyComponent* const pOther = fixture._serverSeats._pGroup->findParty( 1 );
     pOther->orderAttack( pServerFoe->getHandle() );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) );
+    SW_EXPECT_TRUE( fixture._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) );
     SW_EXPECT_TRUE( pOther->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
     SW_REQUIRE_NOT_NULL( pOther->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( pOther->findMember( hashed_string( "a" ) )->_attackTarget.isValid() );
@@ -703,26 +703,26 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 /** @brief [CoopGroupComponentTest] 접속이 세운 둘째 플레이어는 세이브에 실린다. 다른 실행에서 되살려 아무도 앉지 않은 채 다시 저장해도 일지 · 가방이 남고, 돌아온 사람들은 자리 차례로 앉아 새로 세우지 않는다 */
 SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 {
-    CoopSaveFixture rig;
-    SW_REQUIRE_TRUE( rig.build() );
-    SW_REQUIRE_TRUE( rig._pGroup->join( 1, 0 ) == optional<uint32>( 0u ) );
-    SW_REQUIRE_TRUE( rig._pGroup->join( 2, 0 ) == optional<uint32>( 1u ) );
-    const GameObject* const pSecond = rig.findPlayer( 1 );
+    CoopSaveFixture fixture;
+    SW_REQUIRE_TRUE( fixture.build() );
+    SW_REQUIRE_TRUE( fixture._pGroup->join( 1, 0 ) == optional<uint32>( 0u ) );
+    SW_REQUIRE_TRUE( fixture._pGroup->join( 2, 0 ) == optional<uint32>( 1u ) );
+    const GameObject* const pSecond = fixture.findPlayer( 1 );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_TRUE( pSecond->getComponent<QuestLogComponent>()->requireQuestLog().start( hashed_string( "solo" ), 1 ) == QuestStartResult::Ok );
     (void)pSecond->getComponent<InventoryComponent>()->requireInventory().addItem( hashed_string( "gem" ), 1 );
     SW_REQUIRE_TRUE( pSecond->getComponent<InventoryComponent>()->countItem( hashed_string( "gem" ) ) == 1 );
-    rig._pGroup->leave( 2 );
-    rig._pGroup->leave( 1 );
+    fixture._pGroup->leave( 2 );
+    fixture._pGroup->leave( 1 );
 
-    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() );
-    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() ); // 둘째 플레이어의 일지 · 가방을 열지 않은 채 다시 저장한다
-    SW_REQUIRE_TRUE( rig.openHostState() );
-    SW_EXPECT_TRUE( rig._pGroup->join( 5, 0 ) == optional<uint32>( 0u ) );
-    SW_EXPECT_TRUE( rig._pGroup->join( 6, 0 ) == optional<uint32>( 1u ) );
-    const GameObject* const pReturned = rig.findPlayer( 1 );
+    SW_REQUIRE_TRUE( fixture.saveAndLoadAsAnotherRun() );
+    SW_REQUIRE_TRUE( fixture.saveAndLoadAsAnotherRun() ); // 둘째 플레이어의 일지 · 가방을 열지 않은 채 다시 저장한다
+    SW_REQUIRE_TRUE( fixture.openHostState() );
+    SW_EXPECT_TRUE( fixture._pGroup->join( 5, 0 ) == optional<uint32>( 0u ) );
+    SW_EXPECT_TRUE( fixture._pGroup->join( 6, 0 ) == optional<uint32>( 1u ) );
+    const GameObject* const pReturned = fixture.findPlayer( 1 );
     SW_REQUIRE_NOT_NULL( pReturned );
-    SW_EXPECT_TRUE( pReturned == rig._pManager->findGameObjectByName( hashed_string( "CoopPlayer1" ) ) );
+    SW_EXPECT_TRUE( pReturned == fixture._pManager->findGameObjectByName( hashed_string( "CoopPlayer1" ) ) );
     SW_EXPECT_TRUE( pReturned->getComponent<QuestLogComponent>()->requireQuestLog().getStatus( hashed_string( "solo" ) ) == QuestStatus::Active );
     SW_EXPECT_TRUE( pReturned->getComponent<InventoryComponent>()->countItem( hashed_string( "gem" ) ) == 1 );
 }
@@ -730,18 +730,18 @@ SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 /** @brief [CoopGroupComponentTest] 주체가 남은 자리는 되살린 뒤에도 그 주체를 기다린다. 다른 계정은 빈 자리가 남아 있으면 그리로 간다 */
 SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 {
-    CoopSaveFixture rig;
-    SW_REQUIRE_TRUE( rig.build() );
-    SW_REQUIRE_TRUE( rig._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
-    SW_REQUIRE_TRUE( rig._pGroup->join( 2, 200 ) == optional<uint32>( 1u ) );
-    rig._pGroup->leave( 2 );
-    rig._pGroup->leave( 1 );
+    CoopSaveFixture fixture;
+    SW_REQUIRE_TRUE( fixture.build() );
+    SW_REQUIRE_TRUE( fixture._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
+    SW_REQUIRE_TRUE( fixture._pGroup->join( 2, 200 ) == optional<uint32>( 1u ) );
+    fixture._pGroup->leave( 2 );
+    fixture._pGroup->leave( 1 );
 
-    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() );
-    SW_REQUIRE_TRUE( rig.openHostState() );
-    SW_EXPECT_TRUE( rig._pGroup->join( 3, 300 ) == optional<uint32>( 2u ) );
-    SW_EXPECT_TRUE( rig._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
-    SW_EXPECT_TRUE( rig._pGroup->join( 5, 100 ) == optional<uint32>( 0u ) );
+    SW_REQUIRE_TRUE( fixture.saveAndLoadAsAnotherRun() );
+    SW_REQUIRE_TRUE( fixture.openHostState() );
+    SW_EXPECT_TRUE( fixture._pGroup->join( 3, 300 ) == optional<uint32>( 2u ) );
+    SW_EXPECT_TRUE( fixture._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
+    SW_EXPECT_TRUE( fixture._pGroup->join( 5, 100 ) == optional<uint32>( 0u ) );
 }
 
 /** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */

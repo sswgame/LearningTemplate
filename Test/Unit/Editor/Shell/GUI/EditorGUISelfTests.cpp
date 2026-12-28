@@ -297,24 +297,24 @@ namespace sw::editor
                 static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
                     EditorPanelCollectionSubsystem& panels    = editor::getSubsystem<EditorPanelCollectionSubsystem>();
-                    EveryPanelTestState&          probe     = context.getTestState<EveryPanelTestState>();
+                    EveryPanelTestState&          testState     = context.getTestState<EveryPanelTestState>();
                     const uint32                  stepIndex = context.getStepIndex();
-                    if ( stepIndex > probe._itemList.size() )
+                    if ( stepIndex > testState._itemList.size() )
                         return test::TestStep::Done;
                     if ( stepIndex == 0 )
                     {
                         for ( const EditorPanelEntry& entry : panels.getPanels() )
                         {
                             if ( entry._pInstance != nullptr )
-                                probe._itemList.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
+                                testState._itemList.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
                         }
-                        if ( context.expect( probe._itemList.empty() == false, "no editor panel is registered" ) == false )
+                        if ( context.expect( testState._itemList.empty() == false, "no editor panel is registered" ) == false )
                             return test::TestStep::Done;
                     }
                     else
                     {
                         // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
-                        const EveryPanelTestState::Item& shown   = probe._itemList[stepIndex - 1];
+                        const EveryPanelTestState::Item& shown   = testState._itemList[stepIndex - 1];
                         const ImGuiWindow*               pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( shown._title.c_str() ).c_str() );
                         const bool                       bDrew   = pWindow != nullptr && pWindow->LastFrameActive >= ImGui::GetFrameCount() - 1 && pWindow->DrawList->VtxBuffer.Size > 0;
                         if ( bDrew == false )
@@ -327,9 +327,9 @@ namespace sw::editor
                         if ( shown._bWasOpen == false )
                             (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
                     }
-                    if ( stepIndex == probe._itemList.size() )
+                    if ( stepIndex == testState._itemList.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( probe._itemList[stepIndex]._id );
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._itemList[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
@@ -428,16 +428,16 @@ namespace sw::editor
                     constexpr uint32 kCheckScaleStep  = 1;
                     constexpr uint32 kCheckWindowStep = 2;
 
-                    DPITestState&    probe      = context.getTestState<DPITestState>();
+                    DPITestState&    testState      = context.getTestState<DPITestState>();
                     ImGuiPlatformIO& platformIO = ImGui::GetPlatformIO();
                     const uint32     stepIndex  = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
                         if ( ImGui::GetIO().ConfigDpiScaleFonts == false )
                             return test::TestStep::Done; // 배율을 직접 정한 실행(gv_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
-                        probe._baseScale = EditorThemeUtil::getDPIScale();
-                        probe._fakeScale = probe._baseScale + 0.5f;
-                        probe.installFake( platformIO, &fakeWindowDPIScale );
+                        testState._baseScale = EditorThemeUtil::getDPIScale();
+                        testState._fakeScale = testState._baseScale + 0.5f;
+                        testState.installFake( platformIO, &fakeWindowDPIScale );
                         return test::TestStep::WaitStable; // NewFrame 이 뷰포트 DPI 를 다시 읽고, 다음 프레임에 테마가 따른다
                     }
                     if ( stepIndex == kCheckScaleStep )
@@ -445,25 +445,25 @@ namespace sw::editor
                         // ScaleAllSizes 가 자르므로(ImTrunc) 비례식이 아니라 같은 규칙으로 잰다 - 배율이 1.04 인 화면(Xvfb)에서 6 은 그대로 6 이고 1.54 에서 9 다.
                         ImGuiStyle scaledStyle{};
                         scaledStyle.FramePadding.x = SW_THEME_METRIC( "Spacing", "FramePaddingX" ) * SW_THEME_METRIC( "Layout", "Density" );
-                        scaledStyle.ScaleAllSizes( probe._fakeScale );
+                        scaledStyle.ScaleAllSizes( testState._fakeScale );
                         const float32 expectedPadding = scaledStyle.FramePadding.x;
-                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetMainViewport()->DpiScale, probe._fakeScale, 0.001f ), "the main viewport did not take the window DPI" );
-                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().FontScaleDpi, probe._fakeScale, 0.001f ), "fonts did not follow the window DPI" );
-                        (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), probe._fakeScale, 0.001f ), "the theme scale did not follow the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetMainViewport()->DpiScale, testState._fakeScale, 0.001f ), "the main viewport did not take the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().FontScaleDpi, testState._fakeScale, 0.001f ), "fonts did not follow the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), testState._fakeScale, 0.001f ), "the theme scale did not follow the window DPI" );
                         fixed_string<constant::buffer::kMax256> text;
                         formatstring( text, "%# - padding %# (expected %#)", "frame padding stayed at the old DPI while fonts grew", ImGui::GetStyle().FramePadding.x, expectedPadding );
                         (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().FramePadding.x, expectedPadding, 0.01f ), text.c_str() );
-                        probe.restorePlatformCallback();
+                        testState.restorePlatformCallback();
 #if defined( SW_PLATFORM_WINDOWS )
                         // 창 쪽에는 OS 가 보내는 것과 같은 메시지(새 DPI 와 그 비율만큼 큰 권장 사각형)를 보낸다. SendMessage 로 보내야 하며, PostMessage 로 게시한 WM_DPICHANGED 는 창 프로시저에 닿지 않는다.
                         HWND hWnd = static_cast<HWND>( IImGuiPlatformBackend::tryGetViewportWin32Handle( ImGui::GetMainViewport() ) );
                         (void)context.expect( hWnd != nullptr, "the main viewport has no Win32 window handle" );
-                        if ( hWnd != nullptr && GetWindowRect( hWnd, &probe._originalRect ) )
+                        if ( hWnd != nullptr && GetWindowRect( hWnd, &testState._originalRect ) )
                         {
-                            probe._suggestedRect        = probe._originalRect;
-                            probe._suggestedRect.right  = probe._originalRect.left + static_cast<LONG>( static_cast<float32>( probe._originalRect.right - probe._originalRect.left ) * probe._fakeScale / probe._baseScale );
-                            probe._suggestedRect.bottom = probe._originalRect.top + static_cast<LONG>( static_cast<float32>( probe._originalRect.bottom - probe._originalRect.top ) * probe._fakeScale / probe._baseScale );
-                            SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * probe._fakeScale ), static_cast<WORD>( 96.0f * probe._fakeScale ) ), reinterpret_cast<LPARAM>( &probe._suggestedRect ) );
+                            testState._suggestedRect        = testState._originalRect;
+                            testState._suggestedRect.right  = testState._originalRect.left + static_cast<LONG>( static_cast<float32>( testState._originalRect.right - testState._originalRect.left ) * testState._fakeScale / testState._baseScale );
+                            testState._suggestedRect.bottom = testState._originalRect.top + static_cast<LONG>( static_cast<float32>( testState._originalRect.bottom - testState._originalRect.top ) * testState._fakeScale / testState._baseScale );
+                            SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * testState._fakeScale ), static_cast<WORD>( 96.0f * testState._fakeScale ) ), reinterpret_cast<LPARAM>( &testState._suggestedRect ) );
                         }
 #endif
                         return test::TestStep::WaitStable;
@@ -477,21 +477,21 @@ namespace sw::editor
                         if ( bCanProbeWindowGrowth )
                         {
                             const IRHIDevice* pDevice    = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
-                            const bool        bGrew      = ( probe._suggestedRect.right - probe._suggestedRect.left ) > ( probe._originalRect.right - probe._originalRect.left );
+                            const bool        bGrew      = ( testState._suggestedRect.right - testState._suggestedRect.left ) > ( testState._originalRect.right - testState._originalRect.left );
                             const bool        bMatchesBb = pDevice->getBackBufferExtent() == RHILogicalExtent{ static_cast<uint32>( client.right ), static_cast<uint32>( client.bottom ) };
                             RECT              windowRect{};
                             (void)GetWindowRect( hWnd, &windowRect );
-                            (void)context.expect( bGrew == false || ( windowRect.right - windowRect.left ) == ( probe._suggestedRect.right - probe._suggestedRect.left ),
+                            (void)context.expect( bGrew == false || ( windowRect.right - windowRect.left ) == ( testState._suggestedRect.right - testState._suggestedRect.left ),
                                                   "WM_DPICHANGED did not move the window to the suggested rectangle" );
                             (void)context.expect( bMatchesBb, "after WM_DPICHANGED the back buffer does not match the window client area" );
                             // 원래 창 크기와 DPI 로 되돌린다. 다음 테스트가 커진 창에서 실행되지 않게 하기 위해서다.
-                            SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * probe._baseScale ), static_cast<WORD>( 96.0f * probe._baseScale ) ), reinterpret_cast<LPARAM>( &probe._originalRect ) );
+                            SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * testState._baseScale ), static_cast<WORD>( 96.0f * testState._baseScale ) ), reinterpret_cast<LPARAM>( &testState._originalRect ) );
                         }
 #endif
                         return test::TestStep::WaitStable;
                     }
                     // 실제 DPI 로 돌아왔으므로 테마도 따라 돌아와야 한다. 모니터를 옮겼다가 돌아오는 것과 같다.
-                    (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), probe._baseScale, 0.001f ), "the theme scale did not follow the DPI back" );
+                    (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), testState._baseScale, 0.001f ), "the theme scale did not follow the DPI back" );
                     return test::TestStep::Done;
                 }
 

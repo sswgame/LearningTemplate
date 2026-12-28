@@ -128,30 +128,30 @@ namespace
 SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 4, 1, { 0 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
-    const PhysicsBodyHandle body = rig._pTiles->getChunkBodies()[0];
-    SW_REQUIRE_TRUE( rig._pScene->isBodyValid( body ) );
-    const float2 oldEnd = rig.toWorld( 3.5f, -0.5f );
-    SW_EXPECT_TRUE( Internal::contains( rig.overlapAt( oldEnd ), body ) );
+    Internal::Fixture fixture( 4, 1, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._pTiles->getChunkBodies().size() );
+    const PhysicsBodyHandle body = fixture._pTiles->getChunkBodies()[0];
+    SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( body ) );
+    const float2 oldEnd = fixture.toWorld( 3.5f, -0.5f );
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( oldEnd ), body ) );
 
-    rig._pRoot->setLocalPosition( float3{ 10.0f, 5.0f, 0.0f } );
-    rig._pRoot->setLocalRotation( float3{ 0.0f, 0.0f, MathUtil::kPi * 0.25f } );
-    rig.update( 1 );
+    fixture._pRoot->setLocalPosition( float3{ 10.0f, 5.0f, 0.0f } );
+    fixture._pRoot->setLocalRotation( float3{ 0.0f, 0.0f, MathUtil::kPi * 0.25f } );
+    fixture.update( 1 );
 
-    SW_EXPECT_TRUE( body == rig._pTiles->getChunkBodies()[0] ); // 옮기기만 한다 — 다시 만들지 않는다
+    SW_EXPECT_TRUE( body == fixture._pTiles->getChunkBodies()[0] ); // 옮기기만 한다 — 다시 만들지 않는다
     float2  position{};
     float32 rotation{ 0.0f };
-    SW_REQUIRE_TRUE( rig._pScene->getBodyTransform( body, position, rotation ) );
+    SW_REQUIRE_TRUE( fixture._pScene->getBodyTransform( body, position, rotation ) );
     SW_EXPECT_NEAR( 10.0f, position._x, 1e-4f );
     SW_EXPECT_NEAR( 5.0f, position._y, 1e-4f );
     SW_EXPECT_NEAR( MathUtil::kPi * 0.25f, MathUtil::abs( rotation ), 1e-4f );
 
-    SW_EXPECT_FALSE( Internal::contains( rig.overlapAt( oldEnd ), body ) );                    // 옛 자리에 남지 않았다
-    SW_EXPECT_TRUE( Internal::contains( rig.overlapAt( rig.toWorld( 0.5f, -0.5f ) ), body ) ); // 첫 칸
-    SW_EXPECT_TRUE( Internal::contains( rig.overlapAt( rig.toWorld( 3.5f, -0.5f ) ), body ) ); // 끝 칸
-    SW_EXPECT_FALSE( Internal::contains( rig.overlapAt( rig.toWorld( 1.5f, 1.0f ) ), body ) ); // AABB 안 · 띠 밖
+    SW_EXPECT_FALSE( Internal::contains( fixture.overlapAt( oldEnd ), body ) );                    // 옛 자리에 남지 않았다
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( fixture.toWorld( 0.5f, -0.5f ) ), body ) ); // 첫 칸
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( fixture.toWorld( 3.5f, -0.5f ) ), body ) ); // 끝 칸
+    SW_EXPECT_FALSE( Internal::contains( fixture.overlapAt( fixture.toWorld( 1.5f, 1.0f ) ), body ) ); // AABB 안 · 띠 밖
 }
 
 /**
@@ -161,28 +161,28 @@ SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
 SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 64, 1, { 0 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
-    const PhysicsBodyHandle oldChunk0 = rig._pTiles->getChunkBodies()[0];
-    const PhysicsBodyHandle oldChunk1 = rig._pTiles->getChunkBodies()[1];
-    SW_REQUIRE_TRUE( rig._pScene->isBodyValid( oldChunk0 ) && rig._pScene->isBodyValid( oldChunk1 ) );
-    const uint32 bodyCount = rig._pScene->getBodyCount();
+    Internal::Fixture fixture( 64, 1, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._pTiles->getChunkBodies().size() );
+    const PhysicsBodyHandle oldChunk0 = fixture._pTiles->getChunkBodies()[0];
+    const PhysicsBodyHandle oldChunk1 = fixture._pTiles->getChunkBodies()[1];
+    SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( oldChunk0 ) && fixture._pScene->isBodyValid( oldChunk1 ) );
+    const uint32 bodyCount = fixture._pScene->getBodyCount();
 
-    SW_REQUIRE_TRUE( rig._pTiles->setTileBrush( 3, 0, "" ) );
-    SW_REQUIRE_TRUE( rig._pTiles->setTileBrush( 10, 0, "" ) );
-    SW_EXPECT_TRUE( oldChunk0 == rig._pTiles->getChunkBodies()[0] ); // 칠하는 순간에는 표시만 — 반영은 틱에서 한 번
-    rig.update( 1 );
+    SW_REQUIRE_TRUE( fixture._pTiles->setTileBrush( 3, 0, "" ) );
+    SW_REQUIRE_TRUE( fixture._pTiles->setTileBrush( 10, 0, "" ) );
+    SW_EXPECT_TRUE( oldChunk0 == fixture._pTiles->getChunkBodies()[0] ); // 칠하는 순간에는 표시만 — 반영은 틱에서 한 번
+    fixture.update( 1 );
 
-    const PhysicsBodyHandle newChunk0 = rig._pTiles->getChunkBodies()[0];
+    const PhysicsBodyHandle newChunk0 = fixture._pTiles->getChunkBodies()[0];
     SW_EXPECT_TRUE( newChunk0 == oldChunk0 ); // 다시 만들지 않고 셰이프만 갈았다
-    SW_EXPECT_TRUE( rig._pScene->isBodyValid( newChunk0 ) );
-    SW_EXPECT_TRUE( oldChunk1 == rig._pTiles->getChunkBodies()[1] );
-    SW_EXPECT_TRUE( rig._pScene->isBodyValid( oldChunk1 ) );
-    SW_EXPECT_EQUAL( bodyCount, rig._pScene->getBodyCount() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, rig._pTiles->getSolidRects().size() ); // [0, 3) · [4, 10) · [11, 64)
-    SW_EXPECT_TRUE( rig.overlapAt( rig.toWorld( 3.5f, -0.5f ) ).empty() );
-    SW_EXPECT_TRUE( Internal::contains( rig.overlapAt( rig.toWorld( 4.5f, -0.5f ) ), newChunk0 ) );
+    SW_EXPECT_TRUE( fixture._pScene->isBodyValid( newChunk0 ) );
+    SW_EXPECT_TRUE( oldChunk1 == fixture._pTiles->getChunkBodies()[1] );
+    SW_EXPECT_TRUE( fixture._pScene->isBodyValid( oldChunk1 ) );
+    SW_EXPECT_EQUAL( bodyCount, fixture._pScene->getBodyCount() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, fixture._pTiles->getSolidRects().size() ); // [0, 3) · [4, 10) · [11, 64)
+    SW_EXPECT_TRUE( fixture.overlapAt( fixture.toWorld( 3.5f, -0.5f ) ).empty() );
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( fixture.toWorld( 4.5f, -0.5f ) ), newChunk0 ) );
 }
 
 /**
@@ -193,42 +193,42 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
 SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 64, 2, { 1 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
-    const PhysicsBodyHandle chunk0 = rig._pTiles->getChunkBodies()[0];
-    const PhysicsBodyHandle chunk1 = rig._pTiles->getChunkBodies()[1];
+    Internal::Fixture fixture( 64, 2, { 1 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._pTiles->getChunkBodies().size() );
+    const PhysicsBodyHandle chunk0 = fixture._pTiles->getChunkBodies()[0];
+    const PhysicsBodyHandle chunk1 = fixture._pTiles->getChunkBodies()[1];
 
     PhysicsBodyDesc2D crateDesc;
     crateDesc._type     = PhysicsBodyType::Dynamic;
-    crateDesc._position = rig.toWorld( 48.5f, -0.55f ); // 벽 윗면(y = -1) 바로 위
+    crateDesc._position = fixture.toWorld( 48.5f, -0.55f ); // 벽 윗면(y = -1) 바로 위
     crateDesc._userData = 0xC0A7Eull;                   // 유지는 opt-in 이다(감사 S-1) — 상자의 사용자 값이 듣는다
-    rig._pScene->setContactStayListener( crateDesc._userData, true );
+    fixture._pScene->setContactStayListener( crateDesc._userData, true );
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
     crateDesc._shapeList.push_back( crateShape );
-    const PhysicsBodyHandle crate = rig._pScene->createBody( crateDesc );
-    SW_REQUIRE_TRUE( rig._pScene->isBodyValid( crate ) );
+    const PhysicsBodyHandle crate = fixture._pScene->createBody( crateDesc );
+    SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( crate ) );
 
     bool bResting = false;
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
-        rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        fixture.update( 1 );
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk1 ) && event._phase == PhysicsContactPhase::Stay );
         }
     }
     SW_REQUIRE_TRUE( bResting );
 
-    SW_REQUIRE_TRUE( rig._pTiles->setTileBrush( 5, 0, "wall" ) );
+    SW_REQUIRE_TRUE( fixture._pTiles->setTileBrush( 5, 0, "wall" ) );
     bool   bFalseEdge = false;
     uint32 stayCount  = 0;
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        fixture.update( 1 );
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             if ( Internal::isBetween( event, crate, chunk1 ) == false )
                 continue;
@@ -236,8 +236,8 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
             stayCount += event._phase == PhysicsContactPhase::Stay ? 1u : 0u;
         }
     }
-    SW_EXPECT_TRUE( rig._pTiles->getChunkBodies()[0] == chunk0 ); // 칠한 청크도 셰이프만 갈았다
-    SW_EXPECT_TRUE( rig._pTiles->getChunkBodies()[1] == chunk1 );
+    SW_EXPECT_TRUE( fixture._pTiles->getChunkBodies()[0] == chunk0 ); // 칠한 청크도 셰이프만 갈았다
+    SW_EXPECT_TRUE( fixture._pTiles->getChunkBodies()[1] == chunk1 );
     SW_EXPECT_FALSE( bFalseEdge );
     SW_EXPECT_TRUE( stayCount > 0 );
 }
@@ -249,46 +249,46 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
 SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 8, 1, { 0 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
-    const PhysicsBodyHandle chunk = rig._pTiles->getChunkBodies()[0];
+    Internal::Fixture fixture( 8, 1, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._pTiles->getChunkBodies().size() );
+    const PhysicsBodyHandle chunk = fixture._pTiles->getChunkBodies()[0];
 
     PhysicsBodyDesc2D crateDesc;
     crateDesc._type     = PhysicsBodyType::Dynamic;
-    crateDesc._position = rig.toWorld( 2.5f, 0.45f );
+    crateDesc._position = fixture.toWorld( 2.5f, 0.45f );
     crateDesc._userData = 0xC0A7Eull;
-    rig._pScene->setContactStayListener( crateDesc._userData, true );
+    fixture._pScene->setContactStayListener( crateDesc._userData, true );
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
     crateDesc._shapeList.push_back( crateShape );
-    const PhysicsBodyHandle crate = rig._pScene->createBody( crateDesc );
-    SW_REQUIRE_TRUE( rig._pScene->isBodyValid( crate ) );
+    const PhysicsBodyHandle crate = fixture._pScene->createBody( crateDesc );
+    SW_REQUIRE_TRUE( fixture._pScene->isBodyValid( crate ) );
     bool bResting = false;
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
-        rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        fixture.update( 1 );
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk ) && event._phase == PhysicsContactPhase::Stay );
         }
     }
     SW_REQUIRE_TRUE( bResting );
 
-    rig._pRoot->setLocalScale( float3{ 2.0f, 1.0f, 1.0f } );
+    fixture._pRoot->setLocalScale( float3{ 2.0f, 1.0f, 1.0f } );
     bool bFalseEdge = false;
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
-        rig.update( 1 );
-        for ( const PhysicsContactEvent2D& event : rig._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        fixture.update( 1 );
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
         {
             bFalseEdge = bFalseEdge || ( Internal::isBetween( event, crate, chunk ) && event._phase != PhysicsContactPhase::Stay );
         }
     }
-    SW_EXPECT_TRUE( chunk == rig._pTiles->getChunkBodies()[0] );
+    SW_EXPECT_TRUE( chunk == fixture._pTiles->getChunkBodies()[0] );
     SW_EXPECT_FALSE( bFalseEdge );
-    SW_EXPECT_TRUE( Internal::contains( rig.overlapAt( rig.toWorld( 7.5f, -0.5f ) ), chunk ) ); // 새 배율의 끝 칸(월드 x = 15)
+    SW_EXPECT_TRUE( Internal::contains( fixture.overlapAt( fixture.toWorld( 7.5f, -0.5f ) ), chunk ) ); // 새 배율의 끝 칸(월드 x = 15)
 }
 
 /**
@@ -298,10 +298,10 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 3, 2, { 0 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
+    Internal::Fixture fixture( 3, 2, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
     vector<uint8> costs;
-    rig._pTiles->computeNavCosts( costs );
+    fixture._pTiles->computeNavCosts( costs );
     SW_REQUIRE_EQUAL( size_t{ 6 }, costs.size() );
     for ( size_t index = 0; index < 3; ++index )
     {
@@ -314,17 +314,17 @@ SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
 {
     using Internal = TileMapCollisionTestInternal;
-    Internal::Fixture rig( 8, 2, { 0 } );
-    SW_REQUIRE_NOT_NULL( rig._pScene );
+    Internal::Fixture fixture( 8, 2, { 0 } );
+    SW_REQUIRE_NOT_NULL( fixture._pScene );
     Archive untouched;
-    rig._pTiles->writeState( untouched );
+    fixture._pTiles->writeState( untouched );
     SW_EXPECT_EQUAL( uint64{ 0 }, static_cast<uint64>( untouched.getSize() ) ); // 칠하지 않은 맵은 파일에서 그대로 선다
 
-    SW_REQUIRE_TRUE( rig._pTiles->setTileBrush( 3, 0, "" ) );
-    SW_REQUIRE_TRUE( rig._pTiles->setTileBrush( 5, 1, "wall" ) );
-    rig.update( 1 );
+    SW_REQUIRE_TRUE( fixture._pTiles->setTileBrush( 3, 0, "" ) );
+    SW_REQUIRE_TRUE( fixture._pTiles->setTileBrush( 5, 1, "wall" ) );
+    fixture.update( 1 );
     Archive archive;
-    rig._pTiles->writeState( archive );
+    fixture._pTiles->writeState( archive );
     vector<uint8> bytes;
     archive.writeData( bytes );
 
@@ -332,7 +332,7 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
     SW_REQUIRE_NOT_NULL( restored._pScene );
     ComponentStateCodec::restoreComponent( *restored._pTiles, vector<uint8>( bytes ) );
     restored.update( 1 );
-    SW_EXPECT_EQUAL( rig._pTiles->getSolidRects().size(), restored._pTiles->getSolidRects().size() );
+    SW_EXPECT_EQUAL( fixture._pTiles->getSolidRects().size(), restored._pTiles->getSolidRects().size() );
     SW_EXPECT_TRUE( restored.overlapAt( restored.toWorld( 3.5f, -0.5f ) ).empty() );
     SW_EXPECT_FALSE( restored.overlapAt( restored.toWorld( 5.5f, -1.5f ) ).empty() );
 

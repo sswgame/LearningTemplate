@@ -190,8 +190,8 @@ namespace
         CacheStoreRouter _router;
         PartyLobbyLogic  _service;
 
-        explicit SecondPartyServer( PartyFixture& rig )
-            : _cache{ &rig._cache._database }
+        explicit SecondPartyServer( PartyFixture& fixture )
+            : _cache{ &fixture._cache._database }
             , _router{}
             , _service{}
         {
@@ -232,10 +232,10 @@ namespace
 SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
 {
     SW_EXPECT_LOG( "PartyLobbyLogic.PartyLobbyLogicRefusedStartMax" );
-    PartyFixture    rig;
+    PartyFixture    fixture;
     PartyLobbyLogic service;
-    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
-    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &fixture._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &fixture._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
 
     PartyFoundSink sink; // 시작하지 못한 서비스는 찾기에 Unavailable 로 답한다
     service.findPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
@@ -246,41 +246,41 @@ SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
 /** @brief [PartyLobbyLogicTest] 초대 폭주: 한 파티장이 한도를 넘게 보내거나 여러 계정이 한 사람에게 몰아 보내면 kRateLimited 다. 초대마다 캐시 키와 푸시가 생겨 막지 않으면 도배가 된다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteFloodIsRateLimited )
 {
-    PartyFixture rig;
-    (void)rig.makeParty( kAlice );
+    PartyFixture fixture;
+    (void)fixture.makeParty( kAlice );
     for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
-        SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
+        SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
-    SW_EXPECT_TRUE( rig.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 
     for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
-        SW_EXPECT_FALSE( rig.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 한도는 쓴다
+        SW_EXPECT_FALSE( fixture.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 한도는 쓴다
     }
-    SW_EXPECT_TRUE( rig.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
 
 /** @brief [PartyLobbyLogicTest] 초대 한도는 서버 전체에서 한 번 센다 — 한 서버에서 한도를 다 쓰면 다른 서버에서도 kRateLimited 다. 창이 지나면 다시 받는다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
 {
-    PartyFixture      rig;
-    SecondPartyServer second{ rig };
-    (void)rig.makeParty( kAlice );
+    PartyFixture      fixture;
+    SecondPartyServer second{ fixture };
+    (void)fixture.makeParty( kAlice );
     for ( int32 index = 0; index < PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
-        SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
+        SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ) == MatchmakingResult::Ok );
     }
     SW_EXPECT_TRUE( second.invite( kAlice, 200 ).hasError( OnlineError::kRateLimited ) );
 
     for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
-        SW_EXPECT_FALSE( rig.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) );
+        SW_EXPECT_FALSE( fixture.invite( 300 + static_cast<AccountID>( index ), kDave ).hasError( OnlineError::kRateLimited ) );
     }
     SW_EXPECT_TRUE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 
     static_assert( PartyLobbyLogic::kInviteSentLimit._window >= PartyLobbyLogic::kInviteReceivedLimit._window, "긴 창만큼 밀면 두 창이 다 지난다" );
-    rig._cache._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
+    fixture._cache._clock.advance( PartyLobbyLogic::kInviteSentLimit._window );
     SW_EXPECT_FALSE( second.invite( kAlice, 201 ).hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_FALSE( second.invite( kCarol, kDave ).hasError( OnlineError::kRateLimited ) );
 }
@@ -288,11 +288,11 @@ SW_TEST_CASE( PartyLobbyLogicTest, InviteLimitIsSharedAcrossServers )
 /** @brief [PartyLobbyLogicTest] 캐시가 내려가 서버 전체 창을 세지 못하면 초대를 받지 않는다(fail-closed). 한도를 넘는 수까지 모두 kUnavailable 이다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
 {
-    PartyFixture rig;
-    rig._cache._store.shutdown();
+    PartyFixture fixture;
+    fixture._cache._store.shutdown();
     for ( int32 index = 0; index <= PartyLobbyLogic::kInviteSentLimit._limit; ++index )
     {
-        SW_EXPECT_TRUE( rig.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
+        SW_EXPECT_TRUE( fixture.invite( kAlice, 100 + static_cast<AccountID>( index ) ).hasError( OnlineError::kUnavailable ) );
     }
 }
 
@@ -302,189 +302,189 @@ SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
  */
 SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
 {
-    PartyFixture               rig;
+    PartyFixture               fixture;
     test::FakeAccountBlockList blockList;
     blockList._blockedList.push_back( { kDave, kAlice } ); // 데이브가 앨리스를 막았다. 방향이 있다
-    rig._service.setBlockList( &blockList );
-    const uint64 alicePartyID = rig.makeParty( kAlice );
-    const uint64 bobPartyID   = rig.makeParty( kBob );
-    (void)rig.takeNotifications();
+    fixture._service.setBlockList( &blockList );
+    const uint64 alicePartyID = fixture.makeParty( kAlice );
+    const uint64 bobPartyID   = fixture.makeParty( kBob );
+    (void)fixture.takeNotifications();
 
     for ( int32 index = 0; index <= PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
-        SW_EXPECT_TRUE( rig.invite( kAlice, kDave ) == MatchmakingResult::Ok ); // 막히지 않은 초대와 같은 답이다
+        SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::Ok ); // 막히지 않은 초대와 같은 답이다
     }
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
-    SW_EXPECT_TRUE( rig.accept( kDave, alicePartyID ) == MatchmakingResult::InviteMissing ); // 초대 기록도 없다
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
+    SW_EXPECT_TRUE( fixture.accept( kDave, alicePartyID ) == MatchmakingResult::InviteMissing ); // 초대 기록도 없다
 
-    SW_EXPECT_TRUE( rig.invite( kBob, kDave ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> invites = rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.invite( kBob, kDave ) == MatchmakingResult::Ok );
+    const vector<PartyLobbyNotification> invites = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), invites.size() );
     SW_EXPECT_TRUE( invites[0]._recipientIDs == vector<AccountID>{ kDave } );
     SW_EXPECT_EQUAL( bobPartyID, invites[0]._invite._partyID );
 
     for ( int32 index = 0; index < PartyLobbyLogic::kInviteReceivedLimit._limit; ++index )
     {
-        SW_EXPECT_FALSE( rig.invite( kCarol, kStranger ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 받는 창은 쓴다
+        SW_EXPECT_FALSE( fixture.invite( kCarol, kStranger ).hasError( OnlineError::kRateLimited ) ); // 파티가 없어 NotInParty 지만 받는 창은 쓴다
     }
-    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ).hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kStranger ).hasError( OnlineError::kRateLimited ) );
 }
 
 /** @brief [PartyLobbyLogicTest] 차단을 읽지 못하면 초대를 kUnavailable 로 거절한다 — 막음을 없는 것으로 읽지 않는다. 다시 읽히면 같은 초대가 Ok 다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteIsRefusedWhenTheBlockListCannotBeRead )
 {
-    PartyFixture               rig;
+    PartyFixture               fixture;
     test::FakeAccountBlockList blockList;
-    rig._service.setBlockList( &blockList );
-    (void)rig.makeParty( kAlice );
-    (void)rig.takeNotifications();
+    fixture._service.setBlockList( &blockList );
+    (void)fixture.makeParty( kAlice );
+    (void)fixture.takeNotifications();
 
     blockList._bReadFails = true;
-    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.takeNotifications().empty() );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( fixture.takeNotifications().empty() );
 
     blockList._bReadFails = false;
-    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.takeNotifications().size() );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ) == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.takeNotifications().size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티: 만들면 파티장이고 찾을 수 있다. 이미 파티가 있으면 AlreadyInParty, 파티가 없으면 NotInParty 다 */
 SW_TEST_CASE( PartyLobbyLogicTest, CreateAndFindParty )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
     SW_EXPECT_EQUAL( uint64( 1 ), partyID >> 32 );
-    const vector<PartyLobbyNotification> notifications = rig.takeNotifications();
+    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() ); // 만든 사람도 받는다 — "내 파티" 의 원본이 알림이다
     SW_EXPECT_TRUE( notifications[0]._recipientIDs == vector<AccountID>{ kAlice } );
 
-    const PartyFoundSink found = rig.find( kAlice );
+    const PartyFoundSink found = fixture.find( kAlice );
     SW_EXPECT_EQUAL( 1, found._count );
     SW_EXPECT_TRUE( found._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kAlice, found._party.getLeaderID() );
     SW_EXPECT_EQUAL( 3, found._party._maxMemberCount );
 
-    rig._service.createParty( kAlice, 1 );
-    SW_EXPECT_TRUE( rig.take( 1 )._result == MatchmakingResult::AlreadyInParty );
-    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
-    rig._service.leaveParty( kBob, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::NotInParty );
+    fixture._service.createParty( kAlice, 1 );
+    SW_EXPECT_TRUE( fixture.take( 1 )._result == MatchmakingResult::AlreadyInParty );
+    SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
+    fixture._service.leaveParty( kBob, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::NotInParty );
 }
 
 /** @brief [PartyLobbyLogicTest] 초대 · 수락: 파티장만 초대한다. 자신 · 0 · 멤버는 초대할 수 없고, 초대 없이 수락할 수 없으며, 정원이 차면 PartyFull 이고 인덱스가 남지 않는다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteAndAcceptRules )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
 
-    SW_EXPECT_TRUE( rig.invite( kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotInParty );
-    SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::InviteMissing );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kAlice ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kInvalidAccountID ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kStranger ) == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( fixture.accept( kBob, partyID ) == MatchmakingResult::InviteMissing );
 
-    (void)rig.takeNotifications();
-    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> invites = rig.takeNotifications();
+    (void)fixture.takeNotifications();
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ) == MatchmakingResult::Ok );
+    const vector<PartyLobbyNotification> invites = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), invites.size() );
     SW_EXPECT_TRUE( invites[0]._recipientIDs == vector<AccountID>{ kBob } );
     SW_EXPECT_EQUAL( partyID, invites[0]._invite._partyID );
     SW_EXPECT_EQUAL( kAlice, invites[0]._invite._inviterID );
 
-    SW_EXPECT_TRUE( rig.accept( kBob, partyID ) == MatchmakingResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig.find( kAlice )._party._memberIDs.size() );
-    SW_EXPECT_TRUE( rig.invite( kBob, kStranger ) == MatchmakingResult::NotPartyLeader );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kBob ) == MatchmakingResult::AlreadyInParty );
+    SW_EXPECT_TRUE( fixture.accept( kBob, partyID ) == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.find( kAlice )._party._memberIDs.size() );
+    SW_EXPECT_TRUE( fixture.invite( kBob, kStranger ) == MatchmakingResult::NotPartyLeader );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kBob ) == MatchmakingResult::AlreadyInParty );
 
-    SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kDave ) == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.accept( kCarol, partyID ) == MatchmakingResult::Ok ); // 셋이 차서
-    SW_EXPECT_TRUE( rig.accept( kDave, partyID ) == MatchmakingResult::PartyFull );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kDave ) == MatchmakingResult::PartyFull );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.accept( kCarol, partyID ) == MatchmakingResult::Ok ); // 셋이 차서
+    SW_EXPECT_TRUE( fixture.accept( kDave, partyID ) == MatchmakingResult::PartyFull );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kDave ) == MatchmakingResult::PartyFull );
 
-    rig.poll();
-    SW_EXPECT_TRUE( rig.find( kDave )._result == MatchmakingResult::NotInParty ); // 잡아 둔 인덱스를 되돌렸다
-    const uint64 davePartyID = rig.makeParty( kDave );                            // 다른 파티를 만들 수 있다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.find( kDave )._result == MatchmakingResult::NotInParty ); // 잡아 둔 인덱스를 되돌렸다
+    const uint64 davePartyID = fixture.makeParty( kDave );                            // 다른 파티를 만들 수 있다
     SW_EXPECT_TRUE( davePartyID != partyID );
 }
 
 /** @brief [PartyLobbyLogicTest] 줄을 서 있는 파티에는 들어올 수 없다. 멤버가 떠나면 티켓이 깨졌다고 알린다 */
 SW_TEST_CASE( PartyLobbyLogicTest, QueuedPartyLocksMembership )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
 
     constexpr uint64 kTicket = 0x100000001ull;
-    rig._service.reservePartyTicket( partyID, kTicket, vector<AccountID>{ kAlice, kBob }, PartyLobbyLogic::PartyFoundDelegate{} );
-    rig.poll();
-    SW_EXPECT_EQUAL( kTicket, rig.find( kAlice )._party._queuedTicketID );
-    SW_EXPECT_TRUE( rig.accept( kCarol, partyID ) == MatchmakingResult::AlreadyQueued );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.find( kCarol )._result == MatchmakingResult::NotInParty );
+    fixture._service.reservePartyTicket( partyID, kTicket, vector<AccountID>{ kAlice, kBob }, PartyLobbyLogic::PartyFoundDelegate{} );
+    fixture.poll();
+    SW_EXPECT_EQUAL( kTicket, fixture.find( kAlice )._party._queuedTicketID );
+    SW_EXPECT_TRUE( fixture.accept( kCarol, partyID ) == MatchmakingResult::AlreadyQueued );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.find( kCarol )._result == MatchmakingResult::NotInParty );
 
-    rig._service.leaveParty( kBob, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
+    fixture._service.leaveParty( kBob, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
     vector<uint64> brokenList;
-    rig._service.pollBrokenTickets( brokenList );
+    fixture._service.pollBrokenTickets( brokenList );
     SW_REQUIRE_EQUAL( size_t( 1 ), brokenList.size() );
     SW_EXPECT_EQUAL( kTicket, brokenList[0] );
-    SW_EXPECT_EQUAL( uint64( 0 ), rig.find( kAlice )._party._queuedTicketID );
+    SW_EXPECT_EQUAL( uint64( 0 ), fixture.find( kAlice )._party._queuedTicketID );
 }
 
 /** @brief [PartyLobbyLogicTest] 줄을 서면 파티 기록과 함께 계정 인덱스의 수명도 늘어난다 — 앞 수명이 지나도 멤버가 자기 파티를 찾고 떠날 수 있다(결함: 기록만 늘어 줄 선 파티에 갇혔다) */
 SW_TEST_CASE( PartyLobbyLogicTest, QueueingExtendsTheAccountIndex )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL - sw::Duration::fromMilliseconds( 1000 ) );
-    rig._service.reservePartyTicket( partyID, 0x100000001ull, vector<AccountID>{ kAlice }, PartyLobbyLogic::PartyFoundDelegate{} );
-    rig.poll();
-    rig._cache._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
-    SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::Ok );
-    rig._service.leaveParty( kAlice, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL - sw::Duration::fromMilliseconds( 1000 ) );
+    fixture._service.reservePartyTicket( partyID, 0x100000001ull, vector<AccountID>{ kAlice }, PartyLobbyLogic::PartyFoundDelegate{} );
+    fixture.poll();
+    fixture._cache._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
+    SW_EXPECT_TRUE( fixture.find( kAlice )._result == MatchmakingResult::Ok );
+    fixture._service.leaveParty( kAlice, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
 }
 
 /** @brief [PartyLobbyLogicTest] 떠나기: 파티장이 떠나면 다음 사람이 파티장이고, 떠난 사람은 멤버가 빈 알림을 받으며 다시 파티를 만들 수 있다. 마지막 사람이 떠나면 파티가 사라진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, LeaderLeavingPromotesNextMember )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
-    (void)rig.takeNotifications();
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
+    (void)fixture.takeNotifications();
 
-    rig._service.leaveParty( kAlice, 2 );
-    const PartyLobbyCompletion left = rig.take( 2 );
+    fixture._service.leaveParty( kAlice, 2 );
+    const PartyLobbyCompletion left = fixture.take( 2 );
     SW_EXPECT_TRUE( left._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kBob, left._party.getLeaderID() );
 
-    const vector<PartyLobbyNotification> notifications = rig.takeNotifications();
+    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._recipientIDs == vector<AccountID>{ kBob } );
     SW_EXPECT_TRUE( notifications[1]._recipientIDs == vector<AccountID>{ kAlice } );
     SW_EXPECT_TRUE( notifications[1]._party._memberIDs.empty() );
 
-    SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_EQUAL( kBob, rig.find( kBob )._party.getLeaderID() );
+    SW_EXPECT_TRUE( fixture.find( kAlice )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_EQUAL( kBob, fixture.find( kBob )._party.getLeaderID() );
 
-    rig._service.leaveParty( kBob, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_TRUE( rig.accept( kAlice, partyID ) == MatchmakingResult::InviteMissing );
+    fixture._service.leaveParty( kBob, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( fixture.accept( kAlice, partyID ) == MatchmakingResult::InviteMissing );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티 변경 하나는 알림 하나다: 스냅샷을 한 번 담고 멤버를 받는 계정 목록에 넣는다(멤버마다 스냅샷을 복사하지 않는다) */
 SW_TEST_CASE( PartyLobbyLogicTest, PartyChangeIsOneNotificationForAllMembers )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
-    SW_EXPECT_TRUE( rig.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
-    (void)rig.takeNotifications();
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
+    SW_EXPECT_TRUE( fixture.invite( kAlice, kCarol ) == MatchmakingResult::Ok );
+    (void)fixture.takeNotifications();
 
-    SW_EXPECT_TRUE( rig.accept( kCarol, partyID ) == MatchmakingResult::Ok );
-    const vector<PartyLobbyNotification> notifications = rig.takeNotifications();
+    SW_EXPECT_TRUE( fixture.accept( kCarol, partyID ) == MatchmakingResult::Ok );
+    const vector<PartyLobbyNotification> notifications = fixture.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
     SW_EXPECT_TRUE( ( notifications[0]._recipientIDs == vector<AccountID>{ kAlice, kBob, kCarol } ) );
     SW_EXPECT_EQUAL( size_t( 3 ), notifications[0]._party._memberIDs.size() );
@@ -493,36 +493,36 @@ SW_TEST_CASE( PartyLobbyLogicTest, PartyChangeIsOneNotificationForAllMembers )
 /** @brief [PartyLobbyLogicTest] 내보내기: 파티장만, 자신은 안 되고, 멤버가 아니면 NotInParty 다. 내보내진 사람의 인덱스가 지워진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, KickRules )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
 
-    rig._service.kickFromParty( kBob, kAlice, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::NotPartyLeader );
-    rig._service.kickFromParty( kAlice, kAlice, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result.hasError( OnlineError::kInvalidRequest ) );
-    rig._service.kickFromParty( kAlice, kCarol, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::NotInParty );
-    rig._service.kickFromParty( kAlice, kBob, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.find( kAlice )._party._memberIDs.size() );
+    fixture._service.kickFromParty( kBob, kAlice, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::NotPartyLeader );
+    fixture._service.kickFromParty( kAlice, kAlice, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.kickFromParty( kAlice, kCarol, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::NotInParty );
+    fixture._service.kickFromParty( kAlice, kBob, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._memberIDs.size() );
 }
 
 /** @brief [PartyLobbyLogicTest] 파티 기록이 시한으로 사라지면 인덱스도 끝나 파티가 없는 것으로 본다 */
 SW_TEST_CASE( PartyLobbyLogicTest, PartyExpires )
 {
-    PartyFixture rig;
-    (void)rig.makeParty( kAlice );
-    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL + sw::Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
-    (void)rig.makeParty( kAlice );
+    PartyFixture fixture;
+    (void)fixture.makeParty( kAlice );
+    fixture._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._partyTTL + sw::Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( fixture.find( kAlice )._result == MatchmakingResult::NotInParty );
+    (void)fixture.makeParty( kAlice );
 }
 
 /** @brief [PartyLobbyLogicTest] 로비 만들기 규칙: 이름 · 정원 하한 · 모드 id · 설정 키 글자를 본다. 만든 사람이 방장이고 목록에 나온다 */
 SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
 {
-    PartyFixture  rig;
+    PartyFixture  fixture;
     LobbySnapshot request;
     request._name           = "Room";
     request._modeID         = "duel";
@@ -530,156 +530,156 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
 
     LobbySnapshot bad = request;
     bad._name         = "";
-    rig._service.createLobby( kAlice, bad, kNow, 4 );
-    SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.createLobby( kAlice, bad, kNow, 4 );
+    SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad                 = request;
     bad._maxMemberCount = PartyLobbyLimit::kMinLobbySize - 1;
-    rig._service.createLobby( kAlice, bad, kNow, 4 );
-    SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.createLobby( kAlice, bad, kNow, 4 );
+    SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad         = request;
     bad._modeID = "Bad Mode";
-    rig._service.createLobby( kAlice, bad, kNow, 4 );
-    SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.createLobby( kAlice, bad, kNow, 4 );
+    SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad = request;
     bad._settingList.push_back( LobbySetting{ "Bad Key", "v" } );
-    rig._service.createLobby( kAlice, bad, kNow, 4 );
-    SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
+    fixture._service.createLobby( kAlice, bad, kNow, 4 );
+    SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
 
     request._settingList.push_back( LobbySetting{ "map.name", "desert" } );
-    rig._service.createLobby( kAlice, request, kNow, 4 );
-    const PartyLobbyCompletion created = rig.take( 4 );
+    fixture._service.createLobby( kAlice, request, kNow, 4 );
+    const PartyLobbyCompletion created = fixture.take( 4 );
     SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kAlice, created._lobby.getOwnerID() );
     SW_EXPECT_EQUAL( kNow.count(), created._lobby._created.count() );
 
-    const vector<LobbySnapshot> lobbies = rig.list();
+    const vector<LobbySnapshot> lobbies = fixture.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
     SW_EXPECT_EQUAL( created._lobby._lobbyID, lobbies[0]._lobbyID );
     SW_REQUIRE_EQUAL( size_t( 1 ), lobbies[0]._settingList.size() );
     SW_EXPECT_EQUAL( string( "desert" ), lobbies[0]._settingList[0]._value );
 
-    SW_EXPECT_TRUE( rig.list( "other" ).empty() );
-    rig._service.listLobbies( "Bad Mode", 8 );
-    SW_EXPECT_TRUE( rig.take( 8 )._result == MatchmakingResult::UnknownMode );
+    SW_EXPECT_TRUE( fixture.list( "other" ).empty() );
+    fixture._service.listLobbies( "Bad Mode", 8 );
+    SW_EXPECT_TRUE( fixture.take( 8 )._result == MatchmakingResult::UnknownMode );
 }
 
 /** @brief [PartyLobbyLogicTest] 참가: 인원이 적은 팀으로 들어가고, 두 번 들어와도 한 번이며, 정원이 차면 LobbyFull, 없는 로비는 NotInLobby 다 */
 SW_TEST_CASE( PartyLobbyLogicTest, JoinBalancesTeamsAndHonoursCapacity )
 {
-    PartyFixture rig;
-    const uint64 lobbyID = rig.makeLobby( kAlice, "duel", 3 );
+    PartyFixture fixture;
+    const uint64 lobbyID = fixture.makeLobby( kAlice, "duel", 3 );
 
-    const PartyLobbyCompletion second = rig.join( kBob, lobbyID );
+    const PartyLobbyCompletion second = fixture.join( kBob, lobbyID );
     SW_EXPECT_TRUE( second._result == MatchmakingResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 2 ), second._lobby._members.size() );
     SW_EXPECT_EQUAL( 0, second._lobby._members[0]._team );
     SW_EXPECT_EQUAL( 1, second._lobby._members[1]._team );
 
-    SW_EXPECT_EQUAL( size_t( 2 ), rig.join( kBob, lobbyID )._lobby._members.size() );
-    const PartyLobbyCompletion third = rig.join( kCarol, lobbyID );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture.join( kBob, lobbyID )._lobby._members.size() );
+    const PartyLobbyCompletion third = fixture.join( kCarol, lobbyID );
     SW_REQUIRE_EQUAL( size_t( 3 ), third._lobby._members.size() );
     SW_EXPECT_EQUAL( 0, third._lobby._members[2]._team );
 
-    SW_EXPECT_TRUE( rig.join( kDave, lobbyID )._result == MatchmakingResult::LobbyFull );
-    SW_EXPECT_TRUE( rig.join( kDave, 999 )._result == MatchmakingResult::NotInLobby );
+    SW_EXPECT_TRUE( fixture.join( kDave, lobbyID )._result == MatchmakingResult::LobbyFull );
+    SW_EXPECT_TRUE( fixture.join( kDave, 999 )._result == MatchmakingResult::NotInLobby );
 }
 
 /** @brief [PartyLobbyLogicTest] 시작: 방장만, 다른 사람이 모두 준비해야 하고, 혼자는 시작할 수 없다. 시작하면 배정 요청이 나오고 새 참가는 막힌다. 다시 열면 또 시작할 수 있다 */
 SW_TEST_CASE( PartyLobbyLogicTest, StartRequiresReadyAndReopens )
 {
-    PartyFixture rig;
-    const uint64 lobbyID = rig.makeLobby( kAlice );
+    PartyFixture fixture;
+    const uint64 lobbyID = fixture.makeLobby( kAlice );
 
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady ); // 혼자다
-    (void)rig.join( kBob, lobbyID );
-    SW_EXPECT_TRUE( rig.start( kBob, lobbyID ) == MatchmakingResult::NotLobbyOwner );
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
-    SW_EXPECT_TRUE( rig.ready( kCarol, lobbyID ) == MatchmakingResult::NotInLobby );
-    SW_EXPECT_TRUE( rig.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.ready( kBob, lobbyID, false ) == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
-    SW_EXPECT_TRUE( rig.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady ); // 혼자다
+    (void)fixture.join( kBob, lobbyID );
+    SW_EXPECT_TRUE( fixture.start( kBob, lobbyID ) == MatchmakingResult::NotLobbyOwner );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
+    SW_EXPECT_TRUE( fixture.ready( kCarol, lobbyID ) == MatchmakingResult::NotInLobby );
+    SW_EXPECT_TRUE( fixture.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.ready( kBob, lobbyID, false ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::LobbyNotReady );
+    SW_EXPECT_TRUE( fixture.ready( kBob, lobbyID ) == MatchmakingResult::Ok );
 
     vector<LobbySnapshot> starts;
-    rig._service.pollLobbyStarts( starts );
+    fixture._service.pollLobbyStarts( starts );
     SW_EXPECT_TRUE( starts.empty() );
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
-    rig._service.pollLobbyStarts( starts );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
+    fixture._service.pollLobbyStarts( starts );
     SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
     SW_EXPECT_EQUAL( lobbyID, starts[0]._lobbyID );
     SW_EXPECT_TRUE( starts[0]._state == LobbyState::Starting );
 
-    SW_EXPECT_TRUE( rig.join( kCarol, lobbyID )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.join( kCarol, lobbyID )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ).hasError( OnlineError::kInvalidRequest ) );
 
-    rig._service.reopenLobby( lobbyID );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.join( kCarol, lobbyID )._result == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.ready( kCarol, lobbyID ) == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
+    fixture._service.reopenLobby( lobbyID );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.join( kCarol, lobbyID )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.ready( kCarol, lobbyID ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.start( kAlice, lobbyID ) == MatchmakingResult::Ok );
 }
 
 /** @brief [PartyLobbyLogicTest] 시작 인원이 1 인 방은 방장 혼자 시작한다 — 값은 캐시 기록을 거쳐 남는다 */
 SW_TEST_CASE( PartyLobbyLogicTest, SoloRoomStartsWhenTheModeAllowsOneMember )
 {
-    PartyFixture  rig;
+    PartyFixture  fixture;
     LobbySnapshot request;
     request._name                = "Room";
     request._modeID              = "duel";
     request._maxMemberCount      = 2;
     request._minStartMemberCount = 1;
-    rig._service.createLobby( kAlice, request, kNow, 4 );
-    const PartyLobbyCompletion created = rig.take( 4 );
+    fixture._service.createLobby( kAlice, request, kNow, 4 );
+    const PartyLobbyCompletion created = fixture.take( 4 );
     SW_REQUIRE_TRUE( created._result == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.start( kAlice, created._lobby._lobbyID ) == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.start( kAlice, created._lobby._lobbyID ) == MatchmakingResult::Ok );
 }
 
 /** @brief [PartyLobbyLogicTest] 떠나기: 방장이 떠나면 다음 사람이 방장이다. 마지막 사람이 떠나면 목록에서도 사라진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, LobbyOwnerLeavingPromotesAndLastLeavingRemoves )
 {
-    PartyFixture rig;
-    const uint64 lobbyID = rig.makeLobby( kAlice );
-    (void)rig.join( kBob, lobbyID );
+    PartyFixture fixture;
+    const uint64 lobbyID = fixture.makeLobby( kAlice );
+    (void)fixture.join( kBob, lobbyID );
 
-    rig._service.leaveLobby( kCarol, lobbyID, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::NotInLobby );
-    rig._service.leaveLobby( kAlice, lobbyID, 2 );
-    const PartyLobbyCompletion left = rig.take( 2 );
+    fixture._service.leaveLobby( kCarol, lobbyID, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::NotInLobby );
+    fixture._service.leaveLobby( kAlice, lobbyID, 2 );
+    const PartyLobbyCompletion left = fixture.take( 2 );
     SW_EXPECT_TRUE( left._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kBob, left._lobby.getOwnerID() );
 
-    rig._service.leaveLobby( kBob, lobbyID, 2 );
-    SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.list().empty() );
-    SW_EXPECT_TRUE( rig.join( kCarol, lobbyID )._result == MatchmakingResult::NotInLobby );
+    fixture._service.leaveLobby( kBob, lobbyID, 2 );
+    SW_EXPECT_TRUE( fixture.take( 2 )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.list().empty() );
+    SW_EXPECT_TRUE( fixture.join( kCarol, lobbyID )._result == MatchmakingResult::NotInLobby );
 }
 
 /** @brief [PartyLobbyLogicTest] 다른 로비에 들어가거나 새 로비를 만들면 앞 로비에서 빠진다 — 유령 멤버가 남아 앞 로비를 시작하지 못하는 일이 없다 */
 SW_TEST_CASE( PartyLobbyLogicTest, MovingToAnotherLobbyLeavesThePrevious )
 {
-    PartyFixture rig;
-    const uint64 first  = rig.makeLobby( kAlice );
-    const uint64 second = rig.makeLobby( kCarol );
-    (void)rig.join( kBob, first );
-    SW_EXPECT_TRUE( rig.ready( kBob, first ) == MatchmakingResult::Ok );
-    (void)rig.join( kDave, first );
+    PartyFixture fixture;
+    const uint64 first  = fixture.makeLobby( kAlice );
+    const uint64 second = fixture.makeLobby( kCarol );
+    (void)fixture.join( kBob, first );
+    SW_EXPECT_TRUE( fixture.ready( kBob, first ) == MatchmakingResult::Ok );
+    (void)fixture.join( kDave, first );
 
-    (void)rig.join( kDave, second ); // 준비하지 않은 사람이 옮겼다
-    rig.poll();
-    SW_EXPECT_TRUE( rig.start( kAlice, first ) == MatchmakingResult::Ok );
+    (void)fixture.join( kDave, second ); // 준비하지 않은 사람이 옮겼다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.start( kAlice, first ) == MatchmakingResult::Ok );
 
-    const uint64 own = rig.makeLobby( kBob, "other" ); // 만들어도 옮긴 것이다
-    rig.poll();
-    for ( const LobbySnapshot& lobby : rig.list() )
+    const uint64 own = fixture.makeLobby( kBob, "other" ); // 만들어도 옮긴 것이다
+    fixture.poll();
+    for ( const LobbySnapshot& lobby : fixture.list() )
     {
         if ( lobby._lobbyID == first )
             SW_EXPECT_FALSE( lobby.hasMember( kBob ) );
     }
     SW_EXPECT_TRUE( own != first );
 
-    (void)rig.join( kDave, second ); // 같은 로비에 다시 들어와도 빠지지 않는다
-    rig.poll();
-    for ( const LobbySnapshot& lobby : rig.list() )
+    (void)fixture.join( kDave, second ); // 같은 로비에 다시 들어와도 빠지지 않는다
+    fixture.poll();
+    for ( const LobbySnapshot& lobby : fixture.list() )
     {
         if ( lobby._lobbyID == second )
             SW_EXPECT_TRUE( lobby.hasMember( kDave ) );
@@ -689,20 +689,20 @@ SW_TEST_CASE( PartyLobbyLogicTest, MovingToAnotherLobbyLeavesThePrevious )
 /** @brief [PartyLobbyLogicTest] 시한으로 사라진 로비를 떠나면(NotInLobby) 그 로비 표시도 지운다 — 다음 로비를 만들 때 사라진 로비로 헛 떠나기를 또 보내지 않는다(결함: 성공한 떠나기만 표시를 지웠다) */
 SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
 {
-    PartyFixture rig;
-    const uint64 expired = rig.makeLobby( kAlice );
-    rig._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTL + sw::Duration::fromMilliseconds( 1 ) );
-    rig._service.leaveLobby( kAlice, expired, 10 );
-    SW_EXPECT_TRUE( rig.take( 10 )._result == MatchmakingResult::NotInLobby );
+    PartyFixture fixture;
+    const uint64 expired = fixture.makeLobby( kAlice );
+    fixture._cache._clock.advance( test::MatchmakingTestPolicy::makePartyLobby()._lobbyTTL + sw::Duration::fromMilliseconds( 1 ) );
+    fixture._service.leaveLobby( kAlice, expired, 10 );
+    SW_EXPECT_TRUE( fixture.take( 10 )._result == MatchmakingResult::NotInLobby );
 
     LobbySnapshot request;
     request._name           = "Room";
     request._modeID         = "duel";
     request._maxMemberCount = 4;
-    rig._service.createLobby( kAlice, request, kNow, 11 );
-    rig.poll();
+    fixture._service.createLobby( kAlice, request, kNow, 11 );
+    fixture.poll();
     vector<PartyLobbyCompletion> completions;
-    rig._service.takeCompletions( completions );
+    fixture._service.takeCompletions( completions );
     int32 leaveCount = 0;
     for ( const PartyLobbyCompletion& completion : completions )
     {
@@ -715,17 +715,17 @@ SW_TEST_CASE( PartyLobbyLogicTest, LeavingExpiredLobbyForgetsIt )
 /** @brief [PartyLobbyLogicTest] 계정이 떠나면 파티와 로비에서 함께 빠진다 */
 SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
 {
-    PartyFixture rig;
-    const uint64 partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
-    const uint64 lobbyID = rig.makeLobby( kAlice );
-    (void)rig.join( kBob, lobbyID );
+    PartyFixture fixture;
+    const uint64 partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
+    const uint64 lobbyID = fixture.makeLobby( kAlice );
+    (void)fixture.join( kBob, lobbyID );
 
-    rig._service.removeAccount( kBob );
-    rig.poll();
-    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.find( kAlice )._party._memberIDs.size() );
-    const vector<LobbySnapshot> lobbies = rig.list();
+    fixture._service.removeAccount( kBob );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.find( kAlice )._party._memberIDs.size() );
+    const vector<LobbySnapshot> lobbies = fixture.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
     SW_EXPECT_FALSE( lobbies[0].hasMember( kBob ) );
 }
@@ -733,21 +733,21 @@ SW_TEST_CASE( PartyLobbyLogicTest, RemoveAccountLeavesPartyAndLobby )
 /** @brief [PartyLobbyLogicTest] 방장만 내보내고, 내보낸 계정은 다시 들어오지 못한다. 사유는 빠진 계정의 알림에만 실리고 차단 목록은 밖으로 나가지 않는다 */
 SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
 {
-    PartyFixture rig;
-    const uint64 lobbyID = rig.makeLobby( kAlice );
-    (void)rig.join( kBob, lobbyID );
-    (void)rig.join( kCarol, lobbyID );
-    (void)rig.takeNotifications();
+    PartyFixture fixture;
+    const uint64 lobbyID = fixture.makeLobby( kAlice );
+    (void)fixture.join( kBob, lobbyID );
+    (void)fixture.join( kCarol, lobbyID );
+    (void)fixture.takeNotifications();
 
-    SW_EXPECT_TRUE( rig.kick( kBob, lobbyID, kCarol )._result == MatchmakingResult::NotLobbyOwner );
-    SW_EXPECT_TRUE( rig.kick( kAlice, lobbyID, kAlice )._result != MatchmakingResult::Ok );
-    const PartyLobbyCompletion kicked = rig.kick( kAlice, lobbyID, kBob );
+    SW_EXPECT_TRUE( fixture.kick( kBob, lobbyID, kCarol )._result == MatchmakingResult::NotLobbyOwner );
+    SW_EXPECT_TRUE( fixture.kick( kAlice, lobbyID, kAlice )._result != MatchmakingResult::Ok );
+    const PartyLobbyCompletion kicked = fixture.kick( kAlice, lobbyID, kBob );
     SW_EXPECT_TRUE( kicked._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( kicked._lobby.hasMember( kBob ) );
     SW_EXPECT_TRUE( kicked._lobby._voteKickState._bannedIDs.empty() );
 
     bool bToldReason = false;
-    for ( const PartyLobbyNotification& notification : rig.takeNotifications() )
+    for ( const PartyLobbyNotification& notification : fixture.takeNotifications() )
     {
         SW_EXPECT_TRUE( notification._lobby._voteKickState._bannedIDs.empty() );
         if ( notification._lobby._members.empty() )
@@ -755,8 +755,8 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
     }
     SW_EXPECT_TRUE( bToldReason );
 
-    SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
-    const vector<LobbySnapshot> lobbies = rig.list();
+    SW_EXPECT_TRUE( fixture.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
+    const vector<LobbySnapshot> lobbies = fixture.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), lobbies.size() );
     SW_EXPECT_TRUE( lobbies[0]._voteKickState._bannedIDs.empty() );
 }
@@ -764,22 +764,22 @@ SW_TEST_CASE( PartyLobbyLogicTest, OwnerKickBlocksRejoinAndHidesTheBanList )
 /** @brief [PartyLobbyLogicTest] 투표 추방은 과반이고 두 표 이상일 때만 통과한다. 방장과 자신은 대상이 아니다 */
 SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
 {
-    PartyFixture rig;
-    const uint64 lobbyID = rig.makeLobby( kAlice );
-    (void)rig.join( kBob, lobbyID );
+    PartyFixture fixture;
+    const uint64 lobbyID = fixture.makeLobby( kAlice );
+    (void)fixture.join( kBob, lobbyID );
 
-    SW_EXPECT_TRUE( rig.voteKick( kAlice, lobbyID, kBob )._lobby.hasMember( kBob ) ); // 두 명 로비에서는 통과하지 않는다
-    (void)rig.join( kCarol, lobbyID );
-    (void)rig.join( kDave, lobbyID );
-    SW_EXPECT_TRUE( rig.voteKick( kBob, lobbyID, kAlice )._result != MatchmakingResult::Ok );
-    SW_EXPECT_TRUE( rig.voteKick( kBob, lobbyID, kBob )._result != MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.voteKick( kAlice, lobbyID, kBob )._lobby.hasMember( kBob ) ); // 두 명 로비에서는 통과하지 않는다
+    (void)fixture.join( kCarol, lobbyID );
+    (void)fixture.join( kDave, lobbyID );
+    SW_EXPECT_TRUE( fixture.voteKick( kBob, lobbyID, kAlice )._result != MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( fixture.voteKick( kBob, lobbyID, kBob )._result != MatchmakingResult::Ok );
 
     // 네 명이면 대상을 뺀 세 명 가운데 두 표. 방장의 앞 표가 남아 있어 한 표를 더하면 통과한다
-    const PartyLobbyCompletion passed = rig.voteKick( kCarol, lobbyID, kBob );
+    const PartyLobbyCompletion passed = fixture.voteKick( kCarol, lobbyID, kBob );
     SW_EXPECT_TRUE( passed._result == MatchmakingResult::Ok );
     SW_EXPECT_FALSE( passed._lobby.hasMember( kBob ) );
     SW_EXPECT_TRUE( passed._lobby._voteKickState._votes.empty() );
-    SW_EXPECT_TRUE( rig.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
+    SW_EXPECT_TRUE( fixture.join( kBob, lobbyID )._result == MatchmakingResult::BannedFromLobby );
 }
 
 /**
@@ -789,24 +789,24 @@ SW_TEST_CASE( PartyLobbyLogicTest, VoteKickNeedsMajorityAndProtectsTheOwner )
 SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
 {
     constexpr Duration kGrace = Duration::fromSeconds( 60 );
-    PartyFixture       rig;
-    const uint64       partyID = rig.makeParty( kAlice );
-    rig.addMember( partyID, kAlice, kBob );
-    rig.addMember( partyID, kAlice, kCarol );
-    (void)rig.takeNotifications(); // 준비 단계의 알림은 이 테스트가 보지 않는다
+    PartyFixture       fixture;
+    const uint64       partyID = fixture.makeParty( kAlice );
+    fixture.addMember( partyID, kAlice, kBob );
+    fixture.addMember( partyID, kAlice, kCarol );
+    (void)fixture.takeNotifications(); // 준비 단계의 알림은 이 테스트가 보지 않는다
 
     MatchQueueLogic    queue; // 줄은 쓰지 않는다. 시작하지 않은 큐의 틱은 아무 일도 하지 않는다
     MetricRegistry     metricRegistry;
     OnlineServiceHost  host;
     MatchmakingService service;
-    service.initialize( &rig._service, &queue, nullptr, nullptr, metricRegistry );
+    service.initialize( &fixture._service, &queue, nullptr, nullptr, metricRegistry );
     service.setReconnectGrace( kGrace );
 
-    const auto tickAndCountMembers = [&rig, &service, &host]( UnixMilliseconds now )
+    const auto tickAndCountMembers = [&fixture, &service, &host]( UnixMilliseconds now )
     {
         service.onServiceTick( host, now );
-        (void)rig.takeNotifications();
-        return rig.find( kAlice )._party._memberIDs.size();
+        (void)fixture.takeNotifications();
+        return fixture.find( kAlice )._party._memberIDs.size();
     };
     SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow ) );
     service.onAccountLeft( host, kAlice );
@@ -817,9 +817,9 @@ SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
 
     SW_EXPECT_EQUAL( size_t( 3 ), tickAndCountMembers( kNow + kGrace - Duration::fromMilliseconds( 1 ) ) );
     SW_EXPECT_EQUAL( size_t( 2 ), tickAndCountMembers( kNow + kGrace ) );
-    SW_EXPECT_TRUE( rig.find( kBob )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( fixture.find( kBob )._result == MatchmakingResult::NotInParty );
     SW_EXPECT_EQUAL( size_t( 1 ), tickAndCountMembers( kNow + kGrace + Duration::fromSeconds( 30 ) ) );
-    SW_EXPECT_TRUE( rig.find( kCarol )._result == MatchmakingResult::NotInParty );
+    SW_EXPECT_TRUE( fixture.find( kCarol )._result == MatchmakingResult::NotInParty );
     service.shutdown();
 }
 

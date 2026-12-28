@@ -24,7 +24,7 @@ namespace sw::editor
     struct EditorSelfTestUtil
     {
         /** @brief 테스트가 위젯을 그리는 창 이름입니다. 위젯은 창 안에서만 그릴 수 있습니다. */
-        static constexpr const utf8* kProbeWindowName = "##EditorSelfTestProbe";
+        static constexpr const utf8* kTestWindowName = "##EditorSelfTestWindow";
 
         /** @brief 두 값의 차가 @p tolerance 이하면 true 입니다(경계 포함). */
         static bool isNear( float32 left, float32 right, float32 tolerance ) { return ( left - right ) <= tolerance && ( right - left ) <= tolerance; }

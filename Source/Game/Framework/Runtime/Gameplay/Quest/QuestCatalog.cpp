@@ -60,7 +60,7 @@ namespace sw
         const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveType>();
         if ( pInfo == nullptr )
         {
-            EnumNameCache::reportMissing( typeFqn<QuestTrackedObjectiveType>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            EnumNameCache::reportMissing( typeFullyQualifiedName<QuestTrackedObjectiveType>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
             return hashed_string{};
         }
         return pInfo->getNameByValue( static_cast<int64>( type ) );

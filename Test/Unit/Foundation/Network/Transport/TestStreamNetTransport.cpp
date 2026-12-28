@@ -73,34 +73,34 @@ namespace
 /** @brief [StreamNetTransportTest] 데이터그램의 경계 · 보낸 주소가 양쪽으로 지켜지고, 크기가 틀린 것은 보내지 않는다 */
 SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
 {
-    StreamNetFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    rig.pollAll();
+    StreamNetFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    fixture.pollAll();
 
     vector<uint8> largest( static_cast<size_t>( kNetMaxPacketSize ), 0xABu );
     const uint8   smallArray[] = { 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, smallArray, 3 ) );
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, largest.data(), kNetMaxPacketSize ) );
-    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, smallArray, 0 ) );
+    SW_REQUIRE_TRUE( fixture._client->send( fixture._serverAddress, smallArray, 3 ) );
+    SW_REQUIRE_TRUE( fixture._client->send( fixture._serverAddress, largest.data(), kNetMaxPacketSize ) );
+    SW_EXPECT_FALSE( fixture._client->send( fixture._serverAddress, smallArray, 0 ) );
     largest.push_back( 0u );
-    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, largest.data(), kNetMaxPacketSize + 1 ) );
-    SW_EXPECT_FALSE( rig._client->send( NetAddress::makeLoopback( 1 ), smallArray, 3 ) ); // 걸지 않은 상대
-    rig.pollAll();
+    SW_EXPECT_FALSE( fixture._client->send( fixture._serverAddress, largest.data(), kNetMaxPacketSize + 1 ) );
+    SW_EXPECT_FALSE( fixture._client->send( NetAddress::makeLoopback( 1 ), smallArray, 3 ) ); // 걸지 않은 상대
+    fixture.pollAll();
 
     NetAddress   from;
     SecretBuffer buffer;
-    SW_REQUIRE_TRUE( rig._server->receive( from, buffer ) );
+    SW_REQUIRE_TRUE( fixture._server->receive( from, buffer ) );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.data()[2] ) );
-    SW_REQUIRE_TRUE( rig._server->receive( from, buffer ) );
+    SW_REQUIRE_TRUE( fixture._server->receive( from, buffer ) );
     SW_EXPECT_EQUAL( kNetMaxPacketSize, static_cast<int32>( buffer.size() ) );
-    SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
+    SW_EXPECT_FALSE( fixture._server->receive( from, buffer ) );
 
-    SW_REQUIRE_TRUE( rig._server->send( from, smallArray, 2 ) ); // 받은 주소로 답한다
-    rig.pollAll();
+    SW_REQUIRE_TRUE( fixture._server->send( from, smallArray, 2 ) ); // 받은 주소로 답한다
+    fixture.pollAll();
     NetAddress answeredFrom;
-    SW_REQUIRE_TRUE( rig._client->receive( answeredFrom, buffer ) );
-    SW_EXPECT_TRUE( answeredFrom == rig._serverAddress );
+    SW_REQUIRE_TRUE( fixture._client->receive( answeredFrom, buffer ) );
+    SW_EXPECT_TRUE( answeredFrom == fixture._serverAddress );
     SW_EXPECT_EQUAL( 2, static_cast<int32>( buffer.size() ) );
 }
 
@@ -111,40 +111,40 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
 SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
 {
     constexpr int32 kFloodCount = 5000;
-    StreamNetFixture    rig;
-    SW_REQUIRE_TRUE( rig.start() );
-    unique_ptr<StreamNetTransport> quiet = rig.makeClient();
+    StreamNetFixture    fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    unique_ptr<StreamNetTransport> quiet = fixture.makeClient();
     SW_REQUIRE_TRUE( quiet != nullptr );
     const auto pollEverything = [&]()
     {
         for ( int32 round = 0; round < 64; ++round )
         {
-            (void)rig._server->pollIO( 0 );
-            (void)rig._client->pollIO( 0 );
+            (void)fixture._server->pollIO( 0 );
+            (void)fixture._client->pollIO( 0 );
             (void)quiet->pollIO( 0 );
         }
     };
     const uint8 byteArray[] = { 1 };
-    (void)rig._client->send( rig._serverAddress, byteArray, 1 ); // 첫 보내기가 연결을 건다(버려진다)
-    (void)quiet->send( rig._serverAddress, byteArray, 1 );
+    (void)fixture._client->send( fixture._serverAddress, byteArray, 1 ); // 첫 보내기가 연결을 건다(버려진다)
+    (void)quiet->send( fixture._serverAddress, byteArray, 1 );
     pollEverything();
     NetAddress   from;
     SecretBuffer buffer;
-    while ( rig._server->receive( from, buffer ) )
+    while ( fixture._server->receive( from, buffer ) )
     {
     }
     for ( int32 index = 0; index < kFloodCount; ++index )
     {
-        SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
+        SW_REQUIRE_TRUE( fixture._client->send( fixture._serverAddress, byteArray, 1 ) );
     }
     pollEverything();
     const uint8 quietArray[] = { 2 };
-    SW_REQUIRE_TRUE( quiet->send( rig._serverAddress, quietArray, 1 ) );
+    SW_REQUIRE_TRUE( quiet->send( fixture._serverAddress, quietArray, 1 ) );
     pollEverything();
 
     int32 floodCount = 0;
     int32 quietCount = 0;
-    while ( rig._server->receive( from, buffer ) )
+    while ( fixture._server->receive( from, buffer ) )
     {
         if ( buffer.data()[0] == 2 )
             ++quietCount;
@@ -184,37 +184,37 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
         int32                  _closedCount{ 0 };
     };
 
-    StreamNetFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
+    StreamNetFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
     Ignore                       stranger;
-    unique_ptr<IStreamTransport> raw = rig._network->createTransport();
+    unique_ptr<IStreamTransport> raw = fixture._network->createTransport();
     SW_REQUIRE_TRUE( raw->initialize( &stranger, StreamNetFixture::makeConfig() ) );
-    SW_REQUIRE_TRUE( raw->connect( rig._serverAddress ).isValid() );
+    SW_REQUIRE_TRUE( raw->connect( fixture._serverAddress ).isValid() );
     (void)raw->pollIO( 0 );
     const uint8 tooLongArray[] = { 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00 }; // 몸 65533 바이트 — 패킷 상한을 넘는다
     SW_EXPECT_TRUE( raw->send( stranger._handle, tooLongArray, static_cast<int32>( sizeof( tooLongArray ) ) ) == StreamSendResult::Queued );
     for ( int32 round = 0; round < 16; ++round )
     {
-        rig.pollAll();
+        fixture.pollAll();
         (void)raw->pollIO( 0 );
     }
     SW_EXPECT_EQUAL( 1, stranger._closedCount );
     NetAddress   from;
     SecretBuffer buffer;
-    SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
+    SW_EXPECT_FALSE( fixture._server->receive( from, buffer ) );
 
     // 서버가 내려갔다 다시 뜬다 — 끊긴 클라이언트의 첫 보내기는 버려지고(다시 건다) 열린 뒤의 보내기가 닿는다.
-    const uint16 port = rig._serverAddress._port;
-    rig._server->close();
-    (void)rig._client->pollIO( 0 );
-    rig._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( rig._network->createTransport() ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetFixture::makeConfig() ) );
+    const uint16 port = fixture._serverAddress._port;
+    fixture._server->close();
+    (void)fixture._client->pollIO( 0 );
+    fixture._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( fixture._network->createTransport() ) );
+    SW_REQUIRE_TRUE( fixture._server->listen( NetAddress::makeLoopback( port ), StreamNetFixture::makeConfig() ) );
     const uint8 byteArray[] = { 9 };
-    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
-    rig.pollAll();
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
-    rig.pollAll();
-    SW_EXPECT_TRUE( rig._server->receive( from, buffer ) );
+    SW_EXPECT_FALSE( fixture._client->send( fixture._serverAddress, byteArray, 1 ) );
+    fixture.pollAll();
+    SW_REQUIRE_TRUE( fixture._client->send( fixture._serverAddress, byteArray, 1 ) );
+    fixture.pollAll();
+    SW_EXPECT_TRUE( fixture._server->receive( from, buffer ) );
 }
 
 /**
@@ -324,23 +324,23 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
 /** @brief [StreamNetTransportTest] 엔드포인트가 UDP 와 같은 길로 붙고 신뢰 메시지가 순서대로 닿는다 */
 SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
 {
-    StreamNetFixture rig;
-    SW_REQUIRE_TRUE( rig.start() );
+    StreamNetFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
     NetEndpoint server;
     NetEndpoint client;
-    SW_REQUIRE_TRUE( server.initialize( rig._server.get(), NetEndpointDesc{} ) );
-    SW_REQUIRE_TRUE( client.initialize( rig._client.get(), NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( server.initialize( fixture._server.get(), NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( client.initialize( fixture._client.get(), NetEndpointDesc{} ) );
     SW_REQUIRE_TRUE( server.listen() );
-    const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ rig._serverAddress } );
+    const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ fixture._serverAddress } );
 
     MonotonicNanoseconds now      = MonotonicNanoseconds{};
     const auto           stepOnce = [&]()
     {
         now += Duration::fromSeconds( 1 ) / 60;
         client.update( now );
-        rig.pollAll();
+        fixture.pollAll();
         server.update( now );
-        rig.pollAll();
+        fixture.pollAll();
     };
     for ( int32 step = 0; step < 300 && future.isReady() == false; ++step )
     {

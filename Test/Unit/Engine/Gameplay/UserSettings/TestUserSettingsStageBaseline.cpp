@@ -80,9 +80,9 @@ namespace
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTargets )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerTestState probe;
+    UserSettingsHandlerTestState testState;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() ); // 기준이 없으면 아무 일도 없다
     manager.captureScenarioBaseline();
@@ -90,27 +90,27 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.handled" ), "changed" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
     (void)manager.applyPending();
-    SW_EXPECT_TRUE( probe._lastValue == "changed" );
+    SW_EXPECT_TRUE( testState._lastValue == "changed" );
 
-    const uint32 callsBefore = probe._callCount;
+    const uint32 callsBefore = testState._callCount;
     SW_EXPECT_EQUAL( uint32( 2 ), manager.restoreScenarioBaseline() );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.handled" ) ) == "" );
     SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
-    SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
-    SW_EXPECT_TRUE( probe._lastValue.empty() );
-    SW_EXPECT_FALSE( probe._bLastStartup ); // 핸들러 대상은 메뉴에서 바꾼 것처럼 넣는다(빈 값 = 기본으로 돌아가기가 듣는다)
+    SW_EXPECT_EQUAL( callsBefore + 1, testState._callCount );
+    SW_EXPECT_TRUE( testState._lastValue.empty() );
+    SW_EXPECT_FALSE( testState._bLastStartup ); // 핸들러 대상은 메뉴에서 바꾼 것처럼 넣는다(빈 값 = 기본으로 돌아가기가 듣는다)
 
     SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() );
-    SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
+    SW_EXPECT_EQUAL( callsBefore + 1, testState._callCount );
 }
 
 /** @brief [UserSettingsStageBaselineTest] 보류만 한 값(`Immediate` 미리 보기로 이미 대상에 들어간 값)도 되돌린다 */
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerTestState probe;
+    UserSettingsHandlerTestState testState;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     manager.captureScenarioBaseline();
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
@@ -152,14 +152,14 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
 SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerTestState probe;
+    UserSettingsHandlerTestState testState;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &testState ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Accepted );
-    SW_EXPECT_TRUE( probe._lastValue == "chosen" );
+    SW_EXPECT_TRUE( testState._lastValue == "chosen" );
     SW_EXPECT_TRUE( manager.getAppliedValue( hashed_string( "test.handled" ) ) == "chosen" );
     SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) ); // 남의 보류는 그대로
     SW_EXPECT_TRUE( manager.getAppliedValue( hashed_string( "test.plain" ) ) == "true" );

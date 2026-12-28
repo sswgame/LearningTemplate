@@ -57,7 +57,7 @@ namespace sw::editor
                     constexpr float32 kViewportRatio      = 0.9f; ///< `EditorChrome::setNextPanelSize` 가 자르는 비율
                     constexpr float32 kEdgeTolerancePx    = 1.0f;
 
-                    ToolWindowTestState& probe     = context.getTestState<ToolWindowTestState>();
+                    ToolWindowTestState& testState     = context.getTestState<ToolWindowTestState>();
                     const ImGuiViewport* pViewport = ImGui::GetMainViewport();
                     if ( context.expect( pViewport != nullptr, "no main viewport" ) == false )
                         return test::TestStep::Done;
@@ -79,24 +79,24 @@ namespace sw::editor
                         }
                     }
 
-                    if ( probe._panelIndex >= kPanelCount )
+                    if ( testState._panelIndex >= kPanelCount )
                         return test::TestStep::Done;
 
-                    const utf8*  pPanelID = kFloatingToolPanelIDs[probe._panelIndex];
+                    const utf8*  pPanelID = kFloatingToolPanelIDs[testState._panelIndex];
                     EditorPanel* pPanel   = panelManager.findPanelByID( pPanelID );
                     if ( pPanel == nullptr )
                     {
-                        ++probe._panelIndex;
+                        ++testState._panelIndex;
                         return test::TestStep::Continue;
                     }
-                    if ( probe._openStep == 0 )
+                    if ( testState._openStep == 0 )
                     {
-                        probe._bWasOpen = pPanel->isOpen() ? SW_TRUE : SW_FALSE;
-                        probe._openStep = stepIndex + 1; // 0 은 "아직 열지 않음" 이다
+                        testState._bWasOpen = pPanel->isOpen() ? SW_TRUE : SW_FALSE;
+                        testState._openStep = stepIndex + 1; // 0 은 "아직 열지 않음" 이다
                         (void)panelManager.setPanelOpen( pPanelID, true );
                         return test::TestStep::Continue;
                     }
-                    if ( stepIndex + 1 - probe._openStep < kStabilityStepCount )
+                    if ( stepIndex + 1 - testState._openStep < kStabilityStepCount )
                         return test::TestStep::Continue;
 
                     const float32                           dpiScale  = EditorThemeUtil::getDPIScale();
@@ -116,9 +116,9 @@ namespace sw::editor
                         formatTruncated( what, "%#: the tool window does not fit in the main viewport", pPanelID );
                         (void)context.expect( bInsideViewport, what.c_str() );
                     }
-                    (void)panelManager.setPanelOpen( pPanelID, probe._bWasOpen == SW_TRUE );
-                    ++probe._panelIndex;
-                    probe._openStep = 0;
+                    (void)panelManager.setPanelOpen( pPanelID, testState._bWasOpen == SW_TRUE );
+                    ++testState._panelIndex;
+                    testState._openStep = 0;
                     return test::TestStep::Continue;
                 }
 

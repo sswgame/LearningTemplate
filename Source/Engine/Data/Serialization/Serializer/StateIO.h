@@ -42,7 +42,7 @@ namespace sw
 
     // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(ReflectTypeName.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
     template <typename E>
-    hashed_string typeFqn(); // NOLINT(readability-redundant-declaration): ReflectTypeName.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
+    hashed_string typeFullyQualifiedName(); // NOLINT(readability-redundant-declaration): ReflectTypeName.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
 
     namespace internal
     {
@@ -296,7 +296,7 @@ namespace sw
         {
             static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            const TypeInfo& type = requireReflectedType( typeFqn<T>() );
+            const TypeInfo& type = requireReflectedType( typeFullyQualifiedName<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
         }
         /**
@@ -309,7 +309,7 @@ namespace sw
         {
             static_assert( internal::StateTypeUtil::isStateBytesCarried<T>(),
                            "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
-            reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
+            reflectedDerived( dynamicType, typeFullyQualifiedName<T>(), &inoutObject );
         }
         /**
          * @brief 상태 칸 형식 @p TField(시퀀스 · C 배열이면 원소)가 낸 상태 코덱(`StateValueFunction`, `ReflectionFwd.h`)입니다. 생성 코드가 `PROPERTY( RuntimeState )` 칸마다 묶습니다(`PropertyInfo::_pStateValue`). 없으면 nullptr 입니다.
@@ -738,7 +738,7 @@ namespace sw
         template <typename T>
         static void writeReflectedHeader( Archive& outArchive )
         {
-            const TypeInfo& type = requireReflectedType( typeFqn<T>() );
+            const TypeInfo& type = requireReflectedType( typeFullyQualifiedName<T>() );
             writeReflectedHeader( type, findReflectedLayoutHash( type ), outArchive );
         }
         /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
@@ -765,14 +765,14 @@ namespace sw
          *          캐시를 머리의 템플릿에 두지 않는다 — DLL 로 내보낸 클래스의 인라인 함수는 thread_local 정적 지역을 가질 수 없다(MSVC C2492).
          */
         [[nodiscard]] static uint64 findReflectedLayoutHash( const TypeInfo& type );
-        /** @brief 이름이 @p fqn 인 등록된 타입입니다. 없으면(리플렉션 생성이 빠짐) 프로세스를 멈춥니다 — 대체 형식으로 읽지 않는다. */
-        static const TypeInfo& requireReflectedType( const hashed_string& fqn );
+        /** @brief 이름이 @p fullyQualifiedName 인 등록된 타입입니다. 없으면(리플렉션 생성이 빠짐) 프로세스를 멈춥니다 — 대체 형식으로 읽지 않는다. */
+        static const TypeInfo& requireReflectedType( const hashed_string& fullyQualifiedName );
         /** @brief `readInPlaceOrRevert` 가 읽기 전 상태로도 돌아가지 못했음을 알립니다. 로그를 머리에 끌어오지 않게 템플릿 밖에 둔다. */
         static void reportNotReverted( const utf8* pTypeName );
         /** @brief `reflected` 의 본문입니다(머리 + 칸). @p layoutHash 는 부르는 쪽이 셈해 둔 `computeReflectedLayoutHash( type )` 입니다(`findReflectedLayoutHash`). */
         void reflectedObject( const TypeInfo& type, void* pObject, uint64 layoutHash );
-        /** @brief `reflectedAs` 의 본문입니다. @p dynamicType 이 @p staticFqn 이거나 그 파생인지 본 뒤 `reflectedObject` 로 넘깁니다. */
-        void reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject );
+        /** @brief `reflectedAs` 의 본문입니다. @p dynamicType 이 @p staticFullyQualifiedName 이거나 그 파생인지 본 뒤 `reflectedObject` 로 넘깁니다. */
+        void reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFullyQualifiedName, void* pObject );
         /** @brief 칸만(머리 없이) 씁니다 · 읽습니다. @p bStateRoleOnly 면 `RuntimeState` 칸만(최상위), 아니면 Transient 가 아닌 칸 전부(안쪽 구조체)입니다. */
         void reflectedProperties( const TypeInfo& type, void* pObject, bool bStateRoleOnly, uint32 depth );
 

@@ -178,26 +178,26 @@ namespace
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, RestingRefreshesTheWorld )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "sign" ), bench._healthStateMachine ) );
-    SW_EXPECT_FALSE( bench._state->rest( sw::hashed_string( "ghost" ), bench._healthStateMachine ) );
-    SW_EXPECT_TRUE( bench._state->getRespawnSite().empty() );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_FALSE( fixture._state->rest( sw::hashed_string( "sign" ), fixture._healthStateMachine ) );
+    SW_EXPECT_FALSE( fixture._state->rest( sw::hashed_string( "ghost" ), fixture._healthStateMachine ) );
+    SW_EXPECT_TRUE( fixture._state->getRespawnSite().empty() );
 
-    (void)bench._healthStateMachine.applyDamage( 60.0f );
-    SW_REQUIRE_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
-    SW_EXPECT_EQUAL( 5, bench.kill( kSpawnA, kHusk ) );
-    SW_EXPECT_EQUAL( 300, bench.kill( kSpawnB, kHornet ) );
-    SW_EXPECT_FALSE( bench._state->isSpawnAlive( kSpawnA ) );
-    (void)bench.countEvents( sw::MetroidvaniaDeathRestEventType::Rested );
+    (void)fixture._healthStateMachine.applyDamage( 60.0f );
+    SW_REQUIRE_TRUE( fixture._state->drinkFlask( fixture._healthStateMachine ) );
+    SW_EXPECT_EQUAL( 5, fixture.kill( kSpawnA, kHusk ) );
+    SW_EXPECT_EQUAL( 300, fixture.kill( kSpawnB, kHornet ) );
+    SW_EXPECT_FALSE( fixture._state->isSpawnAlive( kSpawnA ) );
+    (void)fixture.countEvents( sw::MetroidvaniaDeathRestEventType::Rested );
 
-    SW_EXPECT_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
-    SW_EXPECT_NEAR( 100.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
-    SW_EXPECT_EQUAL( 2, bench._state->getFlaskCharges() );
-    SW_EXPECT_EQUAL( kBench, bench._state->getRespawnSite() );
-    SW_EXPECT_TRUE( bench._state->isSpawnAlive( kSpawnA ) );
-    SW_EXPECT_FALSE( bench._state->isSpawnAlive( kSpawnB ) ); // 보스는 다시 나오지 않는다
-    SW_EXPECT_EQUAL( size_t( 1 ), countKills( *bench._state ) );
+    SW_EXPECT_TRUE( fixture._state->rest( kBench, fixture._healthStateMachine ) );
+    SW_EXPECT_NEAR( 100.0f, fixture._healthStateMachine.getHealth(), kDuelTolerance );
+    SW_EXPECT_EQUAL( 2, fixture._state->getFlaskCharges() );
+    SW_EXPECT_EQUAL( kBench, fixture._state->getRespawnSite() );
+    SW_EXPECT_TRUE( fixture._state->isSpawnAlive( kSpawnA ) );
+    SW_EXPECT_FALSE( fixture._state->isSpawnAlive( kSpawnB ) ); // 보스는 다시 나오지 않는다
+    SW_EXPECT_EQUAL( size_t( 1 ), countKills( *fixture._state ) );
 }
 
 /**
@@ -205,44 +205,44 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, RestingRefreshesTheWorld )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathDropsACorpse )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
-    bench._healthStateMachine.kill( sw::nullopt );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_REQUIRE_TRUE( fixture._state->rest( kBench, fixture._healthStateMachine ) );
+    fixture._healthStateMachine.kill( sw::nullopt );
 
-    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthStateMachine ) ); // 빈손
-    SW_EXPECT_TRUE( bench._state->getCorpse()._bActive == SW_FALSE );
-    SW_EXPECT_TRUE( bench._healthStateMachine.isAlive() );
+    SW_EXPECT_EQUAL( kBench, fixture._state->die( kCave, sw::float2{ 1.0f, 2.0f }, fixture._healthStateMachine ) ); // 빈손
+    SW_EXPECT_TRUE( fixture._state->getCorpse()._bActive == SW_FALSE );
+    SW_EXPECT_TRUE( fixture._healthStateMachine.isAlive() );
 
-    bench._wallet.add( kGeo, 120 );
-    (void)bench.kill( kSpawnA, kHusk );
-    SW_EXPECT_EQUAL( kBench, bench._state->die( kCave, sw::float2{ 3.0f, 4.0f }, bench._healthStateMachine ) );
-    const sw::MetroidvaniaCorpse& corpse = bench._state->getCorpse();
+    fixture._wallet.add( kGeo, 120 );
+    (void)fixture.kill( kSpawnA, kHusk );
+    SW_EXPECT_EQUAL( kBench, fixture._state->die( kCave, sw::float2{ 3.0f, 4.0f }, fixture._healthStateMachine ) );
+    const sw::MetroidvaniaCorpse& corpse = fixture._state->getCorpse();
     SW_EXPECT_TRUE( corpse._bActive == SW_TRUE );
     SW_EXPECT_EQUAL( 125, corpse._currency );
     SW_EXPECT_EQUAL( kCave, corpse._area );
     SW_EXPECT_NEAR( 3.0f, corpse._position._x, kDuelTolerance );
-    SW_EXPECT_EQUAL( int64( 0 ), bench._wallet.getBalance( kGeo ) );
-    SW_EXPECT_TRUE( bench._state->isSpawnAlive( kSpawnA ) ); // 죽어도 적이 다시 나온다
-    SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventType::CorpseDropped ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._wallet.getBalance( kGeo ) );
+    SW_EXPECT_TRUE( fixture._state->isSpawnAlive( kSpawnA ) ); // 죽어도 적이 다시 나온다
+    SW_EXPECT_EQUAL( 1, fixture.countEvents( sw::MetroidvaniaDeathRestEventType::CorpseDropped ) );
 }
 
 /** @brief [MetroidvaniaDeathRestTest] 사망 벌칙을 끄면 통화는 지갑에 남고 앞 시체도 그대로다 */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, DeathWithoutPenaltyKeepsCurrencyAndCorpse )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kGeo, 40 );
-    bench._healthStateMachine.kill( sw::nullopt );
-    (void)bench._state->die( kCave, sw::float2{ 1.0f, 2.0f }, bench._healthStateMachine );
-    bench._wallet.add( kGeo, 7 );
-    bench._healthStateMachine.kill( sw::nullopt );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._wallet.add( kGeo, 40 );
+    fixture._healthStateMachine.kill( sw::nullopt );
+    (void)fixture._state->die( kCave, sw::float2{ 1.0f, 2.0f }, fixture._healthStateMachine );
+    fixture._wallet.add( kGeo, 7 );
+    fixture._healthStateMachine.kill( sw::nullopt );
 
-    (void)bench._state->die( kHall, sw::float2{}, bench._healthStateMachine, false );
-    SW_EXPECT_EQUAL( int64( 7 ), bench._wallet.getBalance( kGeo ) );
-    SW_EXPECT_EQUAL( 40, bench._state->getCorpse()._currency );
-    SW_EXPECT_EQUAL( kCave, bench._state->getCorpse()._area );
-    SW_EXPECT_TRUE( bench._healthStateMachine.isAlive() );
+    (void)fixture._state->die( kHall, sw::float2{}, fixture._healthStateMachine, false );
+    SW_EXPECT_EQUAL( int64( 7 ), fixture._wallet.getBalance( kGeo ) );
+    SW_EXPECT_EQUAL( 40, fixture._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( kCave, fixture._state->getCorpse()._area );
+    SW_EXPECT_TRUE( fixture._healthStateMachine.isAlive() );
 }
 
 /** @brief [MetroidvaniaDeathRestTest] 콘텐츠 규칙 difficulty 값이 받는 피해 배율 표의 줄을 고른다. 선언이 없으면 1 이다 */
@@ -277,21 +277,21 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, DifficultyRuleSelectsTheDamageScale )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, SecondDeathLosesTheFirstCorpse )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    bench._wallet.add( kGeo, 100 );
-    SW_EXPECT_TRUE( bench._state->die( kHall, sw::float2{}, bench._healthStateMachine ).empty() );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    fixture._wallet.add( kGeo, 100 );
+    SW_EXPECT_TRUE( fixture._state->die( kHall, sw::float2{}, fixture._healthStateMachine ).empty() );
 
-    bench._wallet.add( kGeo, 30 );
-    (void)bench._state->die( kCave, sw::float2{}, bench._healthStateMachine );
-    SW_EXPECT_EQUAL( 100, getLostCurrency( *bench._state ) );
-    SW_EXPECT_EQUAL( 30, bench._state->getCorpse()._currency );
-    SW_EXPECT_EQUAL( kCave, bench._state->getCorpse()._area );
-    SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventType::CurrencyLost ) );
+    fixture._wallet.add( kGeo, 30 );
+    (void)fixture._state->die( kCave, sw::float2{}, fixture._healthStateMachine );
+    SW_EXPECT_EQUAL( 100, getLostCurrency( *fixture._state ) );
+    SW_EXPECT_EQUAL( 30, fixture._state->getCorpse()._currency );
+    SW_EXPECT_EQUAL( kCave, fixture._state->getCorpse()._area );
+    SW_EXPECT_EQUAL( 1, fixture.countEvents( sw::MetroidvaniaDeathRestEventType::CurrencyLost ) );
 
-    (void)bench._state->die( kCave, sw::float2{}, bench._healthStateMachine );
-    SW_EXPECT_EQUAL( 130, getLostCurrency( *bench._state ) );
-    SW_EXPECT_TRUE( bench._state->getCorpse()._bActive == SW_FALSE );
+    (void)fixture._state->die( kCave, sw::float2{}, fixture._healthStateMachine );
+    SW_EXPECT_EQUAL( 130, getLostCurrency( *fixture._state ) );
+    SW_EXPECT_TRUE( fixture._state->getCorpse()._bActive == SW_FALSE );
 }
 
 /**
@@ -299,20 +299,20 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, SecondDeathLosesTheFirstCorpse )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, CorpseRecoveryNeedsSameAreaAndRadius )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kCave, sw::float2{} ) ); // 시체 없음
-    bench._wallet.add( kGeo, 50 );
-    (void)bench._state->die( kCave, sw::float2{ 10.0f, 0.0f }, bench._healthStateMachine );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_FALSE( fixture._state->tryRecoverCorpse( kCave, sw::float2{} ) ); // 시체 없음
+    fixture._wallet.add( kGeo, 50 );
+    (void)fixture._state->die( kCave, sw::float2{ 10.0f, 0.0f }, fixture._healthStateMachine );
 
-    SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kHall, sw::float2{ 10.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kCave, sw::float2{ 12.5f, 0.0f } ) );
-    SW_EXPECT_EQUAL( int64( 0 ), bench._wallet.getBalance( kGeo ) );
-    SW_EXPECT_TRUE( bench._state->tryRecoverCorpse( kCave, sw::float2{ 12.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( int64( 50 ), bench._wallet.getBalance( kGeo ) );
-    SW_EXPECT_TRUE( bench._state->getCorpse()._bActive == SW_FALSE );
-    SW_EXPECT_FALSE( bench._state->tryRecoverCorpse( kCave, sw::float2{ 12.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( 0, getLostCurrency( *bench._state ) );
+    SW_EXPECT_FALSE( fixture._state->tryRecoverCorpse( kHall, sw::float2{ 10.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( fixture._state->tryRecoverCorpse( kCave, sw::float2{ 12.5f, 0.0f } ) );
+    SW_EXPECT_EQUAL( int64( 0 ), fixture._wallet.getBalance( kGeo ) );
+    SW_EXPECT_TRUE( fixture._state->tryRecoverCorpse( kCave, sw::float2{ 12.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( int64( 50 ), fixture._wallet.getBalance( kGeo ) );
+    SW_EXPECT_TRUE( fixture._state->getCorpse()._bActive == SW_FALSE );
+    SW_EXPECT_FALSE( fixture._state->tryRecoverCorpse( kCave, sw::float2{ 12.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( 0, getLostCurrency( *fixture._state ) );
 }
 
 /**
@@ -320,27 +320,27 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, CorpseRecoveryNeedsSameAreaAndRadius )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, FlaskChargesAndUpgrades )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    (void)bench._healthStateMachine.applyDamage( 90.0f );
-    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
-    SW_EXPECT_NEAR( 40.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
-    SW_EXPECT_TRUE( bench._state->drinkFlask( bench._healthStateMachine ) );
-    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthStateMachine ) );
-    SW_EXPECT_EQUAL( 0, bench._state->getFlaskCharges() );
-    SW_EXPECT_NEAR( 70.0f, bench._healthStateMachine.getHealth(), kDuelTolerance );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    (void)fixture._healthStateMachine.applyDamage( 90.0f );
+    SW_EXPECT_TRUE( fixture._state->drinkFlask( fixture._healthStateMachine ) );
+    SW_EXPECT_NEAR( 40.0f, fixture._healthStateMachine.getHealth(), kDuelTolerance );
+    SW_EXPECT_TRUE( fixture._state->drinkFlask( fixture._healthStateMachine ) );
+    SW_EXPECT_FALSE( fixture._state->drinkFlask( fixture._healthStateMachine ) );
+    SW_EXPECT_EQUAL( 0, fixture._state->getFlaskCharges() );
+    SW_EXPECT_NEAR( 70.0f, fixture._healthStateMachine.getHealth(), kDuelTolerance );
 
-    SW_EXPECT_TRUE( bench._state->upgradeFlaskCharges() );
-    SW_EXPECT_EQUAL( 1, bench._state->getFlaskCharges() );
-    SW_EXPECT_EQUAL( 3, bench._state->getFlaskMaxCharges() );
-    SW_EXPECT_FALSE( bench._state->upgradeFlaskCharges() );
+    SW_EXPECT_TRUE( fixture._state->upgradeFlaskCharges() );
+    SW_EXPECT_EQUAL( 1, fixture._state->getFlaskCharges() );
+    SW_EXPECT_EQUAL( 3, fixture._state->getFlaskMaxCharges() );
+    SW_EXPECT_FALSE( fixture._state->upgradeFlaskCharges() );
 
-    bench._state->upgradeFlaskPotency();
-    SW_EXPECT_NEAR( 40.0f, bench._state->computeFlaskHeal(), kDuelTolerance );
+    fixture._state->upgradeFlaskPotency();
+    SW_EXPECT_NEAR( 40.0f, fixture._state->computeFlaskHeal(), kDuelTolerance );
 
-    bench._healthStateMachine.kill( sw::nullopt );
-    SW_EXPECT_FALSE( bench._state->drinkFlask( bench._healthStateMachine ) );
-    SW_EXPECT_EQUAL( 1, bench._state->getFlaskCharges() ); // 죽어서 못 마신 충전은 그대로다
+    fixture._healthStateMachine.kill( sw::nullopt );
+    SW_EXPECT_FALSE( fixture._state->drinkFlask( fixture._healthStateMachine ) );
+    SW_EXPECT_EQUAL( 1, fixture._state->getFlaskCharges() ); // 죽어서 못 마신 충전은 그대로다
 }
 
 /**
@@ -348,24 +348,24 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, FlaskChargesAndUpgrades )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, KillsRewardOncePerSpawn )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_EQUAL( -1, bench.kill( kSpawnA, sw::hashed_string( "ghost" ) ) );
-    SW_EXPECT_TRUE( bench._state->isSpawnAlive( kSpawnA ) );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_EQUAL( -1, fixture.kill( kSpawnA, sw::hashed_string( "ghost" ) ) );
+    SW_EXPECT_TRUE( fixture._state->isSpawnAlive( kSpawnA ) );
 
-    SW_EXPECT_EQUAL( 5, bench.kill( kSpawnA, kHusk ) );
-    SW_EXPECT_EQUAL( int64( 5 ), bench._wallet.getBalance( kGeo ) );
-    SW_EXPECT_EQUAL( 2, bench._drops.getItemCount( sw::hashed_string( "scrap" ) ) );
-    SW_EXPECT_EQUAL( -1, bench.kill( kSpawnA, kHusk ) );
-    SW_EXPECT_EQUAL( int64( 5 ), bench._wallet.getBalance( kGeo ) );
+    SW_EXPECT_EQUAL( 5, fixture.kill( kSpawnA, kHusk ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._wallet.getBalance( kGeo ) );
+    SW_EXPECT_EQUAL( 2, fixture._drops.getItemCount( sw::hashed_string( "scrap" ) ) );
+    SW_EXPECT_EQUAL( -1, fixture.kill( kSpawnA, kHusk ) );
+    SW_EXPECT_EQUAL( int64( 5 ), fixture._wallet.getBalance( kGeo ) );
 
-    SW_EXPECT_EQUAL( 0, bench.kill( sw::hashed_string( "spawnC" ), sw::hashed_string( "poor" ) ) );
-    SW_EXPECT_FALSE( bench._state->isSpawnAlive( sw::hashed_string( "spawnC" ) ) );
+    SW_EXPECT_EQUAL( 0, fixture.kill( sw::hashed_string( "spawnC" ), sw::hashed_string( "poor" ) ) );
+    SW_EXPECT_FALSE( fixture._state->isSpawnAlive( sw::hashed_string( "spawnC" ) ) );
 
-    SW_EXPECT_FALSE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
-    SW_EXPECT_EQUAL( 300, bench.kill( kSpawnB, kHornet ) );
-    SW_EXPECT_TRUE( bench._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
-    SW_EXPECT_EQUAL( 1, bench.countEvents( sw::MetroidvaniaDeathRestEventType::BossDefeated ) );
+    SW_EXPECT_FALSE( fixture._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
+    SW_EXPECT_EQUAL( 300, fixture.kill( kSpawnB, kHornet ) );
+    SW_EXPECT_TRUE( fixture._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
+    SW_EXPECT_EQUAL( 1, fixture.countEvents( sw::MetroidvaniaDeathRestEventType::BossDefeated ) );
 }
 
 /**
@@ -374,14 +374,14 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, KillsRewardOncePerSpawn )
 SW_TEST_CASE( MetroidvaniaDeathRestTest, LootTablesNeedALootCatalog )
 {
     SW_EXPECT_LOG( "MetroidvaniaDeathRest.EnemyNoLootTable" );
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( bench._catalog, bench._wallet, nullptr ).has_value() );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( fixture._catalog, fixture._wallet, nullptr ).has_value() );
     const sw::LootCatalog empty{};
-    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( bench._catalog, bench._wallet, &empty ).has_value() );
+    SW_EXPECT_FALSE( sw::MetroidvaniaRespawnState::make( fixture._catalog, fixture._wallet, &empty ).has_value() );
 
     const sw::MetroidvaniaCatalog plain{}; // 적이 없다
-    SW_EXPECT_TRUE( sw::MetroidvaniaRespawnState::make( plain, bench._wallet, nullptr ).has_value() );
+    SW_EXPECT_TRUE( sw::MetroidvaniaRespawnState::make( plain, fixture._wallet, nullptr ).has_value() );
 }
 
 /**
@@ -424,44 +424,44 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, StateRoundTripResumes )
  */
 SW_TEST_CASE( MetroidvaniaDeathRestTest, ReadRejectsBrokenBytes )
 {
-    DeathRestFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    SW_REQUIRE_TRUE( bench._state->rest( kBench, bench._healthStateMachine ) );
+    DeathRestFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_REQUIRE_TRUE( fixture._state->rest( kBench, fixture._healthStateMachine ) );
 
-    const auto expectRejected = [&bench]( const sw::Archive& bytes )
+    const auto expectRejected = [&fixture]( const sw::Archive& bytes )
     {
         sw::Archive reading( bytes.getData(), bytes.getSize() );
-        SW_EXPECT_FALSE( bench._state->readState( reading ) );
-        SW_EXPECT_EQUAL( kBench, bench._state->getRespawnSite() );
-        SW_EXPECT_EQUAL( size_t( 0 ), countKills( *bench._state ) );
+        SW_EXPECT_FALSE( fixture._state->readState( reading ) );
+        SW_EXPECT_EQUAL( kBench, fixture._state->getRespawnSite() );
+        SW_EXPECT_EQUAL( size_t( 0 ), countKills( *fixture._state ) );
     };
     const sw::hashed_string none{};
     sw::Archive             nanCorpse;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( nanCorpse, *bench._state, {}, std::numeric_limits<float32>::quiet_NaN(), none, 1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( nanCorpse, *fixture._state, {}, std::numeric_limits<float32>::quiet_NaN(), none, 1, 2 );
     expectRejected( nanCorpse );
     sw::Archive notRestSite;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( notRestSite, *bench._state, {}, 0.0f, sw::hashed_string( "sign" ), 1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( notRestSite, *fixture._state, {}, 0.0f, sw::hashed_string( "sign" ), 1, 2 );
     expectRejected( notRestSite );
     sw::Archive unknownSite;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( unknownSite, *bench._state, {}, 0.0f, sw::hashed_string( "ghost" ), 1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( unknownSite, *fixture._state, {}, 0.0f, sw::hashed_string( "ghost" ), 1, 2 );
     expectRejected( unknownSite );
     sw::Archive twiceKilled;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( twiceKilled, *bench._state, { kSpawnA, kSpawnA }, 0.0f, none, 1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( twiceKilled, *fixture._state, { kSpawnA, kSpawnA }, 0.0f, none, 1, 2 );
     expectRejected( twiceKilled );
     sw::Archive overFull;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( overFull, *bench._state, {}, 0.0f, none, 3, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( overFull, *fixture._state, {}, 0.0f, none, 3, 2 );
     expectRejected( overFull );
     sw::Archive negative;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( negative, *bench._state, {}, 0.0f, none, -1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( negative, *fixture._state, {}, 0.0f, none, -1, 2 );
     expectRejected( negative );
 
     sw::Archive valid;
-    MetroidvaniaDeathRestTestUtil::writeStateBytes( valid, *bench._state, { kSpawnA }, 0.0f, sw::hashed_string( "second" ), 1, 2 );
+    MetroidvaniaDeathRestTestUtil::writeStateBytes( valid, *fixture._state, { kSpawnA }, 0.0f, sw::hashed_string( "second" ), 1, 2 );
     sw::Archive truncated( valid.getData(), valid.getSize() - 1 );
-    SW_EXPECT_FALSE( bench._state->readState( truncated ) );
+    SW_EXPECT_FALSE( fixture._state->readState( truncated ) );
     sw::Archive whole( valid.getData(), valid.getSize() );
-    SW_EXPECT_TRUE( bench._state->readState( whole ) );
-    SW_EXPECT_EQUAL( 1, bench._state->getFlaskCharges() );
+    SW_EXPECT_TRUE( fixture._state->readState( whole ) );
+    SW_EXPECT_EQUAL( 1, fixture._state->getFlaskCharges() );
 }
 
 /**
@@ -471,9 +471,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ActionsSpendStamina )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    MetroidvaniaDuelistFixture bench{ catalog };
-    SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaCombatant& duelist = bench.get();
+    MetroidvaniaDuelistFixture fixture{ catalog };
+    SW_REQUIRE_TRUE( fixture.isReady() );
+    sw::MetroidvaniaCombatant& duelist = fixture.get();
     SW_EXPECT_TRUE( duelist.tryAttack() );
     SW_EXPECT_NEAR( 85.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_TRUE( duelist.tryDodge() );
@@ -498,9 +498,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    MetroidvaniaDuelistFixture bench{ catalog };
-    SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaCombatant& duelist = bench.get();
+    MetroidvaniaDuelistFixture fixture{ catalog };
+    SW_REQUIRE_TRUE( fixture.isReady() );
+    sw::MetroidvaniaCombatant& duelist = fixture.get();
 
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._type == sw::DefenseType::Hit );
     duelist.pressGuard();
@@ -532,9 +532,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    MetroidvaniaDuelistFixture bench{ catalog };
-    SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaCombatant& duelist = bench.get();
+    MetroidvaniaDuelistFixture fixture{ catalog };
+    SW_REQUIRE_TRUE( fixture.isReady() );
+    sw::MetroidvaniaCombatant& duelist = fixture.get();
 
     duelist.setDamageTakenScale( 2.0f );
     sw::MetroidvaniaHitResult result = duelist.receiveAttack( 5.0f, 4.0f );
@@ -575,9 +575,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    MetroidvaniaDuelistFixture bench{ catalog };
-    SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaCombatant& duelist = bench.get();
+    MetroidvaniaDuelistFixture fixture{ catalog };
+    SW_REQUIRE_TRUE( fixture.isReady() );
+    sw::MetroidvaniaCombatant& duelist = fixture.get();
     duelist.setGuarding( true );
 
     const float32 damages[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
@@ -599,9 +599,9 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( loadDuelCatalog( catalog, "MetroidvaniaDuelistTest" ) );
-    MetroidvaniaDuelistFixture bench{ catalog };
-    SW_REQUIRE_TRUE( bench.isReady() );
-    sw::MetroidvaniaCombatant& duelist = bench.get();
+    MetroidvaniaDuelistFixture fixture{ catalog };
+    SW_REQUIRE_TRUE( fixture.isReady() );
+    sw::MetroidvaniaCombatant& duelist = fixture.get();
     duelist.setGuarding( true );
     duelist.pressGuard();
     duelist.getHealthStateMachine().setInvulnerable( sw::Duration::fromSeconds( 1 ) );

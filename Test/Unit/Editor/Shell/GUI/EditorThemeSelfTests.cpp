@@ -71,11 +71,11 @@ namespace sw::editor
                     {
                         case 0:
                         {
-                            SwatchTestState& probe = context.getTestState<SwatchTestState>();
-                            probe._theme           = EditorThemeUtil::getActiveTheme();
+                            SwatchTestState& testState = context.getTestState<SwatchTestState>();
+                            testState._theme           = EditorThemeUtil::getActiveTheme();
                             // 파일이 없을 수 있다. State/Editor 는 git 이 무시하므로 새 체크아웃에는 없다. 없으면 읽지 않는다. readFile 은 없는 파일을 오류로 남기기 때문이다.
                             const AbsolutePath configPath = EditorPreferencesStore::getDefaultFilePath();
-                            probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
+                            testState._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, testState._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
                             (void)context.expect( EditorThemeUtil::applyThemeByName( "light" ), "the light theme token set is missing" );
                             EditorMenuBar::openThemeDialog();
                             return test::TestStep::Continue;
@@ -115,14 +115,14 @@ namespace sw::editor
                         }
                     }
                     // 되돌린다. 사용자의 에디터 설정에 테스트의 테마가 남지 않게 하기 위해서다. 메모리(활성 설정)는 저장으로, 파일은 원래 바이트로 되돌린다. 저장기가 줄 끝과 마지막 줄바꿈을 바꾸기 때문이다.
-                    SwatchTestState& probe = context.getTestState<SwatchTestState>();
+                    SwatchTestState& testState = context.getTestState<SwatchTestState>();
                     getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
-                    EditorThemeUtil::applyTheme( probe._theme );
+                    EditorThemeUtil::applyTheme( testState._theme );
                     EditorThemeUtil::saveToConfig();
-                    if ( probe._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), probe._configBytes.data(), probe._configBytes.size() ).has_value() == false )
+                    if ( testState._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), testState._configBytes.data(), testState._configBytes.size() ).has_value() == false )
                         (void)context.expect( false, "could not restore the editor config file" );
                     // 원래 없던 파일은 지운다. 지우지 못하면 테스트 테마가 사용자 설정에 남으므로 위의 쓰기 실패처럼 테스트 실패로 알린다.
-                    if ( probe._bConfigExisted == false && FileUtil::removeFile( EditorPreferencesStore::getDefaultFilePath() ).has_value() == false )
+                    if ( testState._bConfigExisted == false && FileUtil::removeFile( EditorPreferencesStore::getDefaultFilePath() ).has_value() == false )
                         (void)context.expect( false, "could not remove the editor config file the test created" );
                     EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;

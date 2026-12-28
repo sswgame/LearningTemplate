@@ -95,17 +95,17 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectNeedsSettings )
 SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectsAndDisconnects )
 {
     // 서버 쪽 테스트 로그인이 같은 영역이므로 세션의 가짜 클라이언트와 해시가 맞다
-    test::OnlineTestFixture rig;
+    test::OnlineTestFixture fixture;
     _settings._onlineRequestRetryLimit     = 3;
-    unique_ptr<IStreamTransport> transport = rig._network.createTransport();
+    unique_ptr<IStreamTransport> transport = fixture._network.createTransport();
     {
-        const expected<void> result = _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( rig._server._port ) );
+        const expected<void> result = _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     for ( int32 round = 0; round < 8; ++round )
     {
         _session.updateAt( kClock._clientTime );
-        rig._server.update( kClock._serverTime );
+        fixture._server.update( kClock._serverTime );
     }
     SW_EXPECT_TRUE( _session.isReady() );
 
@@ -123,14 +123,14 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
 {
     if ( game::findSubsystem<INetSecurityProvider>() == nullptr )
         SW_TEST_SKIP( "no INetSecurityProvider in this run - the TLS step is not reached" );
-    test::OnlineTestFixture rig;
+    test::OnlineTestFixture fixture;
     _settings._onlineRequestRetryLimit     = 3;
-    unique_ptr<IStreamTransport> transport = rig._network.createTransport();
-    SW_REQUIRE_TRUE( _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( rig._server._port ) ).has_value() );
+    unique_ptr<IStreamTransport> transport = fixture._network.createTransport();
+    SW_REQUIRE_TRUE( _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) ).has_value() );
     for ( int32 round = 0; round < 8; ++round )
     {
         _session.updateAt( kClock._clientTime );
-        rig._server.update( kClock._serverTime );
+        fixture._server.update( kClock._serverTime );
     }
     SW_REQUIRE_TRUE( _session.isReady() );
 

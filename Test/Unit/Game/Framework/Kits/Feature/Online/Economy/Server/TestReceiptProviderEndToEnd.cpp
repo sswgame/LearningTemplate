@@ -381,14 +381,14 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     StringBuilder<constant::buffer::kMax256> trustOptionBuilder;
     trustOptionBuilder.appendFormat( R"(, "_receiptTrustFile": "%#")", endpoint._trustFile );
     const string               trustOption{ trustOptionBuilder.view() };
-    test::OnlineRuntimeFixture rig;
+    test::OnlineRuntimeFixture fixture;
     {
-        const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( trustOption ), WallClock::nowUnixMilliseconds() );
+        const expected<void> started = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( trustOption ), WallClock::nowUnixMilliseconds() );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
-    SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( [&rig, &endpoint]()
+    SW_REQUIRE_TRUE( test::ProviderEndpointTestUtil::pollUntil( [&fixture, &endpoint]()
     {
-        rig.updateAll( test::OnlineTestClock{ WallClock::nowUnixMilliseconds() }, 1 );
+        fixture.updateAll( test::OnlineTestClock{ WallClock::nowUnixMilliseconds() }, 1 );
         endpoint._server.update();
     }, [&endpoint]()
     { return endpoint._voidedRequestCount > 0; } ) );

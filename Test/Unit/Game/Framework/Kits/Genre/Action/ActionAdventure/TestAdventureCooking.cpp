@@ -193,23 +193,23 @@ SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsRefused )
  */
 SW_TEST_CASE( AdventureCookingTest, CookUsesAnExactRecipe )
 {
-    CookingFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( 4 ) );
-    SW_REQUIRE_EQUAL( 3, bench._inventory.addItem( kMelon, 3 ) );
+    CookingFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( 4 ) );
+    SW_REQUIRE_EQUAL( 3, fixture._inventory.addItem( kMelon, 3 ) );
 
     sw::AdventureDish dish;
-    SW_EXPECT_TRUE( bench.cook( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_TRUE( fixture.cook( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kFrosted, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_TRUE );
     SW_EXPECT_EQUAL( 2, dish._effectTier );
-    SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( kFrosted ) );
-    SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( kMelon ) );
+    SW_EXPECT_EQUAL( 1, fixture._inventory.getItemCount( kFrosted ) );
+    SW_EXPECT_EQUAL( 1, fixture._inventory.getItemCount( kMelon ) );
 
     // 개수가 다르면 그 레시피가 아니다.
-    SW_EXPECT_TRUE( bench.cook( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_TRUE( fixture.cook( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_FALSE );
-    SW_EXPECT_EQUAL( 0, bench._inventory.getItemCount( kMelon ) );
+    SW_EXPECT_EQUAL( 0, fixture._inventory.getItemCount( kMelon ) );
 }
 
 /**
@@ -217,31 +217,31 @@ SW_TEST_CASE( AdventureCookingTest, CookUsesAnExactRecipe )
  */
 SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
 {
-    CookingFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( 6 ) );
-    SW_REQUIRE_EQUAL( 5, bench._inventory.addItem( kApple, 5 ) );
-    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( kMelon, 1 ) );
-    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( kPepper, 1 ) );
+    CookingFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( 6 ) );
+    SW_REQUIRE_EQUAL( 5, fixture._inventory.addItem( kApple, 5 ) );
+    SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kMelon, 1 ) );
+    SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kPepper, 1 ) );
 
     sw::AdventureDish dish;
-    SW_EXPECT_TRUE( bench.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_TRUE( fixture.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
-    SW_EXPECT_EQUAL( 4, bench._inventory.getItemCount( kApple ) );
+    SW_EXPECT_EQUAL( 4, fixture._inventory.getItemCount( kApple ) );
 
-    SW_EXPECT_TRUE( bench.cook( { kApple, kApple }, dish ) == sw::AdventureCookResult::Ok ); // 작업대가 Anvil 인 레시피는 보지 않는다
+    SW_EXPECT_TRUE( fixture.cook( { kApple, kApple }, dish ) == sw::AdventureCookResult::Ok ); // 작업대가 Anvil 인 레시피는 보지 않는다
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
-    SW_EXPECT_EQUAL( 2, bench._inventory.getItemCount( kApple ) );
+    SW_EXPECT_EQUAL( 2, fixture._inventory.getItemCount( kApple ) );
 
-    bench._crafter->learnRecipe( sw::hashed_string( "secretPie" ) );
-    SW_EXPECT_TRUE( bench.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
+    fixture._crafter->learnRecipe( sw::hashed_string( "secretPie" ) );
+    SW_EXPECT_TRUE( fixture.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kPie, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_TRUE );
 
-    SW_EXPECT_TRUE( bench.cook( { kMelon, kPepper }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_TRUE( fixture.cook( { kMelon, kPepper }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kDubious, dish._itemID );
     SW_EXPECT_TRUE( dish._bNamedRecipe == SW_FALSE );
-    SW_EXPECT_EQUAL( 0, bench._inventory.getItemCount( kFusion ) );
-    SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( kDubious ) );
+    SW_EXPECT_EQUAL( 0, fixture._inventory.getItemCount( kFusion ) );
+    SW_EXPECT_EQUAL( 1, fixture._inventory.getItemCount( kDubious ) );
 }
 
 /**
@@ -250,22 +250,22 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
 SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
 {
     (void)sw::test::declareTestTag( "Test.Produce" );
-    CookingFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( 4 ) );
-    SW_REQUIRE_TRUE( bench._items.loadFromDetachedText( R"(<ItemCatalog>
+    CookingFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( 4 ) );
+    SW_REQUIRE_TRUE( fixture._items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item><Item id="spice" maxStack="5" tags="Test.Produce"/>
   <Item id="simmeredDish" maxStack="5"/><Item id="pie" maxStack="5"/>
 </ItemCatalog>)",
                                                         "items" ) );
-    SW_REQUIRE_TRUE( bench._recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="spicedPie" station="CookingPot"><In item="apple"/><InTag tag="Test.Produce"/><Out item="pie"/></Recipe></RecipeCatalog>)", "recipes" ) );
+    SW_REQUIRE_TRUE( fixture._recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="spicedPie" station="CookingPot"><In item="apple"/><InTag tag="Test.Produce"/><Out item="pie"/></Recipe></RecipeCatalog>)", "recipes" ) );
     const sw::hashed_string taggedItem{ "spice" };
-    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( kApple, 1 ) );
-    SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( taggedItem, 1 ) );
+    SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( kApple, 1 ) );
+    SW_REQUIRE_EQUAL( 1, fixture._inventory.addItem( taggedItem, 1 ) );
 
     sw::AdventureDish dish;
-    SW_EXPECT_TRUE( bench.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
+    SW_EXPECT_TRUE( fixture.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
-    SW_EXPECT_EQUAL( 1, bench._inventory.getItemCount( taggedItem ) );
+    SW_EXPECT_EQUAL( 1, fixture._inventory.getItemCount( taggedItem ) );
 }
 
 /**

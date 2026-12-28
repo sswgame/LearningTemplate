@@ -188,7 +188,7 @@ namespace sw
             template <typename TMap, typename TTypePointer>
             static void appendAliveTypes( const TMap& typeMap, vector<TTypePointer>& outTypes )
             {
-                for ( [[maybe_unused]] const auto& [fqn, pInfo] : typeMap )
+                for ( [[maybe_unused]] const auto& [fullyQualifiedName, pInfo] : typeMap )
                 {
                     if ( pInfo->isAlive() )
                         outTypes.push_back( pInfo.get() );
@@ -298,8 +298,8 @@ namespace sw
         const hashed_string canonicalKey =
             stored._fullyQualifiedName.empty() == false ? stored._fullyQualifiedName : stored._name;
 
-        auto existingIt = _fqnToClassType.find( canonicalKey );
-        if ( existingIt != _fqnToClassType.end() )
+        auto existingIt = _fullyQualifiedNameToClassType.find( canonicalKey );
+        if ( existingIt != _fullyQualifiedNameToClassType.end() )
             stored._typeID = existingIt->second->_typeID;
         else
             stored._typeID = s_typeIDCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
@@ -312,7 +312,7 @@ namespace sw
         // 옛 내용을 끝까지 보고, 낡음은 살아 있음 · 내용 세대(`PropertyHandle`)로 안다. 이름 조회 · 세대를 담은 캐시(`TypeLookupCache`)는 세대가 올라
         // 새 객체를 찾고, 자손의 부모 링크는 아래에서 이 타입과 자손을 다시 이을 때 새 객체로 바뀐다(배치 안이면 배치 끝이).
         // 언리얼 핫 리로드도 새 `UClass` 를 만들고 옛 것(REINST_)을 남겨 둔다.
-        if ( existingIt != _fqnToClassType.end() )
+        if ( existingIt != _fullyQualifiedNameToClassType.end() )
         {
             unique_ptr<TypeInfo>& pSlot = existingIt->second;
             pSlot->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
@@ -321,34 +321,34 @@ namespace sw
         }
         else
         {
-            _fqnToClassType.emplace( canonicalKey, make_unique<TypeInfo>( std::move( stored ) ) );
+            _fullyQualifiedNameToClassType.emplace( canonicalKey, make_unique<TypeInfo>( std::move( stored ) ) );
         }
         string wireNameClash;
         assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeCategory::Class, wireNameClash );
-        const TypeInfo* const pRegistered = _fqnToClassType.find( canonicalKey )->second.get();
-        hashed_string         shadowedFqn;
+        const TypeInfo* const pRegistered = _fullyQualifiedNameToClassType.find( canonicalKey )->second.get();
+        hashed_string         shadowedFullyQualifiedName;
         if ( shortName.empty() == false && shortName != canonicalKey )
         {
             // 짧은 이름이 이미 다른 살아 있는 타입을 가리키면 겹침이다. 씬, 프리팹, `addComponentByName` 은 짧은 이름으로 찾는다.
             // 나중 것을 거절하고 먼저 것을 둔다(`RegistrationList::add` 와 같은 규칙). 핫 리로드는 옛 이미지의 타입을 내린 뒤(`unregisterTypesByModule` 이 죽은 판으로 두고
             // 이름을 지운다) 새 이미지의 타입을 올리므로, 네임스페이스를 옮긴 새 판도 짧은 이름을 이어받는다(언리얼 핫 리로드의 새 `UClass` 처럼).
-            const auto previousIt = _aliasToFqn.find( shortName );
-            if ( previousIt != _aliasToFqn.end() && previousIt->second != canonicalKey )
+            const auto previousIt = _aliasToFullyQualifiedName.find( shortName );
+            if ( previousIt != _aliasToFullyQualifiedName.end() && previousIt->second != canonicalKey )
             {
-                const auto previousTypeIt = _fqnToClassType.find( previousIt->second );
-                if ( previousTypeIt != _fqnToClassType.end() && previousTypeIt->second->isAlive() )
-                    shadowedFqn = previousIt->second;
+                const auto previousTypeIt = _fullyQualifiedNameToClassType.find( previousIt->second );
+                if ( previousTypeIt != _fullyQualifiedNameToClassType.end() && previousTypeIt->second->isAlive() )
+                    shadowedFullyQualifiedName = previousIt->second;
             }
-            if ( shadowedFqn.empty() )
+            if ( shadowedFullyQualifiedName.empty() )
             {
-                _aliasToFqn.insert_or_assign( shortName, canonicalKey );
+                _aliasToFullyQualifiedName.insert_or_assign( shortName, canonicalKey );
                 assignWireTypeNameLocked( shortName, canonicalName, WireTypeCategory::Class, wireNameClash );
             }
         }
         // 테이블이 바뀌었으니 세대를 올린다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를 다음 조회가 다시 찾는다.
         // 그 세대가 이 내용의 세대다 — 다시 등록하면 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡는다.
-        const uint32 contentGeneration                                   = s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel ) + 1;
-        _fqnToClassType.find( canonicalKey )->second->_contentGeneration = contentGeneration;
+        const uint32 contentGeneration                                                  = s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel ) + 1;
+        _fullyQualifiedNameToClassType.find( canonicalKey )->second->_contentGeneration = contentGeneration;
 
         // 사슬이 바뀌었을 수 있다 — 재등록은 부모를 바꿀 수 있고, 새 타입은 누군가의 비어 있던 부모일 수 있다. 그 타입과 자손만 비우고 다시 짓는다.
         // 배치 안이면 모아 두고 배치 끝이 한 번에 찾는다(등록마다 찾으면 배치가 O(타입²) 이다).
@@ -367,11 +367,11 @@ namespace sw
         lock.unlock();
         rebuildAffected( affectedList );
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false )
+        if ( shadowedFullyQualifiedName.empty() == false )
         {
             SW_LOG_ERROR_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' already means %# - %# is reachable only by its full name; short names must be unique "
                                                                   "(scenes, prefabs and addComponentByName look types up by them)",
-                             shortName.c_str(), shadowedFqn.c_str(), canonicalKey.c_str() );
+                             shortName.c_str(), shadowedFullyQualifiedName.c_str(), canonicalKey.c_str() );
         }
     }
 
@@ -434,7 +434,7 @@ namespace sw
 
         // 같은 FQN 이면 새 객체로 판을 바꾼다(`registerClass` 와 같은 규칙) — 옛 객체에 덮어쓰면 잠금 없이 든 포인터로 이름 표를 읽던 스레드가 옮겨지는 맵을 본다.
         // 옛 판은 내용 그대로 레지스트리가 사는 동안 남고, 그 판을 가리키던 이름 · 별칭은 새 판으로 옮긴다(세대를 담은 캐시 `EnumNameCache` 는 세대가 올라 다시 찾는다).
-        unique_ptr<EnumInfo>& pOwned   = _fqnToEnum[enumName];
+        unique_ptr<EnumInfo>& pOwned   = _fullyQualifiedNameToEnum[enumName];
         EnumInfo* const       pRetired = pOwned.get();
         TypeRegistryInternal::replaceRetiring( pOwned, make_unique<EnumInfo>( std::move( info ) ), _retiredEnums );
         EnumInfo* pEnumInfo = pOwned.get();
@@ -449,14 +449,14 @@ namespace sw
         _nameToEnum.insert_or_assign( pEnumInfo->_fullyQualifiedName, pEnumInfo );
         string wireNameClash;
         assignWireTypeNameLocked( pEnumInfo->_fullyQualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
-        hashed_string shadowedFqn;
+        hashed_string shadowedFullyQualifiedName;
         if ( pEnumInfo->_name.empty() == false && pEnumInfo->_name != pEnumInfo->_fullyQualifiedName )
         {
             // 타입과 같은 규칙이다. 짧은 이름이 다른 enum 을 가리키고 있으면 먼저 것을 둔다(에셋의 enum 필드는 짧은 이름으로 찾기도 한다).
             const auto previousIt = _nameToEnum.find( pEnumInfo->_name );
             if ( previousIt != _nameToEnum.end() && previousIt->second != pEnumInfo )
-                shadowedFqn = previousIt->second->_fullyQualifiedName;
-            if ( shadowedFqn.empty() )
+                shadowedFullyQualifiedName = previousIt->second->_fullyQualifiedName;
+            if ( shadowedFullyQualifiedName.empty() )
             {
                 _nameToEnum.insert_or_assign( pEnumInfo->_name, pEnumInfo );
                 assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
@@ -467,10 +467,10 @@ namespace sw
 
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false )
+        if ( shadowedFullyQualifiedName.empty() == false )
         {
             SW_LOG_ERROR_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' already means %# - %# is reachable only by its full name; short names must be unique",
-                             shortName.c_str(), shadowedFqn.c_str(), enumName.c_str() );
+                             shortName.c_str(), shadowedFullyQualifiedName.c_str(), enumName.c_str() );
         }
         if ( bNameClash )
         {
@@ -555,16 +555,16 @@ namespace sw
         }
     }
 
-    TypeInfo* TypeRegistry::findTypeLocked( const hashed_string& nameOrFqn, const bool bIncludeDead ) const
+    TypeInfo* TypeRegistry::findTypeLocked( const hashed_string& nameOrFullyQualifiedName, const bool bIncludeDead ) const
     {
-        auto it = _fqnToClassType.find( nameOrFqn );
-        if ( it == _fqnToClassType.end() )
+        auto it = _fullyQualifiedNameToClassType.find( nameOrFullyQualifiedName );
+        if ( it == _fullyQualifiedNameToClassType.end() )
         {
-            const auto aliasIt = _aliasToFqn.find( nameOrFqn );
-            if ( aliasIt == _aliasToFqn.end() )
+            const auto aliasIt = _aliasToFullyQualifiedName.find( nameOrFullyQualifiedName );
+            if ( aliasIt == _aliasToFullyQualifiedName.end() )
                 return nullptr;
-            it = _fqnToClassType.find( aliasIt->second );
-            if ( it == _fqnToClassType.end() )
+            it = _fullyQualifiedNameToClassType.find( aliasIt->second );
+            if ( it == _fullyQualifiedNameToClassType.end() )
                 return nullptr;
         }
         return bIncludeDead || it->second->isAlive() ? it->second.get() : nullptr;
@@ -575,16 +575,16 @@ namespace sw
         const unordered_set<const TypeInfo*>& rootSet = roots._typeSet;
         if ( rootSet.empty() )
             return;
-        for ( [[maybe_unused]] const auto& [fqn, pInfo] : _fqnToClassType )
+        for ( [[maybe_unused]] const auto& [fullyQualifiedName, pInfo] : _fullyQualifiedNameToClassType )
         {
             if ( pInfo->isAlive() == false )
                 continue;
             // 부모 이름을 따라 올라가며 바뀐 타입을 만나는지 본다. 묘비도 따라간다(해제가 내려가는 타입의 자손을 찾는다). 순환은 깊이 상한에서 끊긴다.
             const TypeInfo* pCurrent  = pInfo.get();
             bool            bAffected = ContainerUtil::contains( rootSet, pCurrent );
-            for ( uint32 depth = 0; bAffected == false && depth < constant::reflection::kParentChainLimits._maxDepth && pCurrent->_parentFQN.empty() == false; ++depth )
+            for ( uint32 depth = 0; bAffected == false && depth < constant::reflection::kParentChainLimits._maxDepth && pCurrent->_parentFullyQualifiedName.empty() == false; ++depth )
             {
-                pCurrent = findTypeLocked( pCurrent->_parentFQN, true );
+                pCurrent = findTypeLocked( pCurrent->_parentFullyQualifiedName, true );
                 if ( pCurrent == nullptr )
                     break;
                 bAffected = ContainerUtil::contains( rootSet, pCurrent );
@@ -601,7 +601,7 @@ namespace sw
         // 언리얼(`UStruct::ReinitializeBaseChainArray` 는 링크 때 쓰기 쪽이 짓고 `IsChildOf` 는 읽기만) · Godot(`ClassDB` 쓰기 잠금 안에서 상속 기록)과 같은 자리다.
         for ( TypeInfo* pType : types )
         {
-            const TypeInfo* pParent = pType->_parentFQN.empty() ? nullptr : findTypeLocked( pType->_parentFQN, false );
+            const TypeInfo* pParent = pType->_parentFullyQualifiedName.empty() ? nullptr : findTypeLocked( pType->_parentFullyQualifiedName, false );
             pType->linkParentType( pParent );
         }
         // 표는 부모 링크가 모두 바뀐 뒤에 짓는다. 표는 사슬 끝까지 따라가고, 사슬 걷기(`getParentType`)는 레지스트리 타입에서 잠그지 않는다.
@@ -637,7 +637,7 @@ namespace sw
         // 부모 링크 · 조상 표 · 상속 목록 · 판정은 잠금 안에서 이미 바꿨다(`relinkAffectedLocked`). 여기는 잠금 밖에서만 할 수 있는 것 — 로그다.
         for ( const TypeInfo* pType : types )
         {
-            if ( pType->_parentFQN.empty() == false && pType->getTypeChain().isLoop() )
+            if ( pType->_parentFullyQualifiedName.empty() == false && pType->getTypeChain().isLoop() )
                 SW_LOG_ERROR_ID( "Reflection.ParentChainLoop", "Reflection parent chain loops at '%#' - returning own properties only.", pType->_fullyQualifiedName.c_str() );
         }
         reportHiddenBaseProperties( types );
@@ -716,13 +716,13 @@ namespace sw
         }
     }
 
-    string TypeRegistry::describeType( const hashed_string& nameOrFqn ) const
+    string TypeRegistry::describeType( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        const TypeInfo* pType = findType( nameOrFqn );
+        const TypeInfo* pType = findType( nameOrFullyQualifiedName );
         if ( pType == nullptr )
         {
             StringBuilder<constant::buffer::kMax256> missing;
-            missing.appendFormat( "TYPE '%#' is not registered (no REFLECT, its module is not loaded, or a typo)\n", nameOrFqn.c_str() );
+            missing.appendFormat( "TYPE '%#' is not registered (no REFLECT, its module is not loaded, or a typo)\n", nameOrFullyQualifiedName.c_str() );
             return missing.toString();
         }
 
@@ -730,7 +730,7 @@ namespace sw
         const TypeChain     chains           = pType->getTypeChain();
         const TypeInfo&     chainEnd         = *chains[chains.size() - 1];
         const bool          bChainCut        = chains.isLoop() || chains._bCapped != SW_FALSE;
-        const hashed_string unresolvedParent = bChainCut ? hashed_string{} : chainEnd._parentFQN;
+        const hashed_string unresolvedParent = bChainCut ? hashed_string{} : chainEnd._parentFullyQualifiedName;
 
         StringBuilder<constant::buffer::kMax8192> out;
         out.appendFormat( "TYPE %# (module %#, %# bytes%#)\n", pType->_fullyQualifiedName.c_str(),
@@ -805,13 +805,13 @@ namespace sw
         return out.toString();
     }
 
-    string TypeRegistry::describeEnum( const hashed_string& nameOrFqn ) const
+    string TypeRegistry::describeEnum( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        const EnumInfo* pEnum = findEnum( nameOrFqn );
+        const EnumInfo* pEnum = findEnum( nameOrFullyQualifiedName );
         if ( pEnum == nullptr )
         {
             StringBuilder<constant::buffer::kMax256> missing;
-            missing.appendFormat( "ENUM '%#' is not registered (no ENUM(), its module is not loaded, or a typo)\n", nameOrFqn.c_str() );
+            missing.appendFormat( "ENUM '%#' is not registered (no ENUM(), its module is not loaded, or a typo)\n", nameOrFullyQualifiedName.c_str() );
             return missing.toString();
         }
 
@@ -846,7 +846,7 @@ namespace sw
         // 내려가는 타입의 자손(다른 모듈)을 묘비로 바꾸기 전에 찾는다 — 그 자손만 상속 캐시(내려가는 모듈의 접근자를 가리킨다)를 버리고 다시 짓는다.
         TypeInvalidationRoots           unloading;
         unordered_set<const TypeInfo*>& unloadingSet = unloading._typeSet;
-        for ( [[maybe_unused]] const auto& [fqn, pInfo] : _fqnToClassType )
+        for ( [[maybe_unused]] const auto& [fullyQualifiedName, pInfo] : _fullyQualifiedNameToClassType )
         {
             if ( pInfo->_moduleName == hashModule && pInfo->isAlive() )
                 unloadingSet.insert( pInfo.get() );
@@ -861,13 +861,13 @@ namespace sw
         // 다시 로드되면 새 객체가 서고 묘비는 물러난 판으로 남는다(`registerClass`).
         // 해시 표는 내려가는 이름만 뺀다. 남은 이름 전체로 다시 지으면 모듈 하나 내리기가 모든 타입 수에 비례하고, 종료는 모듈 수만큼 그것을 되풀이했다.
         // 다시 지을 때만 들던 경우는 충돌로 거절된 이름이 비는 해시를 얻는 것뿐인데, 그 거절은 등록에서 이미 오류다(`Reflection.TypeNameHashClash`).
-        for ( auto& [fqn, pInfo] : _fqnToClassType )
+        for ( auto& [fullyQualifiedName, pInfo] : _fullyQualifiedNameToClassType )
         {
             // 살아서 내려가는 판만 본다(위에서 모은 이 모듈의 살아 있는 타입). 이미 묘비였던 판은 앞선 내리기가 이름을 빼고 비웠다 — 다시 비우면
             // 상속 목록의 발행을 거뒀다가 다시 내는 사이, 묘비 포인터를 든 읽기가 "짓지 않았다" 를 본다.
             if ( ContainerUtil::contains( unloadingSet, pInfo.get() ) == false )
                 continue;
-            (void)removeWireTypeNameLocked( fqn, WireTypeCategory::Class );
+            (void)removeWireTypeNameLocked( fullyQualifiedName, WireTypeCategory::Class );
             // 내용은 지금 비운다. 모듈 코드를 가리키는 델리게이트를 모듈이 언로드된 뒤에 파괴하면 안 된다.
             pInfo->clearContent();
             pInfo->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
@@ -882,13 +882,13 @@ namespace sw
         }
 
         // 사라진 타입을 가리키던 별칭도 같이 정리한다. 남겨 두면 조회가 빈 항목을 따라가 nullptr 를 반환한다.
-        for ( auto it = _aliasToFqn.begin(); it != _aliasToFqn.end(); )
+        for ( auto it = _aliasToFullyQualifiedName.begin(); it != _aliasToFullyQualifiedName.end(); )
         {
-            const auto typeIt = _fqnToClassType.find( it->second );
-            if ( typeIt == _fqnToClassType.end() || typeIt->second->isAlive() == false )
+            const auto typeIt = _fullyQualifiedNameToClassType.find( it->second );
+            if ( typeIt == _fullyQualifiedNameToClassType.end() || typeIt->second->isAlive() == false )
             {
                 (void)removeWireTypeNameLocked( it->first, WireTypeCategory::Class );
-                it = _aliasToFqn.erase( it );
+                it = _aliasToFullyQualifiedName.erase( it );
             }
             else
             {
@@ -896,7 +896,7 @@ namespace sw
             }
         }
 
-        // enum 은 이름만 정리한다. 객체는 `_fqnToEnum` 에 남는다(묘비). 반환한 포인터가 허공을 가리키지 않고, 다시 로드되면 그 위치에 덮어쓴다.
+        // enum 은 이름만 정리한다. 객체는 `_fullyQualifiedNameToEnum` 에 남는다(묘비). 반환한 포인터가 허공을 가리키지 않고, 다시 로드되면 그 위치에 덮어쓴다.
         // 묘비의 이름 목록(`_denseNames`, `_valueToName`)은 `EnumInfo` 가 가진 intern 된 이름이라 모듈 해제와 무관하게 그대로 둔다.
         for ( auto it = _nameToEnum.begin(); it != _nameToEnum.end(); )
         {
@@ -930,17 +930,17 @@ namespace sw
 
         // pCanonicalName 자체가 짧은 이름(별칭)일 수 있으므로 FQN 까지 한 번 더 따라간다.
         hashed_string canonicalKey{ pCanonicalName };
-        const auto    directIt = _fqnToClassType.find( canonicalKey );
-        if ( directIt == _fqnToClassType.end() || directIt->second->isAlive() == false )
+        const auto    directIt = _fullyQualifiedNameToClassType.find( canonicalKey );
+        if ( directIt == _fullyQualifiedNameToClassType.end() || directIt->second->isAlive() == false )
         {
-            const auto redirectIt = _aliasToFqn.find( canonicalKey );
-            if ( redirectIt == _aliasToFqn.end() )
+            const auto redirectIt = _aliasToFullyQualifiedName.find( canonicalKey );
+            if ( redirectIt == _aliasToFullyQualifiedName.end() )
                 return;
             canonicalKey = redirectIt->second;
         }
 
-        const auto typeIt = _fqnToClassType.find( canonicalKey );
-        if ( typeIt == _fqnToClassType.end() || typeIt->second->isAlive() == false )
+        const auto typeIt = _fullyQualifiedNameToClassType.find( canonicalKey );
+        if ( typeIt == _fullyQualifiedNameToClassType.end() || typeIt->second->isAlive() == false )
             return;
 
         // insert_or_assign: 핫 리로드로 다시 등록할 때 옛 별칭이 남지 않게 한다.
@@ -950,21 +950,21 @@ namespace sw
 
         // 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않는다 — 예전에는 조용히 덮어, 그 옛 이름으로 저장된 씬 · 세이브가 다른 타입으로 풀렸다.
         // 같은 타입으로 다시 거는 것(핫 리로드)과 내려간 타입(묘비)의 이름을 이어받는 것은 그대로 받는다.
-        const auto previousAliasIt = _aliasToFqn.find( aliasHash );
-        if ( previousAliasIt != _aliasToFqn.end() && previousAliasIt->second != canonicalKey )
+        const auto previousAliasIt = _aliasToFullyQualifiedName.find( aliasHash );
+        if ( previousAliasIt != _aliasToFullyQualifiedName.end() && previousAliasIt->second != canonicalKey )
         {
-            const auto previousTypeIt = _fqnToClassType.find( previousAliasIt->second );
-            if ( previousTypeIt != _fqnToClassType.end() && previousTypeIt->second->isAlive() )
+            const auto previousTypeIt = _fullyQualifiedNameToClassType.find( previousAliasIt->second );
+            if ( previousTypeIt != _fullyQualifiedNameToClassType.end() && previousTypeIt->second->isAlive() )
             {
-                const hashed_string previousFqn = previousAliasIt->second;
+                const hashed_string previousFullyQualifiedName = previousAliasIt->second;
                 lock.unlock();
                 SW_LOG_ERROR_ID( "Reflection.TypeAliasConflict", "Type alias '%#' already names the live type '%#' - refused to point it at '%#'; rename one of the aliases",
-                                 pAliasName, previousFqn.c_str(), canonicalKey.c_str() );
+                                 pAliasName, previousFullyQualifiedName.c_str(), canonicalKey.c_str() );
                 return;
             }
         }
 
-        _aliasToFqn.insert_or_assign( aliasHash, canonicalKey );
+        _aliasToFullyQualifiedName.insert_or_assign( aliasHash, canonicalKey );
         string wireNameClash;
         assignWireTypeNameLocked( aliasHash, canonicalName, WireTypeCategory::Class, wireNameClash );
         // 별칭이 생기면 같은 이름의 답이 nullptr 에서 타입으로 바뀔 수 있다.
@@ -974,7 +974,7 @@ namespace sw
         if ( qualified.empty() == false )
         {
             const hashed_string qualifiedHash{ qualified.c_str() };
-            _aliasToFqn.insert_or_assign( qualifiedHash, canonicalKey );
+            _aliasToFullyQualifiedName.insert_or_assign( qualifiedHash, canonicalKey );
             assignWireTypeNameLocked( qualifiedHash, canonicalName, WireTypeCategory::Class, wireNameClash );
         }
 
@@ -1015,10 +1015,10 @@ namespace sw
         const auto previousIt = _nameToEnum.find( aliasName );
         if ( previousIt != _nameToEnum.end() && previousIt->second->_fullyQualifiedName != pEnumInfo->_fullyQualifiedName )
         {
-            const hashed_string previousFqn = previousIt->second->_fullyQualifiedName;
+            const hashed_string previousFullyQualifiedName = previousIt->second->_fullyQualifiedName;
             lock.unlock();
             SW_LOG_ERROR_ID( "Reflection.EnumAliasConflict", "Enum alias '%#' already names the enum '%#' - refused to point it at '%#'; rename one of the aliases",
-                             pAliasName, previousFqn.c_str(), pCanonicalName );
+                             pAliasName, previousFullyQualifiedName.c_str(), pCanonicalName );
             return;
         }
 
@@ -1039,11 +1039,11 @@ namespace sw
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
     }
 
-    const TypeInfo* TypeRegistry::findType( const hashed_string& nameOrFqn ) const
+    const TypeInfo* TypeRegistry::findType( const hashed_string& nameOrFullyQualifiedName ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         // 해제된 타입(모듈 해제, 묘비)은 없는 것으로 답한다. 객체는 남아 있어도 이름 조회는 살아 있는 것만 반환한다.
-        return findTypeLocked( nameOrFqn, false );
+        return findTypeLocked( nameOrFullyQualifiedName, false );
     }
 
     const atomic<uint32>& TypeTableGeneration::getCounter()
@@ -1051,12 +1051,12 @@ namespace sw
         return s_typeTableGeneration;
     }
 
-    const TypeInfo* TypeLookupCache::findSlow( const utf8* pFqn ) const
+    const TypeInfo* TypeLookupCache::findSlow( const utf8* pFullyQualifiedName ) const
     {
-        return findSlow( hashed_string{ pFqn } );
+        return findSlow( hashed_string{ pFullyQualifiedName } );
     }
 
-    const TypeInfo* TypeLookupCache::findSlow( const hashed_string& fqn ) const
+    const TypeInfo* TypeLookupCache::findSlow( const hashed_string& fullyQualifiedName ) const
     {
         // 레지스트리가 아직 없으면 칸을 건드리지 않고 nullptr 를 반환한다(다음 호출이 다시 본다).
         const TypeRegistry* const pRegistry = TypeRegistry::findBound();
@@ -1065,38 +1065,38 @@ namespace sw
         // 세대는 찾기 전에 읽는다. 찾는 사이 등록이 끼면 옛 세대가 남아 다음 호출이 다시 찾는다(그 반대는 없다).
         _pGenerationCounter.store( &s_typeTableGeneration, std::memory_order_release );
         const uint32    generation = s_typeTableGeneration.load( std::memory_order_acquire );
-        const TypeInfo* pFound     = pRegistry->findType( fqn );
+        const TypeInfo* pFound     = pRegistry->findType( fullyQualifiedName );
         // 해제된 타입(묘비)은 "없음" 으로 적는다 — 적중 경로(`tryGetCached`)가 `isAlive` 를 보지 않는다. 되살림은 세대를 올려 다시 찾게 한다.
         const TypeInfo* pType = pFound != nullptr && pFound->isAlive() ? pFound : nullptr;
         _slot.set( generation, pType );
         return pType;
     }
 
-    const EnumInfo* TypeRegistry::findEnum( const hashed_string& nameOrFqn ) const
+    const EnumInfo* TypeRegistry::findEnum( const hashed_string& nameOrFullyQualifiedName ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        auto                           it = _nameToEnum.find( nameOrFqn );
+        auto                           it = _nameToEnum.find( nameOrFullyQualifiedName );
         return it != _nameToEnum.end() ? it->second : nullptr;
     }
 
-    const EnumInfo* TypeRegistry::findEnumByTypeFqn( const hashed_string& fqn ) const
+    const EnumInfo* TypeRegistry::findEnumByTypeFullyQualifiedName( const hashed_string& fullyQualifiedName ) const
     {
-        const EnumInfo* pInfo = findEnum( fqn );
+        const EnumInfo* pInfo = findEnum( fullyQualifiedName );
         if ( pInfo != nullptr )
             return pInfo;
-        const utf8* pCstr = fqn.c_str();
+        const utf8* pCstr = fullyQualifiedName.c_str();
         if ( pCstr == nullptr || *pCstr == 0 )
             return nullptr;
-        const string_view fqnView{ pCstr };
-        const string_view leaf = ReflectionNameUtil::getScopeLeaf( fqnView );
-        if ( leaf.size() == fqnView.size() )
+        const string_view fullyQualifiedNameView{ pCstr };
+        const string_view leaf = ReflectionNameUtil::getScopeLeaf( fullyQualifiedNameView );
+        if ( leaf.size() == fullyQualifiedNameView.size() )
             return nullptr; // 범위가 없다. 위에서 이미 그 이름으로 찾았다
         const EnumInfo* pLeafInfo = findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );
         if ( pLeafInfo == nullptr )
             return nullptr;
         // 짧은 이름은 먼저 등록한 열거형 하나를 가리킨다. 앞 범위만 덜 적은 이름이면 받고, 다른 이름공간의 같은 이름이면 그 열거형의 값 · 크기로 읽지 않게 버린다.
-        const string_view foundFqn  = pLeafInfo->_fullyQualifiedName.view();
-        const bool        bSameEnum = TypeRegistryInternal::isScopeSuffix( foundFqn, fqnView ) || TypeRegistryInternal::isScopeSuffix( fqnView, foundFqn );
+        const string_view foundFullyQualifiedName = pLeafInfo->_fullyQualifiedName.view();
+        const bool        bSameEnum               = TypeRegistryInternal::isScopeSuffix( foundFullyQualifiedName, fullyQualifiedNameView ) || TypeRegistryInternal::isScopeSuffix( fullyQualifiedNameView, foundFullyQualifiedName );
         return bSameEnum ? pLeafInfo : nullptr;
     }
 
@@ -1111,7 +1111,7 @@ namespace sw
     {
         vector<const TypeInfo*>        types;
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        TypeRegistryInternal::appendAliveTypes( _fqnToClassType, types );
+        TypeRegistryInternal::appendAliveTypes( _fullyQualifiedNameToClassType, types );
         return types;
     }
 
@@ -1119,7 +1119,7 @@ namespace sw
     {
         vector<const EnumInfo*>        enums;
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        enums.reserve( _fqnToEnum.size() );
+        enums.reserve( _fullyQualifiedNameToEnum.size() );
         for ( const auto& [key, pEnumInfo] : _nameToEnum )
         {
             if ( key == pEnumInfo->_fullyQualifiedName )
@@ -1141,11 +1141,11 @@ namespace sw
         return results;
     }
 
-    hashed_string TypeRegistry::canonicalTypeName( const hashed_string& nameOrFqn ) const
+    hashed_string TypeRegistry::canonicalTypeName( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        const TypeInfo* pInfo = findType( nameOrFqn );
+        const TypeInfo* pInfo = findType( nameOrFullyQualifiedName );
         if ( pInfo == nullptr )
-            return nameOrFqn;
+            return nameOrFullyQualifiedName;
         return pInfo->getCanonicalName();
     }
 
@@ -1155,9 +1155,9 @@ namespace sw
         { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
     }
 
-    const TypeInfo* TypeRegistry::findStructType( const hashed_string& nameOrFqn ) const
+    const TypeInfo* TypeRegistry::findStructType( const hashed_string& nameOrFullyQualifiedName ) const
     {
-        return makeResolver().findStructType( nameOrFqn );
+        return makeResolver().findStructType( nameOrFullyQualifiedName );
     }
 
     template <typename TDesc>

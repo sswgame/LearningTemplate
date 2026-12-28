@@ -130,22 +130,22 @@ namespace
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, DamageIsRejectedWhenItShouldNotCount )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2, false ) );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 시작 전
-    bench._match->start();
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2, false ) );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 시작 전
+    fixture._match->start();
 
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 99, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( -1, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, 0.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, -5.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, std::numeric_limits<float32>::quiet_NaN(), sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 1, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 같은 팀
-    SW_EXPECT_NEAR( 100.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 99, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( -1, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, 0.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, -5.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, std::numeric_limits<float32>::quiet_NaN(), sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 1, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 같은 팀
+    SW_EXPECT_NEAR( 100.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
 
-    SW_EXPECT_NEAR( 40.0f, bench._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_NEAR( 60.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
-    SW_EXPECT_NEAR( 10.0f, bench._match->applyDamage( 0, 0, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 자기 자신은 같은 팀이 아니라 받는다
+    SW_EXPECT_NEAR( 40.0f, fixture._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_NEAR( 60.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
+    SW_EXPECT_NEAR( 10.0f, fixture._match->applyDamage( 0, 0, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 자기 자신은 같은 팀이 아니라 받는다
 }
 
 /**
@@ -153,27 +153,27 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DamageIsRejectedWhenItShouldNotCount )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ArmorFiltersDamageUntilDowned )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    sw::BattleRoyalePlayer* pPlayer = bench._match->findPlayerMutable( 0 );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    sw::BattleRoyalePlayer* pPlayer = fixture._match->findPlayerMutable( 0 );
     SW_REQUIRE_NOT_NULL( pPlayer );
     SW_REQUIRE_TRUE( pPlayer->_loadout.tryEquipArmor( sw::hashed_string( "helmet" ) ) );
     SW_REQUIRE_TRUE( pPlayer->_loadout.tryEquipArmor( sw::hashed_string( "vest" ) ) );
 
-    SW_EXPECT_NEAR( 10.0f, bench._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance );
-    SW_EXPECT_NEAR( 10.0f, bench._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance ); // 내구도 30 을 다 썼다
-    SW_EXPECT_TRUE( bench.player( 0 )._loadout.getHelmet().isEmpty() );
-    const sw::vector<sw::BattleRoyaleEvent> brokenList = bench.drainType( EventType::ArmorBroken );
+    SW_EXPECT_NEAR( 10.0f, fixture._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance );
+    SW_EXPECT_NEAR( 10.0f, fixture._match->applyDamage( 0, 2, 20.0f, sw::BattleRoyaleHitZone::Head ), kMatchTolerance ); // 내구도 30 을 다 썼다
+    SW_EXPECT_TRUE( fixture.player( 0 )._loadout.getHelmet().isEmpty() );
+    const sw::vector<sw::BattleRoyaleEvent> brokenList = fixture.drainType( EventType::ArmorBroken );
     SW_REQUIRE_EQUAL( size_t( 1 ), brokenList.size() );
     SW_EXPECT_EQUAL( static_cast<int32>( sw::BattleRoyaleHitZone::Head ), brokenList[0]._value );
     SW_EXPECT_TRUE( brokenList[0]._other == 2 );
 
-    SW_EXPECT_NEAR( 30.0f, bench._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance );
-    SW_EXPECT_NEAR( 50.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
-    (void)bench._match->applyDamage( 0, 2, 1000.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_NEAR( 8.0f, bench._match->applyDamage( 0, 2, 8.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance ); // 조끼를 지나지 않는다
-    SW_EXPECT_NEAR( 42.0f, bench.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance );
+    SW_EXPECT_NEAR( 30.0f, fixture._match->applyDamage( 0, 2, 40.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance );
+    SW_EXPECT_NEAR( 50.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
+    (void)fixture._match->applyDamage( 0, 2, 1000.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_NEAR( 8.0f, fixture._match->applyDamage( 0, 2, 8.0f, sw::BattleRoyaleHitZone::Body ), kMatchTolerance ); // 조끼를 지나지 않는다
+    SW_EXPECT_NEAR( 42.0f, fixture.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance );
 }
 
 /**
@@ -181,29 +181,29 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ArmorFiltersDamageUntilDowned )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, DownedPlayersBleedOutAndCreditTheKnocker )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    SW_EXPECT_EQUAL( 3, bench._match->countRemainingPlayers() );
-    SW_EXPECT_NEAR( 100.0f, bench._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    SW_EXPECT_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_EQUAL( 2, bench.player( 0 )._downedBy );
-    SW_EXPECT_EQUAL( 1, bench.player( 2 )._knocks );
-    SW_EXPECT_EQUAL( 0, bench.player( 2 )._kills );
-    SW_EXPECT_EQUAL( 3, bench._match->countRemainingPlayers() ); // 기절도 남은 인원이다
-    SW_EXPECT_EQUAL( size_t( 1 ), bench.drainType( EventType::PlayerDowned ).size() );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    SW_EXPECT_EQUAL( 3, fixture._match->countRemainingPlayers() );
+    SW_EXPECT_NEAR( 100.0f, fixture._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_EQUAL( 2, fixture.player( 0 )._downedBy );
+    SW_EXPECT_EQUAL( 1, fixture.player( 2 )._knocks );
+    SW_EXPECT_EQUAL( 0, fixture.player( 2 )._kills );
+    SW_EXPECT_EQUAL( 3, fixture._match->countRemainingPlayers() ); // 기절도 남은 인원이다
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.drainType( EventType::PlayerDowned ).size() );
 
-    bench.stepFrames( 40 ); // 출혈 체력 50, 초당 10 — 4 초에는 아직 산다
-    SW_EXPECT_TRUE( bench.player( 0 ).isDowned() );
-    bench.stepFrames( 15 );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_EQUAL( 1, bench.player( 2 )._kills );
-    SW_EXPECT_EQUAL( 2, bench._match->countRemainingPlayers() );
-    const sw::vector<sw::BattleRoyaleEvent> killedList = bench.drainType( EventType::PlayerKilled );
+    fixture.stepFrames( 40 ); // 출혈 체력 50, 초당 10 — 4 초에는 아직 산다
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDowned() );
+    fixture.stepFrames( 15 );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_EQUAL( 1, fixture.player( 2 )._kills );
+    SW_EXPECT_EQUAL( 2, fixture._match->countRemainingPlayers() );
+    const sw::vector<sw::BattleRoyaleEvent> killedList = fixture.drainType( EventType::PlayerKilled );
     SW_REQUIRE_EQUAL( size_t( 1 ), killedList.size() );
     SW_EXPECT_TRUE( killedList[0]._player == 0 );
     SW_EXPECT_TRUE( killedList[0]._other == 2 );
     SW_EXPECT_EQUAL( 2, killedList[0]._value );
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 죽은 사람
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 0, 2, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance ); // 죽은 사람
 }
 
 /**
@@ -211,30 +211,30 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DownedPlayersBleedOutAndCreditTheKnocker )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ReviveRestoresTheDownedTeammate )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    SW_EXPECT_FALSE( bench._match->beginRevive( 1, 0 ) ); // 아직 기절하지 않았다
-    (void)bench._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 1, 0 ) ); // 아직 기절하지 않았다
+    (void)fixture._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
 
-    SW_EXPECT_FALSE( bench._match->beginRevive( 2, 0 ) ); // 적
-    SW_EXPECT_FALSE( bench._match->beginRevive( 0, 0 ) ); // 자기 자신
-    SW_EXPECT_FALSE( bench._match->beginRevive( 99, 0 ) );
-    SW_EXPECT_FALSE( bench._match->beginRevive( 1, 99 ) );
-    SW_EXPECT_TRUE( bench._match->beginRevive( 1, 0 ) );
-    SW_EXPECT_FALSE( bench._match->beginRevive( 1, 0 ) ); // 이미 붙었다
-    SW_EXPECT_EQUAL( 0, bench.player( 1 )._revivingTarget );
-    SW_EXPECT_EQUAL( size_t( 1 ), bench.drainType( EventType::ReviveStarted ).size() );
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 2, 0 ) ); // 적
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 0, 0 ) ); // 자기 자신
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 99, 0 ) );
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 1, 99 ) );
+    SW_EXPECT_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    SW_EXPECT_FALSE( fixture._match->beginRevive( 1, 0 ) ); // 이미 붙었다
+    SW_EXPECT_EQUAL( 0, fixture.player( 1 )._revivingTarget );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.drainType( EventType::ReviveStarted ).size() );
 
-    bench.stepFrames( 15 ); // 부활 2 초 중 1.5 초
-    SW_EXPECT_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_NEAR( 50.0f, bench.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance );
+    fixture.stepFrames( 15 ); // 부활 2 초 중 1.5 초
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_NEAR( 50.0f, fixture.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance );
 
-    bench.stepFrames( 10 );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isAlive() );
-    SW_EXPECT_NEAR( 50.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance ); // 최대 × 0.5
-    SW_EXPECT_EQUAL( -1, bench.player( 1 )._revivingTarget );
-    SW_EXPECT_EQUAL( -1, bench.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> revivedList = bench.drainType( EventType::PlayerRevived );
+    fixture.stepFrames( 10 );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isAlive() );
+    SW_EXPECT_NEAR( 50.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance ); // 최대 × 0.5
+    SW_EXPECT_EQUAL( -1, fixture.player( 1 )._revivingTarget );
+    SW_EXPECT_EQUAL( -1, fixture.player( 0 )._downedBy );
+    const sw::vector<sw::BattleRoyaleEvent> revivedList = fixture.drainType( EventType::PlayerRevived );
     SW_REQUIRE_EQUAL( size_t( 1 ), revivedList.size() );
     SW_EXPECT_TRUE( revivedList[0]._player == 0 );
     SW_EXPECT_TRUE( revivedList[0]._other == 1 );
@@ -245,13 +245,13 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReviveRestoresTheDownedTeammate )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, TwoRevivesAreFaster )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 3 ) );
-    (void)bench._match->applyDamage( 0, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench._match->beginRevive( 1, 0 ) );
-    SW_REQUIRE_TRUE( bench._match->beginRevive( 2, 0 ) );
-    bench.stepFrames( 15 ); // 혼자면 2 초가 걸린다
-    SW_EXPECT_TRUE( bench.player( 0 ).isAlive() );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 3 ) );
+    (void)fixture._match->applyDamage( 0, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    SW_REQUIRE_TRUE( fixture._match->beginRevive( 2, 0 ) );
+    fixture.stepFrames( 15 ); // 혼자면 2 초가 걸린다
+    SW_EXPECT_TRUE( fixture.player( 0 ).isAlive() );
 }
 
 /**
@@ -259,31 +259,31 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TwoRevivesAreFaster )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ReviveInterruptions )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    (void)bench._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench._match->beginRevive( 1, 0 ) );
-    bench.stepFrames( 5 );
-    SW_EXPECT_TRUE( bench.player( 0 )._revive.getProgress() > 0.0f );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    (void)fixture._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    fixture.stepFrames( 5 );
+    SW_EXPECT_TRUE( fixture.player( 0 )._revive.getProgress() > 0.0f );
 
-    (void)bench._match->applyDamage( 0, -1, 1.0f, sw::BattleRoyaleHitZone::Limb ); // 환경
-    SW_EXPECT_EQUAL( 1, bench.player( 0 )._revive.getParticipantCount() );
+    (void)fixture._match->applyDamage( 0, -1, 1.0f, sw::BattleRoyaleHitZone::Limb ); // 환경
+    SW_EXPECT_EQUAL( 1, fixture.player( 0 )._revive.getParticipantCount() );
 
-    (void)bench._match->applyDamage( 0, 2, 1.0f, sw::BattleRoyaleHitZone::Limb ); // 적
-    SW_EXPECT_EQUAL( 0, bench.player( 0 )._revive.getParticipantCount() );
-    SW_EXPECT_NEAR( 0.0f, bench.player( 0 )._revive.getProgress(), kMatchTolerance );
-    SW_EXPECT_EQUAL( -1, bench.player( 1 )._revivingTarget );
-    SW_EXPECT_EQUAL( size_t( 1 ), bench.drainType( EventType::ReviveInterrupted ).size() );
+    (void)fixture._match->applyDamage( 0, 2, 1.0f, sw::BattleRoyaleHitZone::Limb ); // 적
+    SW_EXPECT_EQUAL( 0, fixture.player( 0 )._revive.getParticipantCount() );
+    SW_EXPECT_NEAR( 0.0f, fixture.player( 0 )._revive.getProgress(), kMatchTolerance );
+    SW_EXPECT_EQUAL( -1, fixture.player( 1 )._revivingTarget );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.drainType( EventType::ReviveInterrupted ).size() );
 
-    SW_EXPECT_TRUE( bench._match->beginRevive( 1, 0 ) );
-    bench.stepFrames( 5 );
-    bench._match->endRevive( 1 );
-    bench._match->endRevive( 99 ); // 없는 사람은 아무 일도 없다
-    SW_EXPECT_EQUAL( -1, bench.player( 1 )._revivingTarget );
-    SW_EXPECT_NEAR( 0.0f, bench.player( 0 )._revive.getProgress(), kMatchTolerance );
-    const float32 bleedBefore = bench.player( 0 )._healthStateMachine.getDownedHealth();
-    bench.stepFrames( 5 );
-    SW_EXPECT_TRUE( bench.player( 0 )._healthStateMachine.getDownedHealth() < bleedBefore );
+    SW_EXPECT_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    fixture.stepFrames( 5 );
+    fixture._match->endRevive( 1 );
+    fixture._match->endRevive( 99 ); // 없는 사람은 아무 일도 없다
+    SW_EXPECT_EQUAL( -1, fixture.player( 1 )._revivingTarget );
+    SW_EXPECT_NEAR( 0.0f, fixture.player( 0 )._revive.getProgress(), kMatchTolerance );
+    const float32 bleedBefore = fixture.player( 0 )._healthStateMachine.getDownedHealth();
+    fixture.stepFrames( 5 );
+    SW_EXPECT_TRUE( fixture.player( 0 )._healthStateMachine.getDownedHealth() < bleedBefore );
 }
 
 /**
@@ -291,17 +291,17 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReviveInterruptions )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, DownedReviverStops )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 3 ) );
-    (void)bench._match->applyDamage( 0, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench._match->beginRevive( 1, 0 ) );
-    (void)bench._match->applyDamage( 1, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 1 ).isDowned() );
-    SW_EXPECT_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_EQUAL( -1, bench.player( 1 )._revivingTarget );
-    SW_EXPECT_EQUAL( 0, bench.player( 0 )._revive.getParticipantCount() );
-    bench.stepFrames( 5 );
-    SW_EXPECT_TRUE( bench.player( 0 )._healthStateMachine.getDownedHealth() < 50.0f );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 3 ) );
+    (void)fixture._match->applyDamage( 0, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    (void)fixture._match->applyDamage( 1, 3, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 1 ).isDowned() );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_EQUAL( -1, fixture.player( 1 )._revivingTarget );
+    SW_EXPECT_EQUAL( 0, fixture.player( 0 )._revive.getParticipantCount() );
+    fixture.stepFrames( 5 );
+    SW_EXPECT_TRUE( fixture.player( 0 )._healthStateMachine.getDownedHealth() < 50.0f );
 }
 
 /**
@@ -309,22 +309,22 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DownedReviverStops )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    (void)bench._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_EXPECT_EQUAL( 3, bench._match->countRemainingPlayers() );
-    (void)bench._match->applyDamage( 1, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    (void)fixture._match->applyDamage( 0, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_EXPECT_EQUAL( 3, fixture._match->countRemainingPlayers() );
+    (void)fixture._match->applyDamage( 1, 2, 150.0f, sw::BattleRoyaleHitZone::Limb );
 
-    SW_EXPECT_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_TRUE( bench.player( 1 ).isDead() );
-    SW_EXPECT_EQUAL( 2, bench.player( 2 )._knocks );
-    SW_EXPECT_EQUAL( 2, bench.player( 2 )._kills );
-    SW_EXPECT_EQUAL( 1, bench._match->countRemainingPlayers() );
-    SW_EXPECT_TRUE( bench._match->getMatchState().getPhase() == sw::MatchPhase::Ended );
-    SW_EXPECT_TRUE( bench._match->getMatchState().getWinningTeam() == 1 );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_TRUE( fixture.player( 1 ).isDead() );
+    SW_EXPECT_EQUAL( 2, fixture.player( 2 )._knocks );
+    SW_EXPECT_EQUAL( 2, fixture.player( 2 )._kills );
+    SW_EXPECT_EQUAL( 1, fixture._match->countRemainingPlayers() );
+    SW_EXPECT_TRUE( fixture._match->getMatchState().getPhase() == sw::MatchPhase::Ended );
+    SW_EXPECT_TRUE( fixture._match->getMatchState().getWinningTeam() == 1 );
 
     sw::vector<sw::BattleRoyaleEvent> allList;
-    bench._match->pollEvents( allList );
+    fixture._match->pollEvents( allList );
     int32               eliminatedPlacement = 0;
     sw::optional<int32> endedTeam{};
     for ( const sw::BattleRoyaleEvent& event : allList )
@@ -337,10 +337,10 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
     SW_EXPECT_EQUAL( 2, eliminatedPlacement );
     SW_EXPECT_TRUE( endedTeam == 1 );
 
-    SW_EXPECT_NEAR( 0.0f, bench._match->applyDamage( 2, 0, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
-    const float32 timeBefore = bench._match->getTime();
-    bench.stepFrames( 5 );
-    SW_EXPECT_NEAR( timeBefore, bench._match->getTime(), kMatchTolerance );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->applyDamage( 2, 0, 10.0f, sw::BattleRoyaleHitZone::Limb ), kMatchTolerance );
+    const float32 timeBefore = fixture._match->getTime();
+    fixture.stepFrames( 5 );
+    SW_EXPECT_NEAR( timeBefore, fixture._match->getTime(), kMatchTolerance );
 }
 
 /**
@@ -348,17 +348,17 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, DeadPlayerSpectatesMatesThenOthers )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 1 ) );
-    (void)bench._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 1 ) );
+    (void)fixture._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
 
-    const sw::optional<int32> first = bench._match->findSpectatorTarget( 0, sw::constant::invalid_index::kInt32 );
+    const sw::optional<int32> first = fixture._match->findSpectatorTarget( 0, sw::constant::invalid_index::kInt32 );
     SW_REQUIRE_TRUE( first.has_value() );
     SW_EXPECT_TRUE( *first != 0 );
-    const sw::optional<int32> second = bench._match->findSpectatorTarget( 0, *first );
+    const sw::optional<int32> second = fixture._match->findSpectatorTarget( 0, *first );
     SW_REQUIRE_TRUE( second.has_value() );
-    SW_EXPECT_TRUE( bench.player( *second ).isDead() == false );
+    SW_EXPECT_TRUE( fixture.player( *second ).isDead() == false );
     SW_EXPECT_TRUE( *second != 0 );
 }
 
@@ -367,12 +367,12 @@ SW_TEST_CASE( BattleRoyaleMatchTest, DeadPlayerSpectatesMatesThenOthers )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, SoloPlayerDiesOnKnock )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 1 ) );
-    (void)bench._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_EXPECT_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_EQUAL( 1, bench.player( 1 )._kills );
-    SW_EXPECT_TRUE( bench._match->getMatchState().getWinningTeam() == 1 );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 1 ) );
+    (void)fixture._match->applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_EQUAL( 1, fixture.player( 1 )._kills );
+    SW_EXPECT_TRUE( fixture._match->getMatchState().getWinningTeam() == 1 );
 }
 
 /**
@@ -380,17 +380,17 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SoloPlayerDiesOnKnock )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, UnknownAttackerCountsAsEnvironment )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    (void)bench._match->applyDamage( 0, 99, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_EQUAL( -1, bench.player( 0 )._downedBy );
-    const sw::vector<sw::BattleRoyaleEvent> downedList = bench.drainType( EventType::PlayerDowned );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    (void)fixture._match->applyDamage( 0, 99, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_EQUAL( -1, fixture.player( 0 )._downedBy );
+    const sw::vector<sw::BattleRoyaleEvent> downedList = fixture.drainType( EventType::PlayerDowned );
     SW_REQUIRE_EQUAL( size_t( 1 ), downedList.size() );
     SW_EXPECT_FALSE( downedList[0]._other.has_value() );
 
     sw::Archive written;
-    bench._match->writeState( written );
+    fixture._match->writeState( written );
     MatchFixture restored;
     SW_REQUIRE_TRUE( restored.loadCatalogs( kMatchXML ) );
     SW_REQUIRE_TRUE( restored.open( 5, &restored._loot ) );
@@ -403,14 +403,14 @@ SW_TEST_CASE( BattleRoyaleMatchTest, UnknownAttackerCountsAsEnvironment )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, SelfKnockIsNotCounted )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 2 ) );
-    (void)bench._match->applyDamage( 0, 0, 150.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDowned() );
-    SW_EXPECT_EQUAL( 0, bench.player( 0 )._knocks );
-    bench.stepFrames( 55 );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_EQUAL( 0, bench.player( 0 )._kills );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 2 ) );
+    (void)fixture._match->applyDamage( 0, 0, 150.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDowned() );
+    SW_EXPECT_EQUAL( 0, fixture.player( 0 )._knocks );
+    fixture.stepFrames( 55 );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_EQUAL( 0, fixture.player( 0 )._kills );
 }
 
 /**
@@ -418,25 +418,25 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SelfKnockIsNotCounted )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDamageIgnoresArmorAndRevives )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kBurnXML, 2 ) );
-    SW_REQUIRE_TRUE( bench._match->findPlayerMutable( 0 )->_loadout.tryEquipArmor( sw::hashed_string( "vest" ) ) );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kBurnXML, 2 ) );
+    SW_REQUIRE_TRUE( fixture._match->findPlayerMutable( 0 )->_loadout.tryEquipArmor( sw::hashed_string( "vest" ) ) );
     const sw::float2 center{ 50.0f, 50.0f };
-    bench._match->setPlayerPosition( 1, center );
-    bench._match->setPlayerPosition( 2, center );
-    bench._match->setPlayerPosition( 99, center ); // 없는 사람은 아무 일도 없다
+    fixture._match->setPlayerPosition( 1, center );
+    fixture._match->setPlayerPosition( 2, center );
+    fixture._match->setPlayerPosition( 99, center ); // 없는 사람은 아무 일도 없다
 
-    bench.stepFrames( 10 ); // 1 초
-    SW_EXPECT_NEAR( 90.0f, bench.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
-    SW_EXPECT_NEAR( 100.0f, bench.player( 1 )._healthStateMachine.getHealth(), kMatchTolerance );
-    SW_EXPECT_NEAR( 1000.0f, bench.player( 0 )._loadout.getVest()._durability, kMatchTolerance );
+    fixture.stepFrames( 10 ); // 1 초
+    SW_EXPECT_NEAR( 90.0f, fixture.player( 0 )._healthStateMachine.getHealth(), kMatchTolerance );
+    SW_EXPECT_NEAR( 100.0f, fixture.player( 1 )._healthStateMachine.getHealth(), kMatchTolerance );
+    SW_EXPECT_NEAR( 1000.0f, fixture.player( 0 )._loadout.getVest()._durability, kMatchTolerance );
 
-    (void)bench._match->applyDamage( 0, 2, 200.0f, sw::BattleRoyaleHitZone::Limb );
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDowned() );
-    SW_REQUIRE_TRUE( bench._match->beginRevive( 1, 0 ) );
-    bench.stepFrames( 10 );
-    SW_EXPECT_EQUAL( 1, bench.player( 0 )._revive.getParticipantCount() );
-    SW_EXPECT_NEAR( 40.0f, bench.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance ); // 출혈은 멈췄고 자기장만 깎는다
+    (void)fixture._match->applyDamage( 0, 2, 200.0f, sw::BattleRoyaleHitZone::Limb );
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDowned() );
+    SW_REQUIRE_TRUE( fixture._match->beginRevive( 1, 0 ) );
+    fixture.stepFrames( 10 );
+    SW_EXPECT_EQUAL( 1, fixture.player( 0 )._revive.getParticipantCount() );
+    SW_EXPECT_NEAR( 40.0f, fixture.player( 0 )._healthStateMachine.getDownedHealth(), kMatchTolerance ); // 출혈은 멈췄고 자기장만 깎는다
 }
 
 /**
@@ -444,15 +444,15 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDamageIgnoresArmorAndRevives )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDeathKeepsTheKnockCredit )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kBurnXML, 2 ) );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kBurnXML, 2 ) );
     const sw::float2 center{ 50.0f, 50.0f };
-    bench._match->setPlayerPosition( 1, center );
-    bench._match->setPlayerPosition( 2, center );
-    (void)bench._match->applyDamage( 0, 2, 200.0f, sw::BattleRoyaleHitZone::Limb );
-    bench.stepFrames( 40 ); // 출혈 10 + 자기장 10 = 초당 20, 체력 50
-    SW_REQUIRE_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_EQUAL( 1, bench.player( 2 )._kills );
+    fixture._match->setPlayerPosition( 1, center );
+    fixture._match->setPlayerPosition( 2, center );
+    (void)fixture._match->applyDamage( 0, 2, 200.0f, sw::BattleRoyaleHitZone::Limb );
+    fixture.stepFrames( 40 ); // 출혈 10 + 자기장 10 = 초당 20, 체력 50
+    SW_REQUIRE_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_EQUAL( 1, fixture.player( 2 )._kills );
 
     MatchFixture environment;
     SW_REQUIRE_TRUE( environment.setUp( kBurnXML, 2 ) );
@@ -473,14 +473,14 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneDeathKeepsTheKnockCredit )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, MatchEndStopsTheTick )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kLethalXML, 1 ) ); // 둘 다 원 밖, 한 틱에 200 피해
-    (void)bench.drainType( EventType::PlayerKilled );
-    bench.stepFrames( 1 );
-    SW_EXPECT_TRUE( bench.player( 0 ).isDead() );
-    SW_EXPECT_TRUE( bench.player( 1 ).isAlive() );
-    SW_EXPECT_TRUE( bench._match->getMatchState().getWinningTeam() == 1 );
-    SW_EXPECT_EQUAL( size_t( 1 ), bench.drainType( EventType::PlayerKilled ).size() );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kLethalXML, 1 ) ); // 둘 다 원 밖, 한 틱에 200 피해
+    (void)fixture.drainType( EventType::PlayerKilled );
+    fixture.stepFrames( 1 );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isDead() );
+    SW_EXPECT_TRUE( fixture.player( 1 ).isAlive() );
+    SW_EXPECT_TRUE( fixture._match->getMatchState().getWinningTeam() == 1 );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.drainType( EventType::PlayerKilled ).size() );
 }
 
 /**
@@ -488,13 +488,13 @@ SW_TEST_CASE( BattleRoyaleMatchTest, MatchEndStopsTheTick )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ZoneTieLosesByLowerHealth )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kLethalXML, 1 ) );
-    (void)bench._match->findPlayerMutable( 1 )->_healthStateMachine.applyDamage( 10.0f, 0.0f, sw::nullopt );
-    bench.stepFrames( 1 );
-    SW_EXPECT_TRUE( bench.player( 1 ).isDead() );
-    SW_EXPECT_TRUE( bench.player( 0 ).isAlive() );
-    SW_EXPECT_TRUE( bench._match->getMatchState().getWinningTeam() == 0 );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kLethalXML, 1 ) );
+    (void)fixture._match->findPlayerMutable( 1 )->_healthStateMachine.applyDamage( 10.0f, 0.0f, sw::nullopt );
+    fixture.stepFrames( 1 );
+    SW_EXPECT_TRUE( fixture.player( 1 ).isDead() );
+    SW_EXPECT_TRUE( fixture.player( 0 ).isAlive() );
+    SW_EXPECT_TRUE( fixture._match->getMatchState().getWinningTeam() == 0 );
 }
 
 /**
@@ -502,30 +502,30 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneTieLosesByLowerHealth )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsFollowTheSchedule )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 1, false ) );
-    bench.stepFrames( 10 );
-    SW_EXPECT_TRUE( bench._match->getSupplyDrops().empty() );
-    SW_EXPECT_NEAR( 0.0f, bench._match->getTime(), kMatchTolerance );
-    bench._match->start();
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 1, false ) );
+    fixture.stepFrames( 10 );
+    SW_EXPECT_TRUE( fixture._match->getSupplyDrops().empty() );
+    SW_EXPECT_NEAR( 0.0f, fixture._match->getTime(), kMatchTolerance );
+    fixture._match->start();
 
-    bench.stepFrames( 3 ); // 0.3 초
-    SW_REQUIRE_EQUAL( size_t( 1 ), bench._match->getSupplyDrops().size() );
-    const sw::BattleRoyaleSupplyDrop& first = bench._match->getSupplyDrops()[0];
+    fixture.stepFrames( 3 ); // 0.3 초
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._match->getSupplyDrops().size() );
+    const sw::BattleRoyaleSupplyDrop& first = fixture._match->getSupplyDrops()[0];
     SW_REQUIRE_EQUAL( size_t( 1 ), first._itemList.size() );
     SW_EXPECT_EQUAL( sw::hashed_string( "gold" ), first._itemList[0]._itemID );
     SW_EXPECT_EQUAL( 2, first._itemList[0]._count );
     SW_EXPECT_EQUAL( -1, first._itemList[0]._spotIndex );
-    SW_EXPECT_TRUE( bench._match->getZone().isInside( first._position ) );
+    SW_EXPECT_TRUE( fixture._match->getZone().isInside( first._position ) );
 
-    const sw::vector<sw::BattleRoyaleEvent> landedList = bench.drainType( EventType::SupplyDropLanded );
+    const sw::vector<sw::BattleRoyaleEvent> landedList = fixture.drainType( EventType::SupplyDropLanded );
     SW_REQUIRE_EQUAL( size_t( 1 ), landedList.size() );
     SW_EXPECT_EQUAL( 0, landedList[0]._value );
 
-    bench.stepFrames( 3 ); // 0.6 초
-    SW_EXPECT_EQUAL( size_t( 2 ), bench._match->getSupplyDrops().size() );
-    bench.stepFrames( 10 );
-    SW_EXPECT_EQUAL( size_t( 2 ), bench._match->getSupplyDrops().size() );
+    fixture.stepFrames( 3 ); // 0.6 초
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._match->getSupplyDrops().size() );
+    fixture.stepFrames( 10 );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._match->getSupplyDrops().size() );
 }
 
 /**
@@ -535,15 +535,15 @@ SW_TEST_CASE( BattleRoyaleMatchTest, AddPlayerNeedsAValidTeam )
 {
     static_assert( std::is_default_constructible_v<sw::BattleRoyaleMatch> == false, "카탈로그 없는 판은 만들 수 없다" );
 
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp( kMatchXML, 1, false ) );
-    SW_EXPECT_FALSE( bench._match->addPlayer( 7 ).has_value() );
-    SW_EXPECT_FALSE( bench._match->addPlayer( -1 ).has_value() );
-    SW_EXPECT_EQUAL( 2, bench._match->getPlayerCount() );
-    SW_EXPECT_TRUE( bench._match->findPlayer( 7 ) == nullptr );
-    SW_EXPECT_TRUE( bench._match->findPlayer( -1 ) == nullptr );
-    bench._match->start();
-    SW_EXPECT_EQUAL( 2, bench._match->countRemainingPlayers() );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp( kMatchXML, 1, false ) );
+    SW_EXPECT_FALSE( fixture._match->addPlayer( 7 ).has_value() );
+    SW_EXPECT_FALSE( fixture._match->addPlayer( -1 ).has_value() );
+    SW_EXPECT_EQUAL( 2, fixture._match->getPlayerCount() );
+    SW_EXPECT_TRUE( fixture._match->findPlayer( 7 ) == nullptr );
+    SW_EXPECT_TRUE( fixture._match->findPlayer( -1 ) == nullptr );
+    fixture._match->start();
+    SW_EXPECT_EQUAL( 2, fixture._match->countRemainingPlayers() );
 }
 
 /**
@@ -673,11 +673,11 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, MatchDeterminism )
 {
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.loadCatalogs( kMatchXML ) );
-    const auto makeMatch = [&bench]() -> sw::unique_ptr<sw::BattleRoyaleMatch>
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.loadCatalogs( kMatchXML ) );
+    const auto makeMatch = [&fixture]() -> sw::unique_ptr<sw::BattleRoyaleMatch>
     {
-        sw::optional<sw::BattleRoyaleMatch> made = sw::BattleRoyaleMatch::make( bench._catalog, bench._items, &bench._loot, 5, bench._terrain );
+        sw::optional<sw::BattleRoyaleMatch> made = sw::BattleRoyaleMatch::make( fixture._catalog, fixture._items, &fixture._loot, 5, fixture._terrain );
         if ( made.has_value() == false )
             return nullptr;
         sw::unique_ptr<sw::BattleRoyaleMatch> pMatch = sw::make_unique<sw::BattleRoyaleMatch>( std::move( *made ) );
@@ -725,12 +725,12 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SurvivesSeedEqualToMixConstant )
 SW_TEST_CASE( BattleRoyaleMatchTest, SupplyDropsNeedTheirLootTable )
 {
     SW_EXPECT_LOG( "BattleRoyaleMatch.SupplyDropNoTable" );
-    MatchFixture bench;
-    SW_REQUIRE_TRUE( bench.loadCatalogs( kMatchXML ) );
+    MatchFixture fixture;
+    SW_REQUIRE_TRUE( fixture.loadCatalogs( kMatchXML ) );
     const sw::LootCatalog empty{};
-    SW_EXPECT_FALSE( bench.open( 5, nullptr ) );
-    SW_EXPECT_FALSE( bench.open( 5, &empty ) );
-    SW_EXPECT_TRUE( bench.open( 5, &bench._loot ) );
+    SW_EXPECT_FALSE( fixture.open( 5, nullptr ) );
+    SW_EXPECT_FALSE( fixture.open( 5, &empty ) );
+    SW_EXPECT_TRUE( fixture.open( 5, &fixture._loot ) );
 }
 
 SW_TEST_FILE_END()

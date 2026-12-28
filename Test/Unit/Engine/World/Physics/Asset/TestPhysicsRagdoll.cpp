@@ -156,12 +156,12 @@ namespace
  */
 SW_TEST_CASE( PhysicsRagdollTest, FindBodyIndexAndIsEmpty )
 {
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
-    SW_EXPECT_FALSE( rig._ragdoll.isEmpty() );
-    SW_EXPECT_TRUE( rig._ragdoll.findBodyIndex( rig._ragdoll._bodyList[0] ) == 0u );
-    SW_EXPECT_TRUE( rig._ragdoll.findBodyIndex( rig._ragdoll._bodyList[1] ) == 1u );
-    SW_EXPECT_FALSE( rig._ragdoll.findBodyIndex( PhysicsBodyHandle{} ).has_value() );
-    SW_EXPECT_FALSE( rig._ragdoll.findBodyIndex( rig._scene.addBody( float3{}, PhysicsBodyType::Dynamic ) ).has_value() );
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
+    SW_EXPECT_FALSE( fixture._ragdoll.isEmpty() );
+    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodyList[0] ) == 0u );
+    SW_EXPECT_TRUE( fixture._ragdoll.findBodyIndex( fixture._ragdoll._bodyList[1] ) == 1u );
+    SW_EXPECT_FALSE( fixture._ragdoll.findBodyIndex( PhysicsBodyHandle{} ).has_value() );
+    SW_EXPECT_FALSE( fixture._ragdoll.findBodyIndex( fixture._scene.addBody( float3{}, PhysicsBodyType::Dynamic ) ).has_value() );
     SW_EXPECT_TRUE( PhysicsRagdoll{}.isEmpty() );
 }
 
@@ -170,14 +170,14 @@ SW_TEST_CASE( PhysicsRagdollTest, FindBodyIndexAndIsEmpty )
  */
 SW_TEST_CASE( PhysicsRagdollTest, DestroySkipsInvalidHandlesAndEmpties )
 {
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
-    const PhysicsBodyHandle   first = rig._ragdoll._bodyList[0];
-    rig._ragdoll._bodyList[1]       = PhysicsBodyHandle{};
-    PhysicsRagdoll::destroy( rig._scene, rig._ragdoll );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( rig._scene._destroyedList.size() ) );
-    SW_EXPECT_TRUE( rig._scene._destroyedList[0] == first );
-    SW_EXPECT_TRUE( rig._ragdoll.isEmpty() );
-    SW_EXPECT_TRUE( rig._ragdoll._bodiesOfBone.empty() );
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
+    const PhysicsBodyHandle   first = fixture._ragdoll._bodyList[0];
+    fixture._ragdoll._bodyList[1]       = PhysicsBodyHandle{};
+    PhysicsRagdoll::destroy( fixture._scene, fixture._ragdoll );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( fixture._scene._destroyedList.size() ) );
+    SW_EXPECT_TRUE( fixture._scene._destroyedList[0] == first );
+    SW_EXPECT_TRUE( fixture._ragdoll.isEmpty() );
+    SW_EXPECT_TRUE( fixture._ragdoll._bodiesOfBone.empty() );
 }
 
 /**
@@ -185,9 +185,9 @@ SW_TEST_CASE( PhysicsRagdollTest, DestroySkipsInvalidHandlesAndEmpties )
  */
 SW_TEST_CASE( PhysicsRagdollTest, SetBodyTypeAppliesToEveryBody )
 {
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Kinematic );
-    PhysicsRagdoll::setBodyType( rig._scene, rig._ragdoll, PhysicsBodyType::Dynamic );
-    for ( const PhysicsRagdollTestBodyScene::BodyState& state : rig._scene._states )
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Kinematic );
+    PhysicsRagdoll::setBodyType( fixture._scene, fixture._ragdoll, PhysicsBodyType::Dynamic );
+    for ( const PhysicsRagdollTestBodyScene::BodyState& state : fixture._scene._states )
     {
         SW_EXPECT_TRUE( state._type == PhysicsBodyType::Dynamic );
     }
@@ -199,11 +199,11 @@ SW_TEST_CASE( PhysicsRagdollTest, SetBodyTypeAppliesToEveryBody )
 SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseMovesKinematicBodies )
 {
     using Util = PhysicsRagdollTestUtil;
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Kinematic );
-    PhysicsRagdoll::driveToPose( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, 0.25f );
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Kinematic );
+    PhysicsRagdoll::driveToPose( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, 0.25f );
 
-    const PhysicsRagdollTestBodyScene::BodyState& root = rig._scene._states[0];
-    const PhysicsRagdollTestBodyScene::BodyState& hand = rig._scene._states[1];
+    const PhysicsRagdollTestBodyScene::BodyState& root = fixture._scene._states[0];
+    const PhysicsRagdollTestBodyScene::BodyState& hand = fixture._scene._states[1];
     SW_EXPECT_EQUAL( 1u, root._moveCount );
     SW_EXPECT_EQUAL( 0u, root._teleportCount );
     SW_EXPECT_NEAR( 0.25f, root._lastDeltaTime, 1.0e-6f );
@@ -217,16 +217,16 @@ SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseMovesKinematicBodies )
 SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseTeleportsOtherwise )
 {
     {
-        PhysicsRagdollTestFixture rig( PhysicsBodyType::Kinematic );
-        PhysicsRagdoll::driveToPose( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, 0.0f );
-        SW_EXPECT_EQUAL( 0u, rig._scene._states[0]._moveCount );
-        SW_EXPECT_EQUAL( 1u, rig._scene._states[0]._teleportCount );
+        PhysicsRagdollTestFixture fixture( PhysicsBodyType::Kinematic );
+        PhysicsRagdoll::driveToPose( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, 0.0f );
+        SW_EXPECT_EQUAL( 0u, fixture._scene._states[0]._moveCount );
+        SW_EXPECT_EQUAL( 1u, fixture._scene._states[0]._teleportCount );
     }
     {
-        PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
-        PhysicsRagdoll::driveToPose( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, 0.25f );
-        SW_EXPECT_EQUAL( 0u, rig._scene._states[1]._moveCount );
-        SW_EXPECT_EQUAL( 1u, rig._scene._states[1]._teleportCount );
+        PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
+        PhysicsRagdoll::driveToPose( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, 0.25f );
+        SW_EXPECT_EQUAL( 0u, fixture._scene._states[1]._moveCount );
+        SW_EXPECT_EQUAL( 1u, fixture._scene._states[1]._teleportCount );
     }
 }
 
@@ -235,11 +235,11 @@ SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseTeleportsOtherwise )
  */
 SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseSkipsDisabledAndOutOfRange )
 {
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Kinematic );
-    rig._scene._states[0]._bEnabled = false;
-    rig._ragdoll._boneIndices[1]     = 99;
-    PhysicsRagdoll::driveToPose( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, 0.25f );
-    for ( const PhysicsRagdollTestBodyScene::BodyState& state : rig._scene._states )
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Kinematic );
+    fixture._scene._states[0]._bEnabled = false;
+    fixture._ragdoll._boneIndices[1]     = 99;
+    PhysicsRagdoll::driveToPose( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, 0.25f );
+    for ( const PhysicsRagdollTestBodyScene::BodyState& state : fixture._scene._states )
     {
         SW_EXPECT_EQUAL( 0u, state._moveCount );
         SW_EXPECT_EQUAL( 0u, state._teleportCount );
@@ -252,14 +252,14 @@ SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseSkipsDisabledAndOutOfRange )
 SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsFollowsBodiesAndParents )
 {
     using Util = PhysicsRagdollTestUtil;
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
     const quaternion          handRotation = quaternion::makeFromAxisAngle( float3::UnitZ, 1.5707964f );
-    rig._scene._states[0]._position     = float3{ 10.0f, 0.0f, 1.0f }; // 모델 (0, 0, 1)
-    rig._scene._states[1]._position     = float3{ 12.0f, 5.0f, 0.0f }; // 모델 (2, 5, 0)
-    rig._scene._states[1]._rotation     = handRotation;
+    fixture._scene._states[0]._position     = float3{ 10.0f, 0.0f, 1.0f }; // 모델 (0, 0, 1)
+    fixture._scene._states[1]._position     = float3{ 12.0f, 5.0f, 0.0f }; // 모델 (2, 5, 0)
+    fixture._scene._states[1]._rotation     = handRotation;
 
-    vector<float4x4> outList( rig._models.size(), float4x4::Identity );
-    PhysicsRagdoll::readBoneTransforms( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
+    vector<float4x4> outList( fixture._models.size(), float4x4::Identity );
+    PhysicsRagdoll::readBoneTransforms( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
 
     Util::expectNear( float3{ 0.0f, 0.0f, 1.0f }, outList[0].getTranslation() );
     Util::expectNear( float3{ 0.0f, 1.0f, 1.0f }, outList[1].getTranslation() ); // 뿌리에서 y 로 1
@@ -282,14 +282,14 @@ SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsFollowsBodiesAndParents )
 SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsTreatsUnreadableBodyAsBoneless )
 {
     using Util = PhysicsRagdollTestUtil;
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
-    rig._scene._states[0]._bReadable = SW_FALSE;
-    rig._scene._states[1]._bReadable = SW_FALSE;
-    vector<float4x4> outList( rig._models.size(), float4x4::Identity );
-    PhysicsRagdoll::readBoneTransforms( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
+    fixture._scene._states[0]._bReadable = SW_FALSE;
+    fixture._scene._states[1]._bReadable = SW_FALSE;
+    vector<float4x4> outList( fixture._models.size(), float4x4::Identity );
+    PhysicsRagdoll::readBoneTransforms( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
     for ( size_t bone = 0; bone < outList.size(); ++bone )
     {
-        Util::expectNear( rig._models[bone].getTranslation(), outList[bone].getTranslation() );
+        Util::expectNear( fixture._models[bone].getTranslation(), outList[bone].getTranslation() );
     }
 }
 
@@ -300,16 +300,16 @@ SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsRejectsBoneCountMismatch )
 {
     SW_EXPECT_LOG( "PhysicsRagdoll.ReadBoneTransformsOutputSkeletonRagdoll" );
     using Util = PhysicsRagdollTestUtil;
-    PhysicsRagdollTestFixture rig( PhysicsBodyType::Dynamic );
-    rig._scene._states[0]._position = float3{ 50.0f, 0.0f, 0.0f };
+    PhysicsRagdollTestFixture fixture( PhysicsBodyType::Dynamic );
+    fixture._scene._states[0]._position = float3{ 50.0f, 0.0f, 0.0f };
 
     vector<float4x4> shortList( 2, float4x4::Identity );
-    PhysicsRagdoll::readBoneTransforms( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, span<float4x4>{ shortList.data(), shortList.size() } );
+    PhysicsRagdoll::readBoneTransforms( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, span<float4x4>{ shortList.data(), shortList.size() } );
     Util::expectNear( float3{}, shortList[0].getTranslation() );
 
-    rig._ragdoll._bodiesOfBone.pop_back();
-    vector<float4x4> outList( rig._models.size(), float4x4::Identity );
-    PhysicsRagdoll::readBoneTransforms( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
+    fixture._ragdoll._bodiesOfBone.pop_back();
+    vector<float4x4> outList( fixture._models.size(), float4x4::Identity );
+    PhysicsRagdoll::readBoneTransforms( fixture._scene, fixture._ragdoll, fixture.makeView(), fixture._worldFromModel, span<float4x4>{ outList.data(), outList.size() } );
     Util::expectNear( float3{}, outList[0].getTranslation() );
 }
 

@@ -171,7 +171,7 @@ SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
     TypeInfo merged            = base;
     merged._name               = hashed_string( "InterfaceMerged" );
     merged._fullyQualifiedName = hashed_string( "swtest::InterfaceMerged" );
-    merged._parentFQN          = base._fullyQualifiedName;
+    merged._parentFullyQualifiedName          = base._fullyQualifiedName;
     merged._size               = 24;
     merged._ownInterfaces      = {};
     SW_REQUIRE_TRUE( merged._ownInterfaces.add( hashed_string( "swtest::ISecond" ), 16 ) );

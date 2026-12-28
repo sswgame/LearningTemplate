@@ -194,7 +194,7 @@ namespace sw
          */
         struct ComponentEntry
         {
-            hashed_string _typeFqn;
+            hashed_string _typeFullyQualifiedName;
             uint64        _componentID{ 0 };
             string        _stableKey{}; ///< 오브젝트 안의 안정 키(`ComponentStableKey` — 지역 id 키 `#<16진>`)다. 다른 실행의 세이브가 컴포넌트 상태를 다시 만든 컴포넌트에 잇는다
         };

@@ -232,18 +232,18 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     server.start( kSecret );
     const test::ScopedEnvironmentVariable secret{ kSecretEnv, kSecret };
 
-    test::OnlineRuntimeFixture rig;
+    test::OnlineRuntimeFixture fixture;
     string                     error;
     {
-        const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow );
+        const expected<void> result = fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
-    const auto poll = [&rig]()
+    const auto poll = [&fixture]()
     {
-        rig.updateAll( test::OnlineTestClock{ kNow }, 1 );
+        fixture.updateAll( test::OnlineTestClock{ kNow }, 1 );
     };
 
-    CacheStoreRouter&  router = *rig._runtime.getContext()._pRouter;
+    CacheStoreRouter&  router = *fixture._runtime.getContext()._pRouter;
     string             readBack;
     string             message;
     int32              repliedCount = 0;
@@ -280,9 +280,9 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
 SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
 {
     SW_EXPECT_LOG( "Server.SecretNotSet" );
-    test::OnlineRuntimeFixture rig;
+    test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
+    error = test::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( 6379 ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "valkey" ) != string::npos );
 }
@@ -291,9 +291,9 @@ SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
 SW_TEST_CASE( RESPEndToEndTest, UnknownDriverStopsStartup )
 {
     constexpr const utf8*      kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "valkey": { "_driver": "memcached", "_endpoint": "127.0.0.1:1" } } })";
-    test::OnlineRuntimeFixture rig;
+    test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
+    error = test::describeError( fixture.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "memcached" ) != string::npos );
 }

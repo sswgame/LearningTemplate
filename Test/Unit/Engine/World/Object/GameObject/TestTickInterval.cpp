@@ -112,9 +112,9 @@ SW_TEST_CASE( TickIntervalTest, EveryPathTicksOnTheSameFrames )
     const uint32 frameCount = kFramesPerTick * kPeriodCount;
     for ( uint32 path = 0; path < 3; ++path )
     {
-        TickIntervalFixture rig{ path != 1, path == 2 };
-        rig.run( frameCount, kFrameSeconds );
-        for ( const TickIntervalTestComponent* pComponent : rig._components )
+        TickIntervalFixture fixture{ path != 1, path == 2 };
+        fixture.run( frameCount, kFrameSeconds );
+        for ( const TickIntervalTestComponent* pComponent : fixture._components )
         {
             SW_EXPECT_EQUAL( kPeriodCount, pComponent->_tickCount );
             SW_EXPECT_NEAR( static_cast<float32>( frameCount ) * kFrameSeconds, pComponent->_tickElapsedSeconds, 1.0e-5f );
@@ -127,10 +127,10 @@ SW_TEST_CASE( TickIntervalTest, EveryPathTicksOnTheSameFrames )
 /** @brief [TickIntervalTest] 같은 주기의 컴포넌트가 한 프레임에 몰리지 않는다 — 한 주기 안의 모든 프레임에 고르게 흩어진다 */
 SW_TEST_CASE( TickIntervalTest, SameIntervalSpreadsOverFrames )
 {
-    TickIntervalFixture rig{ true, false };
-    rig.run( kFramesPerTick, kFrameSeconds );
+    TickIntervalFixture fixture{ true, false };
+    fixture.run( kFramesPerTick, kFrameSeconds );
     uint32 counts[kFramesPerTick] = {};
-    for ( const TickIntervalTestComponent* pComponent : rig._components )
+    for ( const TickIntervalTestComponent* pComponent : fixture._components )
     {
         SW_REQUIRE_EQUAL( size_t{ 1 }, pComponent->_tickFrames.size() );
         ++counts[pComponent->_tickFrames[0]];
@@ -144,22 +144,22 @@ SW_TEST_CASE( TickIntervalTest, SameIntervalSpreadsOverFrames )
 /** @brief [TickIntervalTest] 프레임이 주기보다 길면 한 번에 찬 주기 수를 넘기고, 꺼진 동안 찬 주기는 다시 켜진 뒤 몰아 돌지 않는다 */
 SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped )
 {
-    TickIntervalFixture            rig{ true, false };
-    TickIntervalTestComponent& component = *rig._components[0];
-    rig.run( 1, kIntervalSeconds * 3.0f );
+    TickIntervalFixture            fixture{ true, false };
+    TickIntervalTestComponent& component = *fixture._components[0];
+    fixture.run( 1, kIntervalSeconds * 3.0f );
     SW_EXPECT_EQUAL( 1u, component._tickCount );
     SW_EXPECT_EQUAL( size_t{ 3 }, component._tickFrames.size() );
     SW_EXPECT_NEAR( kIntervalSeconds * 3.0f, component._tickElapsedSeconds, 1.0e-5f );
 
     component.getOwner().setActive( false );
-    rig.run( 10, kIntervalSeconds );
+    fixture.run( 10, kIntervalSeconds );
     component.getOwner().setActive( true );
     const uint32 tickCountBefore = component._tickCount;
-    rig.run( 1, kIntervalSeconds );
+    fixture.run( 1, kIntervalSeconds );
     SW_EXPECT_EQUAL( tickCountBefore + 1u, component._tickCount );
     SW_EXPECT_EQUAL( size_t{ 4 }, component._tickFrames.size() );
 
-    rig.run( 3, 0.0f ); // 멈춘 씬은 주기도 차지 않는다
+    fixture.run( 3, 0.0f ); // 멈춘 씬은 주기도 차지 않는다
     SW_EXPECT_EQUAL( tickCountBefore + 1u, component._tickCount );
 }
 
@@ -190,8 +190,8 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
 SW_TEST_CASE( TickIntervalTest, InvalidSubTickIntervalIsRefused )
 {
     SW_EXPECT_LOG( "Component.SubTickInterval" );
-    TickIntervalFixture rig{ true, false };
-    SW_EXPECT_FALSE( ComponentTestAccess::registerSubTick( *rig._components[0], TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
+    TickIntervalFixture fixture{ true, false };
+    SW_EXPECT_FALSE( ComponentTestAccess::registerSubTick( *fixture._components[0], TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
 }
 
 SW_TEST_FILE_END()

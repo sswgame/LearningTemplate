@@ -895,7 +895,7 @@ namespace sw
         writer.writePod( static_cast<uint32>( identity._components.size() ) );
         for ( const ObjectIdentity::ComponentEntry& entry : identity._components )
         {
-            writer.writeString( entry._typeFqn.c_str() );
+            writer.writeString( entry._typeFullyQualifiedName.c_str() );
             writer.writePod( entry._componentID );
             writer.writeString( entry._stableKey.c_str() );
         }
@@ -931,7 +931,7 @@ namespace sw
             const bool bEntryRead                   = reader.hasFailed() == false;
             if ( bEntryRead == false )
                 return 0;
-            entry._typeFqn = hashed_string( typeName );
+            entry._typeFullyQualifiedName = hashed_string( typeName );
             outIdentity._components.push_back( std::move( entry ) );
         }
         return reader.getOffset();

@@ -58,7 +58,7 @@ namespace
     template <typename T>
     uint64 computeLayoutHash()
     {
-        const TypeInfo* pType = TypeLookupCache{}.find( typeFqn<T>() );
+        const TypeInfo* pType = TypeLookupCache{}.find( typeFullyQualifiedName<T>() );
         SW_ASSERT( pType != nullptr );
         return StateIO::computeReflectedLayoutHash( *pType );
     }
@@ -363,7 +363,7 @@ SW_TEST_CASE( StateIOReflectedTest, ValueTypesCarryTheirOwnStateCodec )
 SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
 {
     const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
-    const sw::TypeInfo*         pType   = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestValues>() );
+    const sw::TypeInfo*         pType   = sw::TypeLookupCache{}.find( sw::typeFullyQualifiedName<sw::StateIOReflectedTestValues>() );
     SW_REQUIRE_TRUE( pType != nullptr );
 
     sw::StateIOReflectedTestValues state;
@@ -435,7 +435,7 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
     SW_EXPECT_TRUE( pComponent->hasFlag( TypeDescFlag::kStateBytesRoot ) == false );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
-    const sw::hashed_string refusedFixture = sw::typeFqn<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
+    const sw::hashed_string refusedFixture = sw::typeFullyQualifiedName<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
     sw::ValidationContext   context;
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
@@ -464,7 +464,7 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
  */
 SW_TEST_CASE( StateIOReflectedTest, LayoutTextIsTheHashedCanonicalText )
 {
-    const sw::TypeInfo* pState = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestState>() );
+    const sw::TypeInfo* pState = sw::TypeLookupCache{}.find( sw::typeFullyQualifiedName<sw::StateIOReflectedTestState>() );
     SW_REQUIRE_NOT_NULL( pState );
     sw::ValidationContext context;
     const sw::string      layout = sw::StateIO::describeReflectedLayout( *pState, true, context );
@@ -473,7 +473,7 @@ SW_TEST_CASE( StateIOReflectedTest, LayoutTextIsTheHashedCanonicalText )
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( layout, "_tuning" ) == false, layout.c_str() );
     SW_EXPECT_EQUAL( 0u, ValidationContextTestAccess::countWithLogID( context, "StateIO.UnsupportedStateField" ) );
 
-    const sw::TypeInfo* pHandle = sw::TypeLookupCache{}.find( sw::typeFqn<sw::StateIOReflectedTestHandle>() );
+    const sw::TypeInfo* pHandle = sw::TypeLookupCache{}.find( sw::typeFullyQualifiedName<sw::StateIOReflectedTestHandle>() );
     SW_REQUIRE_NOT_NULL( pHandle );
     sw::ValidationContext refused;
     const sw::string      refusedLayout = sw::StateIO::describeReflectedLayout( *pHandle, true, refused );

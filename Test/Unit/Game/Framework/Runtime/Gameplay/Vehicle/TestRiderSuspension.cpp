@@ -54,91 +54,91 @@ namespace
 SW_TEST_CASE( RiderSuspensionTest, SeatAndRagdollReleaseOnlyTheirOwn )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionFixture rig;
-    rig._manager.beginPlay();
-    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
-    SW_EXPECT_TRUE( rig._pController->isSuspended() );
-    rig._pRagdoll->startRagdoll( float3{}, nullopt );
-    SW_EXPECT_TRUE( rig._pRagdoll->resetToSpawnState() == SpawnStateReset::Reset ); // 일어났다
-    SW_EXPECT_TRUE( rig._pController->isSuspended() );                              // 아직 앉아 있다
+    RiderSuspensionFixture fixture;
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
+    SW_EXPECT_TRUE( fixture._pController->isSuspended() );
+    fixture._pRagdoll->startRagdoll( float3{}, nullopt );
+    SW_EXPECT_TRUE( fixture._pRagdoll->resetToSpawnState() == SpawnStateReset::Reset ); // 일어났다
+    SW_EXPECT_TRUE( fixture._pController->isSuspended() );                              // 아직 앉아 있다
 
-    rig._pRagdoll->startRagdoll( float3{}, nullopt );
-    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, true ) );
-    SW_EXPECT_TRUE( rig._pController->isSuspended() ); // 쓰러져 내렸다
-    (void)rig._pRagdoll->resetToSpawnState();
-    SW_EXPECT_FALSE( rig._pController->isSuspended() );
-    SW_EXPECT_TRUE( rig._pController->isActiveInHierarchy() ); // 활성은 아무도 건드리지 않았다
-    rig._manager.endPlay();
+    fixture._pRagdoll->startRagdoll( float3{}, nullopt );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *fixture._pRiderPawn, true ) );
+    SW_EXPECT_TRUE( fixture._pController->isSuspended() ); // 쓰러져 내렸다
+    (void)fixture._pRagdoll->resetToSpawnState();
+    SW_EXPECT_FALSE( fixture._pController->isSuspended() );
+    SW_EXPECT_TRUE( fixture._pController->isActiveInHierarchy() ); // 활성은 아무도 건드리지 않았다
+    fixture._manager.endPlay();
 }
 
 /** @brief [RiderSuspensionTest] 결함: 멈춘 동안 받은 발사 · 루트 모션이 쌓였다가 다시 걷는 첫 걸음에 몰아 나갔다 — 버린다 */
 SW_TEST_CASE( RiderSuspensionTest, ImpulsesWhileSuspendedAreDropped )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionFixture rig;
-    rig._manager.beginPlay();
-    rig._manager.update( GameSeconds{ kRiderFrame } );
+    RiderSuspensionFixture fixture;
+    fixture._manager.beginPlay();
+    fixture._manager.update( GameSeconds{ kRiderFrame } );
     {
-        const Subscription suspension = rig._pController->suspend();
+        const Subscription suspension = fixture._pController->suspend();
         for ( int32 frame = 0; frame < 30; ++frame )
         {
-            rig._pController->launch( float3{ 0.0f, 20.0f, 0.0f } );
-            rig._pController->addRootMotionDisplacement( float3{ 0.5f, 0.0f, 0.0f } );
-            rig._manager.update( GameSeconds{ kRiderFrame } );
+            fixture._pController->launch( float3{ 0.0f, 20.0f, 0.0f } );
+            fixture._pController->addRootMotionDisplacement( float3{ 0.5f, 0.0f, 0.0f } );
+            fixture._manager.update( GameSeconds{ kRiderFrame } );
         }
     }
-    const float3 before = rig._pController->getWorldPosition();
+    const float3 before = fixture._pController->getWorldPosition();
     for ( int32 frame = 0; frame < 4; ++frame )
     {
-        rig._manager.update( GameSeconds{ kRiderFrame } );
+        fixture._manager.update( GameSeconds{ kRiderFrame } );
     }
-    const float3 after = rig._pController->getWorldPosition();
+    const float3 after = fixture._pController->getWorldPosition();
     SW_EXPECT_NEAR( before._x, after._x, 1.0e-3f );
     SW_EXPECT_TRUE( after._y <= before._y + 1.0e-3f ); // 튀어 오르지 않고 떨어지기 시작한다
-    rig._manager.endPlay();
+    fixture._manager.endPlay();
 }
 
 /** @brief [RiderSuspensionTest] 결함: 운동을 지우는 순간이동(리스폰 · 문) 뒤에도 이동기의 걷는 속도가 남아 새 자리에서 미끄러져 나갔다. 속도를 잇는 순간이동은 그대로다 */
 SW_TEST_CASE( RiderSuspensionTest, MotionResettingTeleportClearsTheWalkVelocity )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionFixture rig;
-    rig._manager.beginPlay();
-    rig._manager.update( GameSeconds{ kRiderFrame } );
-    CharacterMoveState state = rig._pMovement->getState();
+    RiderSuspensionFixture fixture;
+    fixture._manager.beginPlay();
+    fixture._manager.update( GameSeconds{ kRiderFrame } );
+    CharacterMoveState state = fixture._pMovement->getState();
     state._velocity          = float3{ 7.0f, 0.0f, 0.0f };
-    rig._pMovement->setState( state );
-    rig._pController->teleportTo( float3{ 10.0f, 0.0f, 0.0f } );
-    rig._manager.update( GameSeconds{ kRiderFrame } );
-    SW_EXPECT_TRUE( rig._pMovement->getHorizontalVelocity()._x > 4.0f ); // 이어 간다(감속만 한다)
-    rig._pController->teleportTo( float3{ 20.0f, 0.0f, 0.0f }, TeleportType::ResetPhysics );
-    rig._manager.update( GameSeconds{ kRiderFrame } );
-    SW_EXPECT_NEAR( 0.0f, rig._pMovement->getHorizontalVelocity()._x, 1.0e-4f );
-    rig._manager.endPlay();
+    fixture._pMovement->setState( state );
+    fixture._pController->teleportTo( float3{ 10.0f, 0.0f, 0.0f } );
+    fixture._manager.update( GameSeconds{ kRiderFrame } );
+    SW_EXPECT_TRUE( fixture._pMovement->getHorizontalVelocity()._x > 4.0f ); // 이어 간다(감속만 한다)
+    fixture._pController->teleportTo( float3{ 20.0f, 0.0f, 0.0f }, TeleportType::ResetPhysics );
+    fixture._manager.update( GameSeconds{ kRiderFrame } );
+    SW_EXPECT_NEAR( 0.0f, fixture._pMovement->getHorizontalVelocity()._x, 1.0e-4f );
+    fixture._manager.endPlay();
 }
 
 /** @brief [RiderSuspensionTest] 쓰러져 물리로 떨어진 탑승자는 부활까지 멈춰 있고, 부활하면 물리를 끝내고 다시 걷는다 */
 SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionFixture rig;
-    GameObject& owner = rig._pRiderPawn->getOwner();
+    RiderSuspensionFixture fixture;
+    GameObject& owner = fixture._pRiderPawn->getOwner();
     (void)owner.addComponent<RigidBodyComponent>();
-    rig._manager.beginPlay();
-    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
-    rig._manager.update( GameSeconds{ kRiderFrame } ); // 붙인 컴포넌트가 시작한다
-    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, true ) );
-    SW_EXPECT_TRUE( rig._pController->isSuspended() );
-    SW_EXPECT_TRUE( rig._pSeat->isFree() );
+    fixture._manager.beginPlay();
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
+    fixture._manager.update( GameSeconds{ kRiderFrame } ); // 붙인 컴포넌트가 시작한다
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *fixture._pRiderPawn, true ) );
+    SW_EXPECT_TRUE( fixture._pController->isSuspended() );
+    SW_EXPECT_TRUE( fixture._pSeat->isFree() );
 
     DismountOnDeathComponent* pFall = owner.getComponent<DismountOnDeathComponent>();
     SW_REQUIRE_NOT_NULL( pFall );
     HealthChangedEvent revived{};
     revived._type = HealthChangeType::Reset;
     pFall->onHealthChanged( revived );
-    rig._manager.update( GameSeconds{ kRiderFrame } );
-    SW_EXPECT_FALSE( rig._pController->isSuspended() );
-    rig._manager.endPlay();
+    fixture._manager.update( GameSeconds{ kRiderFrame } );
+    SW_EXPECT_FALSE( fixture._pController->isSuspended() );
+    fixture._manager.endPlay();
 }
 
 SW_TEST_FILE_END()

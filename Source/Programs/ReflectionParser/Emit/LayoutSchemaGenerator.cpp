@@ -186,9 +186,9 @@ namespace sw
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
-                        outBound._ownerFqn   = frame._pType->_fullyQualifiedName;
-                        outBound._fieldName  = name;
-                        outBound._scopeDepth = static_cast<uint32>( frameIndex - 1 );
+                        outBound._ownerFullyQualifiedName = frame._pType->_fullyQualifiedName;
+                        outBound._fieldName               = name;
+                        outBound._scopeDepth              = static_cast<uint32>( frameIndex - 1 );
                         return FindResult::Found;
                     }
                 }
@@ -286,8 +286,8 @@ namespace sw
             static string makeFieldBound( const LayoutSchemaBound& bound )
             {
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFqn,
-                                   bound._fieldName, bound._ownerFqn, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
+                text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFullyQualifiedName,
+                                   bound._fieldName, bound._ownerFullyQualifiedName, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
                 return text.toString();
             }
 
@@ -407,7 +407,7 @@ namespace sw
                 if ( site._bBitField == SW_TRUE )
                 {
                     // 비트필드는 주소가 없다. 바로 위 객체를 받는 접근 함수 둘을 낸다(언리얼 `FBoolProperty` 의 생성 SetBit 자리). 1 비트라 값 비교와 쓰는 비트가 같다.
-                    const string& owner  = site._ownerFqn;
+                    const string& owner  = site._ownerFullyQualifiedName;
                     const string& member = site._pProp->_memberName;
                     call.appendFormat( "::sw::LayoutFieldDesc::makeBitFieldBool( []( const void* pOwner ) -> bool { return static_cast<const ::%#*>( pOwner )->%# != 0; }, "
                                        "[]( void* pOwner, const bool bValue ) { ::%#& owner = *static_cast< ::%#* >( pOwner ); owner.%# = static_cast<decltype( owner.%# )>( bValue ? 1 : 0 ); }",
@@ -488,7 +488,7 @@ namespace sw
             static LayoutSchemaSite makeElementSite( const LayoutSchemaSite& parent )
             {
                 LayoutSchemaSite child = parent;
-                child._ownerFqn.clear();
+                child._ownerFullyQualifiedName.clear();
                 child._offsetExpr = "0";
                 StringBuilder<constant::buffer::kMax1024> typeExpr;
                 typeExpr.appendFormat( "::sw::LayoutElementType< %# >", parent._typeExpr );
@@ -512,9 +512,9 @@ namespace sw
                 outNodes.push_back( std::move( node ) );
             }
 
-            static const ParsedTypeInfo* findHeaderType( const LayoutSchemaEmitState& state, const string& fqn )
+            static const ParsedTypeInfo* findHeaderType( const LayoutSchemaEmitState& state, const string& fullyQualifiedName )
             {
-                return VectorUtil::findBy<&ParsedTypeInfo::_fullyQualifiedName>( state._pHeader->_types, fqn );
+                return VectorUtil::findBy<&ParsedTypeInfo::_fullyQualifiedName>( state._pHeader->_types, fullyQualifiedName );
             }
 
             /** @brief 같은 헤더의 중첩 타입을 부모 스키마 안에 펼칠 수 있는지 봅니다. 기반과 읽기 검사가 없고 스키마 필드가 모두 공개여야 합니다. */
@@ -525,7 +525,7 @@ namespace sw
                 const bool bHasExtraLogic = pNested->_baseCount != 0 || pNested->_readValidate.empty() == false;
                 if ( bHasExtraLogic )
                     return false;
-                if ( VectorUtil::contains( state._inlineFqns, pNested->_fullyQualifiedName ) )
+                if ( VectorUtil::contains( state._inlineFullyQualifiedNames, pNested->_fullyQualifiedName ) )
                     return false;
                 const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_propertyList, []( const ParsedPropertyInfo& prop )
                 { return prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE; } );
@@ -534,32 +534,32 @@ namespace sw
 
             static void emitReflect( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outNodes )
             {
-                const string&         fqn     = type._fullyQualifiedName;
-                const ParsedTypeInfo* pNested = findHeaderType( state, fqn );
+                const string&         fullyQualifiedName = type._fullyQualifiedName;
+                const ParsedTypeInfo* pNested            = findHeaderType( state, fullyQualifiedName );
                 if ( canInline( state, pNested ) )
                 {
                     StringBuilder<constant::buffer::kMax512> call;
                     call.appendFormat( "::sw::LayoutFieldDesc::makeInline( %#", site._offsetExpr );
                     LayoutSchemaNode node( call.toString(), LayoutSchemaNode::ChildArgs::Group );
-                    outCanonical.appendFormat( "inline{T=%#|", fqn );
-                    state._inlineFqns.push_back( fqn );
+                    outCanonical.appendFormat( "inline{T=%#|", fullyQualifiedName );
+                    state._inlineFullyQualifiedNames.push_back( fullyQualifiedName );
                     state.emitProperties( *pNested, outCanonical, node._children );
-                    state._inlineFqns.pop_back();
+                    state._inlineFullyQualifiedNames.pop_back();
                     outCanonical.append( '}' );
                     outNodes.push_back( std::move( node ) );
                     // 펼친 타입이 혼자서는 풀지 못하던 바깥 범위 이름을 여기서 풀었습니다. 그 타입의 "바깥 이름" 오류는 사라집니다.
                     if ( state._bError == SW_FALSE )
-                        state._resolvedFqns.push_back( fqn );
+                        state._resolvedFullyQualifiedNames.push_back( fullyQualifiedName );
                     return;
                 }
 
-                outCanonical.appendFormat( "ref{%#}", fqn );
-                const bool                               bSelf = fqn == state._pRoot->_fullyQualifiedName;
+                outCanonical.appendFormat( "ref{%#}", fullyQualifiedName );
+                const bool                               bSelf = fullyQualifiedName == state._pRoot->_fullyQualifiedName;
                 StringBuilder<constant::buffer::kMax512> call;
                 if ( bSelf )
                     call.appendFormat( "::sw::LayoutFieldDesc::makeDependency( %#, ::sw::LayoutFieldDesc::kSelfDependency", site._offsetExpr );
                 else
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeDependency( %#, %#u", site._offsetExpr, state.addDependency( site._pProp->_memberName, fqn ) );
+                    call.appendFormat( "::sw::LayoutFieldDesc::makeDependency( %#, %#u", site._offsetExpr, state.addDependency( site._pProp->_memberName, fullyQualifiedName ) );
                 outNodes.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
@@ -689,8 +689,8 @@ namespace sw
 
                 LayoutSchemaSite                         site;
                 StringBuilder<constant::buffer::kMax512> expr;
-                site._pProp    = &prop;
-                site._ownerFqn = owner._fullyQualifiedName;
+                site._pProp                   = &prop;
+                site._ownerFullyQualifiedName = owner._fullyQualifiedName;
                 expr.appendFormat( "offsetof( ::%#, %# )", owner._fullyQualifiedName, prop._memberName );
                 site._offsetExpr = expr.toString();
                 expr.clear();
@@ -791,7 +791,7 @@ namespace sw
         _plans.resize( _header._types.size() );
 
         bool           bValid = true;
-        vector<string> resolvedFqns;
+        vector<string> resolvedFullyQualifiedNames;
         for ( size_t typeIndex = 0; typeIndex < _header._types.size(); ++typeIndex )
         {
             const ParsedTypeInfo& type = _header._types[typeIndex];
@@ -800,20 +800,20 @@ namespace sw
 
             LayoutCanonicalBuilder canonical;
             canonical.appendFormat( "T=%#|", type._fullyQualifiedName );
-            const bool bHasBase = type._baseCount == 1 && type._bParentReflected == SW_TRUE && type._parentFQN.empty() == false;
+            const bool bHasBase = type._baseCount == 1 && type._bParentReflected == SW_TRUE && type._parentFullyQualifiedName.empty() == false;
             if ( bHasBase )
             {
-                canonical.appendFormat( "B=%#|", type._parentFQN );
-                (void)state.addDependency( LayoutSchemaGeneratorInternal::kBaseFieldName, type._parentFQN ); // 기반은 의존 0 번이다(런타임 `LayoutSchema::_pBaseCast`)
+                canonical.appendFormat( "B=%#|", type._parentFullyQualifiedName );
+                (void)state.addDependency( LayoutSchemaGeneratorInternal::kBaseFieldName, type._parentFullyQualifiedName ); // 기반은 의존 0 번이다(런타임 `LayoutSchema::_pBaseCast`)
             }
-            state._inlineFqns.push_back( type._fullyQualifiedName );
+            state._inlineFullyQualifiedNames.push_back( type._fullyQualifiedName );
             state.emitProperties( type, canonical, state._tables._rootNodes );
 
             if ( state._bError == SW_TRUE )
                 bValid = false;
             if ( planReplicated( type, plan ) == false )
                 bValid = false;
-            resolvedFqns.insert( resolvedFqns.end(), state._resolvedFqns.begin(), state._resolvedFqns.end() );
+            resolvedFullyQualifiedNames.insert( resolvedFullyQualifiedNames.end(), state._resolvedFullyQualifiedNames.begin(), state._resolvedFullyQualifiedNames.end() );
             plan._unresolvedName   = state._unresolvedName;
             plan._unresolvedMember = state._unresolvedMember;
             plan._unresolvedLine   = state._unresolvedLine;
@@ -835,7 +835,7 @@ namespace sw
             const ParsedTypeInfo& type = _header._types[typeIndex];
             if ( plan._unresolvedName.empty() )
                 continue;
-            if ( VectorUtil::contains( resolvedFqns, type._fullyQualifiedName ) )
+            if ( VectorUtil::contains( resolvedFullyQualifiedNames, type._fullyQualifiedName ) )
             {
                 plan._bResolvedByParent = SW_TRUE;
                 continue;
@@ -873,7 +873,7 @@ namespace sw
         LayoutSchemaEmitState  state( _header, _sourceFilePath, replicatedType );
         LayoutCanonicalBuilder canonical;
         canonical.appendFormat( "R=%#|", type._fullyQualifiedName );
-        state._inlineFqns.push_back( type._fullyQualifiedName );
+        state._inlineFullyQualifiedNames.push_back( type._fullyQualifiedName );
         state.emitProperties( replicatedType, canonical, state._tables._rootNodes );
         if ( state._bError == SW_TRUE )
             return false;
@@ -923,7 +923,7 @@ namespace sw
             if ( plan._bHasBase == SW_TRUE )
             {
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "[]( const void* pObject ) -> const void* { return static_cast<const ::%#*>( static_cast<const ::%#*>( pObject ) ); }", type._parentFQN,
+                text.appendFormat( "[]( const void* pObject ) -> const void* { return static_cast<const ::%#*>( static_cast<const ::%#*>( pObject ) ); }", type._parentFullyQualifiedName,
                                    type._fullyQualifiedName );
                 baseCast = text.toString();
             }
@@ -957,7 +957,7 @@ namespace sw
 
     LayoutSchemaBound::LayoutSchemaBound() noexcept
         : _text{}
-        , _ownerFqn{}
+        , _ownerFullyQualifiedName{}
         , _fieldName{}
         , _value{ 0.0 }
         , _scopeDepth{ 0 }
@@ -987,8 +987,8 @@ namespace sw
         , _pRoot{ &root }
         , _tables{}
         , _scopes{}
-        , _inlineFqns{}
-        , _resolvedFqns{}
+        , _inlineFullyQualifiedNames{}
+        , _resolvedFullyQualifiedNames{}
         , _reason{}
         , _unresolvedName{}
         , _unresolvedMember{}
@@ -1020,14 +1020,14 @@ namespace sw
         _reason = b.toString();
     }
 
-    uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fqn )
+    uint32 LayoutSchemaEmitState::addDependency( const string& fieldName, const string& fullyQualifiedName )
     {
         vector<pair<string, string>>& dependencies = _tables._dependencies;
-        const optional<uint32>        found        = VectorUtil::findIndexIf<uint32>( dependencies, [&fqn]( const pair<string, string>& dependency )
-        { return dependency.second == fqn; } );
+        const optional<uint32>        found        = VectorUtil::findIndexIf<uint32>( dependencies, [&fullyQualifiedName]( const pair<string, string>& dependency )
+        { return dependency.second == fullyQualifiedName; } );
         if ( found.has_value() )
             return *found;
-        dependencies.emplace_back( fieldName, fqn );
+        dependencies.emplace_back( fieldName, fullyQualifiedName );
         return static_cast<uint32>( dependencies.size() - 1 );
     }
 

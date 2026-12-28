@@ -97,9 +97,9 @@ SW_TEST_CASE( GhostHuntGameModeTest, CommandsBeforeTheMansionOpensAreRefused )
 SW_TEST_CASE( GhostHuntGameModeTest, UnknownStartRoomDoesNotOpen )
 {
     SW_EXPECT_LOG( "GhostHunt.UnknownStartRoom" );
-    GhostHuntGameModeFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    game::ScopedGameScope       scopedScope( bench._scope );
+    GhostHuntGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    game::ScopedGameScope       scopedScope( fixture._scope );
     GameObjectManager           manager;
     GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "attic" );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -111,9 +111,9 @@ SW_TEST_CASE( GhostHuntGameModeTest, UnknownStartRoomDoesNotOpen )
 /** @brief [GhostHuntGameModeTest] 손전등을 비춘 채 빨아들여 현관을 밝히고, 열쇠로 응접실 문을 열어 들어가 마저 밝히면 이긴다 — 도중의 상태는 다른 디렉터로 왕복한다 */
 SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
 {
-    GhostHuntGameModeFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    game::ScopedGameScope       scopedScope( bench._scope );
+    GhostHuntGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    game::ScopedGameScope       scopedScope( fixture._scope );
     GameObjectManager           manager;
     GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -160,9 +160,9 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
 /** @brief [GhostHuntGameModeTest] 열쇠 없이 잠긴 문을 밀면 방 안에 멈춘다 */
 SW_TEST_CASE( GhostHuntGameModeTest, LockedDoorStopsTheHunter )
 {
-    GhostHuntGameModeFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    game::ScopedGameScope       scopedScope( bench._scope );
+    GhostHuntGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    game::ScopedGameScope       scopedScope( fixture._scope );
     GameObjectManager           manager;
     GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -179,9 +179,9 @@ SW_TEST_CASE( GhostHuntGameModeTest, LockedDoorStopsTheHunter )
 /** @brief [GhostHuntGameModeTest] 빛을 비추지 않으면 다가온 유령의 공격이 닿아 진다 */
 SW_TEST_CASE( GhostHuntGameModeTest, UnlitGhostDefeatsTheHunter )
 {
-    GhostHuntGameModeFixture bench;
-    SW_REQUIRE_TRUE( bench.setUp() );
-    game::ScopedGameScope       scopedScope( bench._scope );
+    GhostHuntGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    game::ScopedGameScope       scopedScope( fixture._scope );
     GameObjectManager           manager;
     GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );

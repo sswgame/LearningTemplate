@@ -28,17 +28,17 @@ namespace
 
         static ActionResult run( BehaviorContext& context )
         {
-            BehaviorTestState& probe = *static_cast<BehaviorTestState*>( context._pOwner );
+            BehaviorTestState& testState = *static_cast<BehaviorTestState*>( context._pOwner );
             const int32    index = context._nodeIndex;
             if ( context._bAborted != SW_FALSE )
             {
-                ++probe._aborts[index];
+                ++testState._aborts[index];
                 return ActionResult::Failed;
             }
-            ++probe._ticks[index];
+            ++testState._ticks[index];
             if ( context._bJustStarted != SW_FALSE )
-                ++probe._starts[index];
-            return probe._results[index];
+                ++testState._starts[index];
+            return testState._results[index];
         }
     };
 
@@ -162,107 +162,107 @@ SW_TEST_CASE( BehaviorTreeTest, NoTreeFails )
 
 SW_TEST_CASE( BehaviorTreeTest, SequenceStopsAtTheFirstFailure )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    const int32     b    = rig.addAction( root, ActionResult::Failed );
-    const int32     c    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[b] );
-    SW_EXPECT_EQUAL( 0u, rig._probe._ticks[c] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSequence( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    const int32     b    = fixture.addAction( root, ActionResult::Failed );
+    const int32     c    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[b] );
+    SW_EXPECT_EQUAL( 0u, fixture._probe._ticks[c] );
 }
 
 // 돌던 자식부터 이어 돈다 — 앞의 성공한 자식을 다시 부르지 않는다.
 SW_TEST_CASE( BehaviorTreeTest, SequenceResumesAtTheRunningChild )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    const int32     b    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_EQUAL( 2u, rig._probe._ticks[b] );
-    SW_EXPECT_EQUAL( 1u, rig._probe._starts[b] ); // 처음 한 번만 시작이다
-    SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == b );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSequence( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    const int32     b    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_EQUAL( 2u, fixture._probe._ticks[b] );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._starts[b] ); // 처음 한 번만 시작이다
+    SW_EXPECT_TRUE( fixture._runner.getActiveLeaf() == b );
 
-    rig._probe._results[b] = ActionResult::Succeeded;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded ); // 끝나면 처음부터 다시 돈다
-    SW_EXPECT_EQUAL( 2u, rig._probe._ticks[a] );
-    SW_EXPECT_EQUAL( 2u, rig._probe._starts[b] );
+    fixture._probe._results[b] = ActionResult::Succeeded;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded ); // 끝나면 처음부터 다시 돈다
+    SW_EXPECT_EQUAL( 2u, fixture._probe._ticks[a] );
+    SW_EXPECT_EQUAL( 2u, fixture._probe._starts[b] );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, SelectorTakesTheFirstThatDoesNotFail )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSelector( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Failed );
-    const int32     b    = rig.addAction( root, ActionResult::Succeeded );
-    const int32     c    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[b] );
-    SW_EXPECT_EQUAL( 0u, rig._probe._ticks[c] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSelector( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Failed );
+    const int32     b    = fixture.addAction( root, ActionResult::Succeeded );
+    const int32     c    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[b] );
+    SW_EXPECT_EQUAL( 0u, fixture._probe._ticks[c] );
 
-    rig._probe._results[b] = ActionResult::Failed;
-    rig._probe._results[c] = ActionResult::Failed;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 모두 실패하면 실패다
+    fixture._probe._results[b] = ActionResult::Failed;
+    fixture._probe._results[c] = ActionResult::Failed;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed ); // 모두 실패하면 실패다
 }
 
 // 보통 셀렉터는 돌던 자식을 이어 돌리고 앞 자식을 다시 보지 않는다.
 SW_TEST_CASE( BehaviorTreeTest, PlainSelectorKeepsItsRunningChild )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSelector( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Failed );
-    const int32     b    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    rig._probe._results[a] = ActionResult::Succeeded;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_EQUAL( 0u, rig._probe._aborts[b] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSelector( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Failed );
+    const int32     b    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    fixture._probe._results[a] = ActionResult::Succeeded;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_EQUAL( 0u, fixture._probe._aborts[b] );
 }
 
 // 반응 셀렉터는 매 틱 앞부터 다시 보고, 앞 자식이 살아나면 돌던 자식을 중단한다.
 SW_TEST_CASE( BehaviorTreeTest, ReactiveSelectorPreemptsWithAnAbort )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSelector( nullopt, "Root", true ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Failed, "High" );
-    const int32     b    = rig.addAction( root, ActionResult::Running, "Low" );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Low" );
-    rig.tick();
-    SW_EXPECT_EQUAL( 2u, rig._probe._ticks[a] );  // 앞 자식을 매번 본다
-    SW_EXPECT_EQUAL( 1u, rig._probe._starts[b] ); // 돌던 자식은 다시 시작하지 않는다
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSelector( nullopt, "Root", true ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Failed, "High" );
+    const int32     b    = fixture.addAction( root, ActionResult::Running, "Low" );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( string_view( fixture._runner.getActiveLeafName() ) == "Low" );
+    fixture.tick();
+    SW_EXPECT_EQUAL( 2u, fixture._probe._ticks[a] );  // 앞 자식을 매번 본다
+    SW_EXPECT_EQUAL( 1u, fixture._probe._starts[b] ); // 돌던 자식은 다시 시작하지 않는다
 
-    rig._probe._results[a] = ActionResult::Running;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._aborts[b] );
-    SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "High" );
-    SW_EXPECT_FALSE( rig._runner.isNodeActive( b ) );
+    fixture._probe._results[a] = ActionResult::Running;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._aborts[b] );
+    SW_EXPECT_TRUE( string_view( fixture._runner.getActiveLeafName() ) == "High" );
+    SW_EXPECT_FALSE( fixture._runner.isNodeActive( b ) );
 }
 
 // ---------------------------------------------------------------------- 장식
 
 SW_TEST_CASE( BehaviorTreeTest, InverterAndForceSuccessKeepRunning )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addInverter( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
-    rig._probe._results[a] = ActionResult::Failed;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
-    rig._probe._results[a] = ActionResult::Running;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addInverter( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
+    fixture._probe._results[a] = ActionResult::Failed;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded );
+    fixture._probe._results[a] = ActionResult::Running;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
 
     BehaviorFixture force;
     const int32     forceRoot = force._tree.addForceSuccess( nullopt ).value();
@@ -276,30 +276,30 @@ SW_TEST_CASE( BehaviorTreeTest, InverterAndForceSuccessKeepRunning )
 // 한 틱에 한 번만 돈다 — 바로 끝나는 자식이 한 틱 안에서 끝없이 돌지 않는다.
 SW_TEST_CASE( BehaviorTreeTest, RepeatRunsOncePerTickUpToItsCount )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addRepeat( nullopt, 3 ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
-    SW_EXPECT_EQUAL( 3u, rig._probe._starts[a] );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 끝나면 수를 다시 센다
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addRepeat( nullopt, 3 ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( 3u, fixture._probe._starts[a] );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running ); // 끝나면 수를 다시 센다
 }
 
 SW_TEST_CASE( BehaviorTreeTest, RepeatForeverEndsOnlyOnFailure )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addRepeat( nullopt, 0 ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addRepeat( nullopt, 0 ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
     for ( int32 index = 0; index < 5; ++index )
     {
-        SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+        SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
     }
-    rig._probe._results[a] = ActionResult::Failed;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
+    fixture._probe._results[a] = ActionResult::Failed;
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
 }
 
 /** @brief [BehaviorTreeTest] 시간이 멈춘 틱은 확률 조건의 차례를 넘기지 않는다 — 결함이면 로딩 · 일시 정지 길이에 따라 AI 의 선택이 갈린다 */
@@ -330,34 +330,34 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
 
 SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeType::Cooldown,sw::Duration::fromSeconds( 1 ) ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.1f ) == ActionResult::Succeeded );
-    SW_EXPECT_TRUE( rig.tick( 0.5f ) == ActionResult::Failed );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[a] );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Succeeded );
-    SW_EXPECT_EQUAL( 2u, rig._probe._ticks[a] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addTimedNode( nullopt, BehaviorNodeType::Cooldown,sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick( 0.1f ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( fixture.tick( 0.5f ) == ActionResult::Failed );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[a] );
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Succeeded );
+    SW_EXPECT_EQUAL( 2u, fixture._probe._ticks[a] );
 
     // 도는 동안에는 쿨다운이 시작되지 않는다.
-    rig._probe._results[a] = ActionResult::Running;
-    rig._runner.reset();
-    SW_EXPECT_TRUE( rig.tick( 2.0f ) == ActionResult::Running );
-    SW_EXPECT_TRUE( rig.tick( 2.0f ) == ActionResult::Running );
+    fixture._probe._results[a] = ActionResult::Running;
+    fixture._runner.reset();
+    SW_EXPECT_TRUE( fixture.tick( 2.0f ) == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture.tick( 2.0f ) == ActionResult::Running );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeType::TimeLimit,sw::Duration::fromSeconds( 1 ) ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Failed );
-    SW_EXPECT_EQUAL( 1u, rig._probe._aborts[a] );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running ); // 다음 번은 시간을 새로 잰다
-    SW_EXPECT_EQUAL( 2u, rig._probe._starts[a] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addTimedNode( nullopt, BehaviorNodeType::TimeLimit,sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Failed );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._aborts[a] );
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Running ); // 다음 번은 시간을 새로 잰다
+    SW_EXPECT_EQUAL( 2u, fixture._probe._starts[a] );
 }
 
 // ---------------------------------------------------------------------- 블랙보드 조건
@@ -405,98 +405,98 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
 
 SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addBlackboardPresence( nullopt, kEnemyKey, true ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
-    SW_EXPECT_EQUAL( 0u, rig._probe._ticks[a] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addBlackboardPresence( nullopt, kEnemyKey, true ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
+    SW_EXPECT_EQUAL( 0u, fixture._probe._ticks[a] );
 
-    rig._blackboard.set( kEnemyKey, true );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( kEnemyKey );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 관찰하지 않으면 시작할 때만 본다
-    SW_EXPECT_EQUAL( 0u, rig._probe._aborts[a] );
+    fixture._blackboard.set( kEnemyKey, true );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    fixture._blackboard.clearValue( kEnemyKey );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running ); // 관찰하지 않으면 시작할 때만 본다
+    SW_EXPECT_EQUAL( 0u, fixture._probe._aborts[a] );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addBlackboardPresence( nullopt, kEnemyKey, true, BehaviorAbortMode::Self ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    rig._blackboard.set( kEnemyKey, true );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( kEnemyKey );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
-    SW_EXPECT_EQUAL( 1u, rig._probe._aborts[a] );
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addBlackboardPresence( nullopt, kEnemyKey, true, BehaviorAbortMode::Self ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    fixture._blackboard.set( kEnemyKey, true );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    fixture._blackboard.clearValue( kEnemyKey );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._aborts[a] );
 }
 
 // 앞 가지의 조건이 참이 되면 도는 뒤 가지를 중단하고 앞 가지를 고른다.
 SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
 {
-    BehaviorFixture rig;
-    const int32     root  = rig._tree.addSelector( nullopt ).value();
-    const int32     guard = rig._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::LowerPriority ).value();
-    const int32     fight = rig.addAction( guard, ActionResult::Running, "Fight" );
-    const int32     walk  = rig.addAction( root, ActionResult::Running, "Walk" );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Walk" );
-    rig.tick();
-    SW_EXPECT_EQUAL( 1u, rig._probe._starts[walk] );
+    BehaviorFixture fixture;
+    const int32     root  = fixture._tree.addSelector( nullopt ).value();
+    const int32     guard = fixture._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::LowerPriority ).value();
+    const int32     fight = fixture.addAction( guard, ActionResult::Running, "Fight" );
+    const int32     walk  = fixture.addAction( root, ActionResult::Running, "Walk" );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( string_view( fixture._runner.getActiveLeafName() ) == "Walk" );
+    fixture.tick();
+    SW_EXPECT_EQUAL( 1u, fixture._probe._starts[walk] );
 
-    rig._blackboard.set( kEnemyKey, true );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._aborts[walk] );
-    SW_EXPECT_EQUAL( 1u, rig._probe._starts[fight] );
-    SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Fight" );
+    fixture._blackboard.set( kEnemyKey, true );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._aborts[walk] );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._starts[fight] );
+    SW_EXPECT_TRUE( string_view( fixture._runner.getActiveLeafName() ) == "Fight" );
 }
 
 // 바로 끝나는 작업을 되풀이하는 뒤 가지는 도는 잎이 없다 — 그래도 앞 가지의 조건이 참이 되면 멈춘다.
 SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortStopsARepeatOfInstantTasks )
 {
-    BehaviorFixture rig;
-    const int32     root   = rig._tree.addSelector( nullopt ).value();
-    const int32     guard  = rig._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::Both ).value();
-    const int32     fight  = rig.addAction( guard, ActionResult::Running, "Fight" );
-    const int32     repeat = rig._tree.addRepeat( root, 0 ).value();
-    const int32     patrol = rig.addAction( repeat, ActionResult::Succeeded, "Patrol" );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[patrol] );
+    BehaviorFixture fixture;
+    const int32     root   = fixture._tree.addSelector( nullopt ).value();
+    const int32     guard  = fixture._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::Both ).value();
+    const int32     fight  = fixture.addAction( guard, ActionResult::Running, "Fight" );
+    const int32     repeat = fixture._tree.addRepeat( root, 0 ).value();
+    const int32     patrol = fixture.addAction( repeat, ActionResult::Succeeded, "Patrol" );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[patrol] );
 
-    rig._blackboard.set( kEnemyKey, true );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    SW_EXPECT_EQUAL( 1u, rig._probe._starts[fight] );
-    SW_EXPECT_EQUAL( 1u, rig._probe._ticks[patrol] );
-    SW_EXPECT_FALSE( rig._runner.isNodeActive( repeat ) );
+    fixture._blackboard.set( kEnemyKey, true );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._starts[fight] );
+    SW_EXPECT_EQUAL( 1u, fixture._probe._ticks[patrol] );
+    SW_EXPECT_FALSE( fixture._runner.isNodeActive( repeat ) );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, ResetAbortsWhatIsRunning )
 {
-    BehaviorFixture rig;
-    const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
-    const int32     b    = rig.addAction( root, ActionResult::Running );
-    rig.build();
-    rig.tick();
-    rig._runner.reset();
-    SW_EXPECT_EQUAL( 1u, rig._probe._aborts[b] );
-    SW_EXPECT_FALSE( rig._runner.getActiveLeaf().has_value() );
-    rig.tick();
-    SW_EXPECT_EQUAL( 2u, rig._probe._ticks[a] ); // 처음부터 다시 돈다
+    BehaviorFixture fixture;
+    const int32     root = fixture._tree.addSequence( nullopt ).value();
+    const int32     a    = fixture.addAction( root, ActionResult::Succeeded );
+    const int32     b    = fixture.addAction( root, ActionResult::Running );
+    fixture.build();
+    fixture.tick();
+    fixture._runner.reset();
+    SW_EXPECT_EQUAL( 1u, fixture._probe._aborts[b] );
+    SW_EXPECT_FALSE( fixture._runner.getActiveLeaf().has_value() );
+    fixture.tick();
+    SW_EXPECT_EQUAL( 2u, fixture._probe._ticks[a] ); // 처음부터 다시 돈다
 }
 
 SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
 {
-    BehaviorFixture rig;
-    (void)rig._tree.addTimedNode( nullopt, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
-    SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Succeeded );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running ); // 새로 잰다
+    BehaviorFixture fixture;
+    (void)fixture._tree.addTimedNode( nullopt, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture._runner.getActiveLeaf() == 0 );
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( fixture.tick( 0.6f ) == ActionResult::Running ); // 새로 잰다
 }
 
 // 실행 중 진행(대기 타이머 · 시간 제한 · 도는 작업)은 러너 상태 칸에 있다. 작업은 상태 없는 함수라 다시 세울 객체가 없다.
@@ -600,74 +600,74 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
 
 SW_TEST_CASE( BehaviorMoveToTest, NeedsAMoverAndATarget )
 {
-    BehaviorFixture     rig;
+    BehaviorFixture     fixture;
     const hashed_string key( "Goal" );
-    (void)rig._tree.addMoveTo( nullopt, key );
-    rig.build();
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 이동 인터페이스가 없다
+    (void)fixture._tree.addMoveTo( nullopt, key );
+    fixture.build();
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed ); // 이동 인터페이스가 없다
     FakeMover mover;
-    rig._runner.setMover( &mover );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 목적지가 없다
+    fixture._runner.setMover( &mover );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed ); // 목적지가 없다
     SW_EXPECT_EQUAL( 0u, mover._moveCount );
 
-    rig._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
+    fixture._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
     mover._bRefuse = SW_TRUE;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 요청을 거절했다
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed ); // 요청을 거절했다
 }
 
 // 요청한 틱의 상태는 옛 요청의 것이다 — 바로 읽으면 지난번 도착을 이번 도착으로 본다.
 SW_TEST_CASE( BehaviorMoveToTest, StatusIsReadFromTheNextTick )
 {
-    BehaviorFixture     rig;
+    BehaviorFixture     fixture;
     const hashed_string key( "Goal" );
-    (void)rig._tree.addMoveTo( nullopt, key );
-    rig.build();
+    (void)fixture._tree.addMoveTo( nullopt, key );
+    fixture.build();
     FakeMover mover;
-    rig._runner.setMover( &mover );
-    rig._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    fixture._runner.setMover( &mover );
+    fixture._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
     SW_EXPECT_NEAR( 1.0f, mover._destination._x, 1e-5f );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
 
     mover._status = NavMoveStatus::Arrived;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Succeeded );
 
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 다시 요청한다
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running ); // 다시 요청한다
     SW_EXPECT_EQUAL( 2u, mover._moveCount );
     mover._status = NavMoveStatus::Failed;
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
 }
 
 SW_TEST_CASE( BehaviorMoveToTest, RepathsOnlyWhenTheTargetMovesFarEnough )
 {
-    BehaviorFixture     rig;
+    BehaviorFixture     fixture;
     const hashed_string key( "Goal" );
-    (void)rig._tree.addMoveTo( nullopt, key, 1.0f );
-    rig.build();
+    (void)fixture._tree.addMoveTo( nullopt, key, 1.0f );
+    fixture.build();
     FakeMover mover;
-    rig._runner.setMover( &mover );
-    rig._blackboard.set( kGoalKey, float3{} );
-    (void)rig.tick();
-    rig._blackboard.set( kGoalKey, float3{ 0.5f, 0.0f, 0.0f } );
-    (void)rig.tick();
+    fixture._runner.setMover( &mover );
+    fixture._blackboard.set( kGoalKey, float3{} );
+    (void)fixture.tick();
+    fixture._blackboard.set( kGoalKey, float3{ 0.5f, 0.0f, 0.0f } );
+    (void)fixture.tick();
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
-    rig._blackboard.set( kGoalKey, float3{ 2.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    fixture._blackboard.set( kGoalKey, float3{ 2.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 2u, mover._moveCount );
 }
 
 SW_TEST_CASE( BehaviorMoveToTest, AbortStopsTheMover )
 {
-    BehaviorFixture     rig;
+    BehaviorFixture     fixture;
     const hashed_string key( "Goal" );
-    (void)rig._tree.addMoveTo( nullopt, key );
-    rig.build();
+    (void)fixture._tree.addMoveTo( nullopt, key );
+    fixture.build();
     FakeMover mover;
-    rig._runner.setMover( &mover );
-    rig._blackboard.set( kGoalKey, float3{} );
-    (void)rig.tick();
-    rig._runner.reset();
+    fixture._runner.setMover( &mover );
+    fixture._blackboard.set( kGoalKey, float3{} );
+    (void)fixture.tick();
+    fixture._runner.reset();
     SW_EXPECT_EQUAL( 1u, mover._stopCount );
 }
 
@@ -681,27 +681,27 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
     (void)slotTree.addMoveTo( nullopt, chase );
     for ( const bool bThroughSlot : { false, true } )
     {
-        BehaviorFixture rig;
-        const int32     root  = rig._tree.addSelector( nullopt, "Root", true ).value();
-        const int32     guard = rig._tree.addBlackboardPresence( root, kChaseKey, true, BehaviorAbortMode::Self ).value();
+        BehaviorFixture fixture;
+        const int32     root  = fixture._tree.addSelector( nullopt, "Root", true ).value();
+        const int32     guard = fixture._tree.addBlackboardPresence( root, kChaseKey, true, BehaviorAbortMode::Self ).value();
         if ( bThroughSlot )
-            (void)rig._tree.addSubTreeSlot( guard, "Combat", slot );
+            (void)fixture._tree.addSubTreeSlot( guard, "Combat", slot );
         else
-            (void)rig._tree.addMoveTo( guard, chase );
-        (void)rig._tree.addMoveTo( root, patrol );
-        rig.build();
-        rig._runner.setSlotTree( slot, &slotTree );
+            (void)fixture._tree.addMoveTo( guard, chase );
+        (void)fixture._tree.addMoveTo( root, patrol );
+        fixture.build();
+        fixture._runner.setSlotTree( slot, &slotTree );
         FakeMover mover;
-        rig._runner.setMover( &mover );
-        rig._blackboard.set( kPatrolKey, float3{ 5.0f, 0.0f, 0.0f } );
-        SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
+        fixture._runner.setMover( &mover );
+        fixture._blackboard.set( kPatrolKey, float3{ 5.0f, 0.0f, 0.0f } );
+        SW_REQUIRE_TRUE( fixture.tick() == ActionResult::Running );
 
-        rig._blackboard.set( kChaseKey, float3{ 0.0f, 0.0f, 7.0f } );
-        SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+        fixture._blackboard.set( kChaseKey, float3{ 0.0f, 0.0f, 7.0f } );
+        SW_EXPECT_TRUE( fixture.tick() == ActionResult::Running );
         SW_EXPECT_NEAR( 7.0f, mover._destination._z, 1.0e-4f );
         SW_EXPECT_TRUE( mover._status == NavMoveStatus::Moving );
         SW_EXPECT_EQUAL( 0u, mover._stopCount );
-        rig._runner.reset();
+        fixture._runner.reset();
         SW_EXPECT_EQUAL( 1u, mover._stopCount );
     }
 }
@@ -709,16 +709,16 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
 // 도는 중에 목적지가 사라지면 트리만 실패로 넘어가고 몸은 옛 목적지로 계속 가면 안 된다.
 SW_TEST_CASE( BehaviorMoveToTest, LosingTheTargetStopsTheMover )
 {
-    BehaviorFixture     rig;
+    BehaviorFixture     fixture;
     const hashed_string key( "Goal" );
-    (void)rig._tree.addMoveTo( nullopt, key );
-    rig.build();
+    (void)fixture._tree.addMoveTo( nullopt, key );
+    fixture.build();
     FakeMover mover;
-    rig._runner.setMover( &mover );
-    rig._blackboard.set( kGoalKey, float3{} );
-    SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( kGoalKey );
-    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
+    fixture._runner.setMover( &mover );
+    fixture._blackboard.set( kGoalKey, float3{} );
+    SW_REQUIRE_TRUE( fixture.tick() == ActionResult::Running );
+    fixture._blackboard.clearValue( kGoalKey );
+    SW_EXPECT_TRUE( fixture.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, mover._stopCount );
     SW_EXPECT_TRUE( mover._status == NavMoveStatus::Idle );
 }

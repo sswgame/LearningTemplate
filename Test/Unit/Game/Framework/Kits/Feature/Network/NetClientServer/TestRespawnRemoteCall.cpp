@@ -112,7 +112,7 @@ namespace
             { (void)_server.callClient( kPlayerID, "receiveRespawnResult", { ReflectedValue::make( result ) } ); };
         }
 
-        /** @brief 등록 @p registration 을 rig 가 쥡니다. 등록하지 못했으면 false 입니다. */
+        /** @brief 등록 @p registration 을 fixture 가 쥡니다. 등록하지 못했으면 false 입니다. */
         [[nodiscard]] bool hold( Subscription registration )
         {
             const bool bActive = registration.isActive();
@@ -139,35 +139,35 @@ namespace
  */
 SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
 {
-    RespawnRemoteCallFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._serverTarget, rig._connectionID ) ) );
-    SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._clientTarget ) ) );
+    RespawnRemoteCallFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &fixture._serverTarget, fixture._connectionID ) ) );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &fixture._clientTarget ) ) );
 
     // 서버가 아는 죽은 자리 — 땅 끝(x 10) 너머 구덩이
-    SW_REQUIRE_TRUE( rig._flow.notifyDied( float3{ 11.0f, -2.0f, 0.0f }, 0.0f ) );
-    SW_EXPECT_FALSE( rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context ).has_value() );
-    SW_REQUIRE_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
+    SW_REQUIRE_TRUE( fixture._flow.notifyDied( float3{ 11.0f, -2.0f, 0.0f }, 0.0f ) );
+    SW_EXPECT_FALSE( fixture._flow.update( GameSeconds{ 0.016f }, fixture._serverTarget._context ).has_value() );
+    SW_REQUIRE_TRUE( fixture._flow.getPhase() == RespawnPhase::Selection );
 
-    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyType::InPlace, 0u ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_TRUE( rig._serverTarget._lastResult == RespawnRequestResult::Accepted );
-    SW_EXPECT_TRUE( rig._clientTarget._lastResult == RespawnRequestResult::Accepted );
-    SW_EXPECT_EQUAL( 1, rig._clientTarget._resultCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture.requestRespawn( RespawnPolicyType::InPlace, 0u ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_TRUE( fixture._serverTarget._lastResult == RespawnRequestResult::Accepted );
+    SW_EXPECT_TRUE( fixture._clientTarget._lastResult == RespawnRequestResult::Accepted );
+    SW_EXPECT_EQUAL( 1, fixture._clientTarget._resultCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( fixture._server )._invokedCount );
 
-    const optional<RespawnResult> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
+    const optional<RespawnResult> spawned = fixture._flow.update( GameSeconds{ 0.016f }, fixture._serverTarget._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_NEAR( 10.0, spawned->_position._x, 1e-4 );
     SW_EXPECT_NEAR( 1.0, spawned->_position._y, 1e-4 );
-    SW_EXPECT_EQUAL( int64{ 30 }, rig._wallet.getBalance( kGold ) );
+    SW_EXPECT_EQUAL( int64{ 30 }, fixture._wallet.getBalance( kGold ) );
 
     // 살아 있는데 또 고르면 서버가 거절하고 그 까닭이 돌아온다(돈은 그대로).
-    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyType::PlayerChoice, hashed_string( "town" ).getHash() ) );
-    rig.pollUntilDelivered();
-    SW_EXPECT_TRUE( rig._clientTarget._lastResult == RespawnRequestResult::NotInSelection );
-    SW_EXPECT_EQUAL( 2, rig._clientTarget._resultCount );
-    SW_EXPECT_EQUAL( int64{ 30 }, rig._wallet.getBalance( kGold ) );
-    SW_EXPECT_FALSE( rig._flow.isDead() );
+    SW_EXPECT_NOT_EQUAL( 0u, fixture.requestRespawn( RespawnPolicyType::PlayerChoice, hashed_string( "town" ).getHash() ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_TRUE( fixture._clientTarget._lastResult == RespawnRequestResult::NotInSelection );
+    SW_EXPECT_EQUAL( 2, fixture._clientTarget._resultCount );
+    SW_EXPECT_EQUAL( int64{ 30 }, fixture._wallet.getBalance( kGold ) );
+    SW_EXPECT_FALSE( fixture._flow.isDead() );
 }
 
 /**
@@ -175,12 +175,12 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
  */
 SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
 {
-    RespawnRemoteCallFixture rig;
-    SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._serverTarget, rig._connectionID ) ) );
-    SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._clientTarget ) ) );
-    SW_REQUIRE_TRUE( rig._flow.notifyDied( float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
-    (void)rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
-    SW_REQUIRE_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
+    RespawnRemoteCallFixture fixture;
+    SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &fixture._serverTarget, fixture._connectionID ) ) );
+    SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &fixture._clientTarget ) ) );
+    SW_REQUIRE_TRUE( fixture._flow.notifyDied( float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
+    (void)fixture._flow.update( GameSeconds{ 0.016f }, fixture._serverTarget._context );
+    SW_REQUIRE_TRUE( fixture._flow.getPhase() == RespawnPhase::Selection );
 
     // 손으로 짠 호출 — 정책 자리에 없는 열거자(조작한 클라이언트의 흉내)
     NetMessageWriter messageWriter;
@@ -191,23 +191,23 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     call._integers = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyType`
     SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelType::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
-    (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
-    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
-    SW_EXPECT_EQUAL( 0, rig._serverTarget._resultCount );
-    SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
+    (void)fixture._server.handleMessage( fixture._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );
+    SW_EXPECT_EQUAL( 0, fixture._serverTarget._resultCount );
+    SW_EXPECT_TRUE( fixture._flow.getPhase() == RespawnPhase::Selection );
 
     // 돈이 모자란 제자리를 여섯 번 몰아 보낸다 — 함수 버킷(한꺼번에 4)에서 위의 조작 호출이 하나를 썼으므로 셋만 몸에 닿고(판정 CannotAfford) 셋은 상한에 걸린다.
-    rig._wallet.setBalance( kGold, 10 );
+    fixture._wallet.setBalance( kGold, 10 );
     for ( int32 index = 0; index < 6; ++index )
     {
-        (void)rig.requestRespawn( RespawnPolicyType::InPlace, 0u );
+        (void)fixture.requestRespawn( RespawnPolicyType::InPlace, 0u );
     }
-    rig.pollUntilDelivered();
-    SW_EXPECT_EQUAL( 3, rig._serverTarget._resultCount );
-    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._rateLimitedCount );
-    SW_EXPECT_TRUE( rig._serverTarget._lastResult == RespawnRequestResult::CannotAfford );
-    SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
-    SW_EXPECT_EQUAL( int64{ 10 }, rig._wallet.getBalance( kGold ) );
+    fixture.pollUntilDelivered();
+    SW_EXPECT_EQUAL( 3, fixture._serverTarget._resultCount );
+    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( fixture._server )._rateLimitedCount );
+    SW_EXPECT_TRUE( fixture._serverTarget._lastResult == RespawnRequestResult::CannotAfford );
+    SW_EXPECT_TRUE( fixture._flow.getPhase() == RespawnPhase::Selection );
+    SW_EXPECT_EQUAL( int64{ 10 }, fixture._wallet.getBalance( kGold ) );
 }
 
 SW_TEST_FILE_END()

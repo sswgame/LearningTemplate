@@ -103,12 +103,12 @@ namespace
 /** @brief [AIDirectorTest] 무한대 · NaN 걸음은 흘리지 않는다 — 결함이면 시계가 NaN 이 되어 시간 조건을 단 길이 다시는 열리지 않았다 */
 SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
 {
-    DirectorFixture rig;
-    rig._director.update( std::numeric_limits<float32>::quiet_NaN() );
-    rig._director.update( std::numeric_limits<float32>::infinity() );
-    SW_EXPECT_EQUAL( 0.0f, rig._director.getTime() );
-    rig.run( 1.0f );
-    SW_EXPECT_NEAR( 1.0f, rig._director.getTime(), 1.0e-3f );
+    DirectorFixture fixture;
+    fixture._director.update( std::numeric_limits<float32>::quiet_NaN() );
+    fixture._director.update( std::numeric_limits<float32>::infinity() );
+    SW_EXPECT_EQUAL( 0.0f, fixture._director.getTime() );
+    fixture.run( 1.0f );
+    SW_EXPECT_NEAR( 1.0f, fixture._director.getTime(), 1.0e-3f );
 }
 
 // ---- 긴장도 모델 ----
@@ -119,8 +119,8 @@ SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
  */
 SW_TEST_CASE( AIDirectorIntensityTest, NonFiniteSignalsAndStepsAreRefused )
 {
-    DirectorFixture               rig;
-    AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
+    DirectorFixture               fixture;
+    AIDirectorIntensityModel& model = fixture._director.getBuiltinIntensityModel();
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "hit" ), std::numeric_limits<float32>::quiet_NaN() ) );
     SW_EXPECT_FALSE( model.setSignal( hashed_string( "near" ), std::numeric_limits<float32>::infinity() ) );
     model.update( std::numeric_limits<float32>::quiet_NaN() );
@@ -129,8 +129,8 @@ SW_TEST_CASE( AIDirectorIntensityTest, NonFiniteSignalsAndStepsAreRefused )
 
 SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
 {
-    DirectorFixture               rig;
-    AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
+    DirectorFixture               fixture;
+    AIDirectorIntensityModel& model = fixture._director.getBuiltinIntensityModel();
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "nothing" ), 1.0f ) );
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "near" ), 1.0f ) ); // Rate 는 setSignal 이다
     SW_EXPECT_FALSE( model.setSignal( hashed_string( "hit" ), 1.0f ) );  // Impulse 는 addSignal 이다
@@ -152,8 +152,8 @@ SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
 
 SW_TEST_CASE( AIDirectorIntensityTest, RateAccumulatesAndLevelIsAFloor )
 {
-    DirectorFixture               rig;
-    AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
+    DirectorFixture               fixture;
+    AIDirectorIntensityModel& model = fixture._director.getBuiltinIntensityModel();
     SW_REQUIRE_TRUE( model.addSignal( hashed_string( "hit" ), 1.0f ) ); // 싸움 신호가 평온 시계를 되돌려 식기 지연 안에 든다
     SW_REQUIRE_TRUE( model.setSignal( hashed_string( "near" ), 100.0f ) );
     model.update( 0.5f ); // 초당 최대 0.2
@@ -174,55 +174,55 @@ SW_TEST_CASE( AIDirectorIntensityTest, RateAccumulatesAndLevelIsAFloor )
 
 SW_TEST_CASE( AIDirectorPhaseTest, ExitsFollowIntensityTimeAndCalmAndCountCycles )
 {
-    DirectorFixture rig;
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
-    rig.run( 1.0f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) ); // 긴장도가 낮고 시간도 안 찼다
+    DirectorFixture fixture;
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "BuildUp" ) );
+    fixture.run( 1.0f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "BuildUp" ) ); // 긴장도가 낮고 시간도 안 찼다
 
-    rig.spike();
-    rig.spike();
-    rig.run( 0.1f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Peak" ) );
-    SW_EXPECT_NEAR( 0.0f, rig._director.getPhaseTime(), 0.11f );
-    SW_EXPECT_EQUAL( 0, rig._director.getCycle() );
+    fixture.spike();
+    fixture.spike();
+    fixture.run( 0.1f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "Peak" ) );
+    SW_EXPECT_NEAR( 0.0f, fixture._director.getPhaseTime(), 0.11f );
+    SW_EXPECT_EQUAL( 0, fixture._director.getCycle() );
 
-    rig.run( 5.1f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Relax" ) );
+    fixture.run( 5.1f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "Relax" ) );
 
-    rig.run( 2.5f );
-    rig.spike(); // 시간이 차도 싸움 뒤 2 초가 지나기 전에는 쉼에서 나가지 못한다
-    rig.run( 1.0f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Relax" ) );
-    rig.run( 3.0f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
-    SW_EXPECT_EQUAL( 1, rig._director.getCycle() ); // 시작 단계로 돌아왔다
+    fixture.run( 2.5f );
+    fixture.spike(); // 시간이 차도 싸움 뒤 2 초가 지나기 전에는 쉼에서 나가지 못한다
+    fixture.run( 1.0f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "Relax" ) );
+    fixture.run( 3.0f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "BuildUp" ) );
+    SW_EXPECT_EQUAL( 1, fixture._director.getCycle() ); // 시작 단계로 돌아왔다
 }
 
 SW_TEST_CASE( AIDirectorPhaseTest, SecondExitIsATimeLimit )
 {
-    DirectorFixture rig;
-    rig.run( 89.0f, 1.0f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
-    rig.run( 2.0f, 1.0f );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Peak" ) );
+    DirectorFixture fixture;
+    fixture.run( 89.0f, 1.0f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "BuildUp" ) );
+    fixture.run( 2.0f, 1.0f );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "Peak" ) );
 }
 
 SW_TEST_CASE( AIDirectorPhaseTest, ForcePhaseAndNegativeTimeAndRestart )
 {
-    DirectorFixture rig;
-    SW_EXPECT_FALSE( rig._director.forcePhase( hashed_string( "Nothing" ) ) );
-    SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Relax" ) );
+    DirectorFixture fixture;
+    SW_EXPECT_FALSE( fixture._director.forcePhase( hashed_string( "Nothing" ) ) );
+    SW_REQUIRE_TRUE( fixture._director.forcePhase( hashed_string( "Relax" ) ) );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "Relax" ) );
 
-    const float32 time = rig._director.getTime();
-    rig._director.update( -1.0f );
-    SW_EXPECT_NEAR( time, rig._director.getTime(), 0.0f );
+    const float32 time = fixture._director.getTime();
+    fixture._director.update( -1.0f );
+    SW_EXPECT_NEAR( time, fixture._director.getTime(), 0.0f );
 
-    rig.run( 1.0f );
-    rig._director.restart();
-    SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
-    SW_EXPECT_NEAR( 0.0f, rig._director.getTime(), 0.0f );
-    SW_EXPECT_EQUAL( 0, rig._director.getCycle() );
+    fixture.run( 1.0f );
+    fixture._director.restart();
+    SW_EXPECT_TRUE( fixture._director.getPhase() == hashed_string( "BuildUp" ) );
+    SW_EXPECT_NEAR( 0.0f, fixture._director.getTime(), 0.0f );
+    SW_EXPECT_EQUAL( 0, fixture._director.getCycle() );
 }
 
 SW_TEST_CASE( AIDirectorPhaseTest, NoProfileDoesNothing )
@@ -238,11 +238,11 @@ SW_TEST_CASE( AIDirectorPhaseTest, NoProfileDoesNothing )
 
 SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
 {
-    DirectorFixture rig;
-    SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
-    rig.run( 0.1f );
-    SW_EXPECT_EQUAL( 2, rig.count( AIDirectorEventType::Encounter, "swarm" ) ); // picks = 2
-    for ( const AIDirectorEvent& event : rig._events )
+    DirectorFixture fixture;
+    SW_REQUIRE_TRUE( fixture._director.forcePhase( hashed_string( "Peak" ) ) );
+    fixture.run( 0.1f );
+    SW_EXPECT_EQUAL( 2, fixture.count( AIDirectorEventType::Encounter, "swarm" ) ); // picks = 2
+    for ( const AIDirectorEvent& event : fixture._events )
     {
         if ( event._type != AIDirectorEventType::Encounter )
             continue;
@@ -254,43 +254,43 @@ SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
 
 SW_TEST_CASE( AIDirectorPoolTest, IntervalPoolRunsOnlyInItsPacingAndRespectsCooldown )
 {
-    DirectorFixture rig;
-    rig.run( 30.0f, 1.0f ); // 쌓기 단계에는 돌지 않는다
-    SW_EXPECT_EQUAL( 0, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
+    DirectorFixture fixture;
+    fixture.run( 30.0f, 1.0f ); // 쌓기 단계에는 돌지 않는다
+    SW_EXPECT_EQUAL( 0, fixture.count( AIDirectorEventType::Encounter, "stranger" ) );
 
-    SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
-    (void)rig._director.getBuiltinIntensityModel().setSignal( hashed_string( "low" ), 3.0f ); // 긴장도를 잡아 쉼에 머문다
-    rig.run( 11.0f, 1.0f );
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
-    rig.run( 30.0f, 1.0f ); // 항목 쿨다운 100 초 동안 다시 나오지 않는다
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
+    SW_REQUIRE_TRUE( fixture._director.forcePhase( hashed_string( "Relax" ) ) );
+    (void)fixture._director.getBuiltinIntensityModel().setSignal( hashed_string( "low" ), 3.0f ); // 긴장도를 잡아 쉼에 머문다
+    fixture.run( 11.0f, 1.0f );
+    SW_EXPECT_EQUAL( 1, fixture.count( AIDirectorEventType::Encounter, "stranger" ) );
+    fixture.run( 30.0f, 1.0f ); // 항목 쿨다운 100 초 동안 다시 나오지 않는다
+    SW_EXPECT_EQUAL( 1, fixture.count( AIDirectorEventType::Encounter, "stranger" ) );
 
-    const int32  poolIndex = rig._director.findPoolIndex( hashed_string( "ambient" ) ).value();
-    const uint32 mask      = rig._director.computeBlockMask( poolIndex, 0 );
+    const int32  poolIndex = fixture._director.findPoolIndex( hashed_string( "ambient" ) ).value();
+    const uint32 mask      = fixture._director.computeBlockMask( poolIndex, 0 );
     SW_EXPECT_TRUE( ( mask & AIDirectorBlockReason::kCooldown ) != 0 );
-    SW_EXPECT_FALSE( rig._director.findPoolIndex( hashed_string( "nothing" ) ).has_value() );
+    SW_EXPECT_FALSE( fixture._director.findPoolIndex( hashed_string( "nothing" ) ).has_value() );
 }
 
 SW_TEST_CASE( AIDirectorPoolTest, BudgetPoolPaysCostAndScalesWithPhaseAndNeed )
 {
-    DirectorFixture rig;
-    SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
-    AIDirectorIntensityModel& model     = rig._director.getBuiltinIntensityModel();
-    const int32               poolIndex = rig._director.findPoolIndex( hashed_string( "supplies" ) ).value();
+    DirectorFixture fixture;
+    SW_REQUIRE_TRUE( fixture._director.forcePhase( hashed_string( "Relax" ) ) );
+    AIDirectorIntensityModel& model     = fixture._director.getBuiltinIntensityModel();
+    const int32               poolIndex = fixture._director.findPoolIndex( hashed_string( "supplies" ) ).value();
 
     (void)model.setSignal( hashed_string( "low" ), 2.0f ); // 필요 2 → 배율 1 + 1 x 2 = 3, 단계 보상 배율 2, 초당 1 예산
-    rig._director.update( 0.1f );
-    SW_EXPECT_NEAR( 0.6f, rig._director.getPoolBudget( poolIndex ), 1.0e-3f );
+    fixture._director.update( 0.1f );
+    SW_EXPECT_NEAR( 0.6f, fixture._director.getPoolBudget( poolIndex ), 1.0e-3f );
 
-    rig.run( 0.5f, 0.1f ); // 3.6 에 닿기 전 3 을 넘는 순간 낸다
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Reward, "ammo" ) );
-    SW_EXPECT_TRUE( rig._director.getPoolBudget( poolIndex ) < 3.0f );
-    for ( const AIDirectorEvent& event : rig._events )
+    fixture.run( 0.5f, 0.1f ); // 3.6 에 닿기 전 3 을 넘는 순간 낸다
+    SW_EXPECT_EQUAL( 1, fixture.count( AIDirectorEventType::Reward, "ammo" ) );
+    SW_EXPECT_TRUE( fixture._director.getPoolBudget( poolIndex ) < 3.0f );
+    for ( const AIDirectorEvent& event : fixture._events )
     {
         if ( event._type == AIDirectorEventType::Reward )
             SW_EXPECT_NEAR( 3.0f, event._cost, 0.0f );
     }
-    SW_EXPECT_NEAR( 0.0f, rig._director.getPoolBudget( 99 ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, fixture._director.getPoolBudget( 99 ), 0.0f );
 }
 
 SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
@@ -388,29 +388,29 @@ SW_TEST_CASE( AIDirectorStateTest, SameSeedSameInputsSameHash )
 
 SW_TEST_CASE( AIDirectorStateTest, StateRoundTripsAndContinuesTheSameWay )
 {
-    DirectorFixture rig;
-    rig.spike();
-    rig.spike();
-    rig.run( 7.0f );
-    const vector<uint8> savedList = DirectorFixture::save( rig._director );
+    DirectorFixture fixture;
+    fixture.spike();
+    fixture.spike();
+    fixture.run( 7.0f );
+    const vector<uint8> savedList = DirectorFixture::save( fixture._director );
 
     DirectorFixture restored;
     Archive     reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored._director.readState( reading ) );
-    SW_EXPECT_EQUAL( rig._director.computeStateHash(), restored._director.computeStateHash() );
-    SW_EXPECT_TRUE( restored._director.getPhase() == rig._director.getPhase() );
+    SW_EXPECT_EQUAL( fixture._director.computeStateHash(), restored._director.computeStateHash() );
+    SW_EXPECT_TRUE( restored._director.getPhase() == fixture._director.getPhase() );
 
-    rig.run( 20.0f );
+    fixture.run( 20.0f );
     restored.run( 20.0f );
-    SW_EXPECT_EQUAL( rig._director.computeStateHash(), restored._director.computeStateHash() );
+    SW_EXPECT_EQUAL( fixture._director.computeStateHash(), restored._director.computeStateHash() );
 }
 
 SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
 {
     SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" ); // 칸 배치가 다른 바이트를 거절하는 것이 이 테스트가 보려는 동작이다
-    DirectorFixture rig;
-    rig.run( 1.0f );
-    const vector<uint8> savedList = DirectorFixture::save( rig._director );
+    DirectorFixture fixture;
+    fixture.run( 1.0f );
+    const vector<uint8> savedList = DirectorFixture::save( fixture._director );
 
     DirectorFixture target;
     target.run( 3.0f );
@@ -433,8 +433,8 @@ SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
 // 결함: 시간 · 순환 · 예산 · 스트레스의 범위를 보지 않아 음수 순환이나 상한을 넘는 예산을 그대로 받았다.
 SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
 {
-    DirectorFixture rig;
-    rig.run( 1.0f );
+    DirectorFixture fixture;
+    fixture.run( 1.0f );
     Archive                  scratch;
     AIDirectorIntensityModel model;
     AIDirectorIntensityDef   def;
@@ -471,8 +471,8 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
     // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
-    vector<uint8> fixtures = DirectorFixture::save( rig._director );
-    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), fixtures.size() );
+    vector<uint8> fixtures = DirectorFixture::save( fixture._director );
+    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( fixture._director ), fixtures.size() );
     const size_t  cycleAt     = fixtures.size() - sizeof( int32 ) * 2;
     vector<uint8> cycleOkList = fixtures; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( cycleOkList, cycleAt, int32{ 0 } ) );
@@ -481,8 +481,8 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     SW_EXPECT_TRUE( targetOk._director.readState( fixtureOk ) );
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( fixtures, cycleAt, int32{ -1 } ) );
     DirectorFixture target;
-    Archive     fixture( fixtures.data(), fixtures.size() );
-    SW_EXPECT_FALSE( target._director.readState( fixture ) );
+    Archive     brokenArchive( fixtures.data(), fixtures.size() );
+    SW_EXPECT_FALSE( target._director.readState( brokenArchive ) );
 }
 
 // ---- 프로필 ----
@@ -518,13 +518,13 @@ SW_TEST_CASE( AIDirectorProfileTest, RefusesBrokenData )
 
 SW_TEST_CASE( AIDirectorProfileTest, CollectsEveryEncounterIDOnce )
 {
-    DirectorFixture           rig;
+    DirectorFixture           fixture;
     vector<hashed_string> ids;
-    rig._profile.collectEncounterIDs( ids );
+    fixture._profile.collectEncounterIDs( ids );
     SW_EXPECT_EQUAL( size_t( 3 ), ids.size() );
-    SW_EXPECT_EQUAL( 1, rig._profile.findPhaseIndex( hashed_string( "Peak" ) ).value() );
-    SW_EXPECT_FALSE( rig._profile.findPhaseIndex( hashed_string( "Nothing" ) ).has_value() );
-    SW_EXPECT_EQUAL( 2, rig._profile.getIntensity().findSignalIndex( hashed_string( "low" ) ).value() );
+    SW_EXPECT_EQUAL( 1, fixture._profile.findPhaseIndex( hashed_string( "Peak" ) ).value() );
+    SW_EXPECT_FALSE( fixture._profile.findPhaseIndex( hashed_string( "Nothing" ) ).has_value() );
+    SW_EXPECT_EQUAL( 2, fixture._profile.getIntensity().findSignalIndex( hashed_string( "low" ) ).value() );
 }
 
 /**
@@ -565,10 +565,10 @@ SW_TEST_CASE( AIDirectorProfileTest, SharedCacheGivesOneObjectAndReloadDetaches 
  */
 SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
 {
-    DirectorFixture rig;
-    rig.run( 20.0f );
-    const hashed_string phaseBefore = rig._director.getPhase();
-    const float32       timeBefore  = rig._director.getTime();
+    DirectorFixture fixture;
+    fixture.run( 20.0f );
+    const hashed_string phaseBefore = fixture._director.getPhase();
+    const float32       timeBefore  = fixture._director.getTime();
 
     string       tuned = DirectorFixture::kProfileXML;
     const size_t at    = tuned.find( "<Phase id=\"Peak\" spawnScale=\"2\">" );
@@ -576,10 +576,10 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     tuned.replace( at, string_view( "<Phase id=\"Peak\" spawnScale=\"2\">" ).size(), "<Phase id=\"Peak\" spawnScale=\"3\">" );
     AIDirectorProfile tunedProfile;
     SW_REQUIRE_TRUE( tunedProfile.loadFromDetachedText( tuned, "DirectorTest" ) );
-    SW_REQUIRE_TRUE( rig._director.rebindProfile( &tunedProfile ) );
-    SW_EXPECT_TRUE( rig._director.getProfile() == &tunedProfile );
-    SW_EXPECT_TRUE( rig._director.getPhase() == phaseBefore );
-    SW_EXPECT_NEAR( timeBefore, rig._director.getTime(), 0.0001f );
+    SW_REQUIRE_TRUE( fixture._director.rebindProfile( &tunedProfile ) );
+    SW_EXPECT_TRUE( fixture._director.getProfile() == &tunedProfile );
+    SW_EXPECT_TRUE( fixture._director.getPhase() == phaseBefore );
+    SW_EXPECT_NEAR( timeBefore, fixture._director.getTime(), 0.0001f );
 
     // 풀이 하나 더 있는 프로필은 번호를 이을 수 없다 — 거절하고 쥔 프로필과 상태로 되돌린다.
     string       reshaped = DirectorFixture::kProfileXML;
@@ -588,20 +588,20 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     reshaped.insert( endAt, "<Pool id=\"extra\" trigger=\"Interval\" interval=\"10\"><Encounter id=\"lurker\"/></Pool>\n" );
     AIDirectorProfile reshapedProfile;
     SW_REQUIRE_TRUE( reshapedProfile.loadFromDetachedText( reshaped, "DirectorTest" ) );
-    const uint64 hashBefore = rig._director.computeStateHash();
-    SW_EXPECT_FALSE( rig._director.rebindProfile( &reshapedProfile ) );
-    SW_EXPECT_TRUE( rig._director.getProfile() == &tunedProfile );
-    SW_EXPECT_EQUAL( hashBefore, rig._director.computeStateHash() );
+    const uint64 hashBefore = fixture._director.computeStateHash();
+    SW_EXPECT_FALSE( fixture._director.rebindProfile( &reshapedProfile ) );
+    SW_EXPECT_TRUE( fixture._director.getProfile() == &tunedProfile );
+    SW_EXPECT_EQUAL( hashBefore, fixture._director.computeStateHash() );
 }
 
 /** @brief [AIDirectorPoolTest] 항목의 `effect` 는 사건에 그대로 실린다 — 게임은 항목 id 가 아니라 이 낱말로 할 일을 고르고, 적지 않은 항목은 빈 글이다 */
 SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
 {
-    DirectorFixture rig;
-    SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
-    rig.run( 0.1f );
+    DirectorFixture fixture;
+    SW_REQUIRE_TRUE( fixture._director.forcePhase( hashed_string( "Peak" ) ) );
+    fixture.run( 0.1f );
     int32 encounterCount = 0;
-    for ( const AIDirectorEvent& event : rig._events )
+    for ( const AIDirectorEvent& event : fixture._events )
     {
         if ( event._type != AIDirectorEventType::Encounter )
             continue;
@@ -609,8 +609,8 @@ SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
         SW_EXPECT_TRUE( event._effect == hashed_string( "Horde" ) );
     }
     SW_EXPECT_EQUAL( 2, encounterCount );
-    SW_REQUIRE_FALSE( rig._profile.getPools().empty() );
-    SW_EXPECT_TRUE( rig._profile.getPools()[1]._encounters[0]._effect.empty() ); // ambient 의 stranger — 적지 않았다
+    SW_REQUIRE_FALSE( fixture._profile.getPools().empty() );
+    SW_EXPECT_TRUE( fixture._profile.getPools()[1]._encounters[0]._effect.empty() ); // ambient 의 stranger — 적지 않았다
 }
 
 SW_TEST_FILE_END()

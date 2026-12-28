@@ -62,7 +62,7 @@ namespace sw
         static constexpr int32  kMaxPushNameSize = 64;
 
         PROPERTY( MaxCount = kMaxTypeNameSize )
-        string _pushEnum{}; ///< 알림 열거형의 FQN(`typeFqn<XxxPushName>`)
+        string _pushEnum{}; ///< 알림 열거형의 FQN(`typeFullyQualifiedName<XxxPushName>`)
         PROPERTY( MaxCount = kMaxPushNameSize )
         string _pushName{}; ///< 알림 열거자 이름
         PROPERTY( MaxCount = kMaxTypeNameSize )
@@ -79,7 +79,7 @@ namespace sw
         [[nodiscard]] static bool tryMake( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
-            const hashed_string pushEnum = typeFqn<TPushName>();
+            const hashed_string pushEnum = typeFullyQualifiedName<TPushName>();
             const utf8*         pName    = EnumNameCache::findEnumName( pushEnum, static_cast<int64>( pushName ) );
             if ( pName == nullptr )
             {
@@ -124,7 +124,7 @@ namespace sw
          */
         template <typename TPush, typename TMessageTypes>
         OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &typeFqn<typename TPush::PushType>, &getBodyFqn<typename TPush::Body>,
+            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &typeFullyQualifiedName<typename TPush::PushType>, &getBodyFullyQualifiedName<typename TPush::Body>,
                                     &convertBody<TMessageTypes, typename TPush::Body>, site )
         {
             static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
@@ -147,13 +147,13 @@ namespace sw
     private:
         friend struct OnlinePushRelay;
 
-        using FqnFunction     = hashed_string ( * )();
-        using ConvertFunction = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
+        using FullyQualifiedNameFunction = hashed_string ( * )();
+        using ConvertFunction            = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, source_location site );
+        OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FullyQualifiedNameFunction pGetPushEnumFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName, ConvertFunction pConvert, source_location site );
 
         template <typename TBody>
-        static hashed_string getBodyFqn()
+        static hashed_string getBodyFullyQualifiedName()
         {
             return TBody::StaticType()->_fullyQualifiedName;
         }
@@ -173,8 +173,8 @@ namespace sw
 
     private:
         const utf8*                                     _pName;
-        FqnFunction                                     _pGetPushEnumFqn;
-        FqnFunction                                     _pGetBodyFqn;
+        FullyQualifiedNameFunction                      _pGetPushEnumFullyQualifiedName;
+        FullyQualifiedNameFunction                      _pGetBodyFullyQualifiedName;
         ConvertFunction                                 _pConvert;
         int64                                           _pushValue;
         uint16                                          _type;

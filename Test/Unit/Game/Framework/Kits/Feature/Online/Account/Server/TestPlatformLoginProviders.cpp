@@ -167,9 +167,9 @@ namespace
     struct PlatformLoginProviderTestUtil
     {
         /** @brief 픽스처의 발급자 키(RS256)로 서명한 ID 토큰입니다. */
-        static string makeIDToken( const ProviderHTTPFixture& rig, const TokenClaims& claims, string_view keyID = "kid-1" )
+        static string makeIDToken( const ProviderHTTPFixture& fixture, const TokenClaims& claims, string_view keyID = "kid-1" )
         {
-            return makeIDTokenSignedBy( rig._security, rig._issuerKeyPEM, claims, keyID );
+            return makeIDTokenSignedBy( fixture._security, fixture._issuerKeyPEM, claims, keyID );
         }
 
         /** @brief @p privateKeyPEM 으로 서명한 ID 토큰입니다. JWKS 에 없는 키로 서명하면 서명이 틀린 토큰이 된다. */
@@ -204,14 +204,14 @@ namespace
             return compact;
         }
 
-        static PlatformLoginProviderConfig makeOIDCSettings( const ProviderHTTPFixture& rig )
+        static PlatformLoginProviderConfig makeOIDCSettings( const ProviderHTTPFixture& fixture )
         {
             PlatformLoginProviderConfig settings;
             settings._name   = "oidc_test";
             settings._type   = PlatformLoginProviderType::OIDC;
             settings._issuer = kIssuer;
             StringBuilder<constant::buffer::kMax128> jwksURL;
-            jwksURL.appendFormat( "%#/jwks", rig._baseURL );
+            jwksURL.appendFormat( "%#/jwks", fixture._baseURL );
             settings._jwksURL         = SecureURL::parseFromConfig( jwksURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._clientIDs    = { kClientID };
             settings._displayNamePath = "name";
@@ -245,21 +245,21 @@ namespace
 /** @brief [OIDCLoginProviderTest] 처음 확인에서 JWKS 를 한 번 받아 서명 키를 찾고, 주체 · 표시 이름을 돌려준다. 다음 토큰은 캐시로 확인한다 */
 SW_TEST_CASE( OIDCLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
 {
-    ProviderHTTPFixture rig;
-    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
+    ProviderHTTPFixture fixture;
+    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( fixture ), &fixture._security, &fixture._client );
 
     TokenClaims claims;
     claims._name                                 = "Kim";
-    const PlatformLoginVerification verification = rig.verify( provider, TestUtil::makeIDToken( rig, claims ) );
+    const PlatformLoginVerification verification = fixture.verify( provider, TestUtil::makeIDToken( fixture, claims ) );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "player-7" ), verification._subject );
     SW_EXPECT_EQUAL( string( "Kim" ), verification._displayName );
     SW_EXPECT_TRUE( verification._linkSecret.empty() );
-    SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) ).isVerified() );
+    SW_EXPECT_TRUE( fixture.verify( provider, TestUtil::makeIDToken( fixture, TokenClaims{} ) ).isVerified() );
 
-    SW_EXPECT_EQUAL( 1, rig.countRequests( "/jwks" ) );
+    SW_EXPECT_EQUAL( 1, fixture.countRequests( "/jwks" ) );
     SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( provider, kJWKSFetchCountField ) );
-    const HTTPServerRequest* pFetch = rig.findLastRequest( "/jwks" );
+    const HTTPServerRequest* pFetch = fixture.findLastRequest( "/jwks" );
     SW_REQUIRE_TRUE( pFetch != nullptr );
     SW_EXPECT_TRUE( pFetch->_method == HTTPMethod::Get );
     SW_EXPECT_EQUAL( string( "application/json" ), TestUtil::findHeader( *pFetch, "Accept" ) );
@@ -268,44 +268,44 @@ SW_TEST_CASE( OIDCLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
 /** @brief [OIDCLoginProviderTest] 다른 발급자 · 다른 대상 · 지난 토큰 · 깨진 토큰은 거절이고, nonce 를 요구하면 티켓의 nonce 와 토큰의 nonce 가 같아야 한다 */
 SW_TEST_CASE( OIDCLoginProviderTest, RejectsClaimsThatDoNotMatch )
 {
-    ProviderHTTPFixture         rig;
-    PlatformLoginProviderConfig settings = TestUtil::makeOIDCSettings( rig );
+    ProviderHTTPFixture         fixture;
+    PlatformLoginProviderConfig settings = TestUtil::makeOIDCSettings( fixture );
     settings._bRequireNonce              = SW_TRUE;
-    OIDCLoginProvider provider( settings, &rig._security, &rig._client );
+    OIDCLoginProvider provider( settings, &fixture._security, &fixture._client );
 
     TokenClaims withNonce;
     withNonce._nonce                                = "n-1";
-    const string                              token = TestUtil::makeIDToken( rig, withNonce );
+    const string                              token = TestUtil::makeIDToken( fixture, withNonce );
     StringBuilder<constant::buffer::kMax2048> ticket1;
     ticket1.appendFormat( "%#|n-1", token );
-    SW_EXPECT_TRUE( rig.verify( provider, ticket1.view() ).isVerified() );
+    SW_EXPECT_TRUE( fixture.verify( provider, ticket1.view() ).isVerified() );
     StringBuilder<constant::buffer::kMax2048> ticket2;
     ticket2.appendFormat( "%#|n-2", token );
-    SW_EXPECT_TRUE( rig.verify( provider, ticket2.view() )._bRejected == SW_TRUE );
-    SW_EXPECT_TRUE( rig.verify( provider, token )._bRejected == SW_TRUE ); // 티켓에 nonce 가 없다
+    SW_EXPECT_TRUE( fixture.verify( provider, ticket2.view() )._bRejected == SW_TRUE );
+    SW_EXPECT_TRUE( fixture.verify( provider, token )._bRejected == SW_TRUE ); // 티켓에 nonce 가 없다
 
     TokenClaims otherIssuer = withNonce;
     otherIssuer._issuer     = "https://evil.test";
     StringBuilder<constant::buffer::kMax2048> otherIssuerTicket;
-    otherIssuerTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, otherIssuer ) );
-    SW_EXPECT_TRUE( rig.verify( provider, otherIssuerTicket.view() )._bRejected == SW_TRUE );
+    otherIssuerTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( fixture, otherIssuer ) );
+    SW_EXPECT_TRUE( fixture.verify( provider, otherIssuerTicket.view() )._bRejected == SW_TRUE );
     TokenClaims otherAudience = withNonce;
     otherAudience._audience   = "other-client";
     StringBuilder<constant::buffer::kMax2048> otherAudienceTicket;
-    otherAudienceTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, otherAudience ) );
-    SW_EXPECT_TRUE( rig.verify( provider, otherAudienceTicket.view() )._bRejected == SW_TRUE );
+    otherAudienceTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( fixture, otherAudience ) );
+    SW_EXPECT_TRUE( fixture.verify( provider, otherAudienceTicket.view() )._bRejected == SW_TRUE );
     TokenClaims expired   = withNonce;
     expired._expiresAtSec = kNow.toSeconds() - 3600;
     StringBuilder<constant::buffer::kMax2048> expiredTicket;
-    expiredTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( rig, expired ) );
-    SW_EXPECT_TRUE( rig.verify( provider, expiredTicket.view() )._bRejected == SW_TRUE );
+    expiredTicket.appendFormat( "%#|n-1", TestUtil::makeIDToken( fixture, expired ) );
+    SW_EXPECT_TRUE( fixture.verify( provider, expiredTicket.view() )._bRejected == SW_TRUE );
     string       otherKeyPEM; // 같은 kid 를 달았지만 JWKS 의 키가 아닌 키로 서명한 토큰이다
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPEM, otherKey ) );
+    SW_REQUIRE_TRUE( fixture._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, otherKeyPEM, otherKey ) );
     StringBuilder<constant::buffer::kMax2048> otherKeyTicket;
-    otherKeyTicket.appendFormat( "%#|n-1", TestUtil::makeIDTokenSignedBy( rig._security, otherKeyPEM, withNonce ) );
-    SW_EXPECT_TRUE( rig.verify( provider, otherKeyTicket.view() )._bRejected == SW_TRUE );
-    const PlatformLoginVerification malformed = rig.verify( provider, "not-a-token|n-1" );
+    otherKeyTicket.appendFormat( "%#|n-1", TestUtil::makeIDTokenSignedBy( fixture._security, otherKeyPEM, withNonce ) );
+    SW_EXPECT_TRUE( fixture.verify( provider, otherKeyTicket.view() )._bRejected == SW_TRUE );
+    const PlatformLoginVerification malformed = fixture.verify( provider, "not-a-token|n-1" );
     SW_EXPECT_TRUE( malformed._bRejected == SW_TRUE );
     SW_EXPECT_TRUE( malformed._subject.empty() );
 }
@@ -314,19 +314,19 @@ SW_TEST_CASE( OIDCLoginProviderTest, RejectsClaimsThatDoNotMatch )
 SW_TEST_CASE( OIDCLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUnavailable )
 {
     {
-        ProviderHTTPFixture             rig;
-        OIDCLoginProvider               provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
-        const PlatformLoginVerification unknownKey = rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{}, "kid-rotated" ) );
+        ProviderHTTPFixture             fixture;
+        OIDCLoginProvider               provider( TestUtil::makeOIDCSettings( fixture ), &fixture._security, &fixture._client );
+        const PlatformLoginVerification unknownKey = fixture.verify( provider, TestUtil::makeIDToken( fixture, TokenClaims{}, "kid-rotated" ) );
         SW_EXPECT_TRUE( unknownKey._bRejected == SW_TRUE );
         SW_EXPECT_TRUE( unknownKey._bUnavailable == SW_FALSE );
-        SW_EXPECT_EQUAL( 1, rig.countRequests( "/jwks" ) ); // 받는 중에 온 모르는 kid 는 그 받기를 기다린다 — 따로 받지 않는다
+        SW_EXPECT_EQUAL( 1, fixture.countRequests( "/jwks" ) ); // 받는 중에 온 모르는 kid 는 그 받기를 기다린다 — 따로 받지 않는다
     }
     {
-        ProviderHTTPFixture rig;
-        rig._jwksStatus = HTTPConstant::kStatusServerError;
-        OIDCLoginProvider provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
+        ProviderHTTPFixture fixture;
+        fixture._jwksStatus = HTTPConstant::kStatusServerError;
+        OIDCLoginProvider provider( TestUtil::makeOIDCSettings( fixture ), &fixture._security, &fixture._client );
         SW_EXPECT_LOG( "OIDCLoginProvider.JWKSFetchFailed" );
-        const PlatformLoginVerification unreachable = rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) );
+        const PlatformLoginVerification unreachable = fixture.verify( provider, TestUtil::makeIDToken( fixture, TokenClaims{} ) );
         SW_EXPECT_TRUE( unreachable._bUnavailable == SW_TRUE );
         SW_EXPECT_TRUE( unreachable._bRejected == SW_FALSE );
         SW_EXPECT_FALSE( test::ReflectedFieldRead::readReference<JWKSKeyCache>( provider, kKeyCacheField ).hasKeys() );
@@ -336,37 +336,37 @@ SW_TEST_CASE( OIDCLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
 /** @brief [OIDCLoginProviderTest] 벽시계가 되돌아가도 JWKS 를 다시 받는다 — 서면 되돌린 시간만큼 새 키로 서명한 로그인이 거절된다 */
 SW_TEST_CASE( OIDCLoginProviderTest, ClockSteppingBackStillRefetchesKeys )
 {
-    ProviderHTTPFixture rig;
-    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
-    SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) ).isVerified() );
-    SW_EXPECT_EQUAL( 1, rig.countRequests( "/jwks" ) );
+    ProviderHTTPFixture fixture;
+    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( fixture ), &fixture._security, &fixture._client );
+    SW_EXPECT_TRUE( fixture.verify( provider, TestUtil::makeIDToken( fixture, TokenClaims{} ) ).isVerified() );
+    SW_EXPECT_EQUAL( 1, fixture.countRequests( "/jwks" ) );
     const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 60 );
-    SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{}, "kid-rotated" ), stepped )._bRejected == SW_TRUE );
-    SW_EXPECT_EQUAL( 2, rig.countRequests( "/jwks" ) );
+    SW_EXPECT_TRUE( fixture.verify( provider, TestUtil::makeIDToken( fixture, TokenClaims{}, "kid-rotated" ), stepped )._bRejected == SW_TRUE );
+    SW_EXPECT_EQUAL( 2, fixture.countRequests( "/jwks" ) );
 }
 
 /** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 토큰 정보 주소에 보내고, 받은 앱 id 를 확인한 뒤 점 경로의 주체 · 표시 이름을 읽는다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
 {
-    ProviderHTTPFixture         rig;
+    ProviderHTTPFixture         fixture;
     PlatformLoginProviderConfig settings;
     settings._name = "profile_test";
     settings._type = PlatformLoginProviderType::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
-    profileURL.appendFormat( "%#/v1/nid/me", rig._baseURL );
+    profileURL.appendFormat( "%#/v1/nid/me", fixture._baseURL );
     settings._profileURL      = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath     = "response.id";
     settings._displayNamePath = "response.nickname";
     settings._audiencePath    = "app_id";
     settings._clientIDs    = { "1234" };
-    ProfileAPILoginProvider provider( settings, &rig._client );
-    rig._profileBody = R"({"app_id":1234,"response":{"id":"naver-9","nickname":"Lee"}})";
+    ProfileAPILoginProvider provider( settings, &fixture._client );
+    fixture._profileBody = R"({"app_id":1234,"response":{"id":"naver-9","nickname":"Lee"}})";
 
-    const PlatformLoginVerification verification = rig.verify( provider, "access-token-1" );
+    const PlatformLoginVerification verification = fixture.verify( provider, "access-token-1" );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "naver-9" ), verification._subject );
     SW_EXPECT_EQUAL( string( "Lee" ), verification._displayName );
-    const HTTPServerRequest* pRequest = rig.findLastRequest( "/v1/nid/me" );
+    const HTTPServerRequest* pRequest = fixture.findLastRequest( "/v1/nid/me" );
     SW_REQUIRE_TRUE( pRequest != nullptr );
     SW_EXPECT_TRUE( pRequest->_method == HTTPMethod::Get );
     SW_EXPECT_EQUAL( string( "Bearer access-token-1" ), TestUtil::findHeader( *pRequest, "Authorization" ) );
@@ -376,36 +376,36 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
 /** @brief [ProfileAPILoginProviderTest] 다른 앱이 받은 토큰 · 앱 id 없는 응답 · 401 · 403 · 주체 없는 200 은 거절이고, 5xx · 깨진 JSON 은 쓸 수 없음이다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavailable )
 {
-    ProviderHTTPFixture         rig;
+    ProviderHTTPFixture         fixture;
     PlatformLoginProviderConfig settings;
     settings._name = "profile_test";
     settings._type = PlatformLoginProviderType::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
-    profileURL.appendFormat( "%#/me", rig._baseURL );
+    profileURL.appendFormat( "%#/me", fixture._baseURL );
     settings._profileURL   = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._subjectPath  = "response.id";
     settings._audiencePath = "app_id";
     settings._clientIDs = { "1234" };
-    ProfileAPILoginProvider provider( settings, &rig._client );
+    ProfileAPILoginProvider provider( settings, &fixture._client );
 
-    rig._profileStatus = HTTPConstant::kStatusOk;
-    rig._profileBody   = R"({"app_id":9999,"response":{"id":"victim"}})"; // 다른 앱이 받은 토큰(치환)
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
-    rig._profileBody = R"({"response":{"id":"victim"}})"; // 앱 id 가 없다
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
+    fixture._profileStatus = HTTPConstant::kStatusOk;
+    fixture._profileBody   = R"({"app_id":9999,"response":{"id":"victim"}})"; // 다른 앱이 받은 토큰(치환)
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bRejected == SW_TRUE );
+    fixture._profileBody = R"({"response":{"id":"victim"}})"; // 앱 id 가 없다
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bRejected == SW_TRUE );
 
-    rig._profileStatus = HTTPConstant::kStatusUnauthorized;
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
-    rig._profileStatus = HTTPConstant::kStatusForbidden;
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
-    rig._profileStatus = HTTPConstant::kStatusOk;
-    rig._profileBody   = R"({"response":{}})";
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bRejected == SW_TRUE );
-    rig._profileBody = "not json";
-    SW_EXPECT_TRUE( rig.verify( provider, "t" )._bUnavailable == SW_TRUE );
-    rig._profileStatus                     = HTTPConstant::kStatusServerError;
-    rig._profileBody                       = R"({"app_id":1234,"response":{"id":"x"}})";
-    const PlatformLoginVerification failed = rig.verify( provider, "t" );
+    fixture._profileStatus = HTTPConstant::kStatusUnauthorized;
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bRejected == SW_TRUE );
+    fixture._profileStatus = HTTPConstant::kStatusForbidden;
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bRejected == SW_TRUE );
+    fixture._profileStatus = HTTPConstant::kStatusOk;
+    fixture._profileBody   = R"({"response":{}})";
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bRejected == SW_TRUE );
+    fixture._profileBody = "not json";
+    SW_EXPECT_TRUE( fixture.verify( provider, "t" )._bUnavailable == SW_TRUE );
+    fixture._profileStatus                     = HTTPConstant::kStatusServerError;
+    fixture._profileBody                       = R"({"app_id":1234,"response":{"id":"x"}})";
+    const PlatformLoginVerification failed = fixture.verify( provider, "t" );
     SW_EXPECT_TRUE( failed._bUnavailable == SW_TRUE );
     SW_EXPECT_TRUE( failed._subject.empty() );
 }
@@ -413,12 +413,12 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
 /** @brief [ProfileAPILoginProviderTest] 키 · 티켓 · 받을 서비스 이름(identity)을 쿼리 인자로 덧붙여(주소에 `?` 가 있으면 `&`) 보내고, 결과 글이 성공 값이면 주체를 읽는다 — 스팀 AuthenticateUserTicket 모양 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsTheResult )
 {
-    ProviderHTTPFixture         rig;
+    ProviderHTTPFixture         fixture;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
     settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
-    profileURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480", rig._baseURL );
+    profileURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480", fixture._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
@@ -427,16 +427,16 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     settings._resultPath    = "response.params.result";
     settings._resultValue   = "OK";
     settings._subjectPath   = "response.params.steamid";
-    ProfileAPILoginProvider                  provider( settings, &rig._client, "SECRETKEY" );
+    ProfileAPILoginProvider                  provider( settings, &fixture._client, "SECRETKEY" );
     StringBuilder<constant::buffer::kMax256> expectedURL;
-    expectedURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480&key=SECRETKEY&ticket=AB12&identity=swlogin", rig._baseURL );
+    expectedURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480&key=SECRETKEY&ticket=AB12&identity=swlogin", fixture._baseURL );
     SW_EXPECT_EQUAL( expectedURL.toString(), provider.makeRequestURL( "AB12" ) );
 
-    rig._profileBody                             = R"({"response":{"params":{"result":"OK","steamid":"76561197960287930"}}})";
-    const PlatformLoginVerification verification = rig.verify( provider, "AB12" );
+    fixture._profileBody                             = R"({"response":{"params":{"result":"OK","steamid":"76561197960287930"}}})";
+    const PlatformLoginVerification verification = fixture.verify( provider, "AB12" );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "76561197960287930" ), verification._subject );
-    const HTTPServerRequest* pRequest = rig.findLastRequest( "/ISteamUserAuth/AuthenticateUserTicket/v1/" );
+    const HTTPServerRequest* pRequest = fixture.findLastRequest( "/ISteamUserAuth/AuthenticateUserTicket/v1/" );
     SW_REQUIRE_TRUE( pRequest != nullptr );
     const HTTPHeader* pApp      = pRequest->findQuery( "appid" );
     const HTTPHeader* pKey      = pRequest->findQuery( "key" );
@@ -448,14 +448,14 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     SW_EXPECT_EQUAL( string( "AB12" ), pTicket->_value );
     SW_EXPECT_EQUAL( string( "swlogin" ), pIdentity->_value ); // 클라이언트가 GetAuthTicketForWebApi 에 넘긴 이름과 같아야 스팀이 받는다
 
-    rig._profileBody = R"({"response":{"error":{"errorcode":101,"errordesc":"Invalid ticket"}}})";
-    SW_EXPECT_TRUE( rig.verify( provider, "AB12" )._bRejected == SW_TRUE );
-    rig._profileBody = R"({"response":{"params":{"result":"Denied","steamid":"7"}}})";
-    SW_EXPECT_TRUE( rig.verify( provider, "AB12" )._bRejected == SW_TRUE );
-    rig._profileStatus = HTTPConstant::kStatusForbidden;
-    SW_EXPECT_TRUE( rig.verify( provider, "AB12" )._bRejected == SW_TRUE );
-    rig._profileStatus = HTTPConstant::kStatusServerError;
-    SW_EXPECT_TRUE( rig.verify( provider, "AB12" )._bUnavailable == SW_TRUE );
+    fixture._profileBody = R"({"response":{"error":{"errorcode":101,"errordesc":"Invalid ticket"}}})";
+    SW_EXPECT_TRUE( fixture.verify( provider, "AB12" )._bRejected == SW_TRUE );
+    fixture._profileBody = R"({"response":{"params":{"result":"Denied","steamid":"7"}}})";
+    SW_EXPECT_TRUE( fixture.verify( provider, "AB12" )._bRejected == SW_TRUE );
+    fixture._profileStatus = HTTPConstant::kStatusForbidden;
+    SW_EXPECT_TRUE( fixture.verify( provider, "AB12" )._bRejected == SW_TRUE );
+    fixture._profileStatus = HTTPConstant::kStatusServerError;
+    SW_EXPECT_TRUE( fixture.verify( provider, "AB12" )._bUnavailable == SW_TRUE );
 }
 
 /** @brief [ProfileAPILoginProviderTest] 쿼리에 실을 수 없는 티켓은 묻지 않고 거절하고(인자 끼워 넣기 차단), 키 환경 변수가 없으면 제공자를 만들지 않는다 */
@@ -466,12 +466,12 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     SW_EXPECT_FALSE( ProfileAPILoginProvider::isQuerySafe( "a&key=x" ) );
     SW_EXPECT_FALSE( ProfileAPILoginProvider::isQuerySafe( "a b" ) );
 
-    ProviderHTTPFixture         rig;
+    ProviderHTTPFixture         fixture;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
     settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
-    profileURL.appendFormat( "%#/verify", rig._baseURL );
+    profileURL.appendFormat( "%#/verify", fixture._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
@@ -479,14 +479,14 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     settings._identity      = "swlogin";
     settings._resultPath    = "result";
     settings._resultValue   = "OK";
-    ProfileAPILoginProvider provider( settings, &rig._client, "K" );
-    SW_EXPECT_TRUE( rig.verify( provider, "AB&key=evil" )._bRejected == SW_TRUE );
-    SW_EXPECT_TRUE( rig._requests.empty() );
+    ProfileAPILoginProvider provider( settings, &fixture._client, "K" );
+    SW_EXPECT_TRUE( fixture.verify( provider, "AB&key=evil" )._bRejected == SW_TRUE );
+    SW_EXPECT_TRUE( fixture._requests.empty() );
 
     settings._keySecretEnvironment = "SW_TEST_LOGIN_KEY_THAT_IS_NEVER_SET_3F7A";
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     SW_EXPECT_LOG( "ProfileAPILoginProvider.LoginProviderKeyEnvironment" );
-    SW_EXPECT_TRUE( ProfileAPILoginProvider::create( settings, &rig._client ) == nullptr );
+    SW_EXPECT_TRUE( ProfileAPILoginProvider::create( settings, &fixture._client ) == nullptr );
 }
 
 /**
@@ -495,12 +495,12 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
  */
 SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsNotSent )
 {
-    ProviderHTTPFixture         rig;
+    ProviderHTTPFixture         fixture;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
     settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
-    profileURL.appendFormat( "%#/verify", rig._baseURL );
+    profileURL.appendFormat( "%#/verify", fixture._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
     settings._ticketParam   = "ticket";
     settings._keyParam      = "key";
@@ -508,12 +508,12 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsN
     settings._identity      = "sw#login";
     settings._resultPath    = "result";
     settings._resultValue   = "OK";
-    ProfileAPILoginProvider provider( settings, &rig._client, "K" );
+    ProfileAPILoginProvider provider( settings, &fixture._client, "K" );
     SW_EXPECT_LOG( "ProfileAPILoginProvider.RequestLeavesProfileURL" );
-    const PlatformLoginVerification verification = rig.verify( provider, "AB12" );
+    const PlatformLoginVerification verification = fixture.verify( provider, "AB12" );
     SW_EXPECT_TRUE( verification._bUnavailable == SW_TRUE );
     SW_EXPECT_FALSE( verification.isVerified() );
-    SW_EXPECT_TRUE( rig._requests.empty() );
+    SW_EXPECT_TRUE( fixture._requests.empty() );
 }
 
 namespace
@@ -598,12 +598,12 @@ SW_TEST_CASE( AppleLoginProviderTest, SplitsTheTicket )
 /** @brief [AppleLoginProviderTest] nonce 를 요구하면 가운데 칸만 서버 nonce 로 내놓는다. 로그인 서비스가 그 nonce 를 한 번 지워야 훔친 토큰 + nonce 재사용을 거절한다 */
 SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
 {
-    AppleFixture      rig;
+    AppleFixture      fixture;
     const SecretBytes fullTicket( "T|N|C", 5 );
     string            nonce;
-    SW_EXPECT_FALSE( rig._pProvider->tryGetServerNonce( fullTicket, nonce ) ); // 설정이 nonce 를 요구하지 않는다
-    rig._settings._bRequireNonce = SW_TRUE;
-    const AppleLoginProvider withNonce( rig._settings, SecretText( rig._clientKeyPEM ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
+    SW_EXPECT_FALSE( fixture._pProvider->tryGetServerNonce( fullTicket, nonce ) ); // 설정이 nonce 를 요구하지 않는다
+    fixture._settings._bRequireNonce = SW_TRUE;
+    const AppleLoginProvider withNonce( fixture._settings, SecretText( fixture._clientKeyPEM ), &fixture._http._security, &fixture._http._client, &fixture._http._appleClient );
     SW_EXPECT_TRUE( withNonce.tryGetServerNonce( fullTicket, nonce ) );
     SW_EXPECT_EQUAL( string( "N" ), nonce ); // `N|C` 면 서버 nonce 와 맞지 않아 지울 키가 틀린다
     SW_EXPECT_TRUE( withNonce.tryGetServerNonce( SecretBytes( "T||C", 4 ), nonce ) );
@@ -613,21 +613,21 @@ SW_TEST_CASE( AppleLoginProviderTest, ReportsTheServerNonceForOneTimeUse )
 /** @brief [AppleLoginProviderTest] client secret 은 ES256 JWT(kid = 서명 키 id, iss = 팀 id, sub = 첫 client id, aud = appleid, 수명 24 시간)이고 만료 1 시간 전까지 다시 쓴다 */
 SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
 {
-    AppleFixture     rig;
-    const SecretText secret = rig._pProvider->makeClientSecret( kNow );
+    AppleFixture     fixture;
+    const SecretText secret = fixture._pProvider->makeClientSecret( kNow );
     SW_REQUIRE_FALSE( secret.empty() );
     UnverifiedJWT token;
     SW_REQUIRE_TRUE( token.parse( secret.reveal() ) );
     SW_EXPECT_TRUE( token.getAlgorithm() == NetSignatureAlgorithm::EcdsaP256Sha256 );
     SW_EXPECT_EQUAL( string( "KEY456" ), token.getKeyID() );
-    const sw::optional<JWTVerified> claims = std::move( token ).verify( rig._http._security, rig._clientKey, JWTClaimRule::makeSignatureOnly() );
+    const sw::optional<JWTVerified> claims = std::move( token ).verify( fixture._http._security, fixture._clientKey, JWTClaimRule::makeSignatureOnly() );
     SW_REQUIRE_TRUE( claims.has_value() );
     string       otherKeyPEM;
     NetPublicKey otherKey;
-    SW_REQUIRE_TRUE( rig._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPEM, otherKey ) );
+    SW_REQUIRE_TRUE( fixture._http._security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, otherKeyPEM, otherKey ) );
     UnverifiedJWT sameToken;
     SW_REQUIRE_TRUE( sameToken.parse( secret.reveal() ) );
-    SW_EXPECT_FALSE( std::move( sameToken ).verify( rig._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
+    SW_EXPECT_FALSE( std::move( sameToken ).verify( fixture._http._security, otherKey, JWTClaimRule::makeSignatureOnly() ).has_value() ); // 서명은 설정한 키의 것이다
     const JSONValue root = claims->getClaims();
     string          issuer;
     string          subject;
@@ -638,64 +638,64 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( root.get( "exp" ).read<int64>() == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
     constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
-    SW_EXPECT_TRUE( secret.isEqual( rig._pProvider->makeClientSecret( kNow + 22 * kHour ).reveal() ) ); // 아직 23 시간 전이다
-    SW_EXPECT_FALSE( secret.isEqual( rig._pProvider->makeClientSecret( kNow + 23 * kHour ).reveal() ) );
+    SW_EXPECT_TRUE( secret.isEqual( fixture._pProvider->makeClientSecret( kNow + 22 * kHour ).reveal() ) ); // 아직 23 시간 전이다
+    SW_EXPECT_FALSE( secret.isEqual( fixture._pProvider->makeClientSecret( kNow + 23 * kHour ).reveal() ) );
 
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_LOG( "AppleLoginProvider.CouldNotSignClient" );
-    AppleLoginProvider unreadableKey( rig._settings, SecretText( "not a PEM key" ), &rig._http._security, &rig._http._client, &rig._http._appleClient );
+    AppleLoginProvider unreadableKey( fixture._settings, SecretText( "not a PEM key" ), &fixture._http._security, &fixture._http._client, &fixture._http._appleClient );
     SW_EXPECT_TRUE( unreadableKey.makeClientSecret( kNow ).empty() );
 }
 
 /** @brief [AppleLoginProviderTest] ID 토큰을 확인한 뒤 인가 코드를 `POST /auth/token`(grant_type=authorization_code)으로 바꿔 refresh token 을 연동 비밀로 싣는다 */
 SW_TEST_CASE( AppleLoginProviderTest, ExchangesTheCodeForALinkSecret )
 {
-    AppleFixture rig;
-    rig._http._tokenBody = R"({"access_token":"A","token_type":"Bearer","expires_in":3600,"refresh_token":"R-1","id_token":"I"})";
+    AppleFixture fixture;
+    fixture._http._tokenBody = R"({"access_token":"A","token_type":"Bearer","expires_in":3600,"refresh_token":"R-1","id_token":"I"})";
     StringBuilder<constant::buffer::kMax2048> ticket;
-    ticket.appendFormat( "%#||code-9", rig.makeIDToken() );
-    const PlatformLoginVerification verification = rig._http.verify( *rig._pProvider, ticket.view() );
+    ticket.appendFormat( "%#||code-9", fixture.makeIDToken() );
+    const PlatformLoginVerification verification = fixture._http.verify( *fixture._pProvider, ticket.view() );
     SW_EXPECT_TRUE( verification.isVerified() );
     SW_EXPECT_EQUAL( string( "player-7" ), verification._subject );
     SW_EXPECT_TRUE( verification._linkSecret.reveal() == "R-1" );
 
-    const HTTPServerRequest* pExchange = rig._http.findLastRequest( "/auth/token" );
+    const HTTPServerRequest* pExchange = fixture._http.findLastRequest( "/auth/token" );
     SW_REQUIRE_TRUE( pExchange != nullptr );
     SW_EXPECT_TRUE( pExchange->_method == HTTPMethod::Post );
     SW_EXPECT_EQUAL( string( "application/x-www-form-urlencoded" ), TestUtil::findHeader( *pExchange, "Content-Type" ) );
     SW_EXPECT_EQUAL( string( "com.example.game" ), TestUtil::findForm( *pExchange, "client_id" ) );
     SW_EXPECT_EQUAL( string( "code-9" ), TestUtil::findForm( *pExchange, "code" ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), TestUtil::findForm( *pExchange, "grant_type" ) );
-    SW_EXPECT_TRUE( rig._pProvider->makeClientSecret( kNow ).isEqual( TestUtil::findForm( *pExchange, "client_secret" ) ) );
+    SW_EXPECT_TRUE( fixture._pProvider->makeClientSecret( kNow ).isEqual( TestUtil::findForm( *pExchange, "client_secret" ) ) );
 }
 
 /** @brief [AppleLoginProviderTest] 교환이 실패해도 로그인은 성공이고 연동 비밀만 없다. 인가 코드가 없으면 교환하지 않고, ID 토큰이 틀리면 교환하지 않고 거절이다 */
 SW_TEST_CASE( AppleLoginProviderTest, ExchangeFailureStillLogsIn )
 {
-    AppleFixture rig;
-    rig._http._tokenStatus = 400;
-    rig._http._tokenBody   = R"({"error":"invalid_grant"})";
+    AppleFixture fixture;
+    fixture._http._tokenStatus = 400;
+    fixture._http._tokenBody   = R"({"error":"invalid_grant"})";
     SW_EXPECT_LOG( "AppleLoginProvider.LoginProviderCouldNot" );
     StringBuilder<constant::buffer::kMax2048> failedTicket;
-    failedTicket.appendFormat( "%#|n|code-1", rig.makeIDToken( "n" ) );
-    const PlatformLoginVerification failedExchange = rig._http.verify( *rig._pProvider, failedTicket.view() );
+    failedTicket.appendFormat( "%#|n|code-1", fixture.makeIDToken( "n" ) );
+    const PlatformLoginVerification failedExchange = fixture._http.verify( *fixture._pProvider, failedTicket.view() );
     SW_EXPECT_TRUE( failedExchange.isVerified() );
     SW_EXPECT_TRUE( failedExchange._linkSecret.empty() );
 
-    const int32 exchangeCount = rig._http.countRequests( "/auth/token" );
-    SW_EXPECT_TRUE( rig._http.verify( *rig._pProvider, rig.makeIDToken() ).isVerified() );
-    SW_EXPECT_EQUAL( exchangeCount, rig._http.countRequests( "/auth/token" ) );
-    SW_EXPECT_TRUE( rig._http.verify( *rig._pProvider, "broken||code-2" )._bRejected == SW_TRUE );
-    SW_EXPECT_EQUAL( exchangeCount, rig._http.countRequests( "/auth/token" ) );
+    const int32 exchangeCount = fixture._http.countRequests( "/auth/token" );
+    SW_EXPECT_TRUE( fixture._http.verify( *fixture._pProvider, fixture.makeIDToken() ).isVerified() );
+    SW_EXPECT_EQUAL( exchangeCount, fixture._http.countRequests( "/auth/token" ) );
+    SW_EXPECT_TRUE( fixture._http.verify( *fixture._pProvider, "broken||code-2" )._bRejected == SW_TRUE );
+    SW_EXPECT_EQUAL( exchangeCount, fixture._http.countRequests( "/auth/token" ) );
 }
 
 /** @brief [AppleLoginProviderTest] 철회는 `POST /auth/revoke`(token · token_type_hint=refresh_token)이고, 200 과 400 invalid_grant 는 끝, 400 invalid_client · 5xx 는 다시 시도다 */
 SW_TEST_CASE( AppleLoginProviderTest, RevokesTheRefreshToken )
 {
-    AppleFixture rig;
-    SW_EXPECT_TRUE( rig._pProvider->supportsRevocation() );
-    SW_EXPECT_TRUE( rig.revoke( "R-1" )._bUnavailable == SW_FALSE );
-    const HTTPServerRequest* pRevoke = rig._http.findLastRequest( "/auth/revoke" );
+    AppleFixture fixture;
+    SW_EXPECT_TRUE( fixture._pProvider->supportsRevocation() );
+    SW_EXPECT_TRUE( fixture.revoke( "R-1" )._bUnavailable == SW_FALSE );
+    const HTTPServerRequest* pRevoke = fixture._http.findLastRequest( "/auth/revoke" );
     SW_REQUIRE_TRUE( pRevoke != nullptr );
     SW_EXPECT_TRUE( pRevoke->_method == HTTPMethod::Post );
     SW_EXPECT_EQUAL( string( "application/x-www-form-urlencoded" ), TestUtil::findHeader( *pRevoke, "Content-Type" ) );
@@ -704,15 +704,15 @@ SW_TEST_CASE( AppleLoginProviderTest, RevokesTheRefreshToken )
     SW_EXPECT_EQUAL( string( "refresh_token" ), TestUtil::findForm( *pRevoke, "token_type_hint" ) );
     SW_EXPECT_FALSE( TestUtil::findForm( *pRevoke, "client_secret" ).empty() );
 
-    rig._http._revokeStatus = 400;
-    rig._http._revokeBody   = R"({"error":"invalid_grant"})";
-    SW_EXPECT_TRUE( rig.revoke( "R-2" )._bUnavailable == SW_FALSE );
-    rig._http._revokeBody = R"({"error":"invalid_client"})";
+    fixture._http._revokeStatus = 400;
+    fixture._http._revokeBody   = R"({"error":"invalid_grant"})";
+    SW_EXPECT_TRUE( fixture.revoke( "R-2" )._bUnavailable == SW_FALSE );
+    fixture._http._revokeBody = R"({"error":"invalid_client"})";
     SW_EXPECT_LOG( "AppleLoginProvider.LoginProviderRejectedRevocation" );
-    SW_EXPECT_TRUE( rig.revoke( "R-3" )._bUnavailable == SW_TRUE );
-    rig._http._revokeStatus = HTTPConstant::kStatusServerError;
-    rig._http._revokeBody.clear();
-    SW_EXPECT_TRUE( rig.revoke( "R-4" )._bUnavailable == SW_TRUE );
+    SW_EXPECT_TRUE( fixture.revoke( "R-3" )._bUnavailable == SW_TRUE );
+    fixture._http._revokeStatus = HTTPConstant::kStatusServerError;
+    fixture._http._revokeBody.clear();
+    SW_EXPECT_TRUE( fixture.revoke( "R-4" )._bUnavailable == SW_TRUE );
 }
 
 SW_TEST_FILE_END()

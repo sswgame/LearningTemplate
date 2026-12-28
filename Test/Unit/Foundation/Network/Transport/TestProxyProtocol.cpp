@@ -123,23 +123,23 @@ SW_TEST_CASE( ProxyProtocolTest, MalformedHeadersAreInvalid )
 /** @brief [ProxyProtocolAcceptTransportTest] 신뢰 프록시의 연결은 머리를 다 받은 뒤 실제 클라이언트 주소로 열리고, 머리 뒤 바이트만 위로 간다 */
 SW_TEST_CASE( ProxyProtocolAcceptTransportTest, TrustedProxyOpensWithClientAddress )
 {
-    ProxyFixture rig;
-    SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
+    ProxyFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
     vector<uint8> bytes = makeHeader();
-    rig.send( vector<uint8>( bytes.begin(), bytes.begin() + 10 ) ); // 잘려 온 머리
-    (void)rig.runUntil( [&rig]()
-    { return rig._clientRecorder.copyRemoteList().size() == 1; } );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyRemoteList().empty() ); // 머리 전에는 열지 않는다
+    fixture.send( vector<uint8>( bytes.begin(), bytes.begin() + 10 ) ); // 잘려 온 머리
+    (void)fixture.runUntil( [&fixture]()
+    { return fixture._clientRecorder.copyRemoteList().size() == 1; } );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyRemoteList().empty() ); // 머리 전에는 열지 않는다
     vector<uint8> rest( bytes.begin() + 10, bytes.end() );
     rest.push_back( 'h' );
     rest.push_back( 'i' );
-    rig.send( rest );
-    SW_REQUIRE_TRUE( rig.runUntil( [&rig]()
-    { return rig._serverRecorder.copyReceived().size() == 2; } ) );
-    const vector<NetAddress> remoteList = rig._serverRecorder.copyRemoteList();
+    fixture.send( rest );
+    SW_REQUIRE_TRUE( fixture.runUntil( [&fixture]()
+    { return fixture._serverRecorder.copyReceived().size() == 2; } ) );
+    const vector<NetAddress> remoteList = fixture._serverRecorder.copyRemoteList();
     SW_REQUIRE_EQUAL( size_t( 1 ), remoteList.size() );
     SW_EXPECT_TRUE( remoteList[0] == kClient );
-    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == ( vector<uint8>{ 'h', 'i' } ) );
+    SW_EXPECT_TRUE( fixture._serverRecorder.copyReceived() == ( vector<uint8>{ 'h', 'i' } ) );
 }
 
 /** @brief [ProxyProtocolAcceptTransportTest] 신뢰 밖 출처는 위로 알리지 않고 닫는다 — 머리로 주소를 속이지 못한다. 신뢰 프록시의 틀린 머리도 닫는다 */
@@ -148,21 +148,21 @@ SW_TEST_CASE( ProxyProtocolAcceptTransportTest, UntrustedSourceAndBadHeaderAreCl
     SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.UntrustedSource" ); // 믿는 목록 밖의 출처(첫 경우)
     SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.InvalidHeader" );   // 믿는 프록시가 보낸 깨진 머리(둘째 경우)
     {
-        ProxyFixture rig;
-        SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::make( 10, 0, 0, 1, 0 ).getIpv4() } ) );
-        rig.send( makeHeader() );
-        SW_EXPECT_TRUE( rig.runUntil( [&rig]()
-        { return rig._clientRecorder.getClosedCount() == 1; } ) );
-        SW_EXPECT_TRUE( rig._serverRecorder.copyRemoteList().empty() );
-        SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() );
+        ProxyFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( vector<uint32>{ NetAddress::make( 10, 0, 0, 1, 0 ).getIpv4() } ) );
+        fixture.send( makeHeader() );
+        SW_EXPECT_TRUE( fixture.runUntil( [&fixture]()
+        { return fixture._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_TRUE( fixture._serverRecorder.copyRemoteList().empty() );
+        SW_EXPECT_EQUAL( 0, fixture._serverRecorder.getClosedCount() );
     }
     {
-        ProxyFixture rig;
-        SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
-        rig.send( vector<uint8>{ 'G', 'E', 'T', ' ' } );
-        SW_EXPECT_TRUE( rig.runUntil( [&rig]()
-        { return rig._clientRecorder.getClosedCount() == 1; } ) );
-        SW_EXPECT_TRUE( rig._serverRecorder.copyRemoteList().empty() );
+        ProxyFixture fixture;
+        SW_REQUIRE_TRUE( fixture.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
+        fixture.send( vector<uint8>{ 'G', 'E', 'T', ' ' } );
+        SW_EXPECT_TRUE( fixture.runUntil( [&fixture]()
+        { return fixture._clientRecorder.getClosedCount() == 1; } ) );
+        SW_EXPECT_TRUE( fixture._serverRecorder.copyRemoteList().empty() );
     }
 }
 

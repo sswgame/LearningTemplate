@@ -84,6 +84,6 @@ namespace sw
         }
 
     private:
-        static void logEncodeFailure( const hashed_string& typeFqn, uint32 version, bool bInRange );
+        static void logEncodeFailure( const hashed_string& typeFullyQualifiedName, uint32 version, bool bInRange );
     };
 } // namespace sw

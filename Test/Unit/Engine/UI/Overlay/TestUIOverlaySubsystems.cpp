@@ -274,46 +274,46 @@ SW_TEST_CASE( UIScreenServicesTest, ScreenFocusRuleAndClose )
     desc._bTakesFocus = false;
     SW_EXPECT_FALSE( UIScreenFixture( desc )._screen.canTakeFocus() );
 
-    UIScreenFixture rig;
-    SW_EXPECT_FALSE( rig._screen.isClosing() );
-    SW_EXPECT_TRUE( rig._screen.onBack() );
-    SW_EXPECT_TRUE( rig._screen.isClosing() );
+    UIScreenFixture fixture;
+    SW_EXPECT_FALSE( fixture._screen.isClosing() );
+    SW_EXPECT_TRUE( fixture._screen.onBack() );
+    SW_EXPECT_TRUE( fixture._screen.isClosing() );
 }
 
 /** @brief [UIScreenServicesTest] 명령 표: 등록한 함수를 부르고, 구독을 풀면 사라진다. 같은 이름을 다시 등록한 뒤 옛 구독을 풀어도 새 등록은 남는다 */
 SW_TEST_CASE( UIScreenServicesTest, CommandSubscriptions )
 {
-    UIScreenFixture     rig;
+    UIScreenFixture     fixture;
     UICommandTestState      first;
     UICommandTestState      second;
     const hashed_string command( "Do" );
-    first._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &first ) );
-    rig._screen.dispatchCommand( command, *rig._pLeaf );
+    first._subscription = fixture._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &first ) );
+    fixture._screen.dispatchCommand( command, *fixture._pLeaf );
     SW_EXPECT_EQUAL( 1, first._count );
 
-    second._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &second ) );
+    second._subscription = fixture._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &second ) );
     first._subscription.reset(); // 옛 구독이다
-    rig._screen.dispatchCommand( command, *rig._pLeaf );
+    fixture._screen.dispatchCommand( command, *fixture._pLeaf );
     SW_EXPECT_EQUAL( 1, first._count );
     SW_EXPECT_EQUAL( 1, second._count );
 
     second._subscription.reset();
-    rig._screen.dispatchCommand( command, *rig._pLeaf ); // 이제 아무도 받지 않는다(스택 밖 화면이라 Info 로 남는다)
+    fixture._screen.dispatchCommand( command, *fixture._pLeaf ); // 이제 아무도 받지 않는다(스택 밖 화면이라 Info 로 남는다)
     SW_EXPECT_EQUAL( 1, second._count );
 
-    rig._screen.dispatchCommand( hashed_string{}, *rig._pLeaf ); // 빈 명령은 조용히 지나간다
+    fixture._screen.dispatchCommand( hashed_string{}, *fixture._pLeaf ); // 빈 명령은 조용히 지나간다
 }
 
 /** @brief [UIScreenServicesTest] 명령 함수가 자기 등록을 풀어도(표에서 지워져도) 돌고 있는 함수는 끝까지 돈다 */
 SW_TEST_CASE( UIScreenServicesTest, CommandMayReleaseItself )
 {
-    UIScreenFixture     rig;
-    UICommandTestState      probe;
+    UIScreenFixture     fixture;
+    UICommandTestState      testState;
     const hashed_string command( "Once" );
-    probe._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommandReleasingItself, &probe ) );
-    rig._screen.dispatchCommand( command, *rig._pLeaf );
-    SW_EXPECT_EQUAL( 1, probe._count );
-    SW_EXPECT_FALSE( rig._screen.onCommand( command, *rig._pLeaf ) );
+    testState._subscription = fixture._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommandReleasingItself, &testState ) );
+    fixture._screen.dispatchCommand( command, *fixture._pLeaf );
+    SW_EXPECT_EQUAL( 1, testState._count );
+    SW_EXPECT_FALSE( fixture._screen.onCommand( command, *fixture._pLeaf ) );
 }
 
 SW_TEST_FILE_END()

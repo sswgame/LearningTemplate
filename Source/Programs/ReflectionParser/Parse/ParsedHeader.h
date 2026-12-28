@@ -393,9 +393,9 @@ namespace sw
     /** @brief `PROPERTY( Interface = I )` 포트 멤버 하나입니다 — 컴포넌트가 내보내는 리플렉션 인터페이스. */
     struct ParsedInterfaceExport
     {
-        string _interfaceSpelling; ///< 소스에 적은 인터페이스 이름(`IHealthSource`)
-        string _interfaceFQN;      ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
-        string _portMember;        ///< 포트 멤버 이름(`_healthSourcePort`)
+        string _interfaceSpelling;           ///< 소스에 적은 인터페이스 이름(`IHealthSource`)
+        string _interfaceFullyQualifiedName; ///< 포트 형식의 기반에서 찾은 정규 이름(`sw::IHealthSource`). 못 찾으면 비고 검증이 멈춘다
+        string _portMember;                  ///< 포트 멤버 이름(`_healthSourcePort`)
     };
 
     /** @brief REFLECT 가 붙은 클래스·구조체 */
@@ -403,7 +403,7 @@ namespace sw
     {
         string                       _name;
         string                       _fullyQualifiedName;
-        string                       _parentFQN;
+        string                       _parentFullyQualifiedName;
         string                       _category;
         string                       _displayName;
         string                       _tooltip;

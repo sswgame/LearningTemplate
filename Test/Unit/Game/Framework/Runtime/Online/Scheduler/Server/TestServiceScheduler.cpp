@@ -259,62 +259,62 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
 /** @brief [ServiceSchedulerTest] 회차마다 서버 하나만 돈다. 끝낸 회차는 다른 서버가 임대 뒤에도 다시 돌지 않고, 다음 회차에 다시 돈다 */
 SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
 {
-    SchedulerFixture rig;
-    rig.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
-    SW_EXPECT_TRUE( rig._secondSink._runs.empty() );
-    const ScheduledRun run = rig._firstSink._runs[0];
+    SchedulerFixture fixture;
+    fixture.updateBoth( kNow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
+    const ScheduledRun run = fixture._firstSink._runs[0];
     SW_EXPECT_EQUAL( kDayStart.count(), run._occurrence.count() );
 
-    rig._first.completeRun( run, true );
-    rig.poll();
-    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
+    fixture._first.completeRun( run, true );
+    fixture.poll();
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
 
     const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease + Duration::fromMilliseconds( 1 );
-    rig.updateBoth( afterLease );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
-    SW_EXPECT_TRUE( rig._secondSink._runs.empty() );
+    fixture.updateBoth( afterLease );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
 
-    rig.updateBoth( kNow + kDay );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._firstSink._runs.size() + rig._secondSink._runs.size() );
+    fixture.updateBoth( kNow + kDay );
+    SW_EXPECT_EQUAL( size_t( 2 ), fixture._firstSink._runs.size() + fixture._secondSink._runs.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 실행하던 서버가 끝을 적지 못하면 임대가 지난 뒤 다른 서버가 이어받는다. 옛 서버의 끝 기록은 이어받은 레코드를 덮지 않는다 */
 SW_TEST_CASE( ServiceSchedulerTest, ExpiredLeaseIsTakenOver )
 {
     SW_EXPECT_LOG( "ServiceScheduler.CouldNotRecordEnd" );
-    SchedulerFixture rig;
-    rig.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
+    SchedulerFixture fixture;
+    fixture.updateBoth( kNow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
 
-    rig._second.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 아직 임대 안이다
-    rig.poll();
-    SW_EXPECT_TRUE( rig._secondSink._runs.empty() );
+    fixture._second.update( kNow + Duration::fromMilliseconds( 1000 ) ); // 아직 임대 안이다
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
 
     const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease;
-    rig._second.update( UnixMilliseconds{ afterLease } );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._secondSink._runs.size() );
-    const ScheduledRun taken = rig._secondSink._runs[0];
+    fixture._second.update( UnixMilliseconds{ afterLease } );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._secondSink._runs.size() );
+    const ScheduledRun taken = fixture._secondSink._runs[0];
     SW_EXPECT_EQUAL( kDayStart.count(), taken._occurrence.count() );
 
-    rig._first.completeRun( rig._firstSink._runs[0], true ); // 옛 서버가 뒤늦게 끝을 적는다
-    rig.poll();
-    rig._second.completeRun( taken, true );
-    rig.poll();
+    fixture._first.completeRun( fixture._firstSink._runs[0], true ); // 옛 서버가 뒤늦게 끝을 적는다
+    fixture.poll();
+    fixture._second.completeRun( taken, true );
+    fixture.poll();
 }
 
 /** @brief [ServiceSchedulerTest] 꺼져 있어 지나친 회차는 가장 최근 하나만 돈다 */
 SW_TEST_CASE( ServiceSchedulerTest, MissedOccurrencesRunOnce )
 {
-    SchedulerFixture rig;
-    rig._first.update( kNow + 5 * kDay );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
-    SW_EXPECT_EQUAL( ( kDayStart + 5 * kDay ).count(), rig._firstSink._runs[0]._occurrence.count() );
-    rig._first.update( kNow + 5 * kDay + Duration::fromMilliseconds( 1 ) );
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
+    SchedulerFixture fixture;
+    fixture._first.update( kNow + 5 * kDay );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    SW_EXPECT_EQUAL( ( kDayStart + 5 * kDay ).count(), fixture._firstSink._runs[0]._occurrence.count() );
+    fixture._first.update( kNow + 5 * kDay + Duration::fromMilliseconds( 1 ) );
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 저장소가 실패하면 처리기를 부르지 않고, 백오프 전에는 다시 묻지 않으며, 그 뒤에 돈다 */
@@ -322,38 +322,38 @@ SW_TEST_CASE( ServiceSchedulerTest, StoreFailureRetriesLater )
 {
     constexpr Duration     kFirstDelay = Duration::fromSeconds( 5 ); // 첫 대기는 [0, 5 초], 둘째는 [2.5 초, 5 초]
     const UnixMilliseconds now{ kNow };
-    SchedulerFixture       rig;
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._first.update( now );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._firstSink._runs.empty() );
+    SchedulerFixture       fixture;
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    fixture._first.update( now );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._firstSink._runs.empty() );
 
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._first.update( now + kFirstDelay );
-    SW_EXPECT_EQUAL( 1, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._firstSink._runs.empty() );
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    fixture._first.update( now + kFirstDelay );
+    SW_EXPECT_EQUAL( 1, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._firstSink._runs.empty() );
 
-    rig._first.update( now + kFirstDelay + kFirstDelay / 2 - Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
+    fixture._first.update( now + kFirstDelay + kFirstDelay / 2 - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
 
-    rig._first.update( now + kFirstDelay * 2 );
-    rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
+    fixture._first.update( now + kFirstDelay * 2 );
+    fixture.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
 }
 
 /** @brief [ServiceSchedulerTest] 실패로 끝낸 회차도 끝난 것이다 - 처리기가 멱등이어도 다른 서버가 다시 돌지 않고 다음 회차를 기다린다 */
 SW_TEST_CASE( ServiceSchedulerTest, FailedRunIsFinished )
 {
-    SchedulerFixture rig;
-    rig._first.update( kNow );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
-    rig._first.completeRun( rig._firstSink._runs[0], false );
-    rig.poll();
-    rig._second.update( kNow + Duration::fromMilliseconds( 1 ) );
-    rig.poll();
-    SW_EXPECT_TRUE( rig._secondSink._runs.empty() );
+    SchedulerFixture fixture;
+    fixture._first.update( kNow );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
+    fixture._first.completeRun( fixture._firstSink._runs[0], false );
+    fixture.poll();
+    fixture._second.update( kNow + Duration::fromMilliseconds( 1 ) );
+    fixture.poll();
+    SW_EXPECT_TRUE( fixture._secondSink._runs.empty() );
 }
 
 /**
@@ -362,14 +362,14 @@ SW_TEST_CASE( ServiceSchedulerTest, FailedRunIsFinished )
  */
 SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
 {
-    SchedulerFixture rig;
-    rig._first.update( kNow );
-    rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() );
+    SchedulerFixture fixture;
+    fixture._first.update( kNow );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() );
 
     // 새 빌드가 차지 레코드에 칸을 더해 둔 것처럼 모르는 칸을 붙여 다시 쓴다(같은 버전 위).
     vector<ServiceRecord> records;
-    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( rig._database, ServiceScheduler::getTable(), string_view{}, string_view{}, 10, SortOrder::Ascending, records )._result == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( fixture._database, ServiceScheduler::getTable(), string_view{}, string_view{}, 10, SortOrder::Ascending, records )._result == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), records.size() );
     ServiceScheduleRunRecord claimed;
     SW_REQUIRE_TRUE( ServiceScheduler::getTable().decode( records[0], claimed ) );
@@ -380,15 +380,15 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
     ServiceTransaction rewrite;
     rewrite.put( ServiceScheduler::getTable(), records[0]._key, claimed, records[0]._version );
     ServiceCommitResult info;
-    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( rig._database, rewrite, &info ) == ServiceStoreResult::Ok );
-    ScheduledRun run = rig._firstSink._runs[0];
+    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( fixture._database, rewrite, &info ) == ServiceStoreResult::Ok );
+    ScheduledRun run = fixture._firstSink._runs[0];
     run._runToken    = info._commitVersion;
 
-    rig._first.update( kNow + Duration::fromSeconds( 30 ) ); // 끝 시각이 차지 시각과 달라지게
-    rig._first.completeRun( run, true );
-    rig.poll();
+    fixture._first.update( kNow + Duration::fromSeconds( 30 ) ); // 끝 시각이 차지 시각과 달라지게
+    fixture._first.completeRun( run, true );
+    fixture.poll();
     ServiceScheduleRunRecord finished;
-    SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( rig._database, records[0]._key, finished ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( fixture._database, records[0]._key, finished ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( finished._state == ServiceScheduleRunState::Succeeded );
     SW_EXPECT_EQUAL( kNow.count(), finished._start.count() );
     SW_EXPECT_EQUAL( ( kNow + Duration::fromSeconds( 30 ) ).count(), finished._end.count() );
@@ -399,26 +399,26 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
 SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
 {
     SW_EXPECT_LOG( "ServiceScheduler.WindowOutlivesRunRecord" );
-    SchedulerFixture rig;
-    rig.updateBoth( kNow );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._runs.size() + rig._secondSink._runs.size() );
-    ServiceScheduler&  winner = rig._firstSink._runs.empty() ? rig._second : rig._first;
-    const ScheduledRun run    = rig._firstSink._runs.empty() ? rig._secondSink._runs[0] : rig._firstSink._runs[0];
+    SchedulerFixture fixture;
+    fixture.updateBoth( kNow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._firstSink._runs.size() + fixture._secondSink._runs.size() );
+    ServiceScheduler&  winner = fixture._firstSink._runs.empty() ? fixture._second : fixture._first;
+    const ScheduledRun run    = fixture._firstSink._runs.empty() ? fixture._secondSink._runs[0] : fixture._firstSink._runs[0];
     winner.update( kNow + Duration::fromMilliseconds( 10 ) );
     winner.completeRun( run, true );
-    rig.poll();
-    SW_REQUIRE_EQUAL( 1, rig._database.countRecords( ServiceScheduler::getTable() ) );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( 1, fixture._database.countRecords( ServiceScheduler::getTable() ) );
 
     ServiceTTLRule        rule = ServiceScheduler::makeRunTTLRule( Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceScheduler::getTable() ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( ServiceScheduler::getTable() ) );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "service_schedule_expiry" ) ) ); // 차지 줄 · 끝 줄 둘 다 지웠다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceScheduler::getTable() ) ); // 아직 기간 안이다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceScheduler::getTable() ) );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( hashed_string( "service_schedule_expiry" ) ) ); // 차지 줄 · 끝 줄 둘 다 지웠다
 
     ServiceScheduler guarded;
-    guarded.initialize( rig._store, 3 );
+    guarded.initialize( fixture._store, 3 );
     guarded.setRunTTL( Duration::fromSeconds( 1 ) );
     ScheduleDef window;
     window._jobID       = "window.job";
@@ -435,140 +435,140 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
 /** @brief [ServiceTTLTest] 보존 기간이 지난 것만 지운다. 경계는 지난 것이고, 시각을 읽지 못하는 레코드는 남긴다 */
 SW_TEST_CASE( ServiceTTLTest, DeletesOnlyExpired )
 {
-    TTLFixture rig;
-    rig.put( "a.old", kNow - Duration::fromMilliseconds( 2000 ) );
-    rig.put( "b.edge", kNow - Duration::fromMilliseconds( 1000 ) );
-    rig.put( "c.new", kNow - Duration::fromMilliseconds( 999 ) );
+    TTLFixture fixture;
+    fixture.put( "a.old", kNow - Duration::fromMilliseconds( 2000 ) );
+    fixture.put( "b.edge", kNow - Duration::fromMilliseconds( 1000 ) );
+    fixture.put( "c.new", kNow - Duration::fromMilliseconds( 999 ) );
     ServiceTransaction unreadable;
-    ServiceStoreTestAccess::putBytes( unreadable, rig._table, "d.bad", vector<uint8>{ 1 }, ServiceRecord::kAbsentVersion );
-    SW_REQUIRE_TRUE( rig._database.commit( unreadable ) == ServiceStoreResult::Ok );
+    ServiceStoreTestAccess::putBytes( unreadable, fixture._table, "d.bad", vector<uint8>{ 1 }, ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture._database.commit( unreadable ) == ServiceStoreResult::Ok );
 
-    ServiceTTLRule        rule = rig.makeRule();
+    ServiceTTLRule        rule = fixture.makeRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 4, report._scannedCount );
     SW_EXPECT_EQUAL( SW_TRUE, report._bWrapped );
-    SW_EXPECT_EQUAL( 2, rig.count() );
+    SW_EXPECT_EQUAL( 2, fixture.count() );
     SW_EXPECT_TRUE( rule._cursor.empty() );
 }
 
 /** @brief [ServiceTTLTest] 상한에 닿으면 커서를 남겨 다음 회차가 이어서 지운다 */
 SW_TEST_CASE( ServiceTTLTest, LimitsResumeFromCursor )
 {
-    TTLFixture rig;
+    TTLFixture fixture;
     for ( const utf8* pKey : { "a", "b", "c", "d" } )
     {
-        rig.put( pKey, kNow - Duration::fromMilliseconds( 2000 ) );
+        fixture.put( pKey, kNow - Duration::fromMilliseconds( 2000 ) );
     }
-    ServiceTTLRule        rule = rig.makeRule();
+    ServiceTTLRule        rule = fixture.makeRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 2, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 2, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
-    SW_EXPECT_EQUAL( 2, rig.count() );
+    SW_EXPECT_EQUAL( 2, fixture.count() );
     SW_EXPECT_EQUAL( string( "b" ), rule._cursor );
 
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._scannedCount );
-    SW_EXPECT_EQUAL( 1, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig.count() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
 }
 
 /** @brief [ServiceTTLTest] 쓰기가 실패하면 그 결과를 돌려주고 커서가 지나가지 않아 다음 회차가 같은 레코드를 지운다 */
 SW_TEST_CASE( ServiceTTLTest, FailedCommitDoesNotSkipRecords )
 {
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
-    ServiceTTLRule        rule = rig.makeRule();
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
+    ServiceTTLRule        rule = fixture.makeRule();
     ServiceTTLSweepReport report;
-    rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Unavailable );
-    SW_EXPECT_EQUAL( 1, rig.count() );
+    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Unavailable );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
 
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 0, rig.count() );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
 }
 
 /** @brief [ServiceTTLTest] 시각 읽기나 기간이 없는 규칙은 거절한다 */
 SW_TEST_CASE( ServiceTTLTest, InvalidRuleIsRefused )
 {
-    TTLFixture            rig;
-    ServiceTTLRule        rule = rig.makeRule( Duration::zero() );
+    TTLFixture            fixture;
+    ServiceTTLRule        rule = fixture.makeRule( Duration::zero() );
     ServiceTTLSweepReport report;
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Invalid );
-    rule              = rig.makeRule();
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Invalid );
+    rule              = fixture.makeRule();
     rule._pfnReadTime = nullptr;
-    SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Invalid );
 }
 
 /** @brief [ServiceTTLTest] TTL 색인: 기간이 지난 줄까지만 읽고, 대상이 없거나 다시 써서 늦춰졌으면 색인 줄만 지운다 */
 SW_TEST_CASE( ServiceTTLTest, IndexExpiresByRange )
 {
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
-    rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "a" );    // 지운다
-    rig.putIndex( kNow - Duration::fromMilliseconds( 1500 ), "gone" ); // 대상이 없다 - 색인 줄만 지운다
-    rig.put( "b", kNow - Duration::fromMilliseconds( 10 ) );
-    rig.putIndex( kNow - Duration::fromMilliseconds( 1200 ), "b" ); // 다시 써서 시각이 늦춰졌다 - 레코드는 남는다
-    rig.putIndex( kNow - Duration::fromMilliseconds( 10 ), "b" );
-    rig.put( "c", kNow - Duration::fromMilliseconds( 5000 ) );
-    rig.putIndex( kNow - Duration::fromMilliseconds( 500 ), "c" ); // 색인이 아직 기간 안이다 - 레코드가 오래됐어도 보지 않는다
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "a" );    // 지운다
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 1500 ), "gone" ); // 대상이 없다 - 색인 줄만 지운다
+    fixture.put( "b", kNow - Duration::fromMilliseconds( 10 ) );
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 1200 ), "b" ); // 다시 써서 시각이 늦춰졌다 - 레코드는 남는다
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 10 ), "b" );
+    fixture.put( "c", kNow - Duration::fromMilliseconds( 5000 ) );
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 500 ), "c" ); // 색인이 아직 기간 안이다 - 레코드가 오래됐어도 보지 않는다
 
-    ServiceTTLRule        rule = rig.makeIndexRule();
+    ServiceTTLRule        rule = fixture.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 3, report._scannedCount ); // 기간 안의 줄에서 멈춘다
-    SW_EXPECT_EQUAL( 2, rig.count() );
-    SW_EXPECT_EQUAL( 2, rig.countIndex() );
+    SW_EXPECT_EQUAL( 2, fixture.count() );
+    SW_EXPECT_EQUAL( 2, fixture.countIndex() );
     SW_EXPECT_TRUE( rule._cursor.empty() );
 }
 
 /** @brief [ServiceTTLTest] TTL 색인의 접두어 묶음: 한 쪽보다 큰 묶음도 한 회차에 지우고, 기간 안의 레코드에서 멈춘 뒤 색인 줄을 지운다 */
 SW_TEST_CASE( ServiceTTLTest, IndexGroupExpiresPrefix )
 {
-    TTLFixture rig;
+    TTLFixture fixture;
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
         formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
-        rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) + Duration::fromMilliseconds( index ) );
+        fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) + Duration::fromMilliseconds( index ) );
     }
     fixed_string<constant::buffer::kMax32> inWindowKey;
     formatTruncated( inWindowKey, "ch/%#", ServiceKeyUtil::makeHex64( 1000 ) );
-    rig.put( inWindowKey.view(), kNow - Duration::fromMilliseconds( 10 ) ); // 기간 안이다
-    rig.put( "other/a", kNow - Duration::fromMilliseconds( 5000 ) );        // 다른 묶음이다
-    rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
+    fixture.put( inWindowKey.view(), kNow - Duration::fromMilliseconds( 10 ) ); // 기간 안이다
+    fixture.put( "other/a", kNow - Duration::fromMilliseconds( 5000 ) );        // 다른 묶음이다
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
 
-    ServiceTTLRule        rule = rig.makeIndexRule();
+    ServiceTTLRule        rule = fixture.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 100, report._deletedCount );
-    SW_EXPECT_EQUAL( 2, rig.count() );
-    SW_EXPECT_EQUAL( 0, rig.countIndex() );
+    SW_EXPECT_EQUAL( 2, fixture.count() );
+    SW_EXPECT_EQUAL( 0, fixture.countIndex() );
 }
 
 /** @brief [ServiceTTLTest] TTL 색인: 지우기 상한에 닿은 묶음은 색인 줄을 남겨 다음 회차가 이어서 지운다 */
 SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
 {
-    TTLFixture rig;
+    TTLFixture fixture;
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
         formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
-        rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
+        fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
     }
-    rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
-    ServiceTTLRule        rule = rig.makeIndexRule();
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
+    ServiceTTLRule        rule = fixture.makeIndexRule();
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 10, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 10, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 63, report._deletedCount ); // 한 쪽(쓰기 상한 - 색인 줄)을 지운 뒤 상한에 닿았다
-    SW_EXPECT_EQUAL( 1, rig.countIndex() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig.count() );
-    SW_EXPECT_EQUAL( 0, rig.countIndex() );
+    SW_EXPECT_EQUAL( 1, fixture.countIndex() );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
+    SW_EXPECT_EQUAL( 0, fixture.countIndex() );
 }
 
 /**
@@ -577,59 +577,59 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
  */
 SW_TEST_CASE( ServiceTTLTest, IndexGroupSplitsWhenStagedWritesOverflow )
 {
-    TTLFixture rig;
+    TTLFixture fixture;
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
         formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
-        rig.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
+        fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
     }
-    rig.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
-    ServiceTTLRule rule = rig.makeIndexRule();
+    fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
+    ServiceTTLRule rule = fixture.makeIndexRule();
     rule._pfnStageErase = &stageCarryPerRecord;
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 100, report._deletedCount );
-    SW_EXPECT_EQUAL( 0, rig.count() );
-    SW_EXPECT_EQUAL( 0, rig.countIndex() );
-    SW_EXPECT_EQUAL( 100, rig._database.countRecords( hashed_string( "ttl_test_carry" ) ) ); // 지운 만큼 이월이 같은 커밋에 들어갔다
+    SW_EXPECT_EQUAL( 0, fixture.count() );
+    SW_EXPECT_EQUAL( 0, fixture.countIndex() );
+    SW_EXPECT_EQUAL( 100, fixture._database.countRecords( hashed_string( "ttl_test_carry" ) ) ); // 지운 만큼 이월이 같은 커밋에 들어갔다
 }
 
 /** @brief [ServiceTTLTest] 색인 백필: 색인 없는 기존 레코드를 한 번 훑어 줄을 넣고 지운다. 상한을 넘으면 진행을 남겨 이어 가고, 끝난 뒤에는 다시 훑지 않는다 */
 SW_TEST_CASE( ServiceTTLTest, IndexBackfillsLegacyRecordsOnce )
 {
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
-    rig.put( "b", kNow - Duration::fromMilliseconds( 1500 ) );
-    rig.put( "c", kNow - Duration::fromMilliseconds( 10 ) );
-    ServiceTTLRule rule   = rig.makeIndexRule();
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
+    fixture.put( "b", kNow - Duration::fromMilliseconds( 1500 ) );
+    fixture.put( "c", kNow - Duration::fromMilliseconds( 10 ) );
+    ServiceTTLRule rule   = fixture.makeIndexRule();
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 0;
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 2, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 2, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 훑기 상한까지만 - 진행은 저장소에 남는다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceTTLRule::getBackfillTable() ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceTTLRule::getBackfillTable() ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 이어서 c 만
     SW_EXPECT_EQUAL( 0, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, rig.count() );
-    SW_EXPECT_EQUAL( 1, rig.countIndex() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
+    SW_EXPECT_EQUAL( 1, fixture.countIndex() );
 
-    rig.put( "d", kNow - Duration::fromMilliseconds( 5000 ) ); // 백필이 끝난 뒤 색인 없이 쓴 레코드는 다시 훑지 않는다 - 색인은 쓰는 쪽이 넣는다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    fixture.put( "d", kNow - Duration::fromMilliseconds( 5000 ) ); // 백필이 끝난 뒤 색인 없이 쓴 레코드는 다시 훑지 않는다 - 색인은 쓰는 쪽이 넣는다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount );
-    SW_EXPECT_EQUAL( 2, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 2, fixture.count() );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // c 는 색인으로 지운다
-    SW_EXPECT_EQUAL( 1, rig.count() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
 
     rule._backfillVersion = 1; // 쓰는 쪽의 줄 모양이 바뀌었다 - 새 판은 처음부터 다시 훑어 d 를 줍는다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 0, rig.count() );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
 }
 
 /** @brief [ServiceTTLTest] 색인 키가 키 상한을 넘는 레코드는 백필이 건너뛴다. 넣으면 그 쪽의 커밋이 Invalid 로 져 진행이 서고, 표의 쓸기가 회차마다 백필에서 멈춘다 */
@@ -637,44 +637,44 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillSkipsRecordsWhoseIndexKeyIsTooLong )
 {
     // 틀리면: 백필이 긴 색인 키를 그대로 넣으면 쓸기가 Invalid 를 돌려주고 a 도 지우지 못해 결과 · 지운 수 단언이 진다.
     SW_EXPECT_LOG( "ServiceTTLRule.BackfillIndexKeyTooLong" );
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
-    rig.put( string( static_cast<size_t>( OnlineLimit::kMaxKeySize ), 'b' ), kNow - Duration::fromMilliseconds( 2000 ) ); // 레코드 키는 상한 안이고 색인 키는 넘는다
-    ServiceTTLRule rule   = rig.makeIndexRule();
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
+    fixture.put( string( static_cast<size_t>( OnlineLimit::kMaxKeySize ), 'b' ), kNow - Duration::fromMilliseconds( 2000 ) ); // 레코드 키는 상한 안이고 색인 키는 넘는다
+    ServiceTTLRule rule   = fixture.makeIndexRule();
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 0;
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, rig.count() ); // 긴 키 레코드만 남는다
+    SW_EXPECT_EQUAL( 1, fixture.count() ); // 긴 키 레코드만 남는다
 }
 
 /** @brief [ServiceTTLTest] 색인 백필의 배포 창:창 안에 끝난 바퀴는 처음부터 다시 돌아, 그사이 옛 판 서버가 색인 줄 없이 쓴 레코드를 창이 지난 뒤의 바퀴가 줍는다 */
 SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
 {
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 5000 ) );
-    ServiceTTLRule rule   = rig.makeIndexRule();
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 5000 ) );
+    ServiceTTLRule rule   = fixture.makeIndexRule();
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 0;
     rule._backfillRollout = Duration::fromSeconds( 10 );
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
-    SW_EXPECT_EQUAL( 0, rig.count() );
-    rig.put( "b", kNow - Duration::fromMilliseconds( 5000 ) ); // 옛 판 서버가 배포 창 안에서 색인 줄 없이 썼다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 5000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
+    fixture.put( "b", kNow - Duration::fromMilliseconds( 5000 ) ); // 옛 판 서버가 배포 창 안에서 색인 줄 없이 썼다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 5000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 창 안의 다음 바퀴가 줍는다
-    SW_EXPECT_EQUAL( 0, rig.count() );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 20000 ), 100, 100, report ) == ServiceStoreResult::Ok ); // 창이 지난 뒤 마지막 바퀴를 시작한다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 30000 ), 100, 100, report ) == ServiceStoreResult::Ok ); // 마지막 바퀴가 끝나 판을 닫는다
-    rig.put( "c", kNow - Duration::fromMilliseconds( 5000 ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 40000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture.count() );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 20000 ), 100, 100, report ) == ServiceStoreResult::Ok ); // 창이 지난 뒤 마지막 바퀴를 시작한다
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 30000 ), 100, 100, report ) == ServiceStoreResult::Ok ); // 마지막 바퀴가 끝나 판을 닫는다
+    fixture.put( "c", kNow - Duration::fromMilliseconds( 5000 ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 40000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount ); // 판이 끝났다 - 창 뒤의 색인 없는 쓰기는 없다(옛 판 서버가 모두 내려갔다)
-    SW_EXPECT_EQUAL( 1, rig.count() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
 }
 
 /**
@@ -683,22 +683,22 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
  */
 SW_TEST_CASE( ServiceTTLTest, IndexBackfillLeavesNewerVersionAlone )
 {
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 10 ) );
-    rig.put( "b", kNow - Duration::fromMilliseconds( 20 ) );
-    ServiceTTLRule rule   = rig.makeIndexRule( Duration::fromSeconds( 60 ) );
+    TTLFixture fixture;
+    fixture.put( "a", kNow - Duration::fromMilliseconds( 10 ) );
+    fixture.put( "b", kNow - Duration::fromMilliseconds( 20 ) );
+    ServiceTTLRule rule   = fixture.makeIndexRule( Duration::fromSeconds( 60 ) );
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 2;
 
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 새 판이 한 줄을 넣고 커서를 남겼다
 
     rule._backfillVersion = 1; // 아직 내려가지 않은 옛 빌드다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount );
     ServiceBackfillRecord progress;
-    SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( rig._database, "ttl_test/", progress ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( fixture._database, "ttl_test/", progress ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( uint32{ 2 }, progress._version );
     SW_EXPECT_FALSE( progress._bDone );
     SW_EXPECT_EQUAL( string( "a" ), progress._cursor );
@@ -708,10 +708,10 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillLeavesNewerVersionAlone )
 SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
 {
     SW_EXPECT_LOG( "ServiceTTLMonitor.ServiceTTLMonitorRuleTableNeeds" );
-    TTLFixture         rig;
-    MemoryServiceStore store( &rig._database );
-    rig.put( "a", kDayStart - Duration::fromMilliseconds( 2000 ) );
-    rig.put( "b", kDayStart ); // 회차 시각 기준으로는 아직 남는다
+    TTLFixture         fixture;
+    MemoryServiceStore store( &fixture._database );
+    fixture.put( "a", kDayStart - Duration::fromMilliseconds( 2000 ) );
+    fixture.put( "b", kDayStart ); // 회차 시각 기준으로는 아직 남는다
 
     ServiceScheduler scheduler;
     scheduler.initialize( store, 1 );
@@ -721,29 +721,29 @@ SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
     SW_EXPECT_TRUE( empty.initialize( store, scheduler, {}, kMinuteOfDay ) );
 
     ServiceTTLMonitor badRule;
-    SW_EXPECT_FALSE( badRule.initialize( store, scheduler, { rig.makeRule( Duration::zero() ) }, kMinuteOfDay ) );
+    SW_EXPECT_FALSE( badRule.initialize( store, scheduler, { fixture.makeRule( Duration::zero() ) }, kMinuteOfDay ) );
 
-    ServiceTTLRule unlimited     = rig.makeRule();
+    ServiceTTLRule unlimited     = fixture.makeRule();
     unlimited._maxDeletePerSweep = 0; // 상한은 설정이 정한다 - 없으면 기동 오류다
     ServiceTTLMonitor noLimit;
     SW_EXPECT_FALSE( noLimit.initialize( store, scheduler, { unlimited }, kMinuteOfDay ) );
 
     ServiceTTLMonitor job;
-    SW_REQUIRE_TRUE( job.initialize( store, scheduler, { rig.makeRule() }, kMinuteOfDay ) );
+    SW_REQUIRE_TRUE( job.initialize( store, scheduler, { fixture.makeRule() }, kMinuteOfDay ) );
     scheduler.update( kNow );
     while ( store.pollCompletions() > 0 )
     {
     }
     SW_EXPECT_FALSE( ServiceTTLMonitorTestAccess::isRunning( job ) );
     SW_EXPECT_EQUAL( int64( 1 ), ServiceTTLMonitorTestAccess::getLastDeletedCount( job ) );
-    SW_EXPECT_EQUAL( 1, rig.count() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
     SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( scheduler ) );
 
     scheduler.update( kNow + Duration::fromMilliseconds( 1 ) ); // 끝낸 회차는 다시 돌지 않는다
     while ( store.pollCompletions() > 0 )
     {
     }
-    SW_EXPECT_EQUAL( 1, rig.count() );
+    SW_EXPECT_EQUAL( 1, fixture.count() );
     job.shutdown();
 }
 

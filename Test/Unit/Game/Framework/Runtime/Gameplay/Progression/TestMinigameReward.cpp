@@ -95,55 +95,55 @@ namespace
 /** @brief [MinigameRewardTest] 결과 값 `heal 30` 은 표의 회복 이펙트로 체력을 30 채우고, `haste` 는 버프 태그를 건다 — 미니게임 디렉터는 캐릭터를 직접 고치지 않는다 */
 SW_TEST_CASE( MinigameRewardTest, ResultValuesApplyAsEffects )
 {
-    MinigameRewardFixture rig;
-    SW_REQUIRE_TRUE( rig._pAbility != nullptr && rig._pReward != nullptr );
-    SW_REQUIRE_TRUE( rig._pAbility->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
+    MinigameRewardFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pAbility != nullptr && fixture._pReward != nullptr );
+    SW_REQUIRE_TRUE( fixture._pAbility->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
 
     const MinigameResult result = MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "heal" ), 30},
         MinigameResultValue{hashed_string( "haste" ),  1}
     } );
-    SW_EXPECT_TRUE( rig._pReward->applyResult( result ) );
-    SW_EXPECT_NEAR( 70.0f, rig.health(), 1.0e-4f );
-    SW_EXPECT_TRUE( rig._pAbility->getOwnedTagCounts().hasMatchingTag( "State.Hasted"_tag ) );
-    SW_EXPECT_EQUAL( 2u, rig._pReward->getAppliedCount().get() );
+    SW_EXPECT_TRUE( fixture._pReward->applyResult( result ) );
+    SW_EXPECT_NEAR( 70.0f, fixture.health(), 1.0e-4f );
+    SW_EXPECT_TRUE( fixture._pAbility->getOwnedTagCounts().hasMatchingTag( "State.Hasted"_tag ) );
+    SW_EXPECT_EQUAL( 2u, fixture._pReward->getAppliedCount().get() );
 }
 
 /** @brief [MinigameRewardTest] 표에 없는 이름은 오류이고 false 다 — 같은 결과의 다른 값(heal)은 그대로 걸린다 */
 SW_TEST_CASE( MinigameRewardTest, UnknownValueNameIsError )
 {
     SW_EXPECT_LOG( "MinigameReward.UnknownValue" );
-    MinigameRewardFixture rig;
-    SW_REQUIRE_TRUE( rig._pAbility != nullptr && rig._pReward != nullptr );
-    SW_REQUIRE_TRUE( rig._pAbility->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
+    MinigameRewardFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pAbility != nullptr && fixture._pReward != nullptr );
+    SW_REQUIRE_TRUE( fixture._pAbility->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
 
     const MinigameResult result = MinigameRewardFixture::makeResult( {
         MinigameResultValue{hashed_string( "gold" ), 100},
         MinigameResultValue{hashed_string( "heal" ),  10}
     } );
-    SW_EXPECT_FALSE( rig._pReward->applyResult( result ) );
-    SW_EXPECT_NEAR( 50.0f, rig.health(), 1.0e-4f );
-    SW_EXPECT_EQUAL( 1u, rig._pReward->getAppliedCount().get() );
+    SW_EXPECT_FALSE( fixture._pReward->applyResult( result ) );
+    SW_EXPECT_NEAR( 50.0f, fixture.health(), 1.0e-4f );
+    SW_EXPECT_EQUAL( 1u, fixture._pReward->getAppliedCount().get() );
 }
 
 /** @brief [MinigameRewardTest] 표의 이펙트가 카탈로그에 없으면 오류이고 아무것도 걸지 않는다 */
 SW_TEST_CASE( MinigameRewardTest, EffectMissingFromCatalogIsError )
 {
     SW_EXPECT_LOG( "MinigameReward.UnknownEffect" );
-    MinigameRewardFixture rig;
-    SW_REQUIRE_TRUE( rig._pAbility != nullptr && rig._pReward != nullptr );
-    SW_EXPECT_FALSE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
+    MinigameRewardFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pAbility != nullptr && fixture._pReward != nullptr );
+    SW_EXPECT_FALSE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "ghost" ), 1 }
     } ) ) );
-    SW_EXPECT_EQUAL( 0u, rig._pReward->getAppliedCount().get() );
+    SW_EXPECT_EQUAL( 0u, fixture._pReward->getAppliedCount().get() );
 }
 
 /** @brief [MinigameRewardTest] 경제 · 진행: 결과 값은 플레이어 상태 오브젝트의 지갑 · 평판 · 퀘스트 일지에 닿고, 같은 값을 여러 표에 적으면 모두 준다. 0 이하의 통화 · 없는 받는 쪽은 오류다 */
 SW_TEST_CASE( MinigameRewardTest, ResultValuesReachThePlayerState )
 {
-    MinigameRewardFixture rig;
-    SW_REQUIRE_TRUE( rig._pReward != nullptr );
-    GameObject* const          pController = rig._manager.createGameObject( hashed_string( "Controller" ) );
+    MinigameRewardFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pReward != nullptr );
+    GameObject* const          pController = fixture._manager.createGameObject( hashed_string( "Controller" ) );
     WalletComponent* const     pWallet     = pController->addComponent<WalletComponent>();
     ReputationComponent* const pReputation = pController->addComponent<ReputationComponent>();
     QuestLogComponent* const   pQuestLog   = pController->addComponent<QuestLogComponent>();
@@ -152,32 +152,32 @@ SW_TEST_CASE( MinigameRewardTest, ResultValuesReachThePlayerState )
     SW_REQUIRE_TRUE( pReputation->initialize( reputationCatalog ) != GameStateInitResult::Refused );
     const hashed_string gold( "Gold" );
     const hashed_string town( "town" );
-    rig._pReward->setPlayerRewardTable( pController->getHandle(), vector<MinigameRewardCurrency>{
+    fixture._pReward->setPlayerRewardTable( pController->getHandle(), vector<MinigameRewardCurrency>{
                                                                       MinigameRewardCurrency{ hashed_string( "prize" ), gold }
     },
                                         vector<MinigameRewardReputation>{ MinigameRewardReputation{ hashed_string( "prize" ), town }, MinigameRewardReputation{ hashed_string( "fame" ), town } }, vector<MinigameRewardQuest>{ MinigameRewardQuest{ hashed_string( "round" ), hashed_string( "Minigame" ), hashed_string( "arcade" ) } } );
 
-    SW_EXPECT_TRUE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
+    SW_EXPECT_TRUE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{hashed_string( "prize" ), 15},
         MinigameResultValue{ hashed_string( "fame" ), -5}
     } ) ) );
     SW_EXPECT_EQUAL( int64{ 15 }, pWallet->getWallet().getBalance( gold ) );
     SW_EXPECT_EQUAL( 10, pReputation->requireReputation().getValue( town ) );
-    SW_EXPECT_EQUAL( 3u, rig._pReward->getAppliedCount().get() );
+    SW_EXPECT_EQUAL( 3u, fixture._pReward->getAppliedCount().get() );
 
     SW_EXPECT_LOG( "MinigameReward.AmountNotPositive" );
-    SW_EXPECT_FALSE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
+    SW_EXPECT_FALSE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "prize" ), 0 }
     } ) ) );
     SW_EXPECT_EQUAL( int64{ 15 }, pWallet->getWallet().getBalance( gold ) );
 
     // 열리지 않은 일지는 받는 쪽이 아니다 — 열면 받는다.
     SW_EXPECT_LOG( "MinigameReward.NoReceiver" );
-    SW_EXPECT_FALSE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
+    SW_EXPECT_FALSE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "round" ), 1 }
     } ) ) );
     SW_REQUIRE_TRUE( pQuestLog->initialize( questCatalog ) != GameStateInitResult::Refused );
-    SW_EXPECT_TRUE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {
+    SW_EXPECT_TRUE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {
         MinigameResultValue{ hashed_string( "round" ), 1 }
     } ) ) );
 }
@@ -240,10 +240,10 @@ SW_TEST_CASE( MinigameRewardTest, CumulativeValuePaysOnlyWhatIsUnpaid )
 /** @brief [MinigameRewardTest] 값이 없는 결과(결과 없이 나옴)는 할 일이 없다 — 오류도 아니다 */
 SW_TEST_CASE( MinigameRewardTest, EmptyResultIsNothing )
 {
-    MinigameRewardFixture rig;
-    SW_REQUIRE_TRUE( rig._pReward != nullptr );
-    SW_EXPECT_TRUE( rig._pReward->applyResult( MinigameRewardFixture::makeResult( {} ) ) );
-    SW_EXPECT_EQUAL( 0u, rig._pReward->getAppliedCount().get() );
+    MinigameRewardFixture fixture;
+    SW_REQUIRE_TRUE( fixture._pReward != nullptr );
+    SW_EXPECT_TRUE( fixture._pReward->applyResult( MinigameRewardFixture::makeResult( {} ) ) );
+    SW_EXPECT_EQUAL( 0u, fixture._pReward->getAppliedCount().get() );
 }
 
 SW_TEST_FILE_END()

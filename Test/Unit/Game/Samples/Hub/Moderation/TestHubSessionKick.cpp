@@ -79,52 +79,52 @@ namespace
 /** @brief [HubSessionKickTest] 한 표로는 남고 두 표면 사유를 알리고 내보내며, 방에 사람이 있는 동안 그 계정은 다시 들이지 않는다. 방이 비면 차단도 사라진다. */
 SW_TEST_CASE( HubSessionKickTest, MajorityRemovesWithReasonAndRefusesRejoin )
 {
-    HubKickFixture rig( 2 );
-    rig.acceptEveryClient();
-    SW_REQUIRE_EQUAL( 2, rig._clientArray[0].getMemberCount() );
-    const int32 targetConnectionID = rig.getConnectionID( kTargetIndex ); // 내보낸 뒤에는 클라이언트의 연결 번호가 없다
+    HubKickFixture fixture( 2 );
+    fixture.acceptEveryClient();
+    SW_REQUIRE_EQUAL( 2, fixture._clientArray[0].getMemberCount() );
+    const int32 targetConnectionID = fixture.getConnectionID( kTargetIndex ); // 내보낸 뒤에는 클라이언트의 연결 번호가 없다
 
-    SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::Abuse ) );
-    rig.run();
-    SW_EXPECT_FALSE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_EQUAL( 0, rig._clientArray[kTargetIndex].getRemovedCount() );
+    SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::Abuse ) );
+    fixture.run();
+    SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_EXPECT_EQUAL( 0, fixture._clientArray[kTargetIndex].getRemovedCount() );
 
-    SW_REQUIRE_TRUE( rig.request( 1, 1, KickReason::Abuse ) );
-    rig.run();
-    SW_EXPECT_TRUE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_EQUAL( 1, rig._clientArray[kTargetIndex].getRemovedCount() );
-    SW_EXPECT_TRUE( rig._clientArray[kTargetIndex].getRemovedReason() == KickReason::Abuse );
-    SW_EXPECT_TRUE( rig._clientArray[kTargetIndex].consumeRemoval() );
-    SW_EXPECT_FALSE( rig._clientArray[kTargetIndex].consumeRemoval() );
+    SW_REQUIRE_TRUE( fixture.request( 1, 1, KickReason::Abuse ) );
+    fixture.run();
+    SW_EXPECT_TRUE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_EXPECT_EQUAL( 1, fixture._clientArray[kTargetIndex].getRemovedCount() );
+    SW_EXPECT_TRUE( fixture._clientArray[kTargetIndex].getRemovedReason() == KickReason::Abuse );
+    SW_EXPECT_TRUE( fixture._clientArray[kTargetIndex].consumeRemoval() );
+    SW_EXPECT_FALSE( fixture._clientArray[kTargetIndex].consumeRemoval() );
 
-    rig._server.leave( targetConnectionID );
-    SW_EXPECT_FALSE( rig._server.accept( targetConnectionID, HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_EQUAL( 2, rig._server.getMemberCount() );
+    fixture._server.leave( targetConnectionID );
+    SW_EXPECT_FALSE( fixture._server.accept( targetConnectionID, HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_EXPECT_EQUAL( 2, fixture._server.getMemberCount() );
 
-    rig._server.leave( rig.getConnectionID( 0 ) );
-    rig._server.leave( rig.getConnectionID( 1 ) );
-    SW_EXPECT_FALSE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    fixture._server.leave( fixture.getConnectionID( 0 ) );
+    fixture._server.leave( fixture.getConnectionID( 1 ) );
+    SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
 }
 
 /** @brief [HubSessionKickTest] 사유 없는 요청은 표가 아니고, 떠난 사람의 표는 남지 않는다. */
 SW_TEST_CASE( HubSessionKickTest, NoReasonAndDepartedVotesDoNotCount )
 {
-    HubKickFixture rig( 2 );
-    rig.acceptEveryClient();
+    HubKickFixture fixture( 2 );
+    fixture.acceptEveryClient();
 
-    SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::None ) );
-    SW_REQUIRE_TRUE( rig.request( 1, 1, KickReason::None ) );
-    rig.run();
-    SW_EXPECT_FALSE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::None ) );
+    SW_REQUIRE_TRUE( fixture.request( 1, 1, KickReason::None ) );
+    fixture.run();
+    SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
 
-    SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::Idle ) );
-    rig.run();
-    rig._server.leave( rig.getConnectionID( 0 ) );
-    SW_EXPECT_TRUE( rig.accept( 0 ) ); // 다시 들어온 사람은 명단 끝이라 다른 사람의 0 번이 대상이 된다
-    rig.run();
-    SW_REQUIRE_TRUE( rig.request( 1, 0, KickReason::Idle ) );
-    rig.run();
-    SW_EXPECT_FALSE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::Idle ) );
+    fixture.run();
+    fixture._server.leave( fixture.getConnectionID( 0 ) );
+    SW_EXPECT_TRUE( fixture.accept( 0 ) ); // 다시 들어온 사람은 명단 끝이라 다른 사람의 0 번이 대상이 된다
+    fixture.run();
+    SW_REQUIRE_TRUE( fixture.request( 1, 0, KickReason::Idle ) );
+    fixture.run();
+    SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
 }
 
 /** @brief [HubSessionKickTest] 방장의 요청은 한 표로 내보내고, 방장 아닌 사람의 요청은 표 하나다. */
@@ -137,28 +137,28 @@ SW_TEST_CASE( HubSessionKickTest, OwnerRemovesAloneOthersOnlyVote )
         bool isOwner( AccountID callerID, AccountID /*targetID*/ ) const { return callerID == _ownerID; }
     };
 
-    HubKickFixture       rig( 2 );
+    HubKickFixture       fixture( 2 );
     const OwnerCheck owner{ HubKickFixture::getAccountID( 0 ) };
-    rig._server.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &OwnerCheck::isOwner, &owner ) );
-    rig.acceptEveryClient();
+    fixture._server.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &OwnerCheck::isOwner, &owner ) );
+    fixture.acceptEveryClient();
 
-    SW_REQUIRE_TRUE( rig.request( 1, 1, KickReason::Abuse ) );
-    rig.run();
-    SW_EXPECT_FALSE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_REQUIRE_TRUE( fixture.request( 1, 1, KickReason::Abuse ) );
+    fixture.run();
+    SW_EXPECT_FALSE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
 
-    SW_REQUIRE_TRUE( rig.request( 0, 1, KickReason::Abuse ) );
-    rig.run();
-    SW_EXPECT_TRUE( rig._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
-    SW_EXPECT_TRUE( rig._clientArray[kTargetIndex].getRemovedReason() == KickReason::Abuse );
+    SW_REQUIRE_TRUE( fixture.request( 0, 1, KickReason::Abuse ) );
+    fixture.run();
+    SW_EXPECT_TRUE( fixture._server.isBanned( HubKickFixture::getAccountID( kTargetIndex ) ) );
+    SW_EXPECT_TRUE( fixture._clientArray[kTargetIndex].getRemovedReason() == KickReason::Abuse );
 }
 
 /** @brief [HubSessionKickTest] 하한 0 은 추방을 쓰지 않는 게임이다 — 세지도 거절하지도 않는다. */
 SW_TEST_CASE( HubSessionKickTest, ZeroFloorTurnsItOff )
 {
-    HubKickFixture rig( 0 );
-    SW_EXPECT_FALSE( rig._server.isOpen() );
-    SW_EXPECT_TRUE( rig.accept( 0 ) );
-    SW_EXPECT_EQUAL( 0, rig._server.getMemberCount() );
+    HubKickFixture fixture( 0 );
+    SW_EXPECT_FALSE( fixture._server.isOpen() );
+    SW_EXPECT_TRUE( fixture.accept( 0 ) );
+    SW_EXPECT_EQUAL( 0, fixture._server.getMemberCount() );
 }
 
 SW_TEST_FILE_END()

@@ -62,7 +62,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
     source._name               = "Copied";
     const sw::ReflectedAny any = sw::ReflectedAny::make( source );
     SW_EXPECT_FALSE( any.empty() );
-    SW_EXPECT_EQUAL( sw::string( "sw::SampleTestSubject" ), sw::string( any._typeFqn.c_str() ) );
+    SW_EXPECT_EQUAL( sw::string( "sw::SampleTestSubject" ), sw::string( any._typeFullyQualifiedName.c_str() ) );
 
     sw::SampleTestSubject restored;
     restored._hp   = 0;
@@ -76,21 +76,21 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
 static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the FQN" );
 static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
                "anonymous namespace scopes are skipped like the parser FQN" );
-// `typeFqn<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
-static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::SampleStatus]" ).isSame( "sw::SampleStatus" ), "template argument name" );
-static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::Box<sw::(anonymous namespace)::Hidden>]" ).isSame( "sw::Box<sw::Hidden>" ),
+// `typeFullyQualifiedName<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::SampleStatus]" ).isSame( "sw::SampleStatus" ), "template argument name" );
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::Box<sw::(anonymous namespace)::Hidden>]" ).isSame( "sw::Box<sw::Hidden>" ),
                "anonymous namespace scopes inside template arguments are skipped too" );
-static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFqn() [E = sw::Delegate<void (int)>]" ).isSame( "sw::Delegate<void (int)>" ),
+static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::Delegate<void (int)>]" ).isSame( "sw::Delegate<void (int)>" ),
                "function types inside template arguments stay whole - two delegates must not share a name" );
 
 /**
- * @brief [ReflectionTypeRegistryTest] `typeFqn<E>` 은 파서 FQN 과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
+ * @brief [ReflectionTypeRegistryTest] `typeFullyQualifiedName<E>` 은 파서 FQN 과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
  */
-SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFqnMatchesTheParserName )
+SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFullyQualifiedNameMatchesTheParserName )
 {
-    SW_EXPECT_TRUE( sw::typeFqn<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
-    SW_EXPECT_TRUE( sw::typeFqn<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
-    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::typeFqn<sw::SampleTestSubject>() ) );
+    SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
+    SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
+    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::typeFullyQualifiedName<sw::SampleTestSubject>() ) );
 }
 
 /**
@@ -963,7 +963,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationB
 
 /**
  * @brief [ReflectionTypeRegistryTest] 부모 체인이 순환해도 멈추는지 검증
- * @details `_parentFQN` 은 코드젠이 적는 값이지만 `registerClass` 는 **공개 API 이고 그 값을
+ * @details `_parentFullyQualifiedName` 은 코드젠이 적는 값이지만 `registerClass` 는 **공개 API 이고 그 값을
  *          검사하지 않는다.** 모듈이 따로따로 등록되는 핫리로드에서는 A→B→A 가 만들어질 수
  *          있으므로, 부모 체인을 거는 곳은 모두 그것을 대비해야 한다:
  *          `isDerivedFrom`(루프, 행), `findProperty`(재귀, 스택 오버플로),
@@ -979,13 +979,13 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
     sw::TypeInfo typeA;
     typeA._name               = sw::hashed_string( "LoopA" );
     typeA._fullyQualifiedName = sw::hashed_string( "swtest::LoopA" );
-    typeA._parentFQN          = sw::hashed_string( "swtest::LoopB" );
+    typeA._parentFullyQualifiedName          = sw::hashed_string( "swtest::LoopB" );
     typeA._moduleName         = sw::hashed_string( "TestParentLoop" );
 
     sw::TypeInfo typeB;
     typeB._name               = sw::hashed_string( "LoopB" );
     typeB._fullyQualifiedName = sw::hashed_string( "swtest::LoopB" );
-    typeB._parentFQN          = sw::hashed_string( "swtest::LoopA" );
+    typeB._parentFullyQualifiedName          = sw::hashed_string( "swtest::LoopA" );
     typeB._moduleName         = sw::hashed_string( "TestParentLoop" );
 
     registry.registerClass( typeA );
@@ -1020,7 +1020,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
 /**
  * @brief [ReflectionTypeRegistryTest] 부모 포인터가 배치 끝에서 풀리고, 포인터 걷기가 이름 걷기와 같은 답을 내는지
  * @details 등록 배치 끝(`relinkAffectedLocked`)에서 부모를 포인터로 한 번 풀어 두고, 캐스트는 그 포인터만 걷는다 —
- *          조상마다 `findType(_parentFQN)`(잠금 + 해시맵)을 부르지 않는다.
+ *          조상마다 `findType(_parentFullyQualifiedName)`(잠금 + 해시맵)을 부르지 않는다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch )
 {
@@ -1035,13 +1035,13 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch 
     sw::TypeInfo typeMid;
     typeMid._name               = sw::hashed_string( "ChainMid" );
     typeMid._fullyQualifiedName = sw::hashed_string( "swtest::ChainMid" );
-    typeMid._parentFQN          = sw::hashed_string( "swtest::ChainRoot" );
+    typeMid._parentFullyQualifiedName          = sw::hashed_string( "swtest::ChainRoot" );
     typeMid._moduleName         = sw::hashed_string( "TestParentChain" );
 
     sw::TypeInfo typeLeaf;
     typeLeaf._name               = sw::hashed_string( "ChainLeaf" );
     typeLeaf._fullyQualifiedName = sw::hashed_string( "swtest::ChainLeaf" );
-    typeLeaf._parentFQN          = sw::hashed_string( "swtest::ChainMid" );
+    typeLeaf._parentFullyQualifiedName          = sw::hashed_string( "swtest::ChainMid" );
     typeLeaf._moduleName         = sw::hashed_string( "TestParentChain" );
 
     registry.registerClass( typeRoot );
@@ -1094,13 +1094,13 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     sw::TypeRegistry&       registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string moduleName( "TestAncestorDisplay" );
 
-    auto makeType = [&]( const utf8* pName, const utf8* pFqn, const utf8* pParentFqn )
+    auto makeType = [&]( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFullyQualifiedName )
     {
         sw::TypeInfo type;
         type._name               = sw::hashed_string( pName );
-        type._fullyQualifiedName = sw::hashed_string( pFqn );
-        if ( pParentFqn != nullptr )
-            type._parentFQN = sw::hashed_string( pParentFqn );
+        type._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
+        if ( pParentFullyQualifiedName != nullptr )
+            type._parentFullyQualifiedName = sw::hashed_string( pParentFullyQualifiedName );
         type._moduleName = moduleName;
         return type;
     };
@@ -1110,17 +1110,17 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     registry.registerClass( makeType( "DispLeaf", "swtest::DispLeaf", "swtest::DispMid" ) );
     registry.registerClass( makeType( "DispOther", "swtest::DispOther", nullptr ) );
     // 표보다 깊은 사슬 — Deep0 … Deep9 (깊이 9).
-    const utf8* deepFqns[10] = { "swtest::Deep0", "swtest::Deep1", "swtest::Deep2", "swtest::Deep3", "swtest::Deep4",
+    const utf8* deepFullyQualifiedNames[10] = { "swtest::Deep0", "swtest::Deep1", "swtest::Deep2", "swtest::Deep3", "swtest::Deep4",
                                    "swtest::Deep5", "swtest::Deep6", "swtest::Deep7", "swtest::Deep8", "swtest::Deep9" };
     for ( uint32 index = 0; index < 10; ++index )
     {
-        registry.registerClass( makeType( deepFqns[index] + 8, deepFqns[index], index == 0 ? nullptr : deepFqns[index - 1] ) );
+        registry.registerClass( makeType( deepFullyQualifiedNames[index] + 8, deepFullyQualifiedNames[index], index == 0 ? nullptr : deepFullyQualifiedNames[index - 1] ) );
     }
     sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 
-    auto find = [&]( const utf8* pFqn )
+    auto find = [&]( const utf8* pFullyQualifiedName )
     {
-        const sw::TypeInfo* pType = registry.findType( sw::hashed_string( pFqn ) );
+        const sw::TypeInfo* pType = registry.findType( sw::hashed_string( pFullyQualifiedName ) );
         return pType;
     };
     const sw::TypeInfo* pRoot  = find( "swtest::DispRoot" );
@@ -1152,7 +1152,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
     sw::TypeInfo midCopy;
     midCopy._name               = sw::hashed_string( "DispMid" );
     midCopy._fullyQualifiedName = sw::hashed_string( "swtest::DispMid" );
-    midCopy._parentFQN          = sw::hashed_string( "swtest::DispRoot" );
+    midCopy._parentFullyQualifiedName          = sw::hashed_string( "swtest::DispRoot" );
     midCopy._typeID             = 0xC0FFEE;
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( &midCopy ) );
     SW_EXPECT_TRUE( midCopy.isDerivedFrom( pRoot ) );
@@ -1307,7 +1307,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
     sw::TypeInfo typeLeaf;
     typeLeaf._name               = sw::hashed_string( "MapLeaf" );
     typeLeaf._fullyQualifiedName = sw::hashed_string( "swtest::MapLeaf" );
-    typeLeaf._parentFQN          = sw::hashed_string( "swtest::MapRoot" );
+    typeLeaf._parentFullyQualifiedName          = sw::hashed_string( "swtest::MapRoot" );
     typeLeaf._moduleName         = sw::hashed_string( "TestHierarchyMap" );
     typeLeaf._propertyList.emplace_back( sw::hashed_string( "_delta" ), sw::hashed_string( "int32" ), size_t{ 12 } );
     typeLeaf._propertyList.emplace_back( sw::hashed_string( "_beta" ), sw::hashed_string( "int32" ), size_t{ 16 } ); // 기반 이름을 다시 적는다
@@ -1352,39 +1352,39 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
 {
     const sw::test::ScopedTestModule scopedModule( "TestLookupCache" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::hashed_string          fqn( "swtest::CacheProbe" );
+    const sw::hashed_string          fullyQualifiedName( "swtest::CacheProbe" );
     sw::TypeLookupCache              cache;
 
     const uint32 generationBefore = registry.getGeneration();
-    SW_EXPECT_NULL( cache.find( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
     // 같은 세대의 두 번째 조회는 캐시에서 온다(값은 같아야 한다).
-    SW_EXPECT_NULL( cache.find( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
 
     sw::TypeInfo typeProbe;
     typeProbe._name               = sw::hashed_string( "CacheProbe" );
-    typeProbe._fullyQualifiedName = fqn;
+    typeProbe._fullyQualifiedName = fullyQualifiedName;
     typeProbe._moduleName         = sw::hashed_string( "TestLookupCache" );
     registry.registerClass( typeProbe );
 
     SW_EXPECT_TRUE( registry.getGeneration() != generationBefore );
-    const sw::TypeInfo* pProbe = cache.find( fqn );
+    const sw::TypeInfo* pProbe = cache.find( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pProbe );
-    SW_EXPECT_TRUE( pProbe == registry.findType( fqn ) );
-    SW_EXPECT_TRUE( cache.find( fqn ) == pProbe );
+    SW_EXPECT_TRUE( pProbe == registry.findType( fullyQualifiedName ) );
+    SW_EXPECT_TRUE( cache.find( fullyQualifiedName ) == pProbe );
 
     registry.unregisterTypesByModule( "TestLookupCache" );
-    SW_EXPECT_NULL( cache.find( fqn ) );
-    SW_EXPECT_NULL( registry.findType( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
+    SW_EXPECT_NULL( registry.findType( fullyQualifiedName ) );
     // 같은 판 교체: 같은 FQN 을 다시 등록하면 새 객체가 서고(묘비는 죽은 채 남는다), 세대가 올라 칸도 새 객체를 낸다.
     registry.registerClass( typeProbe );
-    const sw::TypeInfo* const pRevived = registry.findType( fqn );
+    const sw::TypeInfo* const pRevived = registry.findType( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pRevived );
     SW_EXPECT_TRUE( pRevived != pProbe );
-    SW_EXPECT_TRUE( cache.find( fqn ) == pRevived );
+    SW_EXPECT_TRUE( cache.find( fullyQualifiedName ) == pRevived );
     SW_EXPECT_TRUE( pRevived->isAlive() );
     SW_EXPECT_FALSE( pProbe->isAlive() );
     registry.unregisterTypesByModule( "TestLookupCache" );
-    SW_EXPECT_NULL( cache.find( fqn ) );
+    SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
     SW_EXPECT_FALSE( pRevived->isAlive() );
 }
 
@@ -1396,8 +1396,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlo
 {
     const sw::test::ScopedTestModule scopedModule( "TestTombstoneUnload" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::hashed_string          firstFqn( "swtest::TombstoneFirst" );
-    const sw::hashed_string          secondFqn( "swtest::TombstoneSecond" );
+    const sw::hashed_string          firstFullyQualifiedName( "swtest::TombstoneFirst" );
+    const sw::hashed_string          secondFullyQualifiedName( "swtest::TombstoneSecond" );
     const auto                       countProperties = []( const sw::TypeInfo& type )
     {
         size_t count = 0;
@@ -1410,30 +1410,30 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlo
 
     sw::TypeInfo first;
     first._name               = sw::hashed_string( "TombstoneFirst" );
-    first._fullyQualifiedName = firstFqn;
+    first._fullyQualifiedName = firstFullyQualifiedName;
     first._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
     registry.registerClass( first );
-    const sw::TypeInfo* const pFirst = registry.findType( firstFqn );
+    const sw::TypeInfo* const pFirst = registry.findType( firstFullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pFirst );
     registry.unregisterTypesByModule( "TestTombstoneUnload" );
     SW_EXPECT_FALSE( pFirst->isAlive() );
 
     sw::TypeInfo second;
     second._name               = sw::hashed_string( "TombstoneSecond" );
-    second._fullyQualifiedName = secondFqn;
+    second._fullyQualifiedName = secondFullyQualifiedName;
     second._moduleName         = sw::hashed_string( "TestTombstoneUnload" );
     registry.registerClass( second );
-    const sw::TypeInfo* const pSecond = registry.findType( secondFqn );
+    const sw::TypeInfo* const pSecond = registry.findType( secondFullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pSecond );
-    SW_EXPECT_NULL( registry.findType( firstFqn ) ); // 묘비는 찾기에 나오지 않는다
+    SW_EXPECT_NULL( registry.findType( firstFullyQualifiedName ) ); // 묘비는 찾기에 나오지 않는다
 
     registry.unregisterTypesByModule( "TestTombstoneUnload" );
     SW_EXPECT_FALSE( pSecond->isAlive() );
     SW_EXPECT_FALSE( pFirst->isAlive() );
     SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pFirst ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, countProperties( *pSecond ) );
-    SW_EXPECT_NULL( registry.findType( firstFqn ) );
-    SW_EXPECT_NULL( registry.findType( secondFqn ) );
+    SW_EXPECT_NULL( registry.findType( firstFullyQualifiedName ) );
+    SW_EXPECT_NULL( registry.findType( secondFullyQualifiedName ) );
 }
 
 /**
@@ -1443,9 +1443,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlo
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistryIsDestroyed )
 {
-    const sw::hashed_string fqn( "sw::DummySubject" );
+    const sw::hashed_string fullyQualifiedName( "sw::DummySubject" );
     sw::TypeLookupCache     cache;
-    const sw::TypeInfo*     pFound = cache.find( fqn );
+    const sw::TypeInfo*     pFound = cache.find( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pFound );
 
     const sw::TypeInfo* pCached = nullptr;
@@ -1459,7 +1459,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheDropsAnswerWhenARegistr
     pCached = nullptr;
     SW_EXPECT_FALSE( cache._slot.tryGet( sw::TypeTableGeneration::getCurrent(), pCached ) );
     // 엔진의 레지스트리는 그대로 살아 있으므로 다시 찾으면 같은 객체다.
-    SW_EXPECT_TRUE( cache.find( fqn ) == pFound );
+    SW_EXPECT_TRUE( cache.find( fullyQualifiedName ) == pFound );
 }
 
 /**
@@ -1788,10 +1788,10 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryReflectedParentIsRegistered )
     sw::string              report;
     registry.forEachType( [&registry, &report]( const sw::TypeInfo& typeInfo )
     {
-        if ( typeInfo._parentFQN.empty() == false && registry.findType( typeInfo._parentFQN ) == nullptr )
+        if ( typeInfo._parentFullyQualifiedName.empty() == false && registry.findType( typeInfo._parentFullyQualifiedName ) == nullptr )
         {
             sw::StringBuilder<sw::constant::buffer::kMax256> line;
-            line.appendFormat( "\n  %# : %#", typeInfo._fullyQualifiedName.c_str(), typeInfo._parentFQN.c_str() );
+            line.appendFormat( "\n  %# : %#", typeInfo._fullyQualifiedName.c_str(), typeInfo._parentFullyQualifiedName.c_str() );
             report += line.view();
         }
     } );
@@ -1825,7 +1825,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "MergeDerived" );
     derived._fullyQualifiedName = sw::hashed_string( "swtest::MergeDerived" );
-    derived._parentFQN          = sw::hashed_string( "swtest::MergeBase" );
+    derived._parentFullyQualifiedName          = sw::hashed_string( "swtest::MergeBase" );
     derived._moduleName         = sw::hashed_string( "TestMergeDerived" );
     derived._size               = 12;
     derived._propertyList       = { makeProperty( "_b", 8 ) };
@@ -1877,7 +1877,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "ScopeDerived" );
     derived._fullyQualifiedName = sw::hashed_string( "swtest::ScopeDerived" );
-    derived._parentFQN          = base._fullyQualifiedName;
+    derived._parentFullyQualifiedName          = base._fullyQualifiedName;
     addMembers( derived, "_b", "derivedMethod", "_onDerived" );
     registry.registerClass( base );
     registry.registerClass( derived );
@@ -1970,7 +1970,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PropertyHandleGoesStaleWhenItsDeclarin
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "HandleDerived" );
     derived._fullyQualifiedName = sw::hashed_string( "swtest::HandleDerived" );
-    derived._parentFQN          = sw::hashed_string( "swtest::HandleBase" );
+    derived._parentFullyQualifiedName          = sw::hashed_string( "swtest::HandleBase" );
     derived._moduleName         = sw::hashed_string( "TestHandleDerived" );
     derived._size               = 12;
     derived._propertyList       = { makeProperty( "_c", 8 ) };
@@ -2026,7 +2026,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     sw::TypeInfo derived;
     derived._name               = sw::hashed_string( "StableDerived" );
     derived._fullyQualifiedName = sw::hashed_string( "swtest::StableDerived" );
-    derived._parentFQN          = sw::hashed_string( "swtest::StableBase" );
+    derived._parentFullyQualifiedName          = sw::hashed_string( "swtest::StableBase" );
     derived._moduleName         = sw::hashed_string( "TestStableBase" );
     derived._size               = 4;
     registry.registerClass( base );
@@ -2347,12 +2347,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnregisteringAModuleErasesOnlyItsWireN
 
 namespace
 {
-    /** @brief 이름 @p pFqn 의 빈 클래스를 시험 모듈 @p pModuleName 으로 올립니다. */
-    void registerEmptyTestClass( const utf8* pShortName, const utf8* pFqn, const utf8* pModuleName )
+    /** @brief 이름 @p pFullyQualifiedName 의 빈 클래스를 시험 모듈 @p pModuleName 으로 올립니다. */
+    void registerEmptyTestClass( const utf8* pShortName, const utf8* pFullyQualifiedName, const utf8* pModuleName )
     {
         sw::TypeInfo info;
         info._name               = sw::hashed_string( pShortName );
-        info._fullyQualifiedName = sw::hashed_string( pFqn );
+        info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
         info._size               = 1;
         info._moduleName         = sw::hashed_string( pModuleName );
         sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
@@ -2482,16 +2482,16 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRet
 {
     const sw::test::ScopedTestModule scopedModule( "TestReregister" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::hashed_string          fqn( "swtest::ReregisterProbe" );
+    const sw::hashed_string          fullyQualifiedName( "swtest::ReregisterProbe" );
 
     registry.registerClass( makeReloadProbeType( 2 ) );
-    const sw::TypeInfo* const pOld = registry.findType( fqn );
+    const sw::TypeInfo* const pOld = registry.findType( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pOld );
     SW_EXPECT_TRUE( pOld->hasDerivedFlags() );
     const uint32 typeID = pOld->_typeID;
 
     registry.registerClass( makeReloadProbeType( 3 ) );
-    const sw::TypeInfo* const pNew = registry.findType( fqn );
+    const sw::TypeInfo* const pNew = registry.findType( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pNew );
     SW_EXPECT_TRUE( pNew != pOld );
     SW_EXPECT_TRUE( pNew->isAlive() );
@@ -2516,9 +2516,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
 {
     const sw::test::ScopedTestModule scopedModule( "TestReregister" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::hashed_string          fqn( "swtest::ReregisterProbe" );
+    const sw::hashed_string          fullyQualifiedName( "swtest::ReregisterProbe" );
     registry.registerClass( makeReloadProbeType( 2 ) );
-    const sw::TypeInfo* const pHeld = registry.findType( fqn );
+    const sw::TypeInfo* const pHeld = registry.findType( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pHeld );
 
     sw::atomic<bool> bStop{ false };
@@ -2535,7 +2535,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
     for ( uint32 round = 0; round < 20000; ++round )
     {
         const bool          bHeldIntact = pHeld->_propertyList.size() == 2 && pHeld->_propertyList[1]._name == sw::hashed_string( "_b" );
-        const sw::TypeInfo* pCurrent    = registry.findType( fqn );
+        const sw::TypeInfo* pCurrent    = registry.findType( fullyQualifiedName );
         const size_t        count       = pCurrent != nullptr ? pCurrent->_propertyList.size() : 0;
         const bool          bCurrentOK  = pCurrent != nullptr && ( count == 2 || count == 3 ) && pCurrent->hasDerivedFlags() && pCurrent->hasSaveGameProperty();
         brokenCount += bHeldIntact && bCurrentOK ? 0u : 1u;

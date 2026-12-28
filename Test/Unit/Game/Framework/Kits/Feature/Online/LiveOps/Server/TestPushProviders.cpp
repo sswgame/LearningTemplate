@@ -165,16 +165,16 @@ namespace
 /** @brief [FCMPushProviderTest] 토큰을 받아 HTTP v1 주소로 Bearer 와 함께 보내고 토큰은 다시 받지 않는다. 몸에 기기 토큰 · 현지화 키 · 앱이 열 화면이 실린다 */
 SW_TEST_CASE( FCMPushProviderTest, SendsTheV1RequestWithAnAccessToken )
 {
-    FCMFixture rig;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Delivered );
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Delivered );
-    SW_EXPECT_EQUAL( 1, rig._tokenRequestCount );
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._sendPaths.size() );
-    SW_EXPECT_EQUAL( string( "/v1/projects/proj/messages:send" ), rig._sendPaths[0] );
-    SW_EXPECT_EQUAL( string( "Bearer T" ), rig._authorizations[0] );
+    FCMFixture fixture;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Delivered );
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Delivered );
+    SW_EXPECT_EQUAL( 1, fixture._tokenRequestCount );
+    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._sendPaths.size() );
+    SW_EXPECT_EQUAL( string( "/v1/projects/proj/messages:send" ), fixture._sendPaths[0] );
+    SW_EXPECT_EQUAL( string( "Bearer T" ), fixture._authorizations[0] );
 
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( rig._sendBodies[0] ) );
+    SW_REQUIRE_TRUE( document.tryParse( fixture._sendBodies[0] ) );
     SW_EXPECT_EQUAL( string( "device-token" ), PushTestUtil::readText( document, "message.token" ) );
     SW_EXPECT_EQUAL( string( "title.key" ), PushTestUtil::readText( document, "message.android.notification.title_loc_key" ) );
     SW_EXPECT_EQUAL( string( "body.key" ), PushTestUtil::readText( document, "message.apns.payload.aps.alert.loc-key" ) );
@@ -208,10 +208,10 @@ SW_TEST_CASE( FCMPushProviderTest, RetryAfter )
     SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "not a number" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
     SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
 
-    FCMFixture rig;
-    rig._sendStatus                 = 429;
-    rig._retryAfter                 = "9";
-    const PushDeliveryResult result = rig.send();
+    FCMFixture fixture;
+    fixture._sendStatus                 = 429;
+    fixture._retryAfter                 = "9";
+    const PushDeliveryResult result = fixture.send();
     SW_EXPECT_TRUE( result._status == PushDeliveryStatus::RateLimited );
     SW_EXPECT_TRUE( result._retryAfter == sw::Duration::fromSeconds( 9 ) );
 }
@@ -220,20 +220,20 @@ SW_TEST_CASE( FCMPushProviderTest, RetryAfter )
 SW_TEST_CASE( FCMPushProviderTest, ResponsesBecomeResults )
 {
     SW_EXPECT_LOG( "FcmPushProvider.FCMRejectedAccessToken" );
-    FCMFixture rig;
-    rig._sendStatus = 400;
-    rig._sendBody   = R"({"error":{"details":[{"errorCode":"UNREGISTERED"}]}})";
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::InvalidToken );
-    rig._sendBody.clear();
-    rig._sendStatus = 503;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Transient );
+    FCMFixture fixture;
+    fixture._sendStatus = 400;
+    fixture._sendBody   = R"({"error":{"details":[{"errorCode":"UNREGISTERED"}]}})";
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::InvalidToken );
+    fixture._sendBody.clear();
+    fixture._sendStatus = 503;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Transient );
 
-    rig._sendStatus = HTTPConstant::kStatusUnauthorized;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Rejected );
-    SW_EXPECT_EQUAL( 1, rig._tokenRequestCount );
-    rig._sendStatus = HTTPConstant::kStatusOk;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Delivered );
-    SW_EXPECT_EQUAL( 2, rig._tokenRequestCount );
+    fixture._sendStatus = HTTPConstant::kStatusUnauthorized;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Rejected );
+    SW_EXPECT_EQUAL( 1, fixture._tokenRequestCount );
+    fixture._sendStatus = HTTPConstant::kStatusOk;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Delivered );
+    SW_EXPECT_EQUAL( 2, fixture._tokenRequestCount );
 }
 
 /** @brief [FCMPushProviderTest] 자격: 토큰 주소의 5xx 는 기다리던 배달이 Transient, 4xx 는 Rejected 이고 서명 실패도 Rejected 다. 토큰이 없으면 보내지 않는다 */
@@ -242,12 +242,12 @@ SW_TEST_CASE( FCMPushProviderTest, TokenFailuresEndTheWaitingDeliveries )
     SW_EXPECT_LOG( "ServiceAccountTokenSource.AccessTokenRequestService" );
     SW_EXPECT_LOG( "ServiceAccountTokenSource.CouldNotSignToken" );
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
-    FCMFixture rig;
-    rig._tokenStatus = 500;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Transient );
-    rig._tokenStatus = 400;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( rig._sendPaths.empty() );
+    FCMFixture fixture;
+    fixture._tokenStatus = 500;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Transient );
+    fixture._tokenStatus = 400;
+    SW_EXPECT_TRUE( fixture.send()._status == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( fixture._sendPaths.empty() );
 
     FCMFixture unreadableKey( false );
     SW_EXPECT_TRUE( unreadableKey.send()._status == PushDeliveryStatus::Rejected );
@@ -263,18 +263,18 @@ SW_TEST_CASE( FCMPushProviderTest, Topics )
     SW_EXPECT_FALSE( FCMPushProvider::isValidTopic( "" ) );
     SW_EXPECT_FALSE( FCMPushProvider::isValidTopic( "a b" ) );
 
-    FCMFixture rig;
-    SW_EXPECT_TRUE( rig._pProvider->supportsTopics() );
-    rig._pProvider->sendToTopic( kDeliveryID, "news", PushTestUtil::makeAlert(), kNow );
-    SW_EXPECT_TRUE( rig.take()._status == PushDeliveryStatus::Delivered );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._sendBodies.size() );
+    FCMFixture fixture;
+    SW_EXPECT_TRUE( fixture._pProvider->supportsTopics() );
+    fixture._pProvider->sendToTopic( kDeliveryID, "news", PushTestUtil::makeAlert(), kNow );
+    SW_EXPECT_TRUE( fixture.take()._status == PushDeliveryStatus::Delivered );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sendBodies.size() );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( rig._sendBodies[0] ) );
+    SW_REQUIRE_TRUE( document.tryParse( fixture._sendBodies[0] ) );
     SW_EXPECT_EQUAL( string( "news" ), PushTestUtil::readText( document, "message.topic" ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( document, "message.token" ).empty() );
 
-    rig._pProvider->sendToTopic( kDeliveryID, "bad topic", PushTestUtil::makeAlert(), kNow );
-    SW_EXPECT_TRUE( rig.take()._status == PushDeliveryStatus::Rejected );
+    fixture._pProvider->sendToTopic( kDeliveryID, "bad topic", PushTestUtil::makeAlert(), kNow );
+    SW_EXPECT_TRUE( fixture.take()._status == PushDeliveryStatus::Rejected );
 }
 
 /** @brief [APNSPushProviderTest] 응답 표(애플 문서): 410 만 기기를 지우고, 429 · 5xx · 전송 실패는 다시 보내며, 403 · 400 은 다시 보내지 않는다(`BadDeviceToken` 은 환경이 어긋난 토큰일 수 있어 지우지 않는다) */

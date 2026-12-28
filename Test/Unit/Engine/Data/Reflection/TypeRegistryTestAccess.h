@@ -25,7 +25,7 @@ namespace sw
         static constexpr const utf8* kRelinkAffectedLocked = "relinkAffectedLocked";
         static constexpr const utf8* kRebuildAffected      = "rebuildAffected";
         static constexpr const utf8* kMutexField           = "_mutex";
-        static constexpr const utf8* kMapClassTypeField    = "_fqnToClassType";
+        static constexpr const utf8* kMapClassTypeField    = "_fullyQualifiedNameToClassType";
 
         static void registerTypeAlias( TypeRegistry& registry, const utf8* pAliasName, const utf8* pCanonicalName )
         {
@@ -45,9 +45,9 @@ namespace sw
             vector<TypeInfo*> types;
             {
                 UniqueLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
-                for ( const auto& [fqn, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
+                for ( const auto& [fullyQualifiedName, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
                 {
-                    (void)fqn;
+                    (void)fullyQualifiedName;
                     if ( pInfo->isAlive() )
                         types.push_back( pInfo.get() );
                 }

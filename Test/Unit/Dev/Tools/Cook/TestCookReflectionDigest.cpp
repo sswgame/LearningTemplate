@@ -50,7 +50,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> parent;
                 parent.appendFormat( "swtest::%#", pParentName );
-                info._parentFQN = hashed_string( parent.view() );
+                info._parentFullyQualifiedName = hashed_string( parent.view() );
             }
             return info;
         }
@@ -157,7 +157,7 @@ SW_TEST_CASE( CookReflectionDigestTest, BaseTypeChangesTheDigest )
     TypeInfo derived      = DigestTestUtil::makeType( "DigestDerived", "DigestBaseA" );
     derived._propertyList = { DigestTestUtil::makeProperty( "_own", "int32" ) };
     const uint64 fromA    = DigestTestUtil::computeWith( derived );
-    derived._parentFQN    = baseB._fullyQualifiedName;
+    derived._parentFullyQualifiedName    = baseB._fullyQualifiedName;
     SW_EXPECT_TRUE( fromA != DigestTestUtil::computeWith( derived ) );
 }
 

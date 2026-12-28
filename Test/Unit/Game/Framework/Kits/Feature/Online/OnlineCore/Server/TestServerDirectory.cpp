@@ -266,39 +266,39 @@ SW_TEST_CASE( ServerDirectoryTest, PickPrefersSameRegionThenFillThenServerID )
 SW_TEST_CASE( ServerDirectoryTest, RegistrationRejectsInvalidDescriptor )
 {
     SW_EXPECT_LOG( "ServerRegistration.InvalidDescriptor" );
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::ServerDescriptor valid = makeStatus( 5, "kr", 0, 10 )._descriptor;
 
     sw::ServerRegistration registration;
     sw::ServerDescriptor   badType = valid;
     badType._type                  = "Game";
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, badType ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, badType ) );
     sw::ServerDescriptor badRegion = valid;
     badRegion._region              = "";
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, badRegion ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, badRegion ) );
     sw::ServerDescriptor noID = valid;
     noID._serverID            = 0;
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, noID ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, noID ) );
     sw::ServerDescriptor longAddress = valid;
     longAddress._address             = sw::string( static_cast<size_t>( sw::ServerRecord::kMaxAddressSize ) + 1, 'a' );
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, longAddress ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, longAddress ) );
     SW_EXPECT_FALSE( registration.initialize( nullptr, valid ) );
     sw::ServerDescriptor noPort = valid;
     noPort._portCount           = 0; // 읽는 쪽이 모두 거절할 기록이다
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, noPort ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, noPort ) );
     sw::ServerDescriptor tooManyPorts = valid;
     tooManyPorts._portCount           = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount + 1 );
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, tooManyPorts ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, tooManyPorts ) );
     sw::ServerDescriptor portWraps = valid;
     portWraps._port                = 65534;
     portWraps._portCount           = 3; // 65534 · 65535 · 0 — 끝 포트가 넘친다
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, portWraps ) );
+    SW_EXPECT_FALSE( registration.initialize( &fixture._router, portWraps ) );
 
     registration.update( kNow );
-    SW_EXPECT_EQUAL( 0, rig._store.getPendingCount() ); // 초기화하지 못한 등록은 쓰지 않는다
+    SW_EXPECT_EQUAL( 0, fixture._store.getPendingCount() ); // 초기화하지 못한 등록은 쓰지 않는다
     SW_EXPECT_FALSE( registration.isActive() );          // 런타임은 이것으로 하트비트 · 부하 알림을 고른다
 
-    SW_REQUIRE_TRUE( registration.initialize( &rig._router, valid ) );
+    SW_REQUIRE_TRUE( registration.initialize( &fixture._router, valid ) );
     SW_EXPECT_TRUE( registration.isActive() );
     registration.shutdown();
     SW_EXPECT_FALSE( registration.isActive() );
@@ -309,9 +309,9 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationRejectsInvalidDescriptor )
  */
 SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
 {
-    DirectoryFixture       rig;
+    DirectoryFixture       fixture;
     sw::ServerRegistration registration;
-    SW_REQUIRE_TRUE( registration.initialize( &rig._router, makeStatus( 5, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( registration.initialize( &fixture._router, makeStatus( 5, "kr", 0, 10 )._descriptor ) );
     SW_EXPECT_TRUE( registration.getStatus()._state == sw::ServerState::Starting );
 
     const sw::UnixMilliseconds start{ kNow };
@@ -340,10 +340,10 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     SW_EXPECT_EQUAL( ( start + sw::Duration::fromMilliseconds( 400 ) + sw::ServerRegistration::kHeartbeatPeriod ).count(), registration.getStatus()._heartbeat.count() );
 
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
-    rig.pollAll();
-    (void)rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::RecordKey{ uint64( 5 ) }.view() ) );
+    fixture.pollAll();
+    (void)fixture._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::RecordKey{ uint64( 5 ) }.view() ) );
     sw::vector<sw::CacheReply> replies;
-    (void)rig._store.pollReplies( replies );
+    (void)fixture._store.pollReplies( replies );
     SW_REQUIRE_EQUAL( size_t( 1 ), replies.size() );
     sw::ServerStatus stored;
     SW_REQUIRE_TRUE( sw::ServerRegistration::decode( replies[0], stored ) );
@@ -356,24 +356,24 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
  */
 SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPicks )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerRegistration     first;
     sw::ServerRegistration     second;
-    SW_REQUIRE_TRUE( first.initialize( &rig._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
-    SW_REQUIRE_TRUE( second.initialize( &rig._router, makeStatus( 2, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( first.initialize( &fixture._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( second.initialize( &fixture._router, makeStatus( 2, "kr", 0, 10 )._descriptor ) );
     first.setState( sw::ServerState::Open );
     second.setState( sw::ServerState::Open );
     second.setLoad( 1 );
     first.update( now );
     second.update( now );
-    rig.pollAll();
+    fixture.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now );
     SW_EXPECT_TRUE( isRefreshing( reader ) );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_FALSE( isRefreshing( reader ) );
     SW_EXPECT_EQUAL( uint64( 1 ), getRefreshCount( reader ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), reader.getSnapshot().size() );
@@ -397,12 +397,12 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     SW_REQUIRE_TRUE( isRefreshing( reader ) );
     // 읽는 중에 청한 읽기는 그 읽기 다음 것이다 — 읽던 것이 끝나도 청한 읽기의 목록은 아직 오지 않았다(결함: 새 판이 요청 앞의 읽기인지 몰라 로비 시작이 읽기를 한 번 더 했다)
     const uint32 awaitedRead = reader.requestRefresh();
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_EQUAL( uint64( 2 ), getRefreshCount( reader ) );
     SW_EXPECT_FALSE( reader.hasSnapshotOfRead( awaitedRead ) );
     SW_EXPECT_EQUAL( awaitedRead, reader.requestRefresh() ); // 읽지 않는 동안 다시 청해도 같은 다음 읽기다
     reader.update( now + sw::Duration::fromMilliseconds( 2000 ) );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_TRUE( reader.hasSnapshotOfRead( awaitedRead ) );
     SW_EXPECT_EQUAL( uint64( 3 ), getRefreshCount( reader ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
@@ -413,17 +413,17 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
 /** @brief [ServerDirectoryTest] 벽시계가 되돌아가도 목록 읽기가 되돌린 시간만큼 서지 않는다 */
 SW_TEST_CASE( ServerDirectoryTest, ReaderRefreshesAfterTheClockStepsBack )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerDirectoryReader  reader;
-    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     reader.update( now );
     SW_EXPECT_FALSE( isRefreshing( reader ) ); // 같은 시각은 주기 전이다
     reader.update( now - sw::Duration::fromSeconds( 60 ) );
     SW_EXPECT_TRUE( isRefreshing( reader ) );
-    rig.pollAll();
+    fixture.pollAll();
 }
 
 /**
@@ -431,31 +431,31 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderRefreshesAfterTheClockStepsBack )
  */
 SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerRegistration     alive;
     sw::ServerRegistration     dead;
-    SW_REQUIRE_TRUE( alive.initialize( &rig._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
-    SW_REQUIRE_TRUE( dead.initialize( &rig._router, makeStatus( 2, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( alive.initialize( &fixture._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( dead.initialize( &fixture._router, makeStatus( 2, "kr", 0, 10 )._descriptor ) );
     alive.update( now );
     dead.update( now );
-    rig.pollAll();
+    fixture.pollAll();
 
-    rig._clock.advance( sw::ServerRegistration::kRecordTTL );
+    fixture._clock.advance( sw::ServerRegistration::kRecordTTL );
     alive.update( now + sw::ServerRegistration::kRecordTTL ); // 살아 있는 쪽만 하트비트를 썼다
-    rig.pollAll();
+    fixture.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now + sw::ServerRegistration::kRecordTTL );
-    rig.pollAll();
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
 
-    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 2 ) ) );
-    (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 1 ) ) );
+    (void)fixture._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 2 ) ) );
+    (void)fixture._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 1 ) ) );
     sw::vector<sw::CacheReply> replies;
-    (void)rig._store.pollReplies( replies );
+    (void)fixture._store.pollReplies( replies );
     SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( replies[1]._result == sw::ServiceStoreResult::Ok );
@@ -466,27 +466,27 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
  */
 SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerRegistration     registration;
-    SW_REQUIRE_TRUE( registration.initialize( &rig._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
+    SW_REQUIRE_TRUE( registration.initialize( &fixture._router, makeStatus( 1, "kr", 0, 10 )._descriptor ) );
     registration.update( now );
-    rig.pollAll();
+    fixture.pollAll();
 
     {
         sw::ServerDirectoryReader reader;
-        reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+        reader.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
         reader.update( now );
-        SW_EXPECT_EQUAL( 1, rig._router.getPendingCount() );
+        SW_EXPECT_EQUAL( 1, fixture._router.getPendingCount() );
         reader.shutdown();
-        SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
+        SW_EXPECT_EQUAL( 0, fixture._router.getPendingCount() );
         SW_EXPECT_TRUE( reader.getSnapshot().empty() );
         SW_EXPECT_FALSE( isRefreshing( reader ) );
         reader.update( now + sw::Duration::fromMilliseconds( 10000 ) ); // 내린 뒤에는 읽지 않는다
-        SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
+        SW_EXPECT_EQUAL( 0, fixture._router.getPendingCount() );
     }
-    rig.pollAll(); // 지워진 읽는 쪽의 답이 와도 부르지 않는다
-    SW_EXPECT_EQUAL( 0, rig._router.getPendingCount() );
+    fixture.pollAll(); // 지워진 읽는 쪽의 답이 와도 부르지 않는다
+    SW_EXPECT_EQUAL( 0, fixture._router.getPendingCount() );
 }
 
 /**
@@ -494,59 +494,59 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
  */
 SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerRegistration     game;
-    SW_REQUIRE_TRUE( game.initialize( &rig._router, makeStatus( 1, "kr", 0, 2 )._descriptor ) );
+    SW_REQUIRE_TRUE( game.initialize( &fixture._router, makeStatus( 1, "kr", 0, 2 )._descriptor ) );
     game.setState( sw::ServerState::Open );
     game.update( now );
-    rig.pollAll();
+    fixture.pollAll();
 
     sw::ServerDirectoryReader readerA; // 배정하는 서버 둘
     sw::ServerDirectoryReader readerB;
-    readerA.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
-    readerB.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerA.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
+    readerB.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     sw::ServerSelectionQuery query = makeQuery( "kr" );
     query._seatCount               = 2;
     sw::ServerStatus picked;
     SW_REQUIRE_TRUE( readerA.pickServer( query, now, picked ) ); // 정원 2 를 모두 잡았다
-    rig.pollAll();
+    fixture.pollAll();
 
     readerB.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_FALSE( readerB.pickServer( query, now, picked ) ); // 예약이 서버 사이에 보인다 — 예전에는 B 도 같은 서버를 골랐다
 
     game.setLoad( 2 ); // 들어와 부하로 잡혔다
     game.update( now );
     game.confirmSeats( 2 );
-    rig.pollAll();
+    fixture.pollAll();
     readerB.requestRefresh();
     readerB.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     SW_REQUIRE_EQUAL( size_t( 1 ), readerB.getSnapshot().size() );
     SW_EXPECT_EQUAL( 2, readerB.getSnapshot()[0]._load ); // 부하와 예약을 두 번 세지 않는다
 
     game.setLoad( 0 ); // 다시 비었다 — 이번에는 확정하지 않는 예약
     game.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     readerB.requestRefresh();
     readerB.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     SW_REQUIRE_TRUE( readerB.pickServer( query, now, picked ) );
-    rig.pollAll();
+    fixture.pollAll();
     readerA.requestRefresh();
     readerA.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_FALSE( readerA.pickServer( query, now, picked ) );
-    rig._clock.advance( kSeatReservation );                     // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
+    fixture._clock.advance( kSeatReservation );                     // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
     const sw::UnixMilliseconds later = kNow + kSeatReservation; // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
     game.update( later );
-    rig.pollAll();
+    fixture.pollAll();
     readerA.requestRefresh();
     readerA.update( later );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_TRUE( readerA.pickServer( query, later, picked ) );
 }
 
@@ -556,35 +556,35 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
  */
 SW_TEST_CASE( ServerDirectoryTest, ConfirmWithoutReservationDoesNotSwallowLaterReservations )
 {
-    DirectoryFixture           rig;
+    DirectoryFixture           fixture;
     const sw::UnixMilliseconds now{ kNow };
     sw::ServerRegistration     game;
-    SW_REQUIRE_TRUE( game.initialize( &rig._router, makeStatus( 1, "kr", 0, 2 )._descriptor ) );
+    SW_REQUIRE_TRUE( game.initialize( &fixture._router, makeStatus( 1, "kr", 0, 2 )._descriptor ) );
     game.setState( sw::ServerState::Open );
     game.setLoad( 1 ); // 배정을 거치지 않고 들어온 사람
     game.update( now );
     game.confirmSeats( 1 );
-    rig.pollAll();
-    SW_EXPECT_TRUE( rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::SeatKey{ uint64( 1 ) }.view() ) ) != 0 );
+    fixture.pollAll();
+    SW_EXPECT_TRUE( fixture._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::SeatKey{ uint64( 1 ) }.view() ) ) != 0 );
     sw::vector<sw::CacheReply> replies;
-    (void)rig._store.pollReplies( replies );
+    (void)fixture._store.pollReplies( replies );
     SW_REQUIRE_EQUAL( size_t( 1 ), replies.size() );
     SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::NotFound ); // 뺄 셈이 없으면 키를 만들지 않는다
 
     sw::ServerDirectoryReader readerA;
     sw::ServerDirectoryReader readerB;
-    readerA.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
-    readerB.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerA.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
+    readerB.initialize( &fixture._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     sw::ServerSelectionQuery query = makeQuery( "kr" );
     query._seatCount               = 1;
     sw::ServerStatus picked;
     SW_REQUIRE_TRUE( readerA.pickServer( query, now, picked ) ); // 남은 한 자리를 잡았다
-    rig.pollAll();
+    fixture.pollAll();
 
     readerB.update( now );
-    rig.pollAll();
+    fixture.pollAll();
     SW_EXPECT_FALSE( readerB.pickServer( query, now, picked ) );
 }
 
