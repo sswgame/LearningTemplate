@@ -27,8 +27,9 @@ namespace sw
         void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body ) { _status = body; }
         void onPush( ServerDirectoryMethod::ChannelChanged, const ChannelReply& body )
         {
-            _channelNumber = body._number;
-            ++_channelRevision;
+            const bool bDropped = body._channelResult == ChannelResult::QueueTimedOut || body._channelResult == ChannelResult::Closed;
+            _queueDropReason    = bDropped ? optional<ChannelResult>{ body._channelResult } : nullopt;
+            applyChannelState( body );
         }
         void onCallSucceeded( ServerDirectoryMethod::GetStatus, const OnlineNoBody& /*request*/, const ServerDirectoryStatus& reply ) { _status = reply; }
         /** @brief 마지막으로 받은 공지와 점검입니다. 물은 답과 서버가 바뀔 때마다 보내는 알림이 함께 채웁니다(접속 중에 오른 공지를 다시 묻지 않고 보인다). */
@@ -48,15 +49,27 @@ namespace sw
         const ChannelListReply& getChannelList() const { return _channels; }
         /** @brief 지금 채널입니다(0 이면 없음). */
         uint32 getChannelNumber() const { return _channelNumber; }
-        /** @brief 채널 목록 · 지금 채널이 바뀔 때마다 달라지는 수입니다(채널 고르기 화면이 다시 그린다). */
+        /** @brief 대기열에 서서 기다리는 채널입니다(0 이면 대기가 아니다). */
+        uint32 getQueuedChannelNumber() const { return _queuedNumber; }
+        /** @brief 서버가 대기열에서 뺀 까닭(`QueueTimedOut` · `Closed`)입니다. 다음 이동 요청의 답이나 채널 알림이 지웁니다. */
+        const optional<ChannelResult>& getQueueDropReason() const { return _queueDropReason; }
+        /** @brief 채널 목록 · 지금 채널 · 대기가 바뀔 때마다 달라지는 수입니다(채널 고르기 화면이 다시 그린다). */
         uint64 getChannelRevision() const { return _channelRevision; }
         /** @brief 마지막 이동 요청의 결과입니다. 요청한 적이 없으면 `UnknownChannel` 입니다. */
         ChannelResult getChannelResult() const { return _channelResult; }
         // OnlineClientService
+        /** @brief 서버는 끊긴 계정의 자리와 대기를 내놓고, 그 알림은 닿을 연결이 없다. 같은 계정으로 다시 붙으면 `onClientAccountChanged` 가 오지 않아 여기서 비운다. */
+        void onClientDisconnected( OnlineServiceClient& /*client*/ ) override
+        {
+            _queueDropReason = nullopt;
+            applyChannelState( ChannelReply{} );
+        }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override // 서비스 상태는 계정과 무관하고 채널은 계정의 것이다
         {
             _channels         = ChannelListReply{};
             _channelNumber    = 0;
+            _queuedNumber     = 0;
+            _queueDropReason  = nullopt;
             _channelResult    = ChannelResult::UnknownChannel;
             _moderationResult = ChannelResult::UnknownChannel;
             ++_channelRevision;
@@ -65,18 +78,26 @@ namespace sw
     private:
         void applyChannelReply( const ChannelReply& reply )
         {
-            _channelResult = reply._channelResult;
-            if ( reply._channelResult != ChannelResult::Queued )
-                _channelNumber = reply._number;
+            _channelResult   = reply._channelResult;
+            _queueDropReason = nullopt;
+            applyChannelState( reply );
+        }
+
+        void applyChannelState( const ChannelReply& state )
+        {
+            _channelNumber = state._number;
+            _queuedNumber  = state._queuedNumber;
             ++_channelRevision;
         }
 
     private:
-        ServerDirectoryStatus _status{};
-        ChannelListReply      _channels{};
-        uint64                _channelRevision{ 0 };
-        uint32                _channelNumber{ 0 };
-        ChannelResult         _channelResult{ ChannelResult::UnknownChannel };
-        ChannelResult         _moderationResult{ ChannelResult::UnknownChannel };
+        ServerDirectoryStatus   _status{};
+        ChannelListReply        _channels{};
+        uint64                  _channelRevision{ 0 };
+        uint32                  _channelNumber{ 0 };
+        uint32                  _queuedNumber{ 0 };
+        optional<ChannelResult> _queueDropReason{};
+        ChannelResult           _channelResult{ ChannelResult::UnknownChannel };
+        ChannelResult           _moderationResult{ ChannelResult::UnknownChannel };
     };
 } // namespace sw

@@ -57,11 +57,6 @@ namespace sw
                 }
                 return bans;
             }
-
-            static ChannelReply makeReply( ChannelResult result, uint32 number, int32 queuePosition = 0 )
-            {
-                return ChannelReply{ number, queuePosition, result };
-            }
         };
     } // namespace
 
@@ -70,6 +65,7 @@ namespace sw
         , _channelDependencies{}
         , _tagToEnter{}
         , _moveScratchList{}
+        , _queueChangeScratchList{}
         , _nextTag{ 1 }
         , _now{}
         , _maintenanceScopes{}
@@ -159,7 +155,7 @@ namespace sw
         _now = context._now;
         if ( _channels.findDef( request._number ) == nullptr )
         {
-            (void)respond( call, ServerDirectoryServiceInternal::makeReply( ChannelResult::UnknownChannel, _channels.getChannelOf( context._accountID ) ) );
+            (void)respond( call, _channels.makeReply( context._accountID, ChannelResult::UnknownChannel ) );
             return;
         }
         const PendingEnter pending{ call, context._accountID, request._number, request._bAutoAssign };
@@ -240,7 +236,6 @@ namespace sw
                 result = ChannelResult::Banned;
             else if ( isQualified( accountID, *pDef ) == false )
                 result = ChannelResult::ConditionNotMet;
-            int32 queuePosition = 0;
             if ( result == ChannelResult::Ok )
             {
                 vector<AccountID> enteringList{ accountID };
@@ -252,10 +247,9 @@ namespace sw
                     if ( bCandidate && isQualified( memberID, *pDef ) )
                         enteringList.push_back( memberID );
                 }
-                result = _channels.enter( enteringList, pending._number, _now, queuePosition );
+                result = _channels.enter( enteringList, pending._number, _now );
             }
-            const uint32 number = result == ChannelResult::Queued ? pending._number : _channels.getChannelOf( accountID );
-            (void)respond( pending._call, ServerDirectoryServiceInternal::makeReply( result, number, queuePosition ) );
+            (void)respond( pending._call, _channels.makeReply( accountID, result ) );
             applyMoves();
         } );
     }
@@ -273,18 +267,17 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::LeaveChannel> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         _channels.leave( context._accountID );
-        (void)respond( call, ServerDirectoryServiceInternal::makeReply( ChannelResult::Ok, 0 ) );
+        (void)respond( call, _channels.makeReply( context._accountID, ChannelResult::Ok ) );
         applyMoves();
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ModerateChannel> call, const OnlineCallContext& context, const ChannelModerateRequest& request )
     {
         const AccountID     instigatorID = context._accountID;
-        const uint32        number       = _channels.getChannelOf( instigatorID );
         const ChannelResult checked      = _channels.evaluateModeration( instigatorID, request );
         if ( checked != ChannelResult::Ok )
         {
-            (void)respond( call, ServerDirectoryServiceInternal::makeReply( checked, number ) );
+            (void)respond( call, _channels.makeReply( instigatorID, checked ) );
             return;
         }
         const IStaffDirectory* const pStaff = _channelDependencies._pStaff;
@@ -295,7 +288,7 @@ namespace sw
             const ServiceStoreResult                   status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
             moderation._bFailed                               = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
             return moderation;
-        }, [this, call, request, number, now]( ServerDirectoryServiceInternal::Moderation moderation )
+        }, [this, call, request, instigatorID, now]( ServerDirectoryServiceInternal::Moderation moderation )
         {
             if ( moderation._bFailed == SW_TRUE )
             {
@@ -311,7 +304,7 @@ namespace sw
                 _channelDependencies._pChat->invalidateSanctionCache( request._targetID );
             if ( bMuted && _channelDependencies._pBus != nullptr )
                 (void)ServiceSanctionBus::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
-            (void)respond( call, ServerDirectoryServiceInternal::makeReply( moderation._result, number ) );
+            (void)respond( call, _channels.makeReply( instigatorID, moderation._result ) );
             applyMoves();
         } );
     }
@@ -385,7 +378,16 @@ namespace sw
             if ( pChat != nullptr && move._to != 0 )
                 pChat->addGroupMember( GroupChannelType::Channel, move._to, move._accountID, _now );
             if ( pHost != nullptr )
-                sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, ServerDirectoryServiceInternal::makeReply( ChannelResult::Ok, move._to ) );
+                sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, _channels.makeReply( move._accountID, ChannelResult::Ok ) );
+        }
+        // 이동 뒤에 보낸다. 자리와 대기가 함께 바뀐 계정은 대기에서 빠진 까닭이 마지막에 남는다
+        _queueChangeScratchList.clear();
+        _channels.takeQueueChanges( _queueChangeScratchList );
+        if ( pHost == nullptr )
+            return;
+        for ( const ChannelQueueChange& change : _queueChangeScratchList )
+        {
+            sendPushOrRelay( *pHost, nullptr, change._accountID, ServerDirectoryMethod::ChannelChanged::kName, _channels.makeReply( change._accountID, change._result ) );
         }
     }
 

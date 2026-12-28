@@ -29,6 +29,7 @@ namespace sw
         Closed,          ///< 점검으로 닫혔다
         NotAllowed,      ///< 운영자 권한 밖이다
         NotInChannel,    ///< 대상이나 요청자가 그 채널에 없다
+        QueueTimedOut,   ///< 대기 시한(`_queueTimeout`)이 지나 대기열에서 뺐다
         Count,
     };
 
@@ -141,14 +142,19 @@ namespace sw
         uint32 _currentNumber{ 0 }; ///< 0 이면 채널에 없다
     };
 
-    /** @brief 이동 · 조치의 응답이자 채널이 바뀌었다는 알림의 본문입니다. */
+    /**
+     * @brief 이동 · 조치의 응답이자 좌석 · 대기가 바뀌었다는 알림의 본문입니다.
+     * @details 결과가 무엇이든 자리와 대기는 그 계정의 지금 상태 전부다. 받는 쪽은 그대로 덮으므로 알림의 순서 · 종류를 따질 필요가 없다.
+     */
     REFLECT()
     struct SW_KIT_API ChannelReply
     {
         REFLECT_BODY();
         static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         PROPERTY()
-        uint32 _number{ 0 }; ///< 지금 앉은 채널(0 이면 없음). 대기면 기다리는 채널
+        uint32 _number{ 0 }; ///< 지금 앉은 채널(0 이면 없음)
+        PROPERTY()
+        uint32 _queuedNumber{ 0 }; ///< 기다리는 채널(0 이면 대기가 아니다)
         PROPERTY()
         int32 _queuePosition{ 0 }; ///< 대기 순번(1 부터). 대기가 아니면 0
         PROPERTY()

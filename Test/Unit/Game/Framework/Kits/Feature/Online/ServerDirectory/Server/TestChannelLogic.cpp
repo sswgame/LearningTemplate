@@ -4,6 +4,7 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -36,6 +37,13 @@ namespace
             policy._channels.push_back( def );
         }
         return policy;
+    }
+
+    sw::vector<sw::ChannelQueueChange> takeQueueChanges( sw::ChannelLogic& logic )
+    {
+        sw::vector<sw::ChannelQueueChange> changes;
+        logic.takeQueueChanges( changes );
+        return changes;
     }
 
     /** @brief 계정 하나만 GM 입니다. */
@@ -88,21 +96,117 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
     SW_EXPECT_EQUAL( uint32{ 2 }, client.getChannelNumber() );
 }
 
+/** @brief [ChannelLogicTest] 클라이언트의 대기 표시는 서버가 알린 상태를 그대로 따른다 — 시한 · 닫힘으로 빠지면 까닭이 남고, 끊기면 비운다 */
+SW_TEST_CASE( ChannelLogicTest, ClientFollowsQueueNotices )
+{
+    sw::ServerDirectoryClient client;
+    sw::ChannelReply          state;
+    state._number        = 1;
+    state._queuedNumber  = 2;
+    state._queuePosition = 1;
+    state._channelResult = sw::ChannelResult::Queued;
+    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    SW_EXPECT_EQUAL( 1u, client.getChannelNumber() );
+    SW_EXPECT_EQUAL( 2u, client.getQueuedChannelNumber() );
+
+    // 기다리는 채로 다른 채널에 거절됐다. 서버의 대기는 그대로다
+    state._channelResult = sw::ChannelResult::Banned;
+    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    SW_EXPECT_EQUAL( 2u, client.getQueuedChannelNumber() );
+
+    const uint64 waiting = client.getChannelRevision();
+    state._queuedNumber  = 0;
+    state._queuePosition = 0;
+    state._channelResult = sw::ChannelResult::QueueTimedOut;
+    client.onPush( sw::ServerDirectoryMethod::ChannelChanged{}, state );
+    SW_EXPECT_TRUE( client.getChannelRevision() > waiting );
+    SW_EXPECT_EQUAL( 1u, client.getChannelNumber() );
+    SW_EXPECT_EQUAL( 0u, client.getQueuedChannelNumber() );
+    SW_EXPECT_TRUE( client.getQueueDropReason() == sw::optional<sw::ChannelResult>( sw::ChannelResult::QueueTimedOut ) );
+
+    // 다음 요청의 답이 까닭을 지운다
+    state._queuedNumber  = 2;
+    state._channelResult = sw::ChannelResult::Queued;
+    client.onCallSucceeded( sw::ServerDirectoryMethod::EnterChannel{}, sw::ChannelRequest{}, state );
+    SW_EXPECT_FALSE( client.getQueueDropReason().has_value() );
+
+    sw::OnlineServiceClient connection;
+    client.onClientDisconnected( connection );
+    SW_EXPECT_EQUAL( 0u, client.getQueuedChannelNumber() );
+    SW_EXPECT_EQUAL( 0u, client.getChannelNumber() );
+}
+
+/**
+ * @brief [ChannelLogicTest] 대기열에 서고 빠지는 길은 모두 바뀜을 남긴다
+ * @details 결함: 시한 · 닫힘 · 줄 옮기기로 빠진 계정과 파티장을 따라 선 계정에게 알림이 가지 않아 클라이언트가 대기가 끝난 것을 몰랐다.
+ */
+SW_TEST_CASE( ChannelLogicTest, EveryQueueExitIsReported )
+{
+    sw::ChannelSettings policy = makePolicy();
+    policy._queueCapacity      = 4;
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 바로 앉으면 대기가 없다
+
+    SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow ) == sw::ChannelResult::Queued );
+    sw::vector<sw::ChannelQueueChange> changes = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, changes.size() ); // 함께 선 파티원도 안다
+    SW_EXPECT_EQUAL( uint64{ 6 }, changes[1]._accountID );
+    SW_EXPECT_TRUE( changes[1]._result == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( takeQueueChanges( logic ).empty() ); // 다시 불러도 선 자리 그대로다
+
+    logic.leave( 6 );
+    changes = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
+    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Ok );
+
+    logic.update( kNow + policy._queueTimeout );
+    changes = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
+    SW_EXPECT_EQUAL( uint64{ 5 }, changes[0]._accountID );
+    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::QueueTimedOut );
+    SW_EXPECT_EQUAL( 0u, logic.makeReply( 5, changes[0]._result )._queuedNumber );
+
+    // 이미 그 채널에 앉은 멤버는 묶음이 앉을 때 이동이 없다. 대기가 끝난 것은 바뀜으로만 안다
+    SW_EXPECT_TRUE( logic.enter( { 1, 3 }, 1, kNow ) == sw::ChannelResult::Queued );
+    logic.leave( 2 );
+    sw::vector<sw::ChannelMove> moves;
+    logic.takeMoves( moves );
+    (void)takeQueueChanges( logic );
+    logic.update( kNow );
+    logic.takeMoves( moves );
+    SW_EXPECT_EQUAL( size_t{ 1 }, moves.size() );
+    changes = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, changes.size() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, changes[0]._accountID );
+    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Ok );
+
+    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow ) == sw::ChannelResult::Queued );
+    (void)takeQueueChanges( logic );
+    logic.setClosed( 1, true, kNow );
+    changes = takeQueueChanges( logic );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, changes.size() );
+    SW_EXPECT_EQUAL( uint64{ 7 }, changes[0]._accountID );
+    SW_EXPECT_TRUE( changes[0]._result == sw::ChannelResult::Closed );
+}
+
 /** @brief [ChannelLogicTest] 가득 찬 채널은 대기열에 서고, 자리가 나면 먼저 선 사람이 앉는다. 대기열 상한을 넘으면 거절한다 */
 SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_EQUAL( 1, position );
-    SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, logic.makeReply( 3, sw::ChannelResult::Queued )._queuePosition );
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow ) == sw::ChannelResult::Queued );
     // 다시 불러도 선 자리를 지키고, 이미 앉은 계정의 입장은 성공이다
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_EQUAL( 1, position );
-    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 5 }, 1, kNow, position ) == sw::ChannelResult::Full );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, logic.makeReply( 3, sw::ChannelResult::Queued )._queuePosition );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 5 }, 1, kNow ) == sw::ChannelResult::Full );
     logic.leave( 1 );
     logic.update( kNow );
     SW_EXPECT_EQUAL( 1u, logic.getChannelOf( 3 ) );
@@ -116,20 +220,20 @@ SW_TEST_CASE( ChannelLogicTest, SeatTellsTheChannelThePlayerChose )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    int32 position = 0;
     SW_EXPECT_FALSE( logic.findSeat( 5 ).has_value() );
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 2, kNow ) == sw::ChannelResult::Ok );
     const sw::optional<sw::ChannelReply> seated = logic.findSeat( 1 );
     SW_REQUIRE_TRUE( seated.has_value() );
     SW_EXPECT_EQUAL( 2u, seated->_number );
     SW_EXPECT_TRUE( seated->_channelResult == sw::ChannelResult::Ok );
 
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 4 }, 2, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 2, kNow ) == sw::ChannelResult::Queued );
     const sw::optional<sw::ChannelReply> queued = logic.findSeat( 4 );
     SW_REQUIRE_TRUE( queued.has_value() );
-    SW_EXPECT_EQUAL( 2u, queued->_number );
+    SW_EXPECT_EQUAL( 1u, queued->_number ); // 기다리는 동안에도 앉은 자리는 그대로다
+    SW_EXPECT_EQUAL( 2u, queued->_queuedNumber );
     SW_EXPECT_EQUAL( 2, queued->_queuePosition );
     SW_EXPECT_TRUE( queued->_channelResult == sw::ChannelResult::Queued );
 }
@@ -141,14 +245,13 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
     policy._queueCapacity      = 4;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 3, 4 }, 2, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_EQUAL( 2, position );
-    SW_EXPECT_TRUE( logic.enter( { 8 }, 2, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_EQUAL( 1, position );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3, 4 }, 2, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 5, 6 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 2, logic.makeReply( 7, sw::ChannelResult::Queued )._queuePosition );
+    SW_EXPECT_TRUE( logic.enter( { 8 }, 2, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, logic.makeReply( 8, sw::ChannelResult::Queued )._queuePosition );
 
     logic.leave( 1 ); // 한 자리로는 5 · 6 묶음이 앉지 못하고, 뒤의 7 도 앞지르지 않는다
     logic.leave( 3 );
@@ -160,10 +263,10 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
     logic.leave( 6 ); // 남은 5 가 앉고, 7 은 자리가 없어 앞에 선다
     logic.update( kNow );
     SW_EXPECT_EQUAL( 1u, logic.getChannelOf( 5 ) );
-    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow, position ) == sw::ChannelResult::Queued );
-    SW_EXPECT_EQUAL( 1, position );
-    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 1, kNow, position ) == sw::ChannelResult::Queued ); // 떠난 6 · 앉은 5 몫이 비어 상한 4 안이다
-    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 2, kNow, position ) == sw::ChannelResult::Queued ); // 채널을 바꾸면 앞 대기열에서 빠진다
+    SW_EXPECT_TRUE( logic.enter( { 7 }, 1, kNow ) == sw::ChannelResult::Queued );
+    SW_EXPECT_EQUAL( 1, logic.makeReply( 7, sw::ChannelResult::Queued )._queuePosition );
+    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 1, kNow ) == sw::ChannelResult::Queued ); // 떠난 6 · 앉은 5 몫이 비어 상한 4 안이다
+    SW_EXPECT_TRUE( logic.enter( { 9, 10 }, 2, kNow ) == sw::ChannelResult::Queued ); // 채널을 바꾸면 앞 대기열에서 빠진다
     SW_EXPECT_EQUAL( 2u, logic.getQueuedChannel( 9 ) );
 
     logic.setClosed( 1, true, kNow );
@@ -200,13 +303,12 @@ SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
     policy._channels[1]._bPlayerKill  = true;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) == false ); // 평화 채널
-    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) == false ); // 다른 채널
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 2, 1 ) == false );
-    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 2 ) );
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 1, 3 ) == false ); // 채널 밖 대상
     SW_EXPECT_TRUE( logic.isPlayerKillAllowed( 3, 4 ) == false );
@@ -221,8 +323,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
     logic.kick( 2, kNow );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
     SW_EXPECT_TRUE( logic.isKicked( 2, 1, kNow ) );
@@ -231,8 +332,8 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 
     logic.setClosed( 1, true, kNow );
     SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 1 ) );
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow, position ) == sw::ChannelResult::Closed );
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 9, kNow, position ) == sw::ChannelResult::UnknownChannel );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 1, kNow ) == sw::ChannelResult::Closed );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 9, kNow ) == sw::ChannelResult::UnknownChannel );
 }
 
 /** @brief [ChannelLogicTest] 비우기는 입장 조건이 있는 채널이나 추방당한 채널로 옮기지 않고, 채널마다의 추방은 서로를 지우지 않는다 */
@@ -242,15 +343,14 @@ SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
     policy._channels[1]._requiredStat = "arena_kills";
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow ) == sw::ChannelResult::Ok );
     logic.setClosed( 1, true, kNow );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 1 ) );
 
     logic.setClosed( 1, false, kNow );
-    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 2, kNow ) == sw::ChannelResult::Ok );
     logic.kick( 2, kNow );
-    SW_EXPECT_TRUE( logic.enter( { 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 1, kNow ) == sw::ChannelResult::Ok );
     logic.kick( 2, kNow );
     SW_EXPECT_TRUE( logic.isKicked( 2, 1, kNow ) );
     SW_EXPECT_TRUE( logic.isKicked( 2, 2, kNow ) );
@@ -273,9 +373,8 @@ SW_TEST_CASE( ChannelLogicTest, ModerationNeedsSameChannelAndCap )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Ok );
 
     sw::ChannelModerateRequest request;
     request._targetID      = 2;
@@ -337,9 +436,8 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
 {
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
-    int32 position = 0;
-    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
-    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Ok );
 
     sw::vector<sw::ChannelSeat> firstList;
     sw::vector<sw::ChannelSeat> seconds;
@@ -353,7 +451,7 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     const uint64 accountSum = firstList[0]._accountID + firstList[1]._accountID + seconds[0]._accountID;
     SW_EXPECT_EQUAL( uint64{ 6 }, accountSum );
 
-    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow ) == sw::ChannelResult::Ok );
     logic.leaveSeat( sw::ChannelSeat{ 1, 1 } ); // 채널 1 의 금지를 읽는 사이 2 로 옮겼다
     SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 1 ) );
     logic.leaveSeat( sw::ChannelSeat{ 2, 1 } );

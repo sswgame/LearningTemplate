@@ -2721,6 +2721,21 @@ msgid "player kill"
 msgstr "PK 가능"
 
 #: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelQueueClosed"
+msgid "The channel you were waiting for closed"
+msgstr "기다리던 채널이 닫혔습니다"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelQueueTimedOut"
+msgid "Left the channel queue: the wait timed out"
+msgstr "대기 시간이 지나 채널 대기열에서 빠졌습니다"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
+msgctxt "HubKiosk.ChannelQueued"
+msgid "(waiting in queue)"
+msgstr "(대기 중)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp
 msgctxt "HubKiosk.ChannelRefused"
 msgid "Channel request refused: {result}"
 msgstr "채널 요청이 거절됐습니다: {result}"

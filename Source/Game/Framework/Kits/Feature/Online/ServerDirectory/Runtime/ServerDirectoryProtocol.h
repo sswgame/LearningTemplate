@@ -78,7 +78,7 @@ namespace sw
         using EnterChannel    = Method<MethodID::EnterChannel, ChannelRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                               ///< 채널로 옮긴다. 파티장이면 이 서버의 파티원도 함께
         using LeaveChannel    = Method<MethodID::LeaveChannel, OnlineNoBody, ChannelReply, OnlineMethodFlag::IdempotentRemove>;                              ///< 채널 · 대기열에서 나간다
         using ModerateChannel = Method<MethodID::ModerateChannel, ChannelModerateRequest, ChannelReply, OnlineMethodFlag::IdempotentSet>;                    ///< 채널 운영자의 추방 · 채팅 금지
-        using ChannelChanged  = Push<PushID::ChannelChanged, ChannelReply>;                                                                                  ///< 서버가 계정의 채널을 바꿨다
+        using ChannelChanged  = Push<PushID::ChannelChanged, ChannelReply>;                                                                                  ///< 서버가 계정의 자리나 대기를 바꿨다
         using Status          = Push<PushID::Status, ServerDirectoryStatus>;                                                                                 ///< 보이는 상태가 바뀌었다는 알림이다
     };
 
