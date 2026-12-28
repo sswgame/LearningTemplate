@@ -16,7 +16,7 @@ Scripts/verify/affected_tests.py
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
   캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
-         changed · gpu-release · load 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
+         changed · gpu-release 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 
 바뀐 파일에 기대는 단위 테스트 TU 고르기. 갈래 병합 검사(`merge-branch`)와 묶음 검증의 `changed` 단계가 함께 쓴다.
 

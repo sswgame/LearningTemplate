@@ -198,7 +198,7 @@ endif()
 # (`AutomationLoad::collectRemainingScales` — 규모 사이에 게임을 처음부터 다시 세우고 최고치를 다시 센다). 큰 규모가 작은 규모를 품어 앞 규모가 데운 풀 · 캐시가 뒤 규모의 최고치를 넘지 않고,
 # 프로세스 메모리는 예산이 가장 작은 규모(첫 창)만 본다. 다른 부하 시나리오와는 프로세스를 나누지 않는다 — 앞 시나리오의 잔재가 예산 값에 섞이고, 몫이 돌지 않는 날에 값이 달라진다.
 # 성능 측정이라 체인에 넣지 않고 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목이 CPU · GPU 를 나눠 쓰면 잰 값이 흔들린다). 라벨이 `load` 하나라
-# 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 바로 뒤 load 단계가 따로 돌려 보고를
+# 기본 실행(`-L hostgpu` · `-L nogpu`)에 들지 않고 `ctest -L ^load$` 로 돈다. 묶음 검증의 gpu-release 에서 빠지고 load 단계(성능 최적화 때 골라 돈다)가 따로 돌려 보고를
 # 예산(Scripts/verify/LoadBudgets.json)과 견준다. `-memory-tracking` 은 할당 추적을 기동부터 켠다(측정 창에서야 켜면 그 앞에 잡힌 블록을 세지 않는다).
 # `<Launch>` 값의 `{scale}` · `{scale*K}` 는 여기서 첫 규모로 바꿔 명령줄로 준다(뒤 규모의 값은 세션이 건다). 시한은 규모마다 `300 + frames / 10` 초다(큰 규모에서 평균 100 ms 프레임까지 담는다).
 # 선언 표 `_soak` 의 시나리오는 첫 규모로 `_soakFrames` 프레임을 도는 `….soak`(라벨 soak)이 더 선다. 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다.
