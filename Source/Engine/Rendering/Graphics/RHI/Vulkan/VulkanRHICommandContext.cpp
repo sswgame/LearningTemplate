@@ -265,12 +265,12 @@ namespace sw
             // 스토리지 이미지 디스크립터(writeBindlessStorageImageSlot)가 GENERAL 을 적어 두므로 UAV 는 같은 레이아웃으로 옮긴다. 깊이는 RW 텍스처가 될 수 없다.
             if ( transition._state == RHITextureState::UnorderedAccess && bDepth )
                 continue;
-            VulkanRHIDevice::VulkanLayoutRequest& request = requests[requestCount];
-            request._pRecord                              = pResolved;
-            request._aspect                               = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
-            request._range                                = transition._range;
-            const VulkanRHIBarrier::TextureStateUse& use  = VulkanRHIBarrier::kTextureStateUses[transition._state];
-            request._targetLayout                         = static_cast<uint32>( VulkanRHIBarrier::kImageUses[bDepth ? use._depth : use._color]._layout );
+            VulkanRHIDevice::VulkanLayoutRequest& request      = requests[requestCount];
+            request._pRecord                                   = pResolved;
+            request._aspect                                    = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
+            request._range                                     = transition._range;
+            const VulkanRHIBarrier::TextureStateLayout& layout = VulkanRHIBarrier::kTextureStateLayouts[transition._state];
+            request._targetLayout                              = static_cast<uint32>( bDepth ? layout._depth : layout._color );
             if ( ++requestCount == kRequestChunk )
             {
                 _pDevice->transitionTextureLayouts( cmd, requests, requestCount );

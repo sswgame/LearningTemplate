@@ -11,15 +11,12 @@
  *          백엔드 헤더(`VulkanRHIDevice.h`)는 이 헤더를 포함하지 않는다(Vulkan 헤더가 Engine 번역 단위로 새지 않게 — `VulkanRHIHandle.h`). .cpp 와 테스트만 포함한다.
  */
 #pragma once
-#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITrackedState.h"
-
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <utility>
 #include <vulkan/vulkan.h>
@@ -65,70 +62,56 @@ namespace sw
             {      RHIBufferState::CopySource,                                                                                          { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT }},
         } );
 
-        /** @enum ImageUse @brief 추적 레이아웃 하나가 뜻하는 이미지 쓰임입니다. 레이아웃 하나에 쓰임 하나다. */
-        ENUM()
-        enum class ImageUse : uint8
-        {
-            Undefined,       ///< 처음 · 내용을 버린 상태(뒤 쪽으로는 올 수 없다 — newLayout 은 UNDEFINED 가 될 수 없다)
-            UnorderedAccess, ///< RW 텍스처(스토리지 이미지 디스크립터가 GENERAL 을 적는다)
-            ColorAttachment,
-            DepthAttachment,
-            DepthRead, ///< 깊이 샘플링(그림자 맵)
-            ShaderRead,
-            CopySource,      ///< 블릿 원본
-            CopyDestination, ///< 블릿 도착
-            Present,         ///< 스왑체인 이미지. 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝낸다
-            Count,
-        };
-        /** @brief 이미지 쓰임 하나의 레이아웃 · 단계 · 접근입니다. */
+        /** @brief 추적 레이아웃 하나가 뜻하는 이미지 쓰임입니다. 레이아웃 하나에 쓰임 하나라 레이아웃이 줄의 이름이다. */
         struct ImageUseRow
         {
             VkImageLayout _layout;
             Use           _use;
         };
-        // 스왑체인 렌더 패스는 같은 단계에서 이어 그리므로(`VulkanRHIRenderPassCache` 의존성) Present 는 컬러 첨부와 같은 쓰임이다.
-        static constexpr auto kImageUses = EnumArray<ImageUse, ImageUseRow>::makeKeyed( {
-            {      ImageUse::Undefined,                                    { VK_IMAGE_LAYOUT_UNDEFINED, { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 } }},
-            {ImageUse::UnorderedAccess,                                                              { VK_IMAGE_LAYOUT_GENERAL, kUnorderedAccess }},
-            {ImageUse::ColorAttachment,                                             { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, kColorAttachment }},
-            {ImageUse::DepthAttachment,                                     { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, kDepthAttachment }},
-            {      ImageUse::DepthRead,      { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
-            {     ImageUse::ShaderRead,             { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
-            {     ImageUse::CopySource,  { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT } }},
-            {ImageUse::CopyDestination, { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT } }},
-            {        ImageUse::Present,                                                      { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, kColorAttachment }},
-        } );
-
-        /** @brief 텍스처 상태 하나가 컬러 · 깊이 텍스처에서 뜻하는 쓰임입니다. */
-        struct TextureStateUse
-        {
-            ImageUse _color;
-            ImageUse _depth; ///< 깊이는 RW 텍스처가 될 수 없다 — UnorderedAccess 칸은 Undefined 이고 부르는 쪽이 건너뛴다
+        /// @brief 백엔드가 쓰는 레이아웃마다의 쓰임입니다. 레이아웃을 더하면 이 표에 한 줄을 적는다.
+        static constexpr ImageUseRow kImageUses[] = {
+            {                       VK_IMAGE_LAYOUT_UNDEFINED,                         { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }}, // 처음 · 내용을 버린 상태(뒤 쪽으로는 올 수 없다 — newLayout 은 UNDEFINED 가 될 수 없다)
+            {                         VK_IMAGE_LAYOUT_GENERAL,                                                 kUnorderedAccess}, // RW 텍스처(스토리지 이미지 디스크립터가 GENERAL 을 적는다)
+            {        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,                                                 kColorAttachment},
+            {VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,                                                 kDepthAttachment},
+            { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,                 { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }}, // 깊이 샘플링(그림자 맵)
+            {        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,                 { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
+            {            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,  { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT }}, // 블릿 원본
+            {            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT }}, // 블릿 도착
+            // 스왑체인 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝내고 같은 단계에서 이어 그리므로(`VulkanRHIRenderPassCache` 의존성) 컬러 첨부와 같은 쓰임이다.
+            {                 VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,                                                 kColorAttachment},
         };
-        static constexpr auto kTextureStateUses = EnumArray<RHITextureState, TextureStateUse>::makeKeyed( {
-            { RHITextureState::ShaderResource,            { ImageUse::ShaderRead, ImageUse::DepthRead }},
-            {   RHITextureState::RenderTarget, { ImageUse::ColorAttachment, ImageUse::DepthAttachment }},
-            {RHITextureState::UnorderedAccess,       { ImageUse::UnorderedAccess, ImageUse::Undefined }},
+
+        /** @brief 텍스처 상태 하나가 컬러 · 깊이 텍스처에서 뜻하는 레이아웃입니다. 쓰임은 `kImageUses` 의 그 레이아웃 줄이다. */
+        struct TextureStateLayout
+        {
+            VkImageLayout _color;
+            VkImageLayout _depth; ///< 깊이는 RW 텍스처가 될 수 없다 — UnorderedAccess 칸은 UNDEFINED 이고 부르는 쪽이 건너뛴다
+        };
+        static constexpr auto kTextureStateLayouts = EnumArray<RHITextureState, TextureStateLayout>::makeKeyed( {
+            { RHITextureState::ShaderResource,  { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }},
+            {   RHITextureState::RenderTarget, { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL }},
+            {RHITextureState::UnorderedAccess,                                         { VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_UNDEFINED }},
         } );
 
-        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 비어 있다(부르는 쪽이 멈춘다). */
-        [[nodiscard]] static optional<ImageUse> findImageUse( uint32 layout )
+        /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
+        [[nodiscard]] static const Use* findImageUse( uint32 layout )
         {
-            for ( const ImageUse use : EnumRange<ImageUse>{} )
+            for ( const ImageUseRow& row : kImageUses )
             {
-                if ( static_cast<uint32>( kImageUses[use]._layout ) == layout )
-                    return use;
+                if ( static_cast<uint32>( row._layout ) == layout )
+                    return &row._use;
             }
-            return nullopt;
+            return nullptr;
         }
 
         /** @brief 레이아웃 @p layout 의 쓰임입니다. 표에 없으면 누가 어느 단계에서 만졌는지 모르므로 멈춘다(모든 단계로 덮으면 결함이 숨고 GPU 가 서서 기다린다). */
         static const Use& requireImageUse( uint32 layout )
         {
-            const optional<ImageUse> use = findImageUse( layout );
-            if ( use.has_value() == false )
+            const Use* pUse = findImageUse( layout );
+            if ( pUse == nullptr )
                 reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kImageUses", layout );
-            return kImageUses[*use]._use;
+            return *pUse;
         }
 
         /// @brief 앞 쓰임을 알 수 없는 자리의 쓰임입니다. 같은 메모리를 쓴 다른 앨리어스(`beginImageAlias`)와 큐 사이 세마포어 대기(비동기 컴퓨트 포크 · 조인)가 쓴다.

@@ -84,19 +84,19 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BufferTableCoversEveryStatePair )
 /** @brief [VulkanRHIBarrierTest] 이미지 쓰임의 모든 쌍(뒤 쪽 Undefined 제외)이 단계 · 접근을 내고, 레이아웃은 쓰임마다 하나라 레이아웃으로 쓰임을 되찾는다 */
 SW_TEST_CASE( VulkanRHIBarrierTest, ImageTableCoversEveryUsePair )
 {
-    for ( const Barrier::ImageUse before : EnumRange<Barrier::ImageUse>{} )
+    for ( const Barrier::ImageUseRow& before : Barrier::kImageUses )
     {
-        SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( Barrier::kImageUses[before]._layout ) ) == before );
-        for ( const Barrier::ImageUse after : EnumRange<Barrier::ImageUse>{} )
+        SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( before._layout ) ) == &before._use );
+        for ( const Barrier::ImageUseRow& after : Barrier::kImageUses )
         {
-            if ( after != Barrier::ImageUse::Undefined )
-                SW_EXPECT_TRUE( isWellFormed( Barrier::kImageUses[before]._use, Barrier::kImageUses[after]._use ) );
+            if ( after._layout != VK_IMAGE_LAYOUT_UNDEFINED )
+                SW_EXPECT_TRUE( isWellFormed( before._use, after._use ) );
         }
     }
-    SW_EXPECT_FALSE( Barrier::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ).has_value() );
+    SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ) == nullptr );
 
     // 컴퓨트가 쓴 RW 텍스처를 셰이더가 샘플한다(Khronos Synchronization Examples 의 "Dispatch writes into a storage image").
-    const Barrier::Transition uavToRead = Barrier::Transition::make( Barrier::kImageUses[Barrier::ImageUse::UnorderedAccess]._use, Barrier::kImageUses[Barrier::ImageUse::ShaderRead]._use );
+    const Barrier::Transition uavToRead = Barrier::Transition::make( Barrier::requireImageUse( VK_IMAGE_LAYOUT_GENERAL ), Barrier::requireImageUse( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
     SW_EXPECT_EQUAL( uavToRead._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
     SW_EXPECT_EQUAL( uavToRead._destinationAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_READ_BIT ) );
 }
@@ -106,12 +106,12 @@ SW_TEST_CASE( VulkanRHIBarrierTest, TextureStatesMapToTableLayouts )
 {
     for ( const RHITextureState state : EnumRange<RHITextureState>{} )
     {
-        const Barrier::TextureStateUse& use = Barrier::kTextureStateUses[state];
-        SW_EXPECT_TRUE( use._color != Barrier::ImageUse::Undefined && use._color != Barrier::ImageUse::Count );
-        SW_EXPECT_TRUE( ( use._depth == Barrier::ImageUse::Undefined ) == ( state == RHITextureState::UnorderedAccess ) );
+        const Barrier::TextureStateLayout& layout = Barrier::kTextureStateLayouts[state];
+        SW_EXPECT_TRUE( layout._color != VK_IMAGE_LAYOUT_UNDEFINED && Barrier::findImageUse( static_cast<uint32>( layout._color ) ) != nullptr && Barrier::findImageUse( static_cast<uint32>( layout._depth ) ) != nullptr );
+        SW_EXPECT_TRUE( ( layout._depth == VK_IMAGE_LAYOUT_UNDEFINED ) == ( state == RHITextureState::UnorderedAccess ) );
     }
-    SW_EXPECT_TRUE( Barrier::kImageUses[Barrier::kTextureStateUses[RHITextureState::UnorderedAccess]._color]._layout == VK_IMAGE_LAYOUT_GENERAL );
-    SW_EXPECT_TRUE( Barrier::kImageUses[Barrier::kTextureStateUses[RHITextureState::ShaderResource]._depth]._layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL );
+    SW_EXPECT_TRUE( Barrier::kTextureStateLayouts[RHITextureState::UnorderedAccess]._color == VK_IMAGE_LAYOUT_GENERAL );
+    SW_EXPECT_TRUE( Barrier::kTextureStateLayouts[RHITextureState::ShaderResource]._depth == VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL );
 }
 
 /** @brief [VulkanRHIBarrierTest] 추적하지 않는 버퍼 복사의 쓰임은 Common 밖 모든 상태를 덮고, 뒤 쪽에 TOP_OF_PIPE(모든 단계를 세운다)를 넣지 않는다 */
@@ -153,7 +153,7 @@ SW_TEST_CASE( VulkanRHIBarrierTest, UAVBarrierCoversPixelShaderWrites )
                      static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT ) );
     SW_EXPECT_EQUAL( uavToUAV._sourceStages, Barrier::kBufferUses[RHIBufferState::UnorderedAccess]._stages );
     SW_EXPECT_EQUAL( uavToUAV._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
-    SW_EXPECT_EQUAL( Barrier::kImageUses[Barrier::ImageUse::UnorderedAccess]._use._stages, uavToUAV._destinationStages );
+    SW_EXPECT_EQUAL( Barrier::requireImageUse( VK_IMAGE_LAYOUT_GENERAL )._stages, uavToUAV._destinationStages );
 }
 
 /** @brief [VulkanRHIBarrierTest] 묶음은 단계 쌍이 같은 배리어만 한 호출로 합치고, 쌍은 처음 나온 차례로 낸다 */
