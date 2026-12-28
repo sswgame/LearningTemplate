@@ -211,6 +211,10 @@ namespace sw
                 url = makeVoidedURL( getRefundPollSpan().getQueryStartTime(), call._pageToken );
                 break;
             }
+            case ReceiptCall::Type::Count:
+            {
+                break; // 요청 종류가 아니다 — 빈 URL 이라 아래 검사가 거절한다
+            }
         }
         const expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         if ( sameOrigin.has_value() == false )
