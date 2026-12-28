@@ -129,7 +129,8 @@ SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages, ._tim
     const test::ScopedScratchDomain domain;
     LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
     const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
-    SW_REQUIRE_TRUE( engine::getSubsystem<LocalizationSubsystem>().mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
+    LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
+    SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
 
     AutomationWatchValue value;
     value.setText( LocalizedMessage( "ui.title" ).str() );
@@ -140,6 +141,7 @@ SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages, ._tim
     SW_EXPECT_EQUAL( string( "Menu.Resume" ), value.getText() );
     value.setText( "Resume" );
     SW_EXPECT_EQUAL( string( "Resume" ), value.getText() );
+    localization.clearMissingKeys(); // 일부러 놓친 키를 남기면 격리한 케이스도 "프로세스 상태를 남겼다" 로 진다
 }
 
 SW_TEST_FILE_END()

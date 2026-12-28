@@ -28,7 +28,7 @@ namespace sw
         rules._maxDistance   = _maxDistance;
         rules._breakDistance = _maxDistance;
         rules._maxAngle      = _acquireAngle;
-        rules._angleWeight   = _centerWeight;
+        rules._centerWeight  = _centerWeight;
         _selector.setSettings( rules );
 
         const float3 forward = OrientationUtil::computeLookDirection( frame._yaw, frame._pitch );
