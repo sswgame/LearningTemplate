@@ -8,11 +8,11 @@
   실행: ctest -L ^load$ -R testbed.load.material_permutation · App -scenario=dev/game/automation/testbed/load/material_permutation.scenario.xml -scenario-scale=512 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.material_permutation" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_stressTestMeshes" value="{scale}"/>
-	<Launch variable="g_stressTestMaterialInstances" value="1"/>
-	<Launch variable="g_stressTestTransparent" value="0"/>
-	<Launch variable="g_stressTestAnimate" value="0"/>
-	<Launch variable="g_stressTestMaterialChurnKeyword" value="30"/>
+	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
+	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<Launch variable="gv_stressTestMaterialChurnKeyword" value="30"/>
 	<Load frames="900" scales="128,512" scope="GT.GPUScene.build,GT.GPUScene.build.collect"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>

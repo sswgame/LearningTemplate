@@ -3,8 +3,8 @@
  * @brief 앱 루프의 프레임 페이싱 상태(`FramePacingState`)와 그 상태대로 프레임 끝에서 기다리는 `FramePacer` 입니다.
  * @details 상태는 프레임마다 입력(실행 인자 · 넷 역할 · 창 이벤트가 적은 최소화 · 포커스 · 에디터의 다시 그릴 까닭)으로 다시 정한다. 어느 상태인지가 값으로 드러나야
  *          "배경인데 왜 전속인가" 를 감시 값(`Engine.FramePacingState`)으로 바로 본다 — 조건문 속 숨은 분기로 두지 않는다.
- *          전속 상태(Automation · Server · FullSpeed)는 모두 실행 인자가 고른 명시 상태다: `-scenario` · `-g_netListenPort` ·
- *          `-g_framePacing=FullSpeed`. 창 상태를 모를 때 전속으로 떨어지는 숨은 폴백은 없다 — 인자가 없으면 창 상태대로다.
+ *          전속 상태(Automation · Server · FullSpeed)는 모두 실행 인자가 고른 명시 상태다: `-scenario` · `-gv_netListenPort` ·
+ *          `-gv_framePacing=FullSpeed`. 창 상태를 모를 때 전속으로 떨어지는 숨은 폴백은 없다 — 인자가 없으면 창 상태대로다.
  *          언리얼(`t.IdleWhenNotForeground` · 최소화 때 렌더 생략 · 에디터 비실시간 뷰포트)과 유니티(`Application.runInBackground` · 배경 `targetFrameRate` ·
  *          에디터의 입력 때만 다시 그리기)와 같은 방향이다.
  */
@@ -25,16 +25,16 @@ namespace sw
     enum class FramePacingState : uint8
     {
         Foreground = 0, ///< 포커스를 가진 창 — 따로 묶지 않는다(VSync 설정만).
-        Background,     ///< 보이지만 포커스가 없는 창 — `g_backgroundFrameRate` 로 묶는다.
+        Background,     ///< 보이지만 포커스가 없는 창 — `gv_backgroundFrameRate` 로 묶는다.
         Minimized,      ///< 최소화된 창 — 창 메시지가 올 때까지(최대 `FramePacer::kMinimizedWakeMilliseconds`) 잔다.
         Automation,     ///< 시나리오 실행(실행 인자) — 포커스 · 최소화와 상관없이 전속이다.
-        Server,         ///< 리슨 호스트(`-g_netListenPort`) — 클라이언트가 이 프레임으로 상태를 받으므로 전속이다.
-        FullSpeed,      ///< `-g_framePacing=FullSpeed` 가 고정한 전속 — 에디터 멀티플레이가 띄운 클라이언트처럼 포커스 없이 정속이어야 하는 실행.
+        Server,         ///< 리슨 호스트(`-gv_netListenPort`) — 클라이언트가 이 프레임으로 상태를 받으므로 전속이다.
+        FullSpeed,      ///< `-gv_framePacing=FullSpeed` 가 고정한 전속 — 에디터 멀티플레이가 띄운 클라이언트처럼 포커스 없이 정속이어야 하는 실행.
         EditorIdle,     ///< 에디터가 조용하다(다시 그릴 까닭 없는 프레임이 이어졌다) — 창 메시지가 올 때까지(최대 `kEditorIdleWakeMilliseconds`) 잔다.
     };
 
     /**
-     * @brief 실행 인자로 고르는 페이싱 요청입니다(`-g_framePacing=<이름>`). 기본은 `Auto` 입니다.
+     * @brief 실행 인자로 고르는 페이싱 요청입니다(`-gv_framePacing=<이름>`). 기본은 `Auto` 입니다.
      * @details 리플렉션 enum 이라 명령줄 · 시나리오(`<Variable>`)가 이름으로 고른다.
      */
     ENUM()
@@ -45,13 +45,13 @@ namespace sw
         WindowState, ///< 자동화 실행이어도 창 · 에디터 상태대로 — 시나리오가 배경 · 유휴 페이싱 자체를 볼 때
     };
 
-    /** @brief `-g_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
-    SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, g_framePacing );
+    /** @brief `-gv_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing );
 
     /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
     struct FramePacingInputs
     {
-        bool _bAutomationRun{ false }; ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-g_profileFrames` 는 개발 도구가 `g_framePacing=FullSpeed` 로 고른다).
+        bool _bAutomationRun{ false }; ///< `-scenario`(녹화 포함) 실행이다(프로파일 실행 `-gv_profileFrames` 는 개발 도구가 `gv_framePacing=FullSpeed` 로 고른다).
         bool _bListenHost{ false };    ///< 이 프로세스의 넷 세션이 서버다.
         bool _bMinimized{ false };     ///< `GenericWindow::isMinimized`
         bool _bFocused{ false };       ///< `GenericWindow::hasFocus`
@@ -86,14 +86,14 @@ namespace sw
 
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
-        /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `g_framePacing` 과 함께 상태를 정합니다. */
+        /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `gv_framePacing` 과 함께 상태를 정합니다. */
         void beginFrame( const FramePacingInputs& inputs );
         /** @brief 프레임 끝에 부릅니다. 최소화 · 에디터 유휴면 @p window 의 메시지를 기다리고, 그 밖은 @p window 가 다음 프레임을 미룬다(`GenericWindow::waitForNextFrame` — 배경 · 벽시계 시나리오면 상한 주기, 전속이면 미루지 않는다). */
         void endFrame( GenericWindow& window ) const;
 
         /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
         FramePacingState getState() const { return _state; }
-        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `g_backgroundFrameRate` 를 받는다). */
+        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
         int32 getFrameRateLimit() const { return _frameRateLimit; }
 
     private:

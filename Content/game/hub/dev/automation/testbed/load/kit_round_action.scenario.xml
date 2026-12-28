@@ -6,11 +6,11 @@
   실행: ctest -L ^load$ -R testbed.load.kit_round_action · App -scenario=dev/game/automation/testbed/load/kit_round_action.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.kit_round_action" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
-	<Launch variable="g_modList" value="demo_lantern"/>
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
+	<Launch variable="gv_modList" value="demo_lantern"/>
 	<!-- 키트마다 다른 미니게임을 열고 닫아 창 안의 메모리가 오르내린다. 새는지는 끝의 Minigame.LeakCount 가 본다 -->
 	<Load frames="11000" scales="1" scope="GT.Scene.tick,GT.Frame,RT.Frame" steadyMemory="false"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWall="10"/>
 	<!-- areasurvival -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

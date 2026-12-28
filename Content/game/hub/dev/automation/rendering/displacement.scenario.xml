@@ -6,10 +6,10 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.rendering.displacement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:fda2a56b4564b1a029f0a5c66fb91232"/>
-	<Launch variable="g_deferredShading" value="0"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:fda2a56b4564b1a029f0a5c66fb91232"/>
+	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<SkipUnless watch="RHI.MaterialTessellation" reason="this backend declares no material tessellation - displaced materials are not drawn (FramePSOManager.DisplacementUnsupported)"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="displacement_off.ppm"/>

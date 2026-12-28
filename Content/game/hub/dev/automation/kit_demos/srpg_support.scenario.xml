@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/kit_demos/srpg_support.scenario.xml -unattended
 -->
 <Scenario name="game.kit_demos.srpg_support" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="srpg_support"/>
+	<Launch variable="gv_firstMinigame" value="srpg_support"/>
 	<WaitUntil watch="SRPG.Turn" equals="1" timeoutFrames="120"/>
 	<Expect watch="SRPG.UnitHP" key="0" equals="5000"/>
 	<Expect watch="SRPG.UnitHP" key="3" equals="12000"/>

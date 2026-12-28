@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/rendering/telemetry.scenario.xml -unattended
 -->
 <Scenario name="game.rendering.telemetry" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 
 	<!-- 동의 없음(기본) -->
 	<AdvanceSimulation frames="30"/>

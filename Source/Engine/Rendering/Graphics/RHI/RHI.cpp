@@ -36,7 +36,7 @@ namespace sw
 
     // EngineConfig 로드 실패 시에도 WindowSettings::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
     // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 RHIAvailability::getPlatformDefaultBackend() 로 내려간다.
-    SW_GLOBAL_VARIABLE( RHIBackend, g_rhiBackend, RHIBackend::SW_RHI_BACKEND_DEFAULT, "Current RHI Backend" );
+    SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::SW_RHI_BACKEND_DEFAULT, "Current RHI Backend" );
 
     RHIPipelineStateDesc::RHIPipelineStateDesc() noexcept
         : _vertexShaderPath{}
@@ -302,12 +302,12 @@ namespace sw
             }
         }
 
-        // `-g_rhiBackend=<이름>` 도 명시적 지정이다. 짧은 플래그만 보면 전역 변수로 고른 백엔드를
+        // `-gv_rhiBackend=<이름>` 도 명시적 지정이다. 짧은 플래그만 보면 전역 변수로 고른 백엔드를
         // EngineConfig 기본값이 로그 없이 덮어쓴다. 값 자체는 updateFromCommandLine 이 이미 전역
         // 변수에 넣어 두었으므로 여기서는 그것을 읽는다.
-        if ( commandLine.isArgumentProvided( SW_GLOBAL_VARIABLE_NAME( g_rhiBackend ) ) )
+        if ( commandLine.isArgumentProvided( SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ) ) )
         {
-            outBackend = g_rhiBackend;
+            outBackend = gv_rhiBackend;
             return true;
         }
 
@@ -343,7 +343,7 @@ namespace sw
         _pSurface   = pSurface;
         _initResult = RHIInitResult::Failed;
         // 우선순위: 명시한 CLI > 지금 전역 변수 값 > OS 기본값 > 처음으로 쓸 수 있는 것
-        RHIBackend currentBackend = g_rhiBackend;
+        RHIBackend currentBackend = gv_rhiBackend;
 
         // 커맨드라인이 고른 것은 폴백하지 않는다. 쓸 수 없으면 아래에서 에러로 선다.
         // 조용히 다른 백엔드로 뜨면 "네 백엔드를 확인했다" 가 거짓이 된다.
@@ -378,7 +378,7 @@ namespace sw
             return false;
         }
 
-        g_rhiBackend = currentBackend;
+        gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
         _initResult = initializeDevice( currentBackend );
@@ -458,7 +458,7 @@ namespace sw
             return false;
         }
 
-        g_rhiBackend = backend;
+        gv_rhiBackend = backend;
         if ( initializeDevice( backend ) != RHIInitResult::Succeeded )
             return false;
 
@@ -482,7 +482,7 @@ namespace sw
         if ( RHIAvailability::isAvailable( requested ) == false )
         {
             SW_LOG_WARNING_ID( "RHI.BackendUnavailableReverting", "Backend %# unavailable — reverting.", static_cast<int32>( requested ) );
-            g_rhiBackend = _committedRHIBackend;
+            gv_rhiBackend = _committedRHIBackend;
             return;
         }
 

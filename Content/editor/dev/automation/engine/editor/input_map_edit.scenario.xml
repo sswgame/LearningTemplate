@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.input_map_edit" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus input_map"/>
@@ -41,6 +41,6 @@
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="inputMap.tab.debug" state="Up"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

@@ -214,7 +214,7 @@ namespace sw
         }
 
         // 3) 화면: 켜져 있고 줄이 있을 때만 연다.
-        const bool bShow = g_subtitles && _activeList.empty() == false;
+        const bool bShow = gv_subtitles && _activeList.empty() == false;
         if ( bShow == false )
         {
             _screen.reset();
@@ -223,8 +223,8 @@ namespace sw
         UIScreen* pScreen = acquireScreen();
         if ( pScreen == nullptr )
             return;
-        const float32 sizeScale         = computeSizeScale( g_subtitleSize );
-        const float32 backgroundOpacity = g_subtitleBackgroundOpacity; // 0..1 은 정의가 지킨다
+        const float32 sizeScale         = computeSizeScale( gv_subtitleSize );
+        const float32 backgroundOpacity = gv_subtitleBackgroundOpacity; // 0..1 은 정의가 지킨다
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
             applySlot( *pScreen, slot, slot < _activeList.size() ? &_activeList[slot] : nullptr, sizeScale, backgroundOpacity );

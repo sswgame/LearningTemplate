@@ -11,14 +11,14 @@
   실행: App -EnableEditor -scenario=dev/game/automation/shooter_3d/editor/shooter_3d_character_editor_scene.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_character_editor_scene" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<!-- 가져오기 폴더를 사본으로 선언한다 — 체인은 백엔드마다 App 을 나란히 띄우므로 고정 이름이면 한 App 의 폴더 지우기가 다른 App 의 가져오기를 지웠다. 실행기가 단계의 id 를 이 프로세스의 이름(_p<pid>)으로 바꾼다(원본 폴더는 쓰지 않는다 — 처음에 지운다) -->
 	<Scratch from="dev/editor/automation/engine/editor/light_probe_bake" as="scratch/import/shooter3d.charactereditorscene"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<DevCommand line="asset.removeImportFolder scratch/import/shooter3d.charactereditorscene"/>
@@ -97,6 +97,6 @@
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.removeImportFolder scratch/import/shooter3d.charactereditorscene"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

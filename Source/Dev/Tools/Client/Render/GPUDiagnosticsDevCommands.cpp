@@ -2,7 +2,7 @@
  * @file GPUDiagnosticsDevCommands.cpp
  * @brief GPU 진단 개발 명령입니다. `gpu.inspect x y [첨부] | off`(픽셀 검사 · 셰이더 출력 선택), `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n`(컴퓨트 스레드 · 정점 · 프리미티브 선택), `gpu.rhicontract`(RHI 계약 검사, `RHIContractCheck`), `gpu.timings [on|off]`(패스별 GPU 시간 줄).
  * @details 언리얼 `r.ShaderPrint` 커서 · `stat gpu`, RenderDoc 픽셀 기록과 같은 자리다. 상태는 엔진 서브시스템(`GPUPixelInspectorSubsystem` · `FrameProfilerSubsystem`)이 들고, 이 파일은 명령 줄만 푼다.
- *          셰이더 출력(`SW_GPU_PRINT_TEXT`)은 `-g_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
+ *          셰이더 출력(`SW_GPU_PRINT_TEXT`)은 `-gv_gpuMessages=1` 로 띄운 실행에서만 줄이 나온다(메시지 변형 PSO). 첨부 값 줄(`GPUInspect.Pixel`)은 늘 나온다.
  *          우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리하는 검사 셋은 `RenderDebugChecks.cpp` 다.
  */
 #include "pch.h"
@@ -64,7 +64,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                 const string_view attachment = arguments.size() == 3 ? string_view( arguments[2] ) : string_view{};
                 pInspector->requestPixelInspection( x, y, attachment );
-                return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -g_gpuMessages=1", x, y );
+                return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
             /** @brief 번호 하나를 받는 선택 명령의 본문입니다. @p pType 는 답에 적을 번호의 종류다. */
@@ -133,7 +133,7 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( GPUInspectPixel, "gpu.inspect", "gpu.inspect <x> <y> [attachment] | gpu.inspect off",
-                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT_TEXT (shader prints need -g_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
+                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT_TEXT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
     SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT_TEXT", &GPUDiagnosticsDevCommandsInternal::runThread );
     SW_DEV_COMMAND( GPUSelectVertex, "gpu.vertex", "gpu.vertex <vertex id>", "Select the vertex (SV_VertexID) for SW_GPU_PRINT_TEXT in vertex shaders", &GPUDiagnosticsDevCommandsInternal::runVertex );
     SW_DEV_COMMAND( GPUSelectPrimitive, "gpu.primitive", "gpu.primitive <primitive id>", "Select the primitive (SV_PrimitiveID) for SW_GPU_PRINT_TEXT in hull, domain and geometry shaders",

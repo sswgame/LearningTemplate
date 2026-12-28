@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.parallel_world
 -->
 <Scenario name="game.parallel_world.parallel_world" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="parallelworld"/>
+	<Launch variable="gv_firstMinigame" value="parallelworld"/>
 	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Object.Property" target="GateRule" key="ParallelCausalityComponent._bEchoActive" equals="1" timeoutFrames="60"/>

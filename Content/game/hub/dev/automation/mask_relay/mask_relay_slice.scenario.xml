@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/mask_relay/mask_relay_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.mask_relay)
 -->
 <Scenario name="game.mask_relay.mask_relay_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="maskrelay"/>
+	<Launch variable="gv_firstMinigame" value="maskrelay"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<!-- 앞 실행의 진행을 지운다 -->
 	<DevCommand line="actionplatformer.reset_rogue MaskRelayGameMode"/>

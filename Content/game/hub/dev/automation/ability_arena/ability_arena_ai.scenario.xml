@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/ability_arena/ability_arena_ai.scenario.xml -unattended
 -->
 <Scenario name="game.ability_arena.ability_arena_ai" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="abilityarena"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="abilityarena"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 웨이브가 서면 근접 적이 둘 이상이고, 첫 적 폰은 첫 적 AI 가 쥐었다. 플레이어 폰은 플레이어 조종자가 쥐었다. -->
 	<WaitUntil watch="Object.Exists" target="ArenaGruntAI[1]" equals="1" timeoutFrames="120"/>
 	<Expect watch="Object.Exists" target="ArenaGruntAI[0]" equals="1"/>

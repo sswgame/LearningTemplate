@@ -248,7 +248,7 @@ class MultiProcessSessionTest(unittest.TestCase):
     def test_a_scenario_never_shares_a_user_settings_file(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
             with self.assertRaises(ValueError):
-                group.start_scenario("host", Path(sys.executable), "a.scenario.xml", {"g_userSettingsFile": group.out_dir / "host.usersettings.json"})
+                group.start_scenario("host", Path(sys.executable), "a.scenario.xml", {"gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
 
     def test_wait_send_and_quit(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
@@ -284,7 +284,7 @@ class MultiProcessSessionTest(unittest.TestCase):
                                                   *(Launch(name, _SLEEPING_CHILD, stdin=False) for name in ("first", "second")))
         self.assertEqual(events, ["expect server", "expect first", "expect second", "spawn", "spawn", "spawn"])
         self.assertEqual([child.name for child in children], ["server", "first", "second"])
-        self.assertEqual(len({argument for command in command_list for argument in command if argument.startswith("-g_frameBarrierUnixTime=")}), 1)
+        self.assertEqual(len({argument for command in command_list for argument in command if argument.startswith("-gv_frameBarrierUnixTime=")}), 1)
 
     def test_start_together_stops_without_the_ready_line(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
@@ -619,7 +619,7 @@ class NetChecks(unittest.TestCase):
 
         scenario = game_sessions._PAIRED_ANIMATION_CLIENT_SCENARIO
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(process_session, "get_bin_dir", return_value=Path(folder) / "Bin"):
-            for client_scenario, expected in ((scenario, ["start server stdin=True", f"scenario client {scenario} ['g_firstScene', 'g_netConnectAddress']", "wait client", "stop server"]),
+            for client_scenario, expected in ((scenario, ["start server stdin=True", f"scenario client {scenario} ['gv_firstScene', 'gv_netConnectAddress']", "wait client", "stop server"]),
                                               ("", ["start server stdin=False", "start client stdin=True", "wait server", "stop client"])):
                 with self.subTest(client_scenario=client_scenario), RecordedSession("test", "Preset", "Run", budget_seconds=600) as group:
                     events.clear()

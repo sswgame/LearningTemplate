@@ -4,7 +4,7 @@ Scripts/lint/rules/comment_refs.py
 주석이 백틱으로 가리키는 이름 · 경로가 저장소에 있는지 본다. 이름을 바꾸거나 지운 커밋이 다른 파일의 주석을 낡게 해도 컴파일러 · 빌드는 말하지 않는다.
 
 외부 API · 상용 엔진 이름은 허용 목록이 아니라 꼴로 거른다. 저장소 것이라고 글자만으로 알 수 있는 것만 판정한다.
-- 이름: `SW_X` · `sw_x` · `g_x` · `kPascalCase` · `_camelCase`(안쪽에 대문자), 그리고 저장소가 정의한 형식의 `Owner::member`(`.` 구분자 · snake_case 멤버는
+- 이름: `SW_X` · `sw_x` · `gv_x` · `kPascalCase` · `_camelCase`(안쪽에 대문자), 그리고 저장소가 정의한 형식의 `Owner::member`(`.` 구분자 · snake_case 멤버는
   바깥 것, PascalCase 멤버는 저장소 enum 의 열거자만).
 - 경로: 저장소 뿌리(`Source/` · `Scripts/` …)나 `Source` 층 폴더(`Engine/` …)로 시작하는 것, 그리고 `*.scenario.xml`. `.gen.` 생성물과 git 이 무시하는 경로는 뺀다.
 판정하지 않는 것: 맨 PascalCase · camelCase 이름, 폴더 없는 파일 이름(바깥 헤더와 가를 수 없다).
@@ -45,8 +45,8 @@ PATH_ROOTS = frozenset(("Source", "Test", "Scripts", "cmake", "Config", "docs", 
 
 SPAN_PATTERN = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 PATH_PATTERN = re.compile(r"[\w.\-]+(?:/[\w.\-]+)+/?")
-CHAIN_PATTERN = re.compile(r"[A-Za-z_]\w*(?:::~?[A-Za-z_]\w*)*", re.ASCII)   # `g_이름` 의 한글은 이름이 아니다
-OURS_PATTERN = re.compile(r"SW_[A-Z0-9_]*[A-Z0-9]|sw_[a-z0-9_]*[a-z0-9]|g_[a-z]\w*|k[A-Z][A-Za-z0-9]*|_(?:s_)?[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*")
+CHAIN_PATTERN = re.compile(r"[A-Za-z_]\w*(?:::~?[A-Za-z_]\w*)*", re.ASCII)   # `gv_이름` 의 한글은 이름이 아니다
+OURS_PATTERN = re.compile(r"SW_[A-Z0-9_]*[A-Z0-9]|sw_[a-z0-9_]*[a-z0-9]|gv_\w+|k[A-Z][A-Za-z0-9]*|_(?:s_)?[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*")
 MEMBER_PATTERN = re.compile(r"_?[a-z][A-Za-z0-9]*|k[A-Z][A-Za-z0-9]*")
 TYPE_PATTERN = re.compile(r"\b(enum(?:\s+class|\s+struct)?|class|struct|namespace)\s+(?:SW_\w+\s+)?([A-Z]\w*)\s*(?:final\s*)?(?:\{|:(?!:))")
 WORD_PATTERN = re.compile(r"[A-Za-z_]\w*")

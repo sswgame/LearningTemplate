@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/avatar/grab_carry.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.avatar.grab_carry" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:a35fd2ad632585f8c4dde43a3abe0c81"/>
+	<Launch variable="gv_firstScene" value="guid:a35fd2ad632585f8c4dde43a3abe0c81"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Grab.Held" target="Hand" is="none"/>
 	<Expect watch="Gimmick.OccupantWeight" target="Plate" equals="0"/>

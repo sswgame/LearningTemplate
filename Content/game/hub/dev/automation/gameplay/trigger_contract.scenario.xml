@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/gameplay/trigger_contract.scenario.xml -unattended
 -->
 <Scenario name="game.gameplay.trigger_contract" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Physics.OverlapCount" target="Spring" equals="0"/>
 

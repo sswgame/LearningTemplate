@@ -81,8 +81,8 @@ namespace sw::editor
     AbsolutePath EditorPaths::getEditorStateFolder()
     {
         // 자동화 실행은 빈 폴더를 쓴다 — 사용자의 레이아웃 · 테마 · 최근 씬과 무관하게 시작하고, 사용자 상태에 쓰지 않는다.
-        // `g_editorStateDir` 는 디스크 경로 변수라 값을 받을 때 이미 절대로 풀었다(R5) — 여기서 다시 풀지 않는다.
-        const AbsolutePath variableDir = g_editorStateDir.getPath();
+        // `gv_editorStateDir` 는 디스크 경로 변수라 값을 받을 때 이미 절대로 풀었다(R5) — 여기서 다시 풀지 않는다.
+        const AbsolutePath variableDir = gv_editorStateDir.getPath();
         if ( variableDir.empty() == false )
             return EditorPathsInternal::getOrCreateStateFolder( variableDir );
         const ProcessRoots& roots = ProcessRoots::get();

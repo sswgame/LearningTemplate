@@ -8,7 +8,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/metroidvania/metroidvania_slice.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="metroidvania"/>
+	<Launch variable="gv_firstMinigame" value="metroidvania"/>
 	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="QuestBoard" key="MeshComponent._meshID" isAsset="guid:d1c604a7f6c47cf2cce00c745c9b04fd"/>
 	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>

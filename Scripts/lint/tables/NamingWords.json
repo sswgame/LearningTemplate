@@ -140,7 +140,7 @@
   ],
   "_keep": {
     "formatPODAs": "약어 POD 뒤의 As 는 낱말이다 — 이름 끝의 약어 + s 는 복수(`IDs`)로 읽어 따로 적는다",
-    "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `g_` 규칙과 묶여 있다",
+    "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
     "IDirectoryWatcher": "언리얼 고유명 `IDirectoryWatcher`(folder 낱말 통일의 예외)",
     "checkCondition": "테스트 프레임워크의 단언 함수 — Catch2 CHECK · CHECK_EQ 계열 매크로(SW_EXPECT_*)를 받친다(check 금지 동사의 예외)",
     "checkConditionWithMessage": "테스트 프레임워크의 단언 함수 — Catch2 CHECK · CHECK_EQ 계열 매크로(SW_EXPECT_*)를 받친다(check 금지 동사의 예외)",

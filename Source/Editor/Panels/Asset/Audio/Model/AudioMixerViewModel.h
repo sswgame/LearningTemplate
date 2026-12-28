@@ -29,7 +29,7 @@ namespace sw::editor
         uint32  _busCount{ 0 };
         uint32  _mutedCount{ 0 };
         uint32  _soloCount{ 0 };
-        float32 _watchedBusVolume{ -1.0f }; ///< 이름이 `g_editorWatchBus` 인 버스의 사용자 볼륨(없으면 -1)
+        float32 _watchedBusVolume{ -1.0f }; ///< 이름이 `gv_editorWatchBus` 인 버스의 사용자 볼륨(없으면 -1)
     };
 
     /** @brief 믹서 창이 이번 프레임 그릴 수 있는지입니다(`AudioMixerViewModel::refresh`). */

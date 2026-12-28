@@ -88,7 +88,7 @@ SW_TEST_CASE( FlashbangTest, PhotosensitivitySettingDimsOnlyTheScreen )
 {
     GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
-    GlobalVariableInfo* pVariable = pVariables->findVariable( "g_flashIntensityScale" );
+    GlobalVariableInfo* pVariable = pVariables->findVariable( "gv_flashIntensityScale" );
     SW_REQUIRE_NOT_NULL( pVariable );
     const test::ScopedGlobalVariableValue scale{ *pVariable, "0.25" };
     SW_REQUIRE_TRUE( scale.isApplied() );

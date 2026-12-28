@@ -1,7 +1,7 @@
 /**
  * @file ProfilerScopeHistory.h
  * @brief 에디터 프로파일러 패널의 상태와 집계를 담당합니다. ImGui 에 의존하지 않으며 `EditorTest` 가 테스트합니다. 그리기는 `ProfilerPanel` 이 합니다.
- * @details 엔진의 `FrameProfilerSubsystem` 는 세션 전체를 합친 통계(`-g_profileFrames` 보고)를 보관한다. 패널은 최근 N 프레임을 실시간으로 보여 줘야 하므로
+ * @details 엔진의 `FrameProfilerSubsystem` 는 세션 전체를 합친 통계(`-gv_profileFrames` 보고)를 보관한다. 패널은 최근 N 프레임을 실시간으로 보여 줘야 하므로
  *          프레임마다 마지막으로 집계된 값(`getLastFrameNanos`, `getLastFrameCount`)을 구간별 링 버퍼에 담고, 창 안에서 p50, p99, 최대를 계산한다.
  *          이 클래스는 엔진 테이블만 읽으므로 Tracy 가 꺼진 빌드에서도 같게 동작한다.
  */

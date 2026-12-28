@@ -39,11 +39,11 @@ namespace sw
             /** @brief `removeDeviceAfterDriverWaitForTest` 가 받는 가장 긴 대기(`Config/Dev/TimeLimits.json`)입니다. 행 감시를 시험할 만큼(시나리오 시한 + 유예) 길되 체인의 프로세스 시한은 넘지 않는다. */
             static constexpr Duration kMaxDeviceLossDriverWait = Duration::fromMilliseconds( TimeLimitConfig::kMaxDeviceLossDriverWaitMilliseconds );
 
-            /** @brief g_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
+            /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
                 GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
-                return pVariables != nullptr ? pVariables->findVariableOf( g_rhiBackend ) : nullptr;
+                return pVariables != nullptr ? pVariables->findVariableOf( gv_rhiBackend ) : nullptr;
             }
 
 #if SW_WITH_DYNAMIC_MODULES
@@ -124,7 +124,7 @@ namespace sw
                 }
                 if ( pSwitcher->requestSwap( backend ) == false )
                 {
-                    runner.recordFailure( step, "g_rhiBackend is not registered" );
+                    runner.recordFailure( step, "gv_rhiBackend is not registered" );
                     return true;
                 }
                 SW_LOG_INFO_ID( "RHIBackendSwitchSubsystem.Requested", "%# -> requested %#", step.describe().c_str(), RHI::getBackendTypeName( backend ) );
@@ -203,7 +203,7 @@ namespace sw
         GlobalVariableInfo* const pBackendVariable = RHIBackendSwitchSubsystemInternal::findBackendVariable();
         if ( pBackendVariable == nullptr )
         {
-            SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'g_rhiBackend' registration" );
+            SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'gv_rhiBackend' registration" );
             return SubsystemInitResult::Failed;
         }
         _backendVariableSubscription = pBackendVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
@@ -294,7 +294,7 @@ namespace sw
         // 정적 모듈 구성은 백엔드 하나를 Engine 에 링크했다 — 다른 백엔드로 갈 길이 없다. 값을 되돌리고 알린다(콜백 없이 써서 이 콜백이 다시 불리지 않는다).
         if ( requestedBackend != pRHI->getCommittedBackend() )
         {
-            SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.BackendSwapStaticModules", "g_rhiBackend: this build links one RHI backend statically (SW_STATIC_MODULES) - it cannot switch to %#; restart a desktop Dev build to change backends",
+            SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.BackendSwapStaticModules", "gv_rhiBackend: this build links one RHI backend statically (SW_STATIC_MODULES) - it cannot switch to %#; restart a desktop Dev build to change backends",
                              RHI::getBackendTypeName( requestedBackend ) );
             (void)pInfo->setValueWithoutNotify<int32>( static_cast<int32>( pRHI->getCommittedBackend() ) );
         }
@@ -312,7 +312,7 @@ namespace sw
     SW_AUTOMATION_WATCH( rhiBackend, "RHI.Backend", "RHIBackend name of the backend the device runs on, one of:" SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_WATCH_NAME_ROW ),
                          &RHIBackendSwitchSubsystemInternal::readCommittedBackend, Render );
 #undef SW_RHI_BACKEND_WATCH_NAME_ROW
-    SW_AUTOMATION_WATCH( rhiSwapPending, "RHI.SwapPending", "1 from a backend swap request (SwapBackend, g_rhiBackend) until the end-of-frame swap has run",
+    SW_AUTOMATION_WATCH( rhiSwapPending, "RHI.SwapPending", "1 from a backend swap request (SwapBackend, gv_rhiBackend) until the end-of-frame swap has run",
                          &RHIBackendSwitchSubsystemInternal::readSwapPending, Render );
     SW_AUTOMATION_WATCH( renderDeviceRecreateCount, "Render.DeviceRecreateCount", "Lost devices recreated with the scene rebound (EngineConfig _deviceLostPolicy = Recreate) since the process started",
                          &RHIBackendSwitchSubsystemInternal::readRendererCounter<&IEngineRenderer::getDeviceRecreateCount>, Render );

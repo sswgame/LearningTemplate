@@ -20,7 +20,7 @@ namespace sw
     /**
      * @class NetEmulationSubsystem
      * @brief 세션의 샤드 전송 데코레이터(`NetSessionSubsystem::setTransportDecorator`)로 회선 흉내(`NetEmulationTransport`)를 겁니다. 개발 명령 `net.emulation` 이 조건을 바꾼다.
-     * @details 시작 조건은 `-g_netEmulation*` 낱값 또는 `-g_netEmulationPreset` 이다. 조건이 꺼져 있으면 흉내는 패킷을 그대로 넘긴다 —
+     * @details 시작 조건은 `-gv_netEmulation*` 낱값 또는 `-gv_netEmulationPreset` 이다. 조건이 꺼져 있으면 흉내는 패킷을 그대로 넘긴다 —
      *          실행 중에 조건을 바꿀 수 있게 늘 감싼다. 흉내는 샤드가 소유하고(소켓보다 먼저 사라진다), 이 서브시스템은 자기가 만든 것만 알아본다.
      *          세션에 의존한다 — 세션이 열기 전에 걸리고, 세션보다 먼저 내려가며 데코레이터를 푼다.
      */

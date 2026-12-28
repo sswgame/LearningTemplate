@@ -35,7 +35,7 @@ namespace sw
         /**
          * @brief 이번 프레임의 페이지를 정합니다(기록 전). 켜져 있으면 @p inoutElements 뒤에 표 원소를 붙입니다.
          * @param pDevice       없으면 아무것도 하지 않는다
-         * @param bEnabled      설정 · 능력이 켰다(`g_virtualShadowMap`, `isSupported`, GPU 컬링). 끄면 풀을 놓는다
+         * @param bEnabled      설정 · 능력이 켰다(`gv_virtualShadowMap`, `isSupported`, GPU 컬링). 끄면 풀을 놓는다
          * @param pInput        이번 프레임 입력. nullptr 이면(그림자 빛 · PSO 가 없다) 캐시를 버리고 이 프레임은 쓰지 않는다
          * @param depthFormat   그림자 PSO 의 깊이 형식
          */

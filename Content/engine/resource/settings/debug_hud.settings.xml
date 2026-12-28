@@ -6,13 +6,13 @@
 -->
 <UserSettingsSchema owner="debughud" version="0">
 	<Category id="debug" text="settings.category.debug"/>
-	<Setting id="debug.hud" category="debug" type="Bool" default="false" apply="Immediate" targetType="GlobalVariable" target="g_debugHUD"/>
-	<Setting id="debug.hudSections" category="debug" type="String" default="" apply="Immediate" targetType="GlobalVariable" target="g_debugHUDSections"/>
-	<Setting id="debug.hudCorner" category="debug" type="Enum" default="topLeft" apply="Immediate" targetType="GlobalVariable" target="g_debugHUDCorner">
+	<Setting id="debug.hud" category="debug" type="Bool" default="false" apply="Immediate" targetType="GlobalVariable" target="gv_debugHUD"/>
+	<Setting id="debug.hudSections" category="debug" type="String" default="" apply="Immediate" targetType="GlobalVariable" target="gv_debugHUDSections"/>
+	<Setting id="debug.hudCorner" category="debug" type="Enum" default="topLeft" apply="Immediate" targetType="GlobalVariable" target="gv_debugHUDCorner">
 		<Option value="topLeft"/>
 		<Option value="topRight"/>
 		<Option value="bottomLeft"/>
 		<Option value="bottomRight"/>
 	</Setting>
-	<Setting id="debug.hudOpacity" category="debug" type="Float" default="0.85" min="0.2" max="1" step="0.05" apply="Immediate" targetType="GlobalVariable" target="g_debugHUDOpacity"/>
+	<Setting id="debug.hudOpacity" category="debug" type="Float" default="0.85" min="0.2" max="1" step="0.05" apply="Immediate" targetType="GlobalVariable" target="gv_debugHUDOpacity"/>
 </UserSettingsSchema>

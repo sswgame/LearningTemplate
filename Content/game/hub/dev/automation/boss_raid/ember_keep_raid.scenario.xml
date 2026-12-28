@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  잿불 성채 레이드 자동 토벌 — 자동 플레이(g_hubAutoPlay)가 준비 화면에서 출정해 장판을 피하고, 카운터 · 무력화 · 기믹(안전 자리 · 순서)을 넘겨 1 관문을 토벌한다.
+  잿불 성채 레이드 자동 토벌 — 자동 플레이(gv_hubAutoPlay)가 준비 화면에서 출정해 장판을 피하고, 카운터 · 무력화 · 기믹(안전 자리 · 순서)을 넘겨 1 관문을 토벌한다.
   실행: App -scenario=dev/game/automation/boss_raid/ember_keep_raid.scenario.xml -unattended
 -->
 <Scenario name="game.boss_raid.ember_keep_raid" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="emberkeep"/>
-	<Launch variable="g_hubAutoPlay" value="1"/>
+	<Launch variable="gv_firstMinigame" value="emberkeep"/>
+	<Launch variable="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="BossRaid.Stage" is="Gimmick" timeoutFrames="3600"/>
 	<WaitUntil watch="BossRaid.Gimmicks" atLeast="1" timeoutFrames="900"/>

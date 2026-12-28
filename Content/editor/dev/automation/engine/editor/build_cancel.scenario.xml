@@ -7,7 +7,7 @@
 <Scenario name="editor.build_cancel" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<AllowLog id="ModuleCompiler.CompilationCancelledUser" reason="이 시나리오가 취소를 누른다"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ModuleCompiling" equals="0"/>
@@ -18,6 +18,6 @@
 	<ExpectLog id="ModuleCompiler.CompilationCancelledUser" contains="cancelled" count="1"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

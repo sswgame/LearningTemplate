@@ -7,7 +7,7 @@
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick4 hub_kick4_pw_1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<Expect watch="Hub.RemovedCount" equals="0"/>
 	<DevCommand line="online.disconnect"/>

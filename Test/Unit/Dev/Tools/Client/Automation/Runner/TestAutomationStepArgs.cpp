@@ -25,7 +25,7 @@ SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
 {
     GlobalVariableManager manager;
     GlobalValue<TestMode> value{ static_cast<TestMode>( 1 ) }; // First
-    SW_REQUIRE_TRUE( manager.registerVariable( "g_testStepArgsEnum", value, int32{ 1 }, "", "TestMode" ) );
+    SW_REQUIRE_TRUE( manager.registerVariable( "gv_testStepArgsEnum", value, int32{ 1 }, "", "TestMode" ) );
     // 엔진의 이름표(`EnumInfo::tryParseText`)처럼 열거자 이름과 열거자인 숫자를 받는다.
     manager.setEnumTextParser( SW_DELEGATE_LAMBDA( GlobalVariableEnumTextParser, []( string_view enumType, string_view text, int64& outValue ) -> bool
     {
@@ -39,7 +39,7 @@ SW_TEST_CASE( AutomationStepArgsTest, EnumVariableComparesByEnumeratorName )
             return false;
         return true;
     } ) );
-    const GlobalVariableInfo* pInfo = manager.findVariable( "g_testStepArgsEnum" );
+    const GlobalVariableInfo* pInfo = manager.findVariable( "gv_testStepArgsEnum" );
     SW_REQUIRE_TRUE( pInfo != nullptr );
 
     bool bMatched = false;

@@ -37,6 +37,6 @@ if(WIN32)
 	target_link_libraries(${server_code} PRIVATE advapi32.lib)
 endif()
 
-# Tracy 클라이언트(개발 빌드 · Windows). `TracyProfilerBackend` 가 `-g_tracy` 를 켤 때 전체 경로로 올리므로 그전에는 올라오지 않는다. 실행 파일 폴더 아래 `ThirdParty/` 에 둔다.
+# Tracy 클라이언트(개발 빌드 · Windows). `TracyProfilerBackend` 가 `-gv_tracy` 를 켤 때 전체 경로로 올리므로 그전에는 올라오지 않는다. 실행 파일 폴더 아래 `ThirdParty/` 에 둔다.
 sw_copy_tracy_runtime(Server)
 sw_apply_runtime_copies(Server)

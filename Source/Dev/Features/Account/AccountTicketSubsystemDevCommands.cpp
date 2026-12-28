@@ -37,7 +37,7 @@ namespace sw
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "ticketconnect: no game net session service" );
                 if ( pSession->isActive() )
-                    return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -g_netConnectAddress / -g_netListenPort" );
+                    return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -gv_netConnectAddress / -gv_netListenPort" );
                 NetAddress gameAddress;
                 // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
                 if ( PlatformSocketUtil::resolveAddress( arguments[4], 0, gameAddress ) == false || gameAddress.isValid() == false )

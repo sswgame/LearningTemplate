@@ -6,7 +6,7 @@
   마지막 구조가 서버와 같은지는 실행기가 두 로그의 해시 줄로 본다.
 -->
 <Scenario name="game.testbed.netpair.destruction_late_join" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:7fff73c51e72f0e5e763568ac68bfc8e"/>
+	<Launch variable="gv_firstScene" value="guid:7fff73c51e72f0e5e763568ac68bfc8e"/>
 	<WaitUntil watch="DestructionNet.Snapshots" atLeast="1" timeout="60"/>
 	<WaitUntil watch="DestructionNet.HashMatches" atLeast="8" timeout="60"/> <!-- 파괴 오브젝트 여섯이 1 초마다 견준다 — 늦은 참가의 스냅숏이 모두 닿은 뒤다 -->
 	<Expect watch="DestructionNet.HashMismatches" equals="0"/>

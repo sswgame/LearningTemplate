@@ -5,21 +5,21 @@
   실행: App -scenario=dev/game/automation/wild_west/wild_west_sand.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_sand" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="wild_west_sand_on.ppm"/>
 	<DevCommand line="object.active SandDrift 0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="wild_west_sand_off.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="wild_west_sand_on.ppm" second="wild_west_sand_off.ppm" region="0,0,1,1" minDiffering="0.002"/>
 
 	<!-- 모래 언덕: 비탈 위쪽(z -64)에 놓으면 미끄러져 아래쪽(z -52 너머)으로 내려가고, 물리 재질이 모래가 아닌 맨땅에서 선다 -->
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Traversal.Mode" target="Player" is="None"/>
 	<DevCommand line="object.place Player 62 3.9 -64"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Slide" timeoutFrames="180"/>

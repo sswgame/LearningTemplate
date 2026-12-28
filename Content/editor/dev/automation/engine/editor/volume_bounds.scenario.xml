@@ -8,16 +8,16 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorWatchVisualizer" value="gameplay.volumes"/>
+	<Variable name="gv_editorWatchVisualizer" value="gameplay.volumes"/>
 	<Expect watch="Editor.VisualizerOn" equals="0"/>
 	<EditorClick mark="viewport.visualizer.gameplay.volumes"/>
 	<WaitUntil watch="Editor.VisualizerOn" equals="1" timeoutFrames="60"/>
 	<CaptureEditorUI file="volumebounds/on.png"/>
 	<EditorClick mark="viewport.visualizer.gameplay.volumes"/>
 	<WaitUntil watch="Editor.VisualizerOn" equals="0" timeoutFrames="60"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

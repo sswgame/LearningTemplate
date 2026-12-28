@@ -6,13 +6,13 @@
   ③ 이번에는 이 사람이 쏜다 — 서버가 센 처치 수(Shooter.ServerKillCount)가 오른다. 스스로 나가 허브로 돌아온다.
 -->
 <Scenario name="game.testbed.netpair.match_respawn_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- ① -->
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="90"/>

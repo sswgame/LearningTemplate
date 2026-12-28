@@ -60,30 +60,30 @@ namespace sw
         };
         /** @brief 일시정지 명령(`pause` · `resume` · `step [N]`)이면 처리합니다. */
         [[nodiscard]] LoopCommandResult executePauseCommand( string_view command );
-        /** @brief 토큰(`g_debugChannelToken`)이 있을 때 디버그 채널을 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
+        /** @brief 토큰(`gv_debugChannelToken`)이 있을 때 디버그 채널을 엽니다. 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool openChannel();
 
     private:
         ServerTickCountDelegate      _tickCount;
         optional<DevConsole>         _console;               ///< 개발 콘솔(`startConsole` 이 세우고 `stopConsole` 이 지운다)
         unique_ptr<IStreamTransport> _transport;             ///< 디버그 채널의 스트림 전송(채널을 종료한 뒤 지운다)
-        unique_ptr<DebugChannel>     _channel;               ///< 읽기 중심의 원격 개발 명령 채널(`g_debugChannelPort` 가 0 이 아닐 때만)
+        unique_ptr<DebugChannel>     _channel;               ///< 읽기 중심의 원격 개발 명령 채널(`gv_debugChannelPort` 가 0 이 아닐 때만)
         uint32                       _pendingStepCount{ 0 }; ///< 일시정지 중 더 돌 틱 수(`step N`)
         uint8                        _bPaused         : 1;   ///< 게임 틱을 멈춘다(콘솔, 종료 신호, 네트워크 스레드는 돈다)
         uint8                        _bChannelPending : 1;   ///< 포트는 받았고 토큰을 표준 입력에서 기다린다(`poll` 이 연다)
     };
 
-    /** @brief `-g_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`g_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_debugChannelPort, 0, "디버그 채널 포트 (0=끄기, 루프백 전용, 토큰 필요)", 0, constant::network::kMaxPort );
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, g_debugChannelToken, "", "디버그 채널 접속 토큰" );
+    /** @brief `-gv_debugChannelPort=N`: 디버그 채널(개발 명령 원격 실행, 루프백 TCP)을 이 포트에 엽니다(0=끄기). 토큰(`gv_debugChannelToken`)이 있어야 열립니다. Shipping 에는 없습니다. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_debugChannelPort, 0, "디버그 채널 포트 (0=끄기, 루프백 전용, 토큰 필요)", 0, constant::network::kMaxPort );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalSecret, gv_debugChannelToken, "", "디버그 채널 접속 토큰" );
     /**
-     * @brief `-g_serverStartPaused=1`: 첫 틱을 돌기 전에 멈춘 채로 기동합니다(서버 디버깅 S7 되감기).
+     * @brief `-gv_serverStartPaused=1`: 첫 틱을 돌기 전에 멈춘 채로 기동합니다(서버 디버깅 S7 되감기).
      * @details 명령(`intent.play` · `step N`)은 기동 뒤 표준 입력이나 디버그 채널로 오므로 그 사이 틱이 돌면 목표 틱에서 정확히 멈출 수 없다. 멈춘 채 뜨면 틱 0 에서
      *          재생을 걸고 `step` 으로 한 틱씩 진행할 수 있다(언리얼 `-pause` · 유니티 Play Mode 의 Pause On Start 와 같은 쓰임). Shipping 에는 없다.
      */
-    SW_TEST_GLOBAL_VARIABLE( bool, g_serverStartPaused, false, "첫 틱 전에 멈춘 채 기동 (재생 서버를 틱 0 에서 잡는다)" );
-    /** @brief `-g_serverExitAfterTicks=N`: N 틱을 돈 뒤 스스로 정상 종료합니다(기동과 종료 테스트 · 스크립트의 서버 짝 실행). 배포 서버는 운영과 같은 종료 신호로 끝낸다. */
-    SW_TEST_GLOBAL_VARIABLE( int32, g_serverExitAfterTicks, 0, "이 틱 수를 돈 뒤 정상 종료 (0=끄기)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_serverStartPaused, false, "첫 틱 전에 멈춘 채 기동 (재생 서버를 틱 0 에서 잡는다)" );
+    /** @brief `-gv_serverExitAfterTicks=N`: N 틱을 돈 뒤 스스로 정상 종료합니다(기동과 종료 테스트 · 스크립트의 서버 짝 실행). 배포 서버는 운영과 같은 종료 신호로 끝낸다. */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_serverExitAfterTicks, 0, "이 틱 수를 돈 뒤 정상 종료 (0=끄기)" );
 
     ServerDebugControl::ServerDebugControl( ServerTickCountDelegate tickCount )
         : _tickCount{ std::move( tickCount ) }
@@ -99,16 +99,16 @@ namespace sw
 
     const utf8* ServerDebugControl::getHelpSuffix() const
     {
-        return " (Dev: pause | resume | step [N], dev commands and g_* variables too)";
+        return " (Dev: pause | resume | step [N], dev commands and gv_* variables too)";
     }
 
     void ServerDebugControl::startConsole()
     {
         _console.emplace();
-        if ( g_serverStartPaused )
+        if ( gv_serverStartPaused )
         {
             _bPaused = SW_TRUE;
-            SW_LOG_INFO_ID( "Server.ServerStartsPausedTick", "Server starts paused at tick %# (-g_serverStartPaused)", _tickCount() );
+            SW_LOG_INFO_ID( "Server.ServerStartsPausedTick", "Server starts paused at tick %# (-gv_serverStartPaused)", _tickCount() );
         }
     }
 
@@ -120,17 +120,17 @@ namespace sw
 
     bool ServerDebugControl::startChannel()
     {
-        if ( g_debugChannelPort <= 0 )
+        if ( gv_debugChannelPort <= 0 )
             return true;
         if ( _console.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-g_debugChannelPort=%#) before the dev console started", static_cast<int32>( g_debugChannelPort ) );
+            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv", "The debug channel was requested (-gv_debugChannelPort=%#) before the dev console started", static_cast<int32>( gv_debugChannelPort ) );
             return false;
         }
-        // 토큰은 표준 입력으로 온다(`set g_debugChannelToken …` — 명령줄은 같은 기계의 다른 사용자도 프로세스 목록으로 읽는다). 오면 `poll` 이 연다. 토큰 없이는 열지 않는다.
-        if ( g_debugChannelToken.isEmpty() )
+        // 토큰은 표준 입력으로 온다(`set gv_debugChannelToken …` — 명령줄은 같은 기계의 다른 사용자도 프로세스 목록으로 읽는다). 오면 `poll` 이 연다. 토큰 없이는 열지 않는다.
+        if ( gv_debugChannelToken.isEmpty() )
         {
-            SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when g_debugChannelToken arrives on standard input", static_cast<int32>( g_debugChannelPort ) );
+            SW_LOG_INFO_ID( "Server.DebugChannelWaitsForToken", "The debug channel (port %#) opens when gv_debugChannelToken arrives on standard input", static_cast<int32>( gv_debugChannelPort ) );
             _bChannelPending = SW_TRUE;
             return true;
         }
@@ -140,12 +140,12 @@ namespace sw
     bool ServerDebugControl::openChannel()
     {
         // 토큰 변수 이름은 이 개발 파일만 안다 — 채널(관리 채널과 함께 쓰는 배포 코드)은 이름 없이 거절만 한다.
-        const uint16 port = static_cast<uint16>( g_debugChannelPort );
+        const uint16 port = static_cast<uint16>( gv_debugChannelPort );
         _transport        = StreamTransportFactory::createPlatformTransport();
         _channel          = make_unique<DebugChannel>();
         DebugChannelDesc settings;
         settings._bindAddress = NetAddress::makeLoopback( port );
-        settings._token       = SecretText( g_debugChannelToken.reveal().view() );
+        settings._token       = SecretText( gv_debugChannelToken.reveal().view() );
         StreamTransportDesc transportSettings;
         transportSettings._idleTimeout = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
         const bool bStarted            = _channel->initialize( _transport.get(), transportSettings, settings,
@@ -175,7 +175,7 @@ namespace sw
         } ) );
         if ( bStarted == false )
         {
-            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv2", "The debug channel was requested (-g_debugChannelPort=%#) but could not start", static_cast<int32>( g_debugChannelPort ) );
+            SW_LOG_ERROR_ID( "Server.DebugChannelRequestedGv2", "The debug channel was requested (-gv_debugChannelPort=%#) but could not start", static_cast<int32>( gv_debugChannelPort ) );
             _channel.reset();
             _transport.reset();
             return false;
@@ -194,7 +194,7 @@ namespace sw
 
     void ServerDebugControl::poll()
     {
-        const bool bChannelCanOpen = _console.has_value() && g_debugChannelToken.isEmpty() == false;
+        const bool bChannelCanOpen = _console.has_value() && gv_debugChannelToken.isEmpty() == false;
         if ( _bChannelPending == SW_TRUE && bChannelCanOpen )
         {
             _bChannelPending = SW_FALSE;
@@ -208,7 +208,7 @@ namespace sw
     {
         if ( executePauseCommand( command ) != LoopCommandResult::NotLoopCommand )
             return true; // 받은 명령이다 — 틀린 인자는 경고로 알렸다
-        // Dev 는 개발 콘솔과 같은 명령(개발 명령과 g_* 전역 변수)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
+        // Dev 는 개발 콘솔과 같은 명령(개발 명령과 gv_* 전역 변수)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
         if ( _console.has_value() )
         {
             (void)_console->submit( command ); // 응답과 실패는 DevConsole 이 로그에 남긴다
@@ -226,7 +226,7 @@ namespace sw
         const bool bLastStepDone = bStepping && _pendingStepCount == 0;
         if ( bLastStepDone )
             SW_LOG_INFO_ID( "Server.ServerSteppedTickPaused", "Server stepped to tick %# (paused)", tickCount );
-        if ( g_serverExitAfterTicks > 0 && tickCount >= static_cast<uint64>( g_serverExitAfterTicks ) )
+        if ( gv_serverExitAfterTicks > 0 && tickCount >= static_cast<uint64>( gv_serverExitAfterTicks ) )
             ShutdownSignal::request( ShutdownCause::TickLimit );
     }
 

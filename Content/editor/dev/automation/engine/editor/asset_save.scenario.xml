@@ -14,7 +14,7 @@
 	<Scratch from="dev/editor/automation/engine/editor/asset_save" as="scratch/assetsave"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="settings.apply graphics.quality=high"/>
@@ -41,6 +41,6 @@
 	<WaitUntil watch="Editor.AnimationGraphLinkCount" equals="2" timeoutFrames="90"/>
 	<Expect watch="Editor.GraphNodeCount" equals="2"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

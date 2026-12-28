@@ -573,7 +573,7 @@ namespace sw
         { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
         ParserConfigInternal::registerArguments( commandLine );
         commandLine.parse( argc, argv, *baseFolder );
-        // 파서에는 전역 변수가 없다. `g_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
+        // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
         const vector<string> pendingGlobalList = commandLine.collectPendingGlobalNames();
         if ( commandLine.getParseErrors().empty() == false || pendingGlobalList.empty() == false )
         {

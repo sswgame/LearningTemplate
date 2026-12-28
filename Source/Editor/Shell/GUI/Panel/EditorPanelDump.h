@@ -6,7 +6,7 @@
  *          것만 검증합니다. 그래서 패널을 고치면 "컴파일은 되는데 화면이 비었다" 가 조용히 통과합니다. 화면을 볼 수 없는
  *          환경(CI · 자동화 · 원격)에서도 그 실패를 잡으려면 그려진 결과를 숫자로 남겨야 합니다.
  *
- *          `-g_editorPanelDump=N` 을 주면 N 번째 프레임에 창 하나당 한 줄(이름 · 크기 · 정점 수 · 활성 여부)을
+ *          `-gv_editorPanelDump=N` 을 주면 N 번째 프레임에 창 하나당 한 줄(이름 · 크기 · 정점 수 · 활성 여부)을
  *          남깁니다. 열려 있는데 정점이 0 인 창이 곧 빈 패널이고, 요약 줄이 그 개수를 따로 셉니다. 리팩터링
  *          전후의 덤프를 비교하면 됩니다.
  *
@@ -27,7 +27,7 @@ namespace sw::editor
     public:
         /**
          * @brief 요청된 프레임이면 한 번 덤프합니다. ImGui EndFrame 직후에 부릅니다.
-         * @details `g_editorPanelDump` 가 0 이면 아무것도 하지 않습니다. EndFrame 이후여야
+         * @details `gv_editorPanelDump` 가 0 이면 아무것도 하지 않습니다. EndFrame 이후여야
          *          창의 DrawList 가 이번 프레임의 최종 내용을 담습니다.
          */
         void dumpIfRequested();

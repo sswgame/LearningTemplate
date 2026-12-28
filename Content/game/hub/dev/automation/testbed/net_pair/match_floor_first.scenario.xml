@@ -5,12 +5,12 @@
   ③ 실려 가는 동안 둘째의 사격에 쓰러지고 같은 매치에서 다시 태어난다.
 -->
 <Scenario name="game.testbed.netpair.match_floor_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="minigame.enter shooter3d_floormatch"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="120"/>

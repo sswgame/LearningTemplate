@@ -23,7 +23,7 @@ Scripts/verify/shipping_check.py
 
 배포 `Bin` 에 허용 목록(`ALLOWED_SHIPPING_DLL_NAMES`) 밖의 `.dll` 이 있으면 실패다 — 배포는 실행 파일 하나에 정적으로 링크한다.
 
-배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `g_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
+배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
 등록(이름 글)도 읽는 분기도 접혀 사라져야 한다. 남았다면 상수 접기가 안 되는 자리(주소를 넘기는 곳 · 쓰는 곳)이니 그 자리를 배포 구성에서 뺀다.
 개발 등록(`SW_DEV_COMMAND` · `SW_AUTOMATION_*WATCH` · `SW_DEBUG_HUD_*`)의 이름 글도 같은 방식으로 본다. 런타임 소스가 같은 글을 쓰는 이름은 뺀다.
 남았다면 개발 코드가 배포 링크에 든 것이다(Dev · Editor 종류 판정은 `Config/Build/DevFolders.json`).
@@ -165,8 +165,8 @@ def report_log_lines(result: SmokeResult) -> None:
 # ------------------------------------------------------------------------------
 # 배포 이미지 · Bin 에 남으면 안 되는 것
 # ------------------------------------------------------------------------------
-#: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, g_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
-TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(g_\w+)")
+#: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
+TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
 #: 배포 실행 파일에 이름이 남으면 안 되는 개발 등록의 종류(개발 명령 · 감시 값 · 디버그 HUD) — 등록 줄 읽기는 린트 feature-refs 와 같은 `common.cpp_text.find_dev_registrations` 다.
 #: 자동화 단계는 뺀다: 이름이 흔한 낱말(`Press` · `Fail`)이라 런타임 글과 겹쳐도 등록이 남은 것이 아니다.
 ABSENT_DEV_REGISTRATION_TYPES = (DEV_COMMAND, DEV_WATCH, DEV_HUD)
@@ -189,7 +189,7 @@ ALLOWED_SHIPPING_DLL_NAMES: frozenset[str] = frozenset()
 class AbsentNames:
     """배포 실행 파일에 없어야 할 이름 — `Source/` 를 한 번 훑어 모은다(두 번 훑으면 그만큼 느리다)."""
 
-    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `g_…`(.cpp)
+    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`(.cpp)
     dev_registrations: list[str]   # 개발 명령 · 감시 값 · 디버그 HUD 의 등록 이름 가운데 런타임 소스에 같은 글이 없는 것
 
 
@@ -266,7 +266,7 @@ class ImageScan:
 def validate_shipping_images(project_root: Path) -> list[SmokeResult]:
     """
     배포 이미지에 테스트용 전역 변수 이름 · 개발 등록 이름 · 빌드 기계의 저장소 경로가 남지 않았는지 본다. 이미지는 한 번씩만 읽어 검사 셋이 같은 바이트를 본다(검사마다 읽으면 이미지를 세 번 연다).
-    테스트용 전역 변수 이름(`g_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다.
+    테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다.
     저장소 경로는 `__FILE__` · `__builtin_FILE` 이 남긴다(cmake 의 -fmacro-prefix-map 이 상대 경로로 적는다).
     """
     names = collect_absent_names(project_root)
@@ -841,7 +841,7 @@ SCENARIO_REPORTER_SCRIPT = """<script>
 
 def _make_scenario_arguments(scenario: str) -> list[str]:
     """시나리오 하나를 돌리는 앱 인자다. 웹의 사용자 폴더는 페이지의 가상 폴더(임시 프로필)라 자동화 폴더 밖이어도 사람의 상태를 건드리지 않는다."""
-    return [app_run.option("scenario", scenario), app_run.flag("unattended"), app_run.variable("g_automationAllowOutsideUserData", "true")]
+    return [app_run.option("scenario", scenario), app_run.flag("unattended"), app_run.variable("gv_automationAllowOutsideUserData", "true")]
 
 
 def _find_browser() -> str | None:

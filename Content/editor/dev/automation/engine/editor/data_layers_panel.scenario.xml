@@ -6,7 +6,7 @@
 -->
 <Scenario name="editor.data_layers_panel" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open guid:ac2fd9e962e6f2ad0bc5dd48093c3e52"/>
@@ -16,7 +16,7 @@
 	<WaitUntil watch="Editor.DataLayerCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="datalayerspanel/open.png"/>
-	<Variable name="g_editorWatchObject" value="Snow"/>
+	<Variable name="gv_editorWatchObject" value="Snow"/>
 	<EditorClick mark="dataLayers.shown.Winter"/>
 	<WaitUntil watch="Editor.ObjectHiddenInEditor" equals="0" timeoutFrames="120"/>
 	<EditorWaitStable/>
@@ -26,6 +26,6 @@
 	<EditorClick mark="dataLayers.shown.Winter"/>
 	<WaitUntil watch="Editor.ObjectHiddenInEditor" equals="0" timeoutFrames="120"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

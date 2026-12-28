@@ -111,7 +111,7 @@ namespace sw
          * @details 모듈, 크기, 부모 체인을 보여 주고, 체인의 단계마다 선언된 프로퍼티(타입, 이 빌드의 실제 오프셋, 비트필드의 바이트와
          *          마스크, 접근자, 컨테이너, 범위, 플래그, 별칭)와 함수를 보여 준다. "왜 인스펙터에 없나", "왜 씬이 이 값을 못 읽나", "부모가 왜
          *          안 붙나"를 확인할 때 쓴다. 파서 쪽의 짝은 `ReflectionParser --dump` 이다.
-         *          `-g_dumpReflection=이름,이름` 을 주면 첫 프레임에 로그로 남긴다. 등록되지 않았으면 그렇다고 적는다.
+         *          `-gv_dumpReflection=이름,이름` 을 주면 첫 프레임에 로그로 남긴다. 등록되지 않았으면 그렇다고 적는다.
          */
         string describeType( const hashed_string& nameOrFullyQualifiedName ) const;
         /** @brief 이 enum 의 등록 내용(모듈, 크기, 부호, 플래그, 열거자별 값)을 사람이 읽을 수 있는 텍스트로 반환합니다(`describeType` 의 짝). */

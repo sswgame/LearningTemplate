@@ -1544,8 +1544,8 @@ msgstr "게임을 중지하고 초기 씬 상태로 복원합니다"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayTimeScale"
-msgid "Game time scale (g_timeScale). Drag to change it; right-click to reset it to x1.00."
-msgstr "게임 시간 배율 (g_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
+msgid "Game time scale (gv_timeScale). Drag to change it; right-click to reset it to x1.00."
+msgstr "게임 시간 배율 (gv_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
 
 #: Source/Editor/Shell/GUI/Panel/EditorPreviewPanel.cpp
 msgctxt "EdCommon.PreviewAxes"
@@ -6736,8 +6736,8 @@ msgstr "같은 로그 줄을 한 줄로 접고 앞에 횟수를 적습니다"
 
 #: Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp
 msgctxt "EditorConsole.CommandHint"
-msgid "> command or g_name [value] (Tab completes, Up/Down history, help)"
-msgstr "> 명령 또는 g_name [value] (Tab 자동 완성, 위/아래 기록, help)"
+msgid "> command or gv_name [value] (Tab completes, Up/Down history, help)"
+msgstr "> 명령 또는 gv_name [value] (Tab 자동 완성, 위/아래 기록, help)"
 
 #: Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp
 msgctxt "EditorConsole.CopyAll"
@@ -8536,8 +8536,8 @@ msgstr "가장 최근 로그 줄을 따라 스크롤합니다"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp
 msgctxt "EditorMultiplayer.InspectorAttach"
-msgid "Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -g_debugChannelPort and -g_debugChannelToken"
-msgstr "이미 돌고 있는 서버에 붙습니다. -g_debugChannelPort · -g_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다"
+msgid "Attach to a server that is already running: its debug channel address (127.0.0.1:port) and token, as given with -gv_debugChannelPort and -gv_debugChannelToken"
+msgstr "이미 돌고 있는 서버에 붙습니다. -gv_debugChannelPort · -gv_debugChannelToken 으로 준 디버그 채널 주소(127.0.0.1:포트)와 토큰을 넣습니다"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerInspectorTab.cpp
 msgctxt "EditorMultiplayer.InspectorConsoleHint"
@@ -8701,8 +8701,8 @@ msgstr "두 칸(디버그 채널로 읽은 서버, 또는 세션 클라이언트
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
 msgctxt "EditorMultiplayer.SyncReadServer"
-msgid "Read the history of another server through its debug channel (it must run with -g_stateHashHistory)"
-msgstr "다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -g_stateHashHistory 로 돌아야 합니다)"
+msgid "Read the history of another server through its debug channel (it must run with -gv_stateHashHistory)"
+msgstr "다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -gv_stateHashHistory 로 돌아야 합니다)"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSyncTab.cpp
 msgctxt "EditorMultiplayer.SyncSessionServer"
@@ -9041,8 +9041,8 @@ msgstr "기록된 머티리얼 변경이 없습니다. 기록을 켜고 게임�
 
 #: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
 msgctxt "EditorRenderDebug.NoOcclusion"
-msgid "No occlusion tiles. Occlusion culling is off (-g_occlusionCulling) or this backend has no GPU culling."
-msgstr "가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-g_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다."
+msgid "No occlusion tiles. Occlusion culling is off (-gv_occlusionCulling) or this backend has no GPU culling."
+msgstr "가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다."
 
 #: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
 msgctxt "EditorRenderDebug.NoRenderer"
@@ -11489,8 +11489,8 @@ msgstr "Tracy 뷰어를 띄우지 못했습니다(로그를 보세요)"
 
 #: Source/Editor/Panels/Diagnostics/Profiler/Model/EditorTracyLauncher.h
 msgctxt "Enum.EditorTracyLaunchResult.ViewerNotFound"
-msgid "Tracy viewer not found at g_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
-msgstr "g_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요"
+msgid "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it"
+msgstr "gv_tracyViewerPath 에서 Tracy 뷰어를 찾지 못했습니다. 그 자리에 tracy-profiler(0.15.1)를 두거나 변수가 뷰어를 가리키게 하세요"
 
 #: Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h
 msgctxt "Enum.SequenceTrackIssue.ChannelCount"

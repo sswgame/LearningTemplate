@@ -2,12 +2,12 @@
 <!--
   부하 시나리오 — 씬 스트리밍(감사 A-13): 20 x 20 셀 × 셀마다 상자 5 개(모두 2000, maps/world/streaming_bulk.scene.xml)를 카메라가 대각선으로 지나가고 위 변 · 왼쪽 변을 따라 처음 셀로 돌아온다.
   셀 내용의 비동기 읽기(워커) → 게임 스레드의 시간 예산 짓기 → 내릴 때 상태 뜨기가 프레임마다 돈다. 한 바퀴 뒤 실린 셀 수와 씬 메모리가 처음으로 돌아와야 한다(셀의 생성 · 삭제).
-  소스 콘텐츠로는 g_sceneStreamSourceCells 로 씬 로드가 메모리에서 셀을 나눠, 셀 파일 읽기는 재지 않는다. 쿠킹본의 셀 파일로는 ctest Pack.CookedContent 가 같은 시나리오를 돈다.
+  소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 메모리에서 셀을 나눠, 셀 파일 읽기는 재지 않는다. 쿠킹본의 셀 파일로는 ctest Pack.CookedContent 가 같은 시나리오를 돈다.
   실행: ctest -L ^load$ -R testbed.load.streaming_cells · App -scenario=dev/game/automation/testbed/load/streaming_cells.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.streaming_cells" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:786cfba72802b527df79765962c6b876"/>
-	<Launch variable="g_sceneStreamSourceCells" value="true"/>
+	<Launch variable="gv_firstScene" value="guid:786cfba72802b527df79765962c6b876"/>
+	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<!-- 셀이 오르내려 창 안의 메모리가 흔들린다. 돌아왔는지는 한 바퀴 뒤에 본다 -->
 	<Load frames="810" scales="1" scope="GT.Scene.service.SceneStreaming" steadyMemory="false"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>

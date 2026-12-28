@@ -4,16 +4,16 @@
   실행: App -scenario=dev/game/automation/pixel_town/pixel_town_crt.scenario.xml -unattended
 -->
 <Scenario name="game.pixel_town.pixel_town_crt" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:a022cb5ceed46f84dc9d6576fe13181f"/>
-	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:a022cb5ceed46f84dc9d6576fe13181f"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="town_crt.ppm"/>
 	<DevCommand line="object.active CrtScreen 0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="town_plain.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="town_crt.ppm" second="town_plain.ppm" region="0,0,1,1" minDiffering="0.3"/>
 	<Pass/>

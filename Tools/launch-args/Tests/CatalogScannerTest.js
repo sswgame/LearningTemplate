@@ -206,8 +206,8 @@ test('the SW profile on this repository: every macro call under Source is in the
     // `_RANGE` 매크로는 설명 뒤에 최솟값 · 최댓값이 더 온다. 설명 칸 하나만 읽어야 따옴표 글이 그대로 남지 않는다.
     assert.deepEqual(catalog.globalVariables.filter((variable) => variable.description.startsWith('"')).map((variable) => variable.name), []);
     const findVariable = (name) => catalog.globalVariables.find((variable) => variable.name === name);
-    assert.equal(findVariable('g_stressTestMeshes').valueType, ValueType.Integer);
-    const viewMode = findVariable('g_viewMode');
+    assert.equal(findVariable('gv_stressTestMeshes').valueType, ValueType.Integer);
+    const viewMode = findVariable('gv_viewMode');
     assert.equal(viewMode.valueType, ValueType.Enum, 'the view mode is an enum variable, picked by enumerator name');
     assert.equal(viewMode.moduleName, 'Engine');
     assert.equal(viewMode.enumeratorList[0], 'Lit');
@@ -215,14 +215,14 @@ test('the SW profile on this repository: every macro call under Source is in the
     // 백엔드 이름을 여기 다시 적지 않는다 — 적어 두면 백엔드를 더할 때마다 이 테스트가 진다. 백엔드 표의 줄을 스캐너와 따로 읽어 견준다.
     const backendRows = JSON.parse(fs.readFileSync(path.join(kRepositoryRoot, 'Config/Build/CookContract.json'), 'utf8')).rhi_backends;
     assert.ok(backendRows.length > 0);
-    const rhiBackend = findVariable('g_rhiBackend');
+    const rhiBackend = findVariable('gv_rhiBackend');
     assert.equal(rhiBackend.valueType, ValueType.Enum);
     assert.deepEqual(rhiBackend.enumeratorList, backendRows.map((row) => row.name), 'the enumerators read from C++ are the table rows in order, without the trailing Count');
     assert.equal(rhiBackend.defaultText, catalog.exclusiveGroups[0].defaultLabel, 'SW_RHI_BACKEND_DEFAULT resolves through the JSON table');
-    assert.equal(findVariable('g_rhiImmediateSubmit').valueType, ValueType.Boolean, 'a call split over several lines is read');
-    assert.equal(findVariable('g_profileFrames').tag, 'test');
-    assert.equal(findVariable('g_tracyViewerPath').valueType, ValueType.String, 'sw::GlobalString maps through the profile type_map');
-    assert.equal(findVariable('g_stressTestMeshes').variantName, '', 'the game folder is not a variant - the repository builds one game');
+    assert.equal(findVariable('gv_rhiImmediateSubmit').valueType, ValueType.Boolean, 'a call split over several lines is read');
+    assert.equal(findVariable('gv_profileFrames').tag, 'test');
+    assert.equal(findVariable('gv_tracyViewerPath').valueType, ValueType.String, 'sw::GlobalString maps through the profile type_map');
+    assert.equal(findVariable('gv_stressTestMeshes').variantName, '', 'the game folder is not a variant - the repository builds one game');
 
     const macroList = loaded.profile.globalVariable.macroList;
     assert.deepEqual(catalog.tagList.map((tagInfo) => tagInfo.tag), Array.from(new Set(macroList.map((macro) => macro.tag))), 'tags in profile macro order');
@@ -259,7 +259,7 @@ test('the SW profile on this repository: every macro call under Source is in the
     assert.ok(scenarioList.every((value) => /^dev\/(engine|editor|game)\/automation\/.+\.scenario\.xml$/.test(value)), 'a scenario value is its asset path');
     assert.ok(fs.existsSync(path.join(kRepositoryRoot, 'Content/editor/dev', scenarioList.find((value) => value.startsWith('dev/editor/')).slice('dev/editor/'.length))));
     assert.equal(scenarioSource.separator, ',', '-scenario takes several paths joined by a comma');
-    const scenes = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryType.GlobalVariable, 'g_firstScene'));
+    const scenes = await ValueSource.collectValueCandidates(kRepositoryRoot, ValueSource.findValueSource(loaded.profile, EntryType.GlobalVariable, 'gv_firstScene'));
     assert.ok(scenes.includes('dev/engine/maps/world/editor_test.scene.xml'), 'a development scene carries the dev/ domain');
     assert.ok(scenes.some((value) => value.startsWith('game/maps/')), 'a content scene has no root folder in its asset path');
 });

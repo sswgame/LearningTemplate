@@ -9,7 +9,7 @@
 	<WaitUntil watch="BossRaidNet.LocalMember" equals="1" timeout="60"/>
 	<WaitUntil watch="BossRaid.Preparing" equals="0" timeout="120"/>
 	<ActionAxis name="Move" x="1" holdTime="0.3"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeout="600"/>
 	<Expect watch="BossRaid.BossHealth" equals="0"/>
 	<Expect watch="Match.Result" is="Win"/>

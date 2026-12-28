@@ -8,8 +8,8 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.monster_hunt_rpg.monster_hunt_rpg_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="monsterhuntrpg"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="monsterhuntrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 흥정 — 100 에서 30 을 더 부르면 한도(150) 안이라 받아들여진다 -->
 	<WaitUntil watch="MonsterHunt.Reward" equals="100" timeoutFrames="120"/>
 	<Expect watch="MonsterHunt.Phase" is="Haggle"/>

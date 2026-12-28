@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/lane_battle/lane_battle_control.scenario.xml -unattended
 -->
 <Scenario name="game.lane_battle.lane_battle_control" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="lanebattle"/>
+	<Launch variable="gv_firstMinigame" value="lanebattle"/>
 	<WaitUntil watch="Minigame.Active" is="lanebattle" timeoutWall="60"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<!-- 첫 차례(b0 자리 0)는 플레이어다. 목록 첫 챔피언을 금지한다 -->

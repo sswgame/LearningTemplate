@@ -4,14 +4,14 @@
   (scratch/spriteclipregion — 프레임 둘)을 연다. 원본은 건드리지 않는다.
   아틀라스 위를 끌면 격자와 상관없는 사각형이 고른 프레임이 되고 가장자리는 아틀라스 픽셀 경계에 맞는다(Editor.SpriteClipSelectedFrameOnPixels = 1, 폭 약 42 px).
   고른 프레임의 오른쪽 가장자리를 끌면 폭이 는다(약 +21 px). 저장 · 다시 읽기 뒤에도 같은 폭이고 프레임 수는 그대로다 — 미리보기와 런타임이 같은 uv 를 쓴다.
-  그림 spriteregion/*.png 에서 강조색 틀이 끈 영역과 맞는지 본다. 화면 끌기 거리는 g_editorUiScale 1 기준이다(아틀라스 그림 한 변 256 px).
+  그림 spriteregion/*.png 에서 강조색 틀이 끈 영역과 맞는지 본다. 화면 끌기 거리는 gv_editorUiScale 1 기준이다(아틀라스 그림 한 변 256 px).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/sprite_clip_region.scenario.xml -unattended
 -->
 <Scenario name="editor.sprite_clip_region" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/spriteclipregion"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus sprite_clip"/>
@@ -49,6 +49,6 @@
 	<EditorClick mark="spriteClip.frame.0"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SpriteClipSelectedFrameWidthPx" sameAs="edgeWidth"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

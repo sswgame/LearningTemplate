@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_killcam.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_killcam" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset killcam"/>
 	<!-- 프리셋 블렌드가 끝나고 렌더(피사계 심도 · TAA · 노출)가 자리 잡을 때까지 -->
 	<WaitUntil watch="CameraManager.Blending" target="PlayerCamera" equals="0" timeout="3"/>

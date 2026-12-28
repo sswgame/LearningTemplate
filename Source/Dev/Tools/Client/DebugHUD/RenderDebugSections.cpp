@@ -74,7 +74,7 @@ namespace sw
                 const shared_ptr<const OcclusionTileSnapshot> pSnapshot = pRenderer != nullptr ? pRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
                 if ( pSnapshot == nullptr || pSnapshot->isValid() == false )
                 {
-                    // 가림 판정이 꺼져 있거나(`-g_occlusionCulling`) 컬링이 없는 백엔드다 — 사본이 없다.
+                    // 가림 판정이 꺼져 있거나(`-gv_occlusionCulling`) 컬링이 없는 백엔드다 — 사본이 없다.
                     writer.addLine( "tiles", "off" );
                     return;
                 }

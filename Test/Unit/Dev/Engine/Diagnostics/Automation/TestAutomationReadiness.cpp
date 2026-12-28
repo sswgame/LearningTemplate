@@ -46,11 +46,11 @@ SW_TEST_CASE( AutomationReadinessTest, StallClockCountsUnchangedProgress )
 
 namespace
 {
-    uint64 g_testActivity = 0; ///< 아래 테스트의 바깥 일(읽은 바이트 같은 수)
+    uint64 gv_testActivity = 0; ///< 아래 테스트의 바깥 일(읽은 바이트 같은 수)
 
     [[nodiscard]] uint64 readTestActivity( const GameObjectManager* /*pManager*/ )
     {
-        return g_testActivity;
+        return gv_testActivity;
     }
 } // namespace
 
@@ -69,11 +69,11 @@ SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )
     const AutomationWatchActivityFunction pActivity = registration._pActivityFunction;
     const auto                            at        = []( int64 seconds )
     { return MonotonicNanoseconds{} + Duration::fromSeconds( seconds ); };
-    g_testActivity = 10;
+    gv_testActivity = 10;
     SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 100 ) ) == Duration::zero() );
     SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 130 ) ) == Duration::fromSeconds( 30 ) );
     SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 160 ) ) >= kStallWall ); // 출력 줄이 60 초 동안 그대로 — 정지
-    g_testActivity = 11;
+    gv_testActivity = 11;
     SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 161 ) ) == Duration::zero() ); // 나아갔다 — 정지 아님
     SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 200 ) ) < kStallWall );
     SW_EXPECT_TRUE( clock.advance( kAssets, pActivity( nullptr ), at( 210 ) ) == Duration::zero() ); // 다른 감시 값을 기다린다

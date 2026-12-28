@@ -87,7 +87,7 @@ namespace sw
         /** @brief 워커를 멈춥니다. */
         void stop();
         /**
-         * @brief 디바이스와 렌더러를 붙입니다. 전용 워커를 띄울지(`start`) 부르는 스레드에 붙일지(`linkInline`)는 `-g_useRenderThread` 를 보고, 음수면 엔진 설정 `_render._bRenderThread` 를 봅니다.
+         * @brief 디바이스와 렌더러를 붙입니다. 전용 워커를 띄울지(`start`) 부르는 스레드에 붙일지(`linkInline`)는 `-gv_useRenderThread` 를 보고, 음수면 엔진 설정 `_render._bRenderThread` 를 봅니다.
          * @details 실행 중에 그 값이 바뀌면 `submit()` 이 모드를 그 자리에서 바꿉니다. 그래서 그 변수를 읽는 곳은 이 클래스뿐입니다.
          */
         [[nodiscard]] bool attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
@@ -231,7 +231,7 @@ namespace sw
         atomic<bool>                           _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.
         /// @brief 직전 프레임에 디바이스로 전달한 제출 정책입니다. 바뀔 때만 로그를 남기려고 둡니다.
         uint8                                           _bLastImmediateSubmit : 1;
-        uint8                                           _bConfiguredWorker    : 1;           ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-g_useRenderThread` 가 음수일 때 따른다)
+        uint8                                           _bConfiguredWorker    : 1;           ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)
         uint32                                          _budgetFrameCounter;                 ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`kBudgetRefreshFrames`).
         atomic<bool>                                    _bScenarioCaptureEnabled;            ///< 자동화 시나리오 동안 Present 캡처를 켜 둔다(스크린샷 패킷이 언제 올지 모른다).
         atomic<uint32>                                  _presentInterval;                    ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)

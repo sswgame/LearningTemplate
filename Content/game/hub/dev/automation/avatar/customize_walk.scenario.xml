@@ -9,7 +9,7 @@
   실행: App -scenario=dev/game/automation/avatar/customize_walk.scenario.xml -unattended
 -->
 <Scenario name="game.avatar.customize_walk" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:c53c54aef1c5928c7668e4f066b56873"/>
+	<Launch variable="gv_firstScene" value="guid:c53c54aef1c5928c7668e4f066b56873"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="exec Dancer setPreset CustomizeDancer 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Dancer" is="CustomizeDancer" timeoutFrames="10"/>

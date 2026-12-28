@@ -12,7 +12,7 @@
   실행: ctest -R Scenario.game.hub (체인의 한 단계)
 -->
 <Scenario name="game.kit_demos.kit_demo_respawn" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_respawn"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_respawn"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<DevCommand line="gpu.timings on"/> <!-- 프레임 프로파일러를 켠다 — GameMode.StepMs · Save.CaptureMs 는 프로파일러 구간을 읽는다 -->
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>

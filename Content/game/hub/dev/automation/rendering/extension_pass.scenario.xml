@@ -4,11 +4,11 @@
   `Testbed.DrawDemo` 가 큐브 셋을 장면에 그리고, `Testbed.TintDemo` 가 장면 색 위에 붉은 막(비율 0.15)을 블렌드한다. 두 셰이더는 파이프라인
   `dev/engine/pipelines/extension_pass_pipeline.xml` 의 `_extensionShaders` 가 선언한다(선언하지 않은 파이프라인에서는 확장이 쉰다).
   틴트가 없는 그림은 배경이 푸르스름해 빨강 평균이 파랑 평균보다 낮다 — 틴트가 돌았다면 그 차이가 올라간다.
-  실행: App -scenario=dev/game/automation/rendering/extension_pass.scenario.xml -unattended -g_firstScene=… -g_renderPipeline=…(<Launch> 줄, ctest 가 붙인다)
+  실행: App -scenario=dev/game/automation/rendering/extension_pass.scenario.xml -unattended -gv_firstScene=… -gv_renderPipeline=…(<Launch> 줄, ctest 가 붙인다)
 -->
 <Scenario name="game.rendering.extension_pass" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<Launch variable="g_renderPipeline" value="guid:9844a780a34506eb17a90acc5b4b67e7"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="gv_renderPipeline" value="guid:9844a780a34506eb17a90acc5b4b67e7"/>
 	<Screenshot file="extensionpass.ppm"/>
 	<ExpectImage file="extensionpass.ppm" golden="extensionpass"/>
 	<ExpectLog id="RenderExtension.Failed" count="0"/>

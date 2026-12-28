@@ -124,7 +124,7 @@ namespace sw
         const bool       _bShown; ///< 섹션이 켜져 있다. `kDrawsWhileHidden` 이 아닌 섹션은 늘 true 다.
     };
 
-    /** @brief 섹션이 도형을 그리는 본문입니다(씬 틱 뒤 프레임마다, 게임 스레드). 씬 뷰와 `-g_debugDrawGameView` 의 게임 화면에 보입니다. */
+    /** @brief 섹션이 도형을 그리는 본문입니다(씬 틱 뒤 프레임마다, 게임 스레드). 씬 뷰와 `-gv_debugDrawGameView` 의 게임 화면에 보입니다. */
     using DebugHUDSectionDrawFunction = void ( * )( const DebugHUDSectionDraw& draw );
 
     /** @brief 섹션 등록 줄의 플래그입니다. */
@@ -258,7 +258,7 @@ namespace sw
 
     /**
      * @struct DebugHUDSectionState
-     * @brief 섹션 켜짐을 적은 설정 글(`debug.hudSections` · `g_debugHUDSections`)을 읽고 씁니다.
+     * @brief 섹션 켜짐을 적은 설정 글(`debug.hudSections` · `gv_debugHUDSections`)을 읽고 씁니다.
      * @details 글은 공백으로 나눈 낱말 목록이고, `이름` 은 켬 · `-이름` 은 끔입니다. 적히지 않은 섹션은 등록의 기본(`kDefaultOn`)을 따릅니다 —
      *          그래서 새 모듈의 섹션은 저장된 글이 있어도 자기 기본으로 뜨고, 내린 모듈의 낱말은 지우지 않고 남깁니다.
      */

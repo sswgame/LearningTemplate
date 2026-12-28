@@ -4,8 +4,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/theme_park/theme_park_operations.scenario.xml -unattended
 -->
 <Scenario name="game.theme_park.theme_park_operations" fixedDelta="0.0166667" timeoutFrames="32000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 공원 입력 레이어는 미니게임이 켠다 — 무대에 하위 레벨로 얹는다 -->
 	<DevCommand line="minigame.enter themepark ParkEntrance"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>

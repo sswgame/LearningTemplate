@@ -18,7 +18,7 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief `-g_editorWatchObject` 오브젝트의 로컬 위치 X 입니다. 시퀀서 키 트랙 미리보기가 옮긴 값입니다. */
+        /** @brief `-gv_editorWatchObject` 오브젝트의 로컬 위치 X 입니다. 시퀀서 키 트랙 미리보기가 옮긴 값입니다. */
         [[nodiscard]] bool tryGetObjectPositionX( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             float3 position{};
@@ -68,7 +68,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorAnimationGraphUndeclaredParameterUses, "Editor.AnimationGraphUndeclaredParameterUses",
                                    "Fields in the open animation graph document that name a parameter the declarations lack or declare with another type (the saved file would not load)",
                                    AnimationGraphPanel, &AnimationGraphPanel::countUndeclaredParameterUses, Simulation );
-    SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by g_editorWatchObject",
+    SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
                          &tryGetObjectPositionX, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorSequencerKeyFrameCount, "Editor.SequencerKeyFrameCount", "Key frames of the key track selected in the Sequencer panel",
                                SequencerPanel, &SequencerPanel::findSelectedTrackKeyFrameCount, Simulation );

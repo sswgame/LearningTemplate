@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  화면 마커의 GPU 투영(g_uiMarkerGpuProjection, canvas_marker.hlsl) — CPU 투영과 같은 자리에 그리는지 본다. 무대는 dev/engine/maps/interface/sprite_ui 의 적 체력 막대(크기를 정한 화면 마커)다.
+  화면 마커의 GPU 투영(gv_uiMarkerGpuProjection, canvas_marker.hlsl) — CPU 투영과 같은 자리에 그리는지 본다. 무대는 dev/engine/maps/interface/sprite_ui 의 적 체력 막대(크기를 정한 화면 마커)다.
   목표 마커(ObjectiveMarkerComponent)는 놓인 자리를 되읽어 늘 CPU 로 투영하므로(needsMarkerPlacement) 이 갈래의 무대가 되지 않는다.
   컴퓨트가 실제로 돌았는지는 구간 RT.Canvas.MarkerProject 의 호출 수로 본다. 셰이더가 쿠킹되지 않았으면 마커가 사라져 두 사진이 달라진다.
   실행: App -scenario=dev/game/automation/interface/ui_marker_gpu.scenario.xml -unattended
 -->
 <Scenario name="game.interface.ui_marker_gpu" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:00e66edf3b12c891bc46c44d8581b068"/>
+	<Launch variable="gv_firstScene" value="guid:00e66edf3b12c891bc46c44d8581b068"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="gpu.timings on"/> <!-- 구간 호출 수는 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="UI.MarkerVisible" target="Enemy" equals="1" timeoutFrames="30"/>
 	<!-- 구간은 한 번 돌아야 등록되므로 GPU 쪽을 먼저 본다 -->
-	<Variable name="g_uiMarkerGpuProjection" value="1"/>
+	<Variable name="gv_uiMarkerGpuProjection" value="1"/>
 	<WaitUntil watch="Profile.ScopeCalls" key="RT.Canvas.MarkerProject" atLeast="1" timeoutFrames="60"/>
 	<AdvanceSimulation frames="5"/>
 	<Screenshot file="marker_gpu.ppm"/>
 
-	<Variable name="g_uiMarkerGpuProjection" value="0"/>
+	<Variable name="gv_uiMarkerGpuProjection" value="0"/>
 	<AdvanceSimulation frames="5"/>
 	<Expect watch="Profile.ScopeCalls" key="RT.Canvas.MarkerProject" equals="0"/>
 	<Screenshot file="marker_cpu.ppm"/>

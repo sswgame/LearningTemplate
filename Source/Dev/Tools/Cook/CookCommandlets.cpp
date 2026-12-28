@@ -119,7 +119,7 @@ namespace sw
             }
 
             /**
-             * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outFormats 에 담습니다. 플래그가 없으면 `-g_rhiBackend` 하나,
+             * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outFormats 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나,
              *        그것도 없으면 쿠킹 표의 모든 백엔드를 담고 false 입니다.
              * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookProvider::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
              *          굽기와 판정이 기본 목록을 이 함수 하나에서 받는다. 굽기만 손으로 적은 넷(WebGPU 빠짐)을 쓰면 인자 없이 굽고 판정할 때 WebGPU 폴더가 없어 판정이 진다.

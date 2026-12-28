@@ -41,8 +41,8 @@ namespace sw
                 const bool     bEmpty        = tokens.empty();
                 const string   commandName   = bEmpty ? string{} : tokens[0];
                 const size_t   argumentCount = bEmpty ? 0 : tokens.size() - 1;
-                // `{g_…}` 는 펼친 값에 따라 낱말 수가 달라질 수 있고, 실패를 기대하는 줄은 일부러 틀린 개수를 넣는다.
-                const bool bCountChecked = read->_expect != AutomationDevCommandResult::Failed && read->_line.find( "{g_" ) == string::npos;
+                // `{gv_…}` 는 펼친 값에 따라 낱말 수가 달라질 수 있고, 실패를 기대하는 줄은 일부러 틀린 개수를 넣는다.
+                const bool bCountChecked = read->_expect != AutomationDevCommandResult::Failed && read->_line.find( "{gv_" ) == string::npos;
                 StringUtil::wipeSecret( tokens );
                 StringUtil::wipeSecret( read->_line );
                 if ( bEmpty )
@@ -126,7 +126,7 @@ namespace sw
 
     expected<string> AutomationEnvironmentSteps::expandVariables( string_view line )
     {
-        static constexpr string_view kOpen = "{g_";
+        static constexpr string_view kOpen = "{gv_";
         // 줄에는 비밀 인자가 들 수 있다 — 값을 먼저 모아 크기를 한 번에 잡는다(늘며 옮긴 앞 버퍼는 호출자가 지울 수 없다).
         vector<string> values;
         size_t         expandedSize = line.size();
@@ -135,7 +135,7 @@ namespace sw
         {
             const size_t close = line.find( '}', open );
             if ( close == string_view::npos )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the {g_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
+                return unexpected( Error{ ErrorType::InvalidArgument, "the {gv_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
             const string_view         name  = line.substr( open + 1, close - open - 1 );
             const GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
             if ( pInfo == nullptr )

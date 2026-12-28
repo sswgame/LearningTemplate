@@ -8,12 +8,12 @@
   실행: ctest -L ^load$ -R testbed.load.material_swap · App -scenario=dev/game/automation/testbed/load/material_swap.scenario.xml -scenario-scale=512 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.material_swap" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_stressTestMeshes" value="{scale}"/>
-	<Launch variable="g_stressTestMaterialInstances" value="1"/>
-	<Launch variable="g_stressTestTransparent" value="0"/>
-	<Launch variable="g_stressTestAnimate" value="0"/>
-	<Launch variable="g_stressTestMaterialChurnSwap" value="16"/>
-	<Launch variable="g_stressTestMaterialChurnAdd" value="2"/>
+	<Launch variable="gv_stressTestMeshes" value="{scale}"/>
+	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<Launch variable="gv_stressTestMaterialChurnSwap" value="16"/>
+	<Launch variable="gv_stressTestMaterialChurnAdd" value="2"/>
 	<Load frames="900" scales="128,512" scope="GT.GPUScene.build,GT.GPUScene.build.batches"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale}" timeoutFrames="600"/>

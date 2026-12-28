@@ -12,7 +12,7 @@
 <Scenario name="editor.destruction_preview" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
 	<Scratch from="engine/destruction" as="scratch/destructionpreview"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus destruction_preview"/>
@@ -72,6 +72,6 @@
 	<WaitUntil watch="Editor.DestructionPreviewDetachedPieces" equals="0" timeoutFrames="300"/>
 	<WaitUntil watch="Editor.DestructionPreviewSceneFrames" atLeast="30" timeoutFrames="600"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

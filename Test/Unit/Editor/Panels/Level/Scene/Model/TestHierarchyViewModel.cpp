@@ -117,8 +117,8 @@ SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRename
     using Internal = HierarchyViewModelTestInternal;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
     sw::GlobalVariableManager&                   variables = sw::editor::getSubsystem<sw::GlobalVariableManager>();
-    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "g_editorRefreshWindowMilliseconds" );
-    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "g_editorRefreshBudgetMicroseconds" );
+    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "gv_editorRefreshWindowMilliseconds" );
+    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "gv_editorRefreshBudgetMicroseconds" );
     SW_REQUIRE_NOT_NULL( pWindow );
     SW_REQUIRE_NOT_NULL( pBudget );
     // 창은 테스트보다 길게(한 시간), 예산은 가장 작게 — 다시 짓기 한 번이 1 ns 이상을 쓰므로 천 번 안에 반드시 찬다(보통 첫 번에 찬다)

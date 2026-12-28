@@ -166,22 +166,22 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 씬 뷰가 `-g_editorWatchVisualizer` 의 시각화를 켜 두었으면 1 입니다. 패널이나 그 id 의 시각화가 없으면 값을 내지 않습니다. */
+        /** @brief 씬 뷰가 `-gv_editorWatchVisualizer` 의 시각화를 켜 두었으면 1 입니다. 패널이나 그 id 의 시각화가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetVisualizerOn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorViewportClient*         pClient       = findSceneViewClient();
-            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( g_editorWatchVisualizer.get() );
+            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
             if ( pClient == nullptr || pRegistration == nullptr )
                 return false;
             outValue = pClient->getOverlayBars()._visualizerToggles.isOn( *pRegistration ) ? 1.0 : 0.0;
             return true;
         }
 
-        /** @brief `-g_editorWatchVisualizer` 의 시각화가 지난 그리기에 모은 선분 수입니다. 껐으면 0 입니다. 화면 도구(`_pTool`)가 바로 그은 것은 들지 않습니다. */
+        /** @brief `-gv_editorWatchVisualizer` 의 시각화가 지난 그리기에 모은 선분 수입니다. 껐으면 0 입니다. 화면 도구(`_pTool`)가 바로 그은 것은 들지 않습니다. */
         [[nodiscard]] bool tryGetVisualizerSegments( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorViewportClient*         pClient       = findSceneViewClient();
-            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( g_editorWatchVisualizer.get() );
+            const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
             if ( pClient == nullptr || pRegistration == nullptr )
                 return false;
             const vector<uint32>& lineCounts = pClient->getVisualizerDrawList()._gatheredLineCounts;
@@ -195,7 +195,7 @@ namespace sw::editor
             return false; // 아직 그리지 않았다
         }
 
-        /** @brief `-g_editorWatchObject` 이름의 오브젝트에 씬 뷰가 지난 그리기에서 넘긴 빌보드 글리프의 코드 포인트입니다. 쓰레기 문자열이면 0 입니다. */
+        /** @brief `-gv_editorWatchObject` 이름의 오브젝트에 씬 뷰가 지난 그리기에서 넘긴 빌보드 글리프의 코드 포인트입니다. 쓰레기 문자열이면 0 입니다. */
         [[nodiscard]] bool tryGetBillboardIcon( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const uint64                objectID = EditorWatchUtil::findWatchedObjectID();
@@ -227,7 +227,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-g_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
+        /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-gv_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
         [[nodiscard]] bool tryGetHoveredObject( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const EditorViewportToolSubsystem* pTools = findInEditorScope<EditorViewportToolSubsystem>();
@@ -252,15 +252,15 @@ namespace sw::editor
         }
 
         /**
-         * @brief `-g_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
+         * @brief `-gv_editorWatchOverlay` 바의 배치(`SceneViewOverlayLayoutSubsystem` 의 사본)와 이번 실행 위치(씬 뷰 런타임, 씬 뷰가 없으면 nullptr)를 읽습니다. 그 바가 없으면 false 입니다.
          * @details 배치는 씬 뷰 창이 그려지지 않아도(가려진 탭 · 닫힘) 읽힌다 — 명령이 서브시스템을 바로 고친다.
          */
         [[nodiscard]] bool tryGetWatchedOverlay( EditorOverlayBarState& outState, const EditorOverlayBarInstance*& pOutInstance )
         {
-            if ( EditorViewportOverlaysViewModel::findBar( g_editorWatchOverlay.get(), outState ) == false )
+            if ( EditorViewportOverlaysViewModel::findBar( gv_editorWatchOverlay.get(), outState ) == false )
                 return false;
             const EditorViewportClient* pClient = findSceneViewClient();
-            pOutInstance                        = pClient != nullptr ? pClient->getOverlays().findBarInstance( g_editorWatchOverlay.get() ) : nullptr;
+            pOutInstance                        = pClient != nullptr ? pClient->getOverlays().findBarInstance( gv_editorWatchOverlay.get() ) : nullptr;
             return true;
         }
 
@@ -368,12 +368,12 @@ namespace sw::editor
                          &tryGetViewRequested<EditorViewType::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewDrawn, "Editor.SceneViewDrawn", "1 when the Scene panel drew the scene view this UI frame (its tab is in front)",
                          &tryGetSceneViewDrawn, DrawnFrame );
-    SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by g_editorWatchVisualizer",
+    SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
                          &tryGetVisualizerOn, Simulation );
-    SW_AUTOMATION_WATCH( editorVisualizerSegments, "Editor.VisualizerSegments", "Line segments the visualizer named by g_editorWatchVisualizer gathered in the last frame (0 when off)",
+    SW_AUTOMATION_WATCH( editorVisualizerSegments, "Editor.VisualizerSegments", "Line segments the visualizer named by gv_editorWatchVisualizer gathered in the last frame (0 when off)",
                          &tryGetVisualizerSegments, DrawnFrame );
     SW_AUTOMATION_WATCH( editorBillboardIcon, "Editor.BillboardIcon",
-                         "Icon code point the scene view billboard of the object named by g_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
+                         "Icon code point the scene view billboard of the object named by gv_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
                          &tryGetBillboardIcon, DrawnFrame );
     SW_AUTOMATION_WATCH( editorSceneViewOrthographic, "Editor.SceneViewOrthographic", "1 when the scene view uses an orthographic axis view",
                          &tryGetSceneView<&EditorViewportClient::isOrthographicView>, Simulation );
@@ -383,19 +383,19 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorSceneViewHUDSections, "Editor.SceneViewHUDSections", "Debug HUD sections the scene view HUD box drew (0 when the box is off)",
                          &tryGetSceneViewHUDSections, Simulation );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
-                         "AutomationObjectMatch name of the scene view hover against the object named by g_editorWatchObject (None when nothing is hovered)",
+                         "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
                          &tryGetHoveredObject, DrawnFrame ); // 호버는 씬 뷰 UI 프레임의 CPU 레이 피킹이다(`EditorViewportPicker::processHover`)
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
                          &tryGetSelectionOutlineBoxes, DrawnFrame );
-    SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar g_editorWatchOverlay",
+    SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar gv_editorWatchOverlay",
                          &tryGetOverlayDock, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar g_editorWatchOverlay, pixels from the scene view's left",
+    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left",
                          &tryGetOverlayPosition<&float2::_x>, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar g_editorWatchOverlay, pixels from the scene view's top",
+    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar gv_editorWatchOverlay, pixels from the scene view's top",
                          &tryGetOverlayPosition<&float2::_y>, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayVertical, "Editor.OverlayVertical", "1 when the overlay bar g_editorWatchOverlay stacks its items vertically (docked left or right)",
+    SW_AUTOMATION_WATCH( editorOverlayVertical, "Editor.OverlayVertical", "1 when the overlay bar gv_editorWatchOverlay stacks its items vertically (docked left or right)",
                          &tryGetOverlayVertical, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar g_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
+    SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar gv_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
                          &tryGetOverlayFlags, Simulation );
     SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &tryGetGizmoOperation, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",

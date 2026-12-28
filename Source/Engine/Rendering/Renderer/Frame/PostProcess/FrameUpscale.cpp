@@ -1,6 +1,6 @@
 /**
  * @file FrameUpscale.cpp
- * @brief Present 의 FSR 1 업스케일입니다 — 렌더 배율(`g_renderScale`)로 작게 그린 뷰를 선형 블릿 대신 EASU + RCAS 로 출력 크기로 키웁니다(fsr1.hlsl).
+ * @brief Present 의 FSR 1 업스케일입니다 — 렌더 배율(`gv_renderScale`)로 작게 그린 뷰를 선형 블릿 대신 EASU + RCAS 로 출력 크기로 키웁니다(fsr1.hlsl).
  * @details 흐름: 셋업(`prepareUpscale`, 뷰마다 프레임에 한 번)이 키울지 정하고 뷰포트 크기 중간 RT 를 맞춘다. Present 가 렌더 패스를 열기 전에 EASU(풀 크기 원본 →
  *          중간 RT)를 기록하고(`recordUpscaleEasu`), 렌더 패스 안에서 블릿 대신 RCAS(중간 RT → 대상 뷰포트)를 그린다(`drawUpscaleRcas`).
  *          EASU 는 톤맵한 지각 공간 색을 받는다(AMD 권고 — 톤맵 뒤 · UI 앞). 그래서 톤맵 패스가 따로 있고 Present 가 그 결과를 키우는 파이프라인(디퍼드)에서만 쓴다.
@@ -32,7 +32,7 @@ namespace sw
     {
         struct FrameUpscaleInternal
         {
-            /// `g_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
+            /// `gv_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
             static constexpr int32 kUpscalerSpatial = 1;
         };
     } // namespace

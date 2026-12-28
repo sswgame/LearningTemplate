@@ -1,7 +1,7 @@
 /**
  * @file RenderFrameSettings.h
  * @brief 렌더 스레드 · 기록 워커가 한 프레임 동안 읽는 렌더 설정 스위치(개발 · 측정 · 사용자 품질)의 사본입니다.
- * @details 값의 원천은 전역 변수(`-g_…` · 콘솔 · 에디터 · 사용자 설정)이고, 콘솔 · 에디터는 게임 스레드에서 잠금 없이 쓴다. 그래서 렌더 쪽은 변수를 직접 읽지 않는다 —
+ * @details 값의 원천은 전역 변수(`-gv_…` · 콘솔 · 에디터 · 사용자 설정)이고, 콘솔 · 에디터는 게임 스레드에서 잠금 없이 쓴다. 그래서 렌더 쪽은 변수를 직접 읽지 않는다 —
  *          게임 스레드가 패킷을 짓기 시작할 때 한 번 뜬 사본(`capture`)이 패킷에 실려 가고, 렌더러는 그 프레임 동안 그 사본만 본다(`FrameRenderState::_settings`).
  *          콘솔이 값을 바꾼 프레임의 패킷부터 새 값이 들고, 한 프레임 안에서는 패스 · 기록 워커가 모두 같은 값을 본다.
  *          언리얼 콘솔 변수의 렌더 스레드 사본(`GetValueOnRenderThread` — 게임 스레드 값을 렌더 명령으로 넘긴다)과 같은 생각이다.
@@ -45,37 +45,37 @@ namespace sw
     struct RenderFrameSettings
     {
         RenderDiagnosticsPolicy _diagnostics{};                                   ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
-        DisplayOutputDesc       _displayOutput{};                                 ///< 화면 출력 장치 값(`-g_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 엔진 렌더러가 능력에 맞춘 값으로 덮는다)
-        float32                 _upscalerSharpness{ 0.2f };                       ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 변수 정의가 거절한다 — `-g_upscalerSharpness`)
-        float32                 _shadowRadiusThreshold{ 0.01f };                  ///< 방향광 그림자에서 빼는 캐스터의 화면 반지름(NDC 세로) 문턱, 0 끔(`-g_shadowRadiusThreshold`). 언리얼 `r.Shadow.RadiusThreshold` 의 C++ 기본값 0.01
-        float32                 _viewRadiusThreshold{ 0.0f };                     ///< 시점(프리패스 · 불투명)에서 빼는 화면 반지름 문턱, 0 끔(`-g_viewRadiusThreshold`). 유니티 Small-Mesh Screen-Percentage 기본 0
+        DisplayOutputDesc       _displayOutput{};                                 ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 엔진 렌더러가 능력에 맞춘 값으로 덮는다)
+        float32                 _upscalerSharpness{ 0.2f };                       ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 변수 정의가 거절한다 — `-gv_upscalerSharpness`)
+        float32                 _shadowRadiusThreshold{ 0.01f };                  ///< 방향광 그림자에서 빼는 캐스터의 화면 반지름(NDC 세로) 문턱, 0 끔(`-gv_shadowRadiusThreshold`). 언리얼 `r.Shadow.RadiusThreshold` 의 C++ 기본값 0.01
+        float32                 _viewRadiusThreshold{ 0.0f };                     ///< 시점(프리패스 · 불투명)에서 빼는 화면 반지름 문턱, 0 끔(`-gv_viewRadiusThreshold`). 유니티 Small-Mesh Screen-Percentage 기본 0
         uint32                  _shadowMapResolution{ 2048 };                     ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위만 변수가 받는다 — 사용자 설정 graphics.shadowQuality)
         int32                   _postQuality{ 2 };                                ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
         int32                   _upscaler{ 0 };                                   ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
         int32                   _shadowFilter{ 0 };                               ///< 그림자 필터(`ShadowFilterMode` 값 — 범위 밖은 변수 정의가 거절한다, 사용자 설정 graphics.shadowFilter)
-        MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal }; ///< 메시 모프 진단(`-g_meshMorphDebugMode`)
+        MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal }; ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
         AntiAliasingMethod      _antiAliasing{ AntiAliasingMethod::TAA };         ///< 안티에일리어싱 요청(사용자 설정 graphics.antiAliasing). 그리는 방식은 `resolveAntiAliasing` 이 정한다
-        uint8                   _bGPUCulling{ SW_TRUE };                          ///< GPU 컬링 컴퓨트 디스패치(`-g_gpuCulling`)
-        uint8                   _bDrawMerge{ SW_TRUE };                           ///< 연속 배치를 멀티 드로우 하나로 묶기(`-g_drawMerge`)
-        uint8                   _bAliasTransients{ SW_TRUE };                     ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-g_transientAliasing` — 콜백을 묶을 때 계획한다)
-        uint8                   _bAsyncCompute{ SW_TRUE };                        ///< 프레임 패스의 비동기 컴퓨트 큐(`-g_asyncCompute` — 파이프라인을 묶을 때 계획한다)
-        uint8                   _bOcclusionCulling{ SW_FALSE };                   ///< GPU 컬링의 가림 판정(`-g_occlusionCulling`)
-        uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-g_vertexPool`)
-        uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-g_shadowCache`)
-        uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-g_shadowCascadeCulling`)
-        uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-g_virtualShadowMap`, `FrameVirtualShadow::isSupported` · GPU 컬링)
-        uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_TAG_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-g_meshletCulling`)
-        uint8                   _bStrandHair{ SW_TRUE };                          ///< 가닥 머리카락(`StrandHairComponent`)의 시뮬레이션과 그리기(`-g_strandHair`, 컴퓨트 백엔드)
-        uint8                   _bWaterRipple{ SW_TRUE };                         ///< 물 잔물결 층(`WaterWakeComponent` 의 항적 · 물거품, `-g_waterRipple`)
-        uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-g_psoAsync`)
+        uint8                   _bGPUCulling{ SW_TRUE };                          ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
+        uint8                   _bDrawMerge{ SW_TRUE };                           ///< 연속 배치를 멀티 드로우 하나로 묶기(`-gv_drawMerge`)
+        uint8                   _bAliasTransients{ SW_TRUE };                     ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-gv_transientAliasing` — 콜백을 묶을 때 계획한다)
+        uint8                   _bAsyncCompute{ SW_TRUE };                        ///< 프레임 패스의 비동기 컴퓨트 큐(`-gv_asyncCompute` — 파이프라인을 묶을 때 계획한다)
+        uint8                   _bOcclusionCulling{ SW_FALSE };                   ///< GPU 컬링의 가림 판정(`-gv_occlusionCulling`)
+        uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-gv_vertexPool`)
+        uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
+        uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
+        uint8                   _bVirtualShadowMap{ SW_FALSE };                   ///< 방향광의 정적 그림자를 가상 그림자 페이지에 캐시한다(`-gv_virtualShadowMap`, `FrameVirtualShadow::isSupported` · GPU 컬링)
+        uint8                   _bMeshletCulling{ SW_TRUE };                      ///< `MATERIAL_TAG_MESHLET_CULLING` 배치의 주 시점 meshlet 컬링(`-gv_meshletCulling`)
+        uint8                   _bStrandHair{ SW_TRUE };                          ///< 가닥 머리카락(`StrandHairComponent`)의 시뮬레이션과 그리기(`-gv_strandHair`, 컴퓨트 백엔드)
+        uint8                   _bWaterRipple{ SW_TRUE };                         ///< 물 잔물결 층(`WaterWakeComponent` 의 항적 · 물거품, `-gv_waterRipple`)
+        uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
         uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`)
         uint8                   _bDepthOfField{ SW_TRUE };                        ///< 피사계 심도(설정 층이 끄면 끔 — `RenderSettings::isFeatureScaledOff`). 켜져도 렌즈 조리개가 0 이면 돌지 않는다
-        uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-g_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
-        uint8                   _bCloudFarBake{ SW_FALSE };                       ///< 먼 구름 맵(`-g_cloudFarBake`) — 켜면 낮은 시선의 구름을 한 번 구워 다시 읽는다(CloudFarBake 패스)
-        uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-g_rhiImmediateSubmit`, 디버깅용)
-        uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-g_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
-        uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };           ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-g_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
-        uint8                   _bFreezeCulling{ SW_FALSE };                      ///< 주 시점 · 추가 뷰(에디터 씬 뷰)의 컬링 절두체를 붙잡고 가림 판정을 끈다(`-g_freezeCulling`, 언리얼 `FreezeRendering` — 배포는 끔)
+        uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
+        uint8                   _bCloudFarBake{ SW_FALSE };                       ///< 먼 구름 맵(`-gv_cloudFarBake`) — 켜면 낮은 시선의 구름을 한 번 구워 다시 읽는다(CloudFarBake 패스)
+        uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
+        uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
+        uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };           ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
+        uint8                   _bFreezeCulling{ SW_FALSE };                      ///< 주 시점 · 추가 뷰(에디터 씬 뷰)의 컬링 절두체를 붙잡고 가림 판정을 끈다(`-gv_freezeCulling`, 언리얼 `FreezeRendering` — 배포는 끔)
 
         /**
          * @brief 이 프레임에 그릴 안티에일리어싱입니다. TAA 를 골랐는데 파이프라인에 지터 패스가 없으면(@p bPipelineHasTemporalPass 거짓, 모바일 · 2D) FXAA 입니다.

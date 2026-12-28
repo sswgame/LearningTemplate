@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/survival_horror/survival_horror_slice.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.survival_horror.survival_horror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="survivalhorror"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>
 	<Expect watch="SurvivalHorror.Items" equals="0"/>
 	<Expect watch="SurvivalHorror.Monsters" equals="1"/>

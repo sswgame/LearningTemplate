@@ -254,8 +254,8 @@ namespace sw
             /**
              * @brief `-key` 처럼 값 없이 적을 수 있는 인자인지 확인합니다.
              * @details 그럴 수 있는 것은 bool 뿐입니다. 값 없는 `-dx12` 는 "true" 라는 뜻이 되지만, 값 없는 `-W` 나
-             *          `-g_stressTestMeshes` 에는 그런 뜻이 없습니다. 판단은 타입이 합니다(별도 칸을 두지 않습니다) — 값을 빠뜨린
-             *          `-g_stressTestMeshes` 를 받아 주면 int32 항목에 bool 이 들어가고, `readValue` 의 `get_if<int32>` 가 nullptr 을
+             *          `-gv_stressTestMeshes` 에는 그런 뜻이 없습니다. 판단은 타입이 합니다(별도 칸을 두지 않습니다) — 값을 빠뜨린
+             *          `-gv_stressTestMeshes` 를 받아 주면 int32 항목에 bool 이 들어가고, `readValue` 의 `get_if<int32>` 가 nullptr 을
              *          반환해 경고 한 줄 없이 아무 일도 일어나지 않습니다.
              */
             bool isFlagArgument() const { return std::holds_alternative<bool>( _valueSample ); }
@@ -296,7 +296,7 @@ namespace sw
          * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionAutoRegister` 사슬)를 붙입니다.
          * @details 핵심 표의 등록 순서는 그 파일의 줄 순서이고, `CommandLineArgument` 열거 멤버도 같은 파일에서 같은 순서로 만들어집니다.
          *          그래서 열거값이 곧 `_arguments` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
-         *          만들지도 해시하지도 않습니다. 층이 올린 인자는 그 뒤에 붙고 철자로 찾는다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `g_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
+         *          만들지도 해시하지도 않습니다. 층이 올린 인자는 그 뒤에 붙고 철자로 찾는다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `gv_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
          *          `addArgument` 로 넣어 둔 커스텀 인자는 함께 사라집니다.
          */
         void initialize();
@@ -397,7 +397,7 @@ namespace sw
          * @brief 그 인자가 커맨드라인에 실제로 적혔는지 반환합니다.
          * @details `getArgument` 로는 알 수 없습니다. 기본값이 있는 인자는 적지 않아도 true 를 반환하기 때문입니다. "설정 파일
          *          기본값보다 커맨드라인이 우선" 같은 판단에는 이 함수가 필요합니다(안 그러면 `EngineConfig` 의 백엔드 기본값이
-         *          `-g_rhiBackend` 를 조용히 덮어씁니다).
+         *          `-gv_rhiBackend` 를 조용히 덮어씁니다).
          */
         bool isArgumentProvided( string_view key ) const;
 
@@ -440,7 +440,7 @@ namespace sw
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
          * @details 사용자 설정의 무인 자리(`UserSettingsSubsystem`) · 사용자 데이터 뿌리 격리(`AutomationUserDataSubsystem`) · 어서트 대화상자 · 스플래시가 같은 판정을 쓴다(언리얼 `FApp::IsUnattended`).
          *          `-unattended` 말고는 인자가 `CommandLineRunMode::Unattended` 로 스스로 밝힌다(`-scenario`) — 핵심 표가 위 층의 인자를 모른다.
-         *          전역 변수로 켜는 실행(`-g_profileFrames`)을 사람 없이 돌리는 쪽은 `-unattended` 를 함께 준다(에디터 Test Runner 의 자식 실행처럼).
+         *          전역 변수로 켜는 실행(`-gv_profileFrames`)을 사람 없이 돌리는 쪽은 `-unattended` 를 함께 준다(에디터 Test Runner 의 자식 실행처럼).
          *          변수 이름으로 따로 가르지 않는다 — 이름을 바꾸면 판정이 조용히 빠졌다. 창을 화면 밖에 그리는 판정(`MainWindowSubsystem::shouldRenderOffScreen`)은 `-unattended` 만 본다.
          */
         bool isAutomatedRun() const;
@@ -466,7 +466,7 @@ namespace sw
         void assertRegistrationOrder( CommandLineArgument expected, const utf8* pName ) const;
 
         /**
-         * @brief 아직 등록된 인자가 없어 보류해 둔 `g_` 값을 찾습니다.
+         * @brief 아직 등록된 인자가 없어 보류해 둔 `gv_` 값을 찾습니다.
          * @details 커맨드라인은 모듈(EditorModule · SWGame)이 로드되기 전에 파싱됩니다. 그래서 모듈이 선언하는 전역 변수의
          *          값은 파싱 시점에 갈 곳이 없습니다. 버리는 대신 여기에 남겨 두고, 모듈이 나중에 등록할 때
          *          `GlobalVariableManager` 가 꺼내 씁니다.
@@ -481,12 +481,12 @@ namespace sw
         bool isGlobalVariableProvided( string_view name ) const;
         /**
          * @brief 자동화 단계의 `<Launch>` 변수 이름을 그 단계의 명령줄로 둡니다 — `isGlobalVariableProvided` 가 참이 되어, 게임을 다시 세울 때의 사용자 설정 적용이 그 값을 덮지 않는다.
-         * @details 체인의 둘째 단계부터는 `<Launch>` 를 실행 중에 걸므로 명령줄 표에 없다. 표시하지 않으면 설정에 묶인 변수(`g_displayOutput` — display.hdr)가 재시작에서 설정 기본값으로 돌아간다
+         * @details 체인의 둘째 단계부터는 `<Launch>` 를 실행 중에 걸므로 명령줄 표에 없다. 표시하지 않으면 설정에 묶인 변수(`gv_displayOutput` — display.hdr)가 재시작에서 설정 기본값으로 돌아간다
          *          (언리얼 콘솔 변수의 SetByCommandline 이 SetByGameSetting 을 이기는 것과 같은 순서). 단계마다 통째로 바꾼다 — 빈 목록이면 지운다.
          */
         void setStageGlobalVariables( vector<string> names ) { _stageGlobalList = std::move( names ); }
 
-        /** @brief 보류 중인 `g_` 키 이름을 모두 반환합니다(오타 진단용). */
+        /** @brief 보류 중인 `gv_` 키 이름을 모두 반환합니다(오타 진단용). */
         vector<string> collectPendingGlobalNames() const;
 
         /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로, `@파일` 은 그 안의 줄로 펼친 것)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
@@ -503,7 +503,7 @@ namespace sw
 
     private:
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
-        static constexpr const utf8* kGlobalVariablePrefix = "g_";
+        static constexpr const utf8* kGlobalVariablePrefix = "gv_";
         /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */
         template <typename TChar>
         void parseArgv( int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder );
@@ -543,7 +543,7 @@ namespace sw
         vector<ArgumentRecord> _arguments;
         /** @brief 명령줄 철자 → `_arguments` 인덱스입니다. 기본 해시가 transparent 라 string_view 로 할당 없이 조회됩니다. */
         unordered_map<string, uint32> _argumentMap;
-        /** @brief 등록된 인자가 없어 보류해 둔 `g_` 키 → 값입니다. 모듈이 나중에 선언할 때 꺼내 씁니다. */
+        /** @brief 등록된 인자가 없어 보류해 둔 `gv_` 키 → 값입니다. 모듈이 나중에 선언할 때 꺼내 씁니다. */
         unordered_map<string, string> _pendingGlobalMap;
         /** @brief `parse` 가 받은 원본 인자입니다(`getOriginalArguments`). `initialize` 가 비웁니다. */
         vector<string> _originalArguments;

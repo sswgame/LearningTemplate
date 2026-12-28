@@ -250,7 +250,7 @@ namespace sw::editor
                                "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
                                MaterialPanel, &MaterialPanel::tryGetPreviewRedMinusBlue, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
-                               "1 when the document open in the Material panel is g_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
+                               "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
                                MaterialPanel, &EditorPreviewPanel::tryGetDocumentIsWatchAsset, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialSwitchPending, "Editor.MaterialSwitchPending",
                                "1 while the Material panel waits for the 'unsaved changes, switch anyway?' answer - the new document is not opened until then",

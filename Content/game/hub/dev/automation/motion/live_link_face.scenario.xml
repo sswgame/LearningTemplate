@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/motion/live_link_face.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.motion.live_link_face" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:4fe8b05a2c6d41978d13f7a96ec0b25d"/>
+	<Launch variable="gv_firstScene" value="guid:4fe8b05a2c6d41978d13f7a96ec0b25d"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0" timeoutFrames="60"/>
 

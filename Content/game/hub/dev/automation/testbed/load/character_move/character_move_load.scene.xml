@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="CharacterMoveLoad">
-	<!-- 캐릭터 이동 부하 시나리오(load/character_move)의 무대 — 70 m 바닥(Static 강체 + 메시). 캐릭터는 벤치가 crowd_walker 프리팹을 규모만큼 1 m 격자로 세운다(-g_stressTestPrefab).
+	<!-- 캐릭터 이동 부하 시나리오(load/character_move)의 무대 — 70 m 바닥(Static 강체 + 메시). 캐릭터는 벤치가 crowd_walker 프리팹을 규모만큼 1 m 격자로 세운다(-gv_stressTestPrefab).
 	     벤치가 발을 y 0 에 세우므로 처음 스텝에 바닥에 묻히지 않게 바닥 윗면을 5 cm 내렸다. 빛은 벤치가 세운다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

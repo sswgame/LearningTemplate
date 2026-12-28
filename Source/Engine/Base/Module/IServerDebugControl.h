@@ -1,6 +1,6 @@
 /**
  * @file IServerDebugControl.h
- * @brief 전용 서버의 개발 조종 — 개발 콘솔(표준 입력의 개발 명령 · g_*), 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행 S3), 일시정지 · 한 걸음(`pause` · `resume` · `step [N]`), 틱 상한 종료.
+ * @brief 전용 서버의 개발 조종 — 개발 콘솔(표준 입력의 개발 명령 · gv_*), 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행 S3), 일시정지 · 한 걸음(`pause` · `resume` · `step [N]`), 틱 상한 종료.
  * @details `ServerApp` 이 호스트 서브시스템 `DevConsole` · `DebugChannel` 로 세우고 내리는 협력 객체다(관리 채널 `ServerAdminChannel` 과 같은 자리 — 언리얼 전용 서버의
  *          `-pause` · 원격 콘솔과 같은 쓰임). 지금 틱 번호는 세울 때 받은 델리게이트로 묻는다 — 서버 루프를 모른다.
  *          창구는 배포도 보는 여기에, 구현(`Dev/Tools/Host/ServerDebugControl.cpp` — 개발 콘솔을 쓴다)은 DevTools.dll 에만 있다. 만드는 것은 호스트 개발 계층이다
@@ -27,11 +27,11 @@ namespace sw
 
         /** @brief 표준 입력 `help` 에 덧붙일 글입니다(루프 명령 · 개발 명령). */
         virtual const utf8* getHelpSuffix() const = 0;
-        /** @brief 개발 콘솔을 세웁니다(호스트 서브시스템 `DevConsole`). `-g_serverStartPaused` 면 첫 틱 전에 멈춥니다. */
+        /** @brief 개발 콘솔을 세웁니다(호스트 서브시스템 `DevConsole`). `-gv_serverStartPaused` 면 첫 틱 전에 멈춥니다. */
         virtual void startConsole() = 0;
         /** @brief 개발 콘솔을 지웁니다. 채널을 먼저 닫는다(채널이 콘솔을 부른다). */
         virtual void stopConsole() = 0;
-        /** @brief 디버그 채널을 엽니다(`-g_debugChannelPort` 가 0 이면 아무 일도 하지 않는다). 개발 콘솔 뒤에 연다. 열려고 했는데 못 열면 false 입니다(기동 실패). */
+        /** @brief 디버그 채널을 엽니다(`-gv_debugChannelPort` 가 0 이면 아무 일도 하지 않는다). 개발 콘솔 뒤에 연다. 열려고 했는데 못 열면 false 입니다(기동 실패). */
         [[nodiscard]] virtual bool startChannel() = 0;
         /** @brief 채널을 닫습니다. 열지 않았어도 됩니다. */
         virtual void stopChannel() = 0;
@@ -42,7 +42,7 @@ namespace sw
         /** @brief 게임 틱을 돌지 않고 기다려야 하면 true 입니다(멈췄고 남은 `step` 이 없다). */
         virtual bool isHoldingTick() const = 0;
         virtual bool isPaused() const      = 0;
-        /** @brief 틱 하나를 끝냈습니다. 멈춘 채 `step` 으로 돈 틱이면 남은 수를 줄이고, 다 돌았으면 알립니다. 틱 상한(`-g_serverExitAfterTicks`)에 닿았으면 종료를 요청합니다. */
+        /** @brief 틱 하나를 끝냈습니다. 멈춘 채 `step` 으로 돈 틱이면 남은 수를 줄이고, 다 돌았으면 알립니다. 틱 상한(`-gv_serverExitAfterTicks`)에 닿았으면 종료를 요청합니다. */
         virtual void onTickFinished() = 0;
     };
 } // namespace sw

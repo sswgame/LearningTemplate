@@ -10,8 +10,8 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_rules.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_rules" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starskirmish"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 
 	<!-- ① 전장의 안개 -->
 	<WaitUntil watch="Skirmish.VisibleEnemyCount" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->

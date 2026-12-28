@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_chain.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.chain" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="cloudstep"/>
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<AdvanceSimulation frames="30"/>
 	<!-- 시작 자리는 두들기기 블록 바로 밑이라 머리가 걸린다. 옆으로 비켜 선다. -->

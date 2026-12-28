@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   좀비 물결 생존 미니게임(maps/survival_horde) — 입력 층(가상 키) → 플레이어 조종자 → 폰의 의도 버튼 → SurvivorMeleeComponent · InteractorComponent 로 판이 진행되는지 값으로 본다.
-  ① 발차기로 다리를 떼고 휘둘러 머리를 뗀다 ② 잔혹 설정(g_gore)을 끄면 다리가 부서져도 몸은 온전하다 ③ 나무를 주워 벽을 세운다 ④ 둘째 물결을 다 쓰러뜨리면 셋째 물결이 온다 ⑤ 걸어 나가 물려 쓰러지면 시작 자리에서 다시다.
+  ① 발차기로 다리를 떼고 휘둘러 머리를 뗀다 ② 잔혹 설정(gv_gore)을 끄면 다리가 부서져도 몸은 온전하다 ③ 나무를 주워 벽을 세운다 ④ 둘째 물결을 다 쓰러뜨리면 셋째 물결이 온다 ⑤ 걸어 나가 물려 쓰러지면 시작 자리에서 다시다.
   실행: App -scenario=dev/game/automation/survival_horde/survival_minigame.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.survival_horde.survival_minigame" fixedDelta="0.0166667" timeoutFrames="14400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="survivalhorde"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.Property" target="WallSite" key="MeshComponent._meshID" isAsset="guid:5b4560309fe82856ae01bf72baf9a9d9"/>
 	<Expect watch="Object.Property" target="SpikeTrap" key="MeshComponent._meshID" isAsset="guid:0277bc7cbce3128981d31e416b6c64f0"/>
@@ -39,7 +39,7 @@
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Shambler" equals="2"/>
 
 	<!-- ② 잔혹 설정 끔: 다리는 부서지되(기어 옴) 떨어지지 않는다 -->
-	<Variable name="g_gore" value="0"/>
+	<Variable name="gv_gore" value="0"/>
 	<WaitUntil watch="Survival.CanStrike" target="Player" equals="1" timeoutFrames="60"/>
 	<Tap slot="Key.K" hold="1"/>
 	<WaitUntil watch="Object.Property" target="Straggler" key="InfectedComponent._legDamageTaken" equals="40" timeoutFrames="30"/>

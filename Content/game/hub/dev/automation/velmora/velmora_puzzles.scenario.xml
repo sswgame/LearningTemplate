@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_puzzles.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_puzzles" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="velmora"/>
+	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<!-- 동쪽 고사리숲으로 걷고 남쪽 출발 자리(12,-4)를 밟은 뒤 북쪽 끝(12,4)까지 3 초 안에 달린다 -->
 	<ActionAxis name="Move" x="1" holdTime="2"/>

@@ -1,6 +1,6 @@
 /**
  * @file CaptureReadiness.h
- * @brief 지금 읽으면 다 그려진 그림인지 정하는 한 곳입니다 — 모든 캡처(시나리오 `<Screenshot>` · `-g_screenshotStableFrames` · 화면 밖 캡처 `SceneCapture`)가 이 판정만 씁니다.
+ * @brief 지금 읽으면 다 그려진 그림인지 정하는 한 곳입니다 — 모든 캡처(시나리오 `<Screenshot>` · `-gv_screenshotStableFrames` · 화면 밖 캡처 `SceneCapture`)가 이 판정만 씁니다.
  * @details 판정은 두 쪽의 남은 일입니다. 씬 쪽(게임 스레드): 읽거나 애니메이션을 기다리거나 디더로 나타나는 중인 메시, 메시를 기다리는 내비메시, 읽거나 올리는 중인 텍스처.
  *          렌더 쪽: 렌더러가 지난 프레임에 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치(`FrameRenderer::getLastPendingPSOBatchCount`).
  *          만들지 못해 버린 배치는 기다려도 그려지지 않으므로 남은 일이 아니라 실패다 — 그림을 남기는 쪽(`SceneCapture` · 에디터 썸네일)은 읽기 전에 `countFailedBatches` 로 가른다.

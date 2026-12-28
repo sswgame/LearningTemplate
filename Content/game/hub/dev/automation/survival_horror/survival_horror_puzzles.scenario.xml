@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/survival_horror/survival_horror_puzzles.scenario.xml -unattended
 -->
 <Scenario name="game.survival_horror.survival_horror_puzzles" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="survivalhorror"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>
 	<Action name="SurvivalHorror.Use"/>
 	<WaitUntil watch="SurvivalHorror.HasItem" key="keyRed" equals="1" timeoutFrames="10"/>

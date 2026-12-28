@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_greet.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_greet" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="velmora"/>
+	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<!-- 곁에 아무도 없는 자리의 쓰기는 말을 걸지 않는다 -->
 	<Action name="Velmora.Use"/>

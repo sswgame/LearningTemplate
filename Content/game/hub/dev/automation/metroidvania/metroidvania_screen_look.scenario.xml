@@ -5,13 +5,13 @@
   실행: App -scenario=dev/game/automation/metroidvania/metroidvania_screen_look.scenario.xml -unattended
 -->
 <Scenario name="game.metroidvania.metroidvania_screen_look" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="metroidvania"/>
-	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="gv_firstMinigame" value="metroidvania"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- 쉼터 안 -->
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="look_hall.ppm"/>
 	<DevCommand line="object.active RestHallPixels 0"/>
@@ -22,19 +22,19 @@
 	<Screenshot file="look_hall_bright.ppm"/>
 	<DevCommand line="object.active LanternSight 1"/>
 	<DevCommand line="object.active RestHallPixels 1"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<!-- 쉼터를 벗어난다 -->
 	<Press slot="Key.D"/>
 	<WaitUntil watch="Metroidvania.PlayerX" atLeast="7.8" timeoutFrames="300"/>
 	<Release slot="Key.D"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="look_outside.ppm"/>
 	<DevCommand line="object.active RestHallPixels 0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="look_outside_off.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="look_hall.ppm" second="look_hall_plain.ppm" region="0,0,1,1" minDiffering="0.02"/>
 	<ExpectImagesDiffer first="look_hall_plain.ppm" second="look_hall_bright.ppm" region="0,0,1,1" minDiffering="0.2"/>

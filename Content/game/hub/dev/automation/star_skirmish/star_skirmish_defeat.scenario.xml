@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_defeat.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_defeat" fixedDelta="0.0166667" timeoutFrames="4200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starskirmish"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.OwnedBuildingCount" equals="1" timeoutFrames="120"/>
 	<DevCommand line="skirmish.spawnEnemy tank 17 8"/>
 	<DevCommand line="skirmish.spawnEnemy tank 17 10"/>

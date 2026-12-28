@@ -1,18 +1,18 @@
 /**
  * @file EditorUICaptureSubsystem.h
  * @brief 에디터 UI 전체(메인 창의 ImGui 패널 + 멀티 뷰포트 플로팅 창)를 오프스크린 텍스처에 다시 그려 PNG 로 저장합니다.
- * @details `-g_screenshot` 은 게임 뷰(Present 결과)만 담고 에디터 UI 는 담지 못한다. 창을 전경으로 올려 화면을 복사하는 방식은 사용자 화면을 훔치고
+ * @details `-gv_screenshot` 은 게임 뷰(Present 결과)만 담고 에디터 UI 는 담지 못한다. 창을 전경으로 올려 화면을 복사하는 방식은 사용자 화면을 훔치고
  *          다른 창이 섞인다. 그래서 렌더 스레드가 그 프레임의 최종 ImGui 그리기 목록(모든 뷰포트를 화면 좌표로 합친 것)을 백버퍼와 같은 포맷의
  *          렌더 타깃에 한 번 더 그리고, endFrame 뒤에 읽어 파일로 쓴다. 네 백엔드가 같은 ImGui 렌더러 백엔드로 같은 목록을 그리므로 결과가 같고, 창 위치 · 가림 ·
  *          포커스와 무관하다. 언리얼의 `FScreenshotRequest`(UI 포함 스크린샷)와 Slate 위젯 리플렉터 캡처, 유니티의 `ScreenCapture` 에 해당한다.
  *
- *          흐름: 시나리오 단계(`CaptureEditorUI`)나 `-g_screenshotEditor` 가 `request` → UI 스레드가 ImGui 를 닫은 뒤 `takeJob`(창 잘림 지표를 이때 측정한다) →
+ *          흐름: 시나리오 단계(`CaptureEditorUI`)나 `-gv_screenshotEditor` 가 `request` → UI 스레드가 ImGui 를 닫은 뒤 `takeJob`(창 잘림 지표를 이때 측정한다) →
  *          스냅샷이 합본을 복사 → 렌더 스레드 `renderJob`(present 훅) → `finishJob`(postPresent, GPU 를 기다려 읽는다) → `findResult`.
  *          그 장의 화면은 그 프레임에만 있어 GPU 읽기는 렌더 스레드가 그 자리에서 하고, 그 뒤의 CPU 일(RGBA 로 풀기 · 행 뒤집기 · 마젠타 비율 · PNG 쓰기)은 모두 워커가 한다.
  *          `finishJob` 이 읽은 바이트를 쓸 목록에 넣고 다음 UI 프레임의 `takeJob` 이 워커에 넘긴다(워커 제출은 에디터 서비스 범위가 있는 UI 스레드에서만 된다).
  *          마젠타 비율은 워커가 낸다(`EditorUICaptureResult::_pMagentaFraction`). 시나리오는 판정을 끝(`<Pass/>`)으로 미루고(`IAutomationStepContext::deferExpectAtMost`)
  *          파일 쓰기가 끝나기를 거기서만 기다린다(`isWritingFiles`, `SW_AUTOMATION_BLOCKER`).
- *          `-g_screenshotEditor` 의 끝 알림(`-g_screenshotQuit` 이 앱을 끝낸다)은 워커가 파일을 쓴 뒤 개발 도구의 장부(`StartupCaptureSubsystem`)에 직접 한다.
+ *          `-gv_screenshotEditor` 의 끝 알림(`-gv_screenshotQuit` 이 앱을 끝낸다)은 워커가 파일을 쓴 뒤 개발 도구의 장부(`StartupCaptureSubsystem`)에 직접 한다.
  *          주의: 읽기는 GPU 를 기다린다. 캡처하는 프레임만 그렇고, 요청이 없으면 아무 일도 하지 않는다.
  *          행 순서는 네 백엔드가 같다(0 행이 위) — RHI 렌더러가 그리고 GL 도 FBO 의 클립 원점을 위로 둔다.
  */
@@ -56,7 +56,7 @@ namespace sw::editor
         uint32         _clippedWindowCount{ 0 };       ///< 내용이 창보다 큰데 그 방향 스크롤바가 없는 창 수입니다(내용이 잘려 보이지 않는다)
         uint32         _windowCount{ 0 };              ///< 그린 창 수(자식 창 포함)
         vector<uint64> _excludedTextures{};            ///< 다시 그리지 않을 ImGui 텍스처 ID(`EditorUICaptureSubsystem::setTextureExcluded` — 게임 뷰 위 개발 겹치기). `takeJob` 이 넣은 사본이다
-        bool           _bFromStartupArgument{ false }; ///< `-g_screenshotEditor` 가 요청한 건이다(`-g_screenshotQuit` 이 이 건의 결과로 앱을 끝낸다).
+        bool           _bFromStartupArgument{ false }; ///< `-gv_screenshotEditor` 가 요청한 건이다(`-gv_screenshotQuit` 이 이 건의 결과로 앱을 끝낸다).
     };
 
     /** @struct EditorUICaptureResult @brief 캡처 한 건의 결과입니다. */
@@ -80,7 +80,7 @@ namespace sw::editor
         vector<uint8>                       _bytes{};  ///< GPU 에서 읽은 그대로의 바이트(백버퍼 포맷)
         RHITextureMipSpan                   _layout{}; ///< `_bytes` 의 크기 · 행 간격(`_pData` 는 비운다 - 워커는 `_bytes` 로 읽는다)
         shared_ptr<AutomationDeferredValue> _pMagentaFraction{};
-        StartupCaptureSubsystem*            _pStartupCapture{ nullptr }; ///< `-g_screenshotEditor` 건이면 다 쓴 뒤 알릴 시작 인자 사진 장부(UI 스레드가 넘길 때 찾는다)
+        StartupCaptureSubsystem*            _pStartupCapture{ nullptr }; ///< `-gv_screenshotEditor` 건이면 다 쓴 뒤 알릴 시작 인자 사진 장부(UI 스레드가 넘길 때 찾는다)
         RHIFormat                           _format{ RHIFormat::R8G8B8A8_UNORM };
     };
 
@@ -101,7 +101,7 @@ namespace sw::editor
         uint32 request( const AbsolutePath& path );
         /**
          * @brief ImGui 를 닫은 직후(`ImGui::Render` 뒤) 부릅니다. 이번 프레임에 찍을 요청이 있으면 꺼내 잘림 지표를 재고 true 입니다.
-         * @details `-g_screenshotEditor` 의 대기 프레임도 여기서 센다.
+         * @details `-gv_screenshotEditor` 의 대기 프레임도 여기서 센다.
          */
         bool takeJob( EditorUICaptureJob& outJob );
         /** @brief @p ticket 의 결과가 나왔으면 true 와 결과입니다. */
@@ -142,7 +142,7 @@ namespace sw::editor
         EditorUICaptureJob                           _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
         RHITextureSlot                               _texture{};                                            ///< 렌더 스레드 전용
         IDAllocator<uint32>                          _ticketAllocator{};
-        uint32                                       _uiFrameCount{ 0 };     ///< `-g_screenshotEditor` 대기 프레임 수
+        uint32                                       _uiFrameCount{ 0 };     ///< `-gv_screenshotEditor` 대기 프레임 수
         uint8                                        _bRendered{ SW_FALSE }; ///< 렌더 스레드 전용
         uint8                                        _bGlobalRequested{ SW_FALSE };
     };

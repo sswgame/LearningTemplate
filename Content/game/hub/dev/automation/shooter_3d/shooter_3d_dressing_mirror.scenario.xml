@@ -4,17 +4,17 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_dressing_mirror.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_dressing_mirror" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="shooter_3d_dressing_mirror_on.ppm"/>
 	<DevCommand line="object.active DressingMirror 0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="shooter_3d_dressing_mirror_off.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="shooter_3d_dressing_mirror_on.ppm" second="shooter_3d_dressing_mirror_off.ppm" region="0,0,1,1" minDiffering="0.01"/>
 	<Pass/>

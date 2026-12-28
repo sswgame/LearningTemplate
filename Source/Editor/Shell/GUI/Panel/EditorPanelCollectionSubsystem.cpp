@@ -85,7 +85,7 @@ namespace sw::editor
                 { return entry._pRegistration == pRegistration && entry._pInstance != nullptr; } );
             }
 
-            /** @brief 감시 값이 읽는 칸입니다 — `-g_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
+            /** @brief 감시 값이 읽는 칸입니다 — `-gv_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
             ENUM()
             enum class PanelTimeField : uint8
             {
@@ -94,7 +94,7 @@ namespace sw::editor
                 SkippedGatherCount,
             };
 
-            /** @brief 감시 대상 패널(`-g_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
+            /** @brief 감시 대상 패널(`-gv_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
             template <PanelTimeField kField>
             [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -126,7 +126,7 @@ namespace sw::editor
             [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                if ( pPanels == nullptr || g_editorWatchPanel.get().empty() )
+                if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
                 return true;
@@ -149,8 +149,8 @@ namespace sw::editor
         };
     } // namespace
 
-    // `-g_editorPanelTimes=N` — N 프레임 동안 패널마다 그리기 시간을 모아 한 번 찍는다(평균 · 최대 us, 큰 순). 프로파일러 구간 `GT.Editor.panel.<id>` 와 달리 gather 몫과 최대를 함께 찍는다.
-    SW_TEST_GLOBAL_VARIABLE( int32, g_editorPanelTimes, 0, "N 프레임 동안 에디터 패널마다 그리기 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
+    // `-gv_editorPanelTimes=N` — N 프레임 동안 패널마다 그리기 시간을 모아 한 번 찍는다(평균 · 최대 us, 큰 순). 프로파일러 구간 `GT.Editor.panel.<id>` 와 달리 gather 몫과 최대를 함께 찍는다.
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_editorPanelTimes, 0, "N 프레임 동안 에디터 패널마다 그리기 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
 
     EditorPanelCollectionSubsystem::EditorPanelCollectionSubsystem()
         : _panels{}
@@ -372,8 +372,8 @@ namespace sw::editor
 
     void EditorPanelCollectionSubsystem::drawOpenPanels()
     {
-        const bool bReportTimed = g_editorPanelTimes > 0 && _bPanelTimesReported == false;
-        const bool bWatchTimed  = g_editorWatchPanel.get().empty() == false;
+        const bool bReportTimed = gv_editorPanelTimes > 0 && _bPanelTimesReported == false;
+        const bool bWatchTimed  = gv_editorWatchPanel.get().empty() == false;
         const bool bTimed       = bReportTimed || bWatchTimed;
         uint64     panelsDrawNanos{ 0 };
         for ( EditorPanelEntry& entry : _panels )
@@ -406,7 +406,7 @@ namespace sw::editor
         }
         if ( bTimed )
             _lastPanelsDrawNanos = panelsDrawNanos;
-        if ( bReportTimed && ++_panelTimeFrameCount >= static_cast<uint32>( g_editorPanelTimes ) )
+        if ( bReportTimed && ++_panelTimeFrameCount >= static_cast<uint32>( gv_editorPanelTimes ) )
             reportPanelTimes();
         updateFocusedCommandStack();
         // 그린 뒤에 본다 — 이번 프레임의 편집 · 상호작용 구간이 끝난 상태로 사본을 모은다(감사 E-1)
@@ -449,7 +449,7 @@ namespace sw::editor
 
     bool EditorPanelCollectionSubsystem::findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
     {
-        const string watchedID = g_editorWatchPanel.get();
+        const string watchedID = gv_editorWatchPanel.get();
         for ( const EditorPanelEntry& entry : _panels )
         {
             const bool bWatchedOpen = entry._id == watchedID && entry._pInstance != nullptr && entry._pInstance->isOpen();
@@ -589,15 +589,15 @@ namespace sw::editor
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPanelRegistration )
 
-    SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by g_editorWatchPanel took to draw last frame (gather included)",
+    SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
                          &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::DrawMicroseconds>, Simulation );
-    SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by g_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
+    SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by gv_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
                          &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::GatherMicroseconds>, Simulation );
-    SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by g_editorWatchPanel skipped because its view model generation did not change",
+    SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by gv_editorWatchPanel skipped because its view model generation did not change",
                          &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::SkippedGatherCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelCreateMs, "Editor.PanelCreateMs", "Milliseconds the editor spent creating every registered panel (closed ones included) the last time it synced the panel list",
                          &EditorPanelCollectionSubsystemInternal::tryGetPanelCreate, Simulation );
-    SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while g_editorWatchPanel is set)",
+    SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
                          &EditorPanelCollectionSubsystemInternal::tryGetPanelsDraw, Simulation );
 
     SW_AUTOMATION_WATCH( editorAutosaveDocumentCopyCount, "Editor.AutosaveDocumentCopyCount", "Document autosave copies the writer finished this session",

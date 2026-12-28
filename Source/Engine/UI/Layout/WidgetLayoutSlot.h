@@ -48,7 +48,7 @@ namespace sw
 
     /**
      * @brief 화면 · 뷰포트에 겹치는 HUD 를 붙이는 모서리입니다(Godot `Control.LayoutPreset` 의 모서리 넷).
-     * @details 값은 `( bBottom ? 2 : 0 ) + ( bRight ? 1 : 0 )` 이다. 설정 선택지 · 전역 변수(`g_debugHUDCorner`)가 이 번호를 저장하니 차례를 바꾸지 않는다.
+     * @details 값은 `( bBottom ? 2 : 0 ) + ( bRight ? 1 : 0 )` 이다. 설정 선택지 · 전역 변수(`gv_debugHUDCorner`)가 이 번호를 저장하니 차례를 바꾸지 않는다.
      */
     ENUM()
     enum class UICorner : uint8

@@ -25,8 +25,8 @@
 
 namespace sw
 {
-    SW_GLOBAL_VARIABLE( bool, g_autoRenderScale, false,
-                        "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (g_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
+    SW_GLOBAL_VARIABLE( bool, gv_autoRenderScale, false,
+                        "자동 렌더 배율 — GPU 프레임 시간이 예산을 깨면 주 시점 렌더 배율을 한 단계씩 내리고 여유가 오래 가면 올린다 (gv_renderScale 에 곱해진다, 값은 EngineConfig _render._autoRenderScale)" );
 
     RenderPacketViewSetup::RenderPacketViewSetup()
         : _renderViewScheduler{ nullptr }
@@ -91,7 +91,7 @@ namespace sw
 
     float32 RenderPacketViewSetup::computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer )
     {
-        if ( g_autoRenderScale == false )
+        if ( gv_autoRenderScale == false )
         {
             if ( _bAutoRenderScaleActive )
             {
@@ -124,9 +124,9 @@ namespace sw
         const GPUFrameTimer& clock = pFrameRenderer->getGPUFrameTimer();
         if ( _dynamicResolutionController->applyTimerState( clock.getState() ) == false )
         {
-            SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "g_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
+            SW_LOG_ERROR_ID( "RenderPacketBuilder.AutoRenderScaleNoGPUTimestamps", "gv_autoRenderScale is on but the device has no GPU timestamps - auto render scale is turned off" );
             _bAutoRenderScaleActive = SW_FALSE;
-            g_autoRenderScale       = false;
+            gv_autoRenderScale      = false;
             return 1.0f;
         }
         const float32 before = _dynamicResolutionController->getScale();
@@ -200,7 +200,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPacketBuilder.ActiveSceneNoUsable", "Active scene '%#' has no usable camera - the main view is not drawn", activeScene.getName() );
             _bMissingCameraReported = SW_TRUE;
         }
-        // 보기 모드는 뷰마다다 — 씬 뷰(호스트 타깃 뷰든 주 출력이든)는 씬 뷰 툴바의 모드, 게임 화면은 주 출력 모드(-g_viewMode, 기본 Lit).
+        // 보기 모드는 뷰마다다 — 씬 뷰(호스트 타깃 뷰든 주 출력이든)는 씬 뷰 툴바의 모드, 게임 화면은 주 출력 모드(-gv_viewMode, 기본 Lit).
         const RenderViewMode sceneViewMode = pFrameRenderer != nullptr ? pFrameRenderer->getSceneViewMode() : RenderViewMode::Lit;
         packet._mainView._viewMode         = bSceneMain ? sceneViewMode : ( pFrameRenderer != nullptr ? pFrameRenderer->getViewMode() : RenderViewMode::Lit );
 

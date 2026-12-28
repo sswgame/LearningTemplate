@@ -8,8 +8,8 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_shadow.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_shadow" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="velmora"/>
-	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Adventure.World" is="Light"/>
@@ -41,17 +41,17 @@
 	<Action name="Velmora.PowerNext"/>
 	<WaitUntil watch="Adventure.Power" is="Mirror" timeoutFrames="10"/>
 	<WaitUntil watch="Adventure.ShownLayer" is="wall:1 portal:1 lamp:0" timeoutFrames="10"/> <!-- 달의 문 · 틈 -->
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="velmora_light.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.World" is="Shadow" timeoutFrames="10"/>
 	<WaitUntil watch="Adventure.ShownLayer" is="wall:1 portal:0 lamp:1" timeoutFrames="10"/> <!-- 가시 · 등불 -->
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="velmora_shadow.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 	<Expect watch="Adventure.Transformed" equals="1"/>
 	<WaitUntil watch="Session.Flag" key="velmora.world.shadow" atLeast="1" timeoutFrames="10"/>
 	<!-- 변한 모습은 거울 말고는 능력을 쓰지 못한다 — 자석이 듣지 않는다. 등불 밖 어둠은 2 초마다 4분의 1 하트를 깎는다 -->

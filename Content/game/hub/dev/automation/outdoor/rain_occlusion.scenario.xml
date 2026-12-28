@@ -7,8 +7,8 @@
   실행: ctest -R Scenario.game.hub (체인). Shipping 은 개발 명령이 없어 건너뛴다.
 -->
 <Scenario name="game.outdoor.rain_occlusion" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:53488a7b689d478885432cd0806ad03c"/>
-	<Launch variable="g_renderQuality" value="high"/>
+	<Launch variable="gv_firstScene" value="guid:53488a7b689d478885432cd0806ad03c"/>
+	<Launch variable="gv_renderQuality" value="high"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.active Rain 0"/>
 	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0 0 0 0"/>

@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/ability_arena/ability_arena_wave.scenario.xml -unattended
 -->
 <Scenario name="game.ability_arena.ability_arena_wave" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="abilityarena"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="abilityarena"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.Wave" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Arena.PlayerControllerType" is="Player" timeoutFrames="60"/>
 	<Expect watch="Arena.KillCount" equals="0"/>
@@ -14,7 +14,7 @@
 	<DevCommand line="cheat.attribute.object ArenaPlayer Health 100000"/>
 	<DevCommand line="cheat.attribute.object ArenaPlayer AttackPower 1000"/>
 	<Expect watch="Ability.Attribute" target="ArenaPlayer" key="AttackPower" equals="1000"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Arena.Wave" atLeast="2" timeoutFrames="4500"/>
 	<Expect watch="Arena.KillCount" atLeast="2"/>
 	<WaitUntil watch="Arena.Wave" atLeast="3" timeoutFrames="6000"/>

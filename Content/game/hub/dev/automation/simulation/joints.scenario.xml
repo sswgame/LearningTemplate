@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/simulation/joints.scenario.xml -unattended
 -->
 <Scenario name="game.simulation.joints" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:00ab28af02f49bb764eb6890d7d4ccb3"/>
+	<Launch variable="gv_firstScene" value="guid:00ab28af02f49bb764eb6890d7d4ccb3"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 진자 -->

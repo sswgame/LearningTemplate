@@ -9,11 +9,11 @@
   실행: App -EnableEditor -scenario=dev/game/automation/side_scroll_conquest/editor/conquest_map_edit.scenario.xml -unattended
 -->
 <Scenario name="game.side_scroll_conquest.conquest_map_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_SideScrollConquest">
-	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/game/automation/side_scroll_conquest/editor/conquest_map_edit" as="scratch/conquestmapedit"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -51,6 +51,6 @@
 	<DevCommand line="asset.expectScratchUnchanged scratch/conquestmapedit/front.conquest.xml"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

@@ -4,8 +4,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harvest_valley/harvest_valley_weight.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_weight" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="harvestvalley"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Appearance.Preset" target="Neighbor" is="TownsfolkMale" timeoutFrames="600"/>
 	<WaitUntil watch="Appearance.BodyChannel" target="Neighbor" key="Body.Weight" equals="0" timeoutFrames="60"/>
 	<DevCommand line="needs.set Neighbor weight 1"/>

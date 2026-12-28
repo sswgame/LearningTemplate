@@ -5,8 +5,8 @@
   그림 판정은 없다. 실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_silence.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_silence" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Western.Honor" target="Ranch" equals="0"/>
 	<!-- 금고 절도: 점원이 보았다. 금고 앞 1.5 m 자리는 점원(44, 0, 4)과 2.5 m 라 입막음 자리(닿는 거리 1.5 m)에 닿지 않는다 -->

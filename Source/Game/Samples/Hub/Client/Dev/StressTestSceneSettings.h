@@ -1,7 +1,7 @@
 /**
  * @file StressTestSceneSettings.h
  * @brief 벤치 씬의 배치 값, 튜닝 값, 에셋 경로와 개발 견본 화면의 문서입니다. 값의 원본은 `Content/game/hub/dev/automation/testbed/bench/bench.benchscene.xml` 입니다(자동화 전용 폴더 — 벤치 코드가 개발 전용이라 배포 쿡에 담지 않는다).
- * @details 어떤 벤치를 켤지(`-g_stressTest*`)는 Test/Load 시나리오와 실행기가 명령줄로 넘기는 인터페이스이므로 그대로 두었습니다.
+ * @details 어떤 벤치를 켤지(`-gv_stressTest*`)는 Test/Load 시나리오와 실행기가 명령줄로 넘기는 인터페이스이므로 그대로 두었습니다.
  *          켠 벤치가 어떻게 배치되는지를 정하는 값만 이 데이터로 옮겼습니다. 간격, 높이, 카메라 여백, 색, 크기, 에셋 경로, 클립 이름이 해당합니다.
  *          생성자가 없고 필드는 빈 값입니다. 코드에는 기본값이 없으므로 파일을 읽지 못하면 벤치를 시작하지 않습니다.
  *          칸은 모두 `Required` 라 XML 에서 키를 빠뜨리면 읽기가 그 이름으로 멈춥니다. 결정적 스크린샷이 이 값에 묶여 있으므로, 값을 바꾸면 기준 이미지도 바뀝니다.
@@ -36,7 +36,7 @@ namespace sw
 {
     /**
      * @struct StressTestScanProp
-     * @brief 메시 벤치가 `-g_stressTestScanProps=1` 일 때 원시 도형 대신 그리는 스캔 소품 하나(메시와 그 PBR 머티리얼)입니다.
+     * @brief 메시 벤치가 `-gv_stressTestScanProps=1` 일 때 원시 도형 대신 그리는 스캔 소품 하나(메시와 그 PBR 머티리얼)입니다.
      */
     REFLECT()
     struct StressTestScanProp
@@ -63,7 +63,7 @@ namespace sw
         [[nodiscard]] static bool loadForGame( StressTestSceneSettings& outSettings );
 
         // ---- 견본 화면 ----
-        PROPERTY( Required, Category = "UI", Tooltip = "Document of the UI demo screen (-g_uiDemo=1)" )
+        PROPERTY( Required, Category = "UI", Tooltip = "Document of the UI demo screen (-gv_uiDemo=1)" )
         AssetRef<UIDocumentAsset> _uiDemoDocument;
 
         // ---- 렌더 확장 시연 ----
@@ -101,11 +101,11 @@ namespace sw
         string _faceExpression{};
         PROPERTY( Required, Category = "Assets", Tooltip = "Material of the transparent cubes" )
         AssetRef<Material> _glassMaterial;
-        PROPERTY( Required, Category = "Assets", Tooltip = "Cube material of -g_stressTestMaterialChurnKeyword - declares the runtime static switch the bench flips" )
+        PROPERTY( Required, Category = "Assets", Tooltip = "Cube material of -gv_stressTestMaterialChurnKeyword - declares the runtime static switch the bench flips" )
         AssetRef<Material> _permutationMaterial;
-        PROPERTY( Required, Category = "Assets", Tooltip = "Albedo maps the per-cube material instances cycle through with -g_stressTestMaterialTextures=1 (instances differ only in texture)" )
+        PROPERTY( Required, Category = "Assets", Tooltip = "Albedo maps the per-cube material instances cycle through with -gv_stressTestMaterialTextures=1 (instances differ only in texture)" )
         vector<AssetRef<Texture2D>> _benchTextures{};
-        PROPERTY( Required, Category = "Assets", Tooltip = "Scanned props the mesh bench draws with -g_stressTestScanProps=1 (one batch each)" )
+        PROPERTY( Required, Category = "Assets", Tooltip = "Scanned props the mesh bench draws with -gv_stressTestScanProps=1 (one batch each)" )
         vector<StressTestScanProp> _scanProps{};
         PROPERTY( Required, Category = "Assets", Tooltip = "Animator state of the rig knights" )
         string _rigAimState{};
@@ -177,7 +177,7 @@ namespace sw
         float32 _shadowExtentRatio{};
         PROPERTY( Required, Category = "Lights", Tooltip = "Shadow distance as a multiple of the scene half extent", Min = 0.0 )
         float32 _shadowDistanceRatio{};
-        PROPERTY( Required, Category = "Lights", Tooltip = "Scattered light radius as a multiple of the cube spacing (when -g_stressTestLightRadius is 0)", Min = 0.0 )
+        PROPERTY( Required, Category = "Lights", Tooltip = "Scattered light radius as a multiple of the cube spacing (when -gv_stressTestLightRadius is 0)", Min = 0.0 )
         float32 _lightRadiusSpacingRatio{};
         PROPERTY( Required, Category = "Lights", Tooltip = "Lowest height of a scattered light", Units = m )
         float32 _lightMinHeight{};
@@ -225,15 +225,15 @@ namespace sw
         float32 _crowdBackRatio{};
         PROPERTY( Required, Category = "Characters", Tooltip = "Crowd grid look-at depth as a fraction of the grid depth", Min = 0.0, Units = ratio )
         float32 _crowdLookDepthRatio{};
-        PROPERTY( Required, Category = "Characters", Tooltip = "Widest start time spread with -g_stressTestCharacterStagger", Min = 0.0, Units = s )
+        PROPERTY( Required, Category = "Characters", Tooltip = "Widest start time spread with -gv_stressTestCharacterStagger", Min = 0.0, Units = s )
         Duration _characterStagger{};
-        PROPERTY( Required, Category = "Characters", Tooltip = "Animation parameter on the x axis of the prefab's 2D blend space, spread per character with -g_stressTestCharacterBlend" )
+        PROPERTY( Required, Category = "Characters", Tooltip = "Animation parameter on the x axis of the prefab's 2D blend space, spread per character with -gv_stressTestCharacterBlend" )
         string _characterBlendParameterX{};
-        PROPERTY( Required, Category = "Characters", Tooltip = "Animation parameter on the y axis of the prefab's 2D blend space, spread per character with -g_stressTestCharacterBlend" )
+        PROPERTY( Required, Category = "Characters", Tooltip = "Animation parameter on the y axis of the prefab's 2D blend space, spread per character with -gv_stressTestCharacterBlend" )
         string _characterBlendParameterY{};
-        PROPERTY( Required, Category = "Characters", Tooltip = "Lowest (x, y) parameter values spread with -g_stressTestCharacterBlend" )
+        PROPERTY( Required, Category = "Characters", Tooltip = "Lowest (x, y) parameter values spread with -gv_stressTestCharacterBlend" )
         float2 _characterBlendMinimum{};
-        PROPERTY( Required, Category = "Characters", Tooltip = "Highest (x, y) parameter values spread with -g_stressTestCharacterBlend" )
+        PROPERTY( Required, Category = "Characters", Tooltip = "Highest (x, y) parameter values spread with -gv_stressTestCharacterBlend" )
         float2 _characterBlendMaximum{};
         PROPERTY( Required, Category = "Characters", Tooltip = "Half extent the combat bench lights and frames", Min = 0.0, Units = m )
         float32 _combatHalfExtent{};
@@ -283,7 +283,7 @@ namespace sw
         float32 _rigLookBobRate{};
         PROPERTY( Required, Category = "Rig", Tooltip = "Z of the look target while it moves", Units = m )
         float32 _rigLookDepth{};
-        PROPERTY( Required, Category = "Rig", Tooltip = "Time the frozen picture (-g_stressTestAnimate=0) shows", Min = 0.0, Units = s )
+        PROPERTY( Required, Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0, Units = s )
         Duration _rigStill{};
         PROPERTY( Required, Category = "Rig", Tooltip = "How far the knights turn left and right so the cape swings", Min = 0.0 )
         Radians _rigSwayAngle{};
@@ -291,13 +291,13 @@ namespace sw
         float32 _rigSwayRate{};
         PROPERTY( Required, Category = "Rig", Tooltip = "Smallest half extent the rig key light covers", Min = 0.0, Units = m )
         float32 _rigMinHalfExtent{};
-        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -g_stressTestRigView=0 (front left: gaze, left hand, feet)", Units = m )
+        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -gv_stressTestRigView=0 (front left: gaze, left hand, feet)", Units = m )
         float3 _rigViewFrontLeft{};
-        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -g_stressTestRigView=1 (front)", Units = m )
+        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -gv_stressTestRigView=1 (front)", Units = m )
         float3 _rigViewFront{};
-        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -g_stressTestRigView=2 (right side: crossbow, cape)", Units = m )
+        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -gv_stressTestRigView=2 (right side: crossbow, cape)", Units = m )
         float3 _rigViewRightSide{};
-        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -g_stressTestRigView=3 (back right: cape, feet)", Units = m )
+        PROPERTY( Required, Category = "Rig", Tooltip = "Single-knight camera, -gv_stressTestRigView=3 (back right: cape, feet)", Units = m )
         float3 _rigViewBackRight{};
         PROPERTY( Required, Category = "Rig", Tooltip = "Point the single-knight camera looks at", Units = m )
         float3 _rigViewFocus{};

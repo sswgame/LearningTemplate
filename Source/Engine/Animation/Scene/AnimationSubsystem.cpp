@@ -34,15 +34,15 @@
 namespace sw
 {
     /**
-     * @brief `-g_animationLod=0` — 애니메이션 LOD(가시성 · 갱신 주기 · 본 LOD · 예산)를 끕니다. 비교 측정 · 진단용입니다.
+     * @brief `-gv_animationLod=0` — 애니메이션 LOD(가시성 · 갱신 주기 · 본 LOD · 예산)를 끕니다. 비교 측정 · 진단용입니다.
      */
-    SW_GLOBAL_VARIABLE( int32, g_animationLod, 1, "Animation LOD: frustum visibility, update rate, bone LOD and budget (0 = every skeletalMesh every frame)" );
+    SW_GLOBAL_VARIABLE( int32, gv_animationLod, 1, "Animation LOD: frustum visibility, update rate, bone LOD and budget (0 = every skeletalMesh every frame)" );
 
     /**
-     * @brief `-g_animationForceVertexAnimation=1` — 군중 공유를 켠 모든 유닛을 거리와 상관없이 VAT 로 그립니다.
+     * @brief `-gv_animationForceVertexAnimation=1` — 군중 공유를 켠 모든 유닛을 거리와 상관없이 VAT 로 그립니다.
      * @details 성능 설정이라 배포본에도 있다 — 약한 기기(모바일)가 군중 전체를 텍스처 애니메이션으로 돌린다. 언리얼 Animation Sharing 의 플랫폼별 스케일러빌리티 · 유니티 GPU 군중 설정과 같은 자리다.
      */
-    SW_GLOBAL_VARIABLE( int32, g_animationForceVertexAnimation, 0, "Draw every crowd-shared skeletalMesh with vertex animation regardless of distance (low-end scalability, verification)" );
+    SW_GLOBAL_VARIABLE( int32, gv_animationForceVertexAnimation, 0, "Draw every crowd-shared skeletalMesh with vertex animation regardless of distance (low-end scalability, verification)" );
 
     namespace
     {
@@ -292,10 +292,10 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-g_animationLODGrade=2` — 모든 유닛의 LOD 등급을 이 값으로 두고 노드를 페이드 없이 바로 바꿉니다(그래프 · 리그 노드의 `max_lod`). -1 이면 판정한 등급입니다.
+     * @brief `-gv_animationLODGrade=2` — 모든 유닛의 LOD 등급을 이 값으로 두고 노드를 페이드 없이 바로 바꿉니다(그래프 · 리그 노드의 `max_lod`). -1 이면 판정한 등급입니다.
      * @details 품질 설정이라 배포본에도 있다 — 언리얼 `r.SkeletalMeshLODBias` · `r.ForceLOD`(스케일러빌리티 콘솔 변수)와 같은 자리다. 시나리오(rig_lod · anim_graph_lod)가 등급마다의 모양을 본다.
      */
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_animationLODGrade, kAutoLODGrade, "Force every skeletalMesh's animation LOD grade (graph layers, blend branches and rig nodes compare it with max_lod; -1 = judged grade)",
                               kAutoLODGrade, static_cast<int32>( std::numeric_limits<uint8>::max() ) );
 
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::AnimatorState, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
@@ -567,7 +567,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.Animation.lod" );
         // 뷰가 없거나(테스트 · 서버) 꺼져 있으면 판정하지 않는다 — 켜져 있다가 꺼진 첫 프레임에만 지난 판정을 되돌린다(가시성 훅을 직접 부르는 쪽을 덮지 않게).
-        if ( g_animationLod == 0 || _bLODViewsSet == SW_FALSE )
+        if ( gv_animationLod == 0 || _bLODViewsSet == SW_FALSE )
         {
             if ( _bLODApplied == SW_TRUE )
             {
@@ -632,14 +632,14 @@ namespace sw
         for ( size_t clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {
             AnimationLODState& state = _scratchLODStates[clientIndex];
-            if ( g_animationForceVertexAnimation != 0 )
+            if ( gv_animationForceVertexAnimation != 0 )
                 state._bVertexAnimation = SW_TRUE;
             if ( state._bVisible == SW_TRUE )
                 state.applyBudgetDivisor( _scratchBudgetItems[budgetIndex++]._updateRateDivisor );
-            // 고정한 등급은 페이드 없이 바로 그 등급의 끝 상태다 — 시간을 멈춘(g_timeScale=0) 검증이 같은 시각의 두 장을 견줄 수 있게.
-            if ( g_animationLODGrade >= 0 )
+            // 고정한 등급은 페이드 없이 바로 그 등급의 끝 상태다 — 시간을 멈춘(gv_timeScale=0) 검증이 같은 시각의 두 장을 견줄 수 있게.
+            if ( gv_animationLODGrade >= 0 )
             {
-                state._lodGrade = static_cast<uint8>( static_cast<int32>( g_animationLODGrade ) ); // uint8 범위는 정의가 지킨다
+                state._lodGrade = static_cast<uint8>( static_cast<int32>( gv_animationLODGrade ) ); // uint8 범위는 정의가 지킨다
                 state._nodeFade = Duration::zero();
             }
         }

@@ -48,25 +48,25 @@ SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 SW_TEST_CASE( ScenarioFilesTest, WallScaleRejectsNonPositiveValues )
 {
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
-    SW_EXPECT_FALSE( variables.setValueFromString( "g_scenarioWallScale", "0" ) );
-    SW_EXPECT_FALSE( variables.setValueFromString( "g_scenarioWallScale", "-1" ) );
-    SW_EXPECT_FALSE( variables.setValueFromString( "g_scenarioWallScale", "nan" ) );
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "0" ) );
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "-1" ) );
+    SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "nan" ) );
     SW_EXPECT_TRUE( AutomationRunner::scaleWallTime( Duration::fromSeconds( 1 ) ) > Duration::zero() );
 }
 
-// 개발 명령 줄의 `{g_…}` 은 그 전역 변수의 값이다 - 실행마다 다른 주소를 시나리오에 적지 않는다. 없는 변수 · 안 닫힌 자리는 오류다.
+// 개발 명령 줄의 `{gv_…}` 은 그 전역 변수의 값이다 - 실행마다 다른 주소를 시나리오에 적지 않는다. 없는 변수 · 안 닫힌 자리는 오류다.
 SW_TEST_CASE( ScenarioFilesTest, DevCommandLineTakesGlobalVariables )
 {
     const expected<string> plain = AutomationEnvironmentSteps::expandVariables( "hub.attack 100000" );
     SW_REQUIRE_TRUE( plain.has_value() );
     SW_EXPECT_EQUAL( string( "hub.attack 100000" ), *plain );
     StringBuilder<constant::buffer::kMax64> wanted;
-    wanted.appendFormat( "a%#b c", engine::getSubsystem<GlobalVariableManager>().findVariable( "g_standardInputCommands" )->getValueAsString() );
-    const expected<string> expanded = AutomationEnvironmentSteps::expandVariables( "a{g_standardInputCommands}b c" );
+    wanted.appendFormat( "a%#b c", engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" )->getValueAsString() );
+    const expected<string> expanded = AutomationEnvironmentSteps::expandVariables( "a{gv_standardInputCommands}b c" );
     SW_REQUIRE_TRUE( expanded.has_value() );
     SW_EXPECT_EQUAL( wanted.toString(), *expanded );
-    SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {g_noSuchVariable}" ).has_value() );
-    SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {g_standardInputCommands" ).has_value() );
+    SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_noSuchVariable}" ).has_value() );
+    SW_EXPECT_FALSE( AutomationEnvironmentSteps::expandVariables( "a {gv_standardInputCommands" ).has_value() );
 }
 
 // `<DevCommand>` 단계는 결과 형식으로만 판정한다 - 실패 문구를 담은 답 글도 성공이고, 실패는 기대가 Failed 일 때만 통과다. 까닭이 빈 실패는 사용법을 적는다.
@@ -528,17 +528,17 @@ SW_TEST_CASE( ScenarioFilesTest, ScaleTokensExpandInEveryValue )
 {
     using namespace ScenarioFilesTestUtil;
     AutomationScenario scenario;
-    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<Launch variable=\"g_a\" value=\"{scale}\"/><Variable name=\"g_b\" value=\"n{scale*20}-{scale}\"/><BeginLoadWindow/>", AutomationLoadRequest{ 200 } ).has_value() );
-    SW_EXPECT_EQUAL( string( "-g_a=200" ), scenario.getTestParams().makeLaunchArguments() );
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<Launch variable=\"gv_a\" value=\"{scale}\"/><Variable name=\"gv_b\" value=\"n{scale*20}-{scale}\"/><BeginLoadWindow/>", AutomationLoadRequest{ 200 } ).has_value() );
+    SW_EXPECT_EQUAL( string( "-gv_a=200" ), scenario.getTestParams().makeLaunchArguments() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
     SW_EXPECT_TRUE( scenario.getSteps()[0].hasValueContaining( "n4000-200" ) );
     for ( const utf8* pValue : { "{scale*0}", "{scale+1}", "{scale*}", "{scale", "{scaled}", "{scale*99999999}" } )
     {
         StringBuilder<constant::buffer::kMax256> step;
-        step.appendFormat( "<Variable name=\"g_b\" value=\"%#\"/><BeginLoadWindow/>", pValue );
+        step.appendFormat( "<Variable name=\"gv_b\" value=\"%#\"/><BeginLoadWindow/>", pValue );
         SW_EXPECT_FALSE_MSG( parseLoadScenario( scenario, kLoad, step.view() ).has_value(), pValue );
     }
-    SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Variable name=\"g_b\" value=\"{scale}\"/><Pass/></Scenario>", "test.scenario.xml" ), "needs <Load scales" ) );
+    SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Variable name=\"gv_b\" value=\"{scale}\"/><Pass/></Scenario>", "test.scenario.xml" ), "needs <Load scales" ) );
 }
 
 // 벽시계 상한은 측정 프레임 수를 따라 는다 - 긴 실행(`-scenario-load-frames`)이 선언의 프레임 수로 계산한 상한에 걸려 지지 않게.
@@ -573,12 +573,12 @@ SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
     }
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\" extra=\"x\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.*\" reason=\"r\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Launch variable=\"g_a\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\"/><Launch variable=\"g_a\" value=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.decl\"><Launch variable=\"gv_a\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.decl\"><AllowLog id=\"A.b\" reason=\"r\"/><Launch variable=\"gv_a\" value=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.getTestParams()._load.has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._allowedLogs.size() );
     SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._allowedLogs[0]._value );
-    SW_EXPECT_EQUAL( string( "-g_a=1" ), scenario.getTestParams().makeLaunchArguments() );
+    SW_EXPECT_EQUAL( string( "-gv_a=1" ), scenario.getTestParams().makeLaunchArguments() );
 }
 
 // 루트 `needsModule` 은 쉼표로 나눈 모듈 이름이다 - 적고 비우면 거절이고, 적지 않으면 목록이 비어 있다.

@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/outdoor/waterfall.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.waterfall" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:3b8f27c1a0e94d6f8c52e7a9d41f6b23"/>
+	<Launch variable="gv_firstScene" value="guid:3b8f27c1a0e94d6f8c52e7a9d41f6b23"/>
 	<WaitUntil watch="Object.X" target="Apple" atLeast="-5" timeoutFrames="900"/>
 	<Expect watch="Object.Y" target="Apple" near="8" tolerance="0.4"/>
 	<Expect watch="Water.Turbulence" atLeast="0.9"/>

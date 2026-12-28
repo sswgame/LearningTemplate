@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/frontier_town/frontier_town_month.scenario.xml -unattended
 -->
 <Scenario name="game.frontier_town.frontier_town_month" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="frontiertown"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="frontiertown"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 시계는 6 시에 시작하고 하루가 실제 24 초다(씬의 SharedCityGameModeComponent) — 시작 전 프레임까지 합쳐 한 시간이 지나기 전이다. -->
 	<WaitUntil watch="Clock.Hour" atLeast="6" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
 	<Expect watch="Clock.Day" equals="0"/>

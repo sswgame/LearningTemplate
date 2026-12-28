@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.save_round_trip_audio_graph" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/audio_graph" as="scratch/saveroundtripaudiograph"/>
-	<Variable name="g_editorWatchPanel" value="audiograph"/>
+	<Variable name="gv_editorWatchPanel" value="audiograph"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>

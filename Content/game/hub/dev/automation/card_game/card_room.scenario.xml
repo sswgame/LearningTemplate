@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/card_game/card_room.scenario.xml -unattended
 -->
 <Scenario name="game.card_game.card_room" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="cardrun"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="cardrun"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="120"/>
 	<Action name="Card.Draw"/>
 	<WaitUntil watch="CardRun.Step" is="Room" timeoutFrames="30"/>

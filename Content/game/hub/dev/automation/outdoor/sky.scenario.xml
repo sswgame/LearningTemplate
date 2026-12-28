@@ -6,7 +6,7 @@
         (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.outdoor.sky" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:4f8605bb5f7e42a6655f075a019a7f74"/>
+	<Launch variable="gv_firstScene" value="guid:4f8605bb5f7e42a6655f075a019a7f74"/>
 	<Screenshot file="sky.ppm"/>
 	<ExpectImage file="sky.ppm" golden="sky" region="0.0,0.0,1.0,1.0"/>
 	<ExpectImage file="sky.ppm" golden="sky_2" region="0.0,0.0,1.0,1.0"/>

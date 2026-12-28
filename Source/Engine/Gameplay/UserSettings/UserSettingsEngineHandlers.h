@@ -25,7 +25,7 @@ namespace sw
     struct UserSettingsTargets
     {
         GlobalVariableManager* _pGlobalVariableManager{ nullptr };
-        const CommandLine*     _pCommandLine{ nullptr }; ///< 있으면 명령줄로 준 전역 변수(`-g_*`)는 기동 적용이 덮지 않는다(명령줄이 이긴다)
+        const CommandLine*     _pCommandLine{ nullptr }; ///< 있으면 명령줄로 준 전역 변수(`-gv_*`)는 기동 적용이 덮지 않는다(명령줄이 이긴다)
         InputMap*              _pInputMap{ nullptr };
         LocalizationSubsystem* _pLocalizationManager{ nullptr };
     };

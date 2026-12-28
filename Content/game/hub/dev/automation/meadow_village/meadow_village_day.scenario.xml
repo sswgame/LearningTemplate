@@ -7,8 +7,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/meadow_village/meadow_village_day.scenario.xml -unattended
 -->
 <Scenario name="game.meadow_village.meadow_village_day" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="meadowvillage"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="meadowvillage"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Clock.Hour" atLeast="5.8" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
 	<Expect watch="Clock.Day" equals="0"/>
 	<Expect watch="Clock.Hour" near="6" tolerance="0.2"/>

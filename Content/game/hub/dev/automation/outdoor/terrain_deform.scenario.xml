@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/outdoor/terrain_deform.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.terrain_deform" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:d476d0325bba5f04db8592d16a845ae4"/>
+	<Launch variable="gv_firstScene" value="guid:d476d0325bba5f04db8592d16a845ae4"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Expect watch="Surface.DeformHeld" equals="0"/>

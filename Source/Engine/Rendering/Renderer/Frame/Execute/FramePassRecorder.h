@@ -157,7 +157,7 @@ namespace sw
         [[nodiscard]] static bool isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount );
         /** @brief 문턱 @p threshold 를 셰이더의 `_sizeCull.x`(반지름 < 값 × 거리면 뺀다)로 바꿉니다. @p projectionScaleY 가 0 이하이면 0(끔)입니다. */
         [[nodiscard]] static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY );
-        /** @brief @p mode(`-g_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
+        /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
         [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
         /**
          * @brief 모프 풀을 이번 프레임의 배치 메시에 맞추고 배치에 풀 오프셋을 기록합니다. 업로드 전에 부릅니다.

@@ -10,7 +10,7 @@
 <Scenario name="editor.save_round_trip_rig" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/knight" as="scratch/saveroundtriprig"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
@@ -57,6 +57,6 @@
 	<EditorClick mark="toolbar.stop"/>
 	<WaitUntil watch="Editor.PlayState" is="Stopped" timeoutFrames="75"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

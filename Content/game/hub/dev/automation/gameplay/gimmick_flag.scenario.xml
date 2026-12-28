@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/gameplay/gimmick_flag.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.gimmick_flag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>

@@ -4,8 +4,8 @@
   목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 frontiertown/slice.
 -->
 <Scenario name="game.frontier_town.frontier_town_slice" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="frontiertown"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="frontiertown"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 시계는 6 시에 시작하고 하루가 실제 24 초다(씬의 SharedCityGameModeComponent) — 시작 전 프레임까지 합쳐 한 시간이 지나기 전이다. -->
 	<WaitUntil watch="Clock.Hour" atLeast="6" timeoutFrames="10"/> <!-- 시계가 첫 틱을 돌았다 -->
 	<Expect watch="Clock.Day" equals="0"/>

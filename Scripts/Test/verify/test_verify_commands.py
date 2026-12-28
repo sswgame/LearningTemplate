@@ -91,10 +91,10 @@ class CollectAbsentNamesTest(unittest.TestCase):
         self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
 
     def test_test_variables_come_from_cpp(self) -> None:
-        names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, g_testThing, false, \"tip\" );\n"
-                                                         "SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_testRanged, 1, \"tip\", 1, 4 );",
-                              "Source/Engine/Thing.h": "SW_TEST_GLOBAL_VARIABLE( bool, g_headerOnly, false, \"tip\" );"})
-        self.assertEqual(names.test_variables, ["g_testRanged", "g_testThing"])
+        names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, gv_testThing, false, \"tip\" );\n"
+                                                         "SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_testRanged, 1, \"tip\", 1, 4 );",
+                              "Source/Engine/Thing.h": "SW_TEST_GLOBAL_VARIABLE( bool, gv_headerOnly, false, \"tip\" );"})
+        self.assertEqual(names.test_variables, ["gv_testRanged", "gv_testThing"])
 
 
 class FindNamesLeftTest(unittest.TestCase):
@@ -104,7 +104,7 @@ class FindNamesLeftTest(unittest.TestCase):
         self.assertEqual(find_names_left(self.DATA, ["dev.spawnCrate", "dev.clearScene", "Net", "Missing"], True), ["Net", "dev.spawnCrate"])
 
     def test_partial_match_finds_names_inside_other_text(self) -> None:
-        self.assertEqual(find_names_left(self.DATA, ["g_testValue", "g_testValue_long", "dev.clearScene"], False), ["dev.clearScene", "g_testValue_long"])
+        self.assertEqual(find_names_left(self.DATA, ["gv_testValue", "gv_testValue_long", "dev.clearScene"], False), ["dev.clearScene", "gv_testValue_long"])
 
     def test_no_names_is_nothing_left(self) -> None:
         self.assertEqual(find_names_left(self.DATA, [], True), [])
@@ -233,7 +233,7 @@ class BuildFolderCheckTest(unittest.TestCase):
             binary_list = [root / "App.exe", root / "Server.exe"]
             binary_list[0].write_bytes(b"\x00g_testOnly\x00plain\x00")
             binary_list[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
-            names = AbsentNames(["g_testOnly"], ["dev.command"])
+            names = AbsentNames(["gv_testOnly"], ["dev.command"])
             original_read = Path.read_bytes
             with mock.patch.object(shipping_check, "collect_absent_names", return_value=names), \
                     mock.patch.object(shipping_check, "list_shipping_binaries", return_value=binary_list), \
@@ -243,7 +243,7 @@ class BuildFolderCheckTest(unittest.TestCase):
                 binary_list[1].unlink()
                 list_missing = shipping_check.validate_shipping_images(root)
         self.assertEqual([(result.name, result.passed) for result in results], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
-        self.assertIn("App.exe:g_testOnly", results[0].reason)
+        self.assertIn("App.exe:gv_testOnly", results[0].reason)
         self.assertIn("Server.exe:dev.command", results[1].reason)
         self.assertIn("Server.exe:", results[2].reason)
         self.assertEqual([(result.passed, result.reason.endswith("is missing")) for result in list_missing], [(False, True)] * 3)

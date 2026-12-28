@@ -306,7 +306,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     constexpr string_view kText    = "<Scenario>\n"
-                                     "  <Launch variable=\"g_firstScene\" value=\"guid:0000000000000000000000000000f1e2\"/>\n"
+                                     "  <Launch variable=\"gv_firstScene\" value=\"guid:0000000000000000000000000000f1e2\"/>\n"
                                      "  <DevCommand line=\"netplay.start dedicated 1 scene=guid:0000000000000000000000000000f1e2\"/>\n"
                                      "  <ExpectLog id=\"Scene.Opened\" contains=\"'guid:0000000000000000000000000000f1e2' (2 objects)\" count=\"1\"/>\n"
                                      "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"

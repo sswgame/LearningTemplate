@@ -23,13 +23,13 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Scene opened when the editor starts (empty: the game's first scene). -g_editorStartupScene wins when given" )
+        PROPERTY( Tooltip = "Scene opened when the editor starts (empty: the game's first scene). -gv_editorStartupScene wins when given" )
         DataPath _startupScene;
 
         PROPERTY( Tooltip = "Command that opens a log line in an IDE ({file}, {line}). Empty: VS Code (code -g)" )
         string _ideOpenCommand{};
 
-        PROPERTY( Min = 0.0, Max = 3.0, Tooltip = "Editor UI scale. 0 follows the monitor DPI. -g_editorUiScale wins when given" )
+        PROPERTY( Min = 0.0, Max = 3.0, Tooltip = "Editor UI scale. 0 follows the monitor DPI. -gv_editorUiScale wins when given" )
         float32 _uiScale{ 0.0f };
     };
 

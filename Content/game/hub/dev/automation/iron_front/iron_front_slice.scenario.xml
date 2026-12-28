@@ -11,7 +11,7 @@
   실행: App -scenario=dev/game/automation/iron_front/iron_front_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.iron_front)
 -->
 <Scenario name="game.iron_front.iron_front_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="ironfront"/>
+	<Launch variable="gv_firstMinigame" value="ironfront"/>
 	<WaitUntil watch="SRPG.EnemiesAlive" equals="3" timeoutFrames="120"/>
 	<Expect watch="SRPG.Mission" equals="1"/>
 	<Expect watch="SRPG.Turn" equals="1"/>

@@ -92,7 +92,7 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( g_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
+        if ( gv_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
         {
             const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._endTime;
             fireEvents( active, active._time, end, true );
@@ -230,7 +230,7 @@ namespace sw
         // 같은 위젯과 경로의 기존 트윈은 지금 값에서 새 끝값으로 대체한다.
         VectorUtil::removeIf( _tweens, [&widget, propertyPath]( const ActiveTween& active )
         { return active._widget == widget && active._path == propertyPath; } );
-        if ( g_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
+        if ( gv_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
         {
             (void)tween._property.writeValue( *pWidget, tween._to ); // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
             return true;
@@ -247,7 +247,7 @@ namespace sw
     void UIAnimationPlayer::update( float32 deltaSeconds )
     {
         // 재생 중에 움직임 줄이기를 켜면 남은 것은 모두 끝으로 간다(반복도 이번 바퀴에서 끝).
-        const bool    bReduceMotion = g_uiReduceMotion;
+        const bool    bReduceMotion = gv_uiReduceMotion;
         const float32 step          = bReduceMotion ? 0.0f : MathUtil::max( 0.0f, deltaSeconds );
         // 끝난 것은 표시만 해 두고 목록에서는 한 번에 지운다(한 프레임에 여럿이 끝나도 뒤 원소를 한 번만 옮긴다). 남은 원소의 순서는 지킨다 —
         // 같은 속성을 쓰는 애니메이션은 목록 순서대로 써서 뒤의 것이 이기기 때문이다.

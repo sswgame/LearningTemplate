@@ -2,7 +2,7 @@
  * @file FlashReactionComponent.h
  * @brief 섬광에 눈이 멀고 귀가 먹는 쪽입니다 — 플레이어는 화면 백화 · 먹먹한 소리, AI 는 시야 · 청각 마비.
  * @details 섬광탄(`FlashBangComponent`)이 거리 · 시선 각 · 가림으로 정한 세기를 `applyFlash` 로 걸고, 이 컴포넌트가 시간에 따라 풉니다.
- *          화면은 이 오브젝트를 따라가는 카메라 디렉터에만 덧칠한다(언리얼 Camera Fade · 유니티 로컬 Volume 가중치 자리). 광과민 설정(`g_flashIntensityScale`)은 화면만 낮춘다.
+ *          화면은 이 오브젝트를 따라가는 카메라 디렉터에만 덧칠한다(언리얼 Camera Fade · 유니티 로컬 Volume 가중치 자리). 광과민 설정(`gv_flashIntensityScale`)은 화면만 낮춘다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

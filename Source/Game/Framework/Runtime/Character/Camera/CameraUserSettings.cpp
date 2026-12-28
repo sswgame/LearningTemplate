@@ -27,7 +27,7 @@ namespace sw
 
     hashed_string CameraUserSettings::readChosenPreset()
     {
-        return hashed_string( g_cameraPreset.get() );
+        return hashed_string( gv_cameraPreset.get() );
     }
 
     void CameraUserSettings::saveChosenPreset( const hashed_string& id )

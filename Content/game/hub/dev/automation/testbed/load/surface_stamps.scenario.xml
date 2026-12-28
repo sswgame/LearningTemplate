@@ -7,8 +7,8 @@
   실행: ctest -L ^load$ -R testbed.load.surface_stamps · App -scenario=dev/game/automation/testbed/load/surface_stamps.scenario.xml -scenario-scale=512 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.surface_stamps" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:89ee83d24e1b41a391840ab4af78757c"/>
-	<Launch variable="g_stressTestSurfaceTrailWalkers" value="{scale}"/>
+	<Launch variable="gv_firstScene" value="guid:89ee83d24e1b41a391840ab4af78757c"/>
+	<Launch variable="gv_stressTestSurfaceTrailWalkers" value="{scale}"/>
 	<Load frames="900" scales="128,512" scope="GT.SurfaceDeform.stampTrails,GT.Scene.service.SurfaceDeformSubsystem"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<!-- 모두가 원 한 바퀴(0.3 m 반지름, 초속 1.5 m 로 76 프레임)를 돌아 닿을 칸이 다 데워진 뒤 잰다 -->

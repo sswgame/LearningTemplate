@@ -71,7 +71,7 @@ function(sw_copy_vulkan_validation_runtime_internal TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 5) sw_copy_tracy_runtime — TracyClient.dll(개발 도구 DevTools 가 `-g_tracy` 때 `Bin/ThirdParty` 에서 연다 — TracyProfilerBackend.cpp)
+# 5) sw_copy_tracy_runtime — TracyClient.dll(개발 도구 DevTools 가 `-gv_tracy` 때 `Bin/ThirdParty` 에서 연다 — TracyProfilerBackend.cpp)
 # vcpkg 의 Debug DLL 은 debug/bin/Debug/ 에 있어 applocal 이 찾지 못한다. 임포트 타깃이 아는 구성별 위치를 그대로 옮긴다.
 # Tracy 를 링크하지 않은 구성(Shipping · SW_ENABLE_TRACY=OFF · 리눅스 정적)은 아무것도 하지 않는다.
 # ------------------------------------------------------------------------------

@@ -55,7 +55,7 @@ namespace sw::editor
         optional<RenderViewMode> _requestedViewMode;     ///< 툴바가 고른 씬 뷰 보기 모드(`applyViewModeRequest` 가 렌더러에 쓰고 비운다)
         optional<GizmoToolState> _requestedGizmoTool;    ///< 트랜스폼 바가 고른 기즈모 도구(`applyGizmoToolRequest` 가 작업 공간에 쓰고 비운다)
         // 뷰 모드(Lit/Unlit/Wireframe)는 여기 없다. 원본은 `FrameRenderer` 다. 같은 값을 두 곳에
-        // 두면 반드시 어긋난다(커맨드라인 `-g_viewMode` 나 코드가 바꾸면 툴바가 틀린 값을 보인다).
+        // 두면 반드시 어긋난다(커맨드라인 `-gv_viewMode` 나 코드가 바꾸면 툴바가 틀린 값을 보인다).
         // 툴바는 프레임마다 렌더러에서 읽어 표시하고, 고르면 렌더러에 쓴다.
         bool _bGridSnap{ false };
         bool _bRotationSnap{ false };

@@ -110,7 +110,7 @@ namespace sw::editor
         unique_ptr<EditorPanel>        _pInstance;
         const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목(패널은 등록 줄로만 만든다)
         bool                           _bOpenByDefault{ false };  ///< 만든 직후의 가시성(`windows.json` 복원 전) — 기본 배치로 되돌릴 때 핵심 패널을 이 값으로 둔다
-        uint64                         _drawNanosSum{ 0 };        ///< `-g_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
+        uint64                         _drawNanosSum{ 0 };        ///< `-gv_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
         uint64                         _drawNanosMax{ 0 };        ///< 그중 가장 긴 한 프레임의 시간(ns)
         uint64                         _gatherNanosSum{ 0 };      ///< 같은 프레임들의 `gather` 시간 합(ns — 그리기 합에 들어 있다, `EditorPanel::gatherViewState`)
         uint64                         _lastDrawNanos{ 0 };       ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
@@ -131,7 +131,7 @@ namespace sw::editor
     /**
      * @struct EditorPanelRegistration
      * @brief 패널 한 종류의 등록 항목입니다. 패널의 .cpp 가 `SW_EDITOR_PANEL` 로 둡니다.
-     * @details `_pID` 는 `windows.json` 의 가시성 키이자 `-g_editorOpenPanel` 의 값이다. `_order` 는 Panel 메뉴와 그리기 순서이고,
+     * @details `_pID` 는 `windows.json` 의 가시성 키이자 `-gv_editorOpenPanel` 의 값이다. `_order` 는 Panel 메뉴와 그리기 순서이고,
      *          카테고리는 Panel 메뉴의 Panels 와 Tools 그룹을 정한다.
      */
     struct EditorPanelRegistration : EditorExtensionRegistration
@@ -167,7 +167,7 @@ namespace sw::editor
         /**
          * @brief 패널 클래스로 찾습니다. 없으면 nullptr 입니다.
          * @details id 는 그 클래스의 `kPanelID` 하나에서 온다 — 등록(`SW_EDITOR_PANEL( T, T::kPanelID, … )`)도 같은 상수라, 이름을 바꿔도 조회가 조용히 nullptr 이 되지 않는다.
-         *          코드가 아는 패널은 이것으로만 찾는다. 문자열 id 조회는 실행 중에 들어온 글(콘솔 인자 · `-g_` · 창 배치 파일)용 `findPanelByID` 다.
+         *          코드가 아는 패널은 이것으로만 찾는다. 문자열 id 조회는 실행 중에 들어온 글(콘솔 인자 · `-gv_` · 창 배치 파일)용 `findPanelByID` 다.
          */
         template <typename TPanel>
         TPanel* findPanel() const
@@ -180,7 +180,7 @@ namespace sw::editor
         {
             return setPanelOpen( TPanel::kPanelID, bOpen );
         }
-        /** @brief 실행 중에 들어온 id(콘솔 인자 · `-g_` · 창 배치 파일 · 등록 목록)나 창 제목으로 찾습니다. 코드가 아는 패널은 `findPanel<T>()` 로 찾습니다. */
+        /** @brief 실행 중에 들어온 id(콘솔 인자 · `-gv_` · 창 배치 파일 · 등록 목록)나 창 제목으로 찾습니다. 코드가 아는 패널은 `findPanel<T>()` 로 찾습니다. */
         EditorPanel* findPanelByID( string_view panelID ) const;
         /** @brief 애셋 종류 @p type 의 문서를 여는 패널(`EditorPanel::getDocumentType`)입니다. 없으면 nullptr 입니다. */
         EditorPanel* findDocumentPanel( const EditorAssetType& type ) const;
@@ -222,7 +222,7 @@ namespace sw::editor
          */
         void restoreCorePanelVisibility();
         void drawOpenPanels();
-        /** @brief 감시 대상 패널(`-g_editorWatchPanel` 의 id)의 마지막 그리기 · 모으기 시간(ns)과 열린 패널 전체의 그리기 합입니다. 재지 않았거나 그 패널이 없으면 false 입니다. */
+        /** @brief 감시 대상 패널(`-gv_editorWatchPanel` 의 id)의 마지막 그리기 · 모으기 시간(ns)과 열린 패널 전체의 그리기 합입니다. 재지 않았거나 그 패널이 없으면 false 입니다. */
         [[nodiscard]] bool findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const;
         /** @brief 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)입니다(감시 값 `Editor.PanelsDrawUs`). */
         uint64 getLastPanelsDrawNanoseconds() const { return _lastPanelsDrawNanos; }
@@ -269,7 +269,7 @@ namespace sw::editor
          *        닫힌 패널의 스택을 겨누고 있으면 메인으로 돌린다 — 닫는 길마다 풀지 않아도 된다.
          */
         void updateFocusedCommandStack();
-        /** @brief `-g_editorPanelTimes=N` 이 모은 패널별 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorPanelTime|<id>|avg … us|max … us`). */
+        /** @brief `-gv_editorPanelTimes=N` 이 모은 패널별 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorPanelTime|<id>|avg … us|max … us`). */
         void reportPanelTimes();
 
     private:

@@ -14,7 +14,7 @@
   py -3 -m Scripts login-connect-session mod_refusal --preset Ninja-Release  # 적용할 수 없는 모드를 켜면 게임도 서버도 뜨지 않는다(시나리오 없이 하나씩 띄운다)
 
 준비(`<Bin>/Automation/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
-서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{g_onlineServerAddress}`(로그인) · `{g_gameServerAddress}`(게임)로 받는다.
+서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
 판정: 값은 클라이언트 시나리오(`dev/game/automation/testbed/net_pair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
@@ -126,7 +126,7 @@ _MMO_ACCOUNT = ("hub_netpair", "hub_netpair_pw_1")
 _MMO_SCENARIOS = (_scenario("hub_first"), _scenario("hub_return"))
 # 두 클라이언트를 함께 띄워 폰 복제 · 예측을 보는 시나리오(시나리오, 계정) — 계정 비밀번호는 `<계정>_pw_1` 이다. 회선 흉내(보내는 쪽)는 두 클라이언트 모두에 건다.
 _MMO_PAWN_CLIENTS = ((_scenario("hub_walk_north"), "hub_north"), (_scenario("hub_walk_south"), "hub_south"))
-_MMO_EMULATION = {"g_netEmulationLatencyMs": "60", "g_netEmulationJitterMs": "10", "g_netEmulationLossPercent": "3"}
+_MMO_EMULATION = {"gv_netEmulationLatencyMs": "60", "gv_netEmulationJitterMs": "10", "gv_netEmulationLossPercent": "3"}
 _MMO_STATUS_ID = "Hub.Status"  # 첫 시나리오의 `hub.status` — 첫 줄은 서버가 하위 레벨에 들어갈 차례, 둘째 줄은 나올 차례다
 _MMO_SUBLEVEL_ENTER, _MMO_SUBLEVEL_LEAVE = "minigame.enter cardtable CardTableGate", "minigame.leave"  # 들어가는 것은 서버뿐이다(클라이언트 월드의 진입은 거절된다)
 
@@ -147,7 +147,7 @@ def _make_hub_launch(group: MultiProcessSession, server_exe: Path, accounts: tup
     server_user_data.mkdir(parents=True)
     launch = Launch("server", [server_exe, app_run.option("server-config", server_config)],
                     environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)}, ready_log_id=NET_LISTENING_ID)
-    return launch, {"g_onlineServerAddress": f"127.0.0.1:{service_port}", "g_gameServerAddress": f"127.0.0.1:{game_port}"}
+    return launch, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
 
 
 def _run_mmo(argument: argparse.Namespace) -> int:
@@ -284,12 +284,12 @@ def _start_match_servers(group: MultiProcessSession, exes: list[Path], cache_ser
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
     launches = []
-    for name, config, extra_list in (("hub", hub_config, []), ("match", match_config, [app_run.variable("g_firstMinigame", minigame), *match_arguments])):
+    for name, config, extra_list in (("hub", hub_config, []), ("match", match_config, [app_run.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
         launches.append(Launch(name, [exes[0], app_run.option("server-config", config), *extra_list],
                                   environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)}, ready_log_id=NET_LISTENING_ID))
-    addresses = {"g_onlineServerAddress": f"127.0.0.1:{hub_service_port}", "g_gameServerAddress": f"127.0.0.1:{hub_port}"}
+    addresses = {"gv_onlineServerAddress": f"127.0.0.1:{hub_service_port}", "gv_gameServerAddress": f"127.0.0.1:{hub_port}"}
     # shortcut: 허브와 매치 서버는 기동을 겹치지 않는다(한 SQLite 파일에 두 프로세스가 함께 스키마를 만드는 기동은 돌려 본 적이 없다), 겹친 기동을 잰 뒤 셋을 함께 띄운다.
     hub, = group.start_together(launches[0])
     match, client = group.start_together(launches[1], group.make_scenario_launch(first_client[0], exes[1], first_client[1], addresses))
@@ -356,7 +356,7 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
 
 
 def _run_respawn(argument: argparse.Namespace) -> int:
-    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, MATCH_MINIGAME, "game", (app_run.variable("g_shooterNoEnemies", 1),),
+    return _run_two_players(argument, "respawn", _RESPAWN_SCENARIOS, MATCH_MINIGAME, "game", (app_run.variable("gv_shooterNoEnemies", 1),),
                             ((_DOWNED_ID, 2), (_BORN_AGAIN_ID, 2)), None, None,
                             "two players in one match server shoot each other down -> born again in the same match -> hub, no errors or warnings")
 
@@ -399,7 +399,7 @@ def _run_room(argument: argparse.Namespace) -> int:
         exes = group.require("Server", "App")
         if exes is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, addresses, owner = _start_match_servers(group, exes, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("g_shooterNoEnemies", 1),))
+        servers, addresses, owner = _start_match_servers(group, exes, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("gv_shooterNoEnemies", 1),))
         clients = [owner]
         if owner.wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
             clients.append(group.start_scenario("guest", exes[1], _ROOM_SCENARIOS[1], addresses))
@@ -484,7 +484,7 @@ def _run_mod_refusal(argument: argparse.Namespace) -> int:
             return int(ExitCode.USAGE_ERROR)
         exe_map = dict(zip(("Server", "App"), exes))
         for index, (stem, mods, log_id) in enumerate(_REFUSED_MODS):
-            process = group.start(f"{index}_{stem.lower()}", [exe_map[stem], app_run.flag("unattended"), app_run.variable("g_modList", mods)], stdin=False)
+            process = group.start(f"{index}_{stem.lower()}", [exe_map[stem], app_run.flag("unattended"), app_run.variable("gv_modList", mods)], stdin=False)
             process.stop_requested = True   # 스스로 끝나는 것이 기대한 끝이다 - 다음 프로세스의 기다림이 이것을 잃은 상대로 보지 않게 한다
             logs.append(process.log)
             if not process.wait(SESSION_EVENT_SECONDS):

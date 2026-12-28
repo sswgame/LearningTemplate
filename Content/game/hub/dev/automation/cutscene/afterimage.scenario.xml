@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/cutscene/afterimage.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.cutscene.afterimage" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:4878ef4cf6ae5075ca82082b23930a3d"/>
+	<Launch variable="gv_firstScene" value="guid:4878ef4cf6ae5075ca82082b23930a3d"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Afterimage.CaptureCount" atLeast="3" timeout="3"/>
 	<Expect watch="Afterimage.Visible" atLeast="1"/>

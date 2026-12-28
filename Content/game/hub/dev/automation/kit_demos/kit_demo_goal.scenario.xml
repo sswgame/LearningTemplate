@@ -5,8 +5,8 @@
   실행: ctest -R Scenario.game.kit_demos.kit_demo_goal
 -->
 <Scenario name="game.kit_demos.kit_demo_goal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_goal"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_goal"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="kitdemo_goal" timeoutWall="60"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<!-- 모자란 돈으로는 끝나지 않는다 -->

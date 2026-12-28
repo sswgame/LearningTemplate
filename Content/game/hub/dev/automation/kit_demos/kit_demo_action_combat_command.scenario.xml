@@ -5,7 +5,7 @@
   감시 값: ActionCombat.Cancels · ActionCombat.AwakeningFill · ActionCombat.Awakened · ActionCombat.Phase.
 -->
 <Scenario name="game.kit_demos.kit_demo_action_combat_command" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_actioncombat"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_actioncombat"/>
 	<WaitUntil watch="ActionCombat.Alive" equals="1" timeoutFrames="120"/>
 	<Expect watch="ActionCombat.Cancels" equals="0"/>
 	<Expect watch="ActionCombat.Awakened" equals="0"/>

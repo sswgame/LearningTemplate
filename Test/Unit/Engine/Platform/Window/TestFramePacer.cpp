@@ -76,7 +76,7 @@ SW_TEST_CASE( FramePacerTest, ListenHostIsFullSpeedWithoutFocus )
     SW_EXPECT_TRUE( resolveAuto( makeInputs( false, true, true, false ) ) == FramePacingState::Server );
 }
 
-// 에디터 멀티플레이의 자식 프로세스는 실행 인자(`-g_framePacing=FullSpeed`)로 전속을 고른다 — 포커스 · 최소화 · 유휴와 상관없다.
+// 에디터 멀티플레이의 자식 프로세스는 실행 인자(`-gv_framePacing=FullSpeed`)로 전속을 고른다 — 포커스 · 최소화 · 유휴와 상관없다.
 SW_TEST_CASE( FramePacerTest, FullSpeedRequestPinsTheState )
 {
     SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( false, false, false, false ), FramePacingRequest::FullSpeed, 0 ) == FramePacingState::FullSpeed );
@@ -127,7 +127,7 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
     SW_REQUIRE_TRUE( pacer.getState() == FramePacingState::Background );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( 1u, window._frameWaitCount );
-    SW_EXPECT_TRUE( window._deadline >= window._frameStart ); // 상한(g_backgroundFrameRate)이 0 이면 같다
+    SW_EXPECT_TRUE( window._deadline >= window._frameStart ); // 상한(gv_backgroundFrameRate)이 0 이면 같다
 
     pacer.markFrameStart();
     pacer.beginFrame( makeInputs( false, false, false, true ) );

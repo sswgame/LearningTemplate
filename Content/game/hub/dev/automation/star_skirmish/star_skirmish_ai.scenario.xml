@@ -8,8 +8,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/star_skirmish/star_skirmish_ai.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_ai" fixedDelta="0.0166667" timeoutFrames="3900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starskirmish"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.AITask" key="1" is="GatherIdle" timeout="2"/>
 	<!-- 20 초 안에 첫 일꾼을 만들고, 그 뒤 40 초 안에 보급 건물을 건설한다. -->
 	<WaitUntil watch="Skirmish.AITask" key="1" is="TrainWorkers" timeout="20"/>

@@ -108,7 +108,7 @@ namespace sw
         static AutomationScenarioTable loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest = {} );
 
         /**
-         * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-g_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
+         * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
          * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
          *          @p givenArguments 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
          */

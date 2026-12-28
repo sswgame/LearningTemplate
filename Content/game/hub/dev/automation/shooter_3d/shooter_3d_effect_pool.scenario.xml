@@ -5,9 +5,9 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_effect_pool.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_effect_pool" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<WaitUntil watch="Shooter.EffectCreatedCount" equals="128" timeoutFrames="60"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.ShotCount" atLeast="4" timeout="15"/>
 	<Expect watch="Shooter.EffectCreatedCount" equals="128"/>
 	<Pass/>

@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/kit_demos/kit_demo_wall_jump.scenario.xml -unattended
 -->
 <Scenario name="game.kit_demos.kit_demo_wall_jump" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_rogue"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_rogue"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<DevCommand line="actionplatformer.reset_rogue Director"/>
 	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>

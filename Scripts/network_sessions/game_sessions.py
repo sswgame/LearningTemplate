@@ -168,12 +168,12 @@ def _run_late_join(preset: str) -> int:
         if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        server = group.start("server", [exes[0], *app_run.variables({"g_firstScene": _DESTRUCTION_SCENE, "g_netListenPort": port})])
+        server = group.start("server", [exes[0], *app_run.variables({"gv_firstScene": _DESTRUCTION_SCENE, "gv_netListenPort": port})])
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its port (log: {server.log})")
         if not server.wait_for_log(_HASH_LOG_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"nothing broke on the server before the client joined (log: {server.log})")
-        client = group.start_scenario("client", exes[1], _LATE_JOIN_SCENARIO, {"g_netConnectAddress": f"127.0.0.1:{port}"})
+        client = group.start_scenario("client", exes[1], _LATE_JOIN_SCENARIO, {"gv_netConnectAddress": f"127.0.0.1:{port}"})
         if client.wait_for_log(_CLIENT_DAMAGED_LOG_ID, SESSION_SCENARIO_SECONDS):
             server.send_if_running(_SERVER_DAMAGE_LINE)
         else:
@@ -322,9 +322,9 @@ def _run_hide_seek(preset: str) -> int:
         if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        common = {"g_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
-        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "g_netListenPort": port}),
-                                            group.make_scenario_launch("client", exes[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
+        common = {"gv_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
+        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "gv_netListenPort": port}),
+                                            group.make_scenario_launch("client", exes[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(SESSION_SCENARIO_SECONDS)
     problems = []
@@ -403,10 +403,10 @@ def _run_hub_match(game: str, preset: str) -> int:
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
         def make_launch(role: str, scenario: str, link: dict[str, object]) -> Launch:
-            return group.make_scenario_launch(role, exes[0], scenario, {"g_firstMinigame": game, "g_hubAutoPlay": int(role not in manual_roles), **link})
+            return group.make_scenario_launch(role, exes[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
 
-        host, client = group.start_together(make_launch("host", host_scenario, {"g_netListenPort": port}),
-                                            make_launch("client", client_scenario, {"g_netConnectAddress": f"127.0.0.1:{port}"}))
+        host, client = group.start_together(make_launch("host", host_scenario, {"gv_netListenPort": port}),
+                                            make_launch("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_HUB_MATCH_TIMEOUT_SECONDS)
     problems = []
@@ -453,9 +453,9 @@ def _run_lockstep(preset: str) -> int:
         if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        common = {"g_firstMinigame": "starskirmish", "g_hubAutoPlay": 1}
-        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _LOCKSTEP_HOST_SCENARIO, {**common, "g_netListenPort": port}),
-                                            group.make_scenario_launch("client", exes[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
+        common = {"gv_firstMinigame": "starskirmish", "gv_hubAutoPlay": 1}
+        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _LOCKSTEP_HOST_SCENARIO, {**common, "gv_netListenPort": port}),
+                                            group.make_scenario_launch("client", exes[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_LOCKSTEP_TIMEOUT_SECONDS)
     problems = []
@@ -747,16 +747,16 @@ def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int, name
         app_exe,
         app_run.option("log-file", group.out_dir / "Run" / "Logs" / f"{name}.log"),
         app_run.flag("unattended"),
-        app_run.variable("g_standardInputCommands", "1"),
-        app_run.variable("g_userSettingsFile", group.out_dir / "usersettings.json"),
-        app_run.variable("g_telemetryUploadEndpoint", f"http://127.0.0.1:{port}/telemetry"),
-        app_run.variable("g_crashUploadEndpoint", f"http://127.0.0.1:{port}/crash"),
+        app_run.variable("gv_standardInputCommands", "1"),
+        app_run.variable("gv_userSettingsFile", group.out_dir / "usersettings.json"),
+        app_run.variable("gv_telemetryUploadEndpoint", f"http://127.0.0.1:{port}/telemetry"),
+        app_run.variable("gv_crashUploadEndpoint", f"http://127.0.0.1:{port}/crash"),
     ]
 
 
 def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 띄워 일부러 죽인다. 죽지 않으면 @p problems 에 더한다."""
-    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("g_crashTest", _CRASH_TYPE_ACCESS_VIOLATION)], environment=environment)
+    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_TYPE_ACCESS_VIOLATION)], environment=environment)
     client.stop_requested = True  # 죽는 것이 이 실행의 할 일이다 — 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않게 한다
     if not client.wait(SESSION_EVENT_SECONDS):
         problems.append(f"the crash run did not end within {SESSION_EVENT_SECONDS}s (log: {client.log})")
@@ -855,11 +855,11 @@ class TelemetrySessionCommand(Command):
 
       py -3 -m Scripts telemetry-session run                 # 게임은 활성 게임(Hub), 프리셋 Ninja-Release
 
-    끝점은 gamesettings 칸(`_telemetryUploadEndpoint` · `_crashUploadEndpoint`)이고 저장소의 팩은 적지 않는다 - 이 스크립트는 `-g_telemetryUploadEndpoint` ·
-    `-g_crashUploadEndpoint` 로 수신기를 가리킨다. 사용자 설정은 `-g_userSettingsFile` 로 출력 폴더에 따로 두어 사람의 동의 설정을 바꾸지 않는다.
+    끝점은 gamesettings 칸(`_telemetryUploadEndpoint` · `_crashUploadEndpoint`)이고 저장소의 팩은 적지 않는다 - 이 스크립트는 `-gv_telemetryUploadEndpoint` ·
+    `-gv_crashUploadEndpoint` 로 수신기를 가리킨다. 사용자 설정은 `-gv_userSettingsFile` 로 출력 폴더에 따로 두어 사람의 동의 설정을 바꾸지 않는다.
     1 회: 동의를 켜고(`settings.apply telemetry.enabled=true`) 끝낸다. 종료가 업로더를 떼며 스풀 파일을 닫아 보낸다(`TelemetrySubsystem::releaseUploader`).
          로그의 크래시 보고 줄(id `TelemetryUploadSubsystem.CrashReportsSent`, 본문 JSON)에서 묶음 폴더를 읽는다.
-    크래시: `-g_crashTest=1` 로 렌더러가 선 뒤 일부러 죽인다. 시나리오는 제 프로세스가 죽으면 판정을 남기지 못해 이 세션이 본다.
+    크래시: `-gv_crashTest=1` 로 렌더러가 선 뒤 일부러 죽인다. 시나리오는 제 프로세스가 죽으면 판정을 남기지 못해 이 세션이 본다.
     2 회: 수신기가 `/crash` 를 503 으로 거절한다. 기동이 지난 크래시를 묶어 올리지만, 묶음은 보낼 줄(queued)에 시도 수 1 로 남아야 한다.
     3 회: 수신기가 받는다. 그 폴더에 가짜 묶음도 하나 두고 띄운다. 기동이 전용 스레드로 둘을 올린다(`TelemetryUploadSubsystem`).
     판정: 수신기가 `/telemetry` 로 문맥 줄과 `session.start` 를 담은 ndjson 을, `/crash` 로 두 묶음 세션의 multipart(진짜 크래시는 크래시 본문까지)를 받았고, 크래시 실행을 뺀 세 로그에

@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/nile_city/nile_city_trade.scenario.xml -unattended
 -->
 <Scenario name="game.nile_city.nile_city_trade" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="nilecity"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<AdvanceSimulation frames="20"/>
 	<Expect watch="City.OpenTrades" equals="0"/>
 	<Action name="Nile.Trade"/>

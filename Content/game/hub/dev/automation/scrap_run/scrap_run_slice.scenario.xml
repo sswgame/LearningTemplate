@@ -11,8 +11,8 @@
   실행: App -scenario=dev/game/automation/scrap_run/scrap_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.scrap_run)
 -->
 <Scenario name="game.scrap_run.scrap_run_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="scraprun"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="scraprun"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
 	<!-- 앞 실행의 보관함을 지운다. 보급(탄 24 · 붕대 2)만 남는다 -->
 	<DevCommand line="extractionraid.reset_stash Raid"/>
@@ -171,12 +171,12 @@
 	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
 	<DevCommand line="extractionraid.reset_stash Raid"/>
 	<Expect watch="ExtractionRaid.StashItems" equals="26"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Raid" timeoutFrames="240"/>
 	<Expect watch="ExtractionRaid.BagItems" equals="26"/>
 	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Settled" timeoutFrames="900"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="ExtractionRaid.Result" is="Extracted"/>
 	<Expect watch="ExtractionRaid.Shots" equals="3"/>
 	<Expect watch="ExtractionRaid.BlockedShots" equals="0"/>

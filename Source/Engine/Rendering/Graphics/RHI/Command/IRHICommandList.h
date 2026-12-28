@@ -458,7 +458,7 @@ namespace sw
          *          DX11 · WebGPU 는 디스패치 · 패스가 순서를 지켜 할 일이 없다.
          */
         virtual void uavBarrierTexture( RHITextureHandle texture ) = 0;
-#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -g_serializePasses · 셰이더 메시지 링) — 배포는 선언도 몸통도 없다
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses · 셰이더 메시지 링) — 배포는 선언도 몸통도 없다
         /**
          * @brief 앞선 모든 GPU 일이 끝나고 그 쓰기가 보인 뒤에 다음 일을 시작하게 하는 전역 장벽입니다. 장벽 누락 찾기(`RenderGraph::setPassBarrier`, 언리얼 `r.RDG.ImmediateMode`)와 셰이더 메시지 링(`GPUMessageChannel::setRingBarrier`)이 쓴다.
          * @note 배포 구성에는 선언도 몸통도 없다. 가상 함수라 `SW_DEV_ONLY_FUNCTION`(함수 포인터 자리)으로는 뺄 수 없어 선언 · 몸통을 조건부 컴파일로 감쌌다.

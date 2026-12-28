@@ -3,7 +3,7 @@
   편집기 부하 시나리오 — 큐브 {scale*400} 개를 모두 고른 채 패널을 하나씩 앞으로 가져와 그린다. 읽을 구간은 패널마다 `GT.Editor.panel.<id>`(전체 `GT.Editor.step.panels`).
   규모 1 은 큐브 400 개다(트리의 루트 하나 = 마디 20 × 잎 20). 5 · 20 이 큐브 2000 · 8000 이다. 씬은 빈 씬에서 명령으로 짓고(hierarchy ① 과 같다), 측정 창은 다 고른 자리에서 연다.
   창이 닫힌 뒤에 그린 패널은 보고에 없으므로 frames 는 아래 진행 프레임의 합(90 + 패널 16 × 30)에서 워밍업 60 을 뺀 510 이다. 패널을 더하면 함께 늘린다.
-  패널별 평균 · 최대 · gather 몫은 로그 `EditorPanelTime|<id>|…` 에도 한 번 남는다(창을 연 뒤 570 프레임, g_editorPanelTimes).
+  패널별 평균 · 최대 · gather 몫은 로그 `EditorPanelTime|<id>|…` 에도 한 번 남는다(창을 연 뒤 570 프레임, gv_editorPanelTimes).
   실행: ctest -L ^load$ -R editor.load.panels · App -EnableEditor -scenario=dev/editor/automation/engine/editor/load/panels.scenario.xml -scenario-scale=20 -memory-tracking -unattended
 -->
 <Scenario name="editor.load.panels" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
@@ -29,7 +29,7 @@
 	<DevCommand line="select.type MeshComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="{scale*400}"/>
 	<BeginLoadWindow/>
-	<Variable name="g_editorPanelTimes" value="570"/>
+	<Variable name="gv_editorPanelTimes" value="570"/>
 	<AdvanceSimulation frames="90" render="true"/> <!-- 측정 워밍업 60 프레임을 넘긴다 -->
 	<DevCommand line="panel.focus hierarchy"/>
 	<AdvanceSimulation frames="30" render="true"/>

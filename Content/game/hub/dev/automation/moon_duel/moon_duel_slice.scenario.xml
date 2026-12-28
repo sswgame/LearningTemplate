@@ -8,8 +8,8 @@
   실행: App -scenario=dev/game/automation/moon_duel/moon_duel_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.moon_duel)
 -->
 <Scenario name="game.moon_duel.moon_duel_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="moonduel"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="moonduel"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="moonduel" timeoutWall="60"/>
 	<WaitUntil watch="Fighting.Round" atLeast="1" timeoutFrames="120"/>
 	<DevCommand line="fighting.dummy MoonDuelGameMode 5 0"/>
@@ -158,6 +158,6 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Pass/>
 </Scenario>

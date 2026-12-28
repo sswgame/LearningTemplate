@@ -1,28 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  지수 · 분산 그림자 — shadow_pcss 와 같은 무대를 3x3 PCF(g_shadowFilter 0) · 지수(2) · 분산(3)으로 찍어 셋이 서로 다른지 본다. 그림자 모멘트 패스가 안 돌거나 셰이더가 깊이를 읽으면
+  지수 · 분산 그림자 — shadow_pcss 와 같은 무대를 3x3 PCF(gv_shadowFilter 0) · 지수(2) · 분산(3)으로 찍어 셋이 서로 다른지 본다. 그림자 모멘트 패스가 안 돌거나 셰이더가 깊이를 읽으면
   2 · 3 이 PCF 로 그려져 첫 두 판정이 0 이고, 두 식이 갈리지 않으면 셋째가 0 이다.
   판정 영역은 상자 그림자 둘레다(shadow_pcss 와 같은 까닭). 하한은 그 시나리오의 값이다.
   실행: ctest -R Scenario.game.testbed.shadow_moment_filter
 -->
 <Scenario name="game.lighting.shadow_moment_filter" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:921ab96a899c233cc3795e7d73dd2f90"/>
-	<Launch variable="g_deferredShading" value="1"/>
-	<Launch variable="g_postQuality" value="2"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
-	<Launch variable="g_shadowMapResolution" value="2048"/>
+	<Launch variable="gv_firstScene" value="guid:921ab96a899c233cc3795e7d73dd2f90"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_shadowMapResolution" value="2048"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Variable name="g_shadowFilter" value="0"/>
+	<Variable name="gv_shadowFilter" value="0"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="moment_pcf.ppm"/>
-	<Variable name="g_shadowFilter" value="2"/>
+	<Variable name="gv_shadowFilter" value="2"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="moment_exponential.ppm"/>
-	<Variable name="g_shadowFilter" value="3"/>
+	<Variable name="gv_shadowFilter" value="3"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="moment_variance.ppm"/>
-	<Variable name="g_shadowFilter" value="0"/>
+	<Variable name="gv_shadowFilter" value="0"/>
 	<ExpectImagesDiffer first="moment_pcf.ppm" second="moment_exponential.ppm" region="0.43,0.34,0.63,0.48" minDiffering="0.002"/>
 	<ExpectImagesDiffer first="moment_pcf.ppm" second="moment_variance.ppm" region="0.43,0.34,0.63,0.48" minDiffering="0.002"/>
 	<ExpectImagesDiffer first="moment_exponential.ppm" second="moment_variance.ppm" region="0.43,0.34,0.63,0.48" minDiffering="0.002"/>

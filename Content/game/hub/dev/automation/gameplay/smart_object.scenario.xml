@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/gameplay/smart_object.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.smart_object" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b4c8f610e90b8bdf47937581e352e433"/>
+	<Launch variable="gv_firstScene" value="guid:b4c8f610e90b8bdf47937581e352e433"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="SmartObject.FreeSlots" target="Bench" equals="2"/>
 	<!-- ① 플레이어 -->

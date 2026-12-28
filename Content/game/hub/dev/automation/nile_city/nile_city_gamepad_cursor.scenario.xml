@@ -8,8 +8,8 @@
   실행: App -scenario=dev/game/automation/nile_city/nile_city_gamepad_cursor.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.nile_city.nile_city_gamepad_cursor" fixedDelta="0.0166667" timeoutFrames="200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="nilecity"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
 	<MousePosition x="0.1" y="0.5"/>
 	<AdvanceSimulation frames="4"/> <!-- 커서가 시작 자리를 받는다(프레임 경계 — 픽셀 자리는 창 크기에 달려 조건으로 못 쓴다) -->

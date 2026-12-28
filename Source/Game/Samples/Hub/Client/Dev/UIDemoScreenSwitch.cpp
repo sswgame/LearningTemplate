@@ -1,6 +1,6 @@
 /**
  * @file UIDemoScreenSwitch.cpp
- * @brief 개발용 UI 견본 화면의 스위치입니다(`-g_uiDemo=1`). 화면은 문서(벤치 설정의 `_uiDemoDocument` — `ui_demo.ui.xml`)이고, 여기서는 열고 닫기만 합니다.
+ * @brief 개발용 UI 견본 화면의 스위치입니다(`-gv_uiDemo=1`). 화면은 문서(벤치 설정의 `_uiDemoDocument` — `ui_demo.ui.xml`)이고, 여기서는 열고 닫기만 합니다.
  */
 #include "pch.h"
 
@@ -17,7 +17,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
-SW_TEST_GLOBAL_VARIABLE( bool, g_uiDemo, false,
+SW_TEST_GLOBAL_VARIABLE( bool, gv_uiDemo, false,
                          "UI 테스트 화면을 띄운다 — 글 · 버튼 다섯 · 슬라이더 · 체크 · 진행 · 콤보 · 입력 필드 · 그리기 견본(둥근 상자 · 자르기 · 9-슬라이스 · 오른쪽에서 왼쪽 글)" );
 
 namespace sw
@@ -30,14 +30,14 @@ namespace sw
             static constexpr Duration kHintDuration = Duration::fromSeconds( 600 );
 
             /**
-             * @brief 화면 스위치: `g_uiDemo` 를 따라 견본 화면을 열고 닫습니다(열면 입력 방식을 탐색으로 바꿔 첫 버튼에 포커스 테두리를 보입니다).
+             * @brief 화면 스위치: `gv_uiDemo` 를 따라 견본 화면을 열고 닫습니다(열면 입력 방식을 탐색으로 바꿔 첫 버튼에 포커스 테두리를 보입니다).
              *        열 수 없으면(설정 · 문서 오류) 스위치를 내려 프레임마다 다시 시도하지 않는다.
              */
             static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
             {
-                const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, g_uiDemo, &openDemoScreen );
-                if ( g_uiDemo && screen == kInvalidUIScreenHandle )
-                    g_uiDemo = false;
+                const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, gv_uiDemo, &openDemoScreen );
+                if ( gv_uiDemo && screen == kInvalidUIScreenHandle )
+                    gv_uiDemo = false;
                 return screen;
             }
 

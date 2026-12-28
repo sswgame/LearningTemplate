@@ -93,7 +93,7 @@ namespace sw::editor
     {
         DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bShown );
         StringBuilder<constant::buffer::kMax64> command;
-        command.appendFormat( "%# %#", SW_GLOBAL_VARIABLE_NAME( g_debugDrawGameView ), bShown ? 1 : 0 );
+        command.appendFormat( "%# %#", SW_GLOBAL_VARIABLE_NAME( gv_debugDrawGameView ), bShown ? 1 : 0 );
         EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {

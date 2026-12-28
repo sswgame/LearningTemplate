@@ -22,7 +22,7 @@ namespace sw
         string_view _scenarioName{}; ///< 시나리오 이름. 비면 시나리오가 아니라 벤치 실행이다
         string_view _backendName{};  ///< dx12 · dx11 · vulkan · gl 같은 백엔드 이름. 비면 적지 않는다(헤드리스)
         string_view _stepType{};     ///< 지금 단계 이름(`Expect` 등). 비면 단계 칸을 적지 않는다
-        string_view _benchSummary{}; ///< 벤치 인자 요약(`g_stressTestMeshes=1000 …`). 시나리오가 없을 때만 쓴다
+        string_view _benchSummary{}; ///< 벤치 인자 요약(`gv_stressTestMeshes=1000 …`). 시나리오가 없을 때만 쓴다
         uint32      _stepNumber{ 0 };
         uint32      _frame{ 0 };
 
@@ -38,10 +38,10 @@ namespace sw
         [[nodiscard]] static string makeWindowTitle( const AutomationRunTitleInput& input );
         /** @brief 단계 전환 로그 한 줄 `[Scenario] <이름> step <번호> <단계> frame <F>` 을 씁니다. */
         [[nodiscard]] static string makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame );
-        /** @brief `g_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
+        /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
         [[nodiscard]] static string makeBenchSummary( vector<string> pairs );
         /**
-         * @brief 재현 명령 `<실행 파일 이름> -g_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
+         * @brief 재현 명령 `<실행 파일 이름> -gv_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
          * @details 공백이나 점이 든 인자는 큰따옴표로 감싼다(PowerShell 은 점이 든 인자를 쪼갠다).
          */
         [[nodiscard]] static string makeReproduceCommand( const AutomationReproduceInput& input );
@@ -59,9 +59,9 @@ namespace sw
         vector<string> _originalArguments{}; ///< 프로그램 이름을 뺀 원본 인자(앞의 `-` 까지 든 글)
 
         string                _game{};             ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
-        string                _backendName{};      ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-g_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
+        string                _backendName{};      ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
         string                _scenarioArgument{}; ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
-        vector<string>        _extraArguments{};   ///< `-g_<이름>=<값>` 처럼 앞의 `-` 까지 든 인자
+        vector<string>        _extraArguments{};   ///< `-gv_<이름>=<값>` 처럼 앞의 `-` 까지 든 인자
         bool                  _bEditor{ false };
         ScenarioFailurePolicy _failurePolicy{}; ///< `KeepGoing` 이면 `-scenario-keep-going` 을 붙인다(값 초기화는 `StopAtFailure`)
     };
@@ -74,7 +74,7 @@ namespace sw
     /**
      * @class AutomationRunTitleTracker
      * @brief 자동화 세션이 프레임 끝마다 부르면, 시나리오 단계가 바뀔 때와 `kTitleRefreshFrames` 프레임마다만 창 제목을 바꿉니다(바뀔 때만 시스템 호출).
-     * @details 시나리오가 없고 벤치 인자(`-g_stressTest*`)만 있으면 벤치 요약을 적습니다. 처음 부를 때 벤치 인자가 있으면 `[Bench]` 로그 한 줄을 남깁니다.
+     * @details 시나리오가 없고 벤치 인자(`-gv_stressTest*`)만 있으면 벤치 요약을 적습니다. 처음 부를 때 벤치 인자가 있으면 `[Bench]` 로그 한 줄을 남깁니다.
      *          창 제목을 거는 곳은 여기 하나입니다. 평소 제목은 `MainWindowSubsystem::setBaseTitle`(에디터가 프레임마다 씬 · 미저장 표시를 넣어 정한다)이고,
      *          정한 적이 없으면 창이 처음 가진 제목입니다. 실행 중이면 그 뒤에 `AutomationRunTitleInput::makeWindowTitle` 로 실행 정보를 붙이고, 아니면 평소 제목 그대로 겁니다.
      *          창이 없는 호스트(헤드리스 · 전용 서버)는 창 포인터가 nullptr 이라 제목 갱신만 건너뛰고 로그는 남깁니다. 게임 스레드에서만 씁니다.

@@ -187,7 +187,7 @@ namespace sw::editor
     ProcessCommand EditorPlayCommands::makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
     {
         StringBuilder<constant::buffer::kMax256> sceneArgument;
-        sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( g_firstScene ), scenePath );
+        sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
         vector<string>       arguments{ sceneArgument.toString() };
         const vector<string> extraArgumentList = StringUtil::splitQuotedTokens( extraArguments );
         arguments.insert( arguments.end(), extraArgumentList.begin(), extraArgumentList.end() );

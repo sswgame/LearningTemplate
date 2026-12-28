@@ -114,12 +114,12 @@ namespace sw
         /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
         struct Choice
         {
-            string_view                       _commandLinePath{};  ///< `-g_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
+            string_view                       _commandLinePath{};  ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
             string_view                       _deferredPath{};     ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
             vector<string_view>               _familyPaths{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_renderPipelines`, 플랫폼 · 품질 단계)
             string_view                       _defaultPath{};      ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
             span<const RenderPipelineFeature> _requiredFeatures{}; ///< 팩이 요구한 기능(`PackEngineSettings::_requiredRenderFeatures`)
-            bool                              _bDeferred{ false }; ///< `-g_deferredShading`
+            bool                              _bDeferred{ false }; ///< `-gv_deferredShading`
         };
         /**
          * @brief 계열에서 요구 기능을 모두 받는 파일을 기본 파일, 그다음 목록 차례로 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
@@ -327,7 +327,7 @@ namespace sw
         void reportRenderTargetMemory() const;
 
         /**
-         * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-g_viewMode` 와 테스트가 씁니다.
+         * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
          * @details 보기 모드는 뷰마다 갖는 설정(`RenderViewSettings::_viewMode`)이다. 이 값은 주 출력 뷰의 설정에 들어가고,
          *          에디터 씬 뷰는 `setSceneViewMode` 의 값을 쓴다. 다음 프레임의 `FramePSOManager::ensureMaterialPSOs` 가 그 프레임 뷰들의 모드로
          *          PSO 변형을 만들고, 드로우는 지금 그리는 뷰의 모드로 변형을 고른다. 모드를 바꾼 프레임에는 셰이더 컴파일이 한 번 끼어든다.

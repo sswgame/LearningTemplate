@@ -46,7 +46,7 @@ namespace sw
         /** @brief 부하 측정 창의 프레임 하나에 주는 벽시계 몫입니다. 창 길이가 프레임 수라 느린 기계는 오래 걸린다 — 10 fps 까지는 시한이 아니라 예산이 판정한다. */
         static constexpr Duration kLoadFrameWall = Duration::fromMilliseconds( TimeLimitConfig::kLoadFrameWallMilliseconds );
         /**
-         * @brief 시나리오 실행이 끝난 뒤 프로세스 종료(엔진 · 모듈 내리기)에 주는 벽시계 시한(`g_scenarioWallScale` 배)입니다. 넘으면 종료 감시가 종료 코드 12 로 끝낸다.
+         * @brief 시나리오 실행이 끝난 뒤 프로세스 종료(엔진 · 모듈 내리기)에 주는 벽시계 시한(`gv_scenarioWallScale` 배)입니다. 넘으면 종료 감시가 종료 코드 12 로 끝낸다.
          * @details 종료 대기(`TaskSubsystem::waitAll` · `waitTaskGroup`)는 기한 없이 기다린다 — 교착이면 ctest 시한(`kProcessKillSeconds`)까지 아무 판정 없이 갔다. Debug 종료는 몇 초다.
          */
         static constexpr Duration kShutdownWall = Duration::fromSeconds( TimeLimitConfig::kShutdownWallSeconds );
@@ -58,7 +58,7 @@ namespace sw
          */
         static constexpr uint32 kMaxAssetStabilityFrames = TimeLimitConfig::kMaxAssetStabilityFrames;
         /**
-         * @brief 사진 앞 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>` — 에셋 일 + 정착 조건)을 기다리는 벽시계 상한(`g_scenarioWallScale` 배)입니다.
+         * @brief 사진 앞 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>` — 에셋 일 + 정착 조건)을 기다리는 벽시계 상한(`gv_scenarioWallScale` 배)입니다.
          * @details 나아가고 있는 일의 상한일 뿐이다 — 진척이 멈춘 조건은 정지 시한(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames`)이 먼저 끝낸다. 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWall="30">`)의 값이다.
          */
         static constexpr Duration kMaxRenderStableWall = Duration::fromSeconds( TimeLimitConfig::kMaxRenderStableWallSeconds );

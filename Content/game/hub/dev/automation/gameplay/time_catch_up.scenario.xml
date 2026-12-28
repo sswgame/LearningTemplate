@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/gameplay/time_catch_up.scenario.xml -unattended
 -->
 <Scenario name="game.gameplay.time_catch_up" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:e5c3f9d24b6a4e2bac8d7a4f3b126c39"/>
-	<Launch variable="g_sceneStreamSourceCells" value="true"/>
+	<Launch variable="gv_firstScene" value="guid:e5c3f9d24b6a4e2bac8d7a4f3b126c39"/>
+	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<WaitUntil watch="Object.Exists" target="Villager" equals="1" timeoutFrames="120"/>
 	<Expect watch="Needs.LowestRatio" target="Villager" atLeast="0.34"/>
 

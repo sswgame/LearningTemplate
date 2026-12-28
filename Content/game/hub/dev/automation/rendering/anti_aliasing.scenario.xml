@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  안티에일리어싱 — 기본(포워드) 파이프라인에서 끔 · FXAA · TAA 세 장을 찍어 끔과 각 방식이 가장자리에서 다른지 본다(사용자 설정 graphics.antiAliasing = g_antiAliasing).
+  안티에일리어싱 — 기본(포워드) 파이프라인에서 끔 · FXAA · TAA 세 장을 찍어 끔과 각 방식이 가장자리에서 다른지 본다(사용자 설정 graphics.antiAliasing = gv_antiAliasing).
   FXAA 는 합친 체인(post_chain.hlsl)의 함수, TAA 는 forward_pipeline.xml 의 TAA 패스다. AA 는 가장자리 화소만 바꾸므로 줄이지 않은 원본 화소로 견주고(fullResolution),
   위 한도(maxDiffering)로 그림 전체가 깨지지 않았는지도 본다. 골든은 통합 때 뜬다.
   합친 판과 단계 판(forward_pipeline_staged.xml)의 FXAA 그림이 같은지도 본다. 두 판의 차례(FXAA → 블룸 → 외곽선 → 톤맵)가 어긋나면 가장자리 화소가 갈린다.
@@ -9,47 +9,47 @@
   실행: ctest -R Scenario.game.testbed.antialiasing
 -->
 <Scenario name="game.rendering.anti_aliasing" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<!-- 설정 파일이 비어 있으면 App 이 이 PC 에 맞춰 그래픽 프리셋을 고른다 — 기준 상태(높음)로 못 박는다 -->
-	<Launch variable="g_postQuality" value="2"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
-	<Launch variable="g_renderQuality" value="high"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_renderQuality" value="high"/>
 	<DevCommand line="teleport GameCamera 0 1.6 -6"/>
 
-	<Variable name="g_antiAliasing" value="None"/>
+	<Variable name="gv_antiAliasing" value="None"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_off.ppm"/>
 
-	<Variable name="g_antiAliasing" value="FXAA"/>
+	<Variable name="gv_antiAliasing" value="FXAA"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_fxaa.ppm"/>
 
 	<!-- 합친 판(forward_pipeline.xml) — 단계 판이 물려받는 판이다. 기본 판은 프리패스 · AO 가 더 있어 단계 판과 견줄 수 없다. -->
-	<Variable name="g_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_fxaa_merged.ppm"/>
 
 	<!-- 단계 판 — 블룸 · 외곽선을 패스마다 그리고 FXAA 는 블룸 패스 앞머리에서 한다. 중간 타깃(RGBA16F) 반올림 차이만 남아야 한다. -->
-	<Variable name="g_renderPipeline" value="guid:3fbc24d540dc6c39f050a4920708a471"/>
+	<Variable name="gv_renderPipeline" value="guid:3fbc24d540dc6c39f050a4920708a471"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_fxaa_staged.ppm"/>
-	<Variable name="g_renderPipeline" value=""/>
+	<Variable name="gv_renderPipeline" value=""/>
 
-	<Variable name="g_antiAliasing" value="TAA"/>
+	<Variable name="gv_antiAliasing" value="TAA"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_taa.ppm"/>
 
 	<!-- 품질 low — 엔진 설정을 제자리에서 다시 읽어 렌더 배율 0.5 가 된다. 풀을 다시 만들어 TAA 기록이 새로 쌓인다. -->
-	<Variable name="g_renderQuality" value="low"/>
+	<Variable name="gv_renderQuality" value="low"/>
 	<WaitRenderStable/>
 	<Screenshot file="aa_taa_half.ppm"/>
-	<Variable name="g_renderQuality" value="high"/>
+	<Variable name="gv_renderQuality" value="high"/>
 
 	<ExpectImagesDiffer first="aa_off.ppm" second="aa_fxaa.ppm" region="0.05,0.15,0.95,0.75" minDiffering="0.002" maxDiffering="0.25" fullResolution="true"/>
 	<ExpectImagesDiffer first="aa_off.ppm" second="aa_taa.ppm" region="0.05,0.15,0.95,0.75" minDiffering="0.002" maxDiffering="0.25" fullResolution="true"/>
 	<ExpectImagesDiffer first="aa_fxaa_merged.ppm" second="aa_fxaa_staged.ppm" minDiffering="0" maxDiffering="0.002" fullResolution="true"/>
 	<ExpectImagesDiffer first="aa_taa.ppm" second="aa_taa_half.ppm" minDiffering="0" maxDiffering="0.3"/>
-	<Variable name="g_antiAliasing" value="TAA"/>
+	<Variable name="gv_antiAliasing" value="TAA"/>
 	<Pass/>
 </Scenario>

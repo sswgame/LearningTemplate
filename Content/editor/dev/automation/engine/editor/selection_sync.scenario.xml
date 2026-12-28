@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.selection_sync" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.resetOptional"/>
@@ -18,7 +18,7 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close prefab_editor"/>
-	<Variable name="g_editorWatchPanel" value="prefab_window"/>
+	<Variable name="gv_editorWatchPanel" value="prefab_window"/>
 	<!-- ① 메인 씬: 메시를 놓아 고른다 -->
 	<DevCommand line="panel.focus content_browser"/>
 	<EditorWaitStable/>
@@ -63,6 +63,6 @@
 	<Expect watch="Editor.SelectionCount" equals="1"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="selectionsync/preview.png"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

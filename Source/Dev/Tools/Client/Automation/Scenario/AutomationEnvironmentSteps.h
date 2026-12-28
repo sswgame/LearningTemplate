@@ -17,8 +17,8 @@ namespace sw
     struct SW_DEV_TOOLS_API AutomationEnvironmentSteps
     {
         /**
-         * @brief 개발 명령 줄 @p line 의 `{g_이름}` 을 그 전역 변수의 지금 값으로 바꿉니다. 없는 변수 · 닫히지 않은 자리면 오류입니다.
-         * @details 실행마다 다른 값(띄운 서버의 주소 — 빈 포트를 받는다)을 시나리오에 글자로 적지 않는다: 띄우는 쪽이 `-g_…` 로 준 값을 명령이 받는다.
+         * @brief 개발 명령 줄 @p line 의 `{gv_이름}` 을 그 전역 변수의 지금 값으로 바꿉니다. 없는 변수 · 닫히지 않은 자리면 오류입니다.
+         * @details 실행마다 다른 값(띄운 서버의 주소 — 빈 포트를 받는다)을 시나리오에 글자로 적지 않는다: 띄우는 쪽이 `-gv_…` 로 준 값을 명령이 받는다.
          */
         [[nodiscard]] static expected<string> expandVariables( string_view line );
         /**

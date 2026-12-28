@@ -5,8 +5,8 @@
   감시 값: BattleRoyale.CameraPerson(살아 있으면 0 = 플레이어).
 -->
 <Scenario name="game.battle_royale.battle_royale_spectate" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="battleroyale"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
 	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->

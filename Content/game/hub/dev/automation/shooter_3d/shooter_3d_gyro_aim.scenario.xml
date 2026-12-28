@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_gyro_aim.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_gyro_aim" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<GamepadAxis axis="7" value="90"/>
 	<AdvanceSimulation frames="20"/>

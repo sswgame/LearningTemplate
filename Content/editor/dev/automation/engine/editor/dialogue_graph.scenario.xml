@@ -9,7 +9,7 @@
 -->
 <Scenario name="editor.dialogue_graph" fixedDelta="0.0166667" timeoutFrames="300" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
-	<Variable name="g_editorWatchPanel" value="dialogue_graph"/>
+	<Variable name="gv_editorWatchPanel" value="dialogue_graph"/>
 	<DevCommand line="panel.focus dialogue_graph"/>
 	<WaitUntil watch="Editor.GraphNodeCount" equals="5" timeoutFrames="150"/>
 	<Expect watch="Editor.PanelOpen" equals="1"/>

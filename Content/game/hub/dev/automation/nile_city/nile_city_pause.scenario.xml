@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/nile_city/nile_city_pause.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.nile_city.nile_city_pause" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="nilecity"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
 	<MousePosition x="0.5" y="0.5"/>
 	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/> <!-- 커서가 포인터 아래 땅 칸을 잡았다 -->

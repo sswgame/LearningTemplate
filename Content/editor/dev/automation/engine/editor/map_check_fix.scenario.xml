@@ -9,8 +9,8 @@
 -->
 <Scenario name="editor.map_check_fix" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
-	<Variable name="g_editorWatchPanel" value="map_check"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_editorWatchPanel" value="map_check"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open guid:0fc20951920c7476db67de4b8ed6f369"/>
 	<EditorWaitStable/>
@@ -53,6 +53,6 @@
 	<EditorWaitStable/>
 	<!-- 심은 오류는 씬을 열 때 · 되돌린 뒤 · Check Map 이 다시 검증할 때 한 줄씩 알린다 -->
 	<ExpectLog id="ObjectValidation.Issue" contains="ZeroRadiusLight" count="3"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

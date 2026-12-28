@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @brief 기기의 열 상태입니다. `None` 부터 `Shutdown` 까지는 Android `PowerManager.THERMAL_STATUS_*`(0 ~ 6)와 같은 차례다.
-     * @details 리플렉션 enum 이라 개발 변수(`-g_thermalStatusForce=<이름>`)가 이름으로 고른다.
+     * @details 리플렉션 enum 이라 개발 변수(`-gv_thermalStatusForce=<이름>`)가 이름으로 고른다.
      */
     ENUM()
     enum class ThermalStatus : uint8

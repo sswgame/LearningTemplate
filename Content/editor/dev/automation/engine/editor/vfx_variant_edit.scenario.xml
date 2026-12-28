@@ -7,8 +7,8 @@
 <Scenario name="editor.vfx_variant_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
 	<Scratch from="engine/vfx" as="scratch/vfxvariantedit"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
-	<Variable name="g_editorWatchAsset" value="scratch/vfxvariantedit/sort/cpu_sorted.vfx.xml"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_editorWatchAsset" value="scratch/vfxvariantedit/sort/cpu_sorted.vfx.xml"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus vfx_preview"/>
@@ -44,6 +44,6 @@
 	<WaitUntil watch="Editor.VFXEmitterCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="vfxvariantedit/saved.png"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

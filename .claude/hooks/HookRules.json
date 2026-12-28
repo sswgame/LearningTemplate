@@ -288,7 +288,7 @@
     },
     {
       "name": "performance",
-      "shell": "(?m)-g_profile(?:Frames|Seconds)|^ctest\\b.*Benchmark|benchmark\\.scenario",
+      "shell": "(?m)-gv_profile(?:Frames|Seconds)|^ctest\\b.*Benchmark|benchmark\\.scenario",
       "names": ["skill:performance-optimization"]
     },
     {

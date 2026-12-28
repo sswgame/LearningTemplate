@@ -11,9 +11,9 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
-	<Variable name="g_editorWatchObject" value="Mover"/>
+	<Variable name="gv_editorWatchObject" value="Mover"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
@@ -93,6 +93,6 @@
 	<Expect watch="Editor.SequencerPlaying" equals="0"/>
 	<Expect watch="Editor.SequencerReversed" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

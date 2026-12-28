@@ -23,8 +23,8 @@ namespace sw
 
     /**
      * @enum LightGridProducer
-     * @brief 라이트 그리드를 누가 만드는지입니다. 진단 정책이 고르고(개발 도구 `-g_lightCulling`) 기본은 GPU 입니다.
-     * @details 리플렉션 enum 이라 명령줄이 이름으로 고른다(`-g_lightCulling=CPU`). 숫자는 받지 않는다.
+     * @brief 라이트 그리드를 누가 만드는지입니다. 진단 정책이 고르고(개발 도구 `-gv_lightCulling`) 기본은 GPU 입니다.
+     * @details 리플렉션 enum 이라 명령줄이 이름으로 고른다(`-gv_lightCulling=CPU`). 숫자는 받지 않는다.
      */
     ENUM()
     enum class LightGridProducer : uint8

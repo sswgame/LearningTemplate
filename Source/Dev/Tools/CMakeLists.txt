@@ -55,10 +55,10 @@ sw_set_unity_build(DevTools)
 # Tracy — 엔진 프로파일러의 외부 출력(`Profiling/Tracy/TracyProfilerBackend`, 엔진은 `IProfilerBackend` 만 안다). 헤더는 Profiling/Tracy 에서만 include 한다.
 # 클라이언트는 프로세스에 하나 — DevTools 만 링크하고, 엔진 · RHI 백엔드 · 모듈은 엔진 인터페이스만 본다. GPU 구간은 엔진이 이미 모으는 타임스탬프를 넘긴다.
 # 임포트 타깃의 정의(TRACY_ENABLE · TRACY_IMPORTS …) · include 경로는 Tracy 구현 소스에만 붙인다(엔진의 Jolt 와 같은 방식). 배포 호스트는 DevTools 를 짓지 않는다.
-# Windows 는 링크하지 않는다 — `-g_tracy` 로 켤 때 TracyClient.dll 을 올려 C API 함수 표를 채운다(`TracyProfilerBackend::loadClient`). 리눅스는 링크한다.
+# Windows 는 링크하지 않는다 — `-gv_tracy` 로 켤 때 TracyClient.dll 을 올려 C API 함수 표를 채운다(`TracyProfilerBackend::loadClient`). 리눅스는 링크한다.
 if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 	if(SW_PLATFORM_NAME STREQUAL "Windows")
-		# 링크하지 않는다(위 — `-g_tracy` 때 `Bin/ThirdParty` 에서 올린다).
+		# 링크하지 않는다(위 — `-gv_tracy` 때 `Bin/ThirdParty` 에서 올린다).
 	elseif(SW_PLATFORM_NAME STREQUAL "Linux")
 		target_link_libraries(DevTools PRIVATE $<LINK_ONLY:tracy>)
 	else()

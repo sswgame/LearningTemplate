@@ -11,8 +11,8 @@
   골든은 통합 담당이 뜬다. 실행: App -scenario=dev/game/automation/shooter_3d/showcase/customize_hair.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.customize_hair" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="exec Twin setPreset TownsfolkFemale 0"/>
 	<WaitUntil watch="Appearance.Preset" target="Twin" is="TownsfolkFemale" timeoutFrames="10"/>

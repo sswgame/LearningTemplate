@@ -1,5 +1,5 @@
 {
-    // 실행 인자는 사이드바 "Launch Args"(Tools/launch-args)에서 고른다 — 백엔드 · 에디터 · -g_* 를 구성마다 적지 않는다.
+    // 실행 인자는 사이드바 "Launch Args"(Tools/launch-args)에서 고른다 — 백엔드 · 에디터 · -gv_* 를 구성마다 적지 않는다.
     // "launchArgs": "replace" 인 구성은 F5 순간 그 패널의 인자 · 환경 변수를 받는다(확장이 없으면 인자 없이 뜬다).
     // 실행 파일 경로는 CMake Tools 가 고른 구성 프리셋의 빌드 폴더를 따른다(${command:cmake.buildDirectory}) —
     // Ninja-Debug · 게임별 Debug 프리셋 · ASAN 을 바꾸면 구성을 고치지 않아도 그 빌드를 띄운다.

@@ -419,7 +419,7 @@ namespace sw
         SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                     const vector<RenderPassAttachment>& attachments, const EngineDefaultAssets& engineDefaultAssets );
 
-        /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-g_nanCheck`). 진단 패스가 아니면 false 입니다. */
+        /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( hashed_string type );
 
         /**

@@ -1,5 +1,7 @@
 # NamingCpp
 
+이 문서의 규칙(표 · 접두어 · 동사)은 사용자 승인 없이 바꾸지 않는다. 개명 작업이 규칙과 어긋나 보이면 고치지 말고 보고한다(사용자 결정 2026-12-28).
+
 이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 기준은 게임 업계다(사용자 결정 2026-12-28): 언리얼 · 유니티 · Godot 과 상용 게임 엔진(CryEngine · Source · Cocos2d-x · EA) · 게임 스튜디오의 코딩 표준에서 쓰는 꼴만 규칙으로 두고, 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다. 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 이름의 기준은 게임 업계다(Unreal · Unity · Godot 와 상용 게임 엔진 · 게임 스튜디오의 코딩 표준). 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다(사용자 결정 2026-12-28).
@@ -18,13 +20,13 @@
 | 함수 · 지역 · 매개변수 | `camelCase` |
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |
-| 전역 | `g_camelCase` |
+| 전역 | `gv_camelCase` |
 | 정적 변수 | `s_camelCase`. private 정적 멤버도 같다(`_s_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`). 정적 상수는 `kPascalCase` |
 | 스레드 지역 변수(`thread_local`) | `t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
-- 접두어는 범위(`_` · `s_` · `t_` · `g_`) 다음에 형식(`b` · `p`) 차례로 붙인다: `t_bInHook` · `t_pInnerScope`. 출력 표지 `Out` 은 형식 접두어 뒤에 온다(`bOutChanged` · `pOutBuffer`). 형식 접두어는 `b`(bool — 언리얼 · CryEngine)와 `p` · `pp`(포인터 — CryEngine · Source, DirectX · Vulkan 인자) 둘뿐이고 컨테이너에는 붙이지 않는다. 전역은 CryEngine · Source 처럼 `g_` 다.
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_`) 다음에 형식(`b` · `p`) 차례로 붙인다: `t_bInHook` · `t_pInnerScope`. 출력 표지 `Out` 은 형식 접두어 뒤에 온다(`bOutChanged` · `pOutBuffer`). 형식 접두어는 `b`(bool — 언리얼 · CryEngine)와 `p` · `pp`(포인터 — CryEngine · Source, DirectX · Vulkan 인자) 둘뿐이고 컨테이너에는 붙이지 않는다.
 - 상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping` · `kCommandLineArgumentRanges`) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 유니티 `k_Name` · EA `kName` 도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
@@ -139,7 +141,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 #### Acronyms
 
 - 약어는 어디서나 대문자다: `UISubsystem` · `GPUScene` · `updateUI` · `netObjectID`. 첫 낱말일 때만 모두 소문자(`uiSystem` · `_gpuScene`). 줄임(`Nav` · `Anim` · `Info`)은 약어가 아니고, `Ok` 는 낱말이다(`bOk` · `isOk`).
-- 대문자 약어 둘이 붙지 않는다(`RHIUI…`). 소문자 확장자 · 경로, `g_` 접두어, 서드파티 이름은 철자를 지킨다.
+- 대문자 약어 둘이 붙지 않는다(`RHIUI…`). 소문자 확장자 · 경로, `gv_` 접두어, 서드파티 이름은 철자를 지킨다.
 - 새 약어는 `_acronyms` 에 올리고 한 커밋에서 모두 다시 쓴다. 서드파티 철자 · 직렬화 키는 이유와 함께 `_acronymKeep` 에 올린다.
 
 #### Type suffixes

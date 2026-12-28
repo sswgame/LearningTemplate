@@ -9,8 +9,8 @@
 <Scenario name="editor.retarget" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<DevCommand line="layout.reset"/>
 	<ResizeWindow width="1900" height="1300"/>
-	<Variable name="g_editorUiScale" value="1"/>
-	<Variable name="g_editorWatchPanel" value="charactereditor.retarget"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_editorWatchPanel" value="charactereditor.retarget"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
 	<EditorKey key="Ctrl+Shift+P"/>
@@ -65,6 +65,6 @@
 	<Expect watch="Editor.RetargetPoseTurnDegrees" atLeast="1"/>
 	<CaptureEditorUI file="retarget/targetpose.png"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

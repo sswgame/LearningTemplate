@@ -35,7 +35,7 @@
     "_testPlacementExceptions": {
         "Test/Unit/Dev/Engine/Diagnostics/Automation/TestAutomationReadiness.cpp": "EngineDev 의 정지 감시 · 감시 값 등록과 함께 본다",
         "Test/Unit/Dev/Features/LiveOps/Server/TestPushNotificationDispatcher.cpp": "개발 기능의 가짜 발송자(`FakePushProvider`)가 있어야 돈다",
-        "Test/Unit/Dev/Tools/Client/Render/TestBindlessIndexValidationLayer.cpp": "DevTools 의 개발 변수(`g_validateBindlessIndex`)로 검사 수준을 바꾼다(EngineDev 는 DevTools 를 링크하지 않는다)",
+        "Test/Unit/Dev/Tools/Client/Render/TestBindlessIndexValidationLayer.cpp": "DevTools 의 개발 변수(`gv_validateBindlessIndex`)로 검사 수준을 바꾼다(EngineDev 는 DevTools 를 링크하지 않는다)",
         "Test/Unit/Editor/Shell/Widget/TestEditorNodeGraphRules.cpp": "View 의 `EditorNodeGraph.h` 를 함께 쓴다(Model 은 View 를 include 하지 못한다)",
         "Test/Unit/Engine/Data/Content/Android/TestAndroidAssetFileReader.cpp": "Engine 의 `AssetPaths` · 서브시스템이 있어야 돈다",
         "Test/Unit/Engine/Data/Reflection/TestEnumNameCache.cpp": "Engine 의 서브시스템 · 반사 표본이 있어야 돈다(Foundation 은 리플렉션 파서를 링크하지 않는다)",

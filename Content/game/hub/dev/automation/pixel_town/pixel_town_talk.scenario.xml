@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/pixel_town/pixel_town_talk.scenario.xml -unattended
 -->
 <Scenario name="game.pixel_town.pixel_town_talk" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="pixeltown"/>
+	<Launch variable="gv_firstMinigame" value="pixeltown"/>
 	<WaitUntil watch="Overworld.HeroTileX" equals="7" timeoutFrames="10"/>
 	<Expect watch="Overworld.HeroTileY" equals="7"/>
 	<!-- 위로 두 칸, 셋째 칸은 집 벽이라 서서 위를 본다(3 = 위). -->

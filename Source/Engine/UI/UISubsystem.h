@@ -317,12 +317,12 @@ namespace sw
             _bScreenTagInputKnown = SW_FALSE; // 태그를 가르는 경계(`_compactMaxWidth`)가 바뀌었을 수 있다
         }
         /**
-         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × g_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 g_uiSafeZone 입니다.
+         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
          * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
          */
         UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
         /**
-         * @brief 지금 뷰포트(`update` 가 받은 것), g_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
+         * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
          * @details 흐름 방향을 정하지 않은 루트는 문화권의 쓰기 방향(`UILayoutPass::getCultureDirection`)을 따른다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
          */
         UILayoutContext makeLayoutContext() const;

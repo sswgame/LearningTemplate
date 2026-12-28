@@ -10,7 +10,7 @@
   실행: ctest -R Scenario.game.testbed.vfxgpumeshslots
 -->
 <Scenario name="game.effects.vfx_gpu_mesh_slots" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:98f557e667d440eea27dcd4db994c4d4"/>
+	<Launch variable="gv_firstScene" value="guid:98f557e667d440eea27dcd4db994c4d4"/>
 	<!-- ① 터진 동안(1 초에 24 개, 수명 1.5 ~ 2 초) -->
 	<WaitUntil watch="VFX.GPUMeshEmitters" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="VFX.GPUMeshAlive" equals="24" timeoutFrames="150"/>

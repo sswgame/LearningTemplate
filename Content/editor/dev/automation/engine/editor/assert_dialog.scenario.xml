@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.assert_dialog" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<Expect watch="App.AssertDialogInstalled" equals="0"/>
@@ -39,6 +39,6 @@
 	<DevCommand line="assert.clearIgnored"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AssertIgnoredSites" equals="0"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

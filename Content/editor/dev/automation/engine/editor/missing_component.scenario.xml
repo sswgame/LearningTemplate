@@ -7,7 +7,7 @@
 <Scenario name="editor.missing_component" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/missing_component" as="scratch/missingcomponent"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/missingcomponent/missing_component.scene.xml"/>
@@ -32,6 +32,6 @@
 	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml KeptValue"/>
 	<Expect watch="Scene.MissingComponentCount" equals="1"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

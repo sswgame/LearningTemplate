@@ -148,7 +148,7 @@ namespace sw
         void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) final;
         void uavBarrier( RHIBufferHandle buffer ) final;
         void uavBarrierTexture( RHITextureHandle texture ) final;
-#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -g_serializePasses) — 배포는 선언도 몸통도 없다
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrier() final;
 #endif
         void beginTextureAlias( RHITextureHandle texture ) final;

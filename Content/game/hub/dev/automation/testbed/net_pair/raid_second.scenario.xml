@@ -4,7 +4,7 @@
   (걸어가는 시간으로 틈을 두지 않는다 — 시작 자리 앞은 엄폐물이 막아 끝나지 않았다.)
 -->
 <Scenario name="game.testbed.netpair.raid_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>

@@ -14,7 +14,7 @@
 | `engine/render/pass_types/default.passtypes.xml` (`RenderPassTypeTable`) | 패스 종류 표(`_type` 이 고르는 줄). 있는 실행 원형으로 도는 종류는 줄을 더하면 코드 없이 새 종류 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
-- 파이프라인 고르기는 `-g_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-g_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._renderPipelines`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_requiredRenderFeatures` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면 렌더러가 다시 고른다.
+- 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._renderPipelines`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_requiredRenderFeatures` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_permutations` · `_renderFeatureRefs` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다. `_permutations` 에는 셰이더가 읽는 define 만 적는다(읽지 않는 이름은 그림은 같고 그 패스의 머티리얼 변형만 한 벌 더 굽는다, 테스트 `RenderPassTypeInfoTest.PipelinePassDefinesAreReadBySomeShader`).
 - 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 장면 색 사본 · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass( "종류 이름" )` 로만 찾는다(여러 번 두는 종류에 쓰면 오류를 남기고 nullptr 이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다. 뷰 패스 종류(그림자 포함)를 선언하지 않은 파이프라인에는 그 종류의 PSO 도 머티리얼 변형도 없고 쿠커도 표의 줄과 머티리얼을 곱하지 않는다(포워드의 G버퍼 · 2D 의 그림자). 서술 없이 표만으로 만드는 엔진 슬롯은 `RenderPassTypeInfo::hasEngineGraphicsSlot` 이 정한다(내부 슬롯 · 프레임 패스) — 파이프라인 밖에서 그리는 코드는 내부 슬롯(`_scope="Internal"`)을 부른다.
 - 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다. 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를, 그림자는 `MATERIAL_TAG_SHADOW_CAST_OFF` 를 빼고, 메시 외곽선은 `MATERIAL_TAG_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
@@ -58,7 +58,7 @@
 
 ### 그림자 필터
 
-- `g_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
+- `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
 - 방향광 그림자를 읽는 패스는 `_inputs` 에 `ShadowMap` 과 `ShadowMoment` 를 함께 적는다. 역할이 달라 칸이 따로이고, 셰이더는 `ShadowMoment` 칸이 걸렸으면 그것을, 비었으면 깊이를 읽는다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
 
 ### 실시간 반사
@@ -87,9 +87,9 @@
 - 프레임에 한 번 모든 뷰 몫을 기록하는 일은 `_framePasses`, 뷰마다 도는 일은 `_passes`. 프레임 그래프가 통째로 앞이라 뷰 패스는 그 결과를 입력으로 적지 않는다. 비동기 묶음은 결과를 처음 읽는 뷰 패스 앞에서 조인하고, 선언 밖으로 읽지 않는 종류만 `OverlapsAsyncCompute`(`RenderPassTypeTable`)로 겹친다. 표시가 없는 종류는 늘 조인한다.
 - `_resources` 는 자원의 종류를 적는다(버퍼 주인은 서브시스템). `Persistent` = 프레임을 넘는 히스토리, `External` = 서브시스템이 채우는 버퍼. `Transient` 는 적지 않는다.
 - 선언하지 않은 종류는 PSO 도 준비 작업도 없다. 선언한 접근의 전이는 그래프가 낸다. 패스는 한 패스 안에서 쓰고 읽어 상태가 바뀔 때만, 쓰기로 선언한 자원에 `transition` · `uavBarrier` 를 부른다.
-- `_queue="AsyncCompute"` 는 컴퓨트 프레임 패스에만. `_bAsyncCompute` 가 없으면 그래픽스 큐에서 같은 차례로 돈다(비교 `-g_asyncCompute=0`). 켜서 느려지면 원인(큐 동기화 횟수 · 조인 위치)을 고친다. 속성을 지워 끄지 않는다(사용자 결정 2026-12-23).
+- `_queue="AsyncCompute"` 는 컴퓨트 프레임 패스에만. `_bAsyncCompute` 가 없으면 그래픽스 큐에서 같은 차례로 돈다(비교 `-gv_asyncCompute=0`). 켜서 느려지면 원인(큐 동기화 횟수 · 조인 위치)을 고친다. 속성을 지워 끄지 않는다(사용자 결정 2026-12-23).
 - 컴퓨트 큐로 가는 것은 프레임 그래프 안의 뒤 그래픽스 패스와 자원을 나누지 않는 패스뿐이다(`RenderGraph::computeQueuePlan`). 자원을 나누는 패스는 선언과 상관없이 그래픽스 큐에서 돈다(그래픽스 큐의 컴퓨트와 비동기 큐의 컴퓨트를 겹치지 않는다 — NVIDIA Vulkan dos and don'ts). 컴퓨트 큐로 간 묶음이 그래프 직후에 선언 없이 읽히는 자원(`RenderGraph::setReadsAfterGraph` — 인스턴스 · 변형 정점, 입자 라이트를 쓰는 프레임의 라이트 버퍼)에 닿으면 그 프레임은 모두 그래픽스 큐다. 실행 뒤에 따로 조인하지 않는다.
-- 트랜지언트 앨리어싱은 적을 칸이 없다(수명은 패스 입출력 선언이 정한다). 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)만 나누지 않는다(비교 `-g_transientAliasing=0`). 렌더 → 출력 공간을 넘기는 패스는 지터 패스뿐이다.
+- 트랜지언트 앨리어싱은 적을 칸이 없다(수명은 패스 입출력 선언이 정한다). 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)만 나누지 않는다(비교 `-gv_transientAliasing=0`). 렌더 → 출력 공간을 넘기는 패스는 지터 패스뿐이다.
 
 ### 선택 스테이지 · 변위
 

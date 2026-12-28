@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_moving_floor.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_moving_floor" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d_movingfloor"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d_movingfloor"/>
 	<WaitUntil watch="Object.Y" target="Rider" near="0.25" tolerance="0.1" timeoutFrames="60"/>
 	<WaitUntil watch="Object.X" target="Floor" atLeast="5" timeoutFrames="180"/>
 	<Expect watch="Object.X" target="Rider" atLeast="2.9"/>

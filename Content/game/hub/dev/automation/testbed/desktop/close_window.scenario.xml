@@ -13,8 +13,8 @@
   실행: App -scenario=dev/game/automation/testbed/desktop/close_window.scenario.xml -unattended (ctest -R Scenario.hub.desktop.closewindow)
 -->
 <Scenario name="game.testbed.close_window" requireForeground="true" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="mixed">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 1인칭 카메라가 첫 틱에 잠금을 켠다 — 전경이면 바로 잡고 원시 입력을 등록한다 -->
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
 	<ExpectCursorClip locked="true"/>

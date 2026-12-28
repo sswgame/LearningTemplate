@@ -4,7 +4,7 @@
   함께 들어간 둘째가 나간 뒤에 나오고, 두 사람의 점수가 한 순위표(raid_kills)에 실린 것을 본다. 실행기가 서버의 점수 저장 둘을 본 뒤 `hub.online.topkills raid_kills` 를 넣는다.
 -->
 <Scenario name="game.testbed.netpair.raid_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>

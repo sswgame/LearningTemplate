@@ -6,7 +6,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/domain_overlap.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.world.domain_overlap" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:d681e4cdb1b74ae690e5400fce56011c"/>
+	<Launch variable="gv_firstScene" value="guid:d681e4cdb1b74ae690e5400fce56011c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 	<DevCommand line="object.place Spectator -1 0.9 0"/> <!-- field 반경 4 안에 Rival(x 2)이 넉넉히 들게 -->

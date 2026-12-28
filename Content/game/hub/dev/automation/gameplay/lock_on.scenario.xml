@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/gameplay/lock_on.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.lock_on" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:789f2064e4b4bbfe74e18e50e467a147"/>
+	<Launch variable="gv_firstScene" value="guid:789f2064e4b4bbfe74e18e50e467a147"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<DevCommand line="guard.lock Guard"/> <!-- 아직 보이는 대상이 없다 -->

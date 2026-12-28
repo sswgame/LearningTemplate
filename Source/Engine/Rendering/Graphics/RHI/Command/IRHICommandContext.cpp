@@ -222,7 +222,7 @@ namespace sw
 
     void IRHICommandContext::bindGPUMessageRing( RHIBindPoint point )
     {
-        // 링이 없으면(-g_gpuMessages 꺼짐, 배포본은 늘) 칸을 건드리지 않는다 — 앞서 비운 칸 그대로다.
+        // 링이 없으면(-gv_gpuMessages 꺼짐, 배포본은 늘) 칸을 건드리지 않는다 — 앞서 비운 칸 그대로다.
         const RHIUnorderedAccessIndex ring = getContextDevice().getGPUMessageUAV();
         if ( ring != kInvalidDescriptorIndex )
             _bindings.getSlots( point ).bind( RHIShaderSlotType::UnorderedAccess, shaderslot::kGPUMessageUAV, ring );
@@ -898,7 +898,7 @@ namespace sw
         uavBarrierNative( barrier );
     }
 
-#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -g_serializePasses) — 배포는 선언도 몸통도 없다
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void IRHICommandContext::fullBarrier()
     {
         if ( isRecordable( "fullBarrier" ) == false )

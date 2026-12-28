@@ -9,7 +9,7 @@
 <Scenario name="editor.save_round_trip_input_map" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<Scratch from="engine/input/actions" as="scratch/saveroundtripinputmap"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -30,6 +30,6 @@
 	<DevCommand line="asset.expectScratchUnchanged scratch/saveroundtripinputmap/default.input.xml"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

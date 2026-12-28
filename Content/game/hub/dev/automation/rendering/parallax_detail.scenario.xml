@@ -6,10 +6,10 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.rendering.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:add6e451f09535347e58655a574add4b"/>
-	<Launch variable="g_deferredShading" value="0"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:add6e451f09535347e58655a574add4b"/>
+	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="parallax_off.ppm"/>
 	<LoadScene path="guid:cf315b7a9174e83757df5063615316a2" timeoutFrames="600"/>

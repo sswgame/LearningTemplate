@@ -7,16 +7,16 @@
 -->
 <Scenario name="editor.visualizer_toggle" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
-	<Variable name="g_editorWatchVisualizer" value="camera_frustum"/>
+	<Variable name="gv_editorWatchVisualizer" value="camera_frustum"/>
 	<Expect watch="Editor.VisualizerOn" equals="1"/>
 	<WaitUntil watch="Editor.VisualizerSegments" atLeast="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.visualizer.camera_frustum"/>
 	<WaitUntil watch="Editor.VisualizerOn" equals="0" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.VisualizerSegments" equals="0" timeoutFrames="60"/>
-	<Variable name="g_editorWatchVisualizer" value="box_collider_2d"/>
+	<Variable name="gv_editorWatchVisualizer" value="box_collider_2d"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.VisualizerOn" equals="1"/>
 	<WaitUntil watch="Editor.VisualizerSegments" atLeast="1" timeoutFrames="60"/>
@@ -26,11 +26,11 @@
 	<EditorClick mark="viewport.visualizer.box_collider_2d"/>
 	<WaitUntil watch="Editor.VisualizerSegments" atLeast="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorWatchVisualizer" value="camera_frustum"/>
+	<Variable name="gv_editorWatchVisualizer" value="camera_frustum"/>
 	<EditorClick mark="viewport.visualizer.camera_frustum"/>
 	<WaitUntil watch="Editor.VisualizerOn" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.VisualizerSegments" atLeast="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

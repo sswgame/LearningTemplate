@@ -7,18 +7,18 @@
   실행: ctest -L ^load$ -R testbed.load.mixed_scene · App -scenario=dev/game/automation/testbed/load/mixed_scene.scenario.xml -scenario-scale=100 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.mixed_scene" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:fe5461afa06851bacfda1ca44b732199"/>
-	<Launch variable="g_stressTestPrefab" value="guid:3ce04e855bd448428f1d0da882d21ef3"/>
-	<Launch variable="g_stressTestPrefabCount" value="{scale*4}"/>
-	<Launch variable="g_stressTestPrefabSpacing" value="1.875"/>
-	<Launch variable="g_stressTestCharacters" value="{scale}"/>
-	<Launch variable="g_stressTestCharacterColumns" value="20"/>
-	<Launch variable="g_stressTestRagdolls" value="{scale}"/>
-	<Launch variable="g_stressTestMeshes" value="{scale*40}"/>
-	<Launch variable="g_stressTestTransparent" value="0"/>
-	<Launch variable="g_stressTestTickMovers" value="1"/>
-	<Launch variable="g_stressTestLights" value="{scale*2}"/>
-	<Launch variable="g_stressTestUiNameplates" value="{scale*2}"/>
+	<Launch variable="gv_firstScene" value="guid:fe5461afa06851bacfda1ca44b732199"/>
+	<Launch variable="gv_stressTestPrefab" value="guid:3ce04e855bd448428f1d0da882d21ef3"/>
+	<Launch variable="gv_stressTestPrefabCount" value="{scale*4}"/>
+	<Launch variable="gv_stressTestPrefabSpacing" value="1.875"/>
+	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
+	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
+	<Launch variable="gv_stressTestRagdolls" value="{scale}"/>
+	<Launch variable="gv_stressTestMeshes" value="{scale*40}"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestTickMovers" value="1"/>
+	<Launch variable="gv_stressTestLights" value="{scale*2}"/>
+	<Launch variable="gv_stressTestUiNameplates" value="{scale*2}"/>
 	<Load frames="900" scales="25,100" scope="GT.Frame,RT.Frame,GPU.Frame,GT.Scene.tick"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Nav.AgentCount" atLeast="{scale*4}" timeoutFrames="600"/>
@@ -27,10 +27,10 @@
 	<AdvanceSimulation frames="120" render="true"/> <!-- 래그돌이 모두 한 번씩 쓰러졌다 일어나게(주기 60 프레임) -->
 	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
 	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
-	<Variable name="g_stressTestSpawnChurn" value="1"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
-	<Variable name="g_stressTestSpawnChurn" value="0"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
 	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
 	<WaitUntil watch="Nav.AgentCount" atLeast="{scale*4}" timeoutFrames="60"/>
 	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="60"/>

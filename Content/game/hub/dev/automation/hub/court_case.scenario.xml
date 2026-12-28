@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/hub/court_case.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hub.court_case" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:da41b35e8507624ae6139d904cf527e4"/>
+	<Launch variable="gv_firstScene" value="guid:da41b35e8507624ae6139d904cf527e4"/>
 
 	<Expect watch="Investigation.Location" target="CourtCase" is="tower"/>
 	<Expect watch="Object.Property" target="Clockmaker" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>

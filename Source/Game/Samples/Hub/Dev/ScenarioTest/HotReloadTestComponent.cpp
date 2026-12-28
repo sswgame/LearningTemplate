@@ -49,7 +49,7 @@ namespace sw
     #pragma push_macro( "SW_GAME_AUTO_REGISTER_MODULE" )
     #undef SW_GAME_AUTO_REGISTER_MODULE
     #define SW_GAME_AUTO_REGISTER_MODULE "HotReloadProbeForeign"
-    SW_TEST_GLOBAL_VARIABLE( int32, g_hotReloadProbeForeign, 0, "probe-foreign variant: registration stamped with another module's name" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_hotReloadProbeForeign, 0, "probe-foreign variant: registration stamped with another module's name" );
     #pragma pop_macro( "SW_GAME_AUTO_REGISTER_MODULE" )
 #endif
 

@@ -23,36 +23,36 @@
 
 namespace sw
 {
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationLatencyMs, 0, "네트워크 흉내: 한쪽 지연(ms) — 언리얼 PktLag" );
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationJitterMs, 0, "네트워크 흉내: ± 흔들림(ms) — PktLagVariance" );
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationLossPercent, 0, "네트워크 흉내: 손실(%) — PktLoss" );
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationDuplicatePercent, 0, "네트워크 흉내: 중복(%) — PktDup" );
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationReorderPercent, 0, "네트워크 흉내: 순서 뒤바뀜(%) — PktOrder" );
-    SW_TEST_GLOBAL_VARIABLE( int32, g_netEmulationBandwidthKilobytesPerSecond, 0, "네트워크 흉내: 회선 속도(KB/s, 0=제한 없음)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationLatencyMs, 0, "네트워크 흉내: 한쪽 지연(ms) — 언리얼 PktLag" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationJitterMs, 0, "네트워크 흉내: ± 흔들림(ms) — PktLagVariance" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationLossPercent, 0, "네트워크 흉내: 손실(%) — PktLoss" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationDuplicatePercent, 0, "네트워크 흉내: 중복(%) — PktDup" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationReorderPercent, 0, "네트워크 흉내: 순서 뒤바뀜(%) — PktOrder" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_netEmulationBandwidthKilobytesPerSecond, 0, "네트워크 흉내: 회선 속도(KB/s, 0=제한 없음)" );
     /**
-     * @brief `-g_netEmulationPreset=<이름>`: 회선 흉내를 프리셋 표(`NetEmulationPresetTable`)의 한 줄로 둡니다. 있으면 `g_netEmulation*` 낱값을 무시합니다.
+     * @brief `-gv_netEmulationPreset=<이름>`: 회선 흉내를 프리셋 표(`NetEmulationPresetTable`)의 한 줄로 둡니다. 있으면 `gv_netEmulation*` 낱값을 무시합니다.
      * @details 하드웨어 프로필이 이 하나로 넘긴다 — 프리셋 값을 밖에 다시 적지 않는다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_netEmulationPreset, "", "네트워크 흉내: 회선 프리셋 이름(engine/settings/net_emulation.presets.xml — 비면 g_netEmulation* 낱값)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_netEmulationPreset, "", "네트워크 흉내: 회선 프리셋 이름(engine/settings/net_emulation.presets.xml — 비면 gv_netEmulation* 낱값)" );
 
     namespace
     {
         struct NetEmulationSubsystemInternal
         {
             /**
-             * @brief 낱값 전역 변수(`-g_netEmulationLatencyMs` · `JitterMs` · `LossPercent` · `DuplicatePercent` · `ReorderPercent` · `BandwidthKilobytesPerSecond`)로 시작 조건을 만듭니다.
+             * @brief 낱값 전역 변수(`-gv_netEmulationLatencyMs` · `JitterMs` · `LossPercent` · `DuplicatePercent` · `ReorderPercent` · `BandwidthKilobytesPerSecond`)로 시작 조건을 만듭니다.
              * @details 언리얼의 `PktLag` · `PktLagVariance` · `PktLoss` · `PktDup` · `PktOrder` 에 대응한다. 단위 변환은 흉내 조건의 덮어쓰기 읽기(`NetEmulationConditions::parseOverrides`)
              *          한 곳이 한다 — 같은 키를 쓰는 개발 명령 `net.emulation` 과 같은 길이다. 틀린 값(음수)이면 오류를 남기고 흉내 없이(꺼진 조건) 둔다.
              */
             static NetEmulationConditions makeConditionsFromGlobalVariables()
             {
                 fixed_string<constant::buffer::kMax256> overrideText;
-                formatstring( overrideText, "latency=%# jitter=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", static_cast<int32>( g_netEmulationLatencyMs ),
-                              static_cast<int32>( g_netEmulationJitterMs ), static_cast<int32>( g_netEmulationLossPercent ), static_cast<int32>( g_netEmulationDuplicatePercent ), static_cast<int32>( g_netEmulationReorderPercent ), static_cast<int32>( g_netEmulationBandwidthKilobytesPerSecond ) );
+                formatstring( overrideText, "latency=%# jitter=%# lossPercent=%# duplicatePercent=%# reorderPercent=%# bandwidthKBps=%#", static_cast<int32>( gv_netEmulationLatencyMs ),
+                              static_cast<int32>( gv_netEmulationJitterMs ), static_cast<int32>( gv_netEmulationLossPercent ), static_cast<int32>( gv_netEmulationDuplicatePercent ), static_cast<int32>( gv_netEmulationReorderPercent ), static_cast<int32>( gv_netEmulationBandwidthKilobytesPerSecond ) );
                 const expected<NetEmulationConditions> conditions = NetEmulationConditions::parseOverrides( overrideText.c_str(), NetEmulationConditions{} );
                 if ( conditions.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationInvalid", "g_netEmulation* values are invalid (%#) - no emulation", conditions.error() );
+                    SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationInvalid", "gv_netEmulation* values are invalid (%#) - no emulation", conditions.error() );
                     return NetEmulationConditions{};
                 }
                 return *conditions;
@@ -109,7 +109,7 @@ namespace sw
                 const bool bSessionActive = pSession != nullptr && pSession->isActive();
                 if ( bSessionActive == false || pTool == nullptr )
                 {
-                    constexpr const utf8* kNoSession = "net session: none (start with -g_netListenPort=<port> or -g_netConnectAddress=<host:port>)";
+                    constexpr const utf8* kNoSession = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
                     if ( bQuery )
                         return DevCommandReply::ok( kNoSession );
                     return DevCommandFailure::make( kNoSession );
@@ -210,17 +210,17 @@ namespace sw
             return nullptr;
         // 프리셋이 있으면 낱값을 읽지 않는다(낱값이 틀려도 프리셋 실행에 오류를 남기지 않는다).
         NetEmulationConditions conditions;
-        if ( g_netEmulationPreset.get().empty() )
+        if ( gv_netEmulationPreset.get().empty() )
         {
             conditions = NetEmulationSubsystemInternal::makeConditionsFromGlobalVariables();
         }
         else
         {
-            const expected<NetEmulationConditions> loaded = NetEmulationSubsystemInternal::loadPreset( g_netEmulationPreset.get() );
+            const expected<NetEmulationConditions> loaded = NetEmulationSubsystemInternal::loadPreset( gv_netEmulationPreset.get() );
             if ( loaded.has_value() )
                 conditions = *loaded;
             else
-                SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset", "g_netEmulationPreset: %# - no emulation", loaded.error() );
+                SW_LOG_ERROR_ID( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset", "gv_netEmulationPreset: %# - no emulation", loaded.error() );
         }
         unique_ptr<NetEmulationTransport> emulation = make_unique<NetEmulationTransport>( &inner );
         emulation->setDefaultConditions( conditions );

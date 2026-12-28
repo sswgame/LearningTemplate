@@ -1,7 +1,7 @@
 /**
  * @file SceneWatches.cpp
  * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 프리미티브 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
- * @details 감시 값과 결정성 진단 스위치(`g_automationHashDump`)만 든 개발 장치라 DevTools 에 둔다 — 배포 구성은 이 파일을 짓지 않는다(`SW_DEV_ONLY_SOURCE_PATTERNS`).
+ * @details 감시 값과 결정성 진단 스위치(`gv_automationHashDump`)만 든 개발 장치라 DevTools 에 둔다 — 배포 구성은 이 파일을 짓지 않는다(`SW_DEV_ONLY_SOURCE_PATTERNS`).
  */
 #include "pch.h"
 
@@ -32,7 +32,7 @@
 namespace sw
 {
     /** @brief 결정성이 깨졌을 때 원인 오브젝트를 찾는 진단 스위치입니다. 1 이면 `Scene.TransformHash` 를 읽을 때 오브젝트마다 이름과 위치를 로그로 남깁니다(두 실행의 로그를 비교한다). */
-    SW_TEST_GLOBAL_VARIABLE( int32, g_automationHashDump, 0, "Scene.TransformHash 를 읽을 때 오브젝트마다 이름 · 위치를 로그로 (1=켜기, 결정성 진단)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_automationHashDump, 0, "Scene.TransformHash 를 읽을 때 오브젝트마다 이름 · 위치를 로그로 (1=켜기, 결정성 진단)" );
 
     namespace
     {
@@ -169,7 +169,7 @@ namespace sw
                 hasher.add( quantizeCoordinate( position._y ) );
                 hasher.add( quantizeCoordinate( position._z ) );
                 sum += static_cast<uint32>( RandomMix::mix64( hasher.finish() ) );
-                if ( g_automationHashDump != 0 )
+                if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );
             } );
             outValue = static_cast<float64>( sum );

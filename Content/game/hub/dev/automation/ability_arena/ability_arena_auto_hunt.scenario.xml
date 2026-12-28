@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   아레나의 자동 사냥(`AutoHuntComponent`) — H 로 켜면 자동 전투 AI 가 플레이어 폰을 쥐고 싸우며 범위 안의 떨어진 검을 가방에 줍는다. 이동 입력이 들어오면 수동으로 돌아온다.
-  자동 플레이 스위치(g_hubAutoPlay)는 내내 꺼 둔다 — 빙의를 옮기는 것은 자동 사냥뿐이다.
+  자동 플레이 스위치(gv_hubAutoPlay)는 내내 꺼 둔다 — 빙의를 옮기는 것은 자동 사냥뿐이다.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/ability_arena/ability_arena_auto_hunt.scenario.xml -unattended
 -->
 <Scenario name="game.ability_arena.ability_arena_auto_hunt" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="abilityarena"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="abilityarena"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.PlayerControllerType" is="Player" timeoutFrames="60"/>
 	<Expect watch="AutoHunt.On" equals="0"/>
 	<Tap slot="Key.H" hold="1"/>

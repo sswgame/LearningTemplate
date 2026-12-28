@@ -286,7 +286,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief `-g_editorWatchObject` 오브젝트 자신의 활성 비트(1 또는 0)입니다. */
+        /** @brief `-gv_editorWatchObject` 오브젝트 자신의 활성 비트(1 또는 0)입니다. */
         [[nodiscard]] bool tryGetObjectActive( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObject* pObject = EditorWatchUtil::findWatchedObject();
@@ -296,7 +296,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief `-g_editorWatchObject` 오브젝트를 에디터에서만 숨겼으면 1 입니다. */
+        /** @brief `-gv_editorWatchObject` 오브젝트를 에디터에서만 숨겼으면 1 입니다. */
         [[nodiscard]] bool tryGetObjectHiddenInEditor( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObject* pObject = EditorWatchUtil::findWatchedObject();
@@ -368,8 +368,8 @@ namespace sw::editor
     // 활동 수 없음: 로딩 화면은 비동기 씬 로드를 따른다 — `Scene.Transitioning` 과 같은 까닭(워커 잡 하나가 끝에 넘긴다)으로 낼 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorLoadingScreenShown, "Editor.LoadingScreenShown", "1 while the runtime UI shows its loading screen",
                               &tryGetLoadingScreenShown, nullptr, Simulation );
-    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by g_editorWatchObject", &tryGetObjectActive, Simulation );
-    SW_AUTOMATION_WATCH( editorObjectHiddenInEditor, "Editor.ObjectHiddenInEditor", "1 when the object named by g_editorWatchObject is hidden in the editor only",
+    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by gv_editorWatchObject", &tryGetObjectActive, Simulation );
+    SW_AUTOMATION_WATCH( editorObjectHiddenInEditor, "Editor.ObjectHiddenInEditor", "1 when the object named by gv_editorWatchObject is hidden in the editor only",
                          &tryGetObjectHiddenInEditor, Simulation );
     SW_AUTOMATION_WATCH( editorDebugHUDEnabled, "Editor.DebugHUDEnabled", "1 when the game debug HUD is switched on (debug.hud), even while stopped",
                          &tryGetDebugHUDEnabled, Simulation );

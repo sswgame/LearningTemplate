@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/gameplay/debug_stats.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.debug_stats" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="debug.target clear"/>
 	<!-- 데이터 예산은 끄고 본다: 아래 `(warning)` 수 단언은 여기서 손으로 거는 예산만 센다. 데이터 예산은 끝에서 `hud.budget reset` 으로 되살린다 -->
@@ -160,14 +160,14 @@
 	<DevCommand line="debug.target clear"/>
 
 	<!-- 오버드로 수치: 보기 모드를 바꾸고 화면 한 장에서 겹을 센다. 무대에 그린 것이 있으니 최대 겹은 1 이상이다 -->
-	<Variable name="g_viewMode" value="Overdraw"/>
+	<Variable name="gv_viewMode" value="Overdraw"/>
 	<AdvanceSimulation frames="3"/> <!-- 새 보기 모드의 프레임이 화면에 나가는 것이 내용 -->
 	<DevCommand line="overdraw.measure 1"/>
 	<WaitUntil watch="Overdraw.MaxLayers" atLeast="1" timeoutFrames="120"/>
 	<DevCommand line="hud.print overdraw"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] average layers: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] over threshold: " atLeast="1"/>
-	<Variable name="g_viewMode" value="Lit"/>
+	<Variable name="gv_viewMode" value="Lit"/>
 
 	<!-- 어느 시나리오도 찍지 않던 섹션 — 줄을 짓는 함수가 이 씬에서 돌고 늘 내는 줄이 나오는지 본다(참조 0 은 린트 feature-refs 가 본다).
 	     경고 색 줄이 섞일 수 있어(`streaming` 의 밉 부족) 위의 `(warning)` 수 단언 뒤에 둔다 -->

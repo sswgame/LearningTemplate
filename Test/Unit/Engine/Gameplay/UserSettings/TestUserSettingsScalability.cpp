@@ -118,7 +118,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
 
 /**
  * @brief [UserSettingsScalabilityTest] 이름은 한 벌이다 — 옵션 `graphics.renderQuality` 의 선택지 = 커밋된 단계 표의 단계 = 품질 프리셋 이름이고, 프리셋마다 같은 이름의 단계를 고른다
- * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `g_renderQuality` 에 선택지 이름 그대로 넣는다.
+ * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `gv_renderQuality` 에 선택지 이름 그대로 넣는다.
  */
 SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames )
 {
@@ -128,7 +128,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
     const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
     SW_REQUIRE_NOT_NULL( pSetting );
-    SW_EXPECT_TRUE( pSetting->_targetType == UserSettingTargetType::GlobalVariable && pSetting->_targetName == hashed_string( "g_renderQuality" ) );
+    SW_EXPECT_TRUE( pSetting->_targetType == UserSettingTargetType::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );
 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
@@ -142,7 +142,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     VectorUtil::sort( tierList );
     VectorUtil::sort( options );
     SW_EXPECT_TRUE( tierList == options );
-    SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // g_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
+    SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
 
     bool bFoundGroup = false;
     for ( const ScalabilityGroupDef& group : schema.getScalabilityGroups() )

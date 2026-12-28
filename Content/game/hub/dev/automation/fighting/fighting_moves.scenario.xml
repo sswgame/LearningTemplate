@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/fighting/fighting_moves.scenario.xml -unattended
 -->
 <Scenario name="game.fighting.fighting_moves" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="fighting"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="fighting"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
 	<!-- 무대 투표 · 밴픽은 fighting_slice 와 같은 차례다 -->
 	<WaitUntil watch="Fighting.StageVoting" equals="1" timeoutFrames="180"/>

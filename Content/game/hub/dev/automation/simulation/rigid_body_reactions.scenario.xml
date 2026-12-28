@@ -9,7 +9,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/simulation/rigid_body_reactions.scenario.xml -unattended
 -->
 <Scenario name="game.simulation.rigid_body_reactions" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:79dc407f1b3b414495c202cb5649d5e6"/>
+	<Launch variable="gv_firstScene" value="guid:79dc407f1b3b414495c202cb5649d5e6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Physics.AwakeBodies" equals="0" timeout="5"/> <!-- 처음 자리에 앉아 잠들었다 -->
 	<Expect watch="Surface.LastReaction" is="none"/>

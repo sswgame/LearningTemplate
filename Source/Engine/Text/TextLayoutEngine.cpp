@@ -40,7 +40,7 @@ namespace sw
             /**
              * @brief 측정 캐시가 담는 항목 수의 상한입니다. 넘치면 가장 오래 안 쓴 항목 하나만 버립니다(`TextMeasureCache`).
              * @details 화면 하나의 글 수(위젯 수백 + 목록 항목)를 넉넉히 넘는 크기이고, 항목은 글 사본과 float2 라 해시 표 오버헤드 포함 수백 KB 안입니다(8192 × 약 40 B + 글).
-             *          측정으로 정한 값이 아니며, 적중률은 `[CacheStats] TextMeasure` 줄(`-g_profileFrames`)로 본다.
+             *          측정으로 정한 값이 아니며, 적중률은 `[CacheStats] TextMeasure` 줄(`-gv_profileFrames`)로 본다.
              */
             static constexpr size_t kMeasureCacheCapacity = 8192;
             /** @brief 측정 캐시의 계측 칸 이름입니다(`CacheStats`). 엔진의 모든 `TextLayoutEngine` 이 한 칸에 합쳐집니다. */

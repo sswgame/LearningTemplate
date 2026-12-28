@@ -2,17 +2,17 @@
 <!--
   클래식 JRPG 의 HD-2D · 회화풍 화면: 틸트 시프트 · 붓 자국 · 색 보정 층을 하나씩 끄면 모두 켠 그림과 달라야 한다(하나라도 그려지지 않으면 그 비교가 진다).
   스프라이트의 광원 · 그림자는 여기서 판정하지 않는다.
-  후처리 머티리얼은 디퍼드 파이프라인이 그려 g_deferredShading 을 켠다(post_process_material 과 같다). 시간을 멈춰 대기 애니메이션이 비교에 섞이지 않게 한다. 실행: ctest -R Scenario.hub
+  후처리 머티리얼은 디퍼드 파이프라인이 그려 gv_deferredShading 을 켠다(post_process_material 과 같다). 시간을 멈춰 대기 애니메이션이 비교에 섞이지 않게 한다. 실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.classic_jrpg.classic_jrpg_look" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="classicjrpg"/>
-	<Launch variable="g_deferredShading" value="1"/>
-	<Launch variable="g_postQuality" value="2"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
 	<DevCommand line="jrpg.resetStory Director"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="jrpglook_on.ppm"/>
 
@@ -29,7 +29,7 @@
 	<DevCommand line="scene.layer Grading off"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="jrpglook_nograde.ppm"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 
 	<ExpectImagesDiffer first="jrpglook_on.ppm" second="jrpglook_notilt.ppm" region="0,0,1,1" minDiffering="0.01"/>
 	<!-- 붓 반지름은 3 화소다 — 줄여 견주면 붓 자국이 평균에 묻히므로 원본 화소로 본다 -->

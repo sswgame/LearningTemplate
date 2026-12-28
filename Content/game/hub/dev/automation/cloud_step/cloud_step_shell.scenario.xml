@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/cloud_step/cloud_step_shell.scenario.xml -unattended
 -->
 <Scenario name="game.cloud_step.shell" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="cloudstep"/>
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
 	<WaitUntil watch="Object.Property" target="Shell" key="KickableShellComponent._kickCount" atLeast="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="Shell" key="KickableShellComponent._strikeCount" atLeast="1" timeoutFrames="300"/>
 	<WaitUntil watch="Object.Property" target="Shell" key="KickableShellComponent._bounceCount" atLeast="1" timeoutFrames="300"/>

@@ -12,6 +12,6 @@
 
 namespace sw
 {
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( FogDebugView, g_fogDebugView );
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, g_fogDebugSlice );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice );
 } // namespace sw

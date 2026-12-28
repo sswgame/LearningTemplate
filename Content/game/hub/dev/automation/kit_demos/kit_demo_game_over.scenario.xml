@@ -5,7 +5,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/kit_demos/kit_demo_game_over.scenario.xml -unattended
 -->
 <Scenario name="game.kit_demos.kit_demo_game_over" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_actionplatformer"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_actionplatformer"/>
 	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>

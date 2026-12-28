@@ -102,7 +102,7 @@ namespace sw::editor
             bool    _bChanged{ false }; ///< 지금 건 배율 · 따라가기 방식과 달라 다시 걸어야 한다
         };
         /**
-         * @brief 에디터 UI 배율을 고릅니다. 차례는 스위치(@p switchScale, `g_editorUiScale`), 환경설정(@p preferenceScale, General 의 UI 배율), 모니터 DPI(@p monitorScale)이고 0 이면 다음 차례로 넘어간다.
+         * @brief 에디터 UI 배율을 고릅니다. 차례는 스위치(@p switchScale, `gv_editorUiScale`), 환경설정(@p preferenceScale, General 의 UI 배율), 모니터 DPI(@p monitorScale)이고 0 이면 다음 차례로 넘어간다.
          * @param bFollowingMonitor 지금 모니터 DPI 를 따르는 중인가(`io.ConfigDpiScaleFonts`) @param currentScale 지금 건 배율(`getDPIScale`)
          * @details 기동과 프레임이 이 함수 하나로 고른다. 프레임 쪽이 스위치만 보던 때는 환경설정 배율이 첫 프레임에 모니터 DPI 로 덮였다.
          */

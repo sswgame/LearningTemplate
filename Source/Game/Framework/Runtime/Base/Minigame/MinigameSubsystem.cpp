@@ -57,11 +57,11 @@
 namespace sw
 {
     /**
-     * @brief `"-g_firstMinigame=<이름>"` 인자입니다. 첫 씬(`g_firstScene` > 타이틀 > 시작 맵) 대신 이 미니게임(팩의 `*.minigames.xml` 한 줄)으로 들어갑니다.
+     * @brief `"-gv_firstMinigame=<이름>"` 인자입니다. 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵) 대신 이 미니게임(팩의 `*.minigames.xml` 한 줄)으로 들어갑니다.
      * @details 언리얼 Lyra 의 URL 옵션 `?Experience=` 자리다. 전역 변수라 시나리오 `<Launch>` 가 그대로 쓰고 체인 단계마다 되돌려진다(따로 둔 실행 인자는 단계마다 바꿀 길이 없었다).
-     *          `g_firstScene` 처럼 배포에도 있다 — 배포본의 시나리오 · 전용 서버도 미니게임으로 바로 들어간다. 돌아올 씬이 없으므로 나가면 입구 씬으로 간다.
+     *          `gv_firstScene` 처럼 배포에도 있다 — 배포본의 시나리오 · 전용 서버도 미니게임으로 바로 들어간다. 돌아올 씬이 없으므로 나가면 입구 씬으로 간다.
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalString, g_firstMinigame, "", "첫 씬 대신 처음 들어갈 미니게임 이름 (비우면 사용 안 함)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalString, gv_firstMinigame, "", "첫 씬 대신 처음 들어갈 미니게임 이름 (비우면 사용 안 함)" );
 
     namespace
     {
@@ -74,14 +74,14 @@ namespace sw
                 return pNetSession != nullptr && pNetSession->isActive();
             }
 
-            /** @brief 지금 씬을 바꾸면 세션의 피어가 갈리는지입니다. 씬이 서기 전 첫 진입(`g_firstMinigame`)은 피어마다 처음 여는 씬이라 `g_firstScene` 과 같다 — 갈리지 않는다. */
+            /** @brief 지금 씬을 바꾸면 세션의 피어가 갈리는지입니다. 씬이 서기 전 첫 진입(`gv_firstMinigame`)은 피어마다 처음 여는 씬이라 `gv_firstScene` 과 같다 — 갈리지 않는다. */
             static bool doesSceneSwitchSplitSession()
             {
                 const Scene* const pScene = MinigameSubsystem::findActivePlayScene();
                 return pScene != nullptr && pScene->getSourcePath().empty() == false && isNetSessionActive();
             }
 
-            /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -g_firstMinigame=<매치형>`). */
+            /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -gv_firstMinigame=<매치형>`). */
             static bool isOpeningMatchServer()
             {
                 const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
@@ -208,10 +208,10 @@ namespace sw
 
     bool MinigameSubsystem::enterFirstMinigame()
     {
-        const string name = g_firstMinigame.get();
+        const string name = gv_firstMinigame.get();
         if ( name.empty() )
             return false;
-        SW_LOG_INFO_ID( "MinigameSubsystem.FirstMinigame", "First minigame %# (g_firstMinigame)", name.c_str() );
+        SW_LOG_INFO_ID( "MinigameSubsystem.FirstMinigame", "First minigame %# (gv_firstMinigame)", name.c_str() );
         (void)enter( name ); // 실패는 위에서 알렸다 — 다른 씬으로 대신하지 않는다
         return true;
     }

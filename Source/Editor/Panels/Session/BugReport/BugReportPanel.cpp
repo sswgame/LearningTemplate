@@ -36,7 +36,7 @@ namespace sw::editor
     class BugReportPanel : public EditorPanel
     {
     public:
-        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-g_editorOpenPanel`). */
+        /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`). */
         static constexpr const utf8* kPanelID = "bug_it";
 
         /** @brief 버그 리포트 창을 만듭니다(닫힌 채 시작한다). */

@@ -162,7 +162,7 @@ namespace sw::test
         void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override { _bufferCopies.push_back( BufferCopy{ destination, destinationOffset, source, sourceOffset, sizeBytes } ); }
         void uavBarrier( RHIBufferHandle ) override { ++_uavBarrierCount; }
         void uavBarrierTexture( RHITextureHandle texture ) override { _textureUAVBarriers.push_back( texture ); }
-#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -g_serializePasses) — 배포는 선언도 몸통도 없다
+#if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrier() override { ++_fullBarrierCount; }
 #endif
         void drawIndexedIndirect( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override {}

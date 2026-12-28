@@ -236,7 +236,7 @@ namespace sw
         refreshBuildID(); // 뒤에 오르는 모듈은 등록 호스트의 알림으로 다시 적는다
         _moduleImagesSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::ImagesChanged, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &TelemetrySubsystem::onModuleBuildChanged, this ) );
-        // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-g_userSettingsFile`) 같이 옮겨 간다.
+        // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 
         // 스키마가 틀려도 기동은 멈추지 않는다 — 스키마에 없는 사건은 기록되지 않을 뿐이다.

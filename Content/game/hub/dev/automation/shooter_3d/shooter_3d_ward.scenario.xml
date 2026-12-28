@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_ward.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_ward" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d_ward"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d_ward"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
 	<Expect watch="Object.Property" target="Door" key="MeshComponent._meshID" isAsset="guid:65518f4f3edc25160392107e8f6069c5"/>
 	<Expect watch="Object.Property" target="RealWall" key="MeshComponent._meshID" isAsset="guid:1c1b37dd678fbd61b745135b7ce96a09"/>

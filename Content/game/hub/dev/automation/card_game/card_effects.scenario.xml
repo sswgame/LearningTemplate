@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/card_game/card_effects.scenario.xml -unattended
 -->
 <Scenario name="game.card_game.card_effects" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="cardgame"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="cardgame"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="CardBattle.HandCount" equals="5" timeoutFrames="120"/>
 	<Expect watch="CardBattle.Energy" equals="3"/>
 	<Expect watch="CardBattle.DrawPile" equals="3"/>

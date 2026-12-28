@@ -153,7 +153,7 @@ namespace sw::editor
                     return false;
                 if ( *restored != *before )
                 {
-                    SW_LOG_ERROR_ID( "Editor.UndoCoverageMismatch", "Undo coverage: undoing '%#' did not bring the scene back (scene hash differs - run with -g_automationHashDump=1 to see which object)",
+                    SW_LOG_ERROR_ID( "Editor.UndoCoverageMismatch", "Undo coverage: undoing '%#' did not bring the scene back (scene hash differs - run with -gv_automationHashDump=1 to see which object)",
                                      commandID.c_str() );
                     return false;
                 }

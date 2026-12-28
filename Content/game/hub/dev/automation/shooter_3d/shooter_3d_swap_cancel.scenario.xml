@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_swap_cancel.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_swap_cancel" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>
 	<Press slot="Mouse.Left"/>

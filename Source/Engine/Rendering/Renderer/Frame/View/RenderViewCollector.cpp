@@ -27,10 +27,10 @@
 namespace sw
 {
     /**
-     * @brief `-g_renderViewBudget=<n>`: 한 프레임에 그리는 추가 뷰(CCTV, 백미러, PiP)의 최대 수입니다(0 = 제한 없음).
+     * @brief `-gv_renderViewBudget=<n>`: 한 프레임에 그리는 추가 뷰(CCTV, 백미러, PiP)의 최대 수입니다(0 = 제한 없음).
      * @details 넘치면 가장 오래 기다린 뷰부터 그리고 나머지는 다음 프레임으로 미룬다(굶지 않는다. `RenderViewScheduler`).
      */
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_renderViewBudget, 4, "한 프레임에 그리는 렌더 텍스처 뷰(CCTV · 백미러)의 최대 수 (0 = 제한 없음)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_renderViewBudget, 4, "한 프레임에 그리는 렌더 텍스처 뷰(CCTV · 백미러)의 최대 수 (0 = 제한 없음)", 0, MathUtil::kMaxInt32 );
 
     namespace
     {
@@ -79,13 +79,13 @@ namespace sw
             }
 
             /**
-             * @brief 화면에 나가는 뷰(주 시점 · 화면 사각형)의 풀 배율 — 카메라 내부 해상도에 사용자 렌더 스케일(`g_renderScale`, 옵션 메뉴 graphics.renderScale)을 곱합니다.
+             * @brief 화면에 나가는 뷰(주 시점 · 화면 사각형)의 풀 배율 — 카메라 내부 해상도에 사용자 렌더 스케일(`gv_renderScale`, 옵션 메뉴 graphics.renderScale)을 곱합니다.
              * @details Present 가 출력 크기로 선형 업샘플한다. 렌더 텍스처 뷰는 자기 크기가 데이터라 곱하지 않고, 정수 업스케일 뷰는 배율을 보지 않는다.
              *          자동 렌더 배율(`DynamicResolutionController`)은 풀이 아니라 그리는 사각형만 줄인다(`RenderViewSettings::_rectScale` — 풀을 다시 만들지 않는다).
              */
             static float32 applyScreenRenderScale( float32 cameraScale )
             {
-                return MathUtil::clamp( cameraScale * static_cast<float32>( g_renderScale ), CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
+                return MathUtil::clamp( cameraScale * static_cast<float32>( gv_renderScale ), CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
             }
 
             /**
@@ -162,10 +162,10 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-g_renderViewMegapixelBudget=<n>`: 한 프레임에 그리는 렌더 텍스처 뷰들의 내부 해상도 픽셀 합의 상한(백만 픽셀, 0 = 제한 없음)입니다. 기본 2 는 1080p 한 장 남짓이다.
+     * @brief `-gv_renderViewMegapixelBudget=<n>`: 한 프레임에 그리는 렌더 텍스처 뷰들의 내부 해상도 픽셀 합의 상한(백만 픽셀, 0 = 제한 없음)입니다. 기본 2 는 1080p 한 장 남짓이다.
      * @details 뷰 수 예산과 함께 건다. 가장 늦은 뷰 하나는 이 값보다 커도 그린다(`RenderViewScheduler`).
      */
-    SW_GLOBAL_VARIABLE_RANGE( float32, g_renderViewMegapixelBudget, 2.0f, "한 프레임에 그리는 렌더 텍스처 뷰의 픽셀 합 상한, 백만 픽셀 (0 = 제한 없음)", 0.0f, kMaxMegapixelBudget );
+    SW_GLOBAL_VARIABLE_RANGE( float32, gv_renderViewMegapixelBudget, 2.0f, "한 프레임에 그리는 렌더 텍스처 뷰의 픽셀 합 상한, 백만 픽셀 (0 = 제한 없음)", 0.0f, kMaxMegapixelBudget );
 
     RenderViewSettings RenderViewCollector::makeMainSettings( CameraComponent* pMainCamera, float32 autoScale )
     {
@@ -194,8 +194,8 @@ namespace sw
     RenderViewBudget RenderViewCollector::getDefaultBudget()
     {
         RenderViewBudget budget;
-        budget._maxViewCount  = static_cast<uint32>( static_cast<int32>( g_renderViewBudget ) );
-        budget._maxPixelCount = static_cast<uint32>( static_cast<float64>( static_cast<float32>( g_renderViewMegapixelBudget ) ) * RenderViewCollectorInternal::kPixelsPerMegapixel );
+        budget._maxViewCount  = static_cast<uint32>( static_cast<int32>( gv_renderViewBudget ) );
+        budget._maxPixelCount = static_cast<uint32>( static_cast<float64>( static_cast<float32>( gv_renderViewMegapixelBudget ) ) * RenderViewCollectorInternal::kPixelsPerMegapixel );
         return budget;
     }
 

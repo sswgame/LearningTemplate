@@ -25,16 +25,16 @@ namespace sw
     struct ShooterAutoPlayParams
     {
         /**
-         * @brief 쏘지 않고 다가온 적을 근접으로만 칠 스위치입니다(블랙보드 `MeleeOnly` · `Melee`). 개발 부분이 생길 때 걸고(`Dev/ShooterDevSubsystem.cpp`, `-g_shooterAutoMelee`) 질 때 푼다.
+         * @brief 쏘지 않고 다가온 적을 근접으로만 칠 스위치입니다(블랙보드 `MeleeOnly` · `Melee`). 개발 부분이 생길 때 걸고(`Dev/ShooterDevSubsystem.cpp`, `-gv_shooterAutoMelee`) 질 때 푼다.
          *        쏘면서 근접도 치면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접을 보는 시나리오가 판마다 갈렸다.
          * @details 값이 아니라 스위치를 가리킨다 — 개발 부분의 갱신은 게임 플레이 중에만 돌아(에디터의 넷 시뮬은 아니다) 매 프레임 옮기면 그 월드에는 닿지 않았다.
          */
         const GlobalValue<int32>* _pForceMelee{ nullptr };
 
-        const GlobalValue<int32>* _pEnemiesOff{ nullptr }; ///< 감독이 적을 내지 않을 스위치입니다(`-g_shooterNoEnemies` — 두 사람 대전 시나리오). 판이 시작할 때 본다
+        const GlobalValue<int32>* _pEnemiesOff{ nullptr }; ///< 감독이 적을 내지 않을 스위치입니다(`-gv_shooterNoEnemies` — 두 사람 대전 시나리오). 판이 시작할 때 본다
 
         /**
-         * @brief 산탄총을 고르지 않고 소총만 쓸 스위치입니다(블랙보드 `CloseRangeDistance` 0, `-g_shooterAutoRifle`). 날아가는 탄 시나리오가 씁니다.
+         * @brief 산탄총을 고르지 않고 소총만 쓸 스위치입니다(블랙보드 `CloseRangeDistance` 0, `-gv_shooterAutoRifle`). 날아가는 탄 시나리오가 씁니다.
          * @details 자동 플레이는 교전 거리 안에서 산탄총만 쏘아, 소총에 장전한 탄이 거의 나가지 않았다.
          */
         const GlobalValue<int32>* _pForceRifle{ nullptr };
@@ -46,7 +46,7 @@ namespace sw
 
     /**
      * @class ShooterAutoAimControllerComponent
-     * @brief 자동 플레이가 켜지면 디렉터가 `prefabs/autoplay_ai.prefab.xml` 로 세워 플레이어 폰에 빙의시킵니다(`g_hubAutoPlay` · 에디터 툴바 스위치 하나 — 끄면 플레이어 조종자가 다시 쥔다).
+     * @brief 자동 플레이가 켜지면 디렉터가 `prefabs/autoplay_ai.prefab.xml` 로 세워 플레이어 폰에 빙의시킵니다(`gv_hubAutoPlay` · 에디터 툴바 스위치 하나 — 끄면 플레이어 조종자가 다시 쥔다).
      * @details 몸(`ShooterPlayerComponent`)에는 자동 플레이 분기가 없습니다 — 트리가 사람과 같은 의도(이동 · 조종 회전 · `Fire` · `Melee` · `Weapon1` · `Weapon2`)를 냅니다.
      *          감각은 블랙보드에 사실과 문턱을 적습니다: `CirclePoint`(아레나 가운데를 도는 나선(접선 + 안쪽)의 앞 점, 판이 아니거나 플레이어가 쓰러졌으면 지운다) · `HasEnemy` ·
      *          `AimPoint`(보이는 적 가운데 가장 가까운 가슴, 보이는 적이 없으면 가장 가까운 가슴) · `TargetVisible` · `TargetDistance` · `AimError`(조준 요 오차의 크기) ·

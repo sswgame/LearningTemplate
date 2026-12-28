@@ -5,7 +5,7 @@
   실행: ctest -L ^load$ -R testbed.load.ui_screens · App -scenario=dev/game/automation/testbed/load/ui_screens.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.ui_screens" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
+	<Launch variable="gv_firstScene" value="guid:5e4824070a8d6dfc5280c9330cd91a9b"/>
 	<!-- 화면 · 씬을 차례로 갈아 여는 순회라 창 안의 메모리가 오르내린다 -->
 	<Load frames="10000" scales="1" scope="Job.UI.Paint,GT.UI.Layout" steadyMemory="false"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

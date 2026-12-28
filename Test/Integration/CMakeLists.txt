@@ -97,7 +97,7 @@ if(TARGET EditorModule)
 		list(APPEND list_portrait_test Bake.Portraits.${backend})
 		sw_add_app_test(Bake.Portraits.${backend} LABEL hostgpu TIMEOUT 300
 			ARGS --render-portraits=common/prefabs/quaternius/scifi/gun_pistol.prefab.xml -portrait-size=64 -portrait-dir=${CMAKE_BINARY_DIR}/Testing/Portraits/${backend}
-				-g_rhiBackend=${backend})
+				-gv_rhiBackend=${backend})
 	endforeach()
 endif()
 

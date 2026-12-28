@@ -5,7 +5,7 @@
   감시 값: ActionCombat.Weapon · ActionCombat.Cancels · ActionCombat.Phase.
 -->
 <Scenario name="game.kit_demos.kit_demo_action_combat_swap" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kitdemo_actioncombat"/>
+	<Launch variable="gv_firstMinigame" value="kitdemo_actioncombat"/>
 	<WaitUntil watch="ActionCombat.Alive" equals="1" timeoutFrames="120"/>
 	<Expect watch="ActionCombat.Weapon" equals="0"/>
 	<Action name="KitDemo.Switch"/>

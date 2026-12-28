@@ -49,7 +49,7 @@ GUID = "a45146ba951afbe1d718e7011b81f425"
 CONTENT = frozenset({"dev/game/automation/g/walk.scenario.xml", "dev/game/automation/g/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",
                      "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", "engine/shaders/post/tone.hlsli", SOURCE, "game/g/textures/wall.png"})
 TEXT = {
-    "dev/game/automation/g/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="g_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
+    "dev/game/automation/g/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
     "dev/game/automation/g/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
     "game/g/maps/town.scene.xml": f'<Scene><Mesh material="game/g/materials/stone.material" mesh="game/g/models/tree_leaf.mesh" image="{GUID}"/></Scene>',
     "game/g/materials/stone.material": '<MaterialDef shader="engine/shaders/lit.hlsl"/>',
@@ -267,7 +267,7 @@ GPU_CONTENT = LAYOUT.make_content_path(GAME)   # 배포 콘텐츠의 디스크 �
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
-EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-g_firstScene={GAME}/maps/world/editor_test.scene.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/world/editor_test.scene.xml"), "", labels=("hostgpu",))
 PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))

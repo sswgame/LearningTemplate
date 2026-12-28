@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_draft.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.draft" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kartracing"/>
+	<Launch variable="gv_firstMinigame" value="kartracing"/>
 	<WaitUntil watch="KartRacing.Phase" is="Warmup" timeoutWall="60"/>
 	<WaitUntil watch="KartRacing.Countdown" atMost="0.7" timeoutFrames="240"/>
 	<Tap slot="Key.W" hold="240"/>

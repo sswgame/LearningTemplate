@@ -4,8 +4,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harvest_valley/harvest_valley_tutorial_hint.scenario.xml -unattended
 -->
 <Scenario name="game.harvest_valley.harvest_valley_tutorial_hint" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="harvestvalley"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerType" is="Player" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="FirstFieldHint" key="TriggerComponent._fireCount" equals="0"/>
 	<!-- D 를 1 초 — 걷는 빠르기 4 m/s 라 4 m 오른쪽, 힌트 자리(X 10) 반지름 2 안이다 -->

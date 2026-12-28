@@ -536,8 +536,8 @@ namespace sw
         using PassBarrierFunction = void ( * )( IRHICommandList& cmd );
         /**
          * @brief 패스마다 그 본문 앞에 @p pfn 을 부릅니다. nullptr 이면 부르지 않는다(배포는 늘 nullptr).
-         * @details 장벽 누락 찾기(`-g_serializePasses`, 언리얼 `r.RDG.ImmediateMode` 자리)가 전역 장벽을 건다 — 거는 함수는 개발 구성에만 있다(`SW_DEV_ONLY_FUNCTION`,
-         *          `IRHICommandList::fullBarrier`). 켜서 그림이 바뀌면 그래프가 추론한 장벽(`appendPassBarriers`)이 빠진 곳이 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-g_asyncCompute=0`).
+         * @details 장벽 누락 찾기(`-gv_serializePasses`, 언리얼 `r.RDG.ImmediateMode` 자리)가 전역 장벽을 건다 — 거는 함수는 개발 구성에만 있다(`SW_DEV_ONLY_FUNCTION`,
+         *          `IRHICommandList::fullBarrier`). 켜서 그림이 바뀌면 그래프가 추론한 장벽(`appendPassBarriers`)이 빠진 곳이 있다. 비동기 컴퓨트 큐는 묶지 않는다(`-gv_asyncCompute=0`).
          */
         void setPassBarrier( PassBarrierFunction pfn ) { _pfnPassBarrier = pfn; }
 

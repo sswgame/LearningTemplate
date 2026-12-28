@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.monster_collector.monster_collector_lab" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="monstercollectorlab"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="monstercollectorlab"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="120"/>
 	<Expect watch="MonsterCollector.PartySize" equals="2"/>
 	<Expect watch="MonsterCollector.LeadSpecies" is="sprout"/>

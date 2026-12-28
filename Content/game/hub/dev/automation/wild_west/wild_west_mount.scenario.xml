@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_mount.scenario.xml -unattended
 -->
 <Scenario name="game.wild_west.wild_west_mount" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 걷는 기수는 플레이어 조종자가 쥐고, 말은 말 AI 가 쥔다. -->
 	<WaitUntil watch="Pawn.Controller" target="Bessie" is="BessieAI" timeoutFrames="60"/>
 	<Expect watch="Pawn.Seat" target="Player" is="none"/>

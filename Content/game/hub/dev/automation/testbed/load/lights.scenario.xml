@@ -5,9 +5,9 @@
   실행: ctest -L ^load$ -R testbed.load.lights · App -scenario=dev/game/automation/testbed/load/lights.scenario.xml -scenario-scale=128 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.lights" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="g_stressTestMeshes" value="1024"/>
-	<Launch variable="g_stressTestTransparent" value="0"/>
-	<Launch variable="g_stressTestLights" value="{scale}"/>
+	<Launch variable="gv_stressTestMeshes" value="1024"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestLights" value="{scale}"/>
 	<Load frames="900" scales="32,128" scope="RT.Packet.lights,GPU.ForwardOpaque"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*9}" timeoutFrames="600"/>

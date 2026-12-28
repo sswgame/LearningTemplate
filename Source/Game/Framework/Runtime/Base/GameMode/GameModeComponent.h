@@ -147,7 +147,7 @@ namespace sw
          */
         string_view getProgressFile() const { return _progressFile; }
         /**
-         * @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 개발 구성에서 게임의 `-g_<게임>AutoPlay=1`, 또는 플레이어가 켠 자동 모드 @p bPlayerRequested).
+         * @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`, 또는 플레이어가 켠 자동 모드 @p bPlayerRequested).
          * @details 콘텐츠 규칙 `auto_play` 가 끄면 어느 쪽이든 false 다. 자동 사냥 · 자동 계획 같은 자동 모드는 이 인자로 넘긴다(`isAutoPlayOn() ||` 로 이으면 규칙을 건너뛴다).
          */
         bool isAutoPlayOn( bool bPlayerRequested = false ) const;
@@ -409,7 +409,7 @@ namespace sw
         uint8 _bFlushScheduled : 1;
         PROPERTY( Transient )
         uint8 _bRuleOnSubTick : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
-        PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -g_<game>AutoPlay=1 also turns it on)" )
+        PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8 _bAutoPlay : 1;
         PROPERTY( Transient )
         uint8                  _bBotsHeld : 1; ///< 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽을 세워 두었다(판 상태가 아니라 다시 열어도 남는다)

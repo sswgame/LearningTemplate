@@ -104,9 +104,9 @@ namespace sw
     };
 
     /**
-     * @brief 문자열 전역 변수의 C++ 형식입니다(`SW_GLOBAL_VARIABLE( GlobalString, g_x, "", "…" )`). 값은 잠금 안에서 사본으로만 꺼낸다(`get`).
+     * @brief 문자열 전역 변수의 C++ 형식입니다(`SW_GLOBAL_VARIABLE( GlobalString, gv_x, "", "…" )`). 값은 잠금 안에서 사본으로만 꺼낸다(`get`).
      * @details 콘솔 · 에디터 · 명령줄이 다른 스레드에서 값을 바꾸면 버퍼가 다시 잡힌다. 예전에는 보통 `sw::string` 전역이라 쓰는 쪽만 잠갔고, 렌더 스레드가
-     *          `string_view` 로 쥔 값이 해제된 버퍼를 가리켰다(`g_renderPipeline`). 그래서 참조 · 뷰를 내주는 길(암시 변환 · `c_str` · 비교 연산)을 두지 않아
+     *          `string_view` 로 쥔 값이 해제된 버퍼를 가리켰다(`gv_renderPipeline`). 그래서 참조 · 뷰를 내주는 길(암시 변환 · `c_str` · 비교 연산)을 두지 않아
      *          직접 읽기가 컴파일되지 않는다. 자주 읽는 쪽은 일 하나(프레임 · 요청)마다 `get` 을 한 번 불러 그 사본을 쓴다 — 언리얼 `TAutoConsoleVariable` 이
      *          렌더 스레드 값을 따로 두는 것과 같은 몫이다. 잠금은 변수마다 하나고 잎 잠금이다(안에서 아무것도 부르지 않는다).
      */
@@ -195,7 +195,7 @@ namespace sw
     };
 
     /**
-     * @brief 디스크 경로 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalDiskPath, g_x, "", "…" )`). 읽기 · 쓰기는 `GlobalString` 과 같다(`get` · `set`).
+     * @brief 디스크 경로 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalDiskPath, gv_x, "", "…" )`). 읽기 · 쓰기는 `GlobalString` 과 같다(`get` · `set`).
      * @details 명령줄 · 콘솔 · 에디터 · 보류 값 모두 받을 때 `AbsolutePath::tryResolve` 로 기동 기준 폴더(`GlobalVariableManager::setPathBaseFolder`)에서 절대화한다.
      *          그래서 값은 늘 비었거나 절대 경로다 - 예전 `sw::string` 경로 변수는 쓰는 순간의 작업 폴더로 풀렸다. 멤버를 더하지 않는다(저장 칸이 `GlobalString` 그대로다).
      */
@@ -220,7 +220,7 @@ namespace sw
     };
 
     /**
-     * @brief 비밀 값(토큰 · 비밀번호) 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalSecret, g_x, "", "…" )`). 값은 이 변수를 선언한 코드만 `reveal` 로 읽는다.
+     * @brief 비밀 값(토큰 · 비밀번호) 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalSecret, gv_x, "", "…" )`). 값은 이 변수를 선언한 코드만 `reveal` 로 읽는다.
      * @details 비밀인지는 이름 짐작이 아니라 선언의 형식이 정한다. 이름으로 찾는 길(`GlobalVariableInfo`)은 값이 있으면 `kMask`, 없으면 빈 글만 내고, 콘솔은 값을 쓴 줄을
      *          가린다. 가린 글을 도로 쓰면(프리셋 · 되돌리기) 거절한다 - 받으면 진짜 비밀이 `***` 로 바뀐다.
      *          꺼낸 사본은 지우는 그릇(`SecretBuffer`)이라 읽는 쪽이 지우기를 잊을 수 없다. 언리얼 콘솔 변수에는 이 자리가 없어 .NET `SecureString` 의 쓰고 나면 지우기를 따른다.
@@ -277,7 +277,7 @@ namespace sw
 
     /**
      * @brief 관리자(.cpp)가 칸에 값을 바로 쓸 때 내는 열쇠입니다. 관리자는 범위(`GlobalVariableInfo::_range`)를 본 뒤에만 쓴다.
-     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `g_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `PassKeyAccess` 한 줄만 낸다.
+     * @details 열쇠 없이 쓰는 공개 함수가 있으면 `gv_x.storeBits( v )` 가 범위 변수(`GlobalRangedValue`)의 `trySet` 을 비켜 간다. 열쇠는 관리자 .cpp 의 `PassKeyAccess` 한 줄만 낸다.
      */
     class GlobalValueStoreKey final : public PassKey
     {
@@ -313,7 +313,7 @@ namespace sw
     /**
      * @brief bool · int32 · float32 · enum 전역 변수의 C++ 형식입니다. 정의 매크로가 첫 인자(`bool` …)를 이 형식으로 감싸 맨 변수로는 선언되지 않는다.
      * @details 콘솔 · 에디터 · 명령줄이 다른 스레드에서 값을 쓰고 게임 · 렌더 · 작업 스레드가 읽는다. 맨 변수면 그 경쟁이 정의되지 않은 동작이라 칸을 원자로 둔다.
-     *          읽기는 암시 변환(`if ( g_x )`), 쓰기는 대입(`g_x = 3`)이라 `std::atomic` 처럼 쓴다. 주소(`&g_x` → `int32*`)와 복합 대입(`+=`)은 컴파일되지 않는다.
+     *          읽기는 암시 변환(`if ( gv_x )`), 쓰기는 대입(`gv_x = 3`)이라 `std::atomic` 처럼 쓴다. 주소(`&gv_x` → `int32*`)와 복합 대입(`+=`)은 컴파일되지 않는다.
      *          언리얼 `TAutoConsoleVariable` 은 렌더 스레드 사본(`GetValueOnRenderThread`)을 따로 두지만, 이 엔진은 렌더러가 값을 프레임 설정 사본
      *          (`RenderFrameSettings`)으로 받으므로 스레드별 읽기 대신 원자 칸 하나로 둔다. 한 일 안에서 같은 값을 여러 번 쓰면 지역 변수에 한 번 읽어 둔다.
      */
@@ -364,7 +364,7 @@ namespace sw
 
     /**
      * @brief 받는 값의 범위가 있는 int32 · float32 전역 변수(`SW_GLOBAL_VARIABLE_RANGE`)의 C++ 형식입니다. 범위는 이 칸이 들고, 코드가 값을 쓰는 길은 `trySet` 하나다.
-     * @details 대입(`g_x = 3`)은 컴파일되지 않는다. 대입은 실패를 돌려줄 수 없어서 범위 밖 값을 조용히 넣거나 버리게 된다. 관리자 입구(콘솔 · 명령줄 · 에디터)도 같은 범위로
+     * @details 대입(`gv_x = 3`)은 컴파일되지 않는다. 대입은 실패를 돌려줄 수 없어서 범위 밖 값을 조용히 넣거나 버리게 된다. 관리자 입구(콘솔 · 명령줄 · 에디터)도 같은 범위로
      *          거절하고 값을 그대로 둔다(등록자가 이 칸에서 범위를 읽는다). 언리얼 콘솔 변수(`TConsoleVariableData::SetValue`)는 범위 없이 값을 넣어 읽는 쪽마다 자르는데,
      *          여기서는 범위를 선언 한 곳에 두고 모든 쓰기 길이 그 범위로 거절한다. 범위 없는 변수(`GlobalValue<T>`)의 대입은 그대로다.
      */
@@ -526,7 +526,7 @@ namespace sw
         GlobalVariableRange                        _range{}; ///< 받는 값의 범위. 등록이 칸(`GlobalRangedValue`)에서 옮겨 적는다(범위 없는 칸은 끝이 없다)
         /**
          * @brief 테스트용(`SW_TEST_GLOBAL_VARIABLE`)이면 true 입니다.
-         * @details 에디터 목록과 프리셋에서 빠집니다. 실행 인자(`-g_*`)와 `findVariable` 은 그대로 됩니다.
+         * @details 에디터 목록과 프리셋에서 빠집니다. 실행 인자(`-gv_*`)와 `findVariable` 은 그대로 됩니다.
          */
         bool _bTestOnly{ false };
 
@@ -728,7 +728,7 @@ namespace sw
         /**
          * @brief 변수 객체(정의 매크로의 C++ 변수 — 다른 TU 는 `SW_EXTERN_GLOBAL_VARIABLE`)로 정보를 찾습니다. 등록하지 않았으면 nullptr 입니다.
          * @details 코드가 자기 변수를 구독할 때 이름 글자 대신 쓴다 — 철자가 틀리면 실행이 아니라 컴파일에서 멈춘다. 포인터 수명은 이름 조회와 같다.
-         *          이름이 `findVariable` 과 다른 까닭: 같은 이름의 템플릿이면 문자열 리터럴 호출(`findVariable( "g_x" )`)을 템플릿이 가져간다.
+         *          이름이 `findVariable` 과 다른 까닭: 같은 이름의 템플릿이면 문자열 리터럴 호출(`findVariable( "gv_x" )`)을 템플릿이 가져간다.
          */
         template <typename T>
         GlobalVariableInfo* findVariableOf( const T& variable )
@@ -839,23 +839,23 @@ namespace sw
 // ------------------------------------------------------------------------------
 // 4) 정의와 참조 매크로. 첫 인자가 타입이고, 종류는 매크로 이름이 정한다.
 // ------------------------------------------------------------------------------
-// `SW_GLOBAL_VARIABLE`              일반: 에디터 목록 · 프리셋 · 실행 인자 모두에 나온다. 런타임에 바꿔 볼 설정(`g_viewMode` …). `Dev/` 소스에서는 컴파일 오류다.
+// `SW_GLOBAL_VARIABLE`              일반: 에디터 목록 · 프리셋 · 실행 인자 모두에 나온다. 런타임에 바꿔 볼 설정(`gv_viewMode` …). `Dev/` 소스에서는 컴파일 오류다.
 // `SW_TEST_GLOBAL_VARIABLE`         테스트용: 벤치 · 자동화 · 진단 스위치. 에디터 목록 · 프리셋에서 빠지고(`_bTestOnly`), **Shipping 에서는
 //                                   등록되지 않아** 기본값으로만 읽힌다(실행 인자로도 에디터로도 못 바꾼다).
 // `SW_EXTERN_GLOBAL_VARIABLE`       다른 TU 에서 참조한다. 종류와 상관없이 같다. 타입이 정의와 어긋나면 안 된다.
 // `SW_GLOBAL_VARIABLE_RANGE`        범위가 있는 int32 · float32(`GlobalRangedValue`). 참조는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE`, 쓰기는 `trySet` 하나다.
 // `SW_GLOBAL_VARIABLE_NAME`         변수의 등록 이름 글이다(명령줄 인자 · 콘솔 줄을 지을 때). 이름을 리터럴로 다시 적지 않는다.
 //
-//     SW_GLOBAL_VARIABLE( int32, g_viewMode, 0, "…" );
-//     SW_GLOBAL_VARIABLE( RHIBackend, g_rhiBackend, RHIBackend::DirectX12, "…" );   // enum — `#type` 이 리플렉션 enum 이름이다
-//     SW_TEST_GLOBAL_VARIABLE( int32, g_stressTestMeshes, 0, "…" );
-//     SW_GLOBAL_VARIABLE( GlobalString, g_<이름>, "", "…" );                            // 읽기는 `g_<이름>.get()`
-//     SW_EXTERN_GLOBAL_VARIABLE( int32, g_viewMode );
+//     SW_GLOBAL_VARIABLE( int32, gv_viewMode, 0, "…" );
+//     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::DirectX12, "…" );   // enum — `#type` 이 리플렉션 enum 이름이다
+//     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMeshes, 0, "…" );
+//     SW_GLOBAL_VARIABLE( GlobalString, gv_<이름>, "", "…" );                            // 읽기는 `gv_<이름>.get()`
+//     SW_EXTERN_GLOBAL_VARIABLE( int32, gv_viewMode );
 //
 // 타입은 `bool`, `int32`, `float32`, `GlobalString`(글 — `get` 사본으로만 읽는다), `GlobalDiskPath`, enum 이다(`GlobalVariableTraits`). 에셋 참조는 `GlobalAssetPath`(Engine, 읽기는 `getPath`)다. 글이 아닌 타입은 `GlobalValue<type>`(원자 칸)으로
 // 선언된다(`GlobalVariableStorage`) — 다른 스레드가 쓰는 맨 변수가 생기지 않는다. enum 은 리플렉션에 등록된 이름 그대로 적는다
 // (`#type` 이 그 문자열이 된다. `sw::RHIBackend` 처럼 한정하면 찾지 못한다). 기본값은 변수 초기화에만 쓰고, 등록자는 그 변수에서 읽는다.
-// 종류 · 모드를 고르는 설정은 숫자 코드(`int32` 0 · 1 · 2)로 두지 않고 enum 으로 둔다: 명령줄은 열거자 이름(`-g_rhiBackend=Vulkan`)만 받고 숫자는 오류다.
+// 종류 · 모드를 고르는 설정은 숫자 코드(`int32` 0 · 1 · 2)로 두지 않고 enum 으로 둔다: 명령줄은 열거자 이름(`-gv_rhiBackend=Vulkan`)만 받고 숫자는 오류다.
 // 테스트용 변수는 바꿀 길이 없는 구성에서 `const` 상수다 — 등록만 빼고 보통 변수로 두면 그 변수를 읽는 개발 분기(프로파일 · 디버그 보기 · 흉내 · 스트레스 장면)가
 // 배포 바이너리에 그대로 실려 나갔다(Release 와 Shipping 은 다른 구성이다 — 테스트 장치는 Shipping 에 없어야 한다). 상수면 컴파일러 · 링크 시간 최적화가 분기를 접어 지운다.
 // 테스트 장치(스크린샷 · 프로파일 프레임 · 자동 플레이 · 결정적 실행)는 Release(개발 구성)까지만 있다 — 배포 실행 파일을 스크립트가 조종하는 길을 두지 않는다
@@ -941,9 +941,9 @@ namespace sw
 #endif
 
 /**
- * @brief 전역 변수의 등록 이름(`"g_…"`)입니다: `( variable )`. 명령줄 인자 · 콘솔 줄처럼 이름 글이 필요한 자리에서 리터럴 대신 씁니다.
+ * @brief 전역 변수의 등록 이름(`"gv_…"`)입니다: `( variable )`. 명령줄 인자 · 콘솔 줄처럼 이름 글이 필요한 자리에서 리터럴 대신 씁니다.
  * @details 변수의 선언이 보이지 않거나 이름이 바뀌면 컴파일이 멈춘다. `decltype` 만 보므로 변수를 링크하지 않는다. 값이나 정보가 필요하면 변수를 직접 읽거나
- *          `findVariableOf` 로 찾는다. 이름공간을 붙인 이름(`sw::g_x`)은 넘기지 않는다 — 적은 글이 그대로 이름이 된다.
+ *          `findVariableOf` 로 찾는다. 이름공간을 붙인 이름(`sw::gv_x`)은 넘기지 않는다 — 적은 글이 그대로 이름이 된다.
  */
 #define SW_GLOBAL_VARIABLE_NAME( variable ) ::sw::GlobalVariableUtil::getName<decltype( variable )>( #variable )
 

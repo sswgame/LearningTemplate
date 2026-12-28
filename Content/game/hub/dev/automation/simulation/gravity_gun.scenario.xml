@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.game.testbed.gravity_gun
 -->
 <Scenario name="game.simulation.gravity_gun" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:ac9676a94b5e47ba82afae45c7b35bef"/>
+	<Launch variable="gv_firstScene" value="guid:ac9676a94b5e47ba82afae45c7b35bef"/>
 	<Expect watch="Grab.Held" target="Gun" is="none"/>
 	<DevCommand line="gravitygun.use Gun 90 0"/>
 	<WaitUntil watch="Grab.Held" target="Gun" is="Heavy" timeoutFrames="240"/>

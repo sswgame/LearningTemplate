@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_auto_aim.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_auto_aim" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- 스위치가 바뀐 틱 뒤 플러시가 빙의를 옮긴다 -->
 	<WaitUntil watch="Pawn.Controller" target="Player" is="ShooterAutoPlay" timeoutFrames="10"/>
 	<!-- 5 초 안에 적을 겨눠 쏘고, 10 초 안에 적을 맞힌다. -->
@@ -18,7 +18,7 @@
 	<Expect watch="AI.Blackboard" target="ShooterAutoPlay" key="TargetDistance" atMost="40"/>
 	<ExpectVisited watch="AI.MoveStatus" target="ShooterAutoPlay" is="Moving"/>
 	<!-- 끄면 플레이어 조종자가 되찾는다. -->
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, g_drawMerge ); // `RenderFrameVariables.cpp` 가 정의한다
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, gv_drawMerge ); // `RenderFrameVariables.cpp` 가 정의한다
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRenderDiagnosticsVariables )
@@ -26,12 +26,12 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderDiagnosticsTest, OtherThreadsReadOnlyThePublishedCopy )
 {
-    const int32 previous = g_fogDebugSlice;
+    const int32 previous = gv_fogDebugSlice;
     RenderDiagnostics::publish();
     const uint8 before = RenderDiagnostics::get()._fogDebugSlice;
     const uint8 next   = before == 3 ? uint8{ 4 } : uint8{ 3 };
 
-    SW_REQUIRE_TRUE( g_fogDebugSlice.trySet( next ) );
+    SW_REQUIRE_TRUE( gv_fogDebugSlice.trySet( next ) );
     SW_EXPECT_EQUAL( before, RenderDiagnostics::get()._fogDebugSlice ); // 내보내기 전 — 렌더 쪽은 지난 사본을 본다
 
     RenderDiagnostics::publish();
@@ -45,7 +45,7 @@ SW_TEST_CASE( RenderDiagnosticsTest, OtherThreadsReadOnlyThePublishedCopy )
     other.join();
     SW_EXPECT_EQUAL( next, seenOnOtherThread );
 
-    SW_EXPECT_TRUE( g_fogDebugSlice.trySet( previous ) );
+    SW_EXPECT_TRUE( gv_fogDebugSlice.trySet( previous ) );
     RenderDiagnostics::publish();
 }
 
@@ -55,12 +55,12 @@ SW_TEST_CASE( RenderDiagnosticsTest, OtherThreadsReadOnlyThePublishedCopy )
  */
 SW_TEST_CASE( RenderFrameVariablesTest, SwitchesOverrideTheCapturedSettings )
 {
-    const bool bPrevious = g_drawMerge;
-    g_drawMerge         = false;
+    const bool bPrevious = gv_drawMerge;
+    gv_drawMerge         = false;
     SW_EXPECT_EQUAL( uint8{ SW_FALSE }, RenderFrameSettings::capture()._bDrawMerge );
-    g_drawMerge = true;
+    gv_drawMerge = true;
     SW_EXPECT_EQUAL( uint8{ SW_TRUE }, RenderFrameSettings::capture()._bDrawMerge );
-    g_drawMerge = bPrevious;
+    gv_drawMerge = bPrevious;
 }
 
 SW_TEST_FILE_END()

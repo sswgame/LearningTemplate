@@ -91,8 +91,8 @@ namespace sw
         }
 
     private:
-        string                        _stageScenePath; ///< 프리팹 벤치가 설 씬(`-g_firstScene`). 세웠거나 무대가 없으면 비었다
-        unique_ptr<StressTestScene>   _benchScene;     ///< 벤치 스위치(`-g_stressTest…`)가 세운 벤치. 세운 것이 없으면 널이다(무대를 기다리는 동안은 빈 벤치를 든다)
+        string                        _stageScenePath; ///< 프리팹 벤치가 설 씬(`-gv_firstScene`). 세웠거나 무대가 없으면 비었다
+        unique_ptr<StressTestScene>   _benchScene;     ///< 벤치 스위치(`-gv_stressTest…`)가 세운 벤치. 세운 것이 없으면 널이다(무대를 기다리는 동안은 빈 벤치를 든다)
         unique_ptr<TestbedRenderDemo> _renderDemo;     ///< 렌더 확장 시연의 등록 수명 — 사라지면 flush 한 뒤 등록이 풀린다(핫 리로드 때 남지 않는다)
     };
 

@@ -251,7 +251,7 @@ namespace sw
         RHIMemorySummary makeSummary() const;
 
         /**
-         * @brief `-g_profileFrames` 보고의 GPU 테이블을 Info 로그로 남깁니다. CPU 의 "memory by tag" 테이블과 같은 형태입니다.
+         * @brief `-gv_profileFrames` 보고의 GPU 테이블을 Info 로그로 남깁니다. CPU 의 "memory by tag" 테이블과 같은 형태입니다.
          * @details 항목별(바이트가 큰 순서)로 살아 있는 바이트, 비율, 개수, 크기 모름 수와 드라이버 사용량, 예산, 남은 양, 엔진 밖을 적는다.
          *          모르는 값은 "모름" 으로 찍는다. Info 로그가 빠지는 구성(Shipping)에서는 아무것도 하지 않는다.
          * @param pBackendName 테이블 머리에 적을 백엔드 이름입니다.

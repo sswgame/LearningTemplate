@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/rendering/destruction.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.destruction" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/> <!-- 무대는 아래에서 연다 — 도화선이 흐르기 전 상태를 보려고 -->
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/> <!-- 무대는 아래에서 연다 — 도화선이 흐르기 전 상태를 보려고 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<LoadScene path="guid:f42e9a703e73a46622781523326ae007" timeoutFrames="600"/>
 	<!-- ① 온전 -->

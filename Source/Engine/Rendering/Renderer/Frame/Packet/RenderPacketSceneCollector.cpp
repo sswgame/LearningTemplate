@@ -40,7 +40,7 @@
 
 namespace sw
 {
-    SW_GLOBAL_VARIABLE( float32, g_lodCrossfadeSeconds, 0.25f, "GPU 인스턴스 LOD 단계 전환의 상보 디더 크로스페이드 시간(초) — 0 이하면 크로스페이드 없이 바로 바꾼다" );
+    SW_GLOBAL_VARIABLE( float32, gv_lodCrossfadeSeconds, 0.25f, "GPU 인스턴스 LOD 단계 전환의 상보 디더 크로스페이드 시간(초) — 0 이하면 크로스페이드 없이 바로 바꾼다" );
 
     namespace
     {
@@ -298,7 +298,7 @@ namespace sw
     void RenderPacketSceneCollector::populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue )
     {
         _gpuSceneBuilder->setGPUInstanceLODEnabled( _bGPUInstanceLODCapable != SW_FALSE );
-        _gpuSceneBuilder->setGPUInstanceLODCrossfadeSeconds( Duration::fromSeconds( static_cast<float32>( g_lodCrossfadeSeconds ) ) );
+        _gpuSceneBuilder->setGPUInstanceLODCrossfadeSeconds( Duration::fromSeconds( static_cast<float32>( gv_lodCrossfadeSeconds ) ) );
         populateSnapshot( packet, pActiveScene, pUploadQueue );
     }
 

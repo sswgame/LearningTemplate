@@ -72,7 +72,7 @@ namespace sw
         [[nodiscard]] bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
 
         /**
-         * @brief 게임의 표준 자리로 `apply` 를 부릅니다 — 켤 모드는 `-g_modList=a,b`, 설치 폴더는 `getInstallFolder`(저장소 `Test/Mods` · 패키지 실행 파일 옆 `Mods`), 정책은 게임 팩의 `modsupport` 데이터(@p packRoot 아래).
+         * @brief 게임의 표준 자리로 `apply` 를 부릅니다 — 켤 모드는 `-gv_modList=a,b`, 설치 폴더는 `getInstallFolder`(저장소 `Test/Mods` · 패키지 실행 파일 옆 `Mods`), 정책은 게임 팩의 `modsupport` 데이터(@p packRoot 아래).
          * @details 켤 모드가 없으면 정책 데이터도 읽지 않고 true 다 — 모드를 쓰지 않는 실행은 이 키트가 있어도 그대로다. 언리얼 UGC 예제가 프로젝트의 `Mods/` 를 훑는 자리다(기억에 의존).
          *          @p token 은 게임 인스턴스의 준비 훅(`onPrepareContent`)만 가진다 — 넷 세션 · 첫 씬 · 선언한 데이터를 읽은 뒤에 구성을 바꾸는 호출은 컴파일되지 않는다(감사 K-9).
          */

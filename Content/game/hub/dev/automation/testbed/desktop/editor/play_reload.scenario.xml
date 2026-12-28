@@ -38,7 +38,7 @@
 	<Expect watch="Scene.StateHash" sameAs="playing"/>
 
 	<!-- 프리팹 창에 게임 모듈의 컴포넌트와 덮어쓸 머티리얼을 든 프리팹을 연다 — ① 은 그 미리보기의 상태를 맡겼다 되돌리고, ③ 은 그 미리보기에도 알린다 -->
-	<Variable name="g_editorWatchPanel" value="prefab_window"/>
+	<Variable name="gv_editorWatchPanel" value="prefab_window"/>
 	<DevCommand line="panel.focus prefab_window"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/playreload/preview.prefab.xml"/>

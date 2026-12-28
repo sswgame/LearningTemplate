@@ -116,7 +116,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
 /** @brief [DebugSceneStatLinesTest] 재생 중인 효과 · 방출기 · CPU 입자 수 */
 SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
 {
-    sw::GlobalVariableInfo* const pScale = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "g_effectsSpawnScale" );
+    sw::GlobalVariableInfo* const pScale = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     const sw::test::ScopedGlobalVariableValue full{ *pScale, "1" };
 

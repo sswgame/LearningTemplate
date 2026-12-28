@@ -90,17 +90,17 @@ namespace sw
         float32 getLastDynamicResolutionScale() const { return _lastAutoRenderScale; }
         /**
          * @brief 자동 렌더 배율을 @p scale(0 초과 1 이하)로 고정합니다. 0 이면 풉니다(조정기 경로로 돌아간다).
-         * @details 개발 도구(`-g_autoRenderScaleForce`, Shipping 에 없다)만 부르는 창구다 — 런타임은 개발 변수를 읽지 않는다(`MeshLODSubsystem::setForcedLOD` 와 같은 모양).
+         * @details 개발 도구(`-gv_autoRenderScaleForce`, Shipping 에 없다)만 부르는 창구다 — 런타임은 개발 변수를 읽지 않는다(`MeshLODSubsystem::setForcedLOD` 와 같은 모양).
          */
         void setForcedDynamicResolutionScale( float32 scale ) { _forcedAutoRenderScale = scale; }
         /**
          * @brief 자동 렌더 배율이 볼 열 상태를 @p status 로 고정합니다. `ThermalStatus::Unknown` 이면 풉니다(플랫폼 질의로 돌아간다).
-         * @details 개발 도구(`-g_thermalStatusForce`, Shipping 에 없다)만 부르는 창구다. 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다.
+         * @details 개발 도구(`-gv_thermalStatusForce`, Shipping 에 없다)만 부르는 창구다. 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다.
          */
         void setForcedThermalStatus( ThermalStatus status ) { _forcedThermalStatus = status; }
         /** @brief 마지막 `collectExtraViews` 에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못한 추가 뷰 수입니다(감시 값 `RenderView.OverflowCount` — 게임 스레드). */
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
-        /** @brief 마지막 `collectExtraViews` 에서 갱신 주기 · 예산(`g_renderViewBudget` · `g_renderViewMegapixelBudget`)까지 지나 그린 추가 뷰 수입니다(감시 값 `RenderView.DrawnCount` — 게임 스레드). */
+        /** @brief 마지막 `collectExtraViews` 에서 갱신 주기 · 예산(`gv_renderViewBudget` · `gv_renderViewMegapixelBudget`)까지 지나 그린 추가 뷰 수입니다(감시 값 `RenderView.DrawnCount` — 게임 스레드). */
         uint32 getLastDrawnViewCount() const { return _lastDrawnViewCount; }
         /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
         uint32 getRealtimeReflectionUpdateCount() const;
@@ -120,11 +120,11 @@ namespace sw
 
     private:
         /**
-         * @brief 자동 렌더 배율(`g_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
+         * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
          * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
          */
         float32 updateDynamicResolution( const FrameRenderer* pFrameRenderer );
-        /** @brief 조정기 경로(`g_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
+        /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedDynamicResolutionScale`)이 없을 때 `updateDynamicResolution` 이 부른다. */
         float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
@@ -148,7 +148,7 @@ namespace sw
         uint32 _lastDrawnViewCount;    ///< 마지막 수집에서 그린 추가 뷰 수(`getLastDrawnViewCount`)
         /** @brief 뷰의 후처리 블렌더블이 가리키는 머티리얼의 참조와 렌더 사본입니다(`resolvePostProcessMaterials`). */
         PostProcessMaterialManager _postProcessMaterials;
-        /** @brief 주 시점 자동 렌더 배율 조정기입니다(`g_autoRenderScale`). 처음 켤 때 만듭니다. */
+        /** @brief 주 시점 자동 렌더 배율 조정기입니다(`gv_autoRenderScale`). 처음 켤 때 만듭니다. */
         unique_ptr<DynamicResolutionController> _dynamicResolutionController;
         /** @brief 마지막 프레임의 자동 렌더 배율입니다(`getLastDynamicResolutionScale`). */
         float32 _lastAutoRenderScale;

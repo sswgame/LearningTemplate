@@ -9,11 +9,11 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.rendering.meshlet_culling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:2f3c4fb44201a78125b9e3e6b42aaf94"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
-	<Launch variable="g_meshletCulling" value="true"/>
-	<Launch variable="g_occlusionCulling" value="true"/>
+	<Launch variable="gv_firstScene" value="guid:2f3c4fb44201a78125b9e3e6b42aaf94"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_meshletCulling" value="true"/>
+	<Launch variable="gv_occlusionCulling" value="true"/>
 	<SkipUnless watch="RHI.DrawIndirectCount" reason="this backend has no indirect count buffer - meshlet batches draw per batch"/>
 	<WaitRenderStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -23,7 +23,7 @@
 	<DevCommand line="camera.cut"/> <!-- 두 사진을 같은 누적 출발점에서 찍는다 -->
 	<Screenshot file="meshlet_on.ppm"/>
 
-	<Variable name="g_meshletCulling" value="false"/>
+	<Variable name="gv_meshletCulling" value="false"/>
 	<WaitUntil watch="Render.MeshletDraws" equals="0" timeoutFrames="120"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="meshlet_off.ppm"/>

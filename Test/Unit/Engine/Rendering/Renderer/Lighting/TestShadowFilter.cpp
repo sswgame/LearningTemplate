@@ -41,7 +41,7 @@ namespace
  */
 SW_TEST_CASE( ShadowFilterTest, VariableRejectsOutOfRangeMode )
 {
-    sw::GlobalVariableInfo* pVariable = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "g_shadowFilter" );
+    sw::GlobalVariableInfo* pVariable = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_shadowFilter" );
     SW_REQUIRE_NOT_NULL( pVariable );
     const int32 before = pVariable->getValue<int32>();
     SW_EXPECT_FALSE( pVariable->setValue<int32>( static_cast<int32>( sw::ShadowFilterMode::Count ) ) );

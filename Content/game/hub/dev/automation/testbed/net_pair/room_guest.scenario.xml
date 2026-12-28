@@ -8,7 +8,7 @@
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick2 hub_kick2_pw_1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="hub.online.lobby join arena_room shooter3d_match"/>
 	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeout="30"/>

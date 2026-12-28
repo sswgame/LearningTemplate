@@ -17,7 +17,7 @@ namespace sw::editor
     /**
      * @class RenderTargetPanel
      * @brief 파이프라인이 만든 렌더 타깃을 나열하고 검색하며, 하나를 골라 미리 봅니다.
-     * @details "지금 G버퍼에 무엇이 들어 있는지" 를 앱을 다시 띄우지 않고 확인할 수 있다. 앱 밖에서는 `-g_screenshotAttachment` 로
+     * @details "지금 G버퍼에 무엇이 들어 있는지" 를 앱을 다시 띄우지 않고 확인할 수 있다. 앱 밖에서는 `-gv_screenshotAttachment` 로
      *          PPM 을 한 장 찍는다. RGBA 그대로 볼 때는 GPU 텍스처를 그대로 보여 주고, 채널 하나, 깊이(선형화), 픽셀 값은 렌더 스레드가
      *          CPU 로 읽은 스냅샷으로 본다. 스냅샷은 타깃을 고를 때, Refresh 할 때, Auto 일 때 다시 읽는다.
      * @note 목록 · 스냅샷 · 텍스처 등록은 `RenderTargetViewModel` 이 맡고 이 창은 `RenderTargetViewState` 만 그린다(MVVM 계약).

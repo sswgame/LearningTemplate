@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/velmora/velmora_replay_round_trip.scenario.xml -unattended
 -->
 <Scenario name="game.velmora.velmora_replay_round_trip" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="velmora"/>
+	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<ActionAxis name="Move" x="1" holdTime="5.0833"/>
 	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeout="6"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->

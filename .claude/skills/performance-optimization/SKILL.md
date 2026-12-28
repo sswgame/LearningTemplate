@@ -1,6 +1,6 @@
 ---
 name: performance-optimization
-description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 · 메모리 · 핫 패스). 프레임 · 로드 예산이 있을 때, 느려졌다는 보고 · load 단계 퇴행이 있을 때, -g_profileFrames · 벤치 · benchmark 시나리오를 돌리기 전, 최적화를 남길지 되돌릴지 정할 때 쓴다.
+description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 · 메모리 · 핫 패스). 프레임 · 로드 예산이 있을 때, 느려졌다는 보고 · load 단계 퇴행이 있을 때, -gv_profileFrames · 벤치 · benchmark 시나리오를 돌리기 전, 최적화를 남길지 되돌릴지 정할 때 쓴다.
 ---
 
 # 성능 최적화
@@ -24,7 +24,7 @@ description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 ·
 이 저장소의 도구:
 
 - 프레임당 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 누적은 `DevCounter`(docs/agents/CppStyle.md). 측정용 코드는 배포에 컴파일되지 않게 둔다.
-- 프레임 시간 · 구간은 `-g_profileFrames` · `-g_profileSeconds` 로 App 을 돌려 본다.
+- 프레임 시간 · 구간은 `-gv_profileFrames` · `-gv_profileSeconds` 로 App 을 돌려 본다.
 - 컨테이너 · 문자열 같은 작은 단위는 `bench` 케이스(`--test-run-disabled`)로, Release 에서 5 번 중앙값을 본다([Testing](../../../docs/agents/Testing.md)).
 - 시나리오가 값을 기록하는 감시 값(`<Expect watch>`)이 있으면 그 값을 쓴다.
 - 개체 수에 따라 느는 비용은 부하 시나리오로 잰다(`ctest -L ^load$ -R <이름>`, 항목 하나가 `scales` 를 차례로 잰다. 형식은 Test/Integration/Scenario/README.md "부하 시나리오"). `py -3 -m Scripts load-budget check --since <표지 파일>` 이 이웃한 두 규모의 증가율과 함께 "개체 하나가 늘 때 드는 시간" · "가장 작은 규모에서 1 ms 를 넘는 스코프" 표를 찍는다. 다음에 고칠 곳은 이 표에서 큰 것부터 고른다. 최소 · 권장 사양의 품질과 메모리 상한으로 볼 때는 `py -3 -m Scripts load-budget profile --profile minimum` 이다.

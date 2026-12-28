@@ -34,7 +34,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
     ActionTraceSubsystem* const pTrace = engine::findSubsystem<ActionTraceSubsystem>();
     SW_REQUIRE_NOT_NULL( pTrace );
     SW_REQUIRE_TRUE( engine::findSubsystem<IActionCallListener>() == &pTrace->getActionCallListener() );
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_actionTrace" );
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue traceValue{ *pInfo, "1" };
     SW_REQUIRE_TRUE( traceValue.isApplied() );
@@ -53,11 +53,11 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
 
 /**
  * @brief [ActionTraceSubsystemTest] 엔진 창구로 받은 호출은 꺼져 있으면 남지 않고, 켜면 이름 · 결과 · 시작 표시가 고정 용량 고리에 남는다(넘으면 오래된 것이 밀린다)
- * @details 켜짐은 테스트 전역 변수 `g_actionTrace` 라 케이스가 어떻게 끝나도 앞 값으로 되돌린다.
+ * @details 켜짐은 테스트 전역 변수 `gv_actionTrace` 라 케이스가 어떻게 끝나도 앞 값으로 되돌린다.
  */
 SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_actionTrace" );
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue traceValue{ *pInfo, "0" };
     SW_REQUIRE_TRUE( traceValue.isApplied() );

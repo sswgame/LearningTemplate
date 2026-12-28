@@ -37,7 +37,7 @@ namespace sw
 
         /**
          * @brief @p pDef 의 일정으로 시계를 만듭니다. @p pDef 는 `VFXEffectDef::validate` 를 통과한 방출기여야 합니다.
-         * @param spawnScale 생성률과 버스트 수에 곱하는 배율(0 이상)입니다. 이펙트 품질 사용자 설정(`g_effectsSpawnScale`)을 `VFXComponent` 가 넘기고,
+         * @param spawnScale 생성률과 버스트 수에 곱하는 배율(0 이상)입니다. 이펙트 품질 사용자 설정(`gv_effectsSpawnScale`)을 `VFXComponent` 가 넘기고,
          *        GPU 방출기는 요청(`VFXGPUEmitterRequest::_spawnScale`)에 실어 렌더 스레드의 시계가 같은 일정을 얻게 한다.
          */
         VFXEmitterClock( shared_ptr<const VFXEmitterDef> pDef, float32 spawnScale );

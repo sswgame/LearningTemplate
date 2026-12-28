@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/rendering/parallax_layer.scenario.xml -unattended
 -->
 <Scenario name="game.rendering.parallax_layer" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:93d35465dd2b58ac1aa5460402a81b62"/>
+	<Launch variable="gv_firstScene" value="guid:93d35465dd2b58ac1aa5460402a81b62"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="Far" near="0" tolerance="0.01"/>
 	<DevCommand line="object.place Cam 4 0 -10"/>

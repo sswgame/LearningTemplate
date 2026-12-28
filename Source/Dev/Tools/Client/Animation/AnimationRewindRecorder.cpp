@@ -31,11 +31,11 @@
 namespace sw
 {
     /**
-     * @brief `-g_animationRewind=1` — 애니메이션 되감기 기록을 켭니다(기본 꺼짐). 콘솔 `anim.rewind on|off` · 에디터 Animation Rewind 패널도 이것을 바꿉니다.
+     * @brief `-gv_animationRewind=1` — 애니메이션 되감기 기록을 켭니다(기본 꺼짐). 콘솔 `anim.rewind on|off` · 에디터 Animation Rewind 패널도 이것을 바꿉니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, g_animationRewind, 0, "Record animation rewind history (poses, graph state, notifies, curves, root motion)" );
-    /** @brief `-g_animationRewindSeconds=<초>` — 되감기 기록이 남기는 시간입니다. */
-    SW_TEST_GLOBAL_VARIABLE( float32, g_animationRewindSeconds, 10.0f, "Seconds of animation rewind history kept per skeletalMesh" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_animationRewind, 0, "Record animation rewind history (poses, graph state, notifies, curves, root motion)" );
+    /** @brief `-gv_animationRewindSeconds=<초>` — 되감기 기록이 남기는 시간입니다. */
+    SW_TEST_GLOBAL_VARIABLE( float32, gv_animationRewindSeconds, 10.0f, "Seconds of animation rewind history kept per skeletalMesh" );
 
     namespace
     {
@@ -43,7 +43,7 @@ namespace sw
         {
             static constexpr float32 kQuantizeMax = 32767.0f; ///< int16 로 양자화한다
 
-            /** @brief 기록 창 길이의 하한입니다. 기본값은 `g_animationRewindSeconds` 하나다. */
+            /** @brief 기록 창 길이의 하한입니다. 기본값은 `gv_animationRewindSeconds` 하나다. */
             static constexpr Duration kMinRecordSpan = Duration::fromMilliseconds( 100 );
             static Duration           clampSpan( Duration window ) { return window < kMinRecordSpan ? kMinRecordSpan : window; }
 
@@ -201,7 +201,7 @@ namespace sw
 
             bool tryReplaceEvaluation( AnimationSubsystem& system ) override
             {
-                // 요청(콘솔 · 패널 · -g_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
+                // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
                 _recorder.syncWithRequest();
                 if ( _recorder.isScrubbing() )
                 {
@@ -338,22 +338,22 @@ namespace sw
 
     void AnimationRewindRecorder::setRecordingRequested( bool bRecord )
     {
-        g_animationRewind = bRecord ? 1 : 0;
+        gv_animationRewind = bRecord ? 1 : 0;
     }
 
     bool AnimationRewindRecorder::isRecordingRequested()
     {
-        return g_animationRewind != 0;
+        return gv_animationRewind != 0;
     }
 
     void AnimationRewindRecorder::setRequestedWindowSeconds( Duration seconds )
     {
-        g_animationRewindSeconds = AnimationRewindRecorderInternal::clampSpan( seconds ).toSecondsFloat32();
+        gv_animationRewindSeconds = AnimationRewindRecorderInternal::clampSpan( seconds ).toSecondsFloat32();
     }
 
     Duration AnimationRewindRecorder::getRequestedWindowSeconds()
     {
-        return Duration::fromSeconds( static_cast<float32>( g_animationRewindSeconds ) );
+        return Duration::fromSeconds( static_cast<float32>( gv_animationRewindSeconds ) );
     }
 
     void AnimationRewindRecorder::syncWithRequest()
@@ -625,7 +625,7 @@ namespace sw
         }
     }
 
-    SW_DEV_COMMAND( AnimationRewind, "anim.rewind", "anim.rewind [on|off]", "Show or switch animation rewind recording (g_animationRewind)",
+    SW_DEV_COMMAND( AnimationRewind, "anim.rewind", "anim.rewind [on|off]", "Show or switch animation rewind recording (gv_animationRewind)",
                     &AnimationRewindRecorderInternal::runAnimationRewind );
     SW_DEV_COMMAND( AnimationRewindSeconds, "anim.rewind.seconds", "anim.rewind.seconds <seconds>", "Set how many seconds of animation history are kept",
                     &AnimationRewindRecorderInternal::runAnimationRewindSeconds );

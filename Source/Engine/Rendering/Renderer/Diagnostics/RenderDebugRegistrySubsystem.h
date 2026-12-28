@@ -60,7 +60,7 @@ namespace sw
         virtual void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
                                             RenderDebugRegistrySubsystem& registry ) = 0;
         /**
-         * @brief 패스 출력 NaN · Inf 감시(`-g_nanCheck`, 언리얼 `r.CheckNaN`)의 카운터 · 되읽기를 만듭니다(렌더러가 장치 자원을 만들 때와 정책이 바뀔 때). 정책이 끄면 만든 것을 놓고 true 다.
+         * @brief 패스 출력 NaN · Inf 감시(`-gv_nanCheck`, 언리얼 `r.CheckNaN`)의 카운터 · 되읽기를 만듭니다(렌더러가 장치 자원을 만들 때와 정책이 바뀔 때). 정책이 끄면 만든 것을 놓고 true 다.
          * @return 켜졌고 쓸 수 있는 백엔드인데 만들지 못하면 false 입니다(이유는 로그).
          */
         [[nodiscard]] virtual bool initializeNanCheck( IRHIDevice* pDevice ) = 0;

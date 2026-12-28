@@ -422,7 +422,7 @@ SW_TEST_CASE( CommandLineTest, IsFlagGivenNeedsAnEnabledBooleanArgument )
  * @brief "실제로 적혔는가" 와 "값을 읽을 수 있는가" 는 다르다
  * @details 명령줄 표에는 기본값이 없다(기본값은 설정이 가진다, 셋째 칸은 형식 견본) — 안 적은 인자는 읽기가 false 이고 값을 건드리지 않는다.
  *          "설정 파일 기본값보다 커맨드라인이 우선" 은 `isArgumentProvided` 로 판단한다. 다르게 판단하면 설정 파일의 기본 백엔드가
- *          `-g_rhiBackend` 를 조용히 덮어, 네 백엔드를 검증했다고 믿은 것이 전부 한 백엔드가 된다.
+ *          `-gv_rhiBackend` 를 조용히 덮어, 네 백엔드를 검증했다고 믿은 것이 전부 한 백엔드가 된다.
  */
 SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
 {
@@ -495,56 +495,56 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
 /**
  * @brief 값을 빠뜨린 비-bool 인자는 조용히 무시되지 않는다
  * @details 값 없이 적을 수 있는 것은 bool 뿐이고(`ArgumentRecord::isFlagArgument`), 나머지는 경고를 남기고 무시되므로
- *          적지 않은 것으로 남는다. "값 없이 적어도 되는가" 를 타입과 따로 정하면 값을 빠뜨린 `-g_benchMeshes` 가
+ *          적지 않은 것으로 남는다. "값 없이 적어도 되는가" 를 타입과 따로 정하면 값을 빠뜨린 `-gv_benchMeshes` 가
  *          int32 자리에 bool `true` 를 밀어 넣어 경고 한 줄 없이 스위치가 아무 일도 안 한다.
  */
 SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
 {
     sw::CommandLine commandManager;
     commandManager.initialize();
-    commandManager.addArgument<int32>( { "g_benchMeshes" }, 200 );
-    commandManager.addArgument<sw::string>( { "g_startupScene" }, sw::string( "default" ) );
-    commandManager.addArgument<float32>( { "g_lightRadius" }, 4.5f );
+    commandManager.addArgument<int32>( { "gv_benchMeshes" }, 200 );
+    commandManager.addArgument<sw::string>( { "gv_startupScene" }, sw::string( "default" ) );
+    commandManager.addArgument<float32>( { "gv_lightRadius" }, 4.5f );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
-        const_cast<utf8*>( "-g_benchMeshes" ),  // 값을 빠뜨린다
-        const_cast<utf8*>( "-g_startupScene" ), //
-        const_cast<utf8*>( "-g_lightRadius" ),  //
+        const_cast<utf8*>( "-gv_benchMeshes" ),  // 값을 빠뜨린다
+        const_cast<utf8*>( "-gv_startupScene" ), //
+        const_cast<utf8*>( "-gv_lightRadius" ),  //
     };
     commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), commandManager.getParseErrors().size() ); // 값 없는 비-bool 인자는 거절 이유를 남기고 무시한다
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
     int32 meshCount{ -1 };
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "g_benchMeshes" ), meshCount ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_benchMeshes" ), meshCount ) );
     SW_EXPECT_EQUAL( -1, meshCount );
 
     sw::string sceneName{ "untouched" };
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "g_startupScene" ), sceneName ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_startupScene" ), sceneName ) );
     SW_EXPECT_EQUAL( sw::string( "untouched" ), sceneName );
 
     float32 radius{ -1.0f };
-    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "g_lightRadius" ), radius ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::string_view( "gv_lightRadius" ), radius ) );
     SW_EXPECT_TRUE( radius < 0.0f );
 
-    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "g_benchMeshes" ) == false,
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "gv_benchMeshes" ) == false,
                         "값 없이 적은 int 인자를 '주었다' 로 셌습니다" );
 
     // 값을 제대로 준 같은 인자는 당연히 읽힌다 — 위가 "그냥 다 무시" 가 아님을 못박는다.
     sw::CommandLine withValue;
     withValue.initialize();
-    withValue.addArgument<int32>( { "g_benchMeshes" }, 200 );
+    withValue.addArgument<int32>( { "gv_benchMeshes" }, 200 );
     utf8* argvWithValue[] = {
         const_cast<utf8*>( "App.exe" ),
-        const_cast<utf8*>( "-g_benchMeshes=512" ),
+        const_cast<utf8*>( "-gv_benchMeshes=512" ),
     };
     withValue.parse( 2, argvWithValue, sw::test::makeScratchPath( "base" ) );
 
     int32 givenCount{ 0 };
-    SW_EXPECT_TRUE( withValue.getArgument( sw::string_view( "g_benchMeshes" ), givenCount ) );
+    SW_EXPECT_TRUE( withValue.getArgument( sw::string_view( "gv_benchMeshes" ), givenCount ) );
     SW_EXPECT_EQUAL( 512, givenCount );
-    SW_EXPECT_TRUE( withValue.isArgumentProvided( "g_benchMeshes" ) );
+    SW_EXPECT_TRUE( withValue.isArgumentProvided( "gv_benchMeshes" ) );
 }
 
 /**
@@ -659,7 +659,7 @@ SW_TEST_CASE( CommandLineTest, ArgumentNameDropsHyphensAndValue )
 {
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( "-scenario=a/b.xml" ) == "scenario" );
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( "--dx12" ) == "dx12" );
-    SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( "g_x=1=2" ) == "g_x" );
+    SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( "gv_x=1=2" ) == "gv_x" );
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( " -W = 800 " ) == "W" );
     SW_EXPECT_TRUE( sw::CommandLine::getArgumentName( "" ).empty() );
 }
@@ -671,17 +671,17 @@ SW_TEST_CASE( CommandLineTest, StageGlobalVariablesCountAsProvided )
 {
     sw::CommandLine commandManager;
     commandManager.initialize();
-    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "g_displayOutput" ) );
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 
-    commandManager.setStageGlobalVariables( { "g_displayOutput" } );
-    SW_EXPECT_TRUE( commandManager.isGlobalVariableProvided( "g_displayOutput" ) );
+    commandManager.setStageGlobalVariables( { "gv_displayOutput" } );
+    SW_EXPECT_TRUE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 
     commandManager.setStageGlobalVariables( {} );
-    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "g_displayOutput" ) );
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 }
 
 /**
- * @brief `initialize` 를 다시 부르면 앞 `parse` 의 보류 `g_` 값과 단계 변수도 비운다 - 몇 번을 불러도 같은 표다.
+ * @brief `initialize` 를 다시 부르면 앞 `parse` 의 보류 `gv_` 값과 단계 변수도 비운다 - 몇 번을 불러도 같은 표다.
  */
 SW_TEST_CASE( CommandLineTest, InitializeClearsPendingAndStageGlobals )
 {
@@ -689,16 +689,16 @@ SW_TEST_CASE( CommandLineTest, InitializeClearsPendingAndStageGlobals )
     commandManager.initialize();
     utf8* argv[] = {
         const_cast<utf8*>( "Tool.exe" ),
-        const_cast<utf8*>( "-g_notDeclaredYet=3" ),
+        const_cast<utf8*>( "-gv_notDeclaredYet=3" ),
     };
     commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
-    commandManager.setStageGlobalVariables( { "g_displayOutput" } );
+    commandManager.setStageGlobalVariables( { "gv_displayOutput" } );
     sw::string pendingValue;
-    SW_REQUIRE_TRUE( commandManager.findPendingGlobalValue( "g_notDeclaredYet", pendingValue ) );
+    SW_REQUIRE_TRUE( commandManager.findPendingGlobalValue( "gv_notDeclaredYet", pendingValue ) );
 
     commandManager.initialize();
-    SW_EXPECT_FALSE( commandManager.findPendingGlobalValue( "g_notDeclaredYet", pendingValue ) );
-    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "g_displayOutput" ) );
+    SW_EXPECT_FALSE( commandManager.findPendingGlobalValue( "gv_notDeclaredYet", pendingValue ) );
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
     SW_EXPECT_TRUE( commandManager.collectPendingGlobalNames().empty() );
 }
 
@@ -998,7 +998,7 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
     const sw::CommandLine commandManager;
     const sw::string      usage = commandManager.makeUsageText();
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( usage, "Usage:" ) );
-    SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-g_<name>" ) );
+    SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-gv_<name>" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );
 }
 

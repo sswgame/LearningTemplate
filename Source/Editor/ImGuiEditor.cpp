@@ -165,19 +165,19 @@ namespace sw::editor
 
     // 이 파일만 읽으므로 여기서 정의하고 헤더에는 선언하지 않는다.
     /**
-     * @brief `-g_editorStartupScene=<guid:… 나 에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
+     * @brief `-gv_editorStartupScene=<guid:… 나 에셋 경로>`: 에디터가 시작할 때 이 씬을 엽니다.
      * @details 빈 씬으로 기동 검증을 하면 오브젝트를 순회하는 코드가 실행되지 않습니다. 뷰포트 피킹, 컴포넌트 시각화, Hierarchy 트리,
      *          Profiler 분포 테이블, 씬 세대 변경 훅이 그 예입니다. 이 스위치로 테스트 씬을 열면 이 경로가 모두 실행됩니다.
-     *          예: `-g_editorStartupScene=dev/engine/maps/world/editor_test.scene.xml`
+     *          예: `-gv_editorStartupScene=dev/engine/maps/world/editor_test.scene.xml`
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_editorStartupScene, "", "에디터 시작 시 열 씬 (guid: 참조나 에셋 경로, 비우면 열지 않는다)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorStartupScene, "", "에디터 시작 시 열 씬 (guid: 참조나 에셋 경로, 비우면 열지 않는다)" );
 
     /**
-     * @brief `-g_editorUiScale=<배율>`: 에디터 UI 배율입니다. 0 이면 창이 놓인 모니터의 DPI 를 따릅니다.
+     * @brief `-gv_editorUiScale=<배율>`: 에디터 UI 배율입니다. 0 이면 창이 놓인 모니터의 DPI 를 따릅니다.
      * @details 언리얼의 Editor Preferences UI 배율, 유니티의 UI Scaling 설정에 해당합니다. 모니터 DPI 와 상관없이 UI 를 크게 또는 작게 보고
      *          싶을 때, 그리고 고해상도 모니터가 없는 기계에서 배율 경로를 확인할 때 씁니다.
      */
-    SW_GLOBAL_VARIABLE( float32, g_editorUiScale, 0.0f, "에디터 UI 배율 (0 = 모니터 DPI 를 따름)" );
+    SW_GLOBAL_VARIABLE( float32, gv_editorUiScale, 0.0f, "에디터 UI 배율 (0 = 모니터 DPI 를 따름)" );
 
     namespace
     {
@@ -204,7 +204,7 @@ namespace sw::editor
             {
                 ImGuiIO&                             io           = ImGui::GetIO();
                 const float32                        monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
-                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( g_editorUiScale ), getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._uiScale,
+                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._uiScale,
                                                                                                     monitorScale, io.ConfigDpiScaleFonts, EditorThemeUtil::getDPIScale() );
                 if ( bForce == false && choice._bChanged == false )
                     return;
@@ -713,10 +713,10 @@ namespace sw::editor
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
         ImGuiEditorInternal::applyUIScale( _platformBackend.get(), true );
 
-        // `-g_editorStartupScene=<guid:… 나 에셋 경로>` 는 검증용이다. 기동 검증이 오브젝트를 순회하는 코드까지 실행하게 한다. 정의는 이 파일 위쪽에 있다.
+        // `-gv_editorStartupScene=<guid:… 나 에셋 경로>` 는 검증용이다. 기동 검증이 오브젝트를 순회하는 코드까지 실행하게 한다. 정의는 이 파일 위쪽에 있다.
         // 스위치가 있으면 그 값을 쓰고, 없으면 환경설정(General 의 시작 씬)을 쓴다.
         // 앞선 인스턴스를 이어받았으면(백엔드 교체 · 에디터 모듈 리로드) 시작 씬을 열지 않는다 — 열면 편집 중인 씬과 미저장 편집을 버린다.
-        const string    sceneArgument   = g_editorStartupScene.getPath();
+        const string    sceneArgument   = gv_editorStartupScene.getPath();
         const DataPath& scenePreference = getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._startupScene;
         const string    startupScene    = sceneArgument.empty() && scenePreference.isSet() ? scenePreference.get() : sceneArgument;
         if ( startupScene.empty() == false && bResumedSession == false )
@@ -904,7 +904,7 @@ namespace sw::editor
             _renderer->queueTextureUpdates();
 
         // EndFrame 이후에 호출해야 창의 DrawList 에 이번 프레임의 최종 내용이 담긴다.
-        // -g_editorPanelDump=N 이 없으면 아무것도 하지 않는다.
+        // -gv_editorPanelDump=N 이 없으면 아무것도 하지 않는다.
         _panelDump.dumpIfRequested();
 
         // 텍스처 갱신과 그리기(메인 · 캡처 · 보조 창)는 렌더 스레드가 present 훅에서 한다(`render`). 여기서는 OS 창만 갱신한다 — 보조 창의 스왑체인 생성 · 크기 · 파괴는
@@ -944,7 +944,7 @@ namespace sw::editor
         if ( _bInitialized == SW_FALSE )
             return;
 
-        // 하위 구간은 `GT.Editor.updateUI`(App) 의 시간이 어디에 쓰이는지 나눠 보여 준다. 패널별 시간은 `-g_editorPanelTimes=N` 으로 본다.
+        // 하위 구간은 `GT.Editor.updateUI`(App) 의 시간이 어디에 쓰이는지 나눠 보여 준다. 패널별 시간은 `-gv_editorPanelTimes=N` 으로 본다.
         // 앞 UI 프레임이 다 그려지기를 기다리지 않는다 — 렌더 스레드가 그것을 그리는 동안 이 프레임을 만든다. 기다림은 쓸 칸 받기 · 게시에만 있다(`closeAndPublishFrame`).
         // 그 구간(`GT.Editor.waitDrawSnapshot` · `GT.Editor.publishDrawSnapshot`)이 크면 UI 작업이 아니라 RT, GPU, Present 가 길다는 뜻이다.
         prepareFrameState();
@@ -1159,7 +1159,7 @@ namespace sw::editor
         ImGui::GetIO().DeltaTime = MathUtil::max( editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
         ImGui::NewFrame();
         // 모니터를 옮기면 ImGui 가 글자 배율(FontScaleDpi)만 새 DPI 로 덮어쓴다(ConfigDpiScaleFonts). 테마의 여백과 둥글기는 이전 배율이 남으므로 따라가게 한다.
-        // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(g_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.
+        // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(gv_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.
         // 이 프레임의 위젯은 아직 그리지 않았다. 스타일 크기는 그릴 때 읽힌다.
         {
             const float32 fontScaleDPI = ImGui::GetStyle().FontScaleDpi;

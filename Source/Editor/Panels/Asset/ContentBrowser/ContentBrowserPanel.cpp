@@ -171,7 +171,7 @@ namespace sw::editor
                 return pPanel->isWaitingForReferenceIndex() ? AutomationReadiness::waiting( 0, "the reference index has not caught up with the last Content/ change" ) : AutomationReadiness::ready();
             }
 
-            /** @brief `-g_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. 변수의 `guid:` 를 풀지 못해도 같습니다. */
+            /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. 변수의 `guid:` 를 풀지 못해도 같습니다. */
             [[nodiscard]] static bool tryGetReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return EditorPanelWatch::readPanel<ContentBrowserPanel, false>( [&outValue]( const ContentBrowserPanel& panel )
@@ -224,7 +224,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorContentVisibleSubAssetCount, "Editor.ContentVisibleSubAssetCount",
                                    "Import outputs the Content Browser showed last frame under their source (expanded sources and search hits)", ContentBrowserPanel,
                                    &ContentBrowserPanel::getVisibleSubAssetCount, Simulation );
-    SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name g_editorWatchAsset (the reference index)",
+    SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
                          &ContentBrowserPanelInternal::tryGetReferenceCount, Simulation );
 
     void ContentBrowserPanel::drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,

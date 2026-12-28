@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/kart_racing/kart_battle.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_battle" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="kartbattle"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Launch variable="gv_firstMinigame" value="kartbattle"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.BalloonLostCount" equals="0"/>
 	<WaitUntil watch="KartRacing.BalloonLostCount" atLeast="1" timeoutFrames="3600"/>

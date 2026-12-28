@@ -243,6 +243,6 @@ namespace sw::editor
                          &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_mutedCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAudioMixerSoloCount, "Editor.AudioMixerSoloCount", "Mixer buses that are solo",
                          &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_soloCount>, Simulation );
-    SW_AUTOMATION_WATCH( editorAudioMixerBusVolume, "Editor.AudioMixerBusVolume", "User volume of the bus named by g_editorWatchBus (-1 when there is none)",
+    SW_AUTOMATION_WATCH( editorAudioMixerBusVolume, "Editor.AudioMixerBusVolume", "User volume of the bus named by gv_editorWatchBus (-1 when there is none)",
                          &AudioMixerPanel::tryGetWatchValue<&AudioMixerWatchValues::_watchedBusVolume>, Simulation );
 } // namespace sw::editor

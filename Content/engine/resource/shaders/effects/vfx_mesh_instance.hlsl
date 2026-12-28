@@ -74,7 +74,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     }
     else
     {
-        // 빈 칸 — 컬링이 플래그로 뺀다. 크기 0 행렬도 두는 것은 컬링 없는 길(진단 g_gpuCulling=0)이 칸을 모두 그리기 때문이다.
+        // 빈 칸 — 컬링이 플래그로 뺀다. 크기 0 행렬도 두는 것은 컬링 없는 길(진단 gv_gpuCulling=0)이 칸을 모두 그리기 때문이다.
         instance._world[0]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         instance._world[1]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         instance._world[2]     = float4( 0.0f, 0.0f, 0.0f, 0.0f );

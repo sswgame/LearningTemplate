@@ -305,11 +305,11 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
         "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml,dev/engine/automation/engine/isolation.scenario.xml" );
     const sw::vector<sw::string> firstList = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/render/hdr_output.scenario.xml,dev/engine/automation/engine/runner.scenario.xml", table, noneList );
     SW_REQUIRE_EQUAL( size_t{ 2 }, firstList.size() );
-    SW_EXPECT_EQUAL( sw::string( "-g_displayOutput=HDR10ST2084" ), firstList[1] );
+    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), firstList[1] );
     const sw::vector<sw::string> seconds = sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, noneList );
     SW_REQUIRE_EQUAL( size_t{ 1 }, seconds.size() );
-    SW_EXPECT_TRUE( seconds[0].find( "-g_firstScene=" ) == 0 );
-    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, { "-g_firstScene=x" } ).empty() );
+    SW_EXPECT_TRUE( seconds[0].find( "-gv_firstScene=" ) == 0 );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/runner.scenario.xml", table, { "-gv_firstScene=x" } ).empty() );
     SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "dev/engine/automation/engine/isolation.scenario.xml", table, noneList ).empty() );
 }
 

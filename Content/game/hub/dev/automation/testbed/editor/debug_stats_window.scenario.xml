@@ -7,11 +7,11 @@
   실행: App -EnableEditor -scenario=dev/game/automation/testbed/editor/debug_stats_window.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.debug_stats_window" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -66,6 +66,6 @@
 	<Expect watch="Editor.SceneViewOrbitDistance" atLeast="4.99"/>
 	<DevCommand line="debug.target clear"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

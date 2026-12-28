@@ -206,7 +206,7 @@
     X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds)의 원소 수(인스턴스 수) */ \
     X( uint, SwLightCount )                 /* 씬 라이트 버퍼의 빛 원소 수. 0 이면 빛 없음 — 앰비언트만 받는다 */ \
     X( uint, SwLightElementCount )          /* 씬 라이트 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소, LightBuffer::loadElement) */ \
-    X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(g_lightCulling 0) */ \
+    X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0) */ \
     X( uint, SwLightGridWordCount )         /* 라이트 그리드 버퍼의 단어 수(LightGrid::loadWord) */ \
     X( uint, SwLightProbeElementCount )     /* 라이트 프로브 버퍼의 원소(float4) 수(LightProbe::readElement) */ \
     X( uint, SwBatchCount )                 /* 씬 배치 표(g_SwBatches)의 원소 수 */ \

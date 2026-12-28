@@ -5,8 +5,8 @@
   감시 값: Rhythm.LastGrade(놓침은 Miss) · .HoldBreaks. 실행: App -scenario=dev/game/automation/rhythm/rhythm_manual.scenario.xml -unattended
 -->
 <Scenario name="game.rhythm.rhythm_manual" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="rhythm"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="rhythm"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Rhythm.MusicTime" atLeast="3.4" timeoutWall="60"/>
 	<Expect watch="Rhythm.Judged" equals="0"/>
 	<Action name="Rhythm.Lane1"/>

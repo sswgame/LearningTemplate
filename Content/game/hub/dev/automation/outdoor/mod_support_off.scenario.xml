@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/outdoor/mod_support_off.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.mod_support_off" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="0" timeoutWall="10"/>
 	<DevCommand line="mod.status"/>
 	<DevCommand line="mod.read guid:705e249119fe732188ab9bb2a6b21039 &quot;Base game welcome&quot;"/>

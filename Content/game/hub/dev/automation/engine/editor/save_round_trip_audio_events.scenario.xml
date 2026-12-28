@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.save_round_trip_audio_events" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<Scratch from="game/audio/hub" as="scratch/saveroundtripaudioevents"/>
-	<Variable name="g_editorWatchPanel" value="audioevents"/>
+	<Variable name="gv_editorWatchPanel" value="audioevents"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>

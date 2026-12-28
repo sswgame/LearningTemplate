@@ -6,7 +6,7 @@
 
 ```xml
 <Scenario name="engine.debughud" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>     <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다). 에셋은 guid: 로 적는다(dev/editor/maps/outdoor/fog_showcase.scene.xml) -->
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>     <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다). 에셋은 guid: 로 적는다(dev/editor/maps/outdoor/fog_showcase.scene.xml) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
@@ -45,21 +45,21 @@
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
 - 감시 값이 다시 바뀌지 않는 실패 상태를 가지면 `failIs="<그 값의 글>"` 을 함께 적는다(`<WaitUntil watch="Editor.PackagingState" is="Succeeded" failIs="Failed" timeoutWall="300"/>`). 그 값이 되면 시한을 기다리지 않고 그 자리에서 진다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 · 로컬 저장소의 쓰기와 읽기 — `Scene.Transitioning` · `Assets.Pending` · `Save.Written`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다(반사 감시 값은 `FUNCTION( Watch = "…", Clock = Wall )` — 필드의 `PROPERTY( Watch )` 는 시계를 적지 못하니 함수로 올린다). 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
-- 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `g_scenarioWallScale` 로 늘어난다.
+- 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
 - `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeout` 이 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
 - 에셋 일 0 을 기다리는 대기(`<WaitUntil watch="Assets.Pending">` · 렌더 정착)는 등장 디더(도착한 메시가 0.4 초 동안 나타나는 램프)를 끝낸다. 로드가 끝나면 바로 놓이므로 그 대기가 흘려 주던 게임 시간에 기대지 않는다. 부하를 재는 실행은 디더를 그대로 흘린다.
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
 - 프로파일 감시 값(`Profile.Count` · `Profile.ScopeCalls` · `Profile.ScopeMicros`)의 창 하나는 시나리오 실행에서 렌더 프레임 하나다(계측을 켠 프레임의 창만 그때 그리던 프레임의 뒷부분이 섞인다). GPU 구간(`GPU.<패스>`)은 타임스탬프가 읽힌 창에만 값이 있고 몇 프레임 늦으므로 `<Expect>` 로 읽지 않고 `<WaitUntil … atLeast="1">` · `<WaitUntil … equals="0">` 로 읽힌 창을 기다린다. 읽힌 것이 없는 창을 읽는 `<Expect>` 는 값 없음으로 진다.
-- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-g_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 부하를 재는 실행(라벨 `load`)과 시나리오가 `g_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 에디터 실행은 플레이하는 동안 걸린다(편집 상태는 게임 걸음이 없다). 재지 않는 부하 실행(`-scenario-load-check`)은 `render="true"` 진행도 묶되 호스트 프레임마다 그린다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-g_scenarioTimeScale=1` 실행과 견준다.
-- 게임 시계가 정하는 Render 감시 값(노출 적응 `Render.ExposureAdaptation`)을 그리며 기다리는 구간만 시나리오가 `<Variable name="g_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 그린 프레임 수가 정하는 값(되읽기 · 실시간 반사 프로브의 찍기 바퀴)은 배율로 빨라지지 않으니 감싸지 않는다. 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
+- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 부하를 재는 실행(라벨 `load`)과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 에디터 실행은 플레이하는 동안 걸린다(편집 상태는 게임 걸음이 없다). 재지 않는 부하 실행(`-scenario-load-check`)은 `render="true"` 진행도 묶되 호스트 프레임마다 그린다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
+- 게임 시계가 정하는 Render 감시 값(노출 적응 `Render.ExposureAdaptation`)을 그리며 기다리는 구간만 시나리오가 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 그린 프레임 수가 정하는 값(되읽기 · 실시간 반사 프로브의 찍기 바퀴)은 배율로 빨라지지 않으니 감싸지 않는다. 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
 
 ### 에디터 시나리오
 
 - `<EditorWaitStable/>` 은 화면(창 크기 반영 · 도크 배치 끝 · 밀린 흉내 입력 없음 · 앞 단계 뒤 그린 화면이 두 번 연속 같은 배치) · 씬(전환 없음) · 에셋(씬이 기다리는 로드 · 업로드 · PSO 없음) · 끝 차단(`SW_AUTOMATION_BLOCKER( …, Finish )` — 비동기 일을 새로 만들면 그 모듈이 등록한다)이 모두 멈출 때까지 기다린다.
 - 일어나지 않음을 보는 단언(`sameAs` · 실패 수 0)은 `<EditorWaitStable/>` 뒤에 둔다. 다른 프로세스의 답(넷플레이)은 받은 수 감시 값을 `Remember` 하고 바뀔 때까지 벽시계로 기다린다.
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
-- 그림을 찍기 전에 `<Variable name="g_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
-- 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-g_editorStateDir` 로 바꾼다).
+- 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
+- 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
 - `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]" everyBackend="true"/>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ### 부하 시나리오
@@ -77,7 +77,7 @@
 - `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. `-scenario-scale` 을 빼면 규모 전부다. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json`(둘째 규모부터 폴더 이름에 번호가 붙는다)이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 배속으로 돈다(체인용). 창의 남은 프레임을 채우지 않고 마지막 단계에서 끝난다. `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
-- `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-g_leakWindowFullStacks=1` 로 본다.
+- `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
 - 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 끊김은 구간 기록(`<EndFrameStats file>`)이 있으면 구간마다 그 안의 프레임만 판정하고, 없으면 창 전체에서 본다. 구간 안 끊김으로 지면 그 줄 끝에 그 구간의 가장 긴 프레임에서 창 중앙값보다 오래 걸린 스코프가 적힌다. 시나리오가 선언한 구간과 기록 · 예산 줄의 구간이 다르면 진다. 판정과 별개로 개체 하나가 늘 때 드는 시간, 가장 작은 규모에서 느린 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임(구간 밖 포함)을 표로 찍는다.
 
 ## 이미지 골든
@@ -121,7 +121,7 @@
 | `Scenario.<게임>.showcase` | Windows 밖의 묶음 `showcase/`. Windows 는 `Scenario.<게임>` 에 든다(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
 | `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다. 하나씩 혼자(RUN_SERIAL) 돌고, `Config/Verify/ScenarioChains.json` 의 `_overlap` 에 적은 것만 겹쳐 돈다. `desktop/editor/` 는 편집기를 켠다(`…desktop.editor.<이름>`) |
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
-| `Scenario.editor` | `automation/engine/editor/` 바로 아래와 팩의 `editor/` 를 도는 편집기 체인. 첫 씬을 적지 않으면 editor_test 에서 시작하므로 팩의 시나리오는 `<Launch g_firstScene>` 이나 `g_firstMinigame` 을 적는다 |
+| `Scenario.editor` | `automation/engine/editor/` 바로 아래와 팩의 `editor/` 를 도는 편집기 체인. 첫 씬을 적지 않으면 editor_test 에서 시작하므로 팩의 시나리오는 `<Launch gv_firstScene>` 이나 `gv_firstMinigame` 을 적는다 |
 | `Scenario.editor.statedir.<묶음>` | `dev/editor/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
 | `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `automation/engine/[editor/]load/` 의 부하 시나리오마다 하나. 한 프로세스가 `<Load scales>` 의 규모를 차례로 잰다. 라벨 `load` 하나라 `ctest -L ^load$` |
 | `Scenario.load_check` · `Scenario.editor.load_check` | 같은 부하 시나리오를 재지 않고(`-scenario-load-check`) 첫 규모로 도는 체인. 검증 층 · 교착 탐지 · bindless 검사가 켜진다(라벨 `hostgpu`) |
@@ -136,15 +136,15 @@
 - 감시 값의 등록 원천 `DrawnFrame` 은 그려야 바뀌지만 CPU 가 셈해 백엔드마다 같은 값이다(`Log.Count` · 에디터 뷰가 모은 선분 수 · `UI.Subtitle*`). 기다리는 법은 `Render` 와 같고 백엔드 판정으로 세지 않는다 — 이름이 위의 렌더 묶음이어도(`RenderView.OverflowCount` · `VFX.ParticlesInBox`) 등록이 앞선다. 그 값으로 렌더러 · GPU 가 남긴 것을 판정하는 시나리오는 그 백엔드 감시 값(`RHI.*` · `GPU.*` · `Render.*`)을 함께 읽어 모든 백엔드에서 돈다.
 - 렌더 판정 한 줄이 시나리오 전체를 네 번 돌린다. 긴 게임 규칙 시나리오에는 넣지 않고 작은 시나리오로 뗀다(`hub_portals` 의 자막 글꼴 두 줄이 백엔드당 107 초를 네 번 돌렸다 → `hub/minigame_theme`).
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.
-- 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/app_run.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{g_onlineServerAddress}` · `{g_gameServerAddress}` 로 받는다.
-- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`g_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
+- 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/app_run.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
+- 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.
 
 ## 결정적 실행
 
 - 시나리오 세션은 `DeterministicRunSubsystem`(`Engine/Base/Subsystem/DeterministicRunSubsystem.h`)에 `setFinishAssetJobsEachFrame( true )` 를 걸어(읽기는 `DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame()`) 요청한 에셋 · PSO 가 셰이더 캐시가 빈 첫 실행에서도 같은 프레임에 보이게 한다. 확인은 `build/Cache/DDC/Shader` 를 지운 ctest.
-- `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-g_environmentAnimate=0`.
+- `_bWaitForAnimationClips` 로 애니메이터 시작 클립을 `onBeginPlay` 에서 기다린다. 환경 시간 멈춤은 `-gv_environmentAnimate=0`.
 - 물리는 구성마다 같은 비트다(Jolt `CROSS_PLATFORM_DETERMINISTIC=ON`, 엔진 · 게임 TU 는 모두 FMA 축약을 끈다). 렌더는 대상이 아니다 — 골든 문턱 안의 백엔드 · 구성 차이는 렌더 차이다.
-- 소스 정책(개발 실행)은 셰이더 DDC(`build/Cache/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-g_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
+- 소스 정책(개발 실행)은 셰이더 DDC(`build/Cache/DDC/Shader`) → 실시간 컴파일이고 쿠킹본을 읽지 않는다. 디버그 코드젠은 `-gv_shaderDebugCodegen=1`. 쿠킹본 정책(배포 · `-cooked-content`)은 팩만 읽는다. 소스 트리의 `shaders/bin` 은 낡은 잔재다.
 - 로딩 화면은 씬 로드 알림(`SceneSubsystem::onSceneLoadRequested`, 요청마다 `SceneLoadType` 필수)에 붙어 뜨고 그동안 게임 시간을 멈춘다. 시나리오의 첫 프레임은 늘 월드의 첫 틱이다.
 
 ## 새 시나리오 · 기준 파일(`changed` 단계)

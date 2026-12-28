@@ -63,7 +63,7 @@ namespace sw
     bool EditorHostModule::start()
     {
         // 게임이 먼저 섰다(`GameHostLoop::initialize`). 게임은 처음 여는 씬을 요청하고(`GameSceneSubsystem::requestFirstScene`) 에디터는 제 시작 씬
-        // (`-g_editorStartupScene`)을 요청한다. 씬 매니저는 마지막 요청을 남기므로 나중에 요청한 에디터의 씬이 열린다(`GameSettings::_startMap` 주석).
+        // (`-gv_editorStartupScene`)을 요청한다. 씬 매니저는 마지막 요청을 남기므로 나중에 요청한 에디터의 씬이 열린다(`GameSettings::_startMap` 주석).
         if ( registerEditorModule() == false )
             return false;
         // 에디터 창은 패널 배치가 겹치는 크기 아래로 줄이지 않는다.

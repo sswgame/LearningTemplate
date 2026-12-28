@@ -6,7 +6,7 @@
   길은 automation/velmora_vale 과 같다(자리 · 공격 수는 그 머리말).
 -->
 <Scenario name="game.velmora.velmora_carry.1" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="velmora"/>
+	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Mods.ActiveCount" equals="0"/>
 	<ActionAxis name="Move" x="1" holdTime="3.3333"/>

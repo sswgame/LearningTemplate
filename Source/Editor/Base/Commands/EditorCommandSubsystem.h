@@ -338,7 +338,7 @@ namespace sw::editor
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
         static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
-        /** @brief `-g_editorCommandTimes=N` 이 모은 켜짐 조건의 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorCommandTime|<id>|avg … ns`). */
+        /** @brief `-gv_editorCommandTimes=N` 이 모은 켜짐 조건의 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorCommandTime|<id>|avg … ns`). */
         void reportEnabledTimes() const;
 
     private:
@@ -358,7 +358,7 @@ namespace sw::editor
         vector<uint8>                     _enabledSnapshotBytes;  ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
         uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
         uint32                            _snapshotRevision{ 0 }; ///< `_enabledSnapshotBytes` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
-        vector<uint64>                    _enabledNanosList;      ///< `-g_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
+        vector<uint64>                    _enabledNanosList;      ///< `-gv_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
         uint32                            _timedPublishCount{ 0 };
         uint32                            _syncedGeneration{ constant::invalid_index::kUint32 };   ///< 마지막으로 맞춘 커맨드 등록 세대
         uint32                            _syncedTextRevision{ constant::invalid_index::kUint32 }; ///< 마지막으로 푼 현지화 글 판(언어 · 표가 바뀌면 명령 글을 다시 푼다)

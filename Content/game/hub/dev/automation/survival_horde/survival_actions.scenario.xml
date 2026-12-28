@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/survival_horde/survival_actions.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.survival_horde.survival_actions" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="survivalhorde"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="HUD.WidgetText" target="Player" key="WaveValue" is="1" timeoutFrames="120"/>
 	<Expect watch="HUD.WidgetText" target="Player" key="WoodValue" is="0"/>

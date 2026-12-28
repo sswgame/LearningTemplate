@@ -12,7 +12,7 @@
 	<AllowLog id="NetSessionSubsystem.NetSessionCouldNot5" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
 	<AllowLog id="NetSessionSubsystem.NetSessionLostServer" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
 	<AllowLog id="Hub.MatchNotConnected" reason="배정된 게임 포트에 서버가 없는 것이 이 시나리오의 조건이다"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Online.SessionClientCount" atLeast="6"/>
 	<Expect watch="Hub.OnlineMatchFound" equals="0"/>
 	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>

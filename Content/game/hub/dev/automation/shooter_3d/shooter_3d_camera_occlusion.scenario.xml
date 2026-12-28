@@ -9,9 +9,9 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_camera_occlusion.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_camera_occlusion" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
-	<Variable name="g_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
 	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<DevCommand line="camera.preset thirdperson_fade"/>

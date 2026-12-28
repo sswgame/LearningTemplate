@@ -83,7 +83,7 @@ namespace sw
          * @brief 한 프레임을 진행하고 첫 게임 걸음을 반환합니다. 남은 걸음은 `hasPendingStep` · `nextStep` 으로 받습니다.
          * @param timeScale            게임 시간 배율(`GameTimeScaleSubsystem`). 1 초과면 걸음 수가 늘고(소수 몫은 다음 프레임으로 쌓는다) 걸음 크기는 그대로,
          *                             1 이하면 걸음 하나의 크기가 줄고, 0 이면 시간이 멈춥니다.
-         * @param overrideFrameTime 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-g_fixedFrameDelta` — 결정적 실행).
+         * @param overrideFrameTime 0 보다 크면 벽시계 대신 이 시간을 이번 프레임의 경과로 씁니다(`-gv_fixedFrameDelta` — 결정적 실행).
          */
         FrameTime advance( float32 timeScale = 1.0f, RealSeconds overrideFrameTime = RealSeconds{} );
         /** @brief 이번 프레임에 걸음이 더 남았으면 true 입니다. */

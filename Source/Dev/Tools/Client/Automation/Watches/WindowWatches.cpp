@@ -67,7 +67,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( engineFramePacingState, "Engine.FramePacingState",
-                         "FramePacingState name of the app loop pacing this frame (Background follows g_backgroundFrameRate, FullSpeed g_framePacing)",
+                         "FramePacingState name of the app loop pacing this frame (Background follows gv_backgroundFrameRate, FullSpeed gv_framePacing)",
                          &WindowWatchesInternal::tryGetFramePacingState, DrawnFrame ); // 앱 루프가 고르는 값이라 백엔드와 무관하다
     SW_AUTOMATION_WATCH( engineFrameRateLimit, "Engine.FrameRateLimit", "Frames per second the app loop is held to this frame (0 = not held)", &WindowWatchesInternal::tryGetFrameRateLimit, DrawnFrame );
     SW_AUTOMATION_WATCH( windowRenderPausedTicks, "Window.RenderPausedTicks", "Main loop ticks that ran no frame because the surface was lost or the app was suspended", &WindowWatchesInternal::tryGetWindowRenderPausedTicks, DrawnFrame );

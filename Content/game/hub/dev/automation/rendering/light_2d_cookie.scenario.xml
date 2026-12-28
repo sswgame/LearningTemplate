@@ -6,8 +6,8 @@
   실행: ctest -R Scenario.game.testbed.light2dcookie (ctest 가 <Launch> 를 명령줄로 옮긴다. Shipping 은 개발 명령이 없어 건너뛴다)
 -->
 <Scenario name="game.rendering.light_2d_cookie" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:50fd6051a4e40ce2ab4f24a300ce40f4"/>
-	<Launch variable="g_renderPipeline" value="guid:02a562e6e59b3c6cd8979d8055990a7a"/>
+	<Launch variable="gv_firstScene" value="guid:50fd6051a4e40ce2ab4f24a300ce40f4"/>
+	<Launch variable="gv_renderPipeline" value="guid:02a562e6e59b3c6cd8979d8055990a7a"/>
 	<Screenshot file="cookie_left.ppm"/>
 	<DevCommand line="teleport CookieLight 4.5 0 0"/>
 	<DevCommand line="teleport PlainLight -4.5 0 0"/>

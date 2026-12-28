@@ -14,7 +14,7 @@ namespace sw
 {
 
     /** @brief 게임 시간 배율입니다(1 = 실시간). 에디터 툴바 · 콘솔 `timescale` 도 이 값을 바꿉니다. */
-    SW_GLOBAL_VARIABLE_RANGE( float32, g_timeScale, 1.0f, "게임 시간 배율 (1=실시간, 0.25=슬로 모션, 0=멈춤)", GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale );
+    SW_GLOBAL_VARIABLE_RANGE( float32, gv_timeScale, 1.0f, "게임 시간 배율 (1=실시간, 0.25=슬로 모션, 0=멈춤)", GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale );
 
     GameTimeScaleSubsystem::GameTimeScaleSubsystem()
         : _pauseRequestCounts{}
@@ -33,7 +33,7 @@ namespace sw
 
     float32 GameTimeScaleSubsystem::getSetting() const
     {
-        return g_timeScale; // 범위는 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE`), `set` 은 받은 값을 자른다
+        return gv_timeScale; // 범위는 정의가 지킨다(`SW_GLOBAL_VARIABLE_RANGE`), `set` 은 받은 값을 자른다
     }
 
     bool GameTimeScaleSubsystem::isPaused() const
@@ -44,10 +44,10 @@ namespace sw
         return bPlayerPause && _worldTimeShareCount.load( std::memory_order_relaxed ) == 0;
     }
 
-    void GameTimeScaleSubsystem::set( float32 scale ) // NOLINT(readability-make-member-function-const): 전역 배율(`g_timeScale`)을 바꾸는 쓰기다 — const 참조로 부를 수 있으면 안 된다
+    void GameTimeScaleSubsystem::set( float32 scale ) // NOLINT(readability-make-member-function-const): 전역 배율(`gv_timeScale`)을 바꾸는 쓰기다 — const 참조로 부를 수 있으면 안 된다
     {
         // 바깥 입력(에디터 툴바 · 콘솔)은 범위로 자르고 받는다. 자른 뒤에도 범위 밖인 값은 NaN 뿐이다.
-        if ( g_timeScale.trySet( MathUtil::clamp( scale, kMinScale, kMaxScale ) ) == false )
+        if ( gv_timeScale.trySet( MathUtil::clamp( scale, kMinScale, kMaxScale ) ) == false )
             SW_LOG_ERROR_ID( "GameTimeScaleSubsystem.ScaleRefused", "시간 배율 %# 은 수가 아니라 받지 않는다 - 배율은 %# 그대로다", scale, getSetting() );
     }
 

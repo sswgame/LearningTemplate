@@ -9,11 +9,11 @@
   실행: App -EnableEditor -scenario=dev/game/automation/meadow_village/editor/meadow_village_net_housing.scenario.xml -unattended (체인: Scenario.editor)
 -->
 <Scenario name="game.meadow_village.meadow_village_net_housing" needsModule="Game_EditorPlugin_NetSimulation" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus multiplayer"/>
@@ -62,11 +62,11 @@
 	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="VisitCount" equals="1" timeoutFrames="600"/>
 	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="VisitCount" equals="1" timeoutFrames="600"/>
 	<!-- 끝: 다음 시나리오에 스위치와 세션을 남기지 않는다 -->
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="multiplayer.inprocess.stop" state="Up"/>
 	<WaitUntil watch="Editor.NetSimulationRunning" equals="0" timeoutFrames="60"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

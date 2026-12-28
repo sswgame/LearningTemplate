@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/ghost_hunt/ghost_hunt_boo.scenario.xml -unattended
 -->
 <Scenario name="game.ghost_hunt.ghost_hunt_boo" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="ghosthunt"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="ghosthunt"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="GhostHunt.PlayerZ" near="4" tolerance="0.01" timeoutFrames="120"/>
 	<Expect watch="GhostHunt.Health" equals="100"/>
 	<ActionAxis name="Move" y="1" holdTime="0.5"/>

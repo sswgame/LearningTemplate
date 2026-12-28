@@ -34,7 +34,7 @@ namespace sw
         float4                       _safeInsets{};                                   ///< 뷰포트 안전 영역입니다(왼쪽, 위, 오른쪽, 아래, UI 단위).
         float2                       _viewportSize{};                                 ///< 뷰포트 크기입니다(UI 단위). 트리 루트가 놓이는 사각형입니다.
         float32                      _uiScale{ 1.0f };                                ///< UI 단위에서 물리 픽셀로의 배율입니다. 픽셀 맞춤에 씁니다.
-        float32                      _textScale{ 1.0f };                              ///< 글자 크기 배율입니다(g_uiTextScale). 텍스트 측정에만 곱합니다.
+        float32                      _textScale{ 1.0f };                              ///< 글자 크기 배율입니다(gv_uiTextScale). 텍스트 측정에만 곱합니다.
         TextDirection                _cultureDirection{ TextDirection::LeftToRight }; ///< 문화권의 쓰기 방향입니다(`UILayoutPass::getCultureDirection`). 흐름 방향을 정하지 않은 루트가 이 값을 따릅니다.
         const LocalizationSubsystem* _pLocalization{ nullptr };                       ///< 텍스트 위젯이 키를 해석하는 문화권입니다(없으면 텍스트 그대로).
         uint32                       _textRevision{ 0 };                              ///< 그 문화권의 텍스트 버전입니다(`getTextRevision`). 텍스트 위젯의 해석 캐시 키입니다.

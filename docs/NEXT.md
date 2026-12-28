@@ -21,7 +21,7 @@
 
 ## 2. 개명 · 구조 정리
 
-- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 거기서 쓰지 않는 이름 규칙은 규칙부터 바꾼다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
+- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 규칙을 바꿀 것은 사용자에게 먼저 묻는다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
   - 옛 낱말 `kind` 를 막는 범위(`NamingWords.json` 의 `_scopedWords`)를 `Scripts` · `cmake` · `Tools` 와 문자열로 넓힐지 정한다(지금은 `Source` · `Test` 식별자만 본다). 그대로 두는 것: 일반 영어 "other kind" 5 곳(`AnimationSet.cpp` · `AnimationGraphAsset.cpp` · `XMLSerializer.cpp` · `RHIDrawDiagnostics.cpp` · `IRHIDevice.cpp`)과 외부 철자(VS Code API · clangd AST · LSP · `.vscode/tasks.json` · libclang) — `reports/w-kind.md` 남긴 것 2 ~ 4.
   - NEXT 가 적지 않았던 나머지 `…Type` 열거를 Type(무엇인지) · Mode(어떻게 도는지)로 다시 판정한다(기준은 NamingCpp, `reports/w-verbs.md` 남긴 것 2).
   - 금지 동사 가운데 업계 용어 자리가 있어 린트가 막지 못하는 것(`setup` · `startup` · `build` · `construct` · `generate` · `tick` · `push`)을 린트로 볼지 정한다. `startup` 은 생성자 초기화 목록의 `_startupExtension( … )` 을 함수로 읽는 오탐부터 고친다(`reports/w-verbs.md` 남긴 것 1).
@@ -73,14 +73,14 @@
 
 ## 5. 렌더 · 검증 · 도구
 
-- 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-g_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
+- 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
   - 프로세스마다 한 번씩 도는 내비메시 굽기(146 ~ 235 ms)를 줄인다. 구운 타일 캐시(`NavMeshBakeCacheSubsystem`)는 항목을 비우지 않는다: 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한을 두고, 캐시 통계에 항목 수를 올린다.
   - 혼자 도는 항목(`RUN_SERIAL`)의 남은 4 곳을 줄인다: `close_window`(전경 · 커서) · `play_reload`(빌드 트리의 모듈을 다시 짓는다) · `device_lost` · `device_recreate`(`RemoveDevice` 가 다른 프로세스에 닿지 않는다는 근거를 공식 문서에서 찾지 못했다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
-- `g_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
+- `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
 - OpenGL 시작 멈춤의 원인을 멈춘 자식의 스택으로 가린다(프로그램 읽기 · 재컴파일 안내는 아니다).
 - 1 배속과 8 배속의 판정을 대조한다.
 - 시험 틀 · 시나리오를 개편한다(시간 · 흔들림 · 중복, 층 나누기, 빠지는 단언 0).
@@ -138,7 +138,7 @@
 - 컴퓨트 후보를 옮기고 잰다: 먼 캐릭터 애니메이션 평가 · 인스턴스 LOD 고르기.
 - Vulkan `GPU.DepthPrepass` 가 DX12 보다 느린 원인을 가린다.
 - 캐릭터 8000 을 재고 팔레트 · 스키닝 · 화면 밖 그림자를 줄인다. 래그돌 다시 세우기 시나리오를 만든다.
-- `g_cloudFarBake` 기본값을 정한다.
+- `gv_cloudFarBake` 기본값을 정한다.
 - NoChecks 빌드에서 `ContainerBenchTest` 로 vector · small_vector 복사를 잰다.
 - `FileWriteTarget::open` 과 `allowWrite` 의 비용을 잰다.
 - `load/characters` 로 RHI 검증 겹 비용을 잰다.
@@ -172,7 +172,7 @@
 - Engine · Core 밖의 열거 줄 표(`w-switch5`)를 본다(`reports/w-switch5.md`): 리플렉션 생성(끝 표식 `Count` 를 더한 `ENUM()` 열거와 새 `ENUMERATOR( Text )` — `DispatchRadioEvent` · `ServiceSanctionType`, 지운 `HousingLayout::EditType`)이 처음 돈다, 제재 조회 글이 `mute=` · `match=` 에서 `chat_mute=` · `match_ban=` 으로 바뀌었다(저장소 안에서 옛 글을 읽는 곳 0 — 저장소 밖 운영 도구가 읽으면 맞춘다). 먼저 볼 단위 테스트: 상호작용 세션 · 몬스터 전투 · 코스터 트랙 · UI 미리보기 슬롯 끌기 · 집 꾸미기 되돌리기 · 지형 브러시 · 지역 볼륨 · 블랙보드 저장 · 원장 키와 감사 · 영수증 · 로컬 저장 · 예약 일정 · 보스 레이드.
 - 그다음 열거 21 개의 줄 표(`w-switch6`)를 본다(`reports/w-switch6.md`): 리플렉션 생성(`Count` 를 더한 열거)이 처음 돈다. 동작이 달라진 곳 — 크기 0 인 나누기 모디파이어를 스택 2 이상 걸면 `-base` 대신 `base`(`EvaluatedModifier::applyToBase`), 종류가 `Count` 이상인 라인 배틀 명령 본문은 거절. 시나리오의 전역 변수 감시 비교(`Expect` · `WaitUntil`)는 9 칸 목록에서 나온다. 먼저 볼 단위 테스트: 능력 이펙트 · 외형 꾸미기 저장과 공유 코드 · 전역 변수 감시 · 자동화 비교 · 일정 · 카메라 포털 연결 · 보스 레이드 · 농장 · 서바이벌 호러 · 라인 배틀 · 하우징 · 허브 카드 · 모디파이어 스택 문서와 GPU 싣기 · 프로퍼티 모양 손잡이 · 타일맵 칠하기 · 번역 진행 · 버전 관리 · 에디터 단추.
 - 칸 이름 · 지역 id · 속성 이름 겹침(`w-localid2`)을 본다(`reports/w-localid2.md`): 리플렉션 생성 전체(파서가 한 형식 안의 속성 이름 겹침을 모두 거절한다 — 남은 겹침이 있으면 여기서 멈춘다)와 기동 로그의 `Reflection.PropertySharesDataName` 0 건, 파서 픽스처 `PropertyMemberKeyTwice.h`, 단위 테스트 `ReflectionTypeInfoTest.DerivedPropertySharingBaseAttributeNameIsReported` · `SceneAssemblyTest`(새 케이스 3 개 — `InstanceMemberPartsAreComparedWithTheInnerScene` 는 저장한 것을 다시 읽는 확인까지) · `PrefabOverridesTest` · `ObjectStateSerializerTest` · `BodyDataEditTest` · `PackEntryIDPropertiesTest` · `StreamingHLODCookTest`, 되돌리기 · 붙여 넣기 · 플레이 복원(스냅숏과 클립보드에 덮어쓰기 원문 칸이 늘었다), 로드봇 시나리오 읽기.
-- 목록 · 호출체 · 전역 변수 개명(`w-names2`)을 본다(`reports/w-names2.md`): **린트보다 생성 단계가 먼저다** — `build/Cache/AssetReferenceFields.generated.json` 의 키가 `fields` · `writeTargetFields` 로 바뀌어 낡은 표로는 린트가 `Config` 오류를 낸다. 생성 코드의 새 이름(`s_layoutFields` · `s_replicatedFields` · `s_layoutDependencies` · `kEnumTexts`)의 컴파일과 파서 통합 테스트, 전역 변수를 인자로 받는 시나리오(`-g_이름=값`), VS Code 확장 통합 테스트. 개인 `.vscode` 의 `launchArgs.json` 에 남은 옛 접두어 인자는 다시 고른다.
+- 목록 · 호출체 개명(`w-names2`)을 본다(`reports/w-names2.md`): **린트보다 생성 단계가 먼저다** — `build/Cache/AssetReferenceFields.generated.json` 의 키가 `fields` · `writeTargetFields` 로 바뀌어 낡은 표로는 린트가 `Config` 오류를 낸다. 생성 코드의 새 이름(`s_layoutFields` · `s_replicatedFields` · `s_layoutDependencies` · `kEnumTexts`)의 컴파일과 파서 통합 테스트, VS Code 확장 통합 테스트.
 - 동사 · Mode 개명(`w-verbs`)을 본다(`reports/w-verbs.md`): `UIGridTrack` 의 칸이 `_sizeMode` 로 바뀌어 쿠킹본을 다시 구워야 읽힌다(저장소 XML 에 이 칸을 적은 문서는 0 곳). Linux 전용 `Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp` 는 컴파일해 보지 못했다(호출 한 줄, 다음 Linux 검증에서 본다).
 - 체형 마디 비율(`w-body`)을 본다(`reports/w-body.md`): 단위 테스트 `PoseTest` · `BodyShapeChannelsTest` · `RigIKTest` · `LocomotionSpeedUtilTest` · `FirstPersonCameraTest`, 시나리오 `shooter_3d_body_shape_hands`(새 감시 값 `Shooter.ArmLengthRatio`). 화면: 팔 · 다리 길이 극값에서 손 · 발이 늘어나지 않고 굽힌 관절의 길이가 그대로인지, `Body.Weight` 극값의 몸통 · 넓적다리 · 정강이, 어깨 폭 슬라이더의 + 가 벌어지는지(이전과 반대로 보인다), 3인칭 두 손 견착(짧은 팔 · 어깨 폭 양 극값의 왼손과 개머리), 3인칭에서 체형을 바꾸고 1인칭으로 돌아온 첫 프레임의 시점 총 자리, 해골 전사의 어깨 · 다리 극값(가슴 비율을 팔 · 머리가 물려받지 않는다). 골든이 바뀔 수 있는 시나리오: `customize_body` · `customize_heels` · `harvest_valley_weight` · `body_dynamics` · 아바타 커스터마이즈. `_bodyArmRatio` 가 `RuntimeState` 가 돼 플레이어 상태 바이트가 바뀐다.
 - 감시 글 · 기여 서브시스템의 메모리 용도 · 읽기 지문(`w-misc2`)을 본다(`reports/w-misc2.md`): 단위 테스트 `AutomationWatchGroupTest` · `SubsystemCollectionTest` · `AssetReadTraceTest` · `LocalizationManagerEngineTest` · `AssetConditionTest` 계열 · `LoginStoreLogicTest`, 감시 값 `Commerce.PanelLabel` · `Career.Summary` · `Western.OutlawStatus` · `HUD.WidgetText` 를 보는 시나리오, 언어를 바꾼 뒤 게임을 다시 시작할 때 현지화 프로젝트 · 입력 맵 · 오디오 이벤트를 다시 읽지 않는지, 에디터 확장을 핫 리로드한 뒤 기여 서브시스템의 할당이 제 메모리 태그에 쌓이는지.

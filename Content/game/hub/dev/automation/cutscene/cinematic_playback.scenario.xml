@@ -9,7 +9,7 @@
   실행: App -scenario=dev/game/automation/cutscene/cinematic_playback.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.cutscene.cinematic_playback" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:9ed884025342bcf9f10c420fc31983f6"/>
+	<Launch variable="gv_firstScene" value="guid:9ed884025342bcf9f10c420fc31983f6"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Camera.FrameObject" is="GameCamera" timeoutFrames="10"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 재생 시작을 다른 프레임에 둔다(프레임 경계) -->

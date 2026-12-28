@@ -236,7 +236,7 @@ namespace sw
         /** @brief 크기 설정 칸 수입니다 — 사용자 설정 `accessibility.subtitleSize` 의 선택지(작게 · 보통 · 크게)와 같다. */
         static constexpr uint32 kSizeSettingCount = 3;
 
-        /** @brief 크기 설정(`g_subtitleSize` — 작게 · 보통 · 크게 순)마다 문서 글 크기에 곱하는 배율입니다. 칸 수는 형식이 정한다(선택지 셋). 범위 밖 설정은 가까운 끝 값이다. */
+        /** @brief 크기 설정(`gv_subtitleSize` — 작게 · 보통 · 크게 순)마다 문서 글 크기에 곱하는 배율입니다. 칸 수는 형식이 정한다(선택지 셋). 범위 밖 설정은 가까운 끝 값이다. */
         PROPERTY( Min = 0.01 )
         float32 _sizeScales[kSizeSettingCount]{};
     };
@@ -663,7 +663,7 @@ namespace sw
          * @brief 렌더 파이프라인 계열입니다. 기본 파일(`_defaultRenderPipeline`)과 기능 변형(깊이 프리패스 · DBuffer 데칼)을 담는다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
          * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_requiredRenderFeatures`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
-         *          `-g_renderPipeline` 이 이 목록보다 앞서고 `-g_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
+         *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
          */
         PROPERTY( Required )
         vector<DataPath> _renderPipelines;
@@ -710,7 +710,7 @@ namespace sw
         bool _bRectLightShadows{};
 
         /**
-         * @brief 전용 렌더 스레드를 띄우는지입니다(거짓이면 게임 스레드가 바로 제출한다). `-g_useRenderThread=0|1` 이 이 값보다 앞선다(`RenderThread::attach`).
+         * @brief 전용 렌더 스레드를 띄우는지입니다(거짓이면 게임 스레드가 바로 제출한다). `-gv_useRenderThread=0|1` 이 이 값보다 앞선다(`RenderThread::attach`).
          * @details 엔진 바탕은 참이고 웹 층(Config/Platform/Web)이 끈다. 언리얼 플랫폼 ini 의 `r.RHIThread.Enable` 자리다.
          *          장치가 받지 않으면(`RHICapabilities::_bDedicatedRenderThread`) 켜도 기동 오류다.
          */
@@ -721,7 +721,7 @@ namespace sw
         PROPERTY()
         OcclusionCullingSettings _occlusionCulling{};
 
-        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`g_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `DynamicResolutionSettings`). */
+        /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `DynamicResolutionSettings`). */
         PROPERTY()
         DynamicResolutionSettings _autoRenderScale{};
 

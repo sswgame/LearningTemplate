@@ -9,10 +9,10 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.effects.vfx_flock" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:62888c9bd98b4c48b5f6918885ad191b"/>
+	<Launch variable="gv_firstScene" value="guid:62888c9bd98b4c48b5f6918885ad191b"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="120"/>
-	<Variable name="g_timeScale" value="0"/>
+	<Variable name="gv_timeScale" value="0"/>
 	<!-- 그리지 않은 프레임의 GPU 단계는 그리는 프레임이 나눠 따라잡고, 꺼진 떼는 따라잡지 않는다. 셋이 다 켜진 채 한 장 찍어 캡처 준비가 셋 모두를 기다리게 한다. -->
 	<Screenshot file="vfxflock_all.ppm"/>
 
@@ -41,6 +41,6 @@
 	<ExpectImagesDiffer first="vfxflock_flock.ppm" second="vfxflock_empty.ppm" region="0.25,0,0.75,0.48" minDiffering="0.02"/>
 	<ExpectImagesDiffer first="vfxflock_flock.ppm" second="vfxflock_twin.ppm" region="0.25,0,0.75,0.48" minDiffering="0" maxDiffering="0.001"/>
 	<ExpectImagesDiffer first="vfxflock_flock.ppm" second="vfxflock_still.ppm" region="0.25,0,0.75,0.48" minDiffering="0.02"/>
-	<Variable name="g_timeScale" value="1"/>
+	<Variable name="gv_timeScale" value="1"/>
 	<Pass/>
 </Scenario>

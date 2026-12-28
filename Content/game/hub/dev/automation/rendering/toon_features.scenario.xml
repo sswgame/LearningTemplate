@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.hub
 -->
 <Scenario name="game.rendering.toon_features" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:18d5b0a3b882f96d2a5726f4d7a34630"/>
+	<Launch variable="gv_firstScene" value="guid:18d5b0a3b882f96d2a5726f4d7a34630"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="toon_features.ppm"/>

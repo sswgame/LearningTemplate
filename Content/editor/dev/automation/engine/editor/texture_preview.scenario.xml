@@ -8,7 +8,7 @@
 <Scenario name="editor.texture_preview" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="Immediately" input="exclusive">
 	<Scratch from="raw/editor/textures" as="scratch/raw/texturepreview/textures"/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
@@ -62,6 +62,6 @@
 	<Expect watch="Editor.TexturePreviewChannel" is="Red"/>
 	<WaitUntil watch="Editor.TexturePreviewImageWidth" equals="1376" timeoutWall="30"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/survival_horde/survival_outage.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.survival_horde.survival_outage" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="survivalhorde"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="survivalhorde"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- 시야: 앞의 감염체만 보이고 등 뒤는 숨는다. 옆을 보면 둘 다 숨는다 -->

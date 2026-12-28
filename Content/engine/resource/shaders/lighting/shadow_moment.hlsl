@@ -3,7 +3,7 @@
 #include "shared/surface/shading_math.hlsli"
 
 /**
- * shadow_moment.hlsl — 그림자 모멘트 패스(ShadowMoment). 방향광 그림자 맵을 미리 흐릴 수 있는 값으로 바꾸고 가우스로 흐린다(지수 · 분산 그림자, g_shadowFilter 2 · 3).
+ * shadow_moment.hlsl — 그림자 모멘트 패스(ShadowMoment). 방향광 그림자 맵을 미리 흐릴 수 있는 값으로 바꾸고 가우스로 흐린다(지수 · 분산 그림자, gv_shadowFilter 2 · 3).
  *
  * 같은 셰이더를 두 번 돌린다. 첫 패스는 깊이(ShadowMap 역할)를 읽어 값으로 바꾸며 가로로, 둘째는 그 출력(ShadowMoment 역할)을 세로로 흐린다. 어느 쪽인지는 ShadowMoment 칸이 걸렸는지가 정한다.
  * 저장값은 볼륨 가운데 기준 미터 깊이 d 로, 지수는 (ln 평균 exp( k d ) / k, 0), 분산은 (평균 d, 평균 d²)이다. 지수를 로그로 담아 k 가 커도 넘치지 않는다.

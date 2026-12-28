@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/outdoor/surface_deform.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.surface_deform" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
+	<Launch variable="gv_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08" timeoutFrames="60"/> <!-- 붙잡은 도장이 깔때기를 팠다 -->
 	<Expect watch="Surface.DeformHeld" equals="1"/>
@@ -65,7 +65,7 @@
 	<Expect watch="Surface.DeformStamps" atLeast="20"/>
 	<Screenshot file="surface_deform.ppm"/>
 
-	<!-- 메워짐 5 초는 게임 시간이 드는 구간이다(300 프레임). 그리지 않는 앞 프레임에는 실행기가 배속을 건다(g_scenarioTimeScale). -->
+	<!-- 메워짐 5 초는 게임 시간이 드는 구간이다(300 프레임). 그리지 않는 앞 프레임에는 실행기가 배속을 건다(gv_scenarioTimeScale). -->
 	<AdvanceSimulation frames="300"/> <!-- 메워짐 5 초(시간이 내용) -->
 	<Expect watch="Surface.DeformDepth" key="7.6 -2.2" atMost="0.035"/>
 	<Expect watch="Surface.DeformDepth" key="7.6 -2.2" atLeast="0.02"/>

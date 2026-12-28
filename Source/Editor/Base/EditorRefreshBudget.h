@@ -1,7 +1,7 @@
 /**
  * @file EditorRefreshBudget.h
  * @brief 한 박자 늦어도 되는 에디터 갱신 하나(계층 창 행 다시 짓기 · 정적 시각화 다시 모으기)의 창 예산입니다.
- * @details 창 길이와 예산은 전역 변수(`g_editorRefreshWindowMilliseconds` · `g_editorRefreshBudgetMicroseconds`)가 정하고 읽는 곳은 여기 하나다.
+ * @details 창 길이와 예산은 전역 변수(`gv_editorRefreshWindowMilliseconds` · `gv_editorRefreshBudgetMicroseconds`)가 정하고 읽는 곳은 여기 하나다.
  *          급하지 않은 에디터 값은 프레임보다 느리게 갱신해도 된다(유니티 `EditorWindow.OnInspectorUpdate` 는 초당 10 번, 언리얼 아웃라이너는 밀린 갱신을 틱마다 묶어 한다).
  *          예산 안의 가벼운 갱신은 지금처럼 매 프레임 돌고, 큰 씬의 무거운 갱신만 창마다 한 번으로 준다. 결정적 실행은 `FrameTimeBudget` 이 무제한이라 매 프레임 모두 한다.
  */

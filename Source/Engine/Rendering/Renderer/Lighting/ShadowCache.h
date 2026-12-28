@@ -53,7 +53,7 @@ namespace sw
          * @param localTiles     이번 프레임 점광 · 스폿 타일(`FrameShadowData::_localTiles`)
          * @param atlasResolution   점광 · 스폿 아틀라스 한 변의 텍셀 수
          * @param staticGeneration  정적 그림자 세대(`GPUScene::getStaticShadowGeneration`)
-         * @param bEnabled          캐시를 쓰는지(`g_shadowCache`)
+         * @param bEnabled          캐시를 쓰는지(`gv_shadowCache`)
          */
         void update( const vector<ShadowTileDraw>& localTiles, uint32 atlasResolution, uint64 staticGeneration, bool bEnabled );
 

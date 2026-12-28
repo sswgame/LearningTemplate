@@ -85,23 +85,23 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `"-g_firstScene=<guid:… 나 에셋 경로>"` 인자입니다. 팩 설정(gamesettings)의 시작 씬 대신 이 씬을 처음 엽니다(읽는 곳은 게임 프레임워크의 `GameSceneSubsystem`).
-     * @details 배포 전용 서버가 띄울 맵을 고르는 길이라 배포에도 있다(언리얼 `Server.exe <맵>` · 실행 인자 URL 의 맵 자리, `g_netConnectAddress` 와 같은 일반 변수).
+     * @brief `"-gv_firstScene=<guid:… 나 에셋 경로>"` 인자입니다. 팩 설정(gamesettings)의 시작 씬 대신 이 씬을 처음 엽니다(읽는 곳은 게임 프레임워크의 `GameSceneSubsystem`).
+     * @details 배포 전용 서버가 띄울 맵을 고르는 길이라 배포에도 있다(언리얼 `Server.exe <맵>` · 실행 인자 URL 의 맵 자리, `gv_netConnectAddress` 와 같은 일반 변수).
      *          에디터 새 창 플레이 · 멀티 프로세스 재생 · 시나리오(`<Launch>`)도 이것으로 시작 씬을 준다 — 게임 모듈을 링크하지 않는 쪽도 쓰므로 엔진에 둔다.
      * @note PowerShell 은 점이 든 인자를 쪼개므로 따옴표로 감싸야 한다.
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
-    SW_GLOBAL_VARIABLE( bool, g_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)", 1, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)", 0, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_scenePreloadAheadCount, kPreloadAheadCount, "함께 미리 읽어 두는 씬 수의 상한 (씬마다 붙드는 예산은 g_scenePreloadPinMegabytes)", 1, kMaxPreloadAheadCount );
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
+    SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)", 1, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadCount, kPreloadAheadCount, "함께 미리 읽어 두는 씬 수의 상한 (씬마다 붙드는 예산은 gv_scenePreloadPinMegabytes)", 1, kMaxPreloadAheadCount );
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
-    SW_GLOBAL_VARIABLE( bool, g_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
-    SW_GLOBAL_VARIABLE( int32, g_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
+    SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
+    SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
     // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 언리얼 `s.AsyncLoadingTimeLimit`(5 ms) 처럼 시간으로도 끊는다.
-    SW_GLOBAL_VARIABLE_RANGE( int32, g_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
 
     SceneSubsystem::SceneSubsystem()
         : _loadedScenes{}
@@ -442,7 +442,7 @@ namespace sw
 
     unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( string_view path ) const
     {
-        if ( g_scenePreload == false )
+        if ( gv_scenePreload == false )
             return nullptr;
         // 목록은 쿠킹이 굽는다 — 쿠킹 전 Dev 실행은 목록이 없고, 그 씬은 예전처럼 에셋을 잡을 때 읽는다.
         const string listPath = ScenePreloadList::makeListPath( path );
@@ -458,9 +458,9 @@ namespace sw
     {
         if ( assets.empty() )
             return nullptr;
-        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( assets ), Priority::Normal, static_cast<uint32>( static_cast<int32>( g_scenePreloadInFlight ) ) );
+        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( assets ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
         if ( _services._pAssetManager != nullptr )
-            pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( g_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
+            pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
     }
 
@@ -507,7 +507,7 @@ namespace sw
             ahead._heldFrames = 0;
             return ScenePreloadResult::Reading;
         }
-        const bool bFull = _aheadPreloads.size() >= static_cast<size_t>( static_cast<int32>( g_scenePreloadAheadCount ) );
+        const bool bFull = _aheadPreloads.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
         size_t     oldest{ 0 };
         if ( bFull )
         {
@@ -542,7 +542,7 @@ namespace sw
     void SceneSubsystem::updateScenePreload()
     {
         AssetStreamingQueueSubsystem* const pQueue    = engine::findSubsystem<AssetStreamingQueueSubsystem>();
-        const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( g_scenePreloadAheadFrames ) );
+        const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) );
         for ( AheadPreload& ahead : _aheadPreloads )
         {
             if ( pQueue != nullptr )
@@ -558,7 +558,7 @@ namespace sw
         if ( _bLoadInFlight.load( std::memory_order_acquire ) )
             return;
         ++_preloadHeldFrames;
-        if ( _preloadHeldFrames >= static_cast<uint32>( static_cast<int32>( g_scenePreloadHoldFrames ) ) )
+        if ( _preloadHeldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
             _pScenePreload.reset();
     }
 
@@ -592,10 +592,10 @@ namespace sw
         // 소스 문서는 셀이 없다 — 켜 두면 쿠커와 같은 나누기로 셀을 만든다(셀 내용은 메모리에 든다). 나누지 못하면 쿠킹과 같은 오류이고 씬을 짓지 않는다.
         // 쿠킹본은 나누지 않는다 — 셀 없이 구워진 씬을 여기서 나누면 쿠킹의 결함이 가려진다.
         const bool bFromSource       = AssetIO::getContentSource() == ContentSource::Source;
-        const bool bSplitSourceCells = bOk && bFromSource && g_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._streamingCells.empty();
+        const bool bSplitSourceCells = bOk && bFromSource && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._streamingCells.empty();
         if ( bSplitSourceCells && SceneCellSplitter::split( loadState->_services, doc, doc._name ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (g_sceneStreamSourceCells) - it is not loaded", pathString );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathString );
             bOk = false;
         }
 
@@ -627,7 +627,7 @@ namespace sw
         // 워커가 짓는 동안 씬은 워커 것이라 순회가 겹치지 않는다(등록은 쥐었다).
         vector<string> preloadAssets;
         const string   preloadListPath = ScenePreloadList::makeListPath( pathString );
-        const bool     bCollectPreload = bSuccess && g_scenePreload && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
+        const bool     bCollectPreload = bSuccess && gv_scenePreload && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
         if ( bCollectPreload )
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
@@ -965,7 +965,7 @@ namespace sw
     bool SceneSubsystem::processPendingSceneRegistration()
     {
         // 결정적 실행은 `FrameCountLimit` 이 상한을 풀어 한 프레임에 모두 부른다(언리얼 FlushAsyncLoading 자리).
-        const FrameCountLimit limit      = g_sceneRegisterComponentsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( g_sceneRegisterComponentsPerFrame ) );
+        const FrameCountLimit limit      = gv_sceneRegisterComponentsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );
         const bool            bAllAtOnce = limit.isUnlimited();
         // 어차피 버릴 결과(다른 경로가 대기 · 타입 표가 바뀜)는 훅을 부르지 않는다 — 내릴 모듈의 훅을 돌리지 않는다.
         const bool bTypeTableChanged = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
@@ -977,7 +977,7 @@ namespace sw
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathUtil::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( g_sceneRegisterBudgetMicroseconds );
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( gv_sceneRegisterBudgetMicroseconds );
         budget.start();
         return pScene->processHeldRegistration( limit.getMaxCount(), budget );
     }

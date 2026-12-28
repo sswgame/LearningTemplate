@@ -6,8 +6,8 @@
  *          시나리오를 시작할 수 없는 실행이다). 뿌리가 없으면 실행 뿌리(`ProcessRoots::_run`) 아래 `userdata` 를 건다 — 실행 뿌리가 실행마다 새 폴더라 pid 꼬리도 형제 거두기도 없다.
  *          백엔드별 부모는 자식마다 제 실행 뿌리(`<부모 실행 뿌리>/<백엔드>`)를 주고 그 아래 `userdata` 를 건다(`AutomationPerBackend`).
  *          두 번 기동 쌍(`sequence/` · `statedir/`)은 러너가 묶음마다 같은 뿌리를 둘 모두에 건다(`Test/Integration/Scenario/RunStateDirPair.cmake`).
- *          사람이 일부러 실제 폴더(또는 자동화 폴더 밖 뿌리)를 쓰려면 `-g_automationAllowOutsideUserData=true` 를 명시한다.
- *          실행마다 따로 써야 하는 상태 자리 변수(`g_editorStateDir` · `g_userSettingsFile`)를 명령줄로 주면 그 자리도 사람의 폴더(`State/Editor` · OS 사용자 폴더)면 거절하고,
+ *          사람이 일부러 실제 폴더(또는 자동화 폴더 밖 뿌리)를 쓰려면 `-gv_automationAllowOutsideUserData=true` 를 명시한다.
+ *          실행마다 따로 써야 하는 상태 자리 변수(`gv_editorStateDir` · `gv_userSettingsFile`)를 명령줄로 주면 그 자리도 사람의 폴더(`State/Editor` · OS 사용자 폴더)면 거절하고,
  *          백엔드별 부모는 그 변수를 자식 모두에 넘기지 않는다(한 자리를 함께 쓰게 된다 — 거절).
  *          뿌리 폴더를 콘텐츠 도메인에 두지 않는 까닭: 에디터의 파일 감시 · 색인이 세이브를 에셋으로 본다 — 실행 산출물 자리(`Automation`)에 둔다
  *          (사용자 설정의 무인 자리 `<실행 뿌리>/usersettings` 와 같은 곳). 언리얼 Automation 의 `FPaths::AutomationDir`(Automation) · 유니티 Test Runner 가
@@ -43,17 +43,17 @@ namespace sw
         [[nodiscard]] static expected<void> validateUnderBase( string_view root, string_view baseFolder );
         /**
          * @brief 이 프로세스의 뿌리를 정합니다. 환경 변수가 있으면 `validateUnderBase` 로 보고 그대로 쓰고, 없으면 `<실행 뿌리>/userdata` 를 환경 변수에 겁니다(다시 불러도 같은 값).
-         * @param bAllowOutside `-g_automationAllowOutsideUserData` — 참이면 검사하지 않는다. 환경 변수가 없으면 빈 글(OS 사용자 폴더 그대로)이다.
+         * @param bAllowOutside `-gv_automationAllowOutsideUserData` — 참이면 검사하지 않는다. 환경 변수가 없으면 빈 글(OS 사용자 폴더 그대로)이다.
          * @return 정한 뿌리(OS 폴더를 그대로 쓰면 빈 글)입니다. 자동화 폴더 밖이거나 환경 변수를 걸지 못하면 오류입니다.
          */
         [[nodiscard]] static expected<string> resolve( bool bAllowOutside );
-        /** @brief `-g_automationAllowOutsideUserData` 의 값입니다(백엔드별 부모도 같은 값을 본다). */
+        /** @brief `-gv_automationAllowOutsideUserData` 의 값입니다(백엔드별 부모도 같은 값을 본다). */
         static bool isOutsideAllowed();
         /** @brief 사람의 폴더들입니다 — 에디터 상태(`<프로젝트>/build/State/Editor`)와 OS 사용자 데이터 · 설정 폴더(게임들의 부모, 모르면 뺀다). */
         static vector<string> makePersonFolders();
         /** @brief 상태 자리 변수 @p name 의 값 @p path 가 @p personFolders 의 어느 것 자신이거나 아래면 오류입니다(대소문자는 OS 규칙, 연 폴더 핸들에서 읽은 실제 자리로도 본다 — `FileWriteTarget::canReach`). */
         [[nodiscard]] static expected<void> validateStatePath( string_view name, string_view path, const vector<string>& personFolders );
-        /** @brief 넘겨줄 인자 @p arguments 가운데 상태 자리 변수(`-g_editorStateDir=…` 등)가 있으면 그 인자입니다 — 백엔드별 자식이 모두 같은 자리를 쓰게 된다. */
+        /** @brief 넘겨줄 인자 @p arguments 가운데 상태 자리 변수(`-gv_editorStateDir=…` 등)가 있으면 그 인자입니다 — 백엔드별 자식이 모두 같은 자리를 쓰게 된다. */
         [[nodiscard]] static optional<string> findSharedStateArgument( const vector<string>& arguments );
     };
 

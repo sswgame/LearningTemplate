@@ -5,12 +5,12 @@
   ② 첫 사람이 되갚아 쓰러지면 같은 매치에서 가득 찬 체력으로 다시 태어난다. 스스로 나가 허브로 돌아온다.
 -->
 <Scenario name="game.testbed.netpair.match_respawn_second" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<!-- ① -->
 	<DevCommand line="minigame.enter shooter3d_match"/>

@@ -6,8 +6,8 @@
   실행: App -scenario=dev/game/automation/party_arena/party_arena.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.party_arena.party_arena" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="partyarena"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="partyarena"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="PartyArena.Phase" is="Round" timeoutFrames="120"/>
 	<Expect watch="PartyArena.PlayerRingOuts" equals="0"/>
 	<Press slot="Key.D"/>

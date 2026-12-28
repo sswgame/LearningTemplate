@@ -54,7 +54,7 @@ namespace sw::editor
 
             private:
                 GlobalValue<int32>                _value{ 0 };
-                GameAutoplayRegistration          _registration{ "SelfTestGame", "AI plays the self test", "g_selfTestAutoPlay", nullptr };
+                GameAutoplayRegistration          _registration{ "SelfTestGame", "AI plays the self test", "gv_selfTestAutoPlay", nullptr };
                 unique_ptr<GameAutoplayAutoRegister> _pAutoRegister;
             };
         };

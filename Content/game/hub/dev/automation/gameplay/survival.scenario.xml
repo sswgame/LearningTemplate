@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/gameplay/survival.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.survival" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:9d4a7c1e5b2f4863b0c8e6a2f715d94c"/>
+	<Launch variable="gv_firstScene" value="guid:9d4a7c1e5b2f4863b0c8e6a2f715d94c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 	<Expect watch="Needs.LowestRatio" target="Survivor" atLeast="0.9"/> <!-- 기분은 늘 천천히 가라앉아(초당 0.1%) 꼭 1 은 아니다. 아래의 멀쩡함도 같다 -->

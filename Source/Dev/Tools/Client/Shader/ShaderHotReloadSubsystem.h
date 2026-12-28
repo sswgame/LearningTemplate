@@ -1,6 +1,6 @@
 /**
  * @file ShaderHotReloadSubsystem.h
- * @brief 기동 순서에서 ShaderHotReload 를 맡는 서브시스템입니다. `g_shaderHotReload` 이 켜졌으면(Debug 기본, Release 는 시나리오가 켠다) 셰이더 라이브 리로드를 시작하고,
+ * @brief 기동 순서에서 ShaderHotReload 를 맡는 서브시스템입니다. `gv_shaderHotReload` 이 켜졌으면(Debug 기본, Release 는 시나리오가 켠다) 셰이더 라이브 리로드를 시작하고,
  *        꺼졌으면 자리만 둡니다(순서와 백엔드 교체의 재시작 목록이 구성마다 같습니다).
  * @details 재컴파일은 셰이더 바인딩 레이아웃 캐시 항목을 파괴하는데, 렌더러의 PSO 레이아웃 테이블과 패스 컨텍스트의 1-entry 캐시가 그 실체를
  *          가리키는 날 포인터를 보관하고 있습니다. 콜백은 게임 스레드(틱의 핫 리로드 블록)에서 불리고 렌더 스레드는 직전 패킷을 그리는 중이라, 렌더 스레드에
@@ -54,7 +54,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override;
 
-        /** @brief 셰이더 라이브 리로드입니다. `g_shaderHotReload` 이 꺼졌거나 시작하지 않았으면 nullptr 입니다(배포본은 DevTools 를 짓지 않는다). */
+        /** @brief 셰이더 라이브 리로드입니다. `gv_shaderHotReload` 이 꺼졌거나 시작하지 않았으면 nullptr 입니다(배포본은 DevTools 를 짓지 않는다). */
         ShaderRecompiler* findShaderRecompiler() const { return _bReady ? _shaderRecompiler.get() : nullptr; }
 
         /**

@@ -489,7 +489,7 @@ namespace sw
         [[nodiscard]] virtual bool supportsForcedHDROutput() const { return false; }
         /**
          * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다. 렌더 스레드에서 프레임 전에 부른다.
-         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-g_forceScreenRotation` 이고
+         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
          *          RenderThread 가 패킷의 진단 정책 사본(`RenderDiagnosticsPolicy::_forcedSurfaceTransform`)으로 넘긴다 — 배포는 늘 Identity 라 처음 견줌에서 끝난다.
          *          받지 않는 백엔드면 알리고 돌리지 않는다.
          */
@@ -1251,7 +1251,7 @@ namespace sw
          *       자리에서 큐로 제출한다. DX11/GL 은 기록 스트림이 곧 제출 스트림이라 순서는
          *       이미 맞으므로 `Flush`/`glFlush` 로 GPU 에 밀어내기만 한다. 어느 쪽이든 효과는 같다.
          *       리스트 경계에서 GPU 작업이 끊긴다.
-         * @note 값의 출처는 `-g_rhiImmediateSubmit` 이고, RenderThread 가 프레임마다 패킷의 설정 사본(`RenderFrameSettings::_bRHIImmediateSubmit`)으로 전달한다.
+         * @note 값의 출처는 `-gv_rhiImmediateSubmit` 이고, RenderThread 가 프레임마다 패킷의 설정 사본(`RenderFrameSettings::_bRHIImmediateSubmit`)으로 전달한다.
          *       백엔드는 MODULE DLL 로 따로 빌드되므로 전역 변수를 그쪽까지 export 하지 않는다.
          *       정책은 Engine 이 정하고 디바이스는 메커니즘만 가진다.
          */

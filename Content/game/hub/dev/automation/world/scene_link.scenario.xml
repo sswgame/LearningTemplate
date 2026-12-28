@@ -7,7 +7,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/world/scene_link.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.world.scene_link" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:c626331276664add850d1a32a52e6a34"/>
+	<Launch variable="gv_firstScene" value="guid:c626331276664add850d1a32a52e6a34"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
 

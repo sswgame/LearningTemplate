@@ -162,8 +162,8 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, RetainedGatherReusesShapesUntilInput
     using Internal = EditorVisualizerDrawListTestInternal;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
     sw::GlobalVariableManager&                   variables = sw::editor::getSubsystem<sw::GlobalVariableManager>();
-    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "g_editorRefreshWindowMilliseconds" );
-    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "g_editorRefreshBudgetMicroseconds" );
+    sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "gv_editorRefreshWindowMilliseconds" );
+    sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "gv_editorRefreshBudgetMicroseconds" );
     SW_REQUIRE_NOT_NULL( pWindow );
     SW_REQUIRE_NOT_NULL( pBudget );
     const sw::test::ScopedGlobalVariableValue window{ *pWindow, "100" };
@@ -235,7 +235,7 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
 {
     using Internal = EditorVisualizerDrawListTestInternal;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
-    sw::GlobalVariableInfo* const                pBudget = sw::editor::getSubsystem<sw::GlobalVariableManager>().findVariable( "g_editorRefreshBudgetMicroseconds" );
+    sw::GlobalVariableInfo* const                pBudget = sw::editor::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_editorRefreshBudgetMicroseconds" );
     SW_REQUIRE_NOT_NULL( pBudget );
     const sw::test::ScopedGlobalVariableValue budget{ *pBudget, "1" };
     SW_REQUIRE_TRUE( budget.isApplied() );

@@ -21,10 +21,10 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, g_debugHUD );                     ///< 디버그 HUD 표시(사용자 설정 debug.hud).
-SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_debugHUDSections ); ///< 섹션 켬과 끔 텍스트입니다(DebugHUDSectionState).
-SW_EXTERN_TEST_GLOBAL_VARIABLE( int32, g_debugHUDCorner );              ///< HUD 모서리 `UICorner` 번호입니다(설정 `debug.hudCorner` 의 선택지 차례).
-SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( float32, g_debugHUDOpacity );     ///< HUD 불투명도 0.2~1.
+SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, gv_debugHUD );                     ///< 디버그 HUD 표시(사용자 설정 debug.hud).
+SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections ); ///< 섹션 켬과 끔 텍스트입니다(DebugHUDSectionState).
+SW_EXTERN_TEST_GLOBAL_VARIABLE( int32, gv_debugHUDCorner );              ///< HUD 모서리 `UICorner` 번호입니다(설정 `debug.hudCorner` 의 선택지 차례).
+SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_debugHUDOpacity );     ///< HUD 불투명도 0.2~1.
 namespace sw
 {
     struct DebugHUDSectionRegistration;
@@ -36,7 +36,7 @@ namespace sw
      * @class DebugHUDSubsystem
      * @brief 디버그 HUD 를 제어하는 컨트롤러입니다. 마스터 단축키, 켜짐 상태, HUD 화면과 설정 창을 관리합니다(언리얼의 `stat`, Godot 의 디버그 모니터에 해당).
      * @details 상태는 사용자 설정(`engine/settings/debug_hud.settings.xml`의 `debug.hud`, `debug.hudSections`, `debug.hudCorner`, `debug.hudOpacity`)이고
-     *          전역 변수(`g_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
+     *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
      *
      *          - HUD 화면은 게임 UI 스택 밖의 개발 화면(`DevOverlayScreensSubsystem`)이라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
      *          - 설정 창(`engine/ui/screens/debug_hud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UISubsystem::isGameInputBlocked`).
@@ -79,11 +79,11 @@ namespace sw
          */
         void update( const InputMap* pShellMap );
 
-        /** @brief 사용자가 HUD 를 켰으면 true 입니다(`g_debugHUD`). 자동화 실행 상태로만 뜬 HUD 는 세지 않는다(`isRunStatusShown`). */
+        /** @brief 사용자가 HUD 를 켰으면 true 입니다(`gv_debugHUD`). 자동화 실행 상태로만 뜬 HUD 는 세지 않는다(`isRunStatusShown`). */
         bool isShown() const;
         /**
          * @brief 자동화 실행 상태 섹션(`DebugHUDSectionFlag::kAutomationRun`)을 그릴 때면 true 입니다 — 시나리오가 있고(`IAutomationRuntime::findRunStatus`),
-         *        창이 보이는 실행이며(`MainWindowSubsystem::shouldRenderOffScreen` 이 false), `g_debugHUDScenario` 가 켜져 있을 때.
+         *        창이 보이는 실행이며(`MainWindowSubsystem::shouldRenderOffScreen` 이 false), `gv_debugHUDScenario` 가 켜져 있을 때.
          * @details 사용자 설정에 쓰지 않는다 — 실행 중에만 HUD 화면을 띄운다. 그 화면은 게임 UI 스택 밖이라 사진 · 골든 · 에디터 UI 캡처에 들지 않는다(`DevOverlayScreensSubsystem`).
          *          언리얼 Automation 이 테스트 중 화면 구석에 상태를 띄우는 것(Gauntlet 의 테스트 상태 표시)과 같은 자리이고, 실행기는 HUD 를 모른다(읽기 창구만 낸다).
          */
@@ -132,10 +132,10 @@ namespace sw
             const utf8* _pSettingID;
             const utf8* _pVariableName;
         };
-        static constexpr SettingTarget kShownSetting{ "debug.hud", SW_GLOBAL_VARIABLE_NAME( g_debugHUD ) };
-        static constexpr SettingTarget kSectionsSetting{ "debug.hudSections", SW_GLOBAL_VARIABLE_NAME( g_debugHUDSections ) };
-        static constexpr SettingTarget kCornerSetting{ "debug.hudCorner", SW_GLOBAL_VARIABLE_NAME( g_debugHUDCorner ) };
-        static constexpr SettingTarget kOpacitySetting{ "debug.hudOpacity", SW_GLOBAL_VARIABLE_NAME( g_debugHUDOpacity ) };
+        static constexpr SettingTarget kShownSetting{ "debug.hud", SW_GLOBAL_VARIABLE_NAME( gv_debugHUD ) };
+        static constexpr SettingTarget kSectionsSetting{ "debug.hudSections", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDSections ) };
+        static constexpr SettingTarget kCornerSetting{ "debug.hudCorner", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDCorner ) };
+        static constexpr SettingTarget kOpacitySetting{ "debug.hudOpacity", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDOpacity ) };
 
         /** @brief 화면과 창을 닫고 HUD 가 켠 프로파일러를 끕니다. */
         void shutdown();
@@ -164,7 +164,7 @@ namespace sw
         vector<const DebugHUDSectionRegistration*> _shownSections;              ///< 켜진 사용자 섹션입니다(`refreshSectionCache`).
         vector<const DebugHUDSectionRegistration*> _hiddenSections;             ///< 꺼졌지만 걷는 부름을 받는 섹션입니다(`DebugHUDSectionFlag::kDrawsWhileHidden`).
         FrameProfilerEnableRequest                 _profilerRequest;            ///< 프로파일러 섹션을 보이는 동안 건 켜 둘 요청입니다(감출 때 놓습니다).
-        uint32                                     _seenSectionStateGeneration; ///< `refreshSectionCache` 가 마지막으로 본 `g_debugHUDSections` 의 세대입니다(프레임마다 글을 복사하지 않는다).
+        uint32                                     _seenSectionStateGeneration; ///< `refreshSectionCache` 가 마지막으로 본 `gv_debugHUDSections` 의 세대입니다(프레임마다 글을 복사하지 않는다).
         uint8                                      _bSectionsNeedProfiler : 1;  ///< 켜진 섹션 중 프로파일러를 쓰는 것이 있는지의 캐시입니다(판 번호 · 상태 글이 같으면 다시 세지 않습니다).
         uint8                                      _bRunVisibilityRead    : 1;  ///< `readRunVisibility` 가 읽었다
         uint8                                      _bOffScreenRun         : 1;  ///< 창을 띄우지 않는 무인 실행이다 — 실행 상태 섹션을 그리지 않는다

@@ -51,12 +51,12 @@ namespace sw
      */
     struct ProfilerTraceSession
     {
-        // 긴 캡처(`profile.trace record` · `-g_profileTracePath`)
+        // 긴 캡처(`profile.trace record` · `-gv_profileTracePath`)
         atomic<bool>                   _bLongRecordingActive{ false };
         optional<MonotonicNanoseconds> _longRecordingEnd{}; ///< 비었으면 시간 제한 없음(`finishRecording` 이 끝낸다)
         AbsolutePath                   _longRecordingPath;
         string                         _longRecordingProcessName;
-        // 느린 틱 자동 캡처(`-g_traceSlowTickMs`)
+        // 느린 틱 자동 캡처(`-gv_traceSlowTickMs`)
         MonotonicNanoseconds _slowCooldownEnd{};
         uint64               _slowBeginNanos{ 0 };
         uint64               _slowEndNanos{ 0 };

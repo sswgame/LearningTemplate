@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_orders.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_orders" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starskirmish"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
 	<DevCommand line="skirmish.spawn marine 13 12"/> <!-- 태세를 볼 병사. 아래 사각형 안이라 일꾼 넷과 함께 골라진다 -->
 	<MousePosition x="0.3" y="0.45"/>

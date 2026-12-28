@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/coop_scavenger/coop_scavenger_threats.scenario.xml -unattended
 -->
 <Scenario name="game.coop_scavenger.coop_scavenger_threats" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="coopscavenger"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="coopscavenger"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutFrames="120"/>
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
 	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->

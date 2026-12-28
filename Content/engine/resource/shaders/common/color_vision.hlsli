@@ -1,7 +1,7 @@
 /**
  * @file color_vision.hlsli
  * @brief 색각 보정(Daltonization)을 **함수 하나**로 내놓는다 — 캔버스(UI, 톤맵 뒤)가 쓰고, 톤맵 쪽도 같은 함수를 쓴다.
- * @details 방식(`g_colorVisionMode`): 0 끔 · 1 적색약(protanopia) · 2 녹색약(deuteranopia) · 3 청색약(tritanopia).
+ * @details 방식(`gv_colorVisionMode`): 0 끔 · 1 적색약(protanopia) · 2 녹색약(deuteranopia) · 3 청색약(tritanopia).
  *          그 눈이 보는 색을 Machado 2009(결핍 정도 1.0)의 행렬로 흉내 내고, 보이지 않는 차이(원래 − 흉내)를 보이는 채널로 옮겨 더한다
  *          (Fidaner 2005 의 오차 재분배 — 언리얼 `r.Color.Deficiency` 의 보정과 같은 갈래). 적 · 녹색약은 빨강 쪽 오차를 초록 · 파랑으로,
  *          청색약은 파랑 쪽 오차를 빨강 · 초록으로 옮긴다. 엔진은 감마 인코딩 없이 화면 값을 다루므로(톤맵이 UNORM 에 바로 쓴다) 받은 값에 그대로 건다.

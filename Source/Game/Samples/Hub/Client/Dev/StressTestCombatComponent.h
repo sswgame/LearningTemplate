@@ -1,6 +1,6 @@
 /**
  * @file StressTestCombatComponent.h
- * @brief `-g_stressTestCombat=1` 의 연출 — KayKit 스켈레톤 적이 걸으며(발소리 알림) 무기 레이캐스트를 맞고(히트 존 · 움찔), 치명적 맞음에 래그돌로 쓰러지고,
+ * @brief `-gv_stressTestCombat=1` 의 연출 — KayKit 스켈레톤 적이 걸으며(발소리 알림) 무기 레이캐스트를 맞고(히트 존 · 움찔), 치명적 맞음에 래그돌로 쓰러지고,
  *        오른손 소켓의 칼이 물리로 떨어지는 장면을 시간표대로 돌립니다(게임플레이 · 애니메이션 · 물리 이음의 눈 검증).
  */
 #pragma once
@@ -41,7 +41,7 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 래그돌을 가진 걷는 스켈레톤 적 하나를 @p position 에 스폰합니다. `-g_stressTestRagdolls` 군중도 이 함수를 씁니다. 에셋 경로는 @p settings 의 `_combat*` 값입니다. */
+        /** @brief 래그돌을 가진 걷는 스켈레톤 적 하나를 @p position 에 스폰합니다. `-gv_stressTestRagdolls` 군중도 이 함수를 씁니다. 에셋 경로는 @p settings 의 `_combat*` 값입니다. */
         static GameObject* spawnEnemy( GameObjectManager& objects, const StressTestSceneSettings& settings, const hashed_string& name, const float3& position );
 
         /** @brief 바닥, 적, 칼, 연출 오브젝트를 씬에 스폰합니다. 에셋 경로의 원본은 벤치 설정(`bench_scene.xml` 의 `_combat*`)입니다. 스폰한 오브젝트의 핸들은 @p outObjects 뒤에 추가합니다. */

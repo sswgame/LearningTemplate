@@ -47,7 +47,7 @@ SW_TEST_CASE( NetEmulationSubsystemTest, FindsOnlyTheEmulationTheSessionHolds )
 
     NetEmulationTransport* const pEmulation = emulation.find( session, 0 );
     SW_REQUIRE_NOT_NULL( pEmulation );
-    SW_EXPECT_FALSE( pEmulation->getDefaultConditions().isActive() ); // 시작 값(`-g_netEmulation*`)이 모두 0 이면 그대로 넘긴다
+    SW_EXPECT_FALSE( pEmulation->getDefaultConditions().isActive() ); // 시작 값(`-gv_netEmulation*`)이 모두 0 이면 그대로 넘긴다
     SW_EXPECT_NULL( emulation.find( session, -1 ) );
     SW_EXPECT_NULL( emulation.find( session, session.getShardCount() ) );
     SW_EXPECT_NULL( idleEmulation.find( session, 0 ) );
@@ -94,7 +94,7 @@ SW_TEST_CASE( NetEmulationSubsystemTest, AnotherOwnersDecoratorIsNotReturned )
 SW_TEST_CASE( NetEmulationSubsystemTest, UnknownPresetLeavesTheLineUntouched )
 {
     SW_EXPECT_LOG( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset" );
-    GlobalVariableInfo* const pPreset = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_netEmulationPreset" );
+    GlobalVariableInfo* const pPreset = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_netEmulationPreset" );
     SW_REQUIRE_NOT_NULL( pPreset );
     test::ScopedGlobalVariableValue presetValue{ *pPreset, "no-such-preset" };
     SW_REQUIRE_TRUE( presetValue.isApplied() );

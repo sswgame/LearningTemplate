@@ -3,7 +3,7 @@
 	  WeightedTransparent 패스가 MATERIAL_TAG_ORDER_INDEPENDENT 머티리얼을 정렬 없이 두 첨부에 누적하고, Fullscreen 패스(weighted_transparent_resolve.hlsl)가 평균 색을 장면 색에 섞는다.
 	  정렬 반투명(Transparent)은 그 머티리얼을 빼고 나머지(굴절 · 입자)를 그 위에 그린다. 그런 머티리얼이 없는 씬은 두 패스 모두 기록하지 않는다.
 	무게의 거리(m) · 상한은 아래 퍼뮤테이션이 정본이다 — 셰이더에 기본값이 없다.
-	고르는 법: `-g_renderPipeline=engine/pipelines/deferred/deferred_pipeline_order_independent.xml`.
+	고르는 법: `-gv_renderPipeline=engine/pipelines/deferred/deferred_pipeline_order_independent.xml`.
 -->
 <RenderPipelineDesc _base="guid:0aedcbdbe6498f757ed2418be6656a47" _name="DeferredPipelineOrderIndependent">
 	<_attachments>

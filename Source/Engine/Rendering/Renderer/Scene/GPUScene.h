@@ -431,7 +431,7 @@ namespace sw
          *          처리하는 것이다(binding.hlsli MorphPool::computeElement 의 API 차이 참고).
          */
         void setVertexPoolEnabled( bool bEnabled );
-        /** @brief meshlet 컬링을 쓸지 정합니다(설정 `g_meshletCulling`). 일은 GPU 가 개수를 만들고 개수 버퍼 간접 드로우가 있을 때만 생깁니다. */
+        /** @brief meshlet 컬링을 쓸지 정합니다(설정 `gv_meshletCulling`). 일은 GPU 가 개수를 만들고 개수 버퍼 간접 드로우가 있을 때만 생깁니다. */
         void setMeshletCulling( bool bEnabled );
         /** @brief 이번 배치 표의 meshlet 컬링 일입니다. 일이 있는 배치는 `GPUMeshBatchBinding::_meshletJob` 이 그 번호를 가리킨다. */
         const GPUMeshletCulling& getMeshletCulling() const { return _meshletCulling; }

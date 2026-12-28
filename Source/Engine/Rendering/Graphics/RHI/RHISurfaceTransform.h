@@ -20,7 +20,7 @@ namespace sw
      * @enum RHISurfaceTransform
      * @brief 스왑체인 이미지가 화면에 나가기 전에 엔진이 미리 돌려 둔 각도입니다(시계 방향 — Vulkan `VK_SURFACE_TRANSFORM_ROTATE_*_BIT_KHR` 와 같은 뜻).
      * @details 거울(mirror) 회전은 받지 않는다 — 스왑체인이 그것을 currentTransform 으로 쓰지 않고 합성기에 맡긴다(`VulkanRHISwapChain::create`).
-     *          리플렉션 열거라 개발 변수(`-g_forceScreenRotation=Rotate90`)와 로그가 이름으로 읽는다.
+     *          리플렉션 열거라 개발 변수(`-gv_forceScreenRotation=Rotate90`)와 로그가 이름으로 읽는다.
      */
     ENUM()
     enum class RHISurfaceTransform : uint8

@@ -9,7 +9,7 @@
 <Scenario name="editor.character_socket_gizmo" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<DevCommand line="layout.reset"/>
 	<ResizeWindow width="1900" height="1200"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus charactereditor.main"/>
 	<WaitUntil watch="Editor.CharacterEditorSocketCount" atLeast="3" timeoutFrames="135"/>
@@ -60,6 +60,6 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.CharacterEditorSelectedSocketX" sameAs="socketX" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

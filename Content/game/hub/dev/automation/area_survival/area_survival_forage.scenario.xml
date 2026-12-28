@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/area_survival/area_survival_forage.scenario.xml -unattended
 -->
 <Scenario name="game.area_survival.area_survival_forage" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="areasurvival"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="areasurvival"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="areasurvival" timeoutWall="60"/>
 	<WaitUntil watch="AreaSurvival.Alive" equals="8" timeoutFrames="600"/>
 	<DevCommand line="areasurvival.bots AreaSurvivalGameMode 0"/>

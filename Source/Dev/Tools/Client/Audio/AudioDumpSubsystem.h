@@ -1,6 +1,6 @@
 /**
  * @file AudioDumpSubsystem.h
- * @brief `-g_audioDumpPath` 개발 리스너가 쌓는 오프라인 렌더 버퍼입니다(구현 `AudioDumpSubsystem.cpp`).
+ * @brief `-gv_audioDumpPath` 개발 리스너가 쌓는 오프라인 렌더 버퍼입니다(구현 `AudioDumpSubsystem.cpp`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

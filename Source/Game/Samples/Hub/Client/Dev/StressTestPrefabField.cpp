@@ -19,16 +19,16 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-g_stressTestPrefab=<guid:… 나 에셋 경로>`: 이 프리팹을 `-g_stressTestPrefabCount` 개 격자로 세웁니다. 기믹 · 문 · 적처럼 골격 메시가 없는 것도 됩니다.
-     * @details 캐릭터 전용 스위치(부품 · 블렌드 · 외형 교체)가 필요하면 `-g_stressTestCharacterPrefab` 을 씁니다.
+     * @brief `-gv_stressTestPrefab=<guid:… 나 에셋 경로>`: 이 프리팹을 `-gv_stressTestPrefabCount` 개 격자로 세웁니다. 기믹 · 문 · 적처럼 골격 메시가 없는 것도 됩니다.
+     * @details 캐릭터 전용 스위치(부품 · 블렌드 · 외형 교체)가 필요하면 `-gv_stressTestCharacterPrefab` 을 씁니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_stressTestPrefab, "", "격자로 세울 벤치 프리팹 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_stressTestPrefab, "", "격자로 세울 벤치 프리팹 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
 
-    /** @brief `-g_stressTestPrefabCount=N`: 세울 프리팹 수입니다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_stressTestPrefabCount, 0, "세울 벤치 프리팹 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
+    /** @brief `-gv_stressTestPrefabCount=N`: 세울 프리팹 수입니다. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestPrefabCount, 0, "세울 벤치 프리팹 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
 
-    /** @brief `-g_stressTestPrefabSpacing=<m>`: 프리팹 사이의 간격입니다. 0 이면 벤치 데이터의 캐릭터 간격을 씁니다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( float32, g_stressTestPrefabSpacing, 0.0f, "벤치 프리팹 간격 (m, 0=캐릭터 간격)", 0.0f, kMaxPrefabSpacing );
+    /** @brief `-gv_stressTestPrefabSpacing=<m>`: 프리팹 사이의 간격입니다. 0 이면 벤치 데이터의 캐릭터 간격을 씁니다. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_stressTestPrefabSpacing, 0.0f, "벤치 프리팹 간격 (m, 0=캐릭터 간격)", 0.0f, kMaxPrefabSpacing );
 
     StressTestPrefabField::StressTestPrefabField()
         : _prefabPath{}
@@ -40,17 +40,17 @@ namespace sw
 
     bool StressTestPrefabField::isRequested()
     {
-        return g_stressTestPrefabCount > 0 || g_stressTestPrefab.isEmpty() == false;
+        return gv_stressTestPrefabCount > 0 || gv_stressTestPrefab.isEmpty() == false;
     }
 
     bool StressTestPrefabField::spawn( GameObjectManager& objects, float32 defaultSpacing )
     {
-        _prefabPath           = g_stressTestPrefab.getPath();
-        const uint32  count   = static_cast<uint32>( static_cast<int32>( g_stressTestPrefabCount ) );
-        const float32 spacing = g_stressTestPrefabSpacing > 0.0f ? static_cast<float32>( g_stressTestPrefabSpacing ) : defaultSpacing;
+        _prefabPath           = gv_stressTestPrefab.getPath();
+        const uint32  count   = static_cast<uint32>( static_cast<int32>( gv_stressTestPrefabCount ) );
+        const float32 spacing = gv_stressTestPrefabSpacing > 0.0f ? static_cast<float32>( gv_stressTestPrefabSpacing ) : defaultSpacing;
         if ( _prefabPath.empty() || count == 0 )
         {
-            SW_LOG_ERROR_ID( "StressTestPrefabField.PrefabAndCountNeeded", "[Bench] -g_stressTestPrefab 과 -g_stressTestPrefabCount 는 함께 주어야 한다(프리팹 '%#', 개수 %#)", _prefabPath, count );
+            SW_LOG_ERROR_ID( "StressTestPrefabField.PrefabAndCountNeeded", "[Bench] -gv_stressTestPrefab 과 -gv_stressTestPrefabCount 는 함께 주어야 한다(프리팹 '%#', 개수 %#)", _prefabPath, count );
             return false;
         }
         const uint32 columns = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( count ) ) ) );

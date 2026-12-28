@@ -17,7 +17,7 @@
  *          systemd 유닛(`Type=notify`)으로 뜨면 준비됨 · 생존 · 내려감을 `ServiceManagerChannel` 가 알린다.
  *          게임 인스턴스를 만든 뒤 모듈 서브시스템이 공개한 서버 서비스(`IServerService`, 온라인 서비스 호스트)를 범위에서 찾아 시작하고 서버 루프마다 돌린다. 서비스는 지표와 상태
  *          레지스트리를 `ServerServiceContext` 로 받는다. 모듈 리로드 때는 서비스가 모듈 내림 알림으로 스스로 내렸다 다시 세우고, 종료 때는 서버가 게임보다 먼저 멈춘다.
- *          Dev 빌드에서는 `-g_debugChannelPort` · `-g_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-g_stateHashHistory` 로 틱별 상태 해시를 남긴다(S3 · S7).
+ *          Dev 빌드에서는 `-gv_debugChannelPort` · `-gv_debugChannelToken` 으로 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행)을 열고, `-gv_stateHashHistory` 로 틱별 상태 해시를 남긴다(S3 · S7).
  *          Dev 빌드에서는 콘솔 명령 `pause`, `resume`, `step [N]` 으로 게임 틱을 멈추고 한 틱씩 돌릴 수 있다. 디버거 없이 중단점처럼 쓰는 기능이며, 네트워크 스레드는 계속 돌아 연결이 유지된다.
  */
 #include "pch.h"
@@ -723,12 +723,12 @@ namespace sw
         _server._statusTickMax = _tickTime > _server._statusTickMax ? _tickTime : _server._statusTickMax;
         ++_server._statusTickSampleCount;
         ++_server._tickCount;
-        // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-g_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
+        // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
         engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _server._tickCount );
         // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
         _server._observability.recordTick( _tickTime, _server._tickCount, _server.getServiceConnectionCount(), _server._droppedTickCount, MonotonicClock::now() );
         if ( _server._pDebugControl != nullptr )
-            _server._pDebugControl->onTickFinished(); // 틱 상한 종료(`-g_serverExitAfterTicks`)도 개발 조종이 건다
+            _server._pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
     }
 
     void ServerApp::Loop::waitNextTick()
@@ -774,7 +774,7 @@ namespace sw
             SW_LOG_INFO_ID( "Server.ServerCommandsQuitStop", "Server commands: quit | stop | status | help%#", _pDebugControl != nullptr ? _pDebugControl->getHelpSuffix() : "" );
             return;
         }
-        // Dev 는 일시정지 명령과 개발 콘솔의 명령(개발 명령과 g_* 전역 변수)도 받는다. Shipping 서버는 위의 네 가지만 받는다.
+        // Dev 는 일시정지 명령과 개발 콘솔의 명령(개발 명령과 gv_* 전역 변수)도 받는다. Shipping 서버는 위의 네 가지만 받는다.
         if ( _pDebugControl != nullptr && _pDebugControl->executeCommand( command ) )
             return;
         SW_LOG_WARNING_ID( "Server.UnknownServerCommandType", "Unknown server command '%#' - type help", string( command ).c_str() );

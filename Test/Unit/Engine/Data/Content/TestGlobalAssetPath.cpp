@@ -11,7 +11,7 @@ using namespace sw;
 
 /**
  * @brief [GlobalAssetPathTest] 에셋 참조 전역 변수는 `guid:` 값을 색인의 지금 경로로 읽고, 경로 글 · 빈 값은 적힌 그대로 읽는다. 적힌 글은 바뀌지 않는다
- * @details 변이: `getPath` 가 적힌 글을 그대로 돌려주면(옛 `GlobalString::get`) 시나리오 `<Launch variable="g_firstScene" value="guid:…">` 가 씬을 못 연다.
+ * @details 변이: `getPath` 가 적힌 글을 그대로 돌려주면(옛 `GlobalString::get`) 시나리오 `<Launch variable="gv_firstScene" value="guid:…">` 가 씬을 못 연다.
  */
 SW_TEST_CASE( GlobalAssetPathTest, ReadsGUIDReferencesThroughTheIndex )
 {

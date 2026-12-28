@@ -5,8 +5,8 @@
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_naval.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_naval" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starskirmish"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starskirmish"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.GarrisonCount" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
 	<DevCommand line="skirmish.spawn shipyard 12 27"/>
 	<WaitUntil watch="Skirmish.OwnedBuildingCount" equals="2" timeoutFrames="30"/>

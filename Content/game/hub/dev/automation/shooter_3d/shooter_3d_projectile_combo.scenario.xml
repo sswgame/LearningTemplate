@@ -8,8 +8,8 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_projectile_combo.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_projectile_combo" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>
 	<AdvanceSimulation frames="20"/> <!-- 자동 플레이를 끈 뒤 조종이 사람 입력으로 넘어오는 간격(볼 상태가 없다) -->
 	<Expect watch="Shooter.ShotDamage" equals="14"/>

@@ -10,7 +10,7 @@
  *          들어가기: `SceneSwitch` 는 들어갈 때의 활성 씬을 돌아올 자리(씬 경로 + `GameStateSnapshot` 목적 `Snapshot`)로 찍고 맵을 바꾼다. 찍기 직전에 자동 저장을 한 번 맡긴다.
  *          저장: 정의가 허락하면(`MinigameDef::_bSaveAllowed`) 세이브가 칸 스택(미니게임 이름 · 덮인 씬의 세이브 봉투)을 머리에 담고, 불러오면 그 미니게임을 켠 뒤 그 맵을 열어 되살린다
  *          (`travelToSavedMinigame` — 언리얼이 세이브의 맵으로 `OpenLevel` 할 때 URL 로 경험 · 게임 모드를 함께 싣는 자리). 막는 미니게임의 칸은 있는 동안 저장을 막는다(`SaveBlockList` 까닭 `minigame`).
- *          나올 때 그 씬을 연 뒤 복원하고 결과(`MinigameResult`)를 넘긴다. 돌아올 씬이 없으면(첫 진입이 미니게임 — `g_firstMinigame`) gamesettings 입구 씬으로 간다.
+ *          나올 때 그 씬을 연 뒤 복원하고 결과(`MinigameResult`)를 넘긴다. 돌아올 씬이 없으면(첫 진입이 미니게임 — `gv_firstMinigame`) gamesettings 입구 씬으로 간다.
  *          넷 세션이 열린 인스턴스에서 씬 전환 진입은 오류로 거절한다(세션의 모든 피어가 같은 씬을 돌아야 한다 — 세션 이동 갈래는 돌아올 자리 형식에 더할 자리만 둔다).
  *          `SubLevel` 은 들어갈 때의 활성 씬에 맵을 하위 레벨(이름 = 미니게임 이름)로 더하고 나올 때 뺀다. 자리는 진입을 건 사물(트리거)의 변환이다 — 언리얼 레벨 인스턴스 액터 자리,
  *          얹을 자리 없이는 들어가지 않는다(원점에 엉뚱하게 얹히지 않게). 바탕 틱은 멈추지 않는다 — 미니게임 입력은 `inputContexts` 레이어가 위에서 가린다.
@@ -19,7 +19,7 @@
  *          월드가 플레이를 시작할 때 활성 씬이 씬 전환 미니게임의 맵이면(에디터가 미니게임 맵을 편집하다 플레이 · 모듈 리로드 뒤 다시 시작) 그 미니게임 안으로 시작하고, 멈추면 비운다 —
  *          언리얼 Lyra 가 월드 설정의 기본 경험으로 에디터 플레이를 여는 자리다. 실행 전역 변수로 들어간 것과 같은 칸(돌아올 씬 없음)이다.
  *          진입: 개발 명령 `minigame.enter <이름> [얹을 사물]` · `minigame.switch <이름>` · `minigame.leave [결과]` · `minigame.quit`, 사물의 `MinigameTriggerComponent`(틱 뒤에 맡기고 `update` 가
- *          틱 밖에서 처리. 스냅숏은 씬을 도는 동안 찍지 않는다), 실행 전역 변수 `-g_firstMinigame=<이름>`(첫 씬 `g_firstScene` 보다 위, `enterFirstMinigame`).
+ *          틱 밖에서 처리. 스냅숏은 씬을 도는 동안 찍지 않는다), 실행 전역 변수 `-gv_firstMinigame=<이름>`(첫 씬 `gv_firstScene` 보다 위, `enterFirstMinigame`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -161,7 +161,7 @@ namespace sw
         /** @brief 켜진 범위의 다시 읽힌 카탈로그를 새 판으로 걸고(`ScopedGameFeature::rebindReloadedCatalogs`) 맡긴 나가기 · 진입을 처리합니다 — `GameInstance::update` 앞머리(틱 밖)가 부른다. */
         void update();
         /**
-         * @brief 실행 전역 변수 `g_firstMinigame` 가 있으면 그 미니게임으로 들어갑니다 — 게임 인스턴스의 첫 씬 자리(`GameInstance::startFirstScene`)가 부른다.
+         * @brief 실행 전역 변수 `gv_firstMinigame` 가 있으면 그 미니게임으로 들어갑니다 — 게임 인스턴스의 첫 씬 자리(`GameInstance::startFirstScene`)가 부른다.
          * @return 변수가 있으면(들어가기가 졌어도 — 다른 씬으로 대신하지 않는다) true, 비었으면 false 입니다.
          */
         bool enterFirstMinigame();

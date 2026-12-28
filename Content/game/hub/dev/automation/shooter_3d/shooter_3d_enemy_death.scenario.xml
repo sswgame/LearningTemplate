@@ -9,10 +9,10 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_enemy_death.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_enemy_death" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
-	<Variable name="g_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<DevCommand line="camera.preset orbit"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- 두 번 맞힐 때까지(시뮬레이션 시각 — 고정 델타라 결정적이다). 예전 고정 420 프레임은 해골 적의 다가오는 시간에 맞춘 값이라 생물 적(크기 · 닿는 거리를 메시에서 구했다)에서는 한 번째에 닿았다 -->
 	<WaitUntil watch="Shooter.EnemyHitCount" atLeast="2" timeout="20"/>
 	<Screenshot file="death_a.ppm"/>

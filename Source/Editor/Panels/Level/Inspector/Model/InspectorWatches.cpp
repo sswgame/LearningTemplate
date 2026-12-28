@@ -36,7 +36,7 @@ namespace sw::editor
     namespace
     {
         /**
-         * @brief 주 선택 오브젝트의 `-g_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 값을 읽습니다. 수 · bool · 비트필드 깃발(0/1)을 읽습니다(`PropertyInfo::readObjectNumber`).
+         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 값을 읽습니다. 수 · bool · 비트필드 깃발(0/1)을 읽습니다(`PropertyInfo::readObjectNumber`).
          * @details 선택이 없거나 그 컴포넌트나 프로퍼티가 없으면 값을 내지 않는다.
          */
         [[nodiscard]] bool tryGetSelectedProperty( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -49,7 +49,7 @@ namespace sw::editor
         }
 
         /**
-         * @brief 주 선택 오브젝트의 `-g_editorWatchProperty` 가 그 컴포넌트 타입의 기본 인스턴스(CDO)와 다르면 1, 같으면 0 입니다. 타입을 가리지 않는다(에셋 칸 · 참조 칸 포함).
+         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty` 가 그 컴포넌트 타입의 기본 인스턴스(CDO)와 다르면 1, 같으면 0 입니다. 타입을 가리지 않는다(에셋 칸 · 참조 칸 포함).
          * @details 인스펙터의 되돌리기 단추 · 휠클릭(R10)과 같은 판정(`EditorDefaultObjectSubsystem::isDefaultValue`)이라 끌어 놓기 · 붙여넣기 · 기본값 되돌리기 시나리오가 값 글을 적지 않고 본다.
          */
         [[nodiscard]] bool tryGetSelectedPropertyModified( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -65,7 +65,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 선택한 오브젝트 모두의 `-g_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 읽는 형식은 `Editor.SelectedProperty` 와 같습니다. */
+        /** @brief 선택한 오브젝트 모두의 `-gv_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 읽는 형식은 `Editor.SelectedProperty` 와 같습니다. */
         [[nodiscard]] bool tryGetSelectedPropertySum( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
@@ -90,7 +90,7 @@ namespace sw::editor
             return selectedList.empty() == false;
         }
 
-        /** @brief 주 선택의 `-g_editorWatchProperty` 커브(`FloatCurve`)의 키 수입니다. 커브가 아니면 값을 내지 않습니다. */
+        /** @brief 주 선택의 `-gv_editorWatchProperty` 커브(`FloatCurve`)의 키 수입니다. 커브가 아니면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetSelectedCurveKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             Component*          pComponent = nullptr;
@@ -114,7 +114,7 @@ namespace sw::editor
         }
 
         /**
-         * @brief 주 선택 오브젝트의 `-g_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 컴포넌트 핸들이 가리키는 컴포넌트를 선택기와 같은 글(`<오브젝트> / <키>`)로 읽습니다.
+         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 컴포넌트 핸들이 가리키는 컴포넌트를 선택기와 같은 글(`<오브젝트> / <키>`)로 읽습니다.
          * @details 비어 있으면 `(none)` 입니다. 선택 · 컴포넌트 · 프로퍼티가 없거나 핸들 프로퍼티가 아니면 값을 내지 않는다.
          */
         [[nodiscard]] bool tryGetSelectedHandle( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
@@ -135,7 +135,7 @@ namespace sw::editor
         }
 
         /**
-         * @brief 주 선택 오브젝트의 `-g_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 씬 오브젝트 참조가 가리키는 오브젝트를 `<씬 파일> / <오브젝트 이름>` 으로 읽습니다.
+         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 씬 오브젝트 참조가 가리키는 오브젝트를 `<씬 파일> / <오브젝트 이름>` 으로 읽습니다.
          * @details 비어 있으면 `(none)`, 대상 씬이 올라와 있지 않으면 `(scene not loaded)`, 씬은 있는데 오브젝트가 없으면 `(missing)` 입니다.
          *          선택 · 컴포넌트 · 프로퍼티가 없거나 참조 프로퍼티가 아니면 값을 내지 않는다.
          */
@@ -206,20 +206,20 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( editorSelectedHandle, "Editor.SelectedHandle",
-                               "Component the typed handle property named by g_editorWatchProperty points at, as '<object> / <key>' ('(none)' when empty)",
+                               "Component the typed handle property named by gv_editorWatchProperty points at, as '<object> / <key>' ('(none)' when empty)",
                                &tryGetSelectedHandle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSelectedSceneReference, "Editor.SelectedSceneReference",
-                               "Object the scene object reference property named by g_editorWatchProperty points at, as '<scene file> / <object>' ('(none)' when empty)",
+                               "Object the scene object reference property named by gv_editorWatchProperty points at, as '<scene file> / <object>' ('(none)' when empty)",
                                &tryGetSelectedSceneReference, false, false, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedProperty, "Editor.SelectedProperty",
-                         "Numeric value of g_editorWatchProperty (<ComponentType>.<property>) on the primary selection", &tryGetSelectedProperty, Simulation );
+                         "Numeric value of gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection", &tryGetSelectedProperty, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedPropertyModified, "Editor.SelectedPropertyModified",
-                         "1 when g_editorWatchProperty (<ComponentType>.<property>) on the primary selection differs from the component default, 0 when it matches",
+                         "1 when gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection differs from the component default, 0 when it matches",
                          &tryGetSelectedPropertyModified, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedPropertySum, "Editor.SelectedPropertySum",
-                         "Sum of g_editorWatchProperty (<ComponentType>.<property>) over every selected object", &tryGetSelectedPropertySum, Simulation );
+                         "Sum of gv_editorWatchProperty (<ComponentType>.<property>) over every selected object", &tryGetSelectedPropertySum, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedCurveKeyCount, "Editor.SelectedCurveKeyCount",
-                         "Keys of the FloatCurve g_editorWatchProperty (<ComponentType>.<property>) on the primary selection",
+                         "Keys of the FloatCurve gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection",
                          &tryGetSelectedCurveKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedComponentCount, "Editor.SelectedComponentCount", "Components on the primary selection",
                          &tryGetSelectedComponentCount, Simulation );

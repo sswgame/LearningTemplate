@@ -3,8 +3,8 @@
   대형 괴물 수렵의 도구 — 순찰 중인 괴물 → 탐지 장치 → 인계선(머리 앞과 꼬리 뒤를 잇는다) → 꼬리 절단 → 떨어진 몽둥이를 주워 친다.
 -->
 <Scenario name="game.beast_hunt.beast_hunt_tools" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="beasthunt"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>

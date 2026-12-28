@@ -9,8 +9,8 @@
   실행: App -scenario=dev/game/automation/valley_restore/valley_restore_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.valley_restore)
 -->
 <Scenario name="game.valley_restore.valley_restore_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="valleyrestore"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="valleyrestore"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
 	<WaitUntil watch="Farm.FarmerControllerType" is="Player" timeoutFrames="60"/>
 	<WaitUntil watch="Object.Exists" target="Villager.maren" equals="1" timeoutFrames="60"/>

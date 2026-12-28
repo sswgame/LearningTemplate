@@ -43,7 +43,7 @@ namespace sw
                                               RHIBufferHandle mainIndirectArgs, bool bGPUCullingActive )
     {
         using Internal = VFXGPUMeshReadbackInternal;
-        // 컬링이 돌지 않은 프레임의 인자는 CPU 가 채운 배치 전체 수다 — 그린 수가 아니라 되읽지 않는다(진단 g_gpuCulling=0).
+        // 컬링이 돌지 않은 프레임의 인자는 CPU 가 채운 배치 전체 수다 — 그린 수가 아니라 되읽지 않는다(진단 gv_gpuCulling=0).
         if ( bGPUCullingActive == false || mainIndirectArgs == nullptr )
             return;
         if ( sources.empty() )

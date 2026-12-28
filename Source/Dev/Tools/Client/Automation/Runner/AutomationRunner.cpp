@@ -75,7 +75,7 @@ namespace sw
         constexpr int32 kMinScenarioTimeScale     = 1;
         constexpr int32 kMaxScenarioTimeScale     = 16;
         constexpr int32 kDefaultScenarioTimeScale = 8;
-        static_assert( static_cast<float32>( kMaxScenarioTimeScale ) <= GameTimeScaleSubsystem::kMaxScale, "the scenario time scale is set through g_timeScale" );
+        static_assert( static_cast<float32>( kMaxScenarioTimeScale ) <= GameTimeScaleSubsystem::kMaxScale, "the scenario time scale is set through gv_timeScale" );
 
         struct AutomationRunnerInternal
         {
@@ -94,15 +94,15 @@ namespace sw
             }
         };
     } // namespace
-    SW_TEST_GLOBAL_VARIABLE_RANGE( float32, g_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)", kMinScenarioWallScale,
+    SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)", kMinScenarioWallScale,
                                    kMaxScenarioWallScale );
     /**
-     * @brief `-g_scenarioTimeScale=<N>`: 실행기가 그리지 않는 프레임(진행 구간 · 게임 상태만 읽는 조건 대기)에 거는 게임 배속입니다(1 = 걸지 않는다).
+     * @brief `-gv_scenarioTimeScale=<N>`: 실행기가 그리지 않는 프레임(진행 구간 · 게임 상태만 읽는 조건 대기)에 거는 게임 배속입니다(1 = 걸지 않는다).
      * @details 게임 걸음의 크기는 그대로이고 한 호스트 프레임에 걸음을 N 번 돈다(`FrameClock`). 걸음마다 시나리오 프레임을 세고 조건을 판정해 1 배속과 같은 걸음에서 단계가 돈다.
-     *          호스트 프레임마다 한 번 도는 것(런타임 UI · 오디오 · 렌더 패킷)은 걸음보다 덜 돈다 — 판정이 1 배속과 같은지는 `-g_scenarioTimeScale=1` 실행과 견준다.
+     *          호스트 프레임마다 한 번 도는 것(런타임 UI · 오디오 · 렌더 패킷)은 걸음보다 덜 돈다 — 판정이 1 배속과 같은지는 `-gv_scenarioTimeScale=1` 실행과 견준다.
      *          기본 8 은 재지 않고 정했다: 호스트 프레임 몫의 7/8 을 덜고, 16 으로 올려 더 더는 몫은 1/16 뿐인데 UI · 오디오가 걸음보다 뒤처지는 폭은 두 배다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, g_scenarioTimeScale, kDefaultScenarioTimeScale, "시나리오 실행기가 그리지 않는 프레임에 거는 게임 배속 (1 = 걸지 않는다)", kMinScenarioTimeScale,
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_scenarioTimeScale, kDefaultScenarioTimeScale, "시나리오 실행기가 그리지 않는 프레임에 거는 게임 배속 (1 = 걸지 않는다)", kMinScenarioTimeScale,
                                    kMaxScenarioTimeScale );
 
     AutomationStepTimeline::AutomationStepTimeline()
@@ -557,7 +557,7 @@ namespace sw
 
     AutomationResult AutomationRunner::onFrameEnd( InputSubsystem& input )
     {
-        // 이 프레임에 건 배속을 먼저 되돌린다 — 아래 단계(`Time.ScaleSetting` 판정 · 시나리오의 `g_timeScale` 쓰기)는 1 배속의 값을 본다.
+        // 이 프레임에 건 배속을 먼저 되돌린다 — 아래 단계(`Time.ScaleSetting` 판정 · 시나리오의 `gv_timeScale` 쓰기)는 1 배속의 값을 본다.
         endPlannedSteps();
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
         ++_run._seenFrameCount;
@@ -629,7 +629,7 @@ namespace sw
             // 시나리오 끝(`<Pass/>`)이 뒤의 일(캡처 파일 쓰기)을 기다리는 프레임은 세지 않는다 - 단계는 이미 다 돌았고 그 대기는 따로 묶인다.
             const bool bScenarioClockRuns = isActive() && _run._bFinishWaiting == false && _run._holdFrameCount == 0;
             // 사진 뒤에 이 프레임의 단계가 남았으면 시나리오 프레임은 그대로이고 뒤 입력을 민다. 프레임을 세면 다음 프레임의 입력(누르기 · 떼기)이
-            // 남은 단계보다 먼저 들어간다(사진 셋 뒤의 `g_timeScale 1` 보다 `<Release>` 가 먼저 나가 캐릭터가 움직이지 않았다).
+            // 남은 단계보다 먼저 들어간다(사진 셋 뒤의 `gv_timeScale 1` 보다 `<Release>` 가 먼저 나가 캐릭터가 움직이지 않았다).
             if ( bScenarioClockRuns && bStepsLeftBehindShot )
             {
                 _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
@@ -702,14 +702,14 @@ namespace sw
         pProfileSession->resetMeasureWindow(); // 앞 단계(같은 시나리오의 앞 규모)가 이미 창 하나를 닫았을 수 있다
         pProfileSession->setExitOnCompletion( false );
         pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
-        if ( g_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
+        if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
         {
-            finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "<Load> frames is outside the range of g_profileFrames", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
             return;
         }
         // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
-        if ( g_profileReportPath.isEmpty() )
-            g_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
+        if ( gv_profileReportPath.isEmpty() )
+            gv_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
         SW_LOG_INFO_ID( "Automation.LoadWindowStarted", "[Scenario] 부하 측정 창 %# 프레임(규모 %#)", load._frames, _scenario.getTestParams()._loadScale );
     }
 
@@ -812,7 +812,7 @@ namespace sw
     {
         if ( isActive() == false || _bStarted == SW_FALSE )
             return;
-        const uint32 stepCount = _run.planGameSteps( static_cast<uint32>( g_scenarioTimeScale ) );
+        const uint32 stepCount = _run.planGameSteps( static_cast<uint32>( gv_scenarioTimeScale ) );
         if ( stepCount <= 1 || canPackGameSteps( input ) == false )
             return;
         engine::getSubsystem<GameTimeScaleSubsystem>().set( static_cast<float32>( stepCount ) );
@@ -919,7 +919,7 @@ namespace sw
 
     Duration AutomationRunner::scaleWallTime( Duration wallTime )
     {
-        return wallTime.scaledBy( static_cast<float64>( g_scenarioWallScale ) );
+        return wallTime.scaledBy( static_cast<float64>( gv_scenarioWallScale ) );
     }
 
     MonotonicNanoseconds AutomationRunner::readNowWithoutCompile() const
@@ -959,11 +959,11 @@ namespace sw
 
     string AutomationRunner::findBackendName()
     {
-        // 창이 없는 호스트는 디바이스를 만들지 않아 `g_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
+        // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
         const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
         if ( pWindowHost == nullptr || pWindowHost->findWindow() == nullptr )
             return string{};
-        return string{ RHI::getBackendTypeName( g_rhiBackend ) };
+        return string{ RHI::getBackendTypeName( gv_rhiBackend ) };
     }
 
     string AutomationRunner::describeRunPosition() const
@@ -1501,11 +1501,11 @@ namespace sw
         // 결과마다 말씨가 다른 위 줄과 별개로, 시작 줄(`started after`)과 짝이 되는 같은 모양의 끝 줄을 남긴다(grep 한 번으로 시작 · 끝을 묶는다).
         SW_LOG_INFO_ID( "Automation.FinishedFrames", "[Scenario] %# finished %# frames %#", _scenario.getName().c_str(), getEnumName( result ), _run._frameIndex );
         SW_LOG_INFO_ID( "Automation.Timeline", "[Scenario] %# timeline: %#", _scenario.getName().c_str(), _wallProfile.describe().c_str() );
-        // 배속을 받은 시나리오만 남긴다 — 판정이 1 배속(`-g_scenarioTimeScale=1`)과 같은지 견줄 대상이다.
+        // 배속을 받은 시나리오만 남긴다 — 판정이 1 배속(`-gv_scenarioTimeScale=1`)과 같은지 견줄 대상이다.
         if ( _run._packedStepCount > 0 )
         {
-            SW_LOG_INFO_ID( "Automation.TimeScaleSteps", "[Scenario] %# 배속으로 게임 걸음 %# 개를 호스트 프레임 없이 돌았다 (g_scenarioTimeScale %#)", _scenario.getName().c_str(), _run._packedStepCount,
-                            static_cast<int32>( g_scenarioTimeScale ) );
+            SW_LOG_INFO_ID( "Automation.TimeScaleSteps", "[Scenario] %# 배속으로 게임 걸음 %# 개를 호스트 프레임 없이 돌았다 (gv_scenarioTimeScale %#)", _scenario.getName().c_str(), _run._packedStepCount,
+                            static_cast<int32>( gv_scenarioTimeScale ) );
         }
         AutomationReportParams report{};
         report._scenarioName         = _scenario.getName();

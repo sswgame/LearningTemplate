@@ -153,7 +153,7 @@ namespace sw
      *          감독의 순환 수에 1 을 더한 값이다. 스폰한 적과 효과는 핸들로 보관하고, 상태를 복원하면 정리한다(`despawnViews`). 적은 상태에 실은 기록대로 같은 복제 번호로 다시 세우고 시뮬레이션 상태를 입힌다.
      *          적의 AI 조종자는 적 폰의 자동 빙의가 만들고 폰과 함께 지워진다.
      *
-     *          자동 플레이는 AI 조종자의 빙의로 구현한다. 자동 플레이 스위치(`g_hubAutoPlay`, 씬의 `_bAutoPlay`, 에디터 툴바)가 바뀌면 틱이 끝난 뒤 플러시에서 플레이어 폰을
+     *          자동 플레이는 AI 조종자의 빙의로 구현한다. 자동 플레이 스위치(`gv_hubAutoPlay`, 씬의 `_bAutoPlay`, 에디터 툴바)가 바뀌면 틱이 끝난 뒤 플러시에서 플레이어 폰을
      *          `ShooterAutoAimControllerComponent`(스폰한 오브젝트) 또는 플레이어 0 의 조종자(`ControlSystem::getOrCreatePlayerController`)에게 넘긴다.
      *          플레이어 몸에는 자동 플레이 분기가 없다.
      *
@@ -342,7 +342,7 @@ namespace sw
         /** @brief 지금 웨이브의 적 한 기 체력(감독 배율 @p healthScale)과 속도입니다(`_enemyGrowth`). */
         float32 computeEnemyHealth( float32 healthScale ) const;
         float32 computeEnemySpeed() const;
-        /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`g_shooterNoEnemies`)에도 온다. */
+        /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`gv_shooterNoEnemies`)에도 온다. */
         void requestBoss();
         void spawnEffectPools( GameObjectManager& manager );
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */

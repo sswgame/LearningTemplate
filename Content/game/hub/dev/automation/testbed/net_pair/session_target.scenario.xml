@@ -9,12 +9,12 @@
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick3 hub_kick3_pw_1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.RemovedCount" equals="1" timeout="90"/>
 	<Expect watch="Hub.RemovedReason" equals="1"/>
 	<WaitUntil watch="Hub.NetRole" is="Alone" timeout="30"/>
 	<WaitUntil watch="Hub.MatchState" is="None" timeout="30"/>
-	<DevCommand line="hub.online.joinhub {g_gameServerAddress}"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
 	<WaitUntil watch="Hub.RemovedCount" equals="2" timeout="60"/>
 	<Expect watch="Hub.RemovedReason" equals="1"/>
 	<WaitUntil watch="Hub.NetRole" is="Alone" timeout="30"/>

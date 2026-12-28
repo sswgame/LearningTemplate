@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/kit_demos/srpg_initiative.scenario.xml -unattended
 -->
 <Scenario name="game.kit_demos.srpg_initiative" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="srpg_initiative"/>
+	<Launch variable="gv_firstMinigame" value="srpg_initiative"/>
 	<WaitUntil watch="SRPG.Turn" equals="1" timeoutFrames="120"/>
 	<Expect watch="SRPG.ActiveUnit" equals="1"/>
 	<DevCommand line="srpg.confirm 0 0" expect="Failed"/> <!-- 기사의 차례가 아니다 -->

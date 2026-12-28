@@ -460,7 +460,7 @@ namespace sw
             repro.appendFormat( " -%#", inputs._backendFlag );
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
-        repro.appendFormat( " -%#=\"bugreport.goto \\\"%#\\\"\"\n", SW_GLOBAL_VARIABLE_NAME( g_devConsoleExec ), directory.str() );
+        repro.appendFormat( " -%#=\"bugreport.goto \\\"%#\\\"\"\n", SW_GLOBAL_VARIABLE_NAME( gv_devConsoleExec ), directory.str() );
         if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 

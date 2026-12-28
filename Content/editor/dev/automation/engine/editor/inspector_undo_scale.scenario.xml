@@ -8,7 +8,7 @@
 -->
 <Scenario name="editor.inspector_undo_scale" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.UndoCount" equals="0" timeoutFrames="600"/>
@@ -32,6 +32,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoIndex" equals="0"/>
 	<Expect watch="Editor.SceneHash" sameAs="start"/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

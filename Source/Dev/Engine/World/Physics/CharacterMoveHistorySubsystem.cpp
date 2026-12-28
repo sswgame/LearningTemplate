@@ -13,7 +13,7 @@
 namespace sw
 {
     /** @brief 모든 캐릭터의 스텝 기록 스위치입니다(개발 명령 `movement.history`). 자동화 단계가 시작 값으로 되돌린다. */
-    SW_TEST_GLOBAL_VARIABLE( bool, g_movementHistory, false, "캐릭터 이동 스텝을 기록한다 (개발 명령 movement.history 와 같다)" );
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_movementHistory, false, "캐릭터 이동 스텝을 기록한다 (개발 명령 movement.history 와 같다)" );
 
     CharacterMoveHistorySubsystem::CharacterMoveHistorySubsystem()
         : _mutex{}
@@ -37,12 +37,12 @@ namespace sw
 
     void CharacterMoveHistorySubsystem::setEnabled( bool bEnabled )
     {
-        g_movementHistory = bEnabled;
+        gv_movementHistory = bEnabled;
     }
 
     bool CharacterMoveHistorySubsystem::isEnabled() const
     {
-        return g_movementHistory;
+        return gv_movementHistory;
     }
 
     CharacterMoveHistorySubsystem::CharacterKey CharacterMoveHistorySubsystem::makeKey( const CharacterControllerComponent& character )

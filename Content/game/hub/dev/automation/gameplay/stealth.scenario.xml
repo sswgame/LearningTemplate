@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/gameplay/stealth.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.stealth" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:3d9b0e7a5c214f88b1d6a4c2e9f07b15"/>
+	<Launch variable="gv_firstScene" value="guid:3d9b0e7a5c214f88b1d6a4c2e9f07b15"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
 	<Expect watch="Object.Property" target="Guard" key="StealthObserverComponent._stageName" is="Unaware"/>

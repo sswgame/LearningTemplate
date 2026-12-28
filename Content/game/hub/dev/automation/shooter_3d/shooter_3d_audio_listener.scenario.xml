@@ -7,9 +7,9 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_audio_listener.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.shooter_3d.shooter_3d_audio_listener" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="shooter3d"/>
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<DevCommand line="camera.preset orbit"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Audio.InstanceCount" atLeast="2" timeoutWall="10"/>
 	<!-- 궤도 감쇠(0.2 초)가 자리 잡을 때까지 — 환경음과의 거리가 끝자리에 닿는다 -->
 	<WaitUntil watch="Audio.EmitterDistance" target="PowerBoxHum" near="29.7" tolerance="0.6" timeout="3"/>

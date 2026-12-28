@@ -50,11 +50,11 @@
 namespace sw
 {
     /**
-     * @brief `-g_defaultMaterial=<guid:… 나 에셋 경로>` 는 씬 기본 머티리얼을 EngineDefaultAssets 대신 이 머티리얼로 정합니다.
+     * @brief `-gv_defaultMaterial=<guid:… 나 에셋 경로>` 는 씬 기본 머티리얼을 EngineDefaultAssets 대신 이 머티리얼로 정합니다.
      * @details 벤치와 시각 검증용입니다(예: engine/materials/default/bench_textured.material 로 텍스처 샘플링 경로를 봅니다).
      *          비어 있으면 EngineDefaultAssets._defaultMaterial 을 씁니다.
      */
-    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_defaultMaterial, "", "씬 기본 머티리얼 덮어쓰기 (guid: 참조나 에셋 경로, 비면 EngineDefaultAssets)" );
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_defaultMaterial, "", "씬 기본 머티리얼 덮어쓰기 (guid: 참조나 에셋 경로, 비면 EngineDefaultAssets)" );
 
     namespace
     {
@@ -64,12 +64,12 @@ namespace sw
             static constexpr float32 kDefaultCameraDistance = 3.2f;
 
             /**
-             * @brief 기본 머티리얼 경로를 반환합니다(-g_defaultMaterial 이 있으면 그것, 없으면 엔진 데이터 설정, 그것도 없으면 빈 문자열).
+             * @brief 기본 머티리얼 경로를 반환합니다(-gv_defaultMaterial 이 있으면 그것, 없으면 엔진 데이터 설정, 그것도 없으면 빈 문자열).
              */
             static string resolveDefaultMaterialPath( const EngineDefaultAssets* pDefaultAssets )
             {
-                // -g_defaultMaterial 이 있으면 그것이 먼저다(선언은 이 파일 위쪽).
-                string overridePath = g_defaultMaterial.getPath();
+                // -gv_defaultMaterial 이 있으면 그것이 먼저다(선언은 이 파일 위쪽).
+                string overridePath = gv_defaultMaterial.getPath();
                 if ( overridePath.empty() == false )
                     return overridePath;
                 return pDefaultAssets != nullptr ? pDefaultAssets->_defaultMaterial.get() : string{};

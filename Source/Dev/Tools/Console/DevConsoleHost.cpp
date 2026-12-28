@@ -18,15 +18,15 @@
 
 namespace sw
 {
-    /** @brief `-g_devConsoleExec="timescale 0.5;g_viewMode Wireframe"`: 시작 씬이 열린 뒤 개발 콘솔에서 실행할 명령입니다(`;` 로 구분). 자동화와 재현에 씁니다. */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_devConsoleExec, "", "시작 씬이 열린 뒤 개발 콘솔로 돌릴 명령 (; 로 나눔)" );
-    /** @brief `-g_devConsoleOpen=1`: 에디터 없이 실행할 때 게임 창의 개발 콘솔을 연 채로 시작합니다(화면 확인용). */
-    SW_TEST_GLOBAL_VARIABLE( int32, g_devConsoleOpen, 0, "게임 창 개발 콘솔을 연 채로 시작 (1=열기)" );
+    /** @brief `-gv_devConsoleExec="timescale 0.5;gv_viewMode Wireframe"`: 시작 씬이 열린 뒤 개발 콘솔에서 실행할 명령입니다(`;` 로 구분). 자동화와 재현에 씁니다. */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_devConsoleExec, "", "시작 씬이 열린 뒤 개발 콘솔로 돌릴 명령 (; 로 나눔)" );
+    /** @brief `-gv_devConsoleOpen=1`: 에디터 없이 실행할 때 게임 창의 개발 콘솔을 연 채로 시작합니다(화면 확인용). */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_devConsoleOpen, 0, "게임 창 개발 콘솔을 연 채로 시작 (1=열기)" );
     /**
-     * @brief `-g_standardInputCommands=1`: 표준 입력의 각 줄을 명령으로 받습니다. `quit` 과 `stop` 은 정상 종료이고, 나머지는 개발 콘솔 명령입니다.
+     * @brief `-gv_standardInputCommands=1`: 표준 입력의 각 줄을 명령으로 받습니다. `quit` 과 `stop` 은 정상 종료이고, 나머지는 개발 콘솔 명령입니다.
      * @details 부모 프로세스(에디터의 멀티 프로세스 재생)가 클라이언트를 띄울 때 켠다. 켜면 로그를 줄마다 내보내므로 부모가 줄 단위로 바로 모을 수 있다.
      */
-    SW_TEST_GLOBAL_VARIABLE( int32, g_standardInputCommands, 0, "표준 입력의 줄을 명령으로 받는다 (quit=종료, 1=켜기)" );
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_standardInputCommands, 0, "표준 입력의 줄을 명령으로 받는다 (quit=종료, 1=켜기)" );
 
     DevConsoleHost::DevConsoleHost()
         : _devConsoleController{ nullptr }
@@ -51,10 +51,10 @@ namespace sw
             unique_ptr<IDevConsoleView> view = pClientSubsystem != nullptr ? pClientSubsystem->createConsoleView() : nullptr;
             (void)_devConsoleController->initialize( pInput, std::move( view ) ); // UI 가 없어도 입력과 시작 명령은 돈다
         }
-        _bExecPending = g_devConsoleExec.get().empty() ? SW_FALSE : SW_TRUE;
-        if ( g_devConsoleOpen != 0 && hostType == HostType::Runtime )
+        _bExecPending = gv_devConsoleExec.get().empty() ? SW_FALSE : SW_TRUE;
+        if ( gv_devConsoleOpen != 0 && hostType == HostType::Runtime )
             _devConsoleController->setOpen( true );
-        if ( g_standardInputCommands != 0 )
+        if ( gv_standardInputCommands != 0 )
         {
             ConsoleLogOutput::setFlushEveryLine( true ); // 부모가 줄 단위로 바로 모은다(접속과 종료 줄을 기다리는 쪽).
             _standardInput.start();
@@ -78,7 +78,7 @@ namespace sw
         if ( bSceneNotReady || pSceneManager->getActiveScene() == nullptr )
             return;
         _bExecPending            = SW_FALSE;
-        const string commandText = g_devConsoleExec.get();
+        const string commandText = gv_devConsoleExec.get();
         for ( const string_view command : splitStartupCommands( commandText ) )
         {
             (void)_devConsoleController->getConsole().submit( command ); // 응답과 실패는 로그에 남는다.

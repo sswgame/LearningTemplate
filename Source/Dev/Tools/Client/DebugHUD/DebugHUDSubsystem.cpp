@@ -51,12 +51,12 @@
 
 // HUD 는 Shipping 에 없는 개발 도구라 상태 변수도 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
 // 이 변수를 대상으로 하는 설정 스키마(`debug_hud.settings.xml`)는 개발 도구 기동만 읽는다(`DevToolsHostSubsystem`).
-SW_TEST_GLOBAL_VARIABLE( bool, g_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
-SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
-SW_TEST_GLOBAL_VARIABLE( int32, g_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );
-SW_TEST_GLOBAL_VARIABLE_RANGE( float32, g_debugHUDOpacity, 0.85f, "디버그 HUD 불투명도 0.2~1 (사용자 설정 debug.hudOpacity)", sw::DebugHUDSubsystem::kMinOpacity, sw::DebugHUDSubsystem::kMaxOpacity );
-SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_debugHUDWatchSection, "", "자동화 감시 값 DebugHUDSubsystem.SectionShown 이 볼 디버그 HUD 섹션 이름" );
-SW_TEST_GLOBAL_VARIABLE( bool, g_debugHUDScenario, true, "창이 보이는 시나리오 실행에서 디버그 HUD 의 Scenario 섹션(이름 · 단계 · 판정 · 프레임)을 띄운다 — 사용자 설정에 쓰지 않는다" );
+SW_TEST_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
+SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
+SW_TEST_GLOBAL_VARIABLE( int32, gv_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );
+SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_debugHUDOpacity, 0.85f, "디버그 HUD 불투명도 0.2~1 (사용자 설정 debug.hudOpacity)", sw::DebugHUDSubsystem::kMinOpacity, sw::DebugHUDSubsystem::kMaxOpacity );
+SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDWatchSection, "", "자동화 감시 값 DebugHUDSubsystem.SectionShown 이 볼 디버그 HUD 섹션 이름" );
+SW_TEST_GLOBAL_VARIABLE( bool, gv_debugHUDScenario, true, "창이 보이는 시나리오 실행에서 디버그 HUD 의 Scenario 섹션(이름 · 단계 · 판정 · 프레임)을 띄운다 — 사용자 설정에 쓰지 않는다" );
 
 namespace sw
 {
@@ -241,7 +241,7 @@ namespace sw
             static float64 readShown( const DebugHUDSubsystem& hud ) { return hud.isScreenOpen() && hud.isShown() ? 1.0 : 0.0; }
             static float64 readWindowOpen( const DebugHUDSubsystem& hud ) { return hud.isWindowOpen() ? 1.0 : 0.0; }
             static float64 readSectionCount( const DebugHUDSubsystem& hud ) { return static_cast<float64>( hud.getDrawnSectionCount() ); }
-            static float64 readSectionShown( const DebugHUDSubsystem& hud ) { return hud.isSectionDrawn( g_debugHUDWatchSection.get() ) ? 1.0 : 0.0; }
+            static float64 readSectionShown( const DebugHUDSubsystem& hud ) { return hud.isSectionDrawn( gv_debugHUDWatchSection.get() ) ? 1.0 : 0.0; }
 
             [[nodiscard]] static bool readCorner( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
@@ -359,7 +359,7 @@ namespace sw
                 _sinceRefresh += Duration::fromSeconds( deltaSeconds );
                 const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 const uint8                      drawMode        = readDrawMode();
-                const uint32                     stateGeneration = g_debugHUDSections.getGeneration(); // 글 사본은 바뀐 때만 — 섹션 판정(`isSectionShown`)이 읽는다
+                const uint32                     stateGeneration = gv_debugHUDSections.getGeneration(); // 글 사본은 바뀐 때만 — 섹션 판정(`isSectionShown`)이 읽는다
                 const bool                       bListChanged    = registry.getRevision() != _seenRevision || stateGeneration != _seenStateGeneration || drawMode != _seenDrawMode;
                 if ( bListChanged == false && _sinceRefresh < DebugHUDSubsystemInternal::kRefreshInterval )
                     return;
@@ -542,7 +542,7 @@ namespace sw
             Duration                                   _sinceRefresh;
             float32                                    _seenOpacity;
             int32                                      _seenCorner;
-            uint32                                     _seenStateGeneration; ///< 마지막으로 본 `g_debugHUDSections` 의 세대
+            uint32                                     _seenStateGeneration; ///< 마지막으로 본 `gv_debugHUDSections` 의 세대
             uint8                                      _seenDrawMode;        ///< 마지막으로 본 `readDrawMode`
         };
 
@@ -637,7 +637,7 @@ namespace sw
     SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "UICorner name of the corner the HUD panel was laid out in",
                          &DebugHUDSubsystemInternal::readCorner, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionCount>, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by g_debugHUDWatchSection",
+    SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
                          &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionShown>, Simulation );
 
     DebugHUDSubsystem::DebugHUDSubsystem( UISubsystem& ui, DevOverlayScreensSubsystem& overlay, UserSettingsSubsystem* pSettings )
@@ -716,7 +716,7 @@ namespace sw
 
     bool DebugHUDSubsystem::isShown() const
     {
-        return g_debugHUD;
+        return gv_debugHUD;
     }
 
     void DebugHUDSubsystem::setShown( bool bShown )
@@ -726,7 +726,7 @@ namespace sw
 
     bool DebugHUDSubsystem::isRunStatusShown() const
     {
-        if ( g_debugHUDScenario == false || _bOffScreenRun == SW_TRUE )
+        if ( gv_debugHUDScenario == false || _bOffScreenRun == SW_TRUE )
             return false;                                                                       // 꺼 두었거나 보는 사람이 없는 무인 실행이다
         const IAutomationRuntime* const pRuntime = engine::findSubsystem<IAutomationRuntime>(); // 실행기를 짓지 않은 구성은 없다
         return pRuntime != nullptr && pRuntime->findRunStatus() != nullptr;
@@ -751,7 +751,7 @@ namespace sw
 
     bool DebugHUDSubsystem::isSectionShown( const DebugHUDSectionRegistration& registration )
     {
-        return DebugHUDSectionState::isSectionShown( g_debugHUDSections.get(), registration );
+        return DebugHUDSectionState::isSectionShown( gv_debugHUDSections.get(), registration );
     }
 
     bool DebugHUDSubsystem::setSectionShown( string_view name, bool bShown )
@@ -760,7 +760,7 @@ namespace sw
         if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
             return false;
         const bool   bDefaultShown = ( pRegistration->_flags & DebugHUDSectionFlag::kDefaultOn ) != 0;
-        const string stateText     = DebugHUDSectionState::makeStateText( g_debugHUDSections.get(), pRegistration->_pName, bShown, bDefaultShown );
+        const string stateText     = DebugHUDSectionState::makeStateText( gv_debugHUDSections.get(), pRegistration->_pName, bShown, bDefaultShown );
         writeSetting( kSectionsSetting, stateText );
         return true;
     }
@@ -778,7 +778,7 @@ namespace sw
 
     UICorner DebugHUDSubsystem::getCorner()
     {
-        return DebugHUDSubsystemInternal::clampCorner( g_debugHUDCorner );
+        return DebugHUDSubsystemInternal::clampCorner( gv_debugHUDCorner );
     }
 
     void DebugHUDSubsystem::setCorner( UICorner corner )
@@ -788,7 +788,7 @@ namespace sw
 
     float32 DebugHUDSubsystem::getOpacity()
     {
-        return g_debugHUDOpacity; // 범위는 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`)
+        return gv_debugHUDOpacity; // 범위는 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`)
     }
 
     void DebugHUDSubsystem::setOpacity( float32 opacity )
@@ -898,7 +898,7 @@ namespace sw
         // 잠금 안에서 콜백을 부르는 순회는 섹션 쪽이 레지스트리를 다시 부르면 교착하므로 쓰지 않는다.
         const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
         const uint64                     revision        = registry.getRevision();
-        const uint32                     stateGeneration = g_debugHUDSections.getGeneration();
+        const uint32                     stateGeneration = gv_debugHUDSections.getGeneration();
         if ( revision == _seenSectionRevision && stateGeneration == _seenSectionStateGeneration )
             return;
         _shownSections.clear();

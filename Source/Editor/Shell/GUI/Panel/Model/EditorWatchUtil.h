@@ -25,30 +25,30 @@ namespace sw::editor
     class EditorPanel;
 
     /** @brief 감시 값 `Editor.VisualizerOn` 이 볼 뷰포트 시각화 id 입니다. */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchVisualizer );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchVisualizer );
     /** @brief 감시 값 `Editor.PanelOpen` · `Editor.PanelDirty` 가 볼 패널 id 입니다. */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchPanel );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchPanel );
     /** @brief 오브젝트 이름을 받는 감시 값(`Editor.HierarchyRowIcon` · `Editor.BillboardIcon` · `Editor.ObjectActive` …)이 볼 오브젝트 이름입니다. */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchObject );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchObject );
     /** @brief 감시 값 `Editor.Overlay*` 가 볼 씬 뷰 오버레이 바 id 입니다(view · transform · display · tools). */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchOverlay );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchOverlay );
     /** @brief 감시 값 `Editor.SelectedProperty` 계열이 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, g_editorWatchProperty );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty );
     /** @brief 에셋을 받는 감시 값(`Editor.ReferenceCount` · 미리보기 창의 `…DocumentIsWatchAsset`)이 볼 에셋입니다(`guid:` 참조나 에셋 id). */
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, g_editorWatchAsset );
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset );
     /** @brief 에디터 감시 값들이 함께 쓰는 대상 찾기입니다(대상은 위 테스트용 전역 변수가 고른다). */
     struct SW_EDITOR_API EditorWatchUtil
     {
-        /** @brief `g_editorWatchAsset` 의 지금 경로입니다(빈 변수는 빈 글). `guid:` 를 풀지 못하면 값마다 한 번 오류를 남기고 없음입니다 — 감시 값은 값을 내지 않는다(0 을 기대하는 단계가 통과하지 않게). */
+        /** @brief `gv_editorWatchAsset` 의 지금 경로입니다(빈 변수는 빈 글). `guid:` 를 풀지 못하면 값마다 한 번 오류를 남기고 없음입니다 — 감시 값은 값을 내지 않는다(0 을 기대하는 단계가 통과하지 않게). */
         [[nodiscard]] static optional<string> findWatchedAssetPath();
 
-        /** @brief `g_editorWatchPanel` id 의 패널입니다. 에디터 범위에 없거나 그 id 의 패널이 없으면 nullptr 입니다. */
+        /** @brief `gv_editorWatchPanel` id 의 패널입니다. 에디터 범위에 없거나 그 id 의 패널이 없으면 nullptr 입니다. */
         [[nodiscard]] static const EditorPanel* findWatchedPanel();
 
         /** @brief 메인 씬에서 고른 첫 오브젝트입니다. 고른 것이 없거나 에디터 범위에 없으면 nullptr 입니다. */
         [[nodiscard]] static GameObject* findPrimarySelectedObject();
 
-        /** @brief 활성 씬에서 `g_editorWatchObject` 이름의 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
+        /** @brief 활성 씬에서 `gv_editorWatchObject` 이름의 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
         [[nodiscard]] static const GameObject* findWatchedObject();
 
         /** @brief `EditorWatchUtil::findWatchedObject` 의 주 씬 컴포넌트 로컬 위치를 @p outPosition 에 담습니다. 오브젝트나 씬 컴포넌트가 없으면 false 입니다 — 패널 View 의 감시 값이 오브젝트 헤더를 보지 않게 한다. */
@@ -58,7 +58,7 @@ namespace sw::editor
         [[nodiscard]] static uint64 findWatchedObjectID();
 
         /**
-         * @brief @p pObject 에서 `g_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)의 컴포넌트와 프로퍼티를 찾습니다.
+         * @brief @p pObject 에서 `gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)의 컴포넌트와 프로퍼티를 찾습니다.
          * @return 오브젝트가 없거나 이름에 점이 없거나 컴포넌트 · 반사 형식 · 프로퍼티가 없으면 false 이고, 그때 출력은 쓰지 않습니다.
          */
         [[nodiscard]] static bool tryGetWatchedProperty( GameObject* pObject, Component*& pOutComponent, const PropertyInfo*& pOutProperty );

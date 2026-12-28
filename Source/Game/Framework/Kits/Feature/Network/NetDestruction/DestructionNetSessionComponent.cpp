@@ -47,7 +47,7 @@ namespace sw
         settings._interpolationDelay = _interpolationDelay;
         const NetPeerRole side       = link._role;
         _session.initialize( *link._pPeers, *link._pRouter, manager, side, settings, key );
-        // 해시 이력(`-g_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.
+        // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.
         StateHashHistorySubsystem* pHistory       = game::findSubsystem<StateHashHistorySubsystem>();
         const bool                 bRecordsHashes = pHistory != nullptr && pHistory->isRecording() && _session.isActive();
         if ( bRecordsHashes )

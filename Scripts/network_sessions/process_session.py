@@ -83,7 +83,7 @@ def read_items() -> list[CtestItem]:
 #   shortcut: 루프백 `sendto` 가 돌아오면 받는 소켓 버퍼에 있다고 본다(리눅스는 그렇고 Windows 는 문서로 보장하지 않는다). 흔들리면 보고에 목적지별 송신 수를 싣는다.
 #
 # - 규칙: 참가자 P(끝낸 시각 T)는 다른 모두가 T 이상을 끝냈을 때 풀린다. 시각이 기준이라 틱 길이가 달라도(서버) 맞는다.
-# - 늦은 참가: `expect` 가 그때 가장 뒤처진 시각을 시작 시각으로 정하고, 그 참가자가 붙을 때까지 나머지는 선다. 돌려준 유닉스 시각은 명령줄(`g_frameBarrierUnixTime`)로 간다 — 모든 프로세스의 만료 · 저장 시각이 같은 시계를 읽는다.
+# - 늦은 참가: `expect` 가 그때 가장 뒤처진 시각을 시작 시각으로 정하고, 그 참가자가 붙을 때까지 나머지는 선다. 돌려준 유닉스 시각은 명령줄(`gv_frameBarrierUnixTime`)로 간다 — 모든 프로세스의 만료 · 저장 시각이 같은 시계를 읽는다.
 # - 이탈 · 사망: 소켓이 닫히거나 `expect` 의 @p alive 가 거짓이면 뺀다.
 # - 멈춤: 남을 세워 둔 참가자가 벽시계 @p stall_seconds 안에 보고하지 않으면 뺀다. 빼는 까닭(틀린 줄 포함)은 `problems` 에 적고 세션 출력에 찍는다. 빠진 프로세스는 끊김을 보고 죽어 세션이 실패한다.
 # - 끝난 뒤: 스크립트가 끝나기를 기다리던 참가자(`hold_after`)가 나가면 나머지는 그 시각에 선다. 전속으로 풀어 두면 스크립트가 종료를 알아채기 전에 서버 혼자 수백 틱을 더 돈다.
@@ -703,15 +703,15 @@ class MultiProcessSession:
         """
         @p app 을 시나리오 @p scenario(에셋 경로)로 띄우는 계획이다. 보고는 `<out_dir>/<name>.report.json`. 표준 입력 줄을 개발 명령으로 받고(실행기가 다른 프로세스의 사건을 잇는다) 로그를 줄마다 내보낸다 — 그러지 않으면 `wait_for_log` 가 찾는 줄이 버퍼에 남아 다음 몇 KB 가 쌓일 때까지 보이지 않는다.
         무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`). 여러 실행이 나눠 쓰려면 `make_shared_user_data` 의 폴더를 @p environment 로 준다.
-        설정 파일 자리(`g_userSettingsFile`)는 받지 않는다. 주지 않으면 App 이 실행마다 새 자리를 잡는데, 묶음의 출력 폴더를 가리키면 그 옆의 플랫폼 저장(`platform/<게임>`)을
+        설정 파일 자리(`gv_userSettingsFile`)는 받지 않는다. 주지 않으면 App 이 실행마다 새 자리를 잡는데, 묶음의 출력 폴더를 가리키면 그 옆의 플랫폼 저장(`platform/<게임>`)을
         두 프로세스가 함께 쓰고 다음 실행까지 남겨, 앞선 실행의 진행으로 판정이 통과한다.
         """
-        if "g_userSettingsFile" in (variables or {}):
-            raise ValueError(f"{name}: start_scenario 에 g_userSettingsFile 을 주지 않는다 - 무인 실행이 실행마다 새 자리를 잡는다")
+        if "gv_userSettingsFile" in (variables or {}):
+            raise ValueError(f"{name}: start_scenario 에 gv_userSettingsFile 을 주지 않는다 - 무인 실행이 실행마다 새 자리를 잡는다")
         report_path = self.out_dir / f"{name}.report.json"
         report_path.unlink(missing_ok=True)
         command = [app, app_run.option("scenario", scenario), app_run.option("scenario-report", report_path), app_run.flag("unattended"), *arguments]
-        command += app_run.variables({**(variables or {}), "g_standardInputCommands": 1})
+        command += app_run.variables({**(variables or {}), "gv_standardInputCommands": 1})
         return Launch(name, command, environment, report_path=report_path, scenario=scenario)
 
     def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, **options: Any) -> ChildProcess:
@@ -739,7 +739,7 @@ class MultiProcessSession:
         차례로 띄우면 뒤의 것이 뜨는 몇 초 동안 앞의 것이 장벽에 서 있다. 함께 띄우면 그 기동이 겹친다.
         차례는 장벽이 지킨다: 모두 붙기 전에는 아무도 프레임을 돌지 못하고, 전용 서버는 포트를 연 뒤에야 첫 프레임을 보고한다(`ServerApp::initialize` 가 준비 줄까지 남긴 뒤 루프에 든다).
         그래서 시나리오 걸음으로 접속하는 클라이언트(`online.connect` · `net.ticketconnect`)는 서버와 함께 띄워도 열린 포트만 본다. 장벽이 없으면 그 보장이 없어 여럿을 받지 않는다.
-        실행 인자로 접속하는 클라이언트(`g_netConnectAddress`)는 첫 보고 앞인 기동 중에 접속을 걸어 장벽이 차례를 지켜 주지 않는다. 리슨 호스트와 짝인 것만 함께 띄운다(둘 다 App 이라 기동이 같고,
+        실행 인자로 접속하는 클라이언트(`gv_netConnectAddress`)는 첫 보고 앞인 기동 중에 접속을 걸어 장벽이 차례를 지켜 주지 않는다. 리슨 호스트와 짝인 것만 함께 띄운다(둘 다 App 이라 기동이 같고,
         늦은 호스트는 클라이언트의 다시 시도가 받는다 — `NetSessionSubsystem::reportConnectResult`). 앞 프로세스의 사건 뒤에 들어와야 하는 프로세스(들어온 차례가 판정인 것)는 그 사건을 본 뒤 따로 띄운다.
         """
         if self.barrier is None and len(launches) > 1:
@@ -765,7 +765,7 @@ class MultiProcessSession:
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
         argument_list = [str(part) for part in launch.command]
         if self.barrier is not None:
-            argument_list += app_run.variables({"g_frameBarrierAddress": self.barrier.address, "g_frameBarrierName": name, "g_frameBarrierUnixTime": barrier_unix_time})
+            argument_list += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": barrier_unix_time})
         print(f"[{self.tag}] {name}: {' '.join(argument_list)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
@@ -785,8 +785,8 @@ class MultiProcessSession:
         shortcut: 클라이언트가 실행 인자로 기동 중에 접속해 장벽이 차례를 지켜 주지 않으므로 서버가 포트를 연 뒤에 띄운다(기동 3 초쯤이 겹치지 않는다), 서버보다 먼저 건 접속을 재 본 뒤 `start_together` 로 옮긴다.
         """
         port = free_port(socket.SOCK_DGRAM)
-        first_scene = app_run.variable("g_firstScene", scene)
-        server = self.start("server", [server_exe, first_scene, app_run.variable("g_netListenPort", port), app_run.variable("g_serverExitAfterTicks", server_ticks)], stdin=bool(client_scenario))
+        first_scene = app_run.variable("gv_firstScene", scene)
+        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=bool(client_scenario))
         if not server.wait_for_log(NET_LISTENING_ID, _PAIR_SECONDS):
             self.fail(f"the server never opened its port (log: {server.log})")
             return None
@@ -794,13 +794,13 @@ class MultiProcessSession:
         if client_scenario:
             # 클라이언트 쪽 값은 시나리오 @p client_scenario 가 판정하고 스스로 끝난다(`pair_problems` 가 그 보고를 읽는다). 장벽이 그 시각에 서버를 세우므로(`ChildProcess.wait`)
             # 서버는 틱 상한까지 돌지 않고 `quit` 으로 닫는다. 틱 상한은 시나리오가 끝나지 않을 때의 마감으로 남는다(서버가 먼저 끝나면 클라이언트가 진다).
-            client = self.start_scenario("client", client_exe, client_scenario, {"g_firstScene": scene, "g_netConnectAddress": address})
+            client = self.start_scenario("client", client_exe, client_scenario, {"gv_firstScene": scene, "gv_netConnectAddress": address})
             client.wait(SESSION_SCENARIO_SECONDS)
             server.stop()
             return server, client
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
-        client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("g_standardInputCommands", 1), app_run.variable("g_framePacing", "FullSpeed"),
-                                       app_run.variable("g_netConnectAddress", address)])
+        client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1), app_run.variable("gv_framePacing", "FullSpeed"),
+                                       app_run.variable("gv_netConnectAddress", address)])
         if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
             return None

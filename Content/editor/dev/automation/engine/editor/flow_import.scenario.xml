@@ -15,7 +15,7 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
-	<Variable name="g_editorUiScale" value="1"/>
+	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.flow_import"/>
 	<!-- ① 임포트 -->
@@ -43,6 +43,6 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.flow_import"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

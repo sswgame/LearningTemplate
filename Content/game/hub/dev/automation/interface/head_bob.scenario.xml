@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  걷기 머리 흔들림 설정(g_cameraHeadBob, 멀미 접근성) — 1인칭 플레이어(maps/shooter_3d/moving_floor, 진폭 0.03 m)를 옆으로 걷게 해 눈높이(서 있는 몸의 눈 1.687 m)를 본다.
+  걷기 머리 흔들림 설정(gv_cameraHeadBob, 멀미 접근성) — 1인칭 플레이어(maps/shooter_3d/moving_floor, 진폭 0.03 m)를 옆으로 걷게 해 눈높이(서 있는 몸의 눈 1.687 m)를 본다.
   끄면 걷는 내내 눈높이 그대로이고, 켜면 위아래로 흔들린다. 흔들림 한 주기는 10 프레임 안팎이라 어긋난 네 프레임에서 잰다.
   실행: App -scenario=dev/game/automation/interface/head_bob.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.interface.head_bob" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:b25610acb6e53a214d9ad8455ea22718"/>
-	<Launch variable="g_cameraHeadBob" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:b25610acb6e53a214d9ad8455ea22718"/>
+	<Launch variable="gv_cameraHeadBob" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Store watch="Object.X" target="Player" as="startX"/>
 	<ActionAxis name="Move" x="1" holdTime="1"/>
@@ -21,7 +21,7 @@
 	<Expect watch="Object.X" target="Player" increaseFrom="startX" increaseBy="1"/> <!-- 정말 걸었다 -->
 	<AdvanceSimulation frames="60"/> <!-- 축이 놓이고 선다 -->
 
-	<Variable name="g_cameraHeadBob" value="1"/>
+	<Variable name="gv_cameraHeadBob" value="1"/>
 	<ActionAxis name="Move" x="-1" holdTime="1"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="1.702" timeoutFrames="60"/>
 	<WaitUntil watch="Object.Y" target="Player" atMost="1.672" timeoutFrames="30"/>

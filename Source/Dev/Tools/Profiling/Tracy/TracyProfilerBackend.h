@@ -1,7 +1,7 @@
 /**
  * @file TracyProfilerBackend.h
  * @brief Tracy 출력(`IProfilerBackend`)입니다. Tracy 헤더는 짝 .cpp 하나만 include 합니다.
- * @details 외부 프로파일러 연결은 개발 도구다 — 엔진(`ProfilerBackend`)은 출력 인터페이스와 활성 칸만 알고 Tracy 형식을 모른다. 켜는 쪽(`-g_tracy` 의
+ * @details 외부 프로파일러 연결은 개발 도구다 — 엔진(`ProfilerBackend`)은 출력 인터페이스와 활성 칸만 알고 Tracy 형식을 모른다. 켜는 쪽(`-gv_tracy` 의
  *          `ProfilerLaunchSubsystem`, 에디터 "Tracy 열기")이 `start` 로 이 출력을 `ProfilerBackend::startBackend` 에 꽂는다. 언리얼 Insights 의 Trace 전송 · 뷰어가
  *          Developer 쪽인 것과 같은 자리다. Tracy 클라이언트는 DevTools.dll 하나만 링크한다(Windows 는 켤 때 TracyClient.dll 을 올린다).
  */
@@ -61,7 +61,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief Tracy 출력을 켭니다. 처음 부르면 TracyClient.dll 이 올라오고 수집 스레드가 섭니다. 이미 켜져 있으면 true 입니다.
-         * @details 출력 객체는 이 파일의 프로세스 수명 저장소다 — 엔진이 내려간 뒤 닫히는 구간도 이것을 부른다. @p bObserveAllocations 면 할당 관찰도 겁니다(`-g_tracyMemory`).
+         * @details 출력 객체는 이 파일의 프로세스 수명 저장소다 — 엔진이 내려간 뒤 닫히는 구간도 이것을 부른다. @p bObserveAllocations 면 할당 관찰도 겁니다(`-gv_tracyMemory`).
          *          한 번 켜면 프로세스가 끝날 때까지 켜져 있습니다(Tracy 는 중간에 끊으면 뷰어 쪽 타임라인이 깨집니다).
          * @return Tracy 가 이 빌드에 없거나 클라이언트 라이브러리를 올리지 못하면 false 입니다(경고를 남긴다).
          */

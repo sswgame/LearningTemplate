@@ -392,7 +392,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     manager.endPlay();
 }
 
-/** @brief [SkeletalDismembermentTest] 감염체의 다리가 부서지면 그 영역이 떨어지고, 연령 설정(`g_gore`)을 끄면 몸은 온전한 채 기어 오기만 한다 */
+/** @brief [SkeletalDismembermentTest] 감염체의 다리가 부서지면 그 영역이 떨어지고, 연령 설정(`gv_gore`)을 끄면 몸은 온전한 채 기어 오기만 한다 */
 SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
 {
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
@@ -426,7 +426,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
 
     GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
-    GlobalVariableInfo* pGore = pVariables->findVariable( "g_gore" );
+    GlobalVariableInfo* pGore = pVariables->findVariable( "gv_gore" );
     SW_REQUIRE_NOT_NULL( pGore );
     {
         const test::ScopedGlobalVariableValue gore{ *pGore, "false" };

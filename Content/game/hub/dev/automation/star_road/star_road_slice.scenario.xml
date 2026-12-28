@@ -9,8 +9,8 @@
   실행: App -scenario=dev/game/automation/star_road/star_road_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.star_road)
 -->
 <Scenario name="game.star_road.star_road_slice" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="starroad"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="starroad"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="12" timeoutFrames="120"/>
 	<Expect watch="Object.Property" target="Inn" key="MeshComponent._meshID" isAsset="guid:cd5224efcbfdded5866c9a90978aad57"/>
 	<Expect watch="JRPG.Phase" is="Explore"/>

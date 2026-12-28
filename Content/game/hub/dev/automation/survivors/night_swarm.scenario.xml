@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/survivors/night_swarm.scenario.xml -unattended
 -->
 <Scenario name="game.survivors.night_swarm" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="nightswarm"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="nightswarm"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Survivors.Phase" is="Prepare" timeoutFrames="120"/>
 	<!-- 앞 실행의 계정 진행을 지운다 -->
 	<DevCommand line="survivors.reset_progress Director"/>

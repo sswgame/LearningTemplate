@@ -2,7 +2,7 @@
  * @file HubGame.cpp
  * @brief 허브 게임(마을 · 미니게임 · 온라인 흐름)의 게임 인스턴스입니다.
  *
- * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-g_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
+ * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
  *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientSubsystem` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
  *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`hub.minigames.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
@@ -71,7 +71,7 @@ namespace sw
 
     private:
         /**
-         * @brief 이 세션의 모드(`-g_modList`, 시연 모드 `Test/Mods/demo_lantern` · 벨모라 확장 팩 `Test/Mods/velmora_tidecaves`)입니다. 첫 씬을 열기 전에 적용하고 인스턴스와 함께 뗀다(시나리오 체인의 다음 단계에 남지 않는다).
+         * @brief 이 세션의 모드(`-gv_modList`, 시연 모드 `Test/Mods/demo_lantern` · 벨모라 확장 팩 `Test/Mods/velmora_tidecaves`)입니다. 첫 씬을 열기 전에 적용하고 인스턴스와 함께 뗀다(시나리오 체인의 다음 단계에 남지 않는다).
          *        서버 구성에도 있다 — 서버도 같은 모드 구성으로 서야 클라이언트와 구성 해시가 맞는다.
          */
         unique_ptr<ModSession> _mods;

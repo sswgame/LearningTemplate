@@ -25,7 +25,7 @@ using namespace sw;
 SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
 {
     GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
-    GlobalVariableInfo*    pInfo     = variables.findVariable( "g_motionBlur" );
+    GlobalVariableInfo*    pInfo     = variables.findVariable( "gv_motionBlur" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue motionBlurValue{ *pInfo, "true" }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다
     SW_REQUIRE_TRUE( motionBlurValue.isApplied() );
@@ -57,8 +57,8 @@ SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
 SW_TEST_CASE( RenderFrameSettingsTest, OutOfRangeValuesNeverReachTheCopy )
 {
     GlobalVariableManager& variables  = engine::getSubsystem<GlobalVariableManager>();
-    GlobalVariableInfo*    pShadowMap = variables.findVariable( "g_shadowMapResolution" );
-    GlobalVariableInfo*    pSharpness = variables.findVariable( "g_upscalerSharpness" );
+    GlobalVariableInfo*    pShadowMap = variables.findVariable( "gv_shadowMapResolution" );
+    GlobalVariableInfo*    pSharpness = variables.findVariable( "gv_upscalerSharpness" );
     SW_REQUIRE_NOT_NULL( pShadowMap );
     SW_REQUIRE_NOT_NULL( pSharpness );
     const RenderFrameSettings before = RenderFrameSettings::capture();
@@ -78,7 +78,7 @@ SW_TEST_CASE( RenderFrameSettingsTest, OutOfRangeValuesNeverReachTheCopy )
  */
 SW_TEST_CASE( RenderFrameSettingsTest, ScaledOffFeaturesStayOffInTheCopy )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_motionBlur" );
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_motionBlur" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const test::ScopedGlobalVariableValue motionBlurValue{ *pInfo, "true" };
     SW_REQUIRE_TRUE( motionBlurValue.isApplied() );
@@ -97,12 +97,12 @@ SW_TEST_CASE( RenderFrameSettingsTest, ScaledOffFeaturesStayOffInTheCopy )
 }
 
 /**
- * @brief [RenderFrameSettingsTest] 안티에일리어싱 요청은 이름(g_antiAliasing=FXAA)으로 사본에 들고, TAA 요청은 지터 패스가 없는 파이프라인에서만 FXAA 로 그린다
+ * @brief [RenderFrameSettingsTest] 안티에일리어싱 요청은 이름(gv_antiAliasing=FXAA)으로 사본에 들고, TAA 요청은 지터 패스가 없는 파이프라인에서만 FXAA 로 그린다
  * @details 변이: 지터 패스가 있어도 FXAA 로 바꾸면(조건 뒤집힘) 첫 TAA 기대가 지고, None · FXAA 를 바꾸면 마지막 두 기대가 진다.
  */
 SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPassToFXAA )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "g_antiAliasing" );
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_antiAliasing" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue antiAliasingValue{ *pInfo, "TAA" };
     SW_REQUIRE_TRUE( antiAliasingValue.isApplied() );

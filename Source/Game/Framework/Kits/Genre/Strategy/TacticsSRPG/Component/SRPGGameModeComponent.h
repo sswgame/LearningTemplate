@@ -150,7 +150,7 @@ namespace sw
         [[nodiscard]] bool submitTimeInput( GameSpeedCommand command );
         /**
          * @brief 아군 페이즈도 AI 가 도는가입니다. 플레이어가 켠 자동 전투이고 콘텐츠 규칙 `auto_play` 가 막지 않을 때다.
-         * @details 씬의 자동 플레이 · 개발 스위치(`-g_hubAutoPlay`)만으로는 켜지지 않는다. 그 스위치로 도는 부하 시나리오(`kit_round_strategy`)가 전술 시연 판을 세워 둔 채 재는데,
+         * @details 씬의 자동 플레이 · 개발 스위치(`-gv_hubAutoPlay`)만으로는 켜지지 않는다. 그 스위치로 도는 부하 시나리오(`kit_round_strategy`)가 전술 시연 판을 세워 둔 채 재는데,
          *          AI 가 아군을 몰면 판이 그 전에 끝나 미니게임이 스스로 나간다.
          */
         FUNCTION( Watch = "SRPG.AutoBattle", Tooltip = "1 while the commander AI also plays the player phase" )

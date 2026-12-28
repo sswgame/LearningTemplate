@@ -30,7 +30,7 @@ namespace sw
         SystemShutdown, ///< Windows 로그오프 · 시스템 종료
         ServiceStop,    ///< Windows 서비스 정지 · 사전 종료
         ConsoleCommand, ///< 서버 콘솔의 quit · stop
-        TickLimit,      ///< 테스트용 틱 상한(`-g_serverExitAfterTicks`)
+        TickLimit,      ///< 테스트용 틱 상한(`-gv_serverExitAfterTicks`)
     };
 
     /**

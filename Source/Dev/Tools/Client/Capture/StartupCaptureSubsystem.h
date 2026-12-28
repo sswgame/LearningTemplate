@@ -1,6 +1,6 @@
 /**
  * @file StartupCaptureSubsystem.h
- * @brief 시작 인자 사진(`-g_screenshot` 과 그 짝들)을 찍고, `-g_screenshotQuit` 이면 요청한 사진(게임 뷰 · 에디터 UI)을 모두 찍은 뒤 앱을 끝내는 개발 서브시스템입니다.
+ * @brief 시작 인자 사진(`-gv_screenshot` 과 그 짝들)을 찍고, `-gv_screenshotQuit` 이면 요청한 사진(게임 뷰 · 에디터 UI)을 모두 찍은 뒤 앱을 끝내는 개발 서브시스템입니다.
  * @details 예전에는 렌더 스레드 · 엔진 루프 · 렌더 패킷이 이 개발 기능의 칸(대기 프레임 수 · 자리 잡음 판정 · 종료 장부)을 들고 있었다 — 배포본에도 실렸다.
  *          지금은 개발 도구 클라이언트(`DevToolsClientSubsystem`)가 기동 확장으로 세우고 프레임 끝 훅에서 돌린다. 사진은 런타임의 실행 중 요청 창구(`ScreenshotRequestQueueSubsystem::requestScreenshot`,
  *          개발 명령 screenshot · 에디터 버튼과 같은 길)로 한 장씩 맡긴다. 언리얼 자동화 스크린샷(`-AutomationScreenshot`)이 개발 모듈에 있는 것과 같은 자리다.
@@ -17,16 +17,16 @@
 
 namespace sw
 {
-    /** @brief 시작 인자가 찍는 사진의 종류입니다(비트). `-g_screenshotQuit` 은 요청한 종류가 모두 끝나야 앱을 끝냅니다. */
+    /** @brief 시작 인자가 찍는 사진의 종류입니다(비트). `-gv_screenshotQuit` 은 요청한 종류가 모두 끝나야 앱을 끝냅니다. */
     enum class StartupCaptureType : uint32
     {
-        GameView = 1u << 0, ///< `-g_screenshot` — 이 서브시스템이 렌더 스레드에 맡긴다.
-        EditorUI = 1u << 1, ///< `-g_screenshotEditor` — 에디터가 찍는다(`EditorUICaptureSubsystem`).
+        GameView = 1u << 0, ///< `-gv_screenshot` — 이 서브시스템이 렌더 스레드에 맡긴다.
+        EditorUI = 1u << 1, ///< `-gv_screenshotEditor` — 에디터가 찍는다(`EditorUICaptureSubsystem`).
     };
 
     /**
      * @class StartupCaptureSubsystem
-     * @brief 시작 인자 사진의 차례(대기 프레임 · 화면 자리 잡음 · 간격 · 장 수)를 정해 맡기고, 종류별 끝 · 실패를 적어 `-g_screenshotQuit` 의 종료 코드를 냅니다.
+     * @brief 시작 인자 사진의 차례(대기 프레임 · 화면 자리 잡음 · 간격 · 장 수)를 정해 맡기고, 종류별 끝 · 실패를 적어 `-gv_screenshotQuit` 의 종료 코드를 냅니다.
      * @details `expectCapture` · `reportCaptureFinished` 는 어느 스레드에서 불러도 된다(에디터의 쓰기 워커가 부른다). `update` 는 게임 스레드의 프레임 끝에서만 부른다.
      */
     class SW_DEV_TOOLS_API StartupCaptureSubsystem final : public Subsystem
@@ -49,13 +49,13 @@ namespace sw
         void reportCaptureFinished( StartupCaptureType type, bool bWritten );
 
         /**
-         * @brief 프레임 끝(게임 스레드)입니다. `-g_screenshot` 의 차례면 사진을 맡기고 맡긴 사진의 결과를 거둔다.
-         * @return `-g_screenshotQuit` 이 켜졌고 요청한 종류가 모두 끝났으면 그 결과의 종료 코드(`Passed` · `CaptureWriteFailed`), 아니면 `kEngineFrameRunning` 입니다.
+         * @brief 프레임 끝(게임 스레드)입니다. `-gv_screenshot` 의 차례면 사진을 맡기고 맡긴 사진의 결과를 거둔다.
+         * @return `-gv_screenshotQuit` 이 켜졌고 요청한 종류가 모두 끝났으면 그 결과의 종료 코드(`Passed` · `CaptureWriteFailed`), 아니면 `kEngineFrameRunning` 입니다.
          */
         [[nodiscard]] EngineFrameExit update();
 
     private:
-        /** @brief `-g_screenshot` 의 한 프레임입니다 — 맡긴 장의 결과를 거두고, 차례면 다음 장을 맡긴다. */
+        /** @brief `-gv_screenshot` 의 한 프레임입니다 — 맡긴 장의 결과를 거두고, 차례면 다음 장을 맡긴다. */
         void updateGameView();
         /** @brief 화면이 자리 잡았는지입니다(활성 씬이 플레이를 시작했고 로딩 화면 · 페이드 · 에셋 읽기가 끝났다 — `AutomationBlocker::isReadyForCapture`). */
         [[nodiscard]] static bool isScreenStable();

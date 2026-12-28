@@ -1,7 +1,7 @@
 /**
  * @file EditorSelfTestWatches.cpp
  * @brief 입력 흉내 진입점(`EditorClick` · `EditorDrag` …)로 만든 결과를 시나리오가 읽을 에디터 감시 값 몇 개입니다(열거형 프로퍼티 값, 오브젝트의 부모 깊이, 저장하지 않은 문서 수). 그리고 자체 테스트 통과 수(`Editor.TestRunnerPassCount`).
- * @details 값을 고르는 쪽(인스펙터 콤보, Hierarchy 끌어 놓기, 문서 패널 저장)이 바뀐 결과가 화면이 아니라 데이터에서 읽히게 한다. 대상은 `g_editorWatchProperty` · `g_editorWatchObject`
+ * @details 값을 고르는 쪽(인스펙터 콤보, Hierarchy 끌어 놓기, 문서 패널 저장)이 바뀐 결과가 화면이 아니라 데이터에서 읽히게 한다. 대상은 `gv_editorWatchProperty` · `gv_editorWatchObject`
  *          (`EditorWatchUtil.h` 가 선언하는 시나리오용 전역 변수)가 정한다.
  */
 #include "pch.h"
@@ -31,7 +31,7 @@ namespace sw::editor
         struct EditorSelfTestWatchesInternal
         {
             /**
-             * @brief 주 선택 오브젝트의 `g_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)가 열거형이면 그 값(열거자의 수)입니다.
+             * @brief 주 선택 오브젝트의 `gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)가 열거형이면 그 값(열거자의 수)입니다.
              * @details `Editor.SelectedProperty` 는 숫자 프로퍼티만 읽는다. 열거형은 크기와 부호가 제각각이라(`EnumInfo::_size`) 열거형 정보로 읽는다.
              */
             [[nodiscard]] static bool tryGetSelectedEnumValue( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -50,7 +50,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `g_editorWatchObject` 오브젝트가 부모 몇 겹 아래 있는지입니다(루트 0). 그 이름의 오브젝트가 없으면 값을 내지 않습니다 — Hierarchy 끌어 놓기가 다시 부모를 정했는지 본다. */
+            /** @brief `gv_editorWatchObject` 오브젝트가 부모 몇 겹 아래 있는지입니다(루트 0). 그 이름의 오브젝트가 없으면 값을 내지 않습니다 — Hierarchy 끌어 놓기가 다시 부모를 정했는지 본다. */
             [[nodiscard]] static bool tryGetObjectDepth( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const GameObject* pObject = EditorWatchUtil::findWatchedObject();
@@ -65,7 +65,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `g_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
+            /** @brief `gv_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
             [[nodiscard]] static bool tryGetPanelContentColumns( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorPanel* pPanel = EditorWatchUtil::findWatchedPanel();
@@ -76,7 +76,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief `g_editorWatchPanel` 패널이 마지막 그리기에서 내용 영역에 글자 줄을 몇 줄 담았는지입니다(`EditorPanel::getContentLineCount`).
+             * @brief `gv_editorWatchPanel` 패널이 마지막 그리기에서 내용 영역에 글자 줄을 몇 줄 담았는지입니다(`EditorPanel::getContentLineCount`).
              * @details 패널이 없거나 한 번도 그려지지 않았으면(접힘 · 가려진 탭) 값을 내지 않는다 — 0 줄로 읽혀 "너무 작다" 와 섞이지 않게 한다.
              */
             [[nodiscard]] static bool tryGetPanelContentLines( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -114,13 +114,13 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorSelectedEnumValue, "Editor.SelectedEnumValue",
-                         "Enumerator value of g_editorWatchProperty (<ComponentType>.<property>, an enum) on the primary selection", &EditorSelfTestWatchesInternal::tryGetSelectedEnumValue, Simulation );
-    SW_AUTOMATION_WATCH( editorObjectDepth, "Editor.ObjectDepth", "Parent levels above the object named by g_editorWatchObject (0 = a root)", &EditorSelfTestWatchesInternal::tryGetObjectDepth, Simulation );
+                         "Enumerator value of gv_editorWatchProperty (<ComponentType>.<property>, an enum) on the primary selection", &EditorSelfTestWatchesInternal::tryGetSelectedEnumValue, Simulation );
+    SW_AUTOMATION_WATCH( editorObjectDepth, "Editor.ObjectDepth", "Parent levels above the object named by gv_editorWatchObject (0 = a root)", &EditorSelfTestWatchesInternal::tryGetObjectDepth, Simulation );
     SW_AUTOMATION_WATCH( editorPanelContentLines, "Editor.PanelContentLines",
-                         "Text lines (content height / text line height) the panel named by g_editorWatchPanel fit in its content area in the last draw",
+                         "Text lines (content height / text line height) the panel named by gv_editorWatchPanel fit in its content area in the last draw",
                          &EditorSelfTestWatchesInternal::tryGetPanelContentLines, Simulation );
     SW_AUTOMATION_WATCH( editorPanelContentColumns, "Editor.PanelContentColumns",
-                         "Digit widths (content width / width of '0') the panel named by g_editorWatchPanel fit in its content area in the last draw",
+                         "Digit widths (content width / width of '0') the panel named by gv_editorWatchPanel fit in its content area in the last draw",
                          &EditorSelfTestWatchesInternal::tryGetPanelContentColumns, Simulation );
     SW_AUTOMATION_WATCH( editorDirtyDocumentCount, "Editor.DirtyDocumentCount", "Document panels that hold edits not yet saved", &EditorSelfTestWatchesInternal::tryGetDirtyDocumentCount, Simulation );
     SW_AUTOMATION_WATCH( editorTestRunnerPassCount, "Editor.TestRunnerPassCount", "Editor self tests that passed in the last (or current) self test run",

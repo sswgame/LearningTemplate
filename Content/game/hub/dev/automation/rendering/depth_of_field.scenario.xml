@@ -5,11 +5,11 @@
   실행: App -scenario=dev/game/automation/rendering/depth_of_field.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rendering.depth_of_field" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
-	<Launch variable="g_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
-	<Launch variable="g_postQuality" value="2"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:e6676694b96a248c12bf6f6fb68938de"/>
+	<Launch variable="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<DevCommand line="gpu.timings on"/> <!-- GPU 패스 구간은 계측이 켜졌을 때만 쌓인다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.active TiltShiftVolume 0"/>
@@ -18,7 +18,7 @@
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="dof_deferred_pinhole.ppm"/>
-	<Variable name="g_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
+	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="dof_forward_pinhole.ppm"/>
@@ -35,7 +35,7 @@
 	<WaitRenderStable/>
 	<Screenshot file="dof_forward_lens.ppm"/>
 	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthOfField" atLeast="1" timeoutFrames="60"/>
-	<Variable name="g_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
+	<Variable name="gv_renderPipeline" value="guid:0aedcbdbe6498f757ed2418be6656a47"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="dof_deferred_lens.ppm"/>

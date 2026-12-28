@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-g_gpuMessages` 가 켜진 개발 빌드에서 모든 패스에 붙는다(`RenderPassTypeInfo::selectShader`). */
+    /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-gv_gpuMessages` 가 켜진 개발 빌드에서 모든 패스에 붙는다(`RenderPassTypeInfo::selectShader`). */
     inline constexpr const utf8* kGPUMessagesDefine = "SW_GPU_MESSAGES_ENABLED";
     /** @brief 메시지 링을 렌더 타깃 칸 뒤의 레지스터에 두는 define 입니다(`shaderslot::kGPUMessageUAVBehindTargets`). 기능 수준 11_1 이상의 D3D11 장치에서 그래픽스 단계에만 붙는다. */
     inline constexpr const utf8* kGPUMessagesBehindTargetsDefine = "SW_GPU_MESSAGES_BEHIND_TARGETS";

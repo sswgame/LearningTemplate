@@ -7,7 +7,7 @@
 -->
 <Scenario name="editor.save_round_trip_behavior_tree" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/gameplay/shared_conditions" as="scratch/saveroundtripbehaviortree"/>
-	<Variable name="g_editorWatchPanel" value="behavior_tree"/>
+	<Variable name="gv_editorWatchPanel" value="behavior_tree"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>

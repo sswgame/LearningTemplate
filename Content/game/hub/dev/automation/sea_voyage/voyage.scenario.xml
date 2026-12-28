@@ -4,8 +4,8 @@
   실행: App -scenario=dev/game/automation/sea_voyage/voyage.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.voyage" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="seavoyage"/>
-	<Launch variable="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="seavoyage"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="SeaVoyage.Charted" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Water.ShoreCircleCount" target="Sea" atLeast="2"/>
 	<Action name="SeaVoyage.Fire"/>

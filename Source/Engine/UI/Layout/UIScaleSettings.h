@@ -32,7 +32,7 @@ namespace sw
     /**
      * @struct UIScaleSettings
      * @brief 해상도에서 UI 배율을 구하는 규칙입니다(팩 설정 `PackEngineSettings::_uiScaleSettings` 가 가리키는 파일, 엔진 판은 `engine/settings/ui_scale.xml`).
-     * @details 레이아웃은 UI 단위(기준 해상도의 픽셀)로 하고, 화면에 낼 때 배율을 곱한다. 배율 = clamp( 규칙( 물리 크기 ), 최소, 최대 ) × g_uiScale
+     * @details 레이아웃은 UI 단위(기준 해상도의 픽셀)로 하고, 화면에 낼 때 배율을 곱한다. 배율 = clamp( 규칙( 물리 크기 ), 최소, 최대 ) × gv_uiScale
      *          (`_bApplyContentScale` 일 때만 × 창 콘텐츠 배율)이다. 게임 창은 해상도 규칙이 이미 창 크기를 따르므로 OS 배율까지 곱하면 두 번 곱하게 된다(UMG 기본과 같다).
      */
     REFLECT()
@@ -74,7 +74,7 @@ namespace sw
         static constexpr float32 kMinScaledFontSize = 12.0f;
 
         /**
-         * @brief 글자 배율 @p textScale(g_uiTextScale)을 곱한 글 크기를 반환합니다.
+         * @brief 글자 배율 @p textScale(gv_uiTextScale)을 곱한 글 크기를 반환합니다.
          * @details 배율을 줄여도 `kMinScaledFontSize` 밑으로는 내려가지 않는다. 그보다 작게 적은 글(각주, 아래 첨자)은 적은 크기가 하한이다.
          *          배율은 글을 키우기만 하고, 디자이너가 고른 크기를 억지로 키우지는 않는다. 0 이하 배율은 1 로 본다.
          */
@@ -82,10 +82,10 @@ namespace sw
         /**
          * @brief 이번 프레임의 UI 뷰포트를 만듭니다.
          * @param physicalSize 그릴 화면의 픽셀 크기입니다.
-         * @param userScale 사용자 UI 배율입니다(g_uiScale).
+         * @param userScale 사용자 UI 배율입니다(gv_uiScale).
          * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`). 설정이 켜져 있을 때만 곱합니다.
          * @param platformSafeInsets 플랫폼이 알린 안전 여백(왼쪽, 위, 오른쪽, 아래, 물리 픽셀 — 노치 · 시스템 바, `GenericWindow::getSafeAreaInsets`)입니다.
-         * @param safeZoneRatio 각 변을 물리 크기의 이 비율만큼 안쪽으로 미는 안전 영역 설정입니다(g_uiSafeZone). 변마다 둘 중 큰 것이 이긴다(언리얼 `r.DebugSafeZone` 과 같은 겹침, 기억).
+         * @param safeZoneRatio 각 변을 물리 크기의 이 비율만큼 안쪽으로 미는 안전 영역 설정입니다(gv_uiSafeZone). 변마다 둘 중 큰 것이 이긴다(언리얼 `r.DebugSafeZone` 과 같은 겹침, 기억).
          */
         static UIViewport makeViewport( const UIScaleSettings& settings, const float2& physicalSize, float32 userScale, float32 contentScale, const float4& platformSafeInsets,
                                         float32 safeZoneRatio );

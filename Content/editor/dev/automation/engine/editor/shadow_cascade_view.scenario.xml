@@ -6,7 +6,7 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/shadow_cascade_view.scenario.xml -unattended
 -->
 <Scenario name="editor.shadow_cascade_view" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
-	<Variable name="g_editorUiScale" value="1.5"/>
+	<Variable name="gv_editorUiScale" value="1.5"/>
 	<ResizeWindow width="1600" height="900"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
@@ -33,6 +33,6 @@
 	<EditorClick mark="viewport.viewMode.lit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Lit" timeoutFrames="90"/>
 	<EditorWaitStable/>
-	<Variable name="g_editorUiScale" value="0"/>
+	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

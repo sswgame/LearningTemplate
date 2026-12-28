@@ -5,9 +5,9 @@
   실행: App -scenario=dev/game/automation/outdoor/hdri_sky.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.outdoor.hdri_sky" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:4532f39912478246a71a9f6681e2f35c"/>
-	<Launch variable="g_postQuality" value="2"/>
-	<Launch variable="g_renderScale" value="1"/>
+	<Launch variable="gv_firstScene" value="guid:4532f39912478246a71a9f6681e2f35c"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="hdri_day.ppm"/>
 	<DevCommand line="scene.layer Day off"/>

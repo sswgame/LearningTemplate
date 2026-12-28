@@ -6,8 +6,8 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/ruin_trial/ruin_trial_defeat.scenario.xml -unattended
 -->
 <Scenario name="game.ruin_trial.ruin_trial_defeat" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="ruintrial"/>
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Launch variable="gv_firstMinigame" value="ruintrial"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="RuinTrial.Preparing" equals="1" timeoutFrames="120"/>
 	<Action name="RuinTrial.Start"/>
 	<WaitUntil watch="RuinTrial.Phase" is="Explore" timeoutFrames="30"/>

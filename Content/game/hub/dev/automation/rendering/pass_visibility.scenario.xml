@@ -11,12 +11,12 @@
   실행: ctest -R Scenario.game.testbed.passvisibility
 -->
 <Scenario name="game.rendering.pass_visibility" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstScene" value="guid:01080102fa3667fa9246caa043bd346a"/>
-	<Launch variable="g_deferredShading" value="1"/>
-	<Launch variable="g_postQuality" value="2"/>
-	<Launch variable="g_renderScale" value="1"/>
-	<Launch variable="g_viewDistanceScale" value="1"/>
-	<Launch variable="g_environmentAnimate" value="0"/>
+	<Launch variable="gv_firstScene" value="guid:01080102fa3667fa9246caa043bd346a"/>
+	<Launch variable="gv_deferredShading" value="1"/>
+	<Launch variable="gv_postQuality" value="2"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<Launch variable="gv_environmentAnimate" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Render.VisibilitySkippedPasses" equals="0"/>
 	<DevCommand line="camera.cut"/> <!-- 두 사진이 같은 누적 출발점에서 찍힌다 -->

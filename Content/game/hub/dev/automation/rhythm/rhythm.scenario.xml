@@ -7,8 +7,8 @@
   실행: App -scenario=dev/game/automation/rhythm/rhythm.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.rhythm.rhythm" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="g_firstMinigame" value="rhythm"/>
-	<Launch variable="g_hubAutoPlay" value="1"/>
+	<Launch variable="gv_firstMinigame" value="rhythm"/>
+	<Launch variable="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="Rhythm.MusicTime" atLeast="0.1" timeoutWall="60"/> <!-- 음악이 흐르기 시작했다 -->
 	<Expect watch="Rhythm.State" is="Ongoing"/>
 	<WaitUntil watch="Rhythm.Judged" atLeast="1" timeoutWall="60"/>
@@ -43,7 +43,7 @@
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 
 	<!-- 둘째 판은 자동 플레이를 끄고 손을 뗀다: 노트를 놓치기만 하면 판이 지고 점수 · 콤보가 0 이다 -->
-	<Variable name="g_hubAutoPlay" value="0"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<DevCommand line="minigame.enter rhythm"/>
 	<WaitUntil watch="Minigame.Active" is="rhythm" timeoutWall="60"/>
 	<WaitUntil watch="Rhythm.Missed" atLeast="1" timeoutWall="60"/>
@@ -51,6 +51,6 @@
 	<ExpectLog id="Rhythm.Failed" count="1"/>
 	<Expect watch="Rhythm.MaxCombo" equals="0"/>
 	<Expect watch="Rhythm.Score" equals="0"/>
-	<Variable name="g_hubAutoPlay" value="1"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
 	<Pass/>
 </Scenario>
