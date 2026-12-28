@@ -18,6 +18,7 @@
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
@@ -169,12 +170,14 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeSurvivesDeletedFile )
 {
-    SW_EXPECT_LOG( "DDS.ReadFailed" );
+    constexpr string_view kPath = "engine/test/device_change/deleted.dds";
+    if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( kPath ) == false )
+        SW_EXPECT_LOG( "DDS.ReadFailed" ); // 전용 서버는 텍스처를 패키지에서 빼 읽기 오류를 남기지 않는다
     SW_EXPECT_LOG( "Texture.LoadFailed" );
     FakeBindlessFactory device;
     FakeBindlessFactory newDevice;
     Texture2D           texture;
-    SW_REQUIRE_TRUE( texture.loadFromImage( &device, "engine/test/device_change/deleted.dds", makeStreamedImage(), TextureResidency::Full, 0 ) );
+    SW_REQUIRE_TRUE( texture.loadFromImage( &device, kPath, makeStreamedImage(), TextureResidency::Full, 0 ) );
 
     texture.releaseRHI( &device ); // 장치가 내려간다
     texture.prepareRHI();
