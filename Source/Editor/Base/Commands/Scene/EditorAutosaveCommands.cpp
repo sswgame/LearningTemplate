@@ -67,7 +67,6 @@ namespace sw::editor
         {
             static constexpr const utf8* kFolderName  = "Autosave";
             static constexpr string_view kSceneSuffix = SceneDocument::kAssetType.findCanonicalSourceSuffix(); ///< 사본은 씬 저작본 이름이다(복원이 씬으로 연다)
-            static constexpr const utf8* kMetaSuffix  = ".meta";
 
             /** @brief 사본 폴더를 붙이는 디스크 도메인 이름입니다(`<도메인>/<세션>/<씬 칸>/<세대>.scene.xml`). */
             static string_view getDomain() { return AssetPaths::getDomainName( AssetDomainRole::Autosave ); }
@@ -114,7 +113,7 @@ namespace sw::editor
             }
 
             static AbsolutePath makeSnapshotPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kSceneSuffix ); }
-            static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kMetaSuffix ); }
+            static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, EditorAutosaveMeta::kFileSuffix ); }
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
                 string generationText;

@@ -18,7 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestRhythmGameMode )
@@ -125,7 +125,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
     SW_EXPECT_EQUAL( 1, _soundPlayer.countPosted( "RhythmJudged" ) );
     SW_EXPECT_TRUE( _pGameMode->getSession().isHolding( 0 ) );
 
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 3.9f ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 2, _pGameMode->getJudged() ); // 레인 1 을 놓쳤다

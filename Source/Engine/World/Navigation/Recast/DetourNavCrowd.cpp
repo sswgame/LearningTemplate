@@ -943,7 +943,7 @@ namespace sw
             SW_LOG_ERROR_ID( "DetourNavCrowd.AgentStateNotWritten", "Crowd agent %# state could not be written - the bytes are left empty", agentID.getValue() );
             return false;
         }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( outBytes );
         return true;
     }
 

@@ -19,7 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldGameMode )
 
@@ -206,8 +206,8 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
     SW_REQUIRE_TRUE( saved._pGameMode->isStarted() );
     SW_REQUIRE_TRUE( saved._pRunner->startDialogue() );
     SW_REQUIRE_TRUE( saved._pRunner->getState() == DialogueRunnerState::ShowingDialogue );
-    vector<uint8>       gameModeBytes = StateIOTestUtil::computeStateBytes( *saved._pGameMode );
-    const vector<uint8> runnerBytes   = StateIOTestUtil::computeStateBytes( *saved._pRunner );
+    vector<uint8>       gameModeBytes = StateBytesTestUtil::computeStateBytes( *saved._pGameMode );
+    const vector<uint8> runnerBytes   = StateBytesTestUtil::computeStateBytes( *saved._pRunner );
 
     // 새 씬에 둘 다 시작 전에 받는다(세이브 불러오기). 디렉터가 러너보다 먼저 시작해 복원 때는 러너가 아직 대화 밖이다.
     Internal::Town restored;

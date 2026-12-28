@@ -14,7 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestCardBattleGameMode )
@@ -108,7 +108,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
     SW_EXPECT_EQUAL( 45, _pGameMode->getPlayerHP() );
     SW_EXPECT_EQUAL( 2, _pGameMode->getTurn() );
 
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->playCard( 0 ) );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 12, _pGameMode->getEnemyHP() );
@@ -128,7 +128,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, GivenCardJoinsTheDeck )
         SW_EXPECT_TRUE( _pGameMode->giveCard( hashed_string( "strike" ) ) );
     }
     SW_EXPECT_FALSE( _pGameMode->giveCard( hashed_string( "strike" ) ) ); // 손의 상한은 열 장이다
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->playCard( 9 ) );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 10, _pGameMode->getHandCount() );

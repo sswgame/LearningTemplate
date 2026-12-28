@@ -1311,7 +1311,7 @@ namespace sw
     uint32 NavMeshBackend::getBackendFormatVersion()
     {
         // Detour 타일 바이트의 버전(DT_NAVMESH_VERSION)과 폴리 참조 폭이다. 참조 폭은 타일 바이트 안의 링크 배열 크기(`dtLink`)를 바꾸는데
-        // DT_NAVMESH_VERSION 은 그대로라 따로 싣는다 — 32 비트 참조로 구운 옛 쿠킹본(판 7)은 읽기에서 거절된다(감사 S-6).
+        // DT_NAVMESH_VERSION 은 그대로라 따로 싣는다 — 32 비트 참조로 구운 옛 쿠킹본은 읽기에서 거절된다(감사 S-6).
         return static_cast<uint32>( DT_NAVMESH_VERSION ) * RecastNavMeshInternal::kBackendVersionDetourScale + RecastNavMeshInternal::kPolyRefBitCount;
     }
 

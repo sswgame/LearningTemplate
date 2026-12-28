@@ -44,6 +44,9 @@ namespace sw
         /** @param store 플랫폼 상태를 둘 저장소입니다(소유한다). 지난 실행이 푼 업적 · 통계를 읽어 이어 갑니다. 소멸하면 남은 쓰기를 마친다. */
         explicit LocalPlatformServices( unique_ptr<ILocalStore> store );
 
+        /** @brief 클라우드 파일 @p fileName 을 두는 슬롯 이름(`cloud/<fileName>`)입니다. 규칙 검사는 `ILocalStore::isValidSlotName` 입니다. */
+        static string makeCloudSlotName( string_view fileName );
+
         const utf8* getStoreName() const override { return PlatformStoreName::kLocal; }
         bool        unlockAchievement( string_view achievementID ) override;
         bool        setStat( string_view statID, int64 value ) override;

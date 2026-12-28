@@ -99,7 +99,7 @@ namespace sw
                 }
                 if ( arch.isError() )
                     return false;
-                outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+                arch.writeData( outBytes );
                 return true;
             }
 
@@ -266,7 +266,7 @@ namespace sw
             return false;
         }
         if ( count > 0 )
-            outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+            arch.writeData( outBytes );
         return true;
     }
 
@@ -340,7 +340,7 @@ namespace sw
             Internal::writeCapturedEntry( arch, *pChanged );
         }
         vector<uint8> changed;
-        changed.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( changed );
         restoreObject( object, changed, pRemap );
     }
 

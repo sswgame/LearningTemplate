@@ -40,7 +40,7 @@ namespace sw
             {
                 DataInheritanceSchema schema{ kRootName };
                 schema._keyAttribute = "name";
-                schema._keptAttributes.emplace_back( "formatVersion" );
+                schema._keptAttributes.emplace_back( AssetXMLFormat::kXMLAttributeName );
                 return schema;
             }
         };

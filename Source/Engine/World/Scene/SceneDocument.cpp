@@ -72,7 +72,7 @@ namespace sw
             static DataInheritanceSchema makeInheritanceSchema()
             {
                 DataInheritanceSchema schema{ kRoot };
-                schema._keptAttributes.emplace_back( "formatVersion" );
+                schema._keptAttributes.emplace_back( AssetXMLFormat::kXMLAttributeName );
                 DataInheritanceSchema settings = DataInheritanceSchema::makeFromType( *SceneSettings::StaticType() );
                 settings._name                 = SceneSettings::kElementName;
                 schema._children.push_back( std::move( settings ) );
@@ -222,7 +222,7 @@ namespace sw
             }
 
             /**
-             * @brief 월드 설정은 판 2부터 필수다 — 없으면 스트리밍 여부를 지어내지 않고 읽지 않는다. 읽고 검증해 @p outSettings 에 담는다.
+             * @brief 월드 설정은 필수다 — 없으면 스트리밍 여부를 지어내지 않고 읽지 않는다. 읽고 검증해 @p outSettings 에 담는다.
              * @return 요소가 없거나 읽지 못하거나 쓸 수 없으면 오류를 남기고 false 입니다.
              */
             [[nodiscard]] static bool readSceneSettings( const XMLNode& root, string_view sceneName, string_view absPath, SceneSettings& outSettings )
@@ -624,7 +624,7 @@ namespace sw
             return false;
 
         XMLNode root = outDoc.appendRoot( SceneDocumentInternal::kRoot );
-        root.setAttribute( "formatVersion", static_cast<uint32>( kAssetType._formatVersion ) );
+        AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
         XMLFields::writeProperties( root, SceneRootParams{ _name } );
         {
             // 펼침이 들여온 레이어 선언은 내부 씬의 것이다. 다시 읽으면 펼침이 또 들여온다.
@@ -793,7 +793,7 @@ namespace sw
             return false;
         }
 
-        // 머리(이름 · 월드 설정 · 늘 올라 있는 씬 오브젝트 · 셀 색인)와 셀 내용을 따로 짓고, 고정 머리에 둘의 길이를 적는다(판 9).
+        // 머리(이름 · 월드 설정 · 늘 올라 있는 씬 오브젝트 · 셀 색인)와 셀 내용을 따로 짓고, 고정 머리에 둘의 길이를 적는다.
         Archive arch;
         arch << _name;
         if ( BinarySerializer::serialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false )
@@ -802,7 +802,7 @@ namespace sw
             return false;
         }
         SceneDocumentInternal::writeGameObjects( arch, _gameObjectNodes );
-        // 색인 뒤에 셀 내용을 셀마다 잇는다(판 8). 색인만 읽은 문서(내용이 파일에 남은 셀)는 다시 쓸 내용이 없다.
+        // 색인 뒤에 셀 내용을 셀마다 잇는다. 색인만 읽은 문서(내용이 파일에 남은 셀)는 다시 쓸 내용이 없다.
         Archive content;
         arch << static_cast<uint32>( _streamingCells.size() );
         for ( const StreamingCell& cell : _streamingCells )
@@ -824,7 +824,7 @@ namespace sw
                 arch << node._fileID;
             }
         }
-        // 셀 씬 오브젝트의 가장 큰 파일 id(판 10) — 런타임은 셀 내용을 읽지 않고도 새 파일 id 를 이 위에서 고른다.
+        // 셀 씬 오브젝트의 가장 큰 파일 id — 런타임은 셀 내용을 읽지 않고도 새 파일 id 를 이 위에서 고른다.
         uint64 maxCellFileID = 0;
         for ( const StreamingCell& cell : _streamingCells )
         {
@@ -870,7 +870,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.CellContentOverLimit", "Streaming cell content of %# entities exceeds the archive limit - not written", nodes.size() );
             return false;
         }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( outBytes );
         return true;
     }
 
@@ -900,7 +900,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.SavedNodesOverLimit", "The saved entity list is over the length limit - it is not written" );
             return false;
         }
-        outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
+        arch.writeData( outBytes );
         return true;
     }
 

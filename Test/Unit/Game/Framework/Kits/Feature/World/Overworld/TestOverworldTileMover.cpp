@@ -9,6 +9,7 @@
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldTileMover )
@@ -71,9 +72,7 @@ namespace
 
         static vector<uint8> save( const OverworldTileMover& mover )
         {
-            Archive archive;
-            mover.writeState( archive );
-            return vector<uint8>( archive.getData(), archive.getData() + archive.getSize() );
+            return StateBytesTestUtil::computeStateBytes( mover );
         }
 
         /** @brief 깃발 바이트 안의 자리입니다(선언 순서대로 낮은 비트부터). 다섯 칸 위의 비트는 칸이 없어 읽기가 거절한다. */

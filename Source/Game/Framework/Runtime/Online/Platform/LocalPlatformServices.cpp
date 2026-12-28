@@ -27,6 +27,42 @@ namespace sw
                 string _id;
                 int64  _value{ 0 };
             };
+
+            /** @brief 슬롯 바이트(틀 머리 · 개수 · 항목)를 @p outList 에 풉니다. 틀이 다르거나 잘렸으면 까닭을 남기고 false 입니다. */
+            template <typename TEntry, typename TReadEntry>
+            [[nodiscard]] static bool decodeList( const vector<uint8>& bytes, const StateFormatDesc& format, const utf8* pSlot, size_t minEntryBytes, vector<TEntry>& outList, const TReadEntry& readEntry )
+            {
+                ByteReader reader{ bytes.data(), bytes.size() };
+                if ( format.read( reader, pSlot ) == false )
+                    return false;
+                const bool bRead = reader.readCountedList( outList, minEntryBytes, [&reader, &readEntry]( TEntry& outEntry )
+                { readEntry( reader, outEntry ); } );
+                if ( bRead == false || reader.isFullyRead() == false )
+                {
+                    SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", pSlot );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief `decodeList` 의 짝입니다. 4 GiB 를 넘는 글이 있으면 까닭을 남기고 false 입니다. */
+            template <typename TList, typename TWriteEntry>
+            [[nodiscard]] static bool encodeList( const TList& list, const StateFormatDesc& format, const utf8* pSlot, vector<uint8>& outBytes, const TWriteEntry& writeEntry )
+            {
+                format.write( outBytes );
+                ByteWriter writer{ outBytes };
+                writer.writeUint32( static_cast<uint32>( list.size() ) );
+                for ( const auto& entry : list )
+                {
+                    writeEntry( writer, entry );
+                }
+                if ( writer.hasFailed() )
+                {
+                    SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotEncoded", "Local platform: slot '%#' has a name longer than 4 GiB - not written", pSlot );
+                    return false;
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -67,10 +103,16 @@ namespace sw
         return true;
     }
 
-    bool LocalPlatformServices::writeCloudFile( string_view fileName, vector<uint8> bytes )
+    string LocalPlatformServices::makeCloudSlotName( string_view fileName )
     {
         string slot( kCloudSlotPrefix );
         slot.append( fileName.data(), fileName.size() );
+        return slot;
+    }
+
+    bool LocalPlatformServices::writeCloudFile( string_view fileName, vector<uint8> bytes )
+    {
+        const string slot = makeCloudSlotName( fileName );
         if ( ILocalStore::isValidSlotName( slot ) == false )
             return false;
         (void)_store->submitWrite( slot, std::move( bytes ), LocalStoreWriteParams{} );
@@ -80,8 +122,7 @@ namespace sw
     ReadResult LocalPlatformServices::readCloudFile( string_view fileName, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        string slot( kCloudSlotPrefix );
-        slot.append( fileName.data(), fileName.size() );
+        const string slot = makeCloudSlotName( fileName );
         if ( ILocalStore::isValidSlotName( slot ) == false )
             return ReadResult::Invalid;
         LocalStoreResult storeResult{};
@@ -171,17 +212,12 @@ namespace sw
         const ReadResult result = readPlayerSlot( kAchievementsSlot, bytes );
         if ( result != ReadResult::Read )
             return result == ReadResult::Missing; // 없으면 처음 실행이다
-        ByteReader reader{ bytes.data(), bytes.size() };
-        if ( Internal::kAchievementsFormat.read( reader, kAchievementsSlot ) == false )
-            return false;
         vector<string> loadedList;
-        const bool     bRead = reader.readCountedList( loadedList, Internal::kMinAchievementBytes, [&reader]( string& outID )
+        const bool     bDecoded = Internal::decodeList( bytes, Internal::kAchievementsFormat, kAchievementsSlot, Internal::kMinAchievementBytes, loadedList,
+                                                        []( ByteReader& reader, string& outID )
         { outID = reader.readString(); } );
-        if ( bRead == false || reader.isFullyRead() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kAchievementsSlot );
+        if ( bDecoded == false )
             return false;
-        }
         for ( const string& achievementID : loadedList )
         {
             if ( achievementID.empty() == false )
@@ -197,20 +233,15 @@ namespace sw
         const ReadResult result = readPlayerSlot( kStatsSlot, bytes );
         if ( result != ReadResult::Read )
             return result == ReadResult::Missing; // 없으면 처음 실행이다
-        ByteReader reader{ bytes.data(), bytes.size() };
-        if ( Internal::kStatsFormat.read( reader, kStatsSlot ) == false )
-            return false;
         vector<Internal::StatEntry> loadedList;
-        const bool                  bRead = reader.readCountedList( loadedList, Internal::kMinStatBytes, [&reader]( Internal::StatEntry& outStat )
+        const bool                  bDecoded = Internal::decodeList( bytes, Internal::kStatsFormat, kStatsSlot, Internal::kMinStatBytes, loadedList,
+                                                                     []( ByteReader& reader, Internal::StatEntry& outStat )
         {
             outStat._id    = reader.readString();
             outStat._value = reader.readInt64();
         } );
-        if ( bRead == false || reader.isFullyRead() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotParsed", "Local platform: slot '%#' is cut or malformed - it is left untouched and changes of this run are not saved", kStatsSlot );
+        if ( bDecoded == false )
             return false;
-        }
         for ( Internal::StatEntry& stat : loadedList )
         {
             if ( stat._id.empty() == false )
@@ -223,18 +254,11 @@ namespace sw
     {
         using Internal = LocalPlatformServicesInternal;
         vector<uint8> bytes;
-        Internal::kAchievementsFormat.write( bytes );
-        ByteWriter writer{ bytes };
-        writer.writeUint32( static_cast<uint32>( _unlockedList.size() ) );
-        for ( const string& achievementID : _unlockedList )
-        {
-            writer.writeString( achievementID );
-        }
-        if ( writer.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotEncoded", "Local platform: slot '%#' has a name longer than 4 GiB - not written", kAchievementsSlot );
+        const bool    bEncoded = Internal::encodeList( _unlockedList, Internal::kAchievementsFormat, kAchievementsSlot, bytes,
+                                                       []( ByteWriter& writer, const string& achievementID )
+        { writer.writeString( achievementID ); } );
+        if ( bEncoded == false )
             return;
-        }
         (void)_store->submitWrite( kAchievementsSlot, std::move( bytes ), LocalStoreWriteParams{} );
     }
 
@@ -242,19 +266,14 @@ namespace sw
     {
         using Internal = LocalPlatformServicesInternal;
         vector<uint8> bytes;
-        Internal::kStatsFormat.write( bytes );
-        ByteWriter writer{ bytes };
-        writer.writeUint32( static_cast<uint32>( _statMap.size() ) );
-        for ( const auto& [statID, value] : _statMap )
+        const bool    bEncoded = Internal::encodeList( _statMap, Internal::kStatsFormat, kStatsSlot, bytes,
+                                                       []( ByteWriter& writer, const auto& stat )
         {
-            writer.writeString( statID );
-            writer.writeInt64( value );
-        }
-        if ( writer.hasFailed() )
-        {
-            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotNotEncoded", "Local platform: slot '%#' has a name longer than 4 GiB - not written", kStatsSlot );
+            writer.writeString( stat.first );
+            writer.writeInt64( stat.second );
+        } );
+        if ( bEncoded == false )
             return;
-        }
         (void)_store->submitWrite( kStatsSlot, std::move( bytes ), LocalStoreWriteParams{} );
     }
 

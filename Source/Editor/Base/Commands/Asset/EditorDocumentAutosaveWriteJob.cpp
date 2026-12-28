@@ -20,7 +20,6 @@ namespace sw::editor
         struct EditorDocumentAutosaveWriteJobInternal
         {
             static constexpr const utf8* kTextSuffix = ".autosave.txt";
-            static constexpr const utf8* kMetaSuffix = ".meta";
 
             static AbsolutePath makeFolder( const AbsolutePath& sessionFolder ) { return sessionFolder.join( EditorDocumentAutosaveEntry::kFolderName ); }
             static AbsolutePath makePath( const AbsolutePath& sessionFolder, string_view documentPath, string_view suffix )
@@ -39,7 +38,7 @@ namespace sw::editor
         if ( FileUtil::writeFile( textPath, _text ).has_value() == false )
             return false;
         const EditorAutosaveMeta meta{ AssetIndex::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash, FileUtil::getCurrentFileWriteTime() };
-        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), meta.makeText() ).has_value() == false )
+        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, EditorAutosaveMeta::kFileSuffix ), meta.makeText() ).has_value() == false )
         {
             (void)FileUtil::tryRemoveFile( textPath ); // 메타 없는 사본은 어디 것인지 모른다
             return false;
@@ -52,7 +51,7 @@ namespace sw::editor
         using Internal = EditorDocumentAutosaveWriteJobInternal;
         if ( sessionFolder.empty() || documentPath.empty() )
             return;
-        for ( const utf8* pSuffix : { Internal::kTextSuffix, Internal::kMetaSuffix } )
+        for ( const utf8* pSuffix : { Internal::kTextSuffix, EditorAutosaveMeta::kFileSuffix } )
         {
             const AbsolutePath path = Internal::makePath( sessionFolder, documentPath, pSuffix );
             if ( FileUtil::exists( path ) )
@@ -73,7 +72,7 @@ namespace sw::editor
                 continue; // 문서 사본이 없는 세션이다
             for ( const AbsolutePath& file : files )
             {
-                if ( StringUtil::endsWith( file.str(), Internal::kMetaSuffix ) == false )
+                if ( StringUtil::endsWith( file.str(), EditorAutosaveMeta::kFileSuffix ) == false )
                     continue;
                 string metaText;
                 if ( FileUtil::readTextFile( file, metaText ).has_value() == false )

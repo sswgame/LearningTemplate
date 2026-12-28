@@ -725,16 +725,16 @@ namespace sw
 
     bool SceneSubLevelSubsystem::readSaveState( const uint8* pData, const size_t size, SaveState& outState )
     {
-        if ( StateIO::readBytes( pData, size, outState ) == false )
+        if ( StateIO::readBytes( pData, size, outState ) )
         {
-            if ( pData == nullptr )
-                return false;
-            SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
-            return false;
+            (void)VectorUtil::removeIf( outState._subLevels, []( const SavedSubLevel& saved )
+            { return saved._scenePath.empty(); } );
+            return true;
         }
-        (void)VectorUtil::removeIf( outState._subLevels, []( const SavedSubLevel& saved )
-        { return saved._scenePath.empty(); } );
-        return true;
+        if ( pData == nullptr )
+            return false;
+        SW_LOG_ERROR_ID( "SceneSubLevels.SaveCorrupted", "Save game sub-levels could not be read - the save is not used" );
+        return false;
     }
 
     void SceneSubLevelSubsystem::applySaveState( Scene& scene, SaveState state )

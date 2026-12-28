@@ -698,7 +698,7 @@ namespace sw
         // 루트 칸(판 · 부모 · 이름)은 저작 문서와 펼친 짝이 같다 — 두 루트에 같은 글을 적는다.
         const auto writeRootHeader = [this]( const XMLNode& node )
         {
-            node.setAttribute( "formatVersion", static_cast<uint32>( PrefabAsset::kAssetType._formatVersion ) );
+            AssetXMLFormat::writeXMLVersion( node, PrefabAsset::kAssetType._formatVersion );
             if ( _basePath.empty() == false )
                 node.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
             XMLFields::writeProperties( node, PrefabRootParams{ _name } );

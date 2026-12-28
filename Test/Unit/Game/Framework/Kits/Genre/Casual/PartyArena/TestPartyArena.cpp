@@ -15,7 +15,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
@@ -207,12 +206,12 @@ namespace
         }
 
         /** @brief 첫 사람 머리의 자리입니다. 리플렉션 본문(머리 · 판 걸음 수 · 고정 걸음 타이머 · 경기) 뒤 사람 수(4) 다음이다. */
-        size_t computeFirstPlayer() const { return StateIOTestUtil::computeReflectedBytes( _arena ) + sizeof( uint32 ); }
+        size_t computeFirstPlayer() const { return StateBytesTestUtil::computeReflectedBytes( _arena ) + sizeof( uint32 ); }
 
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> byteList = StateIOTestUtil::computeStateBytes( _arena );
+            vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( _arena );
             Memory::copy( byteList.data() + offset, &value, sizeof( T ) );
             return readInFreshArena( byteList );
         }
@@ -494,7 +493,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
     SW_EXPECT_EQUAL( 1, scores[0] );
     SW_EXPECT_EQUAL( 0, scores[1] );
     SW_EXPECT_EQUAL( 1, _arena.getMatch().findParticipant( 1 )->_deaths );
-    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
+    SW_EXPECT_TRUE( readInFreshArena( StateBytesTestUtil::computeStateBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
 
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::Respawned, 1, 40 ) );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Air );
@@ -538,13 +537,13 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     const TrampolineStepCount endStep = getStepCount( _arena );
     step( 5 );
     SW_EXPECT_TRUE( endStep == getStepCount( _arena ) );
-    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );
+    SW_EXPECT_TRUE( readInFreshArena( StateBytesTestUtil::computeStateBytes( _arena ) ) );
 
     SW_REQUIRE_TRUE( open( Duration::fromSeconds( 0.1 ), 0 ) );
     step( 7 );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
     SW_EXPECT_FALSE( _arena.getMatch().getWinningTeam().has_value() );                  // 동점
-    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) ); // 저장 바이트의 -1 이 무승부로 읽힌다
+    SW_EXPECT_TRUE( readInFreshArena( StateBytesTestUtil::computeStateBytes( _arena ) ) ); // 저장 바이트의 -1 이 무승부로 읽힌다
 
     TrampolineArena waiting;
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
@@ -726,19 +725,19 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
     SW_REQUIRE_NOT_NULL( _arena.findItemSpawner() );
     SW_EXPECT_FALSE( _arena.findItemSpawner()->getInstances().empty() );
 
-    const vector<uint8> savedList = StateIOTestUtil::computeStateBytes( _arena );
+    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( _arena );
     TrampolineArena     restored;
     SW_REQUIRE_TRUE( restored.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
     Archive reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( restored ) == savedList );
 
     for ( int32 index = 0; index < 60; ++index )
     {
         restored.step();
     }
     step( 60 );
-    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( restored ) == StateIOTestUtil::computeStateBytes( _arena ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( restored ) == StateBytesTestUtil::computeStateBytes( _arena ) );
 
     TrampolineArena three;
     SW_REQUIRE_TRUE( three.initialize( _settings, 3, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
@@ -757,7 +756,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 SW_TEST_CASE_F( PartyArenaRulesTest, CraftedBytesAreRefused )
 {
     SW_REQUIRE_TRUE( open() );
-    SW_REQUIRE_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );
+    SW_REQUIRE_TRUE( readInFreshArena( StateBytesTestUtil::computeStateBytes( _arena ) ) );
     const size_t head = computeFirstPlayer();
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, -1 ) );
     SW_EXPECT_FALSE( readPatched<int32>( head + kPartyFieldCombo, _settings._maxCombo + 1 ) );

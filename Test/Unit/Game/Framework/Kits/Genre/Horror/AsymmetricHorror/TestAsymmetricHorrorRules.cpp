@@ -15,7 +15,6 @@
 #include "Framework/TestStateSamples.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorRules )
@@ -106,7 +105,7 @@ namespace
             Archive matchBytes;
             match.getMatch().writeState( matchBytes );
             // 안쪽 반사 구조체(살인마)는 머리 없이 실린다.
-            const size_t killerBytes = StateIOTestUtil::computeReflectedBytes( match.getKiller() ) - StateIO::kReflectedHeaderBytes;
+            const size_t killerBytes = StateBytesTestUtil::computeReflectedBytes( match.getKiller() ) - StateIO::kReflectedHeaderBytes;
             // 살인마 id, 리플렉션 머리, 해치 자리(12) 다음이 완료 수다. 그 뒤 팀 둘 · 걸음(12) 깃발 여섯(6) 걸음 시계(4) 붕괴 남은 시간(4) 살인마가 리플렉션 칸이고,
             // 손 본문의 시작(1) 판 다음이 무대다. 생존자가 바이트의 끝이다.
             _completedAt = static_cast<size_t>( name.getSize() ) + StateIO::kReflectedHeaderBytes + sizeof( float3 );

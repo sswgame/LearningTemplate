@@ -13,7 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestKlondikeGameMode )
@@ -157,7 +157,7 @@ SW_TEST_CASE_F( KlondikeGameModeTest, StateRoundTripsToTheSameDeal )
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_TRUE( _pGameMode->drawStock() );
     SW_EXPECT_TRUE( _pGameMode->drawStock() );
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->drawStock() );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( kDealtStock - 2, *_pGameMode->findStockCount() );

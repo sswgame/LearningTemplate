@@ -18,6 +18,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestItemWorkshop )
 
@@ -646,9 +647,7 @@ SW_TEST_CASE( ItemWorkshopTest, StateRefusesQualityOnAnEmptySocket )
         piece._socketedList.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
         Inventory original{ items, 1 };
         (void)original.addStack( piece ); // 개체 상태가 있는 조각은 빈 칸에 그대로 놓인다
-        Archive written;
-        original.writeState( written );
-        return vector<uint8>( written.getData(), written.getData() + written.getSize() );
+        return StateBytesTestUtil::computeStateBytes( original );
     };
     const vector<uint8> refused = writeWithEmptySocketQuality( 3 );
     const vector<uint8> plain   = writeWithEmptySocketQuality( 0 );

@@ -479,7 +479,7 @@ namespace sw
             SW_LOG_ERROR_ID( "BossRaid.SnapshotTooLarge", "[BossRaid] 판 상태 %# 바이트를 스냅샷(상한 %#)에 싣지 못했다", archive.getSize(), BossRaidSnapshot::kMaxStateBytes );
             return false;
         }
-        outSnapshot._stateBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        archive.writeData( outSnapshot._stateBytes );
         outSnapshot._bPreparing = isPreparing() ? SW_TRUE : SW_FALSE;
         outSnapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
         return true;

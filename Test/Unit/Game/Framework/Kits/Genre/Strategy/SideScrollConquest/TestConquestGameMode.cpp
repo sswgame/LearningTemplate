@@ -13,7 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestConquestGameMode )
@@ -121,7 +121,7 @@ SW_TEST_CASE_F( ConquestGameModeTest, CommandsTrainAndMoveAndTheStateRoundTrips 
     const float32 x = _pGameMode->getCommanderX();
     SW_EXPECT_TRUE( x > 4.0f );
 
-    vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
+    vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     advance( 60 );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( x, _pGameMode->getCommanderX(), 1.0e-4f );

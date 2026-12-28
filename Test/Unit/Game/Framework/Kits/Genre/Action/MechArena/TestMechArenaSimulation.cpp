@@ -11,7 +11,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMechArenaSimulation )
@@ -220,7 +219,7 @@ namespace
                 StateIO::writeName( prefix, pSkill->_id );
             }
             prefix << first._spawnPosition;
-            return StateIOTestUtil::computeReflectedBytes( *_world ) + static_cast<size_t>( prefix.getSize() );
+            return StateBytesTestUtil::computeReflectedBytes( *_world ) + static_cast<size_t>( prefix.getSize() );
         }
 
         /** @brief 0 번 조종사의 록온 대상이 상태 바이트에서 시작하는 자리입니다. 스킬 없는 조종사만 됩니다. */
@@ -249,7 +248,7 @@ namespace
         template <typename T>
         bool readPatched( size_t offset, T value )
         {
-            vector<uint8> byteList = StateIOTestUtil::computeStateBytes( *_world );
+            vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( *_world );
             Memory::copy( byteList.data() + offset, &value, sizeof( T ) );
             return readInFreshWorld( byteList );
         }
@@ -752,7 +751,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MechSwapWaitsForTheNextSortie )
     SW_EXPECT_EQUAL( _mechs.findMechIndex( hashed_string( "sniper" ) ).value(), snapshot._pilots[0]._mechIndex );
     SW_EXPECT_EQUAL( 0, snapshot._pilots[0]._magazineAmmo );
 
-    const vector<uint8> savedList = StateIOTestUtil::computeStateBytes( *_world );
+    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
     SW_EXPECT_TRUE( readInFreshWorld( savedList ) ); // 교체를 기다리는 상태도 읽힌다
 
     step( 12 );
@@ -878,19 +877,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     step( 1 );
     SW_REQUIRE_TRUE( pilot( 0 )._comboStage == 0 );
 
-    const vector<uint8> savedList = StateIOTestUtil::computeStateBytes( *_world );
+    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
     optional<MechArenaSimulation> restored = makeWorld( _settings );
     SW_REQUIRE_TRUE( restored.has_value() );
     Archive reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored->readState( reading ) );
-    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( *restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == savedList );
 
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         restored->update( GameSeconds{ kMechStep } );
     }
     step( 30 );
-    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( *restored ) == StateIOTestUtil::computeStateBytes( *_world ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == StateBytesTestUtil::computeStateBytes( *_world ) );
 
     // 근접 중에 판이 끝난다.
     _world->setInput( 0, MechInput{} );
@@ -901,7 +900,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     kill( 0, 1 );
     step( 1 );
     SW_REQUIRE_TRUE( _world->isMatchEnded() );
-    SW_EXPECT_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( *_world ) ) );
+    SW_EXPECT_TRUE( readInFreshWorld( StateBytesTestUtil::computeStateBytes( *_world ) ) );
 }
 
 /**
@@ -912,14 +911,14 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     step( 1 );
-    const vector<uint8> savedList = StateIOTestUtil::computeStateBytes( *_world );
+    const vector<uint8> savedList = StateBytesTestUtil::computeStateBytes( *_world );
     MechArenaRules      other     = _settings;
     other._seed                   = _settings._seed + 1u;
     optional<MechArenaSimulation> restored = makeWorld( other );
     SW_REQUIRE_TRUE( restored.has_value() );
     Archive reading( savedList.data(), savedList.size() );
     SW_REQUIRE_TRUE( restored->readState( reading ) );
-    SW_EXPECT_TRUE( StateIOTestUtil::computeStateBytes( *restored ) == savedList );
+    SW_EXPECT_TRUE( StateBytesTestUtil::computeStateBytes( *restored ) == savedList );
 }
 
 /**
@@ -929,7 +928,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedHeadIsRefused )
 {
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     const size_t        head     = computePilotHead();
-    const vector<uint8> byteList = StateIOTestUtil::computeStateBytes( *_world );
+    const vector<uint8> byteList = StateBytesTestUtil::computeStateBytes( *_world );
     SW_REQUIRE_TRUE( readInFreshWorld( byteList ) );
 
     Archive cut( byteList.data(), byteList.size() / 2 );
@@ -965,7 +964,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedMeleeStateIsRefused )
     _world->setInput( 0, melee );
     step( 1 );
     SW_REQUIRE_EQUAL( 2, pilot( 0 )._meleeSlot );
-    SW_EXPECT_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( *_world ) ) );
+    SW_EXPECT_TRUE( readInFreshWorld( StateBytesTestUtil::computeStateBytes( *_world ) ) );
     const size_t headMelee = computePilotHead();
     SW_EXPECT_FALSE( readPatched<int32>( headMelee + kMechFieldMeleeSlot, 99 ) ); // 무기 밖
     SW_EXPECT_FALSE( readPatched<int32>( headMelee + kMechFieldMeleeSlot, 0 ) );  // 주무기 슬롯
@@ -1003,8 +1002,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, CraftedProjectileIsRefused )
     _world->setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
-    const size_t projectile = StateIOTestUtil::computeReflectedBytes( *_world ) - kMechProjectileSize; // 탄은 반사 본문의 끝 칸이다
-    SW_REQUIRE_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( *_world ) ) );
+    const size_t projectile = StateBytesTestUtil::computeReflectedBytes( *_world ) - kMechProjectileSize; // 탄은 반사 본문의 끝 칸이다
+    SW_REQUIRE_TRUE( readInFreshWorld( StateBytesTestUtil::computeStateBytes( *_world ) ) );
     SW_EXPECT_FALSE( readPatched<float3>( projectile + kMechProjectileVelocity, float3{} ) ); // 날지 않는 탄
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, 0.0f ) );
     SW_EXPECT_FALSE( readPatched<float32>( projectile + kMechProjectileRange, -1.0f ) );

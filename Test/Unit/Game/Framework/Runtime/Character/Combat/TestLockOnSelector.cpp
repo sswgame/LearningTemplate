@@ -6,7 +6,7 @@
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLockOnSelector )
 
@@ -137,8 +137,8 @@ SW_TEST_CASE( LockOnSelectorTest, StateRoundTrips )
     SW_EXPECT_EQUAL( uint64( 1 ), restored.getTarget() );
     SW_EXPECT_FALSE( restored.update( kEye, { makeCandidate( 1, 0.0f, 5.0f, 0.0f, SW_FALSE ) }, 0.2f ) ); // 숨은 시간을 이어 간다
 
-    vector<uint8> brokenList = StateIOTestUtil::computeStateBytes( selector ); // 마지막 칸(숨은 시간)을 음수로 덮는다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( brokenList, brokenList.size() - sizeof( float32 ), -1.0f ) );
+    vector<uint8> brokenList = StateBytesTestUtil::computeStateBytes( selector ); // 마지막 칸(숨은 시간)을 음수로 덮는다
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( brokenList, brokenList.size() - sizeof( float32 ), -1.0f ) );
     Archive brokenReading( brokenList.data(), brokenList.size() );
     SW_EXPECT_FALSE( selector.readState( brokenReading ) );
     SW_EXPECT_EQUAL( uint64( 1 ), selector.getTarget() );

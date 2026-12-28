@@ -29,12 +29,11 @@ namespace sw::editor
         if ( pStore == nullptr || pStore->take( ObjectClipboardSubsystemInternal::kStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
         Archive archive( bytes.data(), bytes.size() );
-        uint32  count{ 0 };
         // 항목 하나는 적어도 글 넷의 길이 · id · 프리팹의 판 · 뿌리 표시다.
         constexpr uint32 kMinEntryBytes = sizeof( uint32 ) * 4 + sizeof( uint64 ) * 2 + sizeof( uint8 );
         if ( archive.validateFormatHeader( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
             return SubsystemInitResult::Succeeded;
-        count = archive.readCount( kMinEntryBytes );
+        const uint32 count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
             return SubsystemInitResult::Succeeded;
         vector<ObjectClipboardEntry> entries( count );

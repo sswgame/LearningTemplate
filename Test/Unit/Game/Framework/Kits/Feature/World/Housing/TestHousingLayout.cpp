@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Engine/Base/WorldOrigin.h"
 
 SW_TEST_FILE_BEGIN( TestHousingLayout )
@@ -105,9 +106,7 @@ namespace
 
         static vector<uint8> save( const HousingLayout& layout )
         {
-            Archive archive;
-            layout.writeState( archive );
-            return vector<uint8>( archive.getData(), archive.getData() + archive.getSize() );
+            return StateBytesTestUtil::computeStateBytes( layout );
         }
 
         static bool load( HousingLayout& layout, const vector<uint8>& bytes )

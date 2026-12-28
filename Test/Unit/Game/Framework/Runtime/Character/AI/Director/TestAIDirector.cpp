@@ -14,7 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 #include <limits>
 
@@ -82,9 +82,7 @@ namespace
 
         static vector<uint8> save( const AIDirector& director )
         {
-            Archive archive;
-            director.writeState( archive );
-            return vector<uint8>( archive.getData(), archive.getData() + archive.getSize() );
+            return StateBytesTestUtil::computeStateBytes( director );
         }
     };
 
@@ -442,27 +440,27 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     model.initialize( &def );
 
     // 모델은 리플렉션 본문뿐이다 — 끝이 스트레스, 평온 시간(optional — 원소 수 uint32 뒤 원소, 싸운 적 없는 모델은 0 개)이다(신호 목록이 앞에 있어 끝에서 센다).
-    const vector<uint8> models  = StateIOTestUtil::computeStateBytes( model );
+    const vector<uint8> models  = StateBytesTestUtil::computeStateBytes( model );
     const size_t        calmAt     = models.size() - sizeof( uint32 );
     const size_t        stressAt   = calmAt - sizeof( float32 );
     vector<uint8>       stresses = models; // 스트레스 2 — 상한 1 을 넘는다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( stresses, stressAt, 2.0f ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( stresses, stressAt, 2.0f ) );
     Archive reading( stresses.data(), stresses.size() );
     SW_EXPECT_FALSE( model.readState( reading ) );
 
     vector<uint8> calmList = models; // 평온 시간 하나를 붙이고 그 값을 음수로 둔다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmList, calmAt, uint32{ 1 } ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( calmList, calmAt, uint32{ 1 } ) );
     calmList.resize( calmList.size() + sizeof( float32 ) );
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmList, models.size(), -1.0f ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( calmList, models.size(), -1.0f ) );
     Archive readingCalm( calmList.data(), calmList.size() );
     SW_EXPECT_FALSE( model.readState( readingCalm ) );
     // 같은 자리에 범위 안 값을 두면 읽힌다. 자리를 잘못 짚어 다른 칸을 깨서 거절된 것이 아님을 보인다
     vector<uint8> stressOkList = models;
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( stressOkList, stressAt, 0.5f ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( stressOkList, stressAt, 0.5f ) );
     Archive readingStressOk( stressOkList.data(), stressOkList.size() );
     SW_EXPECT_TRUE( model.readState( readingStressOk ) );
     vector<uint8> calmOkList = calmList;
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( calmOkList, models.size(), 1.0f ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( calmOkList, models.size(), 1.0f ) );
     Archive readingCalmOk( calmOkList.data(), calmOkList.size() );
     SW_EXPECT_TRUE( model.readState( readingCalmOk ) );
     SW_EXPECT_TRUE( model.getCalmSeconds().has_value() );
@@ -472,14 +470,14 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
 
     // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
     vector<uint8> fixtures = DirectorFixture::save( fixture._director );
-    SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( fixture._director ), fixtures.size() );
+    SW_REQUIRE_EQUAL( StateBytesTestUtil::computeReflectedBytes( fixture._director ), fixtures.size() );
     const size_t  cycleAt     = fixtures.size() - sizeof( int32 ) * 2;
     vector<uint8> cycleOkList = fixtures; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( cycleOkList, cycleAt, int32{ 0 } ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( cycleOkList, cycleAt, int32{ 0 } ) );
     DirectorFixture targetOk;
     Archive     fixtureOk( cycleOkList.data(), cycleOkList.size() );
     SW_EXPECT_TRUE( targetOk._director.readState( fixtureOk ) );
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( fixtures, cycleAt, int32{ -1 } ) );
+    SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( fixtures, cycleAt, int32{ -1 } ) );
     DirectorFixture target;
     Archive     brokenArchive( fixtures.data(), fixtures.size() );
     SW_EXPECT_FALSE( target._director.readState( brokenArchive ) );

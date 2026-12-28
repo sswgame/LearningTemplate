@@ -453,7 +453,7 @@ namespace sw
         StateIO::writeName( archive, info._label );
         if ( archive.isError() )
             return false;
-        outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        archive.writeData( outBytes );
         return true;
     }
 

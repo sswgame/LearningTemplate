@@ -66,9 +66,7 @@ namespace sw::test
         /** @brief 플랫폼 클라우드 파일 @p fileName 이 저장소에서 놓인 경로입니다. */
         [[nodiscard]] AbsolutePath makeCloudPath( const utf8* fileName ) const
         {
-            string slot( LocalPlatformServices::kCloudSlotPrefix );
-            slot.append( fileName );
-            return FileLocalStoreBackend{ _root }.makeSlotPath( slot );
+            return FileLocalStoreBackend{ _root }.makeSlotPath( LocalPlatformServices::makeCloudSlotName( fileName ) );
         }
     };
 
