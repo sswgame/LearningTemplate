@@ -111,19 +111,6 @@ namespace sw
                 }
             }
 
-            /** @brief 이름이 정확히 같은 첫 자식 원소입니다. 없으면 무효 노드입니다. */
-            static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
-            {
-                if ( parent.isValid() == false )
-                    return {};
-                for ( const XMLNode child : parent.children() )
-                {
-                    if ( child.isElement() && child.isNamed( pName ) )
-                        return child;
-                }
-                return {};
-            }
-
             /** @brief 첫 자식 원소입니다(`<Override>` · `<Add>` 가 싼 컴포넌트 원소). */
             static XMLNode findFirstElement( const XMLNode& parent )
             {
@@ -173,15 +160,19 @@ namespace sw
                 { return component.isKey( key ) && component._node.isNamed( pTypeName ); } );
             }
 
+            /** @brief 키가 @p key 인 컴포넌트가 @p components 에 있으면 true 입니다(타입은 보지 않는다). */
+            static bool containsKey( const vector<KeyedComponentNode>& components, string_view key )
+            {
+                return ContainerUtil::containsIf( components, [key]( const KeyedComponentNode& component )
+                { return component.isKey( key ); } );
+            }
+
             /** @brief `<Override>` · `<Remove>` 항목 @p entry 가 가리키는 컴포넌트가 @p components 에 있으면 true 입니다(`<Override>` 는 타입도 같아야 한다). */
             static bool hasTarget( vector<KeyedComponentNode>& components, const XMLNode& entry )
             {
                 const string_view key = entry.getAttributeText( kKey );
                 if ( entry.isNamed( kRemove ) )
-                {
-                    return VectorUtil::findIf( components, [key]( const KeyedComponentNode& component )
-                    { return component.isKey( key ); } ) != nullptr;
-                }
+                    return containsKey( components, key );
                 const XMLNode partial = findFirstElement( entry );
                 return partial.isValid() && findComponent( components, key, partial.getName() ) != nullptr;
             }
@@ -246,23 +237,22 @@ namespace sw
                         continue;
                     if ( bRoot && isRootOnlyField( child.getName() ) )
                         continue;
-                    const XMLNode baseChild = findChildElement( base, child.getName() );
+                    const XMLNode baseChild = base.findChild( child.getName() );
                     if ( baseChild.isValid() == false || baseChild.toString() != child.toString() )
                         outChildren.push_back( child );
                 }
             }
 
-            /** @brief 모은 속성 · 자식만 든 원소 하나를 @p parent 아래에 씁니다. */
-            static void appendPartial( XMLNode parent, const utf8* pName, const vector<XMLAttribute>& attributes, const vector<XMLNode>& childList )
+            /** @brief 모은 속성 · 자식 원소를 @p target 에 씁니다. */
+            static void appendContent( XMLNode target, const vector<XMLAttribute>& attributes, const vector<XMLNode>& childList )
             {
-                XMLNode partial = parent.appendChild( pName );
                 for ( const XMLAttribute& attribute : attributes )
                 {
-                    partial.setAttribute( attribute.getName(), attribute.getValue() );
+                    target.setAttribute( attribute.getName(), attribute.getValue() );
                 }
                 for ( const XMLNode& child : childList )
                 {
-                    partial.appendClone( child );
+                    target.appendClone( child );
                 }
             }
 
@@ -300,14 +290,14 @@ namespace sw
                         bListWritten = true;
                         continue;
                     }
-                    const XMLNode replaced = findChildElement( partial, child.getName() );
+                    const XMLNode replaced = partial.findChild( child.getName() );
                     out.appendClone( replaced.isValid() ? replaced : child );
                 }
                 if ( partial.isValid() )
                 {
                     for ( const XMLNode child : partial.children() )
                     {
-                        if ( child.isElement() && findChildElement( base, child.getName() ).isValid() == false )
+                        if ( child.isElement() && base.findChild( child.getName() ).isValid() == false )
                             out.appendClone( child );
                     }
                 }
@@ -391,10 +381,8 @@ namespace sw
                         const utf8* pAfter = entry.findAttribute( kAfter );
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
                             continue;
-                        const bool    bFound = ContainerUtil::containsIf( bases, [pAfter]( const KeyedComponentNode& component )
-                        { return component.isKey( pAfter ); } );
-                        const XMLNode added  = findFirstElement( entry );
-                        if ( bFound || added.isValid() == false )
+                        const XMLNode added = findFirstElement( entry );
+                        if ( containsKey( bases, pAfter ) || added.isValid() == false )
                             continue;
                         SW_LOG_TRACE_ID( "PrefabOverrides.AddedComponentFollowsWhich", "Added component follows '%#', which the prefab no longer has - appended at the end", pAfter );
                         outList.appendClone( added );
@@ -453,9 +441,7 @@ namespace sw
                     }
                     for ( const string& removedKey : removedKeys )
                     {
-                        const bool bMatched = ContainerUtil::containsIf( bases, [&removedKey]( const KeyedComponentNode& component )
-                        { return component.isKey( removedKey ); } );
-                        if ( bMatched == false )
+                        if ( containsKey( bases, removedKey ) == false )
                             SW_LOG_TRACE_ID( "PrefabOverrides.RemovedPrefabComponentAlready", "Removed prefab component '%#' is already gone from the prefab", removedKey );
                     }
                 }
@@ -497,14 +483,14 @@ namespace sw
         PrefabOverridesInternal::collectDifferences( instanceRoot, baseRoot, true, attributes, childList );
         if ( attributes.empty() == false || childList.empty() == false )
         {
-            PrefabOverridesInternal::appendPartial( outRoot, PrefabOverridesInternal::kObject, attributes, childList );
+            PrefabOverridesInternal::appendContent( outRoot.appendChild( PrefabOverridesInternal::kObject ), attributes, childList );
             bAny = true;
         }
 
         vector<PrefabOverridesInternal::KeyedComponentNode> instances;
         vector<PrefabOverridesInternal::KeyedComponentNode> bases;
-        PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( instanceRoot, PrefabOverridesInternal::kComponentList ), instances );
-        PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( baseRoot, PrefabOverridesInternal::kComponentList ), bases );
+        PrefabOverridesInternal::collectComponents( instanceRoot.findChild( PrefabOverridesInternal::kComponentList ), instances );
+        PrefabOverridesInternal::collectComponents( baseRoot.findChild( PrefabOverridesInternal::kComponentList ), bases );
 
         // 짝: 키와 타입(원소 이름)이 같은 것. 짝이 없는 프리팹 컴포넌트는 지운 것, 짝이 없는 인스턴스 컴포넌트는 더한 것이다.
         for ( PrefabOverridesInternal::KeyedComponentNode& instanceComponent : instances )
@@ -535,7 +521,7 @@ namespace sw
                 continue;
             XMLNode entry = outRoot.appendChild( PrefabOverridesInternal::kOverride );
             entry.setAttribute( PrefabOverridesInternal::kKey, instanceComponent._key );
-            PrefabOverridesInternal::appendPartial( entry, instanceComponent._node.getName(), attributes, childList );
+            PrefabOverridesInternal::appendContent( entry.appendChild( instanceComponent._node.getName() ), attributes, childList );
             bAny = true;
         }
         // 더한 컴포넌트는 바로 앞의 물려받은 컴포넌트 키를 `after` 로 적는다(`makeInstanceState` 가 그 뒤에 넣는다). 앞에 물려받은 것이 없으면 적지 않는다(맨 앞).
@@ -568,7 +554,7 @@ namespace sw
         if ( loadedDoc.parse( loadedOverrideXML ) == false || baseDoc.parse( baseStateXML ) == false )
             return false;
         vector<PrefabOverridesInternal::KeyedComponentNode> bases;
-        PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( baseDoc.getRoot(), PrefabOverridesInternal::kComponentList ), bases );
+        PrefabOverridesInternal::collectComponents( baseDoc.getRoot().findChild( PrefabOverridesInternal::kComponentList ), bases );
         vector<XMLNode> unused;
         for ( const XMLNode entry : loadedDoc.getRoot( kRootName ).children() )
         {
@@ -614,7 +600,7 @@ namespace sw
             }
         }
 
-        const XMLNode                                             objectOverride = PrefabOverridesInternal::findChildElement( overrideRoot, PrefabOverridesInternal::kObject );
+        const XMLNode                                             objectOverride = overrideRoot.findChild( PrefabOverridesInternal::kObject );
         const PrefabOverridesInternal::ComponentListWriter        writers{ overrideRoot, instanceName };
         const PrefabOverridesInternal::ComponentListWriteFunction writeList =
             SW_DELEGATE_METHOD( PrefabOverridesInternal::ComponentListWriteFunction, &PrefabOverridesInternal::ComponentListWriter::write, &writers );
@@ -641,11 +627,10 @@ namespace sw
             return false;
         }
         vector<PrefabOverridesInternal::KeyedComponentNode> bases;
-        PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( baseDoc.getRoot(), PrefabOverridesInternal::kComponentList ), bases );
+        PrefabOverridesInternal::collectComponents( baseDoc.getRoot().findChild( PrefabOverridesInternal::kComponentList ), bases );
         const auto hasKey = [&bases]( const utf8* pKey )
         {
-            return pKey != nullptr && ContainerUtil::containsIf( bases, [pKey]( const PrefabOverridesInternal::KeyedComponentNode& component )
-            { return component.isKey( pKey ); } );
+            return pKey != nullptr && PrefabOverridesInternal::containsKey( bases, pKey );
         };
         const XMLNode overrideRoot = overrideDoc.getRoot( kRootName );
         bool          bAllFound    = true;
@@ -679,7 +664,7 @@ namespace sw
             return element.isValid() && ( element.hasAttribute( fieldText.c_str() ) || element.findChild( fieldText.c_str() ).isValid() );
         };
         if ( componentKey.empty() )
-            return hasField( PrefabOverridesInternal::findChildElement( root, PrefabOverridesInternal::kObject ) );
+            return hasField( root.findChild( PrefabOverridesInternal::kObject ) );
         for ( const XMLNode entry : root.children( PrefabOverridesInternal::kOverride ) )
         {
             if ( entry.getAttributeText( PrefabOverridesInternal::kKey ) == componentKey && hasField( PrefabOverridesInternal::findFirstElement( entry ) ) )
@@ -725,17 +710,10 @@ namespace sw
         vector<XMLAttribute> attributes;
         vector<XMLNode>      childList;
         PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, attributes, childList );
-        for ( const XMLAttribute& attribute : attributes )
-        {
-            outRoot.setAttribute( attribute.getName(), attribute.getValue() );
-        }
-        for ( const XMLNode& child : childList )
-        {
-            (void)outRoot.appendClone( child );
-        }
+        PrefabOverridesInternal::appendContent( outRoot, attributes, childList );
 
         const XMLNode                 outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
-        const XMLNode                 list    = PrefabOverridesInternal::findChildElement( stateRoot, PrefabOverridesInternal::kComponentList );
+        const XMLNode                 list    = stateRoot.findChild( PrefabOverridesInternal::kComponentList );
         unordered_map<string, string> defaultTextMap;
         for ( const XMLNode component : list.children() )
         {
@@ -751,7 +729,7 @@ namespace sw
             }
             XMLDocument   holderDoc;
             const XMLNode defaultElement = holderIt->second.empty() == false && holderDoc.parse( holderIt->second )
-                                             ? PrefabOverridesInternal::findChildElement( PrefabOverridesInternal::findChildElement( holderDoc.getRoot(), PrefabOverridesInternal::kComponentList ), component.getName() )
+                                             ? holderDoc.getRoot().findChild( PrefabOverridesInternal::kComponentList ).findChild( component.getName() )
                                              : XMLNode{};
             if ( defaultElement.isValid() == false )
             {
@@ -773,14 +751,7 @@ namespace sw
                 if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
                     element.setAttribute( required.c_str(), pValue );
             }
-            for ( const XMLAttribute& attribute : attributes )
-            {
-                element.setAttribute( attribute.getName(), attribute.getValue() );
-            }
-            for ( const XMLNode& child : childList )
-            {
-                (void)element.appendClone( child );
-            }
+            PrefabOverridesInternal::appendContent( element, attributes, childList );
         }
         outStateXML = outRoot.toString();
         return outStateXML.empty() == false;
@@ -831,7 +802,7 @@ namespace sw
         for ( const XMLNode entry : root.children( PrefabOverridesInternal::kPart ) )
         {
             const utf8*   pPath = entry.findAttribute( PrefabOverridesInternal::kPath );
-            const XMLNode body  = PrefabOverridesInternal::findChildElement( entry, kRootName );
+            const XMLNode body  = entry.findChild( kRootName );
             if ( StringUtil::isNullOrEmpty( pPath ) || body.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabOverrides.NestedPartOverrideNo", "A nested part override has no path or no <%#> body - nested part overrides are not read", kRootName );

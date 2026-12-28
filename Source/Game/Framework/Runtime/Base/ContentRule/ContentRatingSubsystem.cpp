@@ -312,13 +312,11 @@ namespace sw
 
     void ContentRatingSubsystem::save()
     {
-        _unsavedSeconds            = 0;
-        const string          text = _profile.serialize();
-        vector<uint8>         bytes( reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() );
+        _unsavedSeconds = 0;
         LocalStoreWriteParams params{};
         params._formatVersion = ContentRatingSubsystemInternal::kProfileVersion;
         params._seal          = LocalStoreSeal::Authenticated;
-        _saveSubscription     = _localStore.submitWrite( ContentRatingSubsystemInternal::kProfileSlot, std::move( bytes ), params,
+        _saveSubscription     = _localStore.submitWrite( ContentRatingSubsystemInternal::kProfileSlot, StringUtil::toBytes( _profile.serialize() ), params,
                                                          SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &ContentRatingSubsystem::onSaved, this ) );
     }
 

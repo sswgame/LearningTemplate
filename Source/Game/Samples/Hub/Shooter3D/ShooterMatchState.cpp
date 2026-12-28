@@ -51,7 +51,7 @@ namespace sw
             if ( bValid == false )
                 break;
         }
-        const bool bComplete = reader.hasFailed() == false && _seats.size() == seatCount && reader.getRemainingByteCount() == 0;
+        const bool bComplete = _seats.size() == seatCount && reader.isFullyRead();
         if ( bComplete == false )
             _seats.clear();
         return bComplete;

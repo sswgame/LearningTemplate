@@ -30,8 +30,7 @@ namespace sw
                 outResponse._statusCode = statusCode;
                 outResponse._headers.push_back( HTTPHeader{ "Content-Type", "text/html; charset=utf-8" } );
                 outResponse._headers.push_back( HTTPHeader{ "Cache-Control", "no-store" } );
-                const string_view page{ kDonePage };
-                outResponse._bodyBytes.assign( reinterpret_cast<const uint8*>( page.data() ), reinterpret_cast<const uint8*>( page.data() ) + page.size() );
+                StringUtil::assignBytes( outResponse._bodyBytes, kDonePage );
             }
         };
     } // namespace

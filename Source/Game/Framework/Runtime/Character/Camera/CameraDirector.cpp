@@ -363,7 +363,7 @@ namespace sw
             return;
         uint8      bHasPose   = _bHasPose;
         CameraPose outputPose = _outputPose;
-        io.value( bHasPose );
+        io.flag( bHasPose );
         Internal::serializePose( io, outputPose );
         uint32 layerCount = static_cast<uint32>( _layers.size() );
         io.count( Internal::kLayerMinBytes, layerCount );
@@ -377,7 +377,7 @@ namespace sw
         {
             hashed_string id = layer._def._id;
             io.value( id );
-            io.value( layer._bFrozen );
+            io.flag( layer._bFrozen );
             Internal::serializeBlend( io, layer._blend );
             io.value( layer._elapsed );
             io.value( layer._weight );
@@ -405,7 +405,7 @@ namespace sw
             return;
         _layers     = std::move( restoredLayers );
         _outputPose = std::move( outputPose );
-        _bHasPose   = bHasPose == SW_TRUE ? SW_TRUE : SW_FALSE;
+        _bHasPose   = bHasPose;
         _bCutQueued = SW_FALSE;
         _impulseListener.clear();
         _fieldOfViewKickListener.clear();

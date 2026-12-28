@@ -51,7 +51,7 @@ namespace sw
     void NPCGuild::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        io.value( _bMember );
+        io.flag( _bMember );
         io.value( _reputation );
         (void)io.validate( 0 <= _reputation );
     }

@@ -97,7 +97,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다(쿠킹 작업 @p desc 안에서 부른다). 씬 쿠킹과 같은 길(묶기 → 짓기 → 씬 오브젝트 오브젝트 모으기)이고 쓰기 함수는 읽기만 한다. */
+            /** @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다(쿠킹 작업 @p desc 안에서 부른다). 씬 쿠킹과 같은 길(묶기 → 짓기 → 씬 오브젝트 모으기)이고 쓰기 함수는 읽기만 한다. */
             CookOutputResult writeTransform( const SceneEngineSubsystems& services, const CookJobDesc& desc, const SceneCookProcessor& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 if ( _bTransformTried == false )

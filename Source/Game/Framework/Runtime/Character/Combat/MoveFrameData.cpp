@@ -271,8 +271,8 @@ namespace sw
         io.value( moveID );
         io.value( frame );
         io.value( hitstopRemaining );
-        io.value( bContact );
-        io.value( bBlocked );
+        io.flag( bContact );
+        io.flag( bBlocked );
         if ( io.isReading() && io.isOk() )
         {
             const MoveFrameData* pMove = pCatalog->find( moveID );

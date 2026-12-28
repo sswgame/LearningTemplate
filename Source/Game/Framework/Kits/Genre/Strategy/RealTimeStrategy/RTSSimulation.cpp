@@ -108,13 +108,13 @@ namespace sw
                 io.value( unit._cargoResource );
                 io.validate( unit._cargoResource.empty() || pCatalog->getRules().hasResource( unit._cargoResource ) );
                 io.enumValue( unit._gatherPhase );
-                io.value( unit._bAlive );
-                io.value( unit._bHasRally );
-                io.value( unit._bSupplyBlocked );
+                io.flag( unit._bAlive );
+                io.flag( unit._bHasRally );
+                io.flag( unit._bSupplyBlocked );
                 io.value( unit._charge );
                 io.enumValue( unit._stance );
                 io.value( unit._container );
-                io.value( unit._bOpen );
+                io.flag( unit._bOpen );
                 io.validate( unit._bAlive == SW_FALSE || unit._pDef != nullptr );
                 if ( io.isReading() )
                 {
@@ -131,8 +131,8 @@ namespace sw
                 io.value( player._supplyCap );
                 io.value( player._team );
                 io.value( player._lastUnderAttackAlert );
-                io.value( player._bDefeated );
-                io.value( player._bHadBuilding );
+                io.flag( player._bDefeated );
+                io.flag( player._bHadBuilding );
                 io.value( player._faction );
                 io.list( player._researches, sizeof( uint32 ), [&io, pCatalog]( hashed_string& researchID )
                 {
@@ -2592,11 +2592,11 @@ namespace sw
         io.value( stepTimer );
         io.value( stepCount );
         io.value( winningTeam );
-        io.value( bMatchOver );
+        io.flag( bMatchOver );
         if ( io.isWriting() || io.isOk() == false )
             return;
         const int32 teamCount = vision.getTeamCount();
-        io.validate( bMatchOver <= SW_TRUE && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) ) );
+        io.validate( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) );
         for ( const RTSPlayer& player : players )
         {
             io.validate( Internal::isPlayerValid( player, teamCount, stepCount ) );

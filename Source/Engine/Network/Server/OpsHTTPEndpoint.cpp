@@ -32,7 +32,7 @@ namespace sw
                 outResponse._headers[0]._value = string( contentType );
                 outResponse._headers[1]._name  = "Cache-Control";
                 outResponse._headers[1]._value = "no-store";
-                outResponse._bodyBytes.assign( reinterpret_cast<const uint8*>( body.data() ), reinterpret_cast<const uint8*>( body.data() ) + body.size() );
+                StringUtil::assignBytes( outResponse._bodyBytes, body );
             }
 
             /** @brief 요청의 `Authorization: Bearer <토큰>` 이 @p bearerToken 과 같으면 true 입니다(값 비교는 길이에만 시간이 든다). */

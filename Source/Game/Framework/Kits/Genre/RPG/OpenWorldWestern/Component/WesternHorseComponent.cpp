@@ -267,7 +267,7 @@ namespace sw
     {
         io.header( kStateFormat );
         uint8 bOpened = _horse.has_value() ? SW_TRUE : SW_FALSE;
-        io.value( bOpened );
+        io.flag( bOpened );
         if ( bOpened == SW_TRUE )
         {
             if ( io.validateFilled( _horse ) == false ) // 말을 연 뒤에 복원한다(`_restore`)

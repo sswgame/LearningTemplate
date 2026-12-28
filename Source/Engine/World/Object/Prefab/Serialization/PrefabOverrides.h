@@ -43,7 +43,7 @@ namespace sw
      *          - `<Add after="#0244d8c8807cd288"><TagComponent _localID="…" .../></Add>` — 인스턴스가 더한 컴포넌트(전체 상태). `after` 는 인스턴스 목록에서 바로 앞에 있던
      *            물려받은 컴포넌트의 키이고, 얹을 때 그 뒤에 들어갑니다. 앞에 물려받은 것이 없으면 `after` 가 없고 맨 앞에, 그 키가 프리팹에서 사라졌으면 끝에 붙습니다.
      *          - `<Part path="#<노드 id>/#<노드 id>"><PrefabOverrides>…</PrefabOverrides></Part>` — 인스턴스 안 중첩 부품에 덮어쓴 것(`PrefabPartOverride`). 루트 상태를 만드는
-     *            `makeInstanceState` 는 읽지 않고, 부품을 스폰하는 `PrefabCache::spawnNestedInstances` 가 읽습니다. 씬 씬 오브젝트와 프리팹의 중첩 노드가 같은 형식을 씁니다.
+     *            `makeInstanceState` 는 읽지 않고, 부품을 스폰하는 `PrefabCache::spawnNestedInstances` 가 읽습니다. 씬 오브젝트와 프리팹의 중첩 노드가 같은 형식을 씁니다.
      *
      *          키는 프리팹 쪽 컴포넌트의 지역 id 키(`#<16진>` — `ComponentStableKey`)입니다. 옛 순번 키(`이름#n`)는 오류로 남기고 받지 않습니다. 프리팹 컴포넌트의
      *          이름을 바꾼 인스턴스는 그 컴포넌트를 지우고 새로 더한 것으로 적힙니다(언리얼도 상속한 컴포넌트의 이름은 바꾸지 못한다).
@@ -53,7 +53,7 @@ namespace sw
     class SW_API PrefabOverrides
     {
     public:
-        /** @brief 씬 씬 오브젝트 안에서 덮어쓴 것을 담는 원소 이름입니다. */
+        /** @brief 씬 오브젝트 안에서 덮어쓴 것을 담는 원소 이름입니다. */
         static constexpr const utf8* kRootName = "PrefabOverrides";
 
         /**

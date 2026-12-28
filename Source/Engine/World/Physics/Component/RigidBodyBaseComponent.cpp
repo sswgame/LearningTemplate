@@ -611,14 +611,13 @@ namespace sw
             Rotation previousRotation = page._previousRotations[index];
             Vector   currentPosition  = page._currentPositions[index];
             Rotation currentRotation  = page._currentRotations[index];
-            io.value( bMovedLastStep );
-            io.value( bRestPoseWritten );
+            io.flag( bMovedLastStep );
+            io.flag( bRestPoseWritten );
             io.value( previousPosition );
             RigidBodyBaseComponentInternal::serializeRotation( io, previousRotation );
             io.value( currentPosition );
             RigidBodyBaseComponentInternal::serializeRotation( io, currentRotation );
-            const bool bFlagsInRange = bMovedLastStep <= SW_TRUE && bRestPoseWritten <= SW_TRUE;
-            if ( io.isWriting() || io.validate( bFlagsInRange ) == false )
+            if ( io.isWriting() || io.isOk() == false )
                 return;
             // 트랜스폼은 두 스텝 사이를 그린 값이고 `restoreFromBody` 는 두 자세를 마지막 스텝의 것 하나로 둔다 — 스텝이 없는 프레임의 `endFrame` 이 기록과 같은 두 끝을 보간하게 한다.
             page._previousPositions[index] = previousPosition;

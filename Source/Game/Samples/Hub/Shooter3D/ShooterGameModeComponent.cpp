@@ -220,7 +220,7 @@ namespace sw
         // 처치 수는 상태 칸이다(`GameModeComponent::serializeState`). 감독 유무는 지금 판과 대조만 하고 덮지 않아 손 본문에 남는다.
         uint8 bPacing = static_cast<uint8>( _bPacingReady );
         io.header( ShooterGameModeComponentInternal::kStateFormat );
-        io.value( bPacing );
+        io.flag( bPacing );
         if ( io.validate( bPacing != SW_TRUE || _bPacingReady != SW_FALSE ) == false )
             return;
         // 감독은 단계 · 웨이브 · 예산 · 산 스폰까지 잇는다.

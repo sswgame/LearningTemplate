@@ -15,6 +15,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportUtil.h"
@@ -151,7 +152,7 @@ namespace sw::editor
                 vector<uint8> rewrittenBytes;
                 if ( span._bGlb == false )
                 {
-                    rewrittenBytes.assign( reinterpret_cast<const uint8*>( json.data() ), reinterpret_cast<const uint8*>( json.data() ) + json.size() );
+                    StringUtil::assignBytes( rewrittenBytes, json );
                     return rewrittenBytes;
                 }
                 const size_t paddedJSONSize = ( json.size() + 3 ) & ~size_t{ 3 };

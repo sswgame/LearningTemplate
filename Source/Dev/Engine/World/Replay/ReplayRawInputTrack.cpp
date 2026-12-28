@@ -183,8 +183,8 @@ namespace sw
             ReplayRawInputFrame frame{};
             frame._deltaTime        = reader.readFloat32();
             const uint32 eventCount = reader.readUint32();
-            const bool   bRead      = chunk._tick == frames.size() && reader.hasFailed() == false && frame._deltaTime >= 0.0f &&
-                                      reader.readPodList( frame._rawEvents, eventCount ) && reader.getRemainingByteCount() == 0 &&
+            const bool   bRead      = chunk._tick == frames.size() && frame._deltaTime >= 0.0f &&
+                                      reader.readPodList( frame._rawEvents, eventCount ) && reader.isFullyRead() &&
                                       VectorUtil::allOf( frame._rawEvents, &ReplayRawInputTrackInternal::isPlayableEvent );
             if ( bRead == false )
             {
