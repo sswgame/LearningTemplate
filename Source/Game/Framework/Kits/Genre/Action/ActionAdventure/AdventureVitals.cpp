@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -45,6 +46,21 @@ namespace sw
                 return outCatalog.addNeed( magic ) && outCatalog.addNeed( stamina );
             }
         };
+
+        /** @brief 행동 하나가 쓰는 스태미나와, 다 썼을 때의 결과입니다. 소모 칸이 nullptr 이면 쓰지 않고 다시 찹니다. */
+        struct AdventureStaminaRow
+        {
+            float32 AdventureVitalsRules::* _pDrain;
+            AdventureStaminaResult          _exhausted;
+        };
+
+        constexpr EnumArray<AdventureStaminaAction, AdventureStaminaRow> kAdventureStaminaRows = EnumArray<AdventureStaminaAction, AdventureStaminaRow>::makeKeyed( {
+            {  AdventureStaminaAction::Idle,                         { nullptr, AdventureStaminaResult::Continue }},
+            { AdventureStaminaAction::Climb,  { &AdventureVitalsRules::_climbDrain, AdventureStaminaResult::Fall }},
+            {AdventureStaminaAction::Sprint, { &AdventureVitalsRules::_sprintDrain, AdventureStaminaResult::Stop }},
+            { AdventureStaminaAction::Glide,  { &AdventureVitalsRules::_glideDrain, AdventureStaminaResult::Fall }},
+            {  AdventureStaminaAction::Swim,  { &AdventureVitalsRules::_swimDrain, AdventureStaminaResult::Drown }},
+        } );
     } // namespace
 
     AdventureVitals::AdventureVitals()
@@ -131,60 +147,26 @@ namespace sw
 
     AdventureStaminaResult AdventureVitals::updateStamina( AdventureStaminaAction action, GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        float32       rate      = 0.0f;
-        switch ( action )
+        const float32              deltaTime = frameTime.count();
+        const AdventureStaminaRow& row       = kAdventureStaminaRows[action];
+        if ( row._pDrain == nullptr )
         {
-            case AdventureStaminaAction::Idle:
-            {
-                _needs.advance( _needCatalog, deltaTime, NeedEnvironment{} );
-                return AdventureStaminaResult::Continue;
-            }
-            case AdventureStaminaAction::Climb:
-            {
-                rate = _settings._climbDrain;
-                break;
-            }
-            case AdventureStaminaAction::Sprint:
-            {
-                rate = _settings._sprintDrain;
-                break;
-            }
-            case AdventureStaminaAction::Glide:
-            {
-                rate = _settings._glideDrain;
-                break;
-            }
-            case AdventureStaminaAction::Swim:
-            {
-                rate = _settings._swimDrain;
-                break;
-            }
+            _needs.advance( _needCatalog, deltaTime, NeedEnvironment{} );
+            return row._exhausted;
         }
+        const float32        rate      = _settings.*row._pDrain;
         const hashed_string& staminaID = AdventureVitalsInternal::getStaminaID();
         // 탈진한 동안은 깎지 않는다(회복 지연도 다시 세지 않는다).
         if ( _needs.isExhausted( staminaID ) == false )
             (void)_needs.addValue( _needCatalog, staminaID, -MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime ) );
         if ( _needs.isExhausted( staminaID ) == false )
             return AdventureStaminaResult::Continue;
-        switch ( action )
+        if ( row._exhausted == AdventureStaminaResult::Drown )
         {
-            case AdventureStaminaAction::Climb:
-            case AdventureStaminaAction::Glide:
-            {
-                return AdventureStaminaResult::Fall;
-            }
-            case AdventureStaminaAction::Swim:
-            {
-                (void)applyDamage( _settings._drownDamage ); // 죽었는지는 체력이 판단한다. 여기서는 빠졌다는 결과만 알린다
-                _needs.refill( _needCatalog, staminaID );    // 물가로 돌아가면 다시 헤엄칠 수 있다
-                return AdventureStaminaResult::Drown;
-            }
-            default:
-            {
-                return AdventureStaminaResult::Stop;
-            }
+            (void)applyDamage( _settings._drownDamage ); // 죽었는지는 체력이 판단한다. 여기서는 빠졌다는 결과만 알린다
+            _needs.refill( _needCatalog, staminaID );    // 물가로 돌아가면 다시 헤엄칠 수 있다
         }
+        return row._exhausted;
     }
 
     bool AdventureVitals::addStaminaVessel()
