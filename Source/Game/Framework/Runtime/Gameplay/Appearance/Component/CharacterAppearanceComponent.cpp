@@ -618,7 +618,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._number._x = value;
-        return applyCustomization( changed, CustomizationType::Slider );
+        return applyCustomization( changed, CustomizationValueType::Number );
     }
 
     bool CharacterAppearanceComponent::applyColorValue( const hashed_string& parameter, const float4& color )
@@ -626,7 +626,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._number    = color;
-        return applyCustomization( changed, CustomizationType::Color );
+        return applyCustomization( changed, CustomizationValueType::Color );
     }
 
     bool CharacterAppearanceComponent::applyOptionValue( const hashed_string& parameter, const hashed_string& option )
@@ -634,7 +634,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._option    = option;
-        return applyCustomization( changed, CustomizationType::Choice );
+        return applyCustomization( changed, CustomizationValueType::Option );
     }
 
     bool CharacterAppearanceComponent::placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees )
@@ -682,7 +682,7 @@ namespace sw
         return true;
     }
 
-    bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationType type )
+    bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationValueType valueType )
     {
         const utf8* const   pOwnerName = getOwnerName().c_str();
         AppearanceSelection selection;
@@ -696,8 +696,8 @@ namespace sw
         const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->getSchemas().findSchema( selection._schema ) : nullptr;
         const CustomizationParamDef*  pParam    = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
         // 고르기 · 부착은 값이 같은 모양(항목 이름)이다 — 항목이 스키마에 있어야 한다.
-        const bool bOption  = type == CustomizationType::Choice;
-        const bool bType    = pParam != nullptr && ( pParam->_type == type || ( bOption && pParam->_type == CustomizationType::Attachment ) );
+        const bool bOption  = valueType == CustomizationValueType::Option;
+        const bool bType    = pParam != nullptr && CustomizationTypeInfo::find( pParam->_type )._valueType == valueType;
         const bool bApplied = bType && ( bOption == false || pParam->findOption( value._option ) != nullptr ) && pSchema->applyValue( value, true, selection._customization );
         if ( bApplied == false )
         {

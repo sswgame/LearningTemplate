@@ -142,24 +142,25 @@ namespace sw
                 if ( pParam == nullptr )
                     return DevCommandFailure::makeFormat( "the item in '%#' has no customization parameter '%#'", arguments[1], arguments[2] );
                 CustomizationValue value;
-                value._parameter       = pParam->_name;
-                const size_t valueSize = arguments.size() - 3;
-                bool         bRead     = false;
-                if ( pParam->_type == CustomizationType::Slider )
-                {
-                    bRead = valueSize == 1 && StringUtil::parseFloat( arguments[3], value._number._x );
-                }
-                else if ( pParam->_type == CustomizationType::Color )
-                {
-                    value._number._w = 1.0f;
-                    bRead            = ( valueSize == 3 || valueSize == 4 ) && StringUtil::parseFloat( arguments[3], value._number._x ) &&
-                                       StringUtil::parseFloat( arguments[4], value._number._y ) && StringUtil::parseFloat( arguments[5], value._number._z ) &&
-                                       ( valueSize == 3 || StringUtil::parseFloat( arguments[6], value._number._w ) );
-                }
-                else
+                value._parameter                            = pParam->_name;
+                const size_t                      valueSize = arguments.size() - 3;
+                bool                              bRead     = false;
+                const CustomizationValueTypeInfo& valueType = CustomizationValueTypeInfo::find( pParam->_type );
+                if ( valueType._componentCount == 0 )
                 {
                     value._option = hashed_string( arguments[3] );
                     bRead         = valueSize == 1 && pParam->findOption( value._option ) != nullptr;
+                }
+                else
+                {
+                    bRead = static_cast<size_t>( valueType._requiredComponentCount ) <= valueSize && valueSize <= static_cast<size_t>( valueType._componentCount );
+                    for ( size_t index = 0; bRead && index < static_cast<size_t>( valueType._componentCount ); ++index )
+                    {
+                        if ( index < valueSize )
+                            bRead = StringUtil::parseFloat( arguments[3 + index], value._number.data()[index] );
+                        else
+                            value._number.data()[index] = 1.0f; // 적지 않은 알파
+                    }
                 }
                 const EquipmentResult result = bRead ? toResult( pEquipment->dyeItem( slot.view(), value._parameter.view(), value._option.view(), value._number._x, value._number._y, value._number._z,
                                                                                       value._number._w ) )

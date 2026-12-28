@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -22,33 +23,12 @@ namespace sw
     {
         struct AppearanceSelectionInternal
         {
-            static constexpr uint32 kMaxCount      = 1024; ///< 읽을 때의 개수 상한. 망가진 입력이나 악의적인 입력이 큰 할당을 일으키지 않게 한다
-            static constexpr int32  kTypeBits      = 2;
-            static constexpr int32  kColorBits     = 8;
+            static constexpr uint32 kMaxCount      = 1024;                                                                            ///< 읽을 때의 개수 상한. 망가진 입력이나 악의적인 입력이 큰 할당을 일으키지 않게 한다
+            static constexpr int32  kTypeBits      = static_cast<int32>( BitUtil::getBitWidth( kEnumCount<CustomizationType> - 1 ) ); ///< 값마다 싣는 매개변수 종류
             static constexpr int32  kDamageBits    = 8;
             static constexpr int32  kFineBits      = 16; ///< 피부 층 이동 · 크기 · 회전(`SkinLayerValue::encodeFine` 의 `unorm16`)
             static constexpr int32  kVersionBits   = 8;
             static constexpr uint32 kChecksumBytes = 4;
-
-            /**
-             * @brief @p entries 에서 이름의 저장 해시가 @p hash 인 이름입니다. 없으면 해시 자리 이름(`#1a2b3c4d`)입니다.
-             * @details 이름은 원소의 멤버 `Member` 이고, `Member` 를 주지 않으면 원소가 이름이다 — 정의 목록에서 이름 목록을 따로 만들지 않는다.
-             */
-            template <auto Member = nullptr, typename TList>
-            static hashed_string findByHash( uint32 hash, const TList& entries )
-            {
-                for ( const auto& entry : entries )
-                {
-                    const hashed_string* pName = nullptr;
-                    if constexpr ( std::is_null_pointer_v<decltype( Member )> )
-                        pName = &entry;
-                    else
-                        pName = &std::invoke( Member, entry );
-                    if ( CustomizationSchemaDef::toSavedHash( *pName ) == hash )
-                        return *pName;
-                }
-                return CustomizationSchemaDef::makeHashPlaceholder( hash );
-            }
 
             /** @brief 빈 이름이 아니면 더합니다. 중복은 다 모은 뒤 `VectorUtil::removeRepeated` 가 한 번 거른다(처음 나온 자리를 지킨다). */
             static void addName( vector<hashed_string>& inoutList, const hashed_string& name )
@@ -170,28 +150,7 @@ namespace sw
             {
                 writer.writeUint32( CustomizationSchemaDef::toSavedHash( param._name ) );
                 writer.writeBits( static_cast<uint32>( param._type ), kTypeBits );
-                switch ( param._type )
-                {
-                    case CustomizationType::Slider:
-                    {
-                        writer.writeFloat( value._number._x );
-                        break;
-                    }
-                    case CustomizationType::Color:
-                    {
-                        writeColorChannel( writer, value._number._x );
-                        writeColorChannel( writer, value._number._y );
-                        writeColorChannel( writer, value._number._z );
-                        writeColorChannel( writer, value._number._w );
-                        break;
-                    }
-                    case CustomizationType::Choice:
-                    case CustomizationType::Attachment:
-                    {
-                        writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) );
-                        break;
-                    }
-                }
+                CustomizationValueTypeInfo::find( param._type )._write( writer, value );
             }
 
             /** @brief 스키마 판과 @p params 의 값(@p upgraded 에 없으면 지금 기본값)을 씁니다. 스키마가 없으면 판 0 이고 값도 없다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다. */
@@ -238,9 +197,6 @@ namespace sw
                 writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), params );
             }
 
-            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( unorm8::fromFloat( value ).getRaw(), kColorBits ); }
-            static float32 readColorChannel( BitReader& reader ) { return CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) ); }
-
             /**
              * @brief 값 묶음 하나를 읽습니다. 값은 쓴 스키마 판 그대로다 — 지금 스키마가 모르는 이름 · 종류는 해시 자리 이름(`#1a2b3c4d`)으로 두어
              *        스키마 판 올림(`CustomizationSchemaDef::migrate` — 자리 이름도 옛 이름으로 맞춘다)이 옮길 수 있게 한다.
@@ -256,6 +212,8 @@ namespace sw
                     const uint32                 nameHash = reader.readUint32();
                     const CustomizationType      type     = static_cast<CustomizationType>( reader.readBits( kTypeBits ) );
                     const CustomizationParamDef* pParam   = nullptr;
+                    if ( static_cast<size_t>( type ) >= kEnumCount<CustomizationType> )
+                        return false; // 모르는 종류는 값의 길이를 몰라 뒤를 읽을 수 없다
                     if ( pSchema != nullptr )
                     {
                         for ( const CustomizationParamDef& param : pSchema->_parameterList )
@@ -266,31 +224,8 @@ namespace sw
                     }
                     CustomizationValue value;
                     value._parameter = pParam != nullptr ? pParam->_name : CustomizationSchemaDef::makeHashPlaceholder( nameHash );
-                    switch ( type )
-                    {
-                        case CustomizationType::Slider:
-                        {
-                            value._number._x = reader.readFiniteFloat();
-                            if ( reader.hasFailed() )
-                                return false;
-                            break;
-                        }
-                        case CustomizationType::Color:
-                        {
-                            value._number._x = readColorChannel( reader );
-                            value._number._y = readColorChannel( reader );
-                            value._number._z = readColorChannel( reader );
-                            value._number._w = readColorChannel( reader );
-                            break;
-                        }
-                        case CustomizationType::Choice:
-                        case CustomizationType::Attachment:
-                        {
-                            const uint32 optionHash = reader.readUint32();
-                            value._option           = pParam != nullptr ? findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_optionList ) : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
-                            break;
-                        }
-                    }
+                    if ( CustomizationValueTypeInfo::find( type )._read( reader, pParam, value ) == false )
+                        return false;
                     outValues.setValue( value );
                 }
                 if ( count > 0 )
@@ -553,27 +488,7 @@ namespace sw
                 return unexpected( AppearanceSelectionInternal::makeNotParameterError( value._parameter, selection._schema ) );
             CharacterAppearanceValueDef valueDef;
             valueDef._parameter = value._parameter;
-            switch ( pParam->_type )
-            {
-                case CustomizationType::Slider:
-                {
-                    valueDef._bHasNumber = SW_TRUE;
-                    valueDef._min        = value._number._x;
-                    valueDef._max        = value._number._x;
-                    break;
-                }
-                case CustomizationType::Color:
-                {
-                    valueDef._colorList.push_back( value._number );
-                    break;
-                }
-                case CustomizationType::Choice:
-                case CustomizationType::Attachment:
-                {
-                    valueDef._optionList.push_back( value._option );
-                    break;
-                }
-            }
+            CustomizationValueTypeInfo::find( pParam->_type )._storeInPreset( value, valueDef );
             outDef._valueList.push_back( valueDef );
         }
 
@@ -642,11 +557,11 @@ namespace sw
         for ( const SkinLayerValue& layer : selection._skinLayerList )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( layer._layer ) );
-            Internal::writeColorChannel( writer, layer._color._r );
-            Internal::writeColorChannel( writer, layer._color._g );
-            Internal::writeColorChannel( writer, layer._color._b );
-            Internal::writeColorChannel( writer, layer._color._a );
-            Internal::writeColorChannel( writer, layer._opacity );
+            CustomizationParamDef::writeColorChannel( writer, layer._color._r );
+            CustomizationParamDef::writeColorChannel( writer, layer._color._g );
+            CustomizationParamDef::writeColorChannel( writer, layer._color._b );
+            CustomizationParamDef::writeColorChannel( writer, layer._color._a );
+            CustomizationParamDef::writeColorChannel( writer, layer._opacity );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._x, 0.0f, 1.0f ), Internal::kFineBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._y, 0.0f, 1.0f ), Internal::kFineBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._scale._x, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale ), Internal::kFineBits );
@@ -674,18 +589,18 @@ namespace sw
         vector<hashed_string> bodyNames;
         Internal::collectBodyNames( database, bodyNames );
 
-        outSelection._basePresetID = Internal::findByHash<&CharacterAppearanceDef::_id>( reader.readUint32(), database.getPresets().getPresets() );
+        outSelection._basePresetID = CustomizationSchemaDef::findByHash<&CharacterAppearanceDef::_id>( reader.readUint32(), database.getPresets().getPresets() );
         outSelection._seed         = reader.readVarUint<uint32>();
-        outSelection._schema       = Internal::findByHash<&CustomizationSchemaDef::_id>( reader.readUint32(), database.getSchemas().getSchemas() );
-        outSelection._bodyType     = Internal::findByHash( reader.readUint32(), bodyNames );
-        outSelection._bodyShape    = Internal::findByHash( reader.readUint32(), bodyNames );
-        outSelection._face         = Internal::findByHash( reader.readUint32(), bodyNames );
+        outSelection._schema       = CustomizationSchemaDef::findByHash<&CustomizationSchemaDef::_id>( reader.readUint32(), database.getSchemas().getSchemas() );
+        outSelection._bodyType     = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
+        outSelection._bodyShape    = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
+        outSelection._face         = CustomizationSchemaDef::findByHash( reader.readUint32(), bodyNames );
         uint32 categoryCount       = 0;
         if ( Internal::readVarCount( reader, categoryCount ) == false )
             return false;
         for ( uint32 index = 0; index < categoryCount; ++index )
         {
-            outSelection._categories.push_back( Internal::findByHash( reader.readUint32(), categories ) );
+            outSelection._categories.push_back( CustomizationSchemaDef::findByHash( reader.readUint32(), categories ) );
         }
         if ( Internal::readValues( reader, database.getSchemas().findSchema( outSelection._schema ), outSelection._customization ) == false )
             return false;
@@ -697,23 +612,23 @@ namespace sw
         for ( uint32 index = 0; index < slotCount; ++index )
         {
             AppearanceSlotRequest request;
-            request._slot            = Internal::findByHash<&AppearanceSlotDef::_name>( reader.readUint32(), database.getSlotCatalog().getSlots() );
-            request._itemID          = Internal::findByHash<&ItemDef::_id>( reader.readUint32(), items );
-            request._visibleVisual   = Internal::findByHash<&ItemVisualDef::_id>( reader.readUint32(), database.getVisuals().getVisuals() );
+            request._slot            = CustomizationSchemaDef::findByHash<&AppearanceSlotDef::_name>( reader.readUint32(), database.getSlotCatalog().getSlots() );
+            request._itemID          = CustomizationSchemaDef::findByHash<&ItemDef::_id>( reader.readUint32(), items );
+            request._visibleVisual   = CustomizationSchemaDef::findByHash<&ItemVisualDef::_id>( reader.readUint32(), database.getVisuals().getVisuals() );
             const uint32 stateHash   = reader.readUint32();
             request._damage          = unorm8::fromRaw( static_cast<uint8>( reader.readBits( Internal::kDamageBits ) ) ).toFloat();
             request._bSuppressed     = reader.readBool() ? SW_TRUE : SW_FALSE;
             request._bHiddenByPlayer = reader.readBool() ? SW_TRUE : SW_FALSE;
             // 모르는 외형의 상태 · 부품은 해시 자리 이름으로 남는다.
             const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
-            request._state              = pShown != nullptr ? Internal::findByHash<&AppearanceStateDef::_name>( stateHash, pShown->_states ) : CustomizationSchemaDef::makeHashPlaceholder( stateHash );
+            request._state              = pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearanceStateDef::_name>( stateHash, pShown->_states ) : CustomizationSchemaDef::makeHashPlaceholder( stateHash );
             uint32 detachCount          = 0;
             if ( Internal::readVarCount( reader, detachCount ) == false )
                 return false;
             for ( uint32 detachIndex = 0; detachIndex < detachCount; ++detachIndex )
             {
                 const uint32 partHash = reader.readUint32();
-                request._detachedParts.push_back( pShown != nullptr ? Internal::findByHash<&AppearancePartDef::_name>( partHash, pShown->_parts ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
+                request._detachedParts.push_back( pShown != nullptr ? CustomizationSchemaDef::findByHash<&AppearancePartDef::_name>( partHash, pShown->_parts ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
             }
             if ( Internal::readValues( reader, database.findVisualSchema( pShown ), request._customization ) == false )
                 return false;
@@ -725,12 +640,12 @@ namespace sw
         for ( uint32 index = 0; index < layerCount; ++index )
         {
             SkinLayerValue layer;
-            layer._layer     = Internal::findByHash<&SkinLayerDef::_id>( reader.readUint32(), database.getSkinLayers().getLayers() );
-            layer._color._r  = Internal::readColorChannel( reader );
-            layer._color._g  = Internal::readColorChannel( reader );
-            layer._color._b  = Internal::readColorChannel( reader );
-            layer._color._a  = Internal::readColorChannel( reader );
-            layer._opacity   = Internal::readColorChannel( reader );
+            layer._layer     = CustomizationSchemaDef::findByHash<&SkinLayerDef::_id>( reader.readUint32(), database.getSkinLayers().getLayers() );
+            layer._color._r  = CustomizationParamDef::readColorChannel( reader );
+            layer._color._g  = CustomizationParamDef::readColorChannel( reader );
+            layer._color._b  = CustomizationParamDef::readColorChannel( reader );
+            layer._color._a  = CustomizationParamDef::readColorChannel( reader );
+            layer._opacity   = CustomizationParamDef::readColorChannel( reader );
             layer._offset._x = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );
             layer._offset._y = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );
             layer._scale._x  = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale );

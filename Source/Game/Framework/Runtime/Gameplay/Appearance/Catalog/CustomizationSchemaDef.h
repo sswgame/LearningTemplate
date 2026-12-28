@@ -22,8 +22,11 @@
 
 namespace sw
 {
+    class BitReader;
+    class BitWriter;
     class ValidationContext;
     struct AppearanceSectionDef;
+    struct CharacterAppearanceValueDef;
     class XMLNode;
     struct XMLSourceText;
 
@@ -35,6 +38,16 @@ namespace sw
         Color,      ///< rgba 값. 머티리얼 값, 마스크 염색 채널, 스프라이트 팔레트에 쓴다
         Choice,     ///< 항목 하나. 부품(외형), 메시 변형, 머티리얼 변형에 쓴다
         Attachment, ///< 항목 하나. 부품 소켓에 다는 것(총의 조준경, 검의 보석, 데칼)에 쓴다
+        Count
+    };
+
+    /** @brief 매개변수 값의 꼴입니다(`CustomizationValue` 의 어느 칸을 어떻게 쓰는지). */
+    enum class CustomizationValueType : uint8
+    {
+        Number = 0, ///< 수 하나(`_number._x`)
+        Color,      ///< rgba(`_number`)
+        Option,     ///< 항목 이름(`_option`)
+        Count
     };
 
     /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. */
@@ -245,7 +258,43 @@ namespace sw
         static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
     };
 
+    struct CustomizationParamDef;
     struct CustomizationSchemaDef;
+
+    /**
+     * @brief 매개변수 종류마다의 값 꼴과 읽기입니다. 종류를 더할 때는 열거자와 이 표의 줄 하나를 더합니다(외형에 거는 효과는 `ResolvedAppearance` 가 짓습니다).
+     */
+    struct SW_GAME_API CustomizationTypeInfo
+    {
+        CustomizationValueType _valueType;
+        bool                   _bNamesAsset; ///< 선택지가 프리팹 · 스프라이트를 가리킨다(아니면 외형 · 변형 · 목소리)
+        /** @brief 종류의 칸을 읽어 @p outParam 에 옮깁니다. 그 종류가 받지 않는 칸은 칸 읽기가 오류로 냅니다. */
+        void ( *_readParams )( const XMLNode& node, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source );
+
+        /** @brief @p type 의 줄입니다. */
+        static const CustomizationTypeInfo& find( CustomizationType type );
+    };
+
+    /** @brief 값 꼴마다의 싣기 · 기본값 · 격자 맞춤 · 프리셋 값입니다. */
+    struct SW_GAME_API CustomizationValueTypeInfo
+    {
+        int32 _componentCount;         ///< `_number` 에서 쓰는 성분 수. 항목 이름을 담는 꼴은 0
+        int32 _requiredComponentCount; ///< 글로 적을 때 꼭 적어야 하는 성분 수(빠진 뒤 성분은 1 — 색의 알파)
+        void ( *_write )( BitWriter& writer, const CustomizationValue& value );
+        /** @brief @p pParam 은 저장한 이름의 매개변수입니다(지금 스키마가 모르면 nullptr). 깨진 바이트면 false 입니다. */
+        bool ( *_read )( BitReader& reader, const CustomizationParamDef* pParam, CustomizationValue& outValue );
+        void ( *_makeDefault )( const CustomizationParamDef& param, CustomizationValue& outValue );
+        /** @brief 전송 격자(와 견본)에 맞춥니다. */
+        void ( *_snap )( const CustomizationParamDef& param, CustomizationValue& inoutValue );
+        /** @brief 프리셋 값의 범위 · 후보에서 시드로 골라 @p inoutValues 에 넣습니다. */
+        void ( *_pick )( const CharacterAppearanceValueDef& value, uint32 seed, CustomizationValueSet& inoutValues );
+        void ( *_storeInPreset )( const CustomizationValue& value, CharacterAppearanceValueDef& outValueDef );
+        /** @brief 프리셋 값이 이 꼴의 값을 담고 있으면 true 입니다. */
+        bool ( *_isPresetValueFit )( const CharacterAppearanceValueDef& value );
+
+        /** @brief @p type 의 값 꼴의 줄입니다. */
+        static const CustomizationValueTypeInfo& find( CustomizationType type );
+    };
 
     /** @brief 매개변수 하나입니다. */
     struct SW_GAME_API CustomizationParamDef
@@ -267,7 +316,7 @@ namespace sw
         CustomizationType                 _type{ CustomizationType::Slider };
 
         /** @brief 항목을 고르는 종류(`Choice` · `Attachment`)면 true 입니다. 값은 항목 이름이다. */
-        static bool                   isOptionType( CustomizationType type ) { return type == CustomizationType::Choice || type == CustomizationType::Attachment; }
+        static bool                   isOptionType( CustomizationType type ) { return CustomizationTypeInfo::find( type )._valueType == CustomizationValueType::Option; }
         const CustomizationOptionDef* findOption( const hashed_string& option ) const;
         /** @brief 이 매개변수의 기본값입니다. */
         CustomizationValue makeDefaultValue() const;
@@ -277,6 +326,9 @@ namespace sw
         float32 dequantizeSlider( uint32 step ) const;
         /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
         static float32 dequantizeColorChannel( uint32 step );
+        /** @brief 색 채널 하나를 8 비트 격자로 씁니다 · 읽습니다(공유 코드 · 세이브). */
+        static void    writeColorChannel( BitWriter& writer, float32 value );
+        static float32 readColorChannel( BitReader& reader );
         /** @brief 색 @p color 를 견본 목록 @p swatches 에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. 매개변수의 견본과 피부 층의 견본 묶음이 함께 쓴다. */
         static float4 snapToSwatch( const vector<float4>& swatches, const float4& color );
         /** @brief 이 매개변수가 켜져 있는지, 즉 조건이 모두 맞는지 판정합니다. @p normalizedValues 는 `CustomizationSchemaDef::normalize` 의 결과입니다. */
@@ -320,6 +372,25 @@ namespace sw
          * @details 자리 이름을 글로 다시 해시하면 읽고 쓸 때마다 다른 값이 되어, 잠시 없던 콘텐츠(아이템 · 외형)가 돌아와도 찾지 못한다.
          */
         static uint32 toSavedHash( const hashed_string& name );
+        /**
+         * @brief @p entries 에서 이름의 저장 해시가 @p hash 인 이름입니다. 없으면 해시 자리 이름(`#1a2b3c4d`)입니다.
+         * @details 이름은 원소의 멤버 `Member` 이고, `Member` 를 주지 않으면 원소가 이름이다 — 정의 목록에서 이름 목록을 따로 만들지 않는다.
+         */
+        template <auto Member = nullptr, typename TList>
+        static hashed_string findByHash( uint32 hash, const TList& entries )
+        {
+            for ( const auto& entry : entries )
+            {
+                const hashed_string* pName = nullptr;
+                if constexpr ( std::is_null_pointer_v<decltype( Member )> )
+                    pName = &entry;
+                else
+                    pName = &std::invoke( Member, entry );
+                if ( toSavedHash( *pName ) == hash )
+                    return *pName;
+            }
+            return makeHashPlaceholder( hash );
+        }
 
         const CustomizationParamDef* findParameter( const hashed_string& name ) const;
         /**

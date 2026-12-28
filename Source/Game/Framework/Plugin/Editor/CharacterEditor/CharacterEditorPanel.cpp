@@ -1298,9 +1298,9 @@ namespace sw::editor
             }
             const CustomizationValue* pValue = normalized.findValue( param._name );
             const ScopedEditorID      idScope( param._name.c_str() );
-            switch ( param._type )
+            switch ( CustomizationTypeInfo::find( param._type )._valueType )
             {
-                case CustomizationType::Slider:
+                case CustomizationValueType::Number:
                 {
                     float32 number = pValue != nullptr ? pValue->_number._x : param._default;
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
@@ -1312,7 +1312,7 @@ namespace sw::editor
                     bFirstSlider = false;
                     break;
                 }
-                case CustomizationType::Color:
+                case CustomizationValueType::Color:
                 {
                     const float4 current   = pValue != nullptr ? pValue->_number : param._defaultColor;
                     float32      colors[4] = { current._x, current._y, current._z, current._w };
@@ -1325,8 +1325,7 @@ namespace sw::editor
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     break;
                 }
-                case CustomizationType::Choice:
-                case CustomizationType::Attachment:
+                case CustomizationValueType::Option:
                 {
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
@@ -1337,6 +1336,10 @@ namespace sw::editor
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
                         }
                     }
+                    break;
+                }
+                case CustomizationValueType::Count:
+                {
                     break;
                 }
             }

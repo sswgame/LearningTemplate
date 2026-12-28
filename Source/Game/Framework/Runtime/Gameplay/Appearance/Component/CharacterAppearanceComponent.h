@@ -45,7 +45,7 @@ namespace sw
     struct ResolvedAppearance;
     struct ResolvedPart;
 
-    enum class CustomizationType : uint8; // Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h
+    enum class CustomizationValueType : uint8; // Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h
 
     struct CharacterAppearanceDef;
     struct CharacterAppearanceMeshBuild;
@@ -345,8 +345,8 @@ namespace sw
     private:
         friend class AppearanceReloadSystem; // 핫 리로드 대조(`updateReloadedAssets`)를 부른다
 
-        /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 종류가 @p type 가 아니면(고르기는 부착도 받는다) 알리고 false 입니다. */
-        [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationType type );
+        /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 값 꼴이 @p valueType 가 아니면 알리고 false 입니다. */
+        [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationValueType valueType );
 
     private:
         /** @brief 스폰한 부품 하나입니다. */
