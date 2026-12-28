@@ -135,7 +135,7 @@ namespace sw
         return true;
     }
 
-    void VelmoraEncounterGameModeComponent::applyTargeting( GameSeconds frameTime, const AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input )
+    void VelmoraEncounterGameModeComponent::applyTargeting( GameSeconds frameTime, AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input )
     {
         const float2 position = director.getPlayerPosition();
         const float2 move     = director.getCommandMove();
@@ -166,6 +166,9 @@ namespace sw
         (void)_targeting.update( eye, _lockCandidates, relativeMove, input._bDashPressed == SW_TRUE, frameTime );
         if ( bWasInvulnerable == false && _targeting.isInvulnerable() )
             _room.extendPlayerInvulnerable( _targetingRules._evadeInvulnerable ); // 회피가 막 시작됐다 — 룸이 이 무적으로 피해를 막는다
+        const float3 evade = _targeting.computeEvadeVelocity( eye, float3::fromHorizontal( aim ) ) * frameTime.count();
+        if ( evade._x != 0.0f || evade._z != 0.0f )
+            director.shovePlayer( float2{ evade._x, evade._z } );
         if ( _targeting.hasTarget() )
         {
             const float3 toTarget = _targeting.getTargetPosition() - eye;

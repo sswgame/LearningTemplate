@@ -168,7 +168,7 @@
 					                                   _bossDelayDuration="1">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _brokenDamageRatio="0.5" _warningRatio="0.25" />
-						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" />
+						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" _evadeSpeed="4" />
 					</VelmoraEncounterGameModeComponent>
 					<!-- 영웅 규칙(회수 무기 · 분노와 처형 · 듣기 · 동행 · 장치 · 수집품 · 제작). 무대는 북쪽 어스름 골짜기(duskhollow, x -10..10, z 8..28)다.
 					     대사의 화자 · 줄 id 는 번역표에 없는 글을 그대로 자막에 낸다. -->

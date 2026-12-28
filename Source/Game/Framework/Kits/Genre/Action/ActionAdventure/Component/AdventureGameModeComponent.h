@@ -148,7 +148,9 @@ namespace sw
         const AdventureDungeonCatalog* findDungeonCatalog() const { return _pDungeonCatalog.get(); }
         const float2&                  getPlayerPosition() const { return _playerPosition; }
         /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
-        const float2&   getCommandMove() const { return _commandMove; }
+        const float2& getCommandMove() const { return _commandMove; }
+        /** @brief 걷기 밖의 이동(주목 회피의 옆 뛰기 · 공중제비)을 벽 · 지역 판정을 지나 더합니다. 판이 열려 있지 않으면 아무것도 하지 않습니다. */
+        void            shovePlayer( const float2& offset );
         FacingDirection getFacing() const { return _facing; }
         FUNCTION( Watch = "Adventure.MapAreas", Tooltip = "Rooms of the area graph shown on the map" )
         int32 getDiscoveredAreaCount() const;
@@ -266,6 +268,8 @@ namespace sw
          * @return 바위 · 얼음 기둥에 막혀 그 자리면 true 입니다(기어오른다).
          */
         [[nodiscard]] bool movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
+        /** @brief 걷기와 같은 벽 · 지역 판정으로 @p offset 만큼 옮깁니다(보는 쪽은 그대로). `movePlayer` 와 같은 반환입니다. */
+        [[nodiscard]] bool movePlayerBy( const float2& offset, const AdventureRegionCatalog& regions, GameStateComponent& state );
         /** @brief 평면 자리 @p position 이 물(씬의 못 · 원소 격자의 물 칸)인지입니다. */
         bool isWaterAt( const float2& position ) const;
         /** @brief 플레이어를 @p position 에 내려놓습니다(시작 · 귀환 · 일어서기 · 불러온 판 옮기기). */

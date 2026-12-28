@@ -118,7 +118,7 @@ namespace sw
          * @brief 주목 버튼에 따라 대상을 쥐거나 놓고, 대상이 있으면 공격이 대상 쪽을 향하게 합니다(`input._facing`). 대시 누름이 옆 · 뒤 입력과 함께 오면 회피이고 그 무적을 룸에 더합니다.
          * @details 이동 입력은 대상 쪽이 앞인 틀(옆 = 대상을 도는 쪽, 뒤 = 멀어지는 쪽)로 옮겨 `AdventureTargeting::update` 에 준다. 걸음은 디렉터가 이미 걸었다.
          */
-        void applyTargeting( GameSeconds frameTime, const AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input );
+        void applyTargeting( GameSeconds frameTime, AdventureGameModeComponent& director, ActionCombatRoomFrameInput& input );
 
     private:
         PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1, Units = s )

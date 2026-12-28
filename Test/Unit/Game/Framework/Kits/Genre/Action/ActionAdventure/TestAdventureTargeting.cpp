@@ -45,6 +45,7 @@ namespace
             settings._backflipDuration  = sw::Duration::fromMilliseconds( 500 );
             settings._sideHopDuration   = sw::Duration::fromMilliseconds( 250 );
             settings._evadeInvulnerable = sw::Duration::fromMilliseconds( 250 );
+            settings._evadeSpeed        = 4.0f;
             targeting.initialize( settings );
         }
 
@@ -188,6 +189,23 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, targets ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
+}
+
+/**
+ * @brief [AdventureTargetingTest] 옆 뛰기는 대상을 도는 접선 쪽으로 몸을 옮기고, 회피가 아니면 옮기지 않는다
+ */
+SW_TEST_CASE( AdventureTargetingTest, SideHopMovesTangentToTheTarget )
+{
+    sw::AdventureTargeting targeting;
+    AdventureTargetingTestUtil::setUp( targeting );
+    const sw::vector<sw::LockOnCandidate> targets = AdventureTargetingTestUtil::makeFrontTarget();
+    SW_REQUIRE_TRUE( targeting.press( kEye, kForward, targets ) );
+    SW_EXPECT_NEAR( 0.0f, targeting.computeEvadeVelocity( kEye, kForward ).getLength(), 0.001f );
+
+    SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, targets, sw::float2{ 1.0f, 0.0f }, true ) == sw::AdventureTargetingState::SideHopRight );
+    const sw::float3 velocity = targeting.computeEvadeVelocity( kEye, kForward );
+    SW_EXPECT_NEAR( 4.0f, velocity._x, 0.001f );
+    SW_EXPECT_NEAR( 0.0f, velocity._z, 0.001f );
 }
 
 /**
