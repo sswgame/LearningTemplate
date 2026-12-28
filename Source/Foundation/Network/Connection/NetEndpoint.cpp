@@ -1884,6 +1884,7 @@ namespace sw
         counters._authenticationFailureCount = _authenticationFailureCount;
         counters._replayRejectedCount        = _replayRejectedCount;
         counters._connectedCount             = _slotTable.countConnected();
+        counters._occupiedCount              = _slotTable.countOccupied();
         return counters;
     }
 

@@ -157,8 +157,10 @@ namespace sw
          *          그래서 열기 · 닫기 · 주소 바꾸기가 주소별 수를 맞춘다(`StreamConnectionTable::_remoteCountMap` 와 같다).
          */
         int32 countLiveFromRemote( const NetAddress& remote ) const;
+        /** @brief 빈 슬롯이 아닌 슬롯 수입니다 — 살아 있는 것과, 닫혔지만 게임 스레드가 끊김 사건을 꺼내지 않아 붙잡아 둔 것(`countReleasePending`). */
+        int32 countOccupied() const { return getCount() - static_cast<int32>( _freeSlotSet.size() ); }
         /** @brief 닫혔지만 게임 스레드가 끊김 사건을 꺼내지 않아 붙잡아 둔 슬롯 수입니다(`NetEndpointSlot::_bReleasePending`). 곧 빈 슬롯이 된다. */
-        int32 countReleasePending() const { return getCount() - static_cast<int32>( _liveSlots.size() ) - static_cast<int32>( _freeSlotSet.size() ); }
+        int32 countReleasePending() const { return countOccupied() - static_cast<int32>( _liveSlots.size() ); }
         /** @brief 연결된 슬롯 번호를 @p outConnections 에 비운 뒤 담습니다. */
         void collectConnected( vector<int32>& outConnections ) const;
 

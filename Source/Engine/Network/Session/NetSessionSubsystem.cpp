@@ -853,6 +853,16 @@ namespace sw
         return _state._role == NetSessionRole::None ? 0 : _peers.getConnectedCount();
     }
 
+    int32 NetSessionSubsystem::getUnfinishedConnectionCount() const
+    {
+        int32 count = 0;
+        for ( const unique_ptr<Shard>& shard : _shards )
+        {
+            count += shard->_host.getCounters()._occupiedCount;
+        }
+        return count;
+    }
+
     INetTransport* NetSessionSubsystem::findTransportDecorator( int32 shardIndex )
     {
         const bool bOutOfRange = shardIndex < 0 || getShardCount() <= shardIndex;

@@ -172,6 +172,7 @@ namespace sw
         uint64 _authenticationFailureCount{ 0 }; ///< 복호 · 증명 · 키 확인에 실패해 버린 패킷
         uint64 _replayRejectedCount{ 0 };        ///< 재전송 방지 윈도우가 버린 패킷
         int32  _connectedCount{ 0 };             ///< 지금 붙은 연결 수
+        int32  _occupiedCount{ 0 };              ///< 붙었거나 닫는 중이거나, 닫혔지만 게임 스레드가 끊김 사건을 아직 꺼내지 않은 연결 수
     };
 
     /** @brief `connectAsync` 의 결과입니다. */
