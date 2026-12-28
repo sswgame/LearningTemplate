@@ -283,7 +283,7 @@ namespace sw
     };
 
     /**
-     * @brief 생성 코드가 타입마다 내는 스키마 결합형 서술자 표(`static constexpr ::sw::LayoutFieldDesc s_arrLayoutField[]`)의 한 칸입니다.
+     * @brief 생성 코드가 타입마다 내는 스키마 결합형 서술자 표(`static constexpr ::sw::LayoutFieldDesc s_layoutFields[]`)의 한 칸입니다.
      * @details 생성 코드는 아래 `make*` 함수로만 칸을 짓는다 — 종류마다 쓰는 칸이 달라 차례로 적는 초기화는 한 칸이 밀려도 컴파일된다.
      */
     struct LayoutFieldDesc

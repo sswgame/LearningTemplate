@@ -120,7 +120,7 @@ class FrameBarrierTest(unittest.TestCase):
         first.done(1_000_000_000)
         self.assertTrue(first.released())
         first.socket.close()
-        self.assertTrue(wait_until(lambda: not barrier._map_participant, 5))
+        self.assertTrue(wait_until(lambda: not barrier._participant_map, 5))
         self.assertEqual(1.0, barrier.clock())
         origin = barrier._unix_start
         self.assertEqual(origin + 1000, barrier.expect("next"))   # 다음에 띄우는 프로세스의 시각이 되돌아가지 않는다
@@ -266,7 +266,7 @@ class MultiProcessSessionTest(unittest.TestCase):
     def test_start_together_has_everyone_expected_before_anyone_is_spawned(self) -> None:
         """함께 띄우는 참가자는 모두 프레임 장벽에 적힌 뒤에 뜬다 — 먼저 뜬 쪽이 붙어 혼자 앞서 가지 않고, 모두 같은 시각에서 시작한다. 준비 줄은 남이 붙기 전에도 기다려진다."""
         events: list[str] = []
-        list_command: list[list[str]] = []
+        command_list: list[list[str]] = []
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600, frame_barrier=True) as group:
             expect, spawn = group.barrier.expect, process_session.spawn_process
 
@@ -274,17 +274,17 @@ class MultiProcessSessionTest(unittest.TestCase):
                 events.append(f"expect {name}")
                 return expect(name)
 
-            def record_spawn(list_argument: list[str], **options: object) -> object:
+            def record_spawn(argument_list: list[str], **options: object) -> object:
                 events.append("spawn")
-                list_command.append(list_argument)
-                return spawn(list_argument, **options)
+                command_list.append(argument_list)
+                return spawn(argument_list, **options)
 
             with mock.patch.object(group.barrier, "expect", record_expect), mock.patch.object(process_session, "spawn_process", record_spawn):
-                list_child = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"),
+                children = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"),
                                                   *(Launch(name, _SLEEPING_CHILD, stdin=False) for name in ("first", "second")))
         self.assertEqual(events, ["expect server", "expect first", "expect second", "spawn", "spawn", "spawn"])
-        self.assertEqual([child.name for child in list_child], ["server", "first", "second"])
-        self.assertEqual(len({argument for command in list_command for argument in command if argument.startswith("-g_frameBarrierUnixTime=")}), 1)
+        self.assertEqual([child.name for child in children], ["server", "first", "second"])
+        self.assertEqual(len({argument for command in command_list for argument in command if argument.startswith("-g_frameBarrierUnixTime=")}), 1)
 
     def test_start_together_stops_without_the_ready_line(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
@@ -414,13 +414,13 @@ class MultiProcessSessionTest(unittest.TestCase):
 
     def test_sessions_with_the_same_last_folder_keep_their_own_user_data(self) -> None:
         printer = "import os\nprint(os.environ['SW_USER_DATA_ROOT'])"
-        list_root = []
+        root_list = []
         for out_name in ("NetPairRun/room", "OnlineLocalRun/room"):
             with MultiProcessSession("test", "Preset", out_name, budget_seconds=600) as group:
                 child = group.start("client", [sys.executable, "-c", printer], stdin=False)
                 child.process.wait(30)
-            list_root.append(child.text().strip())
-        self.assertNotEqual(*list_root)
+            root_list.append(child.text().strip())
+        self.assertNotEqual(*root_list)
 
 
 # ------------------------------------------------------------------------------
@@ -631,9 +631,9 @@ class NetChecks(unittest.TestCase):
         server = SimpleNamespace(name="server", return_code=0, report_path=None, log=Path("server.log"), text=lambda: "")
         plain = SimpleNamespace(name="client", return_code=3, report_path=None, log=Path("client.log"))
         self.assertEqual(process_session.pair_problems(server, plain), [f"the client exited with code 3 (log: {plain.log})"])
-        for list_problem in (["client exited with code 3: Timeout"], []):   # 시나리오 클라이언트의 종료 코드는 보고가 까닭과 함께 한 번만 알린다
-            scenario_client = SimpleNamespace(name="client", return_code=3 if list_problem else 0, report_path=Path("client.report.json"), log=Path("client.log"), scenario_problems=lambda: list_problem)
-            self.assertEqual(process_session.pair_problems(server, scenario_client), list_problem)
+        for problem_list in (["client exited with code 3: Timeout"], []):   # 시나리오 클라이언트의 종료 코드는 보고가 까닭과 함께 한 번만 알린다
+            scenario_client = SimpleNamespace(name="client", return_code=3 if problem_list else 0, report_path=Path("client.report.json"), log=Path("client.log"), scenario_problems=lambda: problem_list)
+            self.assertEqual(process_session.pair_problems(server, scenario_client), problem_list)
 
     def test_floor_spots_are_compared_as_numbers(self) -> None:
         rider = SimpleNamespace(name="first", records=lambda: {"F.X": -1.4305115e-06, "F.Z": 2.0})
@@ -792,11 +792,11 @@ class NetChecks(unittest.TestCase):
             self.assertLess(item.session_seconds, item.timeout_seconds, item.test_name)
 
     def test_every_item_names_existing_scenarios_once(self) -> None:
-        list_item = read_items()
-        self.assertEqual(len({item.test_name for item in list_item}), len(list_item))
-        list_scenario = [scenario for item in list_item for scenario in item.scenarios]
-        self.assertEqual(len(set(list_scenario)), len(list_scenario))
-        for scenario in list_scenario:
+        item_list = read_items()
+        self.assertEqual(len({item.test_name for item in item_list}), len(item_list))
+        scenario_list = [scenario for item in item_list for scenario in item.scenarios]
+        self.assertEqual(len(set(scenario_list)), len(scenario_list))
+        for scenario in scenario_list:
             self.assertTrue((SCRIPTS_ROOT.parent / make_scenario_path(scenario)).is_file(), scenario)
 
 

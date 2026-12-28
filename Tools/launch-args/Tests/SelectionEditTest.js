@@ -12,19 +12,19 @@ const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const { findSelectionEdit } = require('../Source/SelectionEdit');
 
-const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'g_', mapCacheValue: {} });
+const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'g_', cacheValueMap: {} });
 const kCatalog = Object.freeze({
-    listGlobalVariable: [
-        { name: 'g_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', listEnumerator: [] },
-        { name: 'g_mode', valueType: ValueType.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', listEnumerator: [] },
+    globalVariables: [
+        { name: 'g_flag', valueType: ValueType.Boolean, defaultText: 'false', variantName: '', variantCacheVariable: '', enumeratorList: [] },
+        { name: 'g_mode', valueType: ValueType.Integer, defaultText: '3', variantName: '', variantCacheVariable: '', enumeratorList: [] },
     ],
-    listArgument: [
-        { name: 'WIDTH', listSpelling: ['W', 'width'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
-        { name: 'EDITOR', listSpelling: ['EnableEditor'], valueType: ValueType.Boolean, defaultText: 'false', group: kGeneralGroup },
-        { name: 'DX12', listSpelling: ['dx12'], valueType: ValueType.Boolean, defaultText: 'false', group: 'rhi' },
+    argumentList: [
+        { name: 'WIDTH', spellings: ['W', 'width'], valueType: ValueType.Integer, defaultText: '1280', group: kGeneralGroup },
+        { name: 'EDITOR', spellings: ['EnableEditor'], valueType: ValueType.Boolean, defaultText: 'false', group: kGeneralGroup },
+        { name: 'DX12', spellings: ['dx12'], valueType: ValueType.Boolean, defaultText: 'false', group: 'rhi' },
     ],
-    listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: '' }],
-    listProblem: [],
+    exclusiveGroups: [{ id: 'rhi', label: 'RHI', defaultLabel: '' }],
+    problems: [],
 });
 
 /** @brief 의도 하나를 선택에 적용하고 "바뀌었는가" 를 돌려줍니다. */
@@ -44,14 +44,14 @@ test('only selection edits are found - object members are not', () => {
 test('setGlobalVariable: a new value turns the entry on, an explicit flag wins, the first check uses the flipped default', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
     assert.equal(applyEdit(selection, { type: 'setGlobalVariable', name: 'g_flag', bEnabled: true }), true);
-    assert.deepEqual(selection.mapGlobalVariable.get('g_flag'), { bEnabled: true, value: 'true' }, 'checking a bool passes the opposite of its default');
+    assert.deepEqual(selection.globalVariableMap.get('g_flag'), { bEnabled: true, value: 'true' }, 'checking a bool passes the opposite of its default');
     applyEdit(selection, { type: 'setGlobalVariable', name: 'g_mode', value: '7' });
-    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: true, value: '7' });
+    assert.deepEqual(selection.globalVariableMap.get('g_mode'), { bEnabled: true, value: '7' });
     applyEdit(selection, { type: 'setGlobalVariable', name: 'g_mode', value: '8', bEnabled: false });
-    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: false, value: '8' });
+    assert.deepEqual(selection.globalVariableMap.get('g_mode'), { bEnabled: false, value: '8' });
 
     assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'g_mode' }), true);
-    assert.equal(selection.mapGlobalVariable.get('g_mode').value, '3');
+    assert.equal(selection.globalVariableMap.get('g_mode').value, '3');
     assert.equal(applyEdit(selection, { type: 'resetGlobalVariable', name: 'g_unknown' }), false);
     assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'g_mode' }), true);
     assert.equal(applyEdit(selection, { type: 'removeGlobalVariable', name: 'g_mode' }), false, 'nothing left to remove');
@@ -59,64 +59,64 @@ test('setGlobalVariable: a new value turns the entry on, an explicit flag wins, 
 
 test('setArgument keeps the first catalog spelling and a flag always carries true', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.mapArgument.set('WIDTH', { bEnabled: false, value: '640', spelling: 'width' });
+    selection.argumentMap.set('WIDTH', { bEnabled: false, value: '640', spelling: 'width' });
     applyEdit(selection, { type: 'setArgument', name: 'WIDTH', value: '800' });
-    assert.deepEqual(selection.mapArgument.get('WIDTH'), { bEnabled: true, value: '800', spelling: 'W' });
+    assert.deepEqual(selection.argumentMap.get('WIDTH'), { bEnabled: true, value: '800', spelling: 'W' });
     applyEdit(selection, { type: 'setArgument', name: 'EDITOR', bEnabled: true });
-    assert.deepEqual(selection.mapArgument.get('EDITOR'), { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
+    assert.deepEqual(selection.argumentMap.get('EDITOR'), { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
     applyEdit(selection, { type: 'resetArgument', name: 'WIDTH' });
-    assert.equal(selection.mapArgument.get('WIDTH').value, '1280');
+    assert.equal(selection.argumentMap.get('WIDTH').value, '1280');
 });
 
 test('exclusive choice, custom arguments and environment follow their intents', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
     applyEdit(selection, { type: 'setExclusiveChoice', groupId: 'rhi', name: 'DX12' });
-    assert.equal(selection.mapExclusiveChoice.get('rhi'), 'DX12');
+    assert.equal(selection.exclusiveChoiceMap.get('rhi'), 'DX12');
     applyEdit(selection, { type: 'setExclusiveChoice', groupId: 'rhi', name: '' });
-    assert.equal(selection.mapExclusiveChoice.has('rhi'), false);
+    assert.equal(selection.exclusiveChoiceMap.has('rhi'), false);
 
     assert.equal(applyEdit(selection, { type: 'addCustomArgument', text: '   ' }), false);
     applyEdit(selection, { type: 'addCustomArgument', text: '-dx12 -g_mode=5 -free "-path=a b"' });
-    assert.equal(selection.mapExclusiveChoice.get('rhi'), 'DX12', 'pasted known text goes to its own slot');
-    assert.deepEqual(selection.mapGlobalVariable.get('g_mode'), { bEnabled: true, value: '5' });
-    assert.deepEqual(selection.listCustomArgument, [{ text: '-free', bEnabled: true }, { text: '-path=a b', bEnabled: true }]);
+    assert.equal(selection.exclusiveChoiceMap.get('rhi'), 'DX12', 'pasted known text goes to its own slot');
+    assert.deepEqual(selection.globalVariableMap.get('g_mode'), { bEnabled: true, value: '5' });
+    assert.deepEqual(selection.customArguments, [{ text: '-free', bEnabled: true }, { text: '-path=a b', bEnabled: true }]);
     applyEdit(selection, { type: 'setCustomArgument', index: 0, text: '-g_flag', bEnabled: false });
-    assert.deepEqual(selection.listCustomArgument[0], { text: '-g_flag', bEnabled: false }, 'text being edited stays a custom argument');
+    assert.deepEqual(selection.customArguments[0], { text: '-g_flag', bEnabled: false }, 'text being edited stays a custom argument');
     assert.equal(applyEdit(selection, { type: 'removeCustomArgument', index: 1 }), true);
-    assert.equal(selection.listCustomArgument.length, 1);
+    assert.equal(selection.customArguments.length, 1);
 
     applyEdit(selection, { type: 'addEnvironment', name: ' LOG ', value: '1' });
     applyEdit(selection, { type: 'addEnvironment', name: 'LOG', value: '2' });
-    assert.deepEqual(selection.listEnvironment, [{ name: 'LOG', value: '2', bEnabled: true }], 'the same name is updated, not added twice');
+    assert.deepEqual(selection.environments, [{ name: 'LOG', value: '2', bEnabled: true }], 'the same name is updated, not added twice');
     applyEdit(selection, { type: 'setEnvironment', index: 0, bEnabled: false });
-    assert.equal(selection.listEnvironment[0].bEnabled, false);
+    assert.equal(selection.environments[0].bEnabled, false);
     assert.equal(applyEdit(selection, { type: 'removeEnvironment', index: 0 }), true);
 });
 
 test('a list index that is not a valid position changes nothing', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.listCustomArgument.push({ text: '-a', bEnabled: true });
-    selection.listEnvironment.push({ name: 'A', value: '1', bEnabled: true });
+    selection.customArguments.push({ text: '-a', bEnabled: true });
+    selection.environments.push({ name: 'A', value: '1', bEnabled: true });
     for (const index of [1, -1, 0.5, '0', 'length', undefined, null]) {
         assert.equal(applyEdit(selection, { type: 'setCustomArgument', index, text: 'x' }), false, `custom index ${index}`);
         assert.equal(applyEdit(selection, { type: 'removeCustomArgument', index }), false);
         assert.equal(applyEdit(selection, { type: 'setEnvironment', index, value: 'x' }), false);
         assert.equal(applyEdit(selection, { type: 'removeEnvironment', index }), false);
     }
-    assert.deepEqual(selection.listCustomArgument, [{ text: '-a', bEnabled: true }]);
-    assert.deepEqual(selection.listEnvironment, [{ name: 'A', value: '1', bEnabled: true }]);
+    assert.deepEqual(selection.customArguments, [{ text: '-a', bEnabled: true }]);
+    assert.deepEqual(selection.environments, [{ name: 'A', value: '1', bEnabled: true }]);
 });
 
 test('disableAll turns everything off and keeps the values', () => {
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.mapGlobalVariable.set('g_mode', { bEnabled: true, value: '9' });
-    selection.mapArgument.set('WIDTH', { bEnabled: true, value: '800', spelling: 'W' });
-    selection.mapExclusiveChoice.set('rhi', 'DX12');
-    selection.listCustomArgument.push({ text: '-x', bEnabled: true });
-    selection.listEnvironment.push({ name: 'A', value: '1', bEnabled: true });
+    selection.globalVariableMap.set('g_mode', { bEnabled: true, value: '9' });
+    selection.argumentMap.set('WIDTH', { bEnabled: true, value: '800', spelling: 'W' });
+    selection.exclusiveChoiceMap.set('rhi', 'DX12');
+    selection.customArguments.push({ text: '-x', bEnabled: true });
+    selection.environments.push({ name: 'A', value: '1', bEnabled: true });
     applyEdit(selection, { type: 'disableAll' });
-    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(kCatalog, selection, kOptions).listArgument, []);
+    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(kCatalog, selection, kOptions).argumentList, []);
     assert.deepEqual(LaunchArgumentUtil.composeEnvironment(selection), []);
-    assert.equal(selection.mapGlobalVariable.get('g_mode').value, '9');
-    assert.equal(selection.listCustomArgument[0].text, '-x');
+    assert.equal(selection.globalVariableMap.get('g_mode').value, '9');
+    assert.equal(selection.customArguments[0].text, '-x');
 });

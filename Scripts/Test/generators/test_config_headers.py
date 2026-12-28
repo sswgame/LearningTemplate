@@ -233,11 +233,11 @@ class ProcessExitCodesTest(unittest.TestCase):
 # 자동화 보고 키 표 검사 — 저장소 표가 읽히고, 겹친 키 · camelCase 가 아닌 키 · 빈 표는 오류이며, 생성 헤더가 키마다 상수 하나를 낸다.
 # ------------------------------------------------------------------------------
 class AutomationReportKeysTest(unittest.TestCase):
-    def _read(self, list_key: object) -> list[str]:
+    def _read(self, key_list: object) -> list[str]:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / REPORT_KEYS_PATH
             path.parent.mkdir(parents=True)
-            path.write_text(json.dumps({"_comment": "테스트 표", "_keys": list_key}), encoding="utf-8")
+            path.write_text(json.dumps({"_comment": "테스트 표", "_keys": key_list}), encoding="utf-8")
             return read_report_keys(Path(folder))
 
     def test_repository_table_loads(self) -> None:
@@ -245,9 +245,9 @@ class AutomationReportKeysTest(unittest.TestCase):
         self.assertIn("goldenSamples", read_report_keys())
 
     def test_bad_tables_are_errors(self) -> None:
-        for list_key in ([], ["name", "name"], ["Name"], ["exit_code"], [3]):
-            with self.assertRaises(ConfigError, msg=repr(list_key)):
-                self._read(list_key)
+        for key_list in ([], ["name", "name"], ["Name"], ["exit_code"], [3]):
+            with self.assertRaises(ConfigError, msg=repr(key_list)):
+                self._read(key_list)
 
     def test_header_has_one_constant_per_key(self) -> None:
         text = make_report_keys_header(self._read(["name", "startedAtUnixMs"]))
@@ -283,11 +283,11 @@ class ScriptReadKeysTest(unittest.TestCase):
                 self._read(keys, bad_members)
 
     def test_headers(self) -> None:
-        map_key, map_header = self._read({"StateLayoutKey": ["states"], "DevConfigSection": ["_derivedData"]}, {"Folder/A.h": {"source": "A.cpp", "types": {"Report": ["_a", "_b"]}}})
-        text = make_keys_header_text(map_key)
+        key_map, header_map = self._read({"StateLayoutKey": ["states"], "DevConfigSection": ["_derivedData"]}, {"Folder/A.h": {"source": "A.cpp", "types": {"Report": ["_a", "_b"]}}})
+        text = make_keys_header_text(key_map)
         self.assertIn('inline constexpr const char* kStates = "states";', text)
         self.assertIn('inline constexpr const char* kDerivedData = "_derivedData";', text)
-        text = make_members_header_text("Folder/A.h", map_header["Folder/A.h"])
+        text = make_members_header_text("Folder/A.h", header_map["Folder/A.h"])
         self.assertIn('#include "Folder/A.h"', text)
         self.assertIn("template struct sw::ScriptReadMember::ACheck<&sw::Report::_a>;", text)
         self.assertIn("template struct sw::ScriptReadMember::ACheck<&sw::Report::_b>;", text)
@@ -389,20 +389,20 @@ class EditorCheckedNamesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             return read_icon_names(write_fixture_file(Path(folder) / "icons.glyphs.xml", f"<EditorIconGlyphTable><_icons>{rows}</_icons></EditorIconGlyphTable>"))
 
-    def _read_themes(self, map_theme: dict[str, object]) -> tuple[str, list[str], list[str]]:
+    def _read_themes(self, theme_map: dict[str, object]) -> tuple[str, list[str], list[str]]:
         with tempfile.TemporaryDirectory() as folder:
-            for name, theme in map_theme.items():
+            for name, theme in theme_map.items():
                 write_fixture_json(Path(folder) / f"{name}.tokens.json", theme)
-            path, list_color, list_metric = read_theme_keys(Path(folder))
-            return path.name, list_color, list_metric
+            path, colors, metrics = read_theme_keys(Path(folder))
+            return path.name, colors, metrics
 
     def test_repository_data_loads(self) -> None:
-        map_header = make_editor_checked_names_headers(get_project_root())
-        self.assertEqual([ICON_HEADER_NAME, THEME_HEADER_NAME], list(map_header))
+        header_map = make_editor_checked_names_headers(get_project_root())
+        self.assertEqual([ICON_HEADER_NAME, THEME_HEADER_NAME], list(header_map))
         for line in ("struct EditorIconNameList", '            "Missing",', "// SSOT: Content/editor/resource/fonts/sw_editor_icons.glyphs.xml"):
-            self.assertIn(line, map_header[ICON_HEADER_NAME])
+            self.assertIn(line, header_map[ICON_HEADER_NAME])
         for line in ("struct EditorThemeColorKeyList", "struct EditorThemeMetricKeyList", '            "Base.Accent",', '            "Typography.FontSize",'):
-            self.assertIn(line, map_header[THEME_HEADER_NAME])
+            self.assertIn(line, header_map[THEME_HEADER_NAME])
 
     def test_icon_names_come_in_row_order(self) -> None:
         self.assertEqual(["Save", "Missing"], self._read_icons('<EditorIconGlyph _name="Save" _codepoint="U+E003" /><EditorIconGlyph _name="Missing" _codepoint="U+E060" />'))
@@ -416,9 +416,9 @@ class EditorCheckedNamesTest(unittest.TestCase):
         self.assertEqual(("dark.tokens.json", ["Base.Text", "Base.Accent"], ["Radius.Window"]), self._read_themes({"dark": DARK, "light": LIGHT}))
 
     def test_bad_theme_folders_are_errors(self) -> None:
-        for map_theme in ({}, {"light": LIGHT}, {"dark": DARK, "other": {**DARK, "_name": "other"}}, {"dark": {**DARK, "_color": {}}}, {"dark": {"_name": "dark", "_color": DARK["_color"]}}):
-            with self.subTest(list(map_theme)), self.assertRaises((GeneratorError, ConfigError)):   # 칸이 빠진 벌은 설정 읽기가 멈춘다
-                self._read_themes(map_theme)
+        for theme_map in ({}, {"light": LIGHT}, {"dark": DARK, "other": {**DARK, "_name": "other"}}, {"dark": {**DARK, "_color": {}}}, {"dark": {"_name": "dark", "_color": DARK["_color"]}}):
+            with self.subTest(list(theme_map)), self.assertRaises((GeneratorError, ConfigError)):   # 칸이 빠진 벌은 설정 읽기가 멈춘다
+                self._read_themes(theme_map)
 
     def test_header_has_one_row_per_name(self) -> None:
         text = make_checked_names_header(Path("Content/a.xml"), {"FirstList": ["A", "B.C"], "SecondList": ["D"]})
@@ -439,13 +439,13 @@ class InputActionNamesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             return read_input_map_names(write_fixture_file(Path(folder) / "test.input.xml", f"<InputMap>{body}</InputMap>"))
 
-    def _make_header(self, table: InputActionTable, list_action: list[str], list_layer: list[str]) -> str:
-        return make_input_action_names_header(Path("Content/a.input.xml"), table, list_action, list_layer)
+    def _make_header(self, table: InputActionTable, actions: list[str], layer_list: list[str]) -> str:
+        return make_input_action_names_header(Path("Content/a.input.xml"), table, actions, layer_list)
 
     def test_repository_maps_generate(self) -> None:
-        map_header = make_input_action_names_headers(get_project_root())
-        self.assertEqual([f"{table.struct_name}.gen.h" for table in INPUT_ACTION_TABLES] + [EDITOR_INPUT_ACTIONS_HEADER_NAME], list(map_header))
-        for file_name, list_line in {
+        header_map = make_input_action_names_headers(get_project_root())
+        self.assertEqual([f"{table.struct_name}.gen.h" for table in INPUT_ACTION_TABLES] + [EDITOR_INPUT_ACTIONS_HEADER_NAME], list(header_map))
+        for file_name, line_list in {
                 "UIActionName.gen.h": ("struct UIActionName", 'static constexpr utf8 kAccept[] = "UI.Accept";', 'static constexpr utf8 kUIGlobal[] = "UIGlobal";',
                                        "// SSOT: Content/engine/resource/input/actions/ui.input.xml"),
                 "CommonInputActions.gen.h": ('static constexpr utf8 kMove[] = "Move";', 'static constexpr utf8 kCameraLookHold[] = "Camera.LookHold";',
@@ -456,9 +456,9 @@ class InputActionNamesTest(unittest.TestCase):
                 EDITOR_INPUT_ACTIONS_HEADER_NAME: ("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\", '    X( ViewportFlyBack, "viewport.flyBack" ) \\',
                                                    '    X( ViewportBookmark1, "viewport.bookmark1" ) \\\n    X( ViewportBookmark2, "viewport.bookmark2" ) \\'),
         }.items():
-            for line in list_line:
-                self.assertIn(line, map_header[file_name])
-        self.assertNotIn('"edit.undo"', map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME])   # 명령의 액션은 코드 액션이 아니다
+            for line in line_list:
+                self.assertIn(line, header_map[file_name])
+        self.assertNotIn('"edit.undo"', header_map[EDITOR_INPUT_ACTIONS_HEADER_NAME])   # 명령의 액션은 코드 액션이 아니다
 
     def test_actions_come_in_file_order_and_layers_once(self) -> None:
         body = ('<layers><layer name="Menu" enabled="1"/></layers>'
@@ -480,14 +480,14 @@ class InputActionNamesTest(unittest.TestCase):
             self.assertIn(line, text)
 
     def test_bad_constant_names_are_errors(self) -> None:
-        for table, list_action in ((UI_TABLE, ["UI.Accept", "Back"]),            # 접두어가 빠진 액션
+        for table, actions in ((UI_TABLE, ["UI.Accept", "Back"]),            # 접두어가 빠진 액션
                                    (UI_TABLE, ["UI."]),                         # 접두어뿐인 이름
                                    (PLAIN_TABLE, ["Camera.Look", "CameraLook"]),   # 상수 이름이 겹친다
                                    (PLAIN_TABLE, ["Move", "move"]),             # 대소문자만 다르다 — 엔진은 같은 이름으로 읽는다
                                    (PLAIN_TABLE, ["Squad.1st"]),                # 숫자로 시작하는 마디
                                    (PLAIN_TABLE, ["Squad..Fire"])):             # 빈 마디
-            with self.subTest(list_action), self.assertRaises(GeneratorError):
-                self._make_header(table, list_action, ["Layer"])
+            with self.subTest(actions), self.assertRaises(GeneratorError):
+                self._make_header(table, actions, ["Layer"])
 
     def test_editor_code_actions_are_the_map_minus_command_actions(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

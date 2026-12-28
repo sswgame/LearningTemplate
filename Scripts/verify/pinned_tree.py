@@ -39,10 +39,10 @@ def _remove_pinned_tree(main_root: Path, tree: Path) -> None:
 
 
 @contextlib.contextmanager
-def hold_pinned_tree(main_root: Path, sha: str, list_pattern: Sequence[str]) -> Iterator[Path]:
+def hold_pinned_tree(main_root: Path, sha: str, patterns: Sequence[str]) -> Iterator[Path]:
     """
     @p sha 의 추적 파일을 푼 떼어 낸 워크트리를 만들어 주고, 나갈 때 지운다. 메인 작업 폴더의 HEAD · 파일이 그사이 바뀌어도 이 트리는 그 커밋 그대로다.
-    @p list_pattern 은 풀 경로를 고르는 sparse-checkout 줄이다(https://git-scm.com/docs/git-sparse-checkout 의 non-cone 꼴 — 뒤 줄이 이긴다).
+    @p patterns 은 풀 경로를 고르는 sparse-checkout 줄이다(https://git-scm.com/docs/git-sparse-checkout 의 non-cone 꼴 — 뒤 줄이 이긴다).
     풀지 않은 파일은 git 이 바뀐 것으로 보지 않아 `git diff` 로 범위를 고르는 도구가 그대로 돈다. 앞 실행이 죽어 남긴 트리는 먼저 지운다. 만들지 못하면 RuntimeError.
     shortcut: 실행마다 새로 푼다(2026-12-28 빌드가 코어를 다 쓰는 중에 12698 파일 · 176 MB 를 136 초, 지우기 12 초), 이 시간이 tidy 몫에서 커지면 트리를 남겨 `checkout --detach` 로 바뀐 파일만 옮긴다.
     """
@@ -52,7 +52,7 @@ def hold_pinned_tree(main_root: Path, sha: str, list_pattern: Sequence[str]) -> 
     # --force: 폴더만 사라지고 등록이 남은 트리(임시 폴더 정리)를 덮는다. --no-checkout: 고르는 줄을 적기 전에 전부 풀지 않는다.
     run_git_or_raise(["worktree", "add", "--quiet", "--force", "--detach", "--no-checkout", str(tree), sha], cwd=main_root)
     try:
-        run_git_or_raise(["sparse-checkout", "set", "--no-cone", *list_pattern], cwd=tree)
+        run_git_or_raise(["sparse-checkout", "set", "--no-cone", *patterns], cwd=tree)
         run_git_or_raise(["checkout", "--quiet", "--detach", sha], cwd=tree)
         yield tree
     finally:
@@ -67,19 +67,19 @@ def list_include_folders(main_root: Path, preset: str) -> list[str]:
     from lint.tool_checks import INCLUDE_DIR_PATTERN   # clang-tidy 명령을 읽는 꼴의 정본. 묶음 검증의 시작이 tidy 모듈(에셋 표 · 도구 설치)을 import 하지 않게 여기서 들인다
 
     prefix = main_root.resolve().as_posix().lower() + "/"
-    set_folder: set[str] = set()
+    folder_set: set[str] = set()
     for entry in read_database(main_root, preset):
         for found in INCLUDE_DIR_PATTERN.findall(entry["command"]):
             folder = Path(entry["directory"], unquote_argument(found)).as_posix()
             if folder.lower().startswith(prefix):
-                set_folder.add(folder[len(prefix):].rstrip("/"))
-    return sorted(set_folder)
+                folder_set.add(folder[len(prefix):].rstrip("/"))
+    return sorted(folder_set)
 
 
-def compute_folder_digest(list_folder: Iterable[Path]) -> str:
+def compute_folder_digest(folder_list: Iterable[Path]) -> str:
     """폴더들 아래 모든 파일의 경로와 내용을 접은 해시. 돌기 전과 뒤가 다르면 그사이 누가 그 폴더를 고쳤다. 시각이 아니라 내용을 본다(같은 내용을 다시 쓰는 빌드는 고친 것이 아니다)."""
     digest = hashlib.sha256()
-    for path in sorted({path for folder in list_folder for path in folder.rglob("*")}):
+    for path in sorted({path for folder in folder_list for path in folder.rglob("*")}):
         try:
             if path.is_file():
                 digest.update(f"{path.as_posix()}\0{file_sha256(path)}\n".encode("utf-8"))
@@ -97,7 +97,7 @@ def find_head_drift(main_root: Path, record: str, sha: str) -> str:
     if head == sha:
         return ""
     try:
-        list_input = list_stage_input_changes(main_root, record, sha, head)
+        input_list = list_stage_input_changes(main_root, record, sha, head)
     except RuntimeError:
         return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 갔고 두 커밋을 견주지 못했다"
-    return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 가 입력 {len(list_input)} 개가 바뀌었다(예: {list_input[0]})" if list_input else ""
+    return f"도는 중에 HEAD 가 {head[:10]} 로 옮겨 가 입력 {len(input_list)} 개가 바뀌었다(예: {input_list[0]})" if input_list else ""

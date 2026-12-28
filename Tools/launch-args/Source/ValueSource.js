@@ -15,9 +15,9 @@ const { EntryType } = require('./LaunchArgumentUtil');
 
 /** @brief 항목(종류 · 이름)의 값 출처입니다. 프로필에 없으면 null 입니다. */
 function findValueSource(profile, entryType, name) {
-    for (const valueSource of profile.listValueSource) {
-        const listName = entryType === EntryType.GlobalVariable ? valueSource.listGlobalVariable : valueSource.listArgument;
-        if (listName.includes(name))
+    for (const valueSource of profile.valueSources) {
+        const nameList = entryType === EntryType.GlobalVariable ? valueSource.globalVariables : valueSource.argumentList;
+        if (nameList.includes(name))
             return valueSource;
     }
     return null;
@@ -28,25 +28,25 @@ function findValueSource(profile, entryType, name) {
  * @param fileSystem `fs.promises` 모양의 `readdir` 입니다.
  */
 async function collectValueCandidates(workspaceRoot, valueSource, fileSystem = fs.promises) {
-    const uniqueValue = new Set();
-    for (const file of valueSource.listFile) {
+    const valueSet = new Set();
+    for (const file of valueSource.fileList) {
         for (const relativePath of await FileGlob.collectGlobFiles(workspaceRoot, [file.glob], fileSystem)) {
             const bodyPath = relativePath.startsWith(file.stripPrefix) ? relativePath.slice(file.stripPrefix.length) : relativePath;
-            uniqueValue.add(`${file.prefix}${bodyPath}`);
+            valueSet.add(`${file.prefix}${bodyPath}`);
         }
     }
-    return Array.from(uniqueValue).sort();
+    return Array.from(valueSet).sort();
 }
 
 /** @brief 값 글을 낱값으로 나눕니다. 구분 글이 없는 출처는 값 하나입니다. 빈 낱값은 버립니다. */
 function splitValueText(valueSource, valueText) {
-    const listPart = valueSource.separator === '' ? [valueText] : valueText.split(valueSource.separator);
-    return listPart.map((part) => part.trim()).filter((part) => part !== '');
+    const parts = valueSource.separator === '' ? [valueText] : valueText.split(valueSource.separator);
+    return parts.map((part) => part.trim()).filter((part) => part !== '');
 }
 
 /** @brief 낱값들을 값 글 하나로 잇습니다. */
-function joinValueList(valueSource, listValue) {
-    return listValue.join(valueSource.separator);
+function joinValueList(valueSource, valueList) {
+    return valueList.join(valueSource.separator);
 }
 
 module.exports = {

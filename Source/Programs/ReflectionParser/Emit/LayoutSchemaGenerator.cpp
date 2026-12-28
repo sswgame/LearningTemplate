@@ -70,7 +70,7 @@ namespace sw
             }
 
             /**
-             * @brief 서술자 표 · 의존 표를 @p pTablePrefix 이름(`s_arrLayoutField` · `s_arrLayoutDependency` 꼴)으로 쓰고, 스키마 생성자의 (표, 개수) · (의존 표, 개수) 인자 글을 돌려줍니다.
+             * @brief 서술자 표 · 의존 표를 @p pTablePrefix 이름(`s_layoutFields` · `s_layoutDependencies` 꼴)으로 쓰고, 스키마 생성자의 (표, 개수) · (의존 표, 개수) 인자 글을 돌려줍니다.
              * @param emittedEnums 이 등록 함수 안에서 이미 낸 열거자 값 표입니다(같은 이름을 두 번 정의하지 않는다).
              */
             static pair<string, string> emitTables( CodeEmit& emit, const LayoutSchemaTables& tables, const string& tablePrefix, vector<string>& emittedEnums )
@@ -98,7 +98,7 @@ namespace sw
                 string fieldArgs = "nullptr, 0u";
                 if ( entries.empty() == false )
                 {
-                    emit.linef( "static constexpr ::sw::LayoutFieldDesc %#Field[] =", tablePrefix );
+                    emit.linef( "static constexpr ::sw::LayoutFieldDesc %#Fields[] =", tablePrefix );
                     emit.line( "{" ).push();
                     for ( const string& entry : entries )
                     {
@@ -106,14 +106,14 @@ namespace sw
                     }
                     emit.pop().line( "};" );
                     StringBuilder<constant::buffer::kMax128> args;
-                    args.appendFormat( "%#Field, %#u", tablePrefix, static_cast<int64>( rootNodes.size() ) );
+                    args.appendFormat( "%#Fields, %#u", tablePrefix, static_cast<int64>( rootNodes.size() ) );
                     fieldArgs = args.toString();
                 }
 
                 string dependencyArgs = "nullptr, 0u";
                 if ( dependencies.empty() == false )
                 {
-                    emit.linef( "static const ::sw::LayoutSchema::Dependency %#Dependency[] =", tablePrefix );
+                    emit.linef( "static const ::sw::LayoutSchema::Dependency %#Dependencies[] =", tablePrefix );
                     emit.line( "{" ).push();
                     for ( const pair<string, string>& dependency : dependencies )
                     {
@@ -121,7 +121,7 @@ namespace sw
                     }
                     emit.pop().line( "};" );
                     StringBuilder<constant::buffer::kMax128> args;
-                    args.appendFormat( "%#Dependency, %#u", tablePrefix, static_cast<int64>( dependencies.size() ) );
+                    args.appendFormat( "%#Dependencies, %#u", tablePrefix, static_cast<int64>( dependencies.size() ) );
                     dependencyArgs = args.toString();
                 }
                 return { fieldArgs, dependencyArgs };
@@ -905,7 +905,7 @@ namespace sw
         const utf8* pReplicated = "nullptr";
         if ( plan._replicatedCanonical.empty() == false )
         {
-            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._replicated, "s_arrReplicated", emittedEnums );
+            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._replicated, "s_replicated", emittedEnums );
             emit.linef( "static ::sw::LayoutSchema s_replicatedSchema( %#, %#, %#, nullptr, nullptr, nullptr );", tableArgs.first, CodeEmit::quoted( plan._replicatedCanonical ), tableArgs.second );
             pReplicated = "&s_replicatedSchema";
         }
@@ -917,7 +917,7 @@ namespace sw
         else
         {
             const ParsedTypeInfo&      type      = _header._types[typeIndex];
-            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._full, "s_arrLayout", emittedEnums );
+            const pair<string, string> tableArgs = LayoutSchemaGeneratorInternal::emitTables( emit, plan._full, "s_layout", emittedEnums );
 
             string baseCast = "nullptr";
             if ( plan._bHasBase == SW_TRUE )
@@ -1000,7 +1000,7 @@ namespace sw
     string LayoutSchemaEmitState::makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
     {
         StringBuilder<constant::buffer::kMax256> b;
-        b.appendFormat( "s_arrLayoutEnum_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
+        b.appendFormat( "s_layoutValues_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
         return b.toString();
     }
 

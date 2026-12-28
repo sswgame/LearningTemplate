@@ -122,14 +122,14 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
     const classSymbol = symbolPath(primary.document.symbols, s => isClassType(s.kind) && contains(s.range, primary.symbol.selectionRange.start))?.pop();
     const nested = new Set((classSymbol?.children ?? []).filter(s => isClassType(s.kind) || s.kind === SymbolKind.Enum).map(s => s.name));
     const returnChanged = !isConstructor && normalizeType(next.returnType) !== normalizeType(target.returnType);
-    const listChanged = next.params.length !== old.length || next.params.some((p, i) => p.from !== i
+    const changedList = next.params.length !== old.length || next.params.some((p, i) => p.from !== i
         || p.name !== old[i].name || normalizeType(p.type) !== normalizeType(old[i].type));
     const anyBodiless = sites.some(s => !s.hasBody);
     // 기본값은 가상 함수 선언마다 다를 수 있고 기반 클래스에만 있기도 하다(`Base*` 로 부른 호출)
     const oldDefaults = old.map((p, i) => p.defaultValue ?? sites.map(s => s.declarator.params[i]?.defaultValue).find(v => v !== undefined));
 
     // 선언 하나라도 고치지 못하면 일부만 바뀌어 서로 어긋나므로 아무것도 바꾸지 않는다
-    const commented = listChanged ? sites.filter(s =>
+    const commented = changedList ? sites.filter(s =>
         hasLooseComment(s.document.text, s.declarator.open, s.declarator.close, s.declarator.params)) : [];
     if (commented.length > 0) {
         for (const site of commented) {
@@ -153,7 +153,7 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
             if (span) replace(document, span[0], span[1], qualify(next.returnType));
             else report(document, declarator.nameStart, '반환 형식 자리를 찾지 못했습니다');
         }
-        if (!listChanged) continue;
+        if (!changedList) continue;
         const items = joinDefaults(next.params.map(p => renderParameter(
             p.from === undefined ? undefined : declarator.params[p.from], p,
             p.from === undefined ? undefined : old[p.from], !anyBodiless || !site.hasBody)));
@@ -178,7 +178,7 @@ export async function changeSignature(target: Target, next: NewSignature): Promi
         }
     }
 
-    if (listChanged) {
+    if (changedList) {
         for (const usage of usages) {
             const document = await session.document(usage.uri);
             const { text, lines } = document;

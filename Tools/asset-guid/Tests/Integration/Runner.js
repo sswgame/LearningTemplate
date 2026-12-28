@@ -72,9 +72,9 @@ async function runChecks() {
     assert.deepEqual(await readDefinition(1, 65), []);
 
     // 3) 줄 끝 글과 끄는 설정
-    const listInitialLabel = ['0:engine/ui/known (1).ui.xml', '1:engine/textures/t.dds  |  unknown GUID'];
+    const initialLabels = ['0:engine/ui/known (1).ui.xml', '1:engine/textures/t.dds  |  unknown GUID'];
     await waitUntil(() => vscode.window.activeTextEditor.visibleRanges.length > 0, '편집기가 줄을 보인다');
-    assert.deepEqual(readLabels(), listInitialLabel);
+    assert.deepEqual(readLabels(), initialLabels);
     await vscode.workspace.getConfiguration('assetGuid').update('showPaths', false, vscode.ConfigurationTarget.Global);
     await waitUntil(() => readLabels().length === 0, '설정이 줄 끝 글을 끈다');
     await vscode.workspace.getConfiguration('assetGuid').update('showPaths', undefined, vscode.ConfigurationTarget.Global);

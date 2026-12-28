@@ -46,41 +46,41 @@ def read_overwrite_targets(log_text: str) -> list[str]:
     return list(dict.fromkeys(line.message.strip() for line in parse_log(log_text) if line.id == OVERWRITE_TARGET_ID))
 
 
-def _find_outside_targets(list_target: list[str], list_allowed_root: Sequence[Path]) -> list[str]:
+def _find_outside_targets(targets: list[str], allowed_roots: Sequence[Path]) -> list[str]:
     """
-    지울 수 없는 대상 — 링크를 푼 자리가 @p list_allowed_root(링크를 푼 것) 가운데 하나의 아래 파일이 아니다. 대상은 App 로그의 글이라 지우기 전에 자리를 본다:
+    지울 수 없는 대상 — 링크를 푼 자리가 @p allowed_roots(링크를 푼 것) 가운데 하나의 아래 파일이 아니다. 대상은 App 로그의 글이라 지우기 전에 자리를 본다:
     로그가 저장소 밖 · 뿌리 자신 · 폴더를 적으면 묻기 전에 멈춘다(`..` 를 품은 경로도 푼 자리로 본다).
     """
-    list_root = [root.resolve() for root in list_allowed_root]
-    list_outside: list[str] = []
-    for target in list_target:
+    root_list = [root.resolve() for root in allowed_roots]
+    outside_list: list[str] = []
+    for target in targets:
         resolved = Path(target).resolve()
-        if not any(root in resolved.parents for root in list_root) or resolved.is_dir():
-            list_outside.append(target)
-    return list_outside
+        if not any(root in resolved.parents for root in root_list) or resolved.is_dir():
+            outside_list.append(target)
+    return outside_list
 
 
-def _remove_targets(list_target: list[str]) -> None:
+def _remove_targets(targets: list[str]) -> None:
     """보인 파일과 곁 .meta 를 지운다. .meta 를 먼저 지운다(App 의 `AssetImportPipeline::removeOverwriteTargets` 와 같은 차례)."""
-    for target in list_target:
+    for target in targets:
         Path(target + ".meta").unlink(missing_ok=True)
         Path(target).unlink(missing_ok=True)
 
 
-def import_with_question(run_import: Callable[[], tuple[int, list[str]]], interactive: bool, list_allowed_root: Sequence[Path], answer: Callable[[str], bool] = _ask) -> int:
+def import_with_question(run_import: Callable[[], tuple[int, list[str]]], interactive: bool, allowed_roots: Sequence[Path], answer: Callable[[str], bool] = _ask) -> int:
     """
     임포트하고, 덮게 될 파일이 있으면 묻고 허락받은 파일만 지운 뒤 한 번 더 돈다. @p run_import 는 (종료 코드, 덮게 될 파일).
-    덮게 될 파일이 하나라도 @p list_allowed_root(산출물이 놓이는 종류 폴더들) 밖이면 묻지도 지우지도 않고 실패한다.
+    덮게 될 파일이 하나라도 @p allowed_roots(산출물이 놓이는 종류 폴더들) 밖이면 묻지도 지우지도 않고 실패한다.
     """
-    code, list_target = run_import()
-    if not list_target:
+    code, targets = run_import()
+    if not targets:
         return code
-    print(f"[import-assets] 임포트가 제 산출물이 아닌 파일 {len(list_target)}개를 덮게 되어 그 원본을 임포트하지 않았다")
-    for target in list_target:
+    print(f"[import-assets] 임포트가 제 산출물이 아닌 파일 {len(targets)}개를 덮게 되어 그 원본을 임포트하지 않았다")
+    for target in targets:
         print(f"  - {target}")
-    list_outside = _find_outside_targets(list_target, list_allowed_root)
-    if list_outside:
-        print(f"[import-assets] FAIL — {' · '.join(map(str, list_allowed_root))} 아래 파일이 아닌 대상이 있어 지우지 않는다: {', '.join(list_outside)}")
+    outside_list = _find_outside_targets(targets, allowed_roots)
+    if outside_list:
+        print(f"[import-assets] FAIL — {' · '.join(map(str, allowed_roots))} 아래 파일이 아닌 대상이 있어 지우지 않는다: {', '.join(outside_list)}")
         return ExitCode.FAILURE
     if not interactive:
         print("[import-assets] FAIL — 터미널이 아니라 묻지 않았다. 그 파일을 move-asset 으로 비키거나 지운 뒤 다시 돌리거나, 터미널에서 이 명령을 돌려 답한다")
@@ -88,10 +88,10 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
     if not answer("이 파일과 곁 .meta 를 지우고 덮어 임포트할까?"):
         print("[import-assets] FAIL — 덮지 않았다")
         return ExitCode.FAILURE
-    _remove_targets(list_target)
-    code, list_left = run_import()
-    if list_left:
-        print(f"[import-assets] FAIL — 다시 돈 임포트가 새로 겹친 파일 {len(list_left)}개를 남겼다(묻지 않고 덮지 않는다): {', '.join(list_left)}")
+    _remove_targets(targets)
+    code, left_list = run_import()
+    if left_list:
+        print(f"[import-assets] FAIL — 다시 돈 임포트가 새로 겹친 파일 {len(left_list)}개를 남겼다(묻지 않고 덮지 않는다): {', '.join(left_list)}")
         return ExitCode.FAILURE
     return code
 
@@ -122,20 +122,20 @@ class ImportAssetsCommand(Command):
         if not app.is_file():
             print(f"[import-assets] {app} 가 없다 — 빌드한 뒤 돌린다(이 명령은 빌드하지 않는다)")
             return ExitCode.USAGE_ERROR
-        list_argument = [flag(f"import-{category}", "--") for category in TYPES if getattr(args, category)] or [flag(f"import-{category}", "--") for category in TYPES]
+        argument_list = [flag(f"import-{category}", "--") for category in TYPES if getattr(args, category)] or [flag(f"import-{category}", "--") for category in TYPES]
         log_path = bin_dir.parent / "Testing" / "Logs" / "ImportAssets.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
 
         def run_import() -> tuple[int, list[str]]:
             log_path.unlink(missing_ok=True)   # 다시 돈 실행이 앞 실행의 줄을 읽지 않게
-            result = run_process([app, *list_argument, flag("unattended"), option("log-file", log_path)], cwd=context.root)
+            result = run_process([app, *argument_list, flag("unattended"), option("log-file", log_path)], cwd=context.root)
             if not result.succeeded:
                 print(f"[import-assets] App 종료 코드 {result.return_code} — 로그 {log_path}")
             return (ExitCode.PASSED if result.succeeded else ExitCode.FAILURE), read_overwrite_targets(read_log(log_path) if log_path.is_file() else "")
 
         # 임포트 산출물과 그것이 덮는 손 에셋은 배포 · 개발 전용 폴더에 있다(원본 폴더 `raw` 는 임포트가 쓰지 않는다)
-        list_allowed_root = [context.root / folder for folder in LAYOUT.list_type_folders(context.root, AUTHORED, DEVELOPMENT)]
-        return import_with_question(run_import, sys.stdin.isatty(), list_allowed_root)
+        allowed_roots = [context.root / folder for folder in LAYOUT.list_type_folders(context.root, AUTHORED, DEVELOPMENT)]
+        return import_with_question(run_import, sys.stdin.isatty(), allowed_roots)
 
 
 # ------------------------------------------------------------------------------
@@ -143,48 +143,48 @@ class ImportAssetsCommand(Command):
 # ------------------------------------------------------------------------------
 @dataclass
 class Mismatches:
-    list_orphan: list[str] = field(default_factory=list)                    # 원본 후보가 하나도 없는 산출물 id
-    map_missing_row: dict[str, list[str]] = field(default_factory=dict)     # 원본 id → 파일이 없는 산출물 표 줄 이름
-    list_unlisted: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
+    orphans: list[str] = field(default_factory=list)                    # 원본 후보가 하나도 없는 산출물 id
+    missing_row_map: dict[str, list[str]] = field(default_factory=dict)     # 원본 id → 파일이 없는 산출물 표 줄 이름
+    unlisted_list: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
 
 
-def _has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
+def _has_own_identity(asset_id: str, present_set: set[str], rules: Rules) -> bool:
     """곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다."""
-    return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in set_present
+    return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in present_set
 
 
-def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches:
-    """`map_text` 는 작업 트리의 에셋 id → 글(.meta · 리다이렉트 표만, 나머지는 빈 글)이다(`read_worktree_texts`)."""
-    set_present = {asset_id.lower() for asset_id in map_text}
-    map_meta = {}   # 원본 id(소문자) → (원본 id, 읽은 .meta)
-    for asset_id, text in map_text.items():
+def find_mismatches(text_map: dict[str, str | None], rules: Rules) -> Mismatches:
+    """`text_map` 는 작업 트리의 에셋 id → 글(.meta · 리다이렉트 표만, 나머지는 빈 글)이다(`read_worktree_texts`)."""
+    present_set = {asset_id.lower() for asset_id in text_map}
+    meta_map = {}   # 원본 id(소문자) → (원본 id, 읽은 .meta)
+    for asset_id, text in text_map.items():
         source_id = asset_id[:-len(META_EXTENSION)]
         if classify(asset_id, rules) == SIDECAR and classify(source_id, rules) == SOURCE and text and (meta := parse_meta(text)):
-            map_meta[source_id.lower()] = (source_id, meta)
+            meta_map[source_id.lower()] = (source_id, meta)
     found = Mismatches()
-    for asset_id in sorted(map_text):
-        list_source = [] if _has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
-        if not list_source:
+    for asset_id in sorted(text_map):
+        source_list = [] if _has_own_identity(asset_id, present_set, rules) else list(iterate_imported_sources(asset_id, rules.imported_list))
+        if not source_list:
             continue
-        nearest = next(((map_meta[source_id][1], name) for source_id, name in list_source if source_id in map_meta), None)
+        nearest = next(((meta_map[source_id][1], name) for source_id, name in source_list if source_id in meta_map), None)
         if nearest is not None:
             if nearest[1] not in {name.lower() for name, _ in nearest[0][3]}:
-                found.list_unlisted.append(asset_id)
-        elif not any(source_id in set_present for source_id, _ in list_source):   # 원본 파일만 있고 .meta 가 없으면 `asset-ids` 가 본다
-            found.list_orphan.append(asset_id)
-    for source_id, meta in sorted(map_meta.values()):
-        list_name = [name for name, _ in meta[3] if (output_id := make_output_id(source_id, name, rules.list_imported)) is not None and output_id not in set_present]
-        if list_name:
-            found.map_missing_row[source_id] = list_name
+                found.unlisted_list.append(asset_id)
+        elif not any(source_id in present_set for source_id, _ in source_list):   # 원본 파일만 있고 .meta 가 없으면 `asset-ids` 가 본다
+            found.orphans.append(asset_id)
+    for source_id, meta in sorted(meta_map.values()):
+        name_list = [name for name, _ in meta[3] if (output_id := make_output_id(source_id, name, rules.imported_list)) is not None and output_id not in present_set]
+        if name_list:
+            found.missing_row_map[source_id] = name_list
     return found
 
 
-def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> str:
-    """원본 .meta 글에서 산출물 표 줄 @p list_name 만 뺀 글. 정체성 · 내용 주소 · 임포트 예외 · 리맵은 그대로다."""
+def make_meta_without_rows(source_id: str, text: str, name_list: list[str]) -> str:
+    """원본 .meta 글에서 산출물 표 줄 @p name_list 만 뺀 글. 정체성 · 내용 주소 · 임포트 예외 · 리맵은 그대로다."""
     meta = parse_meta(text)
     if meta is None:
         raise ValueError(f"{make_source_disk_path(source_id + META_EXTENSION)}: .meta 를 읽지 못했다")
-    kept = tuple(row for row in meta[3] if row[0] not in list_name)
+    kept = tuple(row for row in meta[3] if row[0] not in name_list)
     return make_meta_text(source_id, meta[0], meta[2], meta[1], outputs=kept, remaps=meta[4])
 
 
@@ -204,36 +204,36 @@ class ImportOutputsCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
         rules = load_rules(root)
-        map_text = read_worktree_texts(root, list_worktree_ids(root), rules)
-        found = find_mismatches(map_text, rules)
+        text_map = read_worktree_texts(root, list_worktree_ids(root), rules)
+        found = find_mismatches(text_map, rules)
         interactive = sys.stdin.isatty()
 
-        def remove_files(list_id: list[str]) -> None:
-            for asset_id in list_id:
+        def remove_files(ids: list[str]) -> None:
+            for asset_id in ids:
                 (root / make_source_disk_path(asset_id)).unlink()
 
         def remove_rows() -> None:
-            for source_id, list_name in found.map_missing_row.items():
+            for source_id, name_list in found.missing_row_map.items():
                 meta_id = source_id + META_EXTENSION
-                (root / make_source_disk_path(meta_id)).write_text(make_meta_without_rows(source_id, map_text[meta_id] or "", list_name), encoding="utf-8", newline="\n")
+                (root / make_source_disk_path(meta_id)).write_text(make_meta_without_rows(source_id, text_map[meta_id] or "", name_list), encoding="utf-8", newline="\n")
 
-        list_group = [
-            ("원본이 없는 산출물(원본을 지웠거나 옮겼다)", [make_source_disk_path(asset_id) for asset_id in found.list_orphan], lambda: remove_files(found.list_orphan)),
+        groups = [
+            ("원본이 없는 산출물(원본을 지웠거나 옮겼다)", [make_source_disk_path(asset_id) for asset_id in found.orphans], lambda: remove_files(found.orphans)),
             ("표에 있는데 파일이 없는 산출물 줄(지우면 표에서 뺀다)",
-             [f"{make_source_disk_path(source_id + META_EXTENSION)}: {name}" for source_id, list_name in found.map_missing_row.items() for name in list_name], remove_rows),
+             [f"{make_source_disk_path(source_id + META_EXTENSION)}: {name}" for source_id, name_list in found.missing_row_map.items() for name in name_list], remove_rows),
             ("원본 .meta 표에 없는 산출물(임포터가 더는 내지 않는 옛 산출물이면 지운다. 표만 빠졌으면 지우지 말고 App --import-* 로 표를 쓴다)",
-             [make_source_disk_path(asset_id) for asset_id in found.list_unlisted], lambda: remove_files(found.list_unlisted)),
+             [make_source_disk_path(asset_id) for asset_id in found.unlisted_list], lambda: remove_files(found.unlisted_list)),
         ]
         left = 0
-        for title, list_line, remove in list_group:
-            if not list_line:
+        for title, line_list, remove in groups:
+            if not line_list:
                 continue
-            print(f"[import-outputs] {title} {len(list_line)}건")
-            for line in list_line:
+            print(f"[import-outputs] {title} {len(line_list)}건")
+            for line in line_list:
                 print(f"  - {line}")
             if interactive and _ask("지울까?"):
                 remove()
             else:
-                left += len(list_line)
+                left += len(line_list)
         print(f"[import-outputs] {'FAIL' if left else 'OK'} — 남은 어긋남 {left}건" + ("" if interactive or not left else " (터미널이 아니라 묻지 않았다)"))
         return ExitCode.FAILURE if left else ExitCode.PASSED

@@ -94,11 +94,11 @@ def transformVector3(matrix: Matrix3, vector: list[float]) -> list[float]:
 def decomposeMatrix4(matrix: Matrix4) -> tuple[list[float], Matrix3, list[float]]:
     """열벡터 4x4(Blender `Matrix` 를 리스트로 바꾼 것)를 이동 · 회전 · 스케일로 나눕니다. 거울상(음의 행렬식)은 X 스케일에 싣습니다."""
     translation = [matrix[0][3], matrix[1][3], matrix[2][3]]
-    listColumn = [[matrix[row][column] for row in range(3)] for column in range(3)]
-    scale = [math.sqrt(sum(value * value for value in column)) for column in listColumn]
-    determinant = (listColumn[0][0] * (listColumn[1][1] * listColumn[2][2] - listColumn[2][1] * listColumn[1][2])
-                   - listColumn[1][0] * (listColumn[0][1] * listColumn[2][2] - listColumn[2][1] * listColumn[0][2])
-                   + listColumn[2][0] * (listColumn[0][1] * listColumn[1][2] - listColumn[1][1] * listColumn[0][2]))
+    columns = [[matrix[row][column] for row in range(3)] for column in range(3)]
+    scale = [math.sqrt(sum(value * value for value in column)) for column in columns]
+    determinant = (columns[0][0] * (columns[1][1] * columns[2][2] - columns[2][1] * columns[1][2])
+                   - columns[1][0] * (columns[0][1] * columns[2][2] - columns[2][1] * columns[0][2])
+                   + columns[2][0] * (columns[0][1] * columns[1][2] - columns[1][1] * columns[0][2]))
     if determinant < 0.0:
         scale[0] = -scale[0]
     rotation = [[matrix[row][column] / scale[column] if scale[column] != 0.0 else 0.0 for column in range(3)] for row in range(3)]
@@ -163,11 +163,11 @@ def makeRotationMatrixFromQuaternion(quaternion: list[float]) -> Matrix3:
 
 def formatFloat3(values: list[float]) -> str:
     """엔진 `formatFloat3` 과 같은 꼴 — 공백으로 나눈 세 수, 불필요한 0 은 뗀다."""
-    listText = []
+    texts = []
     for value in values:
         rounded = round(value, 5)
         if rounded == 0.0:
             rounded = 0.0  # -0 을 0 으로
         text = f"{rounded:.5f}".rstrip("0").rstrip(".")
-        listText.append(text if text not in ("", "-0") else "0")
-    return " ".join(listText)
+        texts.append(text if text not in ("", "-0") else "0")
+    return " ".join(texts)

@@ -45,49 +45,49 @@ USE_WRITE = "write"
 def read_built_owners(inputs_path: Path) -> dict[str, tuple[set[str], set[str]]]:
     """이 구성이 짓는 주인 → (경로 칸 이름들, 그중 쓰는 자리 이름들)입니다. `inputs_path` 의 줄은 `<주인>TAB<목록>`(CMake), 목록의 줄은 `<이름>TAB<대상>TAB<쓰임>`(파서)입니다.
     목록이 없거나 줄 꼴이 틀리면 예외입니다. 다른 판 파서의 줄을 짐작해 읽지 않는다(파서가 바뀌면 모든 스탬프가 무효가 되어 다시 쓴다)."""
-    map_owner: dict[str, tuple[set[str], set[str]]] = {}
+    owner_map: dict[str, tuple[set[str], set[str]]] = {}
     for input_line in inputs_path.read_text(encoding="utf-8").splitlines():
         if not input_line.strip():
             continue
-        owner, separator, list_path = input_line.partition("\t")
-        if not separator or not list_path:
+        owner, separator, path_list = input_line.partition("\t")
+        if not separator or not path_list:
             raise ValueError(f"{inputs_path}: '<주인>TAB<목록>' 꼴이 아닌 줄: {input_line!r}")
-        set_field, set_write = map_owner.setdefault(owner, (set(), set()))
-        for field_line in Path(list_path).read_text(encoding="utf-8").splitlines():
-            list_column = field_line.split("\t")
-            if len(list_column) != 3 or not all(list_column) or list_column[2] not in (USE_READ, USE_WRITE):
-                raise ValueError(f"{list_path}: '<이름>TAB<대상>TAB<{USE_READ}|{USE_WRITE}>' 꼴이 아닌 줄: {field_line!r}")
-            set_field.add(list_column[0])
-            if list_column[2] == USE_WRITE:
-                set_write.add(list_column[0])
-    return map_owner
+        field_set, write_set = owner_map.setdefault(owner, (set(), set()))
+        for field_line in Path(path_list).read_text(encoding="utf-8").splitlines():
+            columns = field_line.split("\t")
+            if len(columns) != 3 or not all(columns) or columns[2] not in (USE_READ, USE_WRITE):
+                raise ValueError(f"{path_list}: '<이름>TAB<대상>TAB<{USE_READ}|{USE_WRITE}>' 꼴이 아닌 줄: {field_line!r}")
+            field_set.add(columns[0])
+            if columns[2] == USE_WRITE:
+                write_set.add(columns[0])
+    return owner_map
 
 
-def _make_row(owner: str, list_field: Iterable[str], list_write: Iterable[str]) -> dict:
+def _make_row(owner: str, field_list: Iterable[str], writes: Iterable[str]) -> dict:
     """표의 주인 줄 하나입니다. 쓰는 자리가 없는 주인은 그 키를 적지 않는다."""
-    row = {"owner": owner, KEY_FIELD: sorted(list_field)}
-    if list_write:
-        row[KEY_WRITE_TARGET] = sorted(list_write)
+    row = {"owner": owner, KEY_FIELD: sorted(field_list)}
+    if writes:
+        row[KEY_WRITE_TARGET] = sorted(writes)
     return row
 
 
-def merge_owners(list_existing: list[dict], map_built: dict[str, tuple[set[str], set[str]]], add_only: bool = False) -> list[dict]:
+def merge_owners(existing_list: list[dict], built_map: dict[str, tuple[set[str], set[str]]], add_only: bool = False) -> list[dict]:
     """있던 표에 이 구성의 주인 줄을 갈아 끼웁니다. 주인 순으로 정렬합니다. 칸이 없는 주인은 적지 않고, 모르는 옛 키는 떨군다."""
-    map_merged = {entry["owner"]: _make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in list_existing}
-    for owner, (set_field, set_write) in map_built.items():
-        old = map_merged.get(owner, {}) if add_only else {}
-        map_merged[owner] = _make_row(owner, set_field | set(old.get(KEY_FIELD, [])), set_write | set(old.get(KEY_WRITE_TARGET, [])))
-    return [row for _, row in sorted(map_merged.items()) if row[KEY_FIELD]]
+    merged_map = {entry["owner"]: _make_row(entry["owner"], entry[KEY_FIELD], entry.get(KEY_WRITE_TARGET, [])) for entry in existing_list}
+    for owner, (field_set, write_set) in built_map.items():
+        old = merged_map.get(owner, {}) if add_only else {}
+        merged_map[owner] = _make_row(owner, field_set | set(old.get(KEY_FIELD, [])), write_set | set(old.get(KEY_WRITE_TARGET, [])))
+    return [row for _, row in sorted(merged_map.items()) if row[KEY_FIELD]]
 
 
-def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]:
-    """지운 게임의 주인 줄을 뺍니다(@p set_game 은 저장소에 있는 게임 폴더 이름)."""
-    return [entry for entry in list_owner if not entry["owner"].startswith(GAME_OWNER_PREFIX) or entry["owner"][len(GAME_OWNER_PREFIX):] in set_game]
+def drop_removed_games(owner_list: list[dict], game_set: set[str]) -> list[dict]:
+    """지운 게임의 주인 줄을 뺍니다(@p game_set 은 저장소에 있는 게임 폴더 이름)."""
+    return [entry for entry in owner_list if not entry["owner"].startswith(GAME_OWNER_PREFIX) or entry["owner"][len(GAME_OWNER_PREFIX):] in game_set]
 
 
-def _format_table(list_owner: list[dict]) -> str:
+def _format_table(owner_list: list[dict]) -> str:
     """표 글입니다. 머리 칸 `_generated` 가 이 파일이 생성물임을 적는다."""
-    return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "owners": list_owner}, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "owners": owner_list}, ensure_ascii=False, indent=2) + "\n"
 
 
 def _read_table_owners(current: str) -> list[dict]:
@@ -95,16 +95,16 @@ def _read_table_owners(current: str) -> list[dict]:
     옛 꼴에서 멈추면 빌드 폴더가 남아 있는 모든 체크아웃이 표를 손으로 지워야 다시 지어진다."""
     if not current:
         return []
-    list_owner = json.loads(current).get("owners")
-    if not isinstance(list_owner, list) or not all(isinstance(entry, dict) and "owner" in entry and KEY_FIELD in entry for entry in list_owner):
+    owner_list = json.loads(current).get("owners")
+    if not isinstance(owner_list, list) or not all(isinstance(entry, dict) and "owner" in entry and KEY_FIELD in entry for entry in owner_list):
         return []
-    return list_owner
+    return owner_list
 
 
-def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str], add_only: bool = False) -> bool:
+def update_table(output_path: Path, built_map: dict[str, tuple[set[str], set[str]]], game_set: set[str], add_only: bool = False) -> bool:
     """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없거나 옛 꼴이면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
-        return _format_table(drop_removed_games(merge_owners(_read_table_owners(current), map_built, add_only), set_game))
+        return _format_table(drop_removed_games(merge_owners(_read_table_owners(current), built_map, add_only), game_set))
     return update_shared_text_file(output_path, merge_text)
 
 
@@ -151,23 +151,23 @@ REFLECTED_TYPE = re.compile(r"^\s*REFLECT\s*\((?:[^()]|\([^()]*\))*\)\s*\n\s*(?:
 REFLECT_LINE = re.compile(r"^[ 	]*REFLECT\s*\(", re.M)
 
 
-def _collect_type_names(list_header: Sequence[Path]) -> list[str]:
+def _collect_type_names(header_list: Sequence[Path]) -> list[str]:
     """헤더 · .cpp 의 리플렉션 형식 이름(글자 순, 겹침 없음)입니다. 읽지 못하는 헤더 · 이름을 읽지 못한 `REFLECT(` 는 멈춘다(빠진 표로 대신하지 않는다)."""
-    set_name: set[str] = set()
-    for header in list_header:
+    name_set: set[str] = set()
+    for header in header_list:
         text = header.read_text(encoding="utf-8")
-        list_match = list(REFLECTED_TYPE.finditer(text))
-        set_read = {match.start() + len(match.group()) - len(match.group().lstrip()) for match in list_match}
+        matches = list(REFLECTED_TYPE.finditer(text))
+        read_set = {match.start() + len(match.group()) - len(match.group().lstrip()) for match in matches}
         for match in REFLECT_LINE.finditer(text):
-            if match.start() + len(match.group()) - len(match.group().lstrip()) not in set_read:
+            if match.start() + len(match.group()) - len(match.group().lstrip()) not in read_set:
                 raise CommandError(f"{header}:{get_line_of(text, match.start())} 의 REFLECT 다음에서 형식 이름을 읽지 못했다 - build_steps.py 의 REFLECTED_TYPE 이 아는 꼴로 적거나 꼴을 더한다")
-        set_name.update(match.group(1) for match in list_match)
-    return sorted(set_name)
+        name_set.update(match.group(1) for match in matches)
+    return sorted(name_set)
 
 
-def _make_table_text(list_name: list[str]) -> str:
+def _make_table_text(name_list: list[str]) -> str:
     """C++ 헤더 글 — 이름마다 한 줄, 끝은 nullptr(빈 표도 배열이 서도록)."""
-    list_row = [f'        "{name}",' for name in list_name]
+    row_list = [f'        "{name}",' for name in name_list]
     return "\n".join([
         "// 빌드 산출물 — Scripts/generators/build_steps.py 가 쓴다. 전용 서버가 짓지 않는 소스의 리플렉션 형식 이름이다(ClientOnlyTypeTable).",
         "#pragma once",
@@ -175,7 +175,7 @@ def _make_table_text(list_name: list[str]) -> str:
         "namespace sw::clientonly",
         "{",
         "    inline constexpr const char* const kTypeNames[] = {",
-        *list_row,
+        *row_list,
         "        nullptr,",
         "    };",
         "} // namespace sw::clientonly",
@@ -183,14 +183,14 @@ def _make_table_text(list_name: list[str]) -> str:
     ])
 
 
-def write_table(list_header: Sequence[Path], output: Path) -> int:
+def write_table(header_list: Sequence[Path], output: Path) -> int:
     """표를 쓴다 — 글이 같으면 건드리지 않는다(시각이 바뀌지 않아 이를 include 한 .cpp 가 다시 컴파일되지 않는다). 돌려주는 것은 형식 수."""
-    list_name = _collect_type_names(list_header)
-    text = _make_table_text(list_name)
+    name_list = _collect_type_names(header_list)
+    text = _make_table_text(name_list)
     if not output.is_file() or output.read_text(encoding="utf-8") != text:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text, encoding="utf-8", newline="\n")
-    return len(list_name)
+    return len(name_list)
 
 
 class ClientOnlyTypesCommand(Command):
@@ -213,8 +213,8 @@ class ClientOnlyTypesCommand(Command):
         parser.add_argument("--output", type=Path, required=True, help="쓸 C++ 헤더(Engine 의 ClientOnlyTypeNames.gen.h)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        list_header = [Path(line) for line in args.headers.read_text(encoding="utf-8").splitlines() if line.strip()]
-        count = write_table(list_header, args.output)
+        header_list = [Path(line) for line in args.headers.read_text(encoding="utf-8").splitlines() if line.strip()]
+        count = write_table(header_list, args.output)
         print(f"[ClientOnlyTypes] {args.output} ({count} 형식)")
         return ExitCode.PASSED
 
@@ -232,50 +232,50 @@ LIST_SHADER_TOOL_PACKAGE = ("directx-dxc", "dawn")
 SET_EXTERNAL_TOOL_COOKER = frozenset({"ShaderCompiler"})
 
 
-def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str]:
+def _collect_files(repository_root: Path, input_list: Sequence[str]) -> list[str]:
     """입력 경로(폴더 · 파일)의 소스를 저장소 기준 경로 순으로 모읍니다. 없는 경로는 오류입니다."""
-    list_path: list[str] = []
-    for input_path in list_input:
+    path_list: list[str] = []
+    for input_path in input_list:
         absolute_path = repository_root / input_path
         if absolute_path.is_file():
-            list_path.append(input_path)
+            path_list.append(input_path)
             continue
         if not absolute_path.is_dir():
             raise ValueError(f"cook code input does not exist: {input_path}")
-        for dir_path, list_dir_name, list_file_name in os.walk(absolute_path):
-            for file_name in list_file_name:
+        for dir_path, dir_names, file_names in os.walk(absolute_path):
+            for file_name in file_names:
                 relative = (Path(dir_path) / file_name).relative_to(repository_root).as_posix()
                 if file_name.endswith(SOURCE_EXTENSIONS) and not is_test_path(relative):
-                    list_path.append(relative)
-    return sorted(set(list_path))
+                    path_list.append(relative)
+    return sorted(set(path_list))
 
 
 def _collect_build_files(repository_root: Path) -> list[str]:
     """모든 쿠커가 함께 보는 파일 — 툴체인 CMake(컴파일 플래그)와 `vcpkg.json`(의존 판). 없으면 오류입니다."""
     # `Toolchain/Vcpkg*.cmake` 는 의존을 푸는 방법(잠금 · 캐시)이지 출력 바이트가 아니다 — 의존 판은 `vcpkg.json` 이 든다.
-    list_path = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")
+    path_list = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")
                  if not path.name.startswith("Vcpkg")]
-    if not list_path or not (repository_root / "vcpkg.json").is_file():
+    if not path_list or not (repository_root / "vcpkg.json").is_file():
         raise ValueError(f"cook code build inputs do not exist under {repository_root}")
-    return sorted(list_path) + ["vcpkg.json"]
+    return sorted(path_list) + ["vcpkg.json"]
 
 
-def compute_digest(repository_root: Path, name: str, list_input: Sequence[str], cache: FileDigestCache) -> int:
+def compute_digest(repository_root: Path, name: str, input_list: Sequence[str], cache: FileDigestCache) -> int:
     """경로와 내용 지문(줄 끝은 LF)을 차례로 넣은 SHA-1 의 앞 64 비트입니다. 0 은 "없음" 이라 쓰지 않습니다."""
-    list_path = _collect_files(repository_root, list_input) + ([] if name in SET_EXTERNAL_TOOL_COOKER else _collect_build_files(repository_root))
-    return int.from_bytes(cache.tree_digest(repository_root, list_path)[:8], "big") or 1
+    path_list = _collect_files(repository_root, input_list) + ([] if name in SET_EXTERNAL_TOOL_COOKER else _collect_build_files(repository_root))
+    return int.from_bytes(cache.tree_digest(repository_root, path_list)[:8], "big") or 1
 
 
-def _read_installed_version(list_paragraph: list[dict[str, str]], package_name: str, status_path: Path) -> str:
+def _read_installed_version(paragraphs: list[dict[str, str]], package_name: str, status_path: Path) -> str:
     """
-    설치 기록의 그 트리플릿 단락(@p list_paragraph)에서 패키지 핵심 단락의 판. 포트 판(`Port-Version`)이 0 이 아니면 `<판>#<포트 판>` 이다(vcpkg 표기) —
+    설치 기록의 그 트리플릿 단락(@p paragraphs)에서 패키지 핵심 단락의 판. 포트 판(`Port-Version`)이 0 이 아니면 `<판>#<포트 판>` 이다(vcpkg 표기) —
     같은 업스트림 판에 패치만 더한 포트도 셰이더 바이트를 바꾼다. 없거나 둘 이상이면 오류입니다.
     """
-    list_version = [paragraph["Version"] + (f"#{paragraph['Port-Version']}" if paragraph.get("Port-Version", "0") != "0" else "")
-                    for paragraph in list_paragraph if paragraph.get("Package") == package_name and "Feature" not in paragraph]
-    if len(list_version) != 1:
-        raise ValueError(f"{package_name} 의 설치 기록 단락이 {len(list_version)} 개다(하나여야 한다): {status_path}")
-    return list_version[0]
+    versions = [paragraph["Version"] + (f"#{paragraph['Port-Version']}" if paragraph.get("Port-Version", "0") != "0" else "")
+                    for paragraph in paragraphs if paragraph.get("Package") == package_name and "Feature" not in paragraph]
+    if len(versions) != 1:
+        raise ValueError(f"{package_name} 의 설치 기록 단락이 {len(versions)} 개다(하나여야 한다): {status_path}")
+    return versions[0]
 
 
 def make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path) -> str:
@@ -283,20 +283,20 @@ def make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path)
     셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. @p triplet 에 깔린 단락만 봅니다. 매니페스트(@p manifest_path)가 그 트리플릿에
     까는 꾸러미가 설치 기록에 없으면 오류이고, 깔지 않는 꾸러미(arm64 리눅스 서버 — 셰이더를 굽지 않는다)는 `<이름> none` 입니다.
     """
-    list_paragraph = read_installed_status(status_path, triplet)
-    set_port = read_manifest_ports(manifest_path, triplet)
-    return "; ".join(f"{name} {_read_installed_version(list_paragraph, name, status_path) if name in set_port else 'none'}"
+    paragraphs = read_installed_status(status_path, triplet)
+    port_set = read_manifest_ports(manifest_path, triplet)
+    return "; ".join(f"{name} {_read_installed_version(paragraphs, name, status_path) if name in port_set else 'none'}"
                      for name in LIST_SHADER_TOOL_PACKAGE)
 
 
-def make_cook_code_header(map_digest: dict[str, int], compiler_version: str) -> str:
-    list_row = [f'        {{ "{name}", 0x{value:016x}ull }},\n' for name, value in sorted(map_digest.items())]
+def make_cook_code_header(digest_map: dict[str, int], compiler_version: str) -> str:
+    row_list = [f'        {{ "{name}", 0x{value:016x}ull }},\n' for name, value in sorted(digest_map.items())]
     return make_generated_header(
         __file__, "쿠커별 입력 목록(--inputs) · vcpkg 설치 기록",
         "\nnamespace sw::cookcode\n{\n"
         f'    inline constexpr const utf8* kShaderCompilerVersion = "{compiler_version}";\n\n'
         "    inline constexpr CookCodeDigestRow kRows[] = {\n"
-        + "".join(list_row)
+        + "".join(row_list)
         + "    };\n"
         "} // namespace sw::cookcode\n")
 
@@ -336,15 +336,15 @@ class CookCodeDigestCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         repository_root = Path(os.path.normpath(Path(args.root).absolute()))
         try:
-            map_input: dict[str, list[str]] = read_json(Path(args.inputs))
+            input_map: dict[str, list[str]] = read_json(Path(args.inputs))
             cache = FileDigestCache(Path(args.cache))
-            map_digest = {name: compute_digest(repository_root, name, list_input, cache) for name, list_input in map_input.items()}
+            digest_map = {name: compute_digest(repository_root, name, input_list, cache) for name, input_list in input_map.items()}
             cache.save()
             compiler_version = make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet, repository_root / "vcpkg.json")
         except (OSError, ValueError, TypeError, AttributeError) as error:
             raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.
-        write_generated_file(Path(args.out), make_cook_code_header(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
+        write_generated_file(Path(args.out), make_cook_code_header(digest_map, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 
 
@@ -365,14 +365,14 @@ def _is_cooker_binary(name: str) -> bool:
     return Path(name).suffix.lower() in LIST_BINARY_SUFFIX or ".so" in Path(name).suffixes
 
 
-def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] = ()) -> str:
+def compute_inputs_digest(path_list: Sequence[Path], flat_list: Sequence[Path] = ()) -> str:
     """
-    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`list_flat` — 실행 파일 폴더: 그 아래 실행 산출물 폴더의 20 만 개를 훑지 않는다)의
-    (경로, 크기, 수정 시각) 목록 지문. 없는 경로(`list_path`)도 '없음' 으로 들어간다(생기면 바뀐다).
-    없는 실행 파일 폴더(`list_flat`)는 빈 폴더와 같다 — 쿠커 파일이 없기는 같고, 배포 구성은 `Bin/ThirdParty` · `Bin/Modules/<성격>` 을 만들지 않는다(빈 폴더를 지워도 다시 굽지 않는다).
+    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`flat_list` — 실행 파일 폴더: 그 아래 실행 산출물 폴더의 20 만 개를 훑지 않는다)의
+    (경로, 크기, 수정 시각) 목록 지문. 없는 경로(`path_list`)도 '없음' 으로 들어간다(생기면 바뀐다).
+    없는 실행 파일 폴더(`flat_list`)는 빈 폴더와 같다 — 쿠커 파일이 없기는 같고, 배포 구성은 `Bin/ThirdParty` · `Bin/Modules/<성격>` 을 만들지 않는다(빈 폴더를 지워도 다시 굽지 않는다).
     """
     digest = hashlib.sha256()
-    for folder in list_flat:
+    for folder in flat_list:
         digest.update(f"flat {folder.as_posix()}\n".encode("utf-8"))
         if not folder.is_dir():
             continue
@@ -380,7 +380,7 @@ def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] =
             if entry.is_file() and _is_cooker_binary(entry.name):
                 stat = entry.stat()
                 digest.update(f"{entry.name} {stat.st_size} {stat.st_mtime_ns}\n".encode("utf-8"))
-    for root in list_path:
+    for root in path_list:
         digest.update(f"root {root.as_posix()}\n".encode("utf-8"))
         if root.is_file():
             stat = root.stat()
@@ -389,42 +389,42 @@ def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] =
         if not root.is_dir():
             digest.update(b"missing\n")
             continue
-        list_entry: list[tuple[str, int, int]] = []
-        for folder, list_folder, list_file in os.walk(root):
-            list_folder.sort()
-            for name in list_file:
+        entry_list: list[tuple[str, int, int]] = []
+        for folder, folder_list, file_list in os.walk(root):
+            folder_list.sort()
+            for name in file_list:
                 path = Path(folder) / name
                 try:
                     stat = path.stat()
                 except OSError:
                     continue   # 훑는 사이 지워진 임시 파일
-                list_entry.append((path.relative_to(root).as_posix(), stat.st_size, stat.st_mtime_ns))
-        for relative, size, mtime in sorted(list_entry):
+                entry_list.append((path.relative_to(root).as_posix(), stat.st_size, stat.st_mtime_ns))
+        for relative, size, mtime in sorted(entry_list):
             digest.update(f"{relative} {size} {mtime}\n".encode("utf-8"))
     return digest.hexdigest()
 
 
-def split_commands(list_argument: Sequence[str]) -> list[list[str]]:
+def split_commands(argument_list: Sequence[str]) -> list[list[str]]:
     """`a b --then c d` → [[a, b], [c, d]]. 빈 명령은 오류."""
-    list_command: list[list[str]] = [[]]
-    for argument in list_argument:
+    command_list: list[list[str]] = [[]]
+    for argument in argument_list:
         if argument == COMMAND_SEPARATOR:
-            list_command.append([])
+            command_list.append([])
         else:
-            list_command[-1].append(argument)
-    if any(not command for command in list_command):
+            command_list[-1].append(argument)
+    if any(not command for command in command_list):
         raise ValueError(f"empty command around '{COMMAND_SEPARATOR}'")
-    return list_command
+    return command_list
 
 
-def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
-         list_command: Sequence[Sequence[str]]) -> int:
-    list_watched = [*list_input, *list_output]
-    before = compute_inputs_digest(list_watched, list_binary)
+def _run(stamp: Path, input_list: Sequence[Path], binary_list: Sequence[Path], output_list: Sequence[Path],
+         command_list: Sequence[Sequence[str]]) -> int:
+    watched_list = [*input_list, *output_list]
+    before = compute_inputs_digest(watched_list, binary_list)
     if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == before:
         print(f"[{COOK_IF_INPUTS_CHANGED_TAG}] inputs and outputs unchanged since the last cook - skipped ({stamp})")
         return 0
-    for command in list_command:
+    for command in command_list:
         result = run_process(command, capture=False)
         if result.return_code != 0:
             stamp.unlink(missing_ok=True)   # 실패한 쿠킹 뒤에는 다음 빌드가 반드시 다시 돈다
@@ -432,7 +432,7 @@ def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], l
                 print(f"[{COOK_IF_INPUTS_CHANGED_TAG}] {result.stderr}")
             return result.return_code
     stamp.parent.mkdir(parents=True, exist_ok=True)
-    stamp.write_text(compute_inputs_digest(list_watched, list_binary) + "\n", encoding="utf-8")
+    stamp.write_text(compute_inputs_digest(watched_list, binary_list) + "\n", encoding="utf-8")
     return 0
 
 
@@ -460,10 +460,10 @@ class CookIfInputsChangedCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         try:
-            list_command = split_commands(args.commands)
+            command_list = split_commands(args.commands)
         except ValueError as error:
             self.parser.error(str(error))
-        return _run(args.stamp, args.input, args.binaries, args.output, list_command)
+        return _run(args.stamp, args.input, args.binaries, args.output, command_list)
 
 
 # ------------------------------------------------------------------------------
@@ -484,18 +484,18 @@ def drop_comments(content: bytes) -> bytes:
 
 def _collect_header_paths(repository_root: Path) -> list[str]:
     """해시할 헤더를 저장소 기준 경로 순으로 모읍니다. 순서가 다이제스트에 들어가므로 정렬합니다."""
-    list_path: list[str] = []
+    path_list: list[str] = []
     for header_root in HEADER_ROOTS:
-        for dir_path, _, list_file_name in os.walk(repository_root / header_root):
-            for file_name in list_file_name:
+        for dir_path, _, file_names in os.walk(repository_root / header_root):
+            for file_name in file_names:
                 if not file_name.endswith(CPP_HEADER_SUFFIXES):
                     continue
                 relative_path = (Path(dir_path) / file_name).relative_to(repository_root).as_posix()
                 if relative_path.startswith(tuple(excluded_root + "/" for excluded_root in EXCLUDED_ROOTS)):
                     continue
-                list_path.append(relative_path)
-    list_path.sort()
-    return list_path
+                path_list.append(relative_path)
+    path_list.sort()
+    return path_list
 
 
 def _compute_digest(repository_root: Path, cache: FileDigestCache) -> str:

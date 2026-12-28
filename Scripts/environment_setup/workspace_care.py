@@ -29,21 +29,21 @@ from generators.generator_output import write_generated_file
 # ------------------------------------------------------------------------------
 # clangd 가 읽는 컴파일 DB(`ClangdDbCommand`)
 # ------------------------------------------------------------------------------
-def _write_database(tree_root: Path, list_entry: list[dict]) -> Path:
+def _write_database(tree_root: Path, entry_list: list[dict]) -> Path:
     """같으면 쓰지 않는다 — clangd 는 DB 가 바뀔 때마다 다시 읽는다."""
     path = tree_root / "build" / "compile_commands.json"
-    write_generated_file(path, json.dumps(list_entry, indent=2, ensure_ascii=False) + "\n", tag="clangd-db", newline="\n", quiet=True)
+    write_generated_file(path, json.dumps(entry_list, indent=2, ensure_ascii=False) + "\n", tag="clangd-db", newline="\n", quiet=True)
     return path
 
 
-def find_missing_sources(main_root: Path, list_entry: list[dict]) -> list[str]:
-    """`Source/` 의 .cpp 가운데 @p list_entry 에 항목이 없는 것(`Source/…` 꼴). 이 호스트가 짓지 않는 다른 플랫폼 폴더는 뺀다."""
+def find_missing_sources(main_root: Path, entry_list: list[dict]) -> list[str]:
+    """`Source/` 의 .cpp 가운데 @p entry_list 에 항목이 없는 것(`Source/…` 꼴). 이 호스트가 짓지 않는 다른 플랫폼 폴더는 뺀다."""
     other_platform_folders = read_other_platform_folders(main_root)
-    set_file = {entry["file"].replace("\\", "/").lower() for entry in list_entry}
+    file_set = {entry["file"].replace("\\", "/").lower() for entry in entry_list}
     list_missing = []
     for found in iterate_files(main_root / "Source", SOURCE_EXTENSIONS):
         relative = Path(found.path).relative_to(main_root)
-        if other_platform_folders.isdisjoint(relative.parent.parts) and (main_root / relative).as_posix().lower() not in set_file:
+        if other_platform_folders.isdisjoint(relative.parent.parts) and (main_root / relative).as_posix().lower() not in file_set:
             list_missing.append(relative.as_posix())
     return sorted(list_missing)
 
@@ -75,14 +75,14 @@ class ClangdDbCommand(Command):
             raise CommandError("--preset 이 비었다 — CMake Tools 에서 구성 프리셋을 고른 뒤 다시 구성한다")
         main_root = context.main_root
         try:
-            list_entry = read_database(main_root, args.preset)
-            list_expanded = expand_unity_entries(list_entry)
+            entry_list = read_database(main_root, args.preset)
+            expanded_list = expand_unity_entries(entry_list)
         except RuntimeError as error:
             raise CommandError(str(error)) from error
-        path = _write_database(main_root, list_expanded)
-        list_missing = find_missing_sources(main_root, list_expanded)
+        path = _write_database(main_root, expanded_list)
+        list_missing = find_missing_sources(main_root, expanded_list)
         count_by_folder = Counter(Path(missing).parts[1] for missing in list_missing)
-        print(f"[clangd-db] {args.preset}: 항목 {len(list_entry)} → {len(list_expanded)} → {path}")
+        print(f"[clangd-db] {args.preset}: 항목 {len(entry_list)} → {len(expanded_list)} → {path}")
         print(f"[clangd-db] Source .cpp 가운데 DB 에 없는 것 {len(list_missing)} 개(다른 플랫폼 폴더 뺌)"
               + "".join(f" · {folder} {count}" for folder, count in sorted(count_by_folder.items())))
         return ExitCode.PASSED
@@ -115,7 +115,7 @@ class EvictionResult:
     removed_bytes: int = 0
     kept_bytes: int = 0
     skipped_files: int = 0   # 다른 프로세스가 열어 지우지 못했다
-    list_removed: list[str] = field(default_factory=list)   # 지운 것이 있는 폴더(이름 · 수 · 바이트)
+    removed_list: list[str] = field(default_factory=list)   # 지운 것이 있는 폴더(이름 · 수 · 바이트)
     kept_foreign: list[str] = field(default_factory=list)   # 층 루트에 있지만 모양을 몰라 남긴 폴더(알리기만 한다)
 
     def add(self, name: str, other: EvictionResult) -> None:
@@ -124,7 +124,7 @@ class EvictionResult:
         self.kept_bytes += other.kept_bytes
         self.skipped_files += other.skipped_files
         if other.removed_files:
-            self.list_removed.append(f"{name} {other.removed_files} · {_format_size(other.removed_bytes)}")
+            self.removed_list.append(f"{name} {other.removed_files} · {_format_size(other.removed_bytes)}")
 
 
 def _format_size(size: int) -> str:
@@ -133,8 +133,8 @@ def _format_size(size: int) -> str:
 
 def _scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]:
     """(파일 (쓰기 시각, 경로, 크기) 목록, 빈 하위 폴더 목록). 훑는 사이 사라진 것은 뺀다."""
-    list_file: list[tuple[float, str, int]] = []
-    list_empty: list[str] = []
+    file_list: list[tuple[float, str, int]] = []
+    empty_list: list[str] = []
     stack = [str(folder)]
     while stack:
         current = stack.pop()
@@ -147,18 +147,18 @@ def _scan_folder(folder: Path) -> tuple[list[tuple[float, str, int]], list[str]]
                         stack.append(entry.path)
                     elif entry.is_file(follow_symlinks=False):
                         info = entry.stat(follow_symlinks=False)
-                        list_file.append((info.st_mtime, entry.path, info.st_size))
+                        file_list.append((info.st_mtime, entry.path, info.st_size))
         except FileNotFoundError:
             continue
         if count == 0 and current != str(folder):
-            list_empty.append(current)
-    return list_file, list_empty
+            empty_list.append(current)
+    return file_list, empty_list
 
 
-def _remove_empty_folders(root: Path, set_candidate: set[str], remove_root: bool) -> None:
+def _remove_empty_folders(root: Path, candidate_set: set[str], remove_root: bool) -> None:
     """후보(@p root 아래 경로 글)와 그 부모를 깊은 것부터 지운다. 비지 않았으면(OSError) 둔다. @p root 는 @p remove_root 일 때만 지운다."""
     shortest = len(str(root)) + (0 if remove_root else 1)   # 후보는 모두 str(root) 로 시작한다 — 길이로 root 위를 가른다
-    pending = set(set_candidate)
+    pending = set(candidate_set)
     while pending:
         folder = max(pending, key=len)
         pending.discard(folder)
@@ -176,13 +176,13 @@ def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_ru
     result = EvictionResult()
     if not folder.is_dir():
         return result
-    list_file, list_empty = _scan_folder(folder)
-    list_file.sort()   # 같은 시각은 경로 순이라 실행마다 같은 항목을 지운다
-    total = sum(size for _, _, size in list_file)
+    file_list, empty_list = _scan_folder(folder)
+    file_list.sort()   # 같은 시각은 경로 순이라 실행마다 같은 항목을 지운다
+    total = sum(size for _, _, size in file_list)
     cutoff = now if policy is None else now - policy.unused_file_age_days * SECONDS_PER_DAY
     limit = 0 if policy is None else policy.max_size_bytes
-    set_touched = set(list_empty)
-    for modified, path, size in list_file:
+    touched_set = set(empty_list)
+    for modified, path, size in file_list:
         if policy is not None and modified >= cutoff and total <= limit:
             break
         if not dry_run:
@@ -194,13 +194,13 @@ def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_ru
             except PermissionError:
                 result.skipped_files += 1   # 다른 프로세스가 열었다
                 continue
-            set_touched.add(str(Path(path).parent))
+            touched_set.add(str(Path(path).parent))
         total -= size
         result.removed_files += 1
         result.removed_bytes += size
     result.kept_bytes = total
     if not dry_run:
-        _remove_empty_folders(folder, set_touched | ({str(folder)} if policy is None else set()), remove_root=policy is None)
+        _remove_empty_folders(folder, touched_set | ({str(folder)} if policy is None else set()), remove_root=policy is None)
     return result
 
 
@@ -213,27 +213,27 @@ def _read_policy(entry: Mapping[str, Any]) -> EvictionPolicy:
 
 
 def _read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, EvictionPolicy]:
-    map_policy: dict[str, EvictionPolicy] = {}
+    policy_map: dict[str, EvictionPolicy] = {}
     for entry in require_value(section, key, list, DEV_CONFIG_PATH):
         name = require_value(entry, "_name", str, DEV_CONFIG_PATH)
-        if not name or name in map_policy:
+        if not name or name in policy_map:
             raise ConfigError(DEV_CONFIG_PATH, f"_cacheEviction.{key}: `_name` 이 비었거나 겹친다({name!r})")
-        map_policy[name] = _read_policy(entry)
-    return map_policy
+        policy_map[name] = _read_policy(entry)
+    return policy_map
 
 
 def _list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
     """`_derivedData._layers` 의 쓰기 가능 층 (루트, `Cache` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
     layer_field = ScriptMember.DerivedDataLayerSettings
-    list_root: list[tuple[Path, bool]] = []
+    root_list: list[tuple[Path, bool]] = []
     for entry in require_value(require_value(config, DevConfigSection._derivedData, dict, DEV_CONFIG_PATH), ScriptMember.DerivedDataSettings._layers, list, DEV_CONFIG_PATH):
         if require_value(entry, layer_field._access, str, DEV_CONFIG_PATH) != "ReadWrite":
             continue
         root = require_value(entry, layer_field._root, str, DEV_CONFIG_PATH)
         environment_root = environment.get(require_value(entry, layer_field._rootEnvironment, str, DEV_CONFIG_PATH), "") if not root else ""
         if root or environment_root:
-            list_root.append((derived_root / root, True) if root else (Path(environment_root), False))
-    return list_root
+            root_list.append((derived_root / root, True) if root else (Path(environment_root), False))
+    return root_list
 
 
 def _is_legacy_entry_folder(path: Path) -> bool:
@@ -243,20 +243,20 @@ def _is_legacy_entry_folder(path: Path) -> bool:
 
 def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
     section = require_value(config, "_cacheEviction", dict, DEV_CONFIG_PATH)
-    map_bucket = _read_policy_table(section, "_derivedDataBuckets")
-    map_folder = _read_policy_table(section, "_cacheFolders")
+    bucket_map = _read_policy_table(section, "_derivedDataBuckets")
+    folder_map = _read_policy_table(section, "_cacheFolders")
     total = EvictionResult()
     for layer_root, is_local_layer in _list_writable_layer_roots(config, derived_root, environment):
         # 통째로 지우는 것은 이 도구가 아는 옛 배치(`Cache` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
-        list_foreign = sorted(path for path in layer_root.iterdir() if path.is_dir() and path.name not in map_bucket) if layer_root.is_dir() else []
-        for foreign in list_foreign:
+        foreign_list = sorted(path for path in layer_root.iterdir() if path.is_dir() and path.name not in bucket_map) if layer_root.is_dir() else []
+        for foreign in foreign_list:
             if is_local_layer and _is_legacy_entry_folder(foreign):
                 total.add(f"{layer_root.name}/{foreign.name}(버킷 아님)", evict_folder(foreign, REMOVE_ALL, now, dry_run))
             else:
                 total.kept_foreign.append(str(foreign))
-        for name, policy in map_bucket.items():
+        for name, policy in bucket_map.items():
             total.add(f"{layer_root.name}/{name}", evict_folder(layer_root / name, policy, now, dry_run))
-    for name, policy in map_folder.items():
+    for name, policy in folder_map.items():
         total.add(name, evict_folder(derived_root / name, policy, now, dry_run))
     return total
 
@@ -286,7 +286,7 @@ class CacheEvictCommand(Command):
         config = require_table(context.root / DEV_CONFIG_PATH)
         result = evict_caches(config, context.main_root / CACHE_ROOT_FOLDER, time.time(), args.dry_run, os.environ)
         verb = "지울 것" if args.dry_run else "지웠다"
-        detail = f" ({' · '.join(result.list_removed)})" if result.list_removed else ""
+        detail = f" ({' · '.join(result.removed_list)})" if result.removed_list else ""
         skipped = f" · 연 파일 건너뜀 {result.skipped_files}" if result.skipped_files else ""
         print(f"[clean-dev-caches] {verb} {result.removed_files} 파일 · {_format_size(result.removed_bytes)}{skipped} · 남은 {_format_size(result.kept_bytes)}{detail}", flush=True)
         for folder in result.kept_foreign:

@@ -107,28 +107,28 @@
                 {
                     "_line": 2,
                     "_field": "value",
-                    "_offset": 52,
+                    "_offset": 51,
                     "_length": 23,
                     "_path": "game/x/maps/a.scene.xml"
                 },
                 {
                     "_line": 7,
                     "_field": "contains",
-                    "_offset": 390,
+                    "_offset": 387,
                     "_length": 23,
                     "_path": "game/x/maps/c.scene.xml"
                 },
                 {
                     "_line": 8,
                     "_field": "key",
-                    "_offset": 477,
+                    "_offset": 474,
                     "_length": 20,
                     "_path": "game/x/vfx/d.vfx.xml"
                 },
                 {
                     "_line": 9,
                     "_field": "value",
-                    "_offset": 558,
+                    "_offset": 554,
                     "_length": 27,
                     "_path": "game/x/materials/e.material"
                 }

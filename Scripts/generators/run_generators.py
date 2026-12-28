@@ -28,9 +28,9 @@ MODULE_RESOLUTION_FILE_NAME = "ModuleResolution.cmake"   # GenerateConfigConstan
 MODULE_TABLE_HEADER_NAME = "ModuleTable.gen.h"   # 실행 파일에 드는 모듈 표(Engine/System/Module/ModuleCatalog)
 
 
-def _run_step(name: str, list_argument: list[str]) -> None:
+def _run_step(name: str, argument_list: list[str]) -> None:
     """명령 @p name 을 같은 프로세스에서 돈다. 지면(까닭은 그 명령이 찍었다) 멈춘다."""
-    if run_command(name, list_argument) != ExitCode.PASSED:
+    if run_command(name, argument_list) != ExitCode.PASSED:
         raise CommandError(f"{name} 가 실패했다")
 
 

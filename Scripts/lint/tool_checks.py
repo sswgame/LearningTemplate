@@ -66,20 +66,20 @@ def _clang_tidy_path(main_root: Path) -> Path:
 def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     """본 트리 컴파일 DB 의 Source TU 를 이 트리 경로로 바꿔 돌려준다(빌드가 만든 생성 소스는 뺀다)."""
     source_root = (main_root / "Source").as_posix().lower() + "/"
-    list_entry = []
+    entry_list = []
     for entry in (split for unity in read_database(main_root, preset) for split in split_unity_entry(unity)):
         file_path = entry["file"].replace("\\", "/")
         if not file_path.lower().startswith(source_root):
             continue
         relative = file_path[len(str(main_root)) + 1:]
         # 본 트리에서도 PCH 강제 포함을 푼다. 워크트리는 `rewrite_command` 가 풀어서, 두 트리의 명령 꼴이 같아야 캐시 키가 같다.
-        list_entry.append({
+        entry_list.append({
             "directory": entry["directory"],
             "file": (tree_root / relative).as_posix(),
             "command": expand_pch_headers(rewrite_command(entry["command"], main_root, tree_root)),
         })
-    require_current_build([entry["command"] for entry in list_entry], main_root, tree_root, preset)
-    return list_entry
+    require_current_build([entry["command"] for entry in entry_list], main_root, tree_root, preset)
+    return entry_list
 
 
 def _find_including_unit(header: Path, entry_by_file: dict[str, dict], index: IncludeIndex, source_root: Path) -> dict | None:
@@ -90,41 +90,41 @@ def _find_including_unit(header: Path, entry_by_file: dict[str, dict], index: In
         start = header.resolve().relative_to(tree_root).as_posix()
     except ValueError:
         return None
-    map_unit = index.find_including_units({start: (0, start)}, tree_root)
-    for relative, _ in sorted(map_unit.items(), key=lambda item: (item[1][0], item[0])):
+    unit_map = index.find_including_units({start: (0, start)}, tree_root)
+    for relative, _ in sorted(unit_map.items(), key=lambda item: (item[1][0], item[0])):
         hit = entry_by_file.get((tree_root / relative).resolve().as_posix().lower())
         if hit is not None:
             return hit
     return None
 
 
-def select_entries(list_entry: list[dict], list_file: list[Path], source_root: Path, index_cache: Path | None = None) -> tuple[list[dict], list[Path]]:
+def select_entries(entry_list: list[dict], file_list: list[Path], source_root: Path, index_cache: Path | None = None) -> tuple[list[dict], list[Path]]:
     """
     파일 목록을 TU 로 바꾼다. 헤더는 같은 폴더 · 같은 이름의 .cpp 로 보고, 짝이 없으면 그 헤더를 포함하는 가장 가까운 TU 로 본다(`_find_including_unit`).
     @p index_cache 는 역 포함 표 캐시 폴더다(`IncludeIndex` 의 cache_folder).
     """
-    entry_by_file = {entry["file"].lower(): entry for entry in list_entry}
+    entry_by_file = {entry["file"].lower(): entry for entry in entry_list}
     index = IncludeIndex(source_root, cache_folder=index_cache)
     selected: dict[str, dict] = {}
-    list_skipped: list[Path] = []
-    for path in list_file:
+    skipped_list: list[Path] = []
+    for path in file_list:
         candidates = [path] if path.suffix.lower() in SOURCE_EXTENSIONS else [path.with_suffix(ext) for ext in sorted(SOURCE_EXTENSIONS)]
         hit = next((entry_by_file[c.resolve().as_posix().lower()] for c in candidates if c.resolve().as_posix().lower() in entry_by_file), None)
         if hit is None and path.suffix.lower() in HEADER_EXTENSIONS:
             hit = _find_including_unit(path, entry_by_file, index, source_root)
         if hit is None:
-            list_skipped.append(path)
+            skipped_list.append(path)
         else:
             selected[hit["file"].lower()] = hit
-    return list(selected.values()), list_skipped
+    return list(selected.values()), skipped_list
 
 
-def _make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, list_extra: list[str]) -> str:
+def _make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root: Path, extra_list: list[str]) -> str:
     """모든 TU 가 나누는 키 재료: clang-tidy 실행 파일 · `.clang-tidy` · 검사 인자 · vcpkg 설치 상태 · STL · SDK 판(꺾쇠 시스템 헤더)."""
     digest = hashlib.sha256()
     for path in (clang_tidy, tree_root / ".clang-tidy", main_root / "build" / "vcpkg_installed" / "vcpkg" / "status"):
         digest.update(file_sha256(path).encode() if path.is_file() else b"-")
-    digest.update(json.dumps(list_extra).encode())
+    digest.update(json.dumps(extra_list).encode())
     digest.update(json.dumps(_list_system_include(compiler)).encode())
     return digest.hexdigest()
 
@@ -134,10 +134,10 @@ def _list_system_include(compiler: str) -> list[str]:
 
     꺾쇠 시스템 헤더는 빌드 폴더 밖이라 포함 닫힘에 들지 않아, 판이 올라도 키가 같았다. `-###` 은 컴파일하지 않고 cc1 명령줄만 찍는다."""
     result = run_process([compiler, "-###", "-c", "-x", "c++", os.devnull])
-    list_found = SYSTEM_INCLUDE_PATTERN.findall(result.stdout + result.stderr)
-    if not list_found:
+    found_list = SYSTEM_INCLUDE_PATTERN.findall(result.stdout + result.stderr)
+    if not found_list:
         raise RuntimeError(f"{compiler} -### 가 시스템 포함 폴더를 찍지 않았다(종료 코드 {result.return_code})")
-    return list_found
+    return found_list
 
 
 def find_compiler(entry: dict) -> str:
@@ -152,13 +152,13 @@ def _make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCach
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
     include_dirs = tuple(to_cache_key(str(Path(directory, unquote_argument(d)))) for d in INCLUDE_DIR_PATTERN.findall(command))
-    list_forced = [str(Path(directory, unquote_argument(f))) for f in FORCED_INCLUDE_PATTERN.findall(command)]
-    list_file = closure.collect(entry["file"], list_forced, include_dirs)
-    if list_file is None:
+    forced_list = [str(Path(directory, unquote_argument(f))) for f in FORCED_INCLUDE_PATTERN.findall(command)]
+    file_list = closure.collect(entry["file"], forced_list, include_dirs)
+    if file_list is None:
         return None
     # 자리표시자로 바꾼 뒤에 줄을 세운다. 날 경로로 세우면 두 트리의 줄 순서가 다르다.
-    list_line = sorted(cache.to_placeholder("\n".join(f"{path}={file_digest}" for path, file_digest in list_file)).split("\n"))
-    return "\n".join([cache.to_placeholder(command), *list_line])
+    line_list = sorted(cache.to_placeholder("\n".join(f"{path}={file_digest}" for path, file_digest in file_list)).split("\n"))
+    return "\n".join([cache.to_placeholder(command), *line_list])
 
 
 def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
@@ -172,8 +172,8 @@ def select_check_args(unit_count: int, changed_only: bool, unit_limit: int) -> l
     return ["--checks=-clang-analyzer-*"] if changed_only and unit_count > unit_limit else []
 
 
-def _run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: list[str]) -> tuple[str, int, str]:
-    result = run_process([clang_tidy, "-p", database_dir, "--quiet", *list_extra, file_path])
+def _run_one(clang_tidy: Path, database_dir: Path, file_path: str, extra_list: list[str]) -> tuple[str, int, str]:
+    result = run_process([clang_tidy, "-p", database_dir, "--quiet", *extra_list, file_path])
     return file_path, result.return_code, result.stdout + result.stderr
 
 
@@ -216,60 +216,60 @@ class TidyCommand(Command):
         parser.add_argument("extra", nargs="*", help="`--` 뒤는 clang-tidy 에 그대로")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        list_extra: list[str] = args.extra
+        extra_list: list[str] = args.extra
         tree_root = context.root
         main_root = context.main_root
         clang_tidy = _clang_tidy_path(main_root)
-        list_entry = load_database(main_root, tree_root, DEFAULT_PRESET)
-        compiler = find_compiler(list_entry[0])
+        entry_list = load_database(main_root, tree_root, DEFAULT_PRESET)
+        compiler = find_compiler(entry_list[0])
 
-        list_skip_line: list[str] = []
+        skip_lines: list[str] = []
         skip_failed = False
         if args.changed is not None or args.files:
-            list_file = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
-            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / "Source", main_root / TIDY_CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
-            for path in list_skipped:
+            file_list = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
+            entry_list, skipped_list = select_entries(entry_list, file_list, tree_root / "Source", main_root / TIDY_CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
+            for path in skipped_list:
                 print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
 
             def to_relative(path: Path) -> str:
                 resolved = path.resolve()
                 return resolved.relative_to(tree_root.resolve()).as_posix() if resolved.is_relative_to(tree_root.resolve()) else resolved.as_posix()
 
-            list_skip_line, skip_failed = validate_skipped("tidy", list(map(to_relative, list_file)), list(map(to_relative, list_skipped)), len(list_entry),
+            skip_lines, skip_failed = validate_skipped("tidy", list(map(to_relative, file_list)), list(map(to_relative, skipped_list)), len(entry_list),
                                                         added_files(tree_root, args.changed) if args.changed is not None else set(),
                                                         read_other_platform_folders(tree_root))
         # `--` 뒤 인자(--fix 등)는 부작용이 있어 캐시를 쓰지 않는다.
-        use_cache = not list_extra
+        use_cache = not extra_list
 
         lower_priority(idle=True)
         config_path = tree_root / VERIFY_CONFIG_PATH
         unit_limit = require_value(require_table(config_path), "_tidyAnalyzerUnitLimit", int, config_path)
-        list_check = select_check_args(len(list_entry), args.changed is not None, unit_limit)
-        if list_check:
-            print(f"[tidy] TU {len(list_entry)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`", flush=True)
+        checks = select_check_args(len(entry_list), args.changed is not None, unit_limit)
+        if checks:
+            print(f"[tidy] TU {len(entry_list)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`", flush=True)
         started = time.monotonic()
         cache = ResultCache(main_root / TIDY_CACHE_DIR, tree_root, main_root)
-        base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, [*list_check, *list_extra]) if use_cache else ""
+        base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, [*checks, *extra_list]) if use_cache else ""
         closure = IncludeClosure()
-        list_result: list[tuple[str, int, str]] = []
+        results: list[tuple[str, int, str]] = []
         list_run: list[tuple[dict, str | None]] = []
-        for entry in list_entry:
+        for entry in entry_list:
             key = make_cache_key(base_digest, entry, closure, cache) if use_cache else None
             cached = cache.read(key) if key else None
             if cached is None:
                 list_run.append((entry, key))
             else:
-                list_result.append((entry["file"], 0, cached))
-        print(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)", flush=True)
+                results.append((entry["file"], 0, cached))
+        print(f"[tidy] 캐시 적중 {len(results)}/{len(entry_list)} TU ({time.monotonic() - started:.0f} 초)", flush=True)
         with tempfile.TemporaryDirectory(prefix="sw-tidy-") as database_dir:
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
             print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
-            list_done = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], [*list_check, *list_extra]), list_run, admission.cpu_limit)
-            for index, ((_, key), result) in enumerate(zip(list_run, list_done), 1):
+            done_list = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], [*checks, *extra_list]), list_run, admission.cpu_limit)
+            for index, ((_, key), result) in enumerate(zip(list_run, done_list), 1):
                 if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
                     cache.write(key, result[2])
-                list_result.append(result)
+                results.append(result)
                 if index % 100 == 0:
                     print(f"[tidy] {index}/{len(list_run)} TU (동시 최대 {admission.peak})", flush=True)
             if list_run:
@@ -278,7 +278,7 @@ class TidyCommand(Command):
         diagnostics: dict[tuple[str, int, int, str], dict] = {}
         error_count = 0
         out_of_memory_count = 0
-        for file_path, return_code, output in list_result:
+        for file_path, return_code, output in results:
             for line in output.splitlines():
                 match = DIAGNOSTIC_PATTERN.match(line.strip())
                 # 시스템 헤더(MSVC STL 등)에 찍힌 것은 우리 코드의 매크로 · 템플릿이 끌고 들어간 것이라 그 자리를 고칠 수 없다 — 이 트리 밖은 세지 않는다.
@@ -294,17 +294,17 @@ class TidyCommand(Command):
                 if not any(DIAGNOSTIC_PATTERN.match(line.strip()) for line in output.splitlines()):
                     print(f"[tidy] {file_path}: clang-tidy {return_code}\n{output.strip()[:2000]}")
 
-        list_diagnostic = sorted(diagnostics.values(), key=lambda d: (d["check"], d["path"], d["line"]))
+        diagnostic_list = sorted(diagnostics.values(), key=lambda d: (d["check"], d["path"], d["line"]))
         if args.out:
-            args.out.write_text(json.dumps(list_diagnostic, ensure_ascii=False, indent=1), encoding="utf-8")
-        counts = Counter(d["check"] for d in list_diagnostic)
-        errors = Counter(d["check"] for d in list_diagnostic if d["level"] == "error")
+            args.out.write_text(json.dumps(diagnostic_list, ensure_ascii=False, indent=1), encoding="utf-8")
+        counts = Counter(d["check"] for d in diagnostic_list)
+        errors = Counter(d["check"] for d in diagnostic_list if d["level"] == "error")
         for check, count in counts.most_common():
             print(f"{count:6d}  {check}{'  (오류 ' + str(errors[check]) + ')' if errors[check] else ''}")
         out_of_memory = f"(메모리 부족 {out_of_memory_count} - 겹친 일 탓일 수 있다, --files 로 다시 돌려 가른다)" if out_of_memory_count else ""
-        print(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
+        print(f"[tidy] TU {len(entry_list)}, 진단 {len(diagnostic_list)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
               f"{time.monotonic() - started:.0f} 초")
-        for line in list_skip_line:
+        for line in skip_lines:
             print(line)
         return ExitCode.FAILURE if error_count or skip_failed else ExitCode.PASSED
 
@@ -330,13 +330,13 @@ TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
 
 
-def find_disallowed_warnings(text: str, list_pattern: list[str]) -> list[str]:
+def find_disallowed_warnings(text: str, patterns: list[str]) -> list[str]:
     """목록 밖 경고 줄. 경고 줄 판정은 엔진 `ShaderWarningPolicy::findDisallowedWarnings` 와 같다(DXC `: warning:` · FXC `: warning X…` · Tint `warning:`)."""
-    list_line = []
+    line_list = []
     for line in text.splitlines():
-        if (": warning" in line or " warning:" in line or line.startswith("warning:")) and not any(pattern in line for pattern in list_pattern):
-            list_line.append(line.strip())
-    return list_line
+        if (": warning" in line or " warning:" in line or line.startswith("warning:")) and not any(pattern in line for pattern in patterns):
+            line_list.append(line.strip())
+    return line_list
 
 
 #: 컴파일러 실행 파일 옆에서 함께 싣는 라이브러리 — 판이 오르면 키가 바뀌어야 한다.
@@ -357,11 +357,11 @@ def read_variants(plan: dict) -> list[ShaderVariant]:
     """계획의 요청. 진입점이 비었으면 스테이지 기본 진입점이다(쿠커 `ShaderStageInfo::resolveEntryPoint` 와 같은 규칙)."""
     if plan[ShaderPlanKey.requests] and ShaderPlanKey.formats not in plan[ShaderPlanKey.requests][0]:
         raise CommandError(f"계획의 요청에 {ShaderPlanKey.formats} 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
-    list_variant = []
+    variant_list = []
     for request in plan[ShaderPlanKey.requests]:
         entry = request[ShaderPlanKey.entry] or plan[ShaderPlanKey.stages][request[ShaderPlanKey.stage]][ShaderPlanKey.entry]
-        list_variant.append(ShaderVariant(request[ShaderPlanKey.source].lower(), entry, request[ShaderPlanKey.stage], tuple(request[ShaderPlanKey.defines]), tuple(request[ShaderPlanKey.formats])))
-    return list_variant
+        variant_list.append(ShaderVariant(request[ShaderPlanKey.source].lower(), entry, request[ShaderPlanKey.stage], tuple(request[ShaderPlanKey.defines]), tuple(request[ShaderPlanKey.formats])))
+    return variant_list
 
 
 def _find_source_path(project_root: Path, variant: ShaderVariant) -> Path:
@@ -375,43 +375,43 @@ def find_include_roots(plan: dict, project_root: Path) -> list[Path]:
     return [project_root / CONTENT_FOLDER / folder for folder in plan[ShaderPlanKey.includeRoots]]
 
 
-def _include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
+def _include_search_folders(source: Path, root_list: list[Path]) -> list[Path]:
     """셰이더 include 를 찾는 폴더 차례: 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것). 따옴표 include 는 그 앞에 포함한 파일의 폴더를 본다."""
-    return [source.parent, *list_root]
+    return [source.parent, *root_list]
 
 
-def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path], project_root: Path, list_root: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
+def select_variants(variant_list: list[ShaderVariant], list_changed: list[Path], project_root: Path, root_list: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
     """바뀐 파일을 (거쳐서라도) include 하는 진입점 셰이더의 변형. 둘째는 어느 요청에도 닿지 않은 바뀐 파일이다. 디스크에 없는 소스(생성 셰이더)는 뺀다.
     닫힘을 풀 수 없는 소스(매크로 include)는 무엇이 바뀌어도 고른다."""
-    map_changed = {to_cache_key(str(path.resolve())): path.resolve() for path in list_changed}
+    changed_map = {to_cache_key(str(path.resolve())): path.resolve() for path in list_changed}
     closure = IncludeClosure()
-    map_closure: dict[str, set[str] | None] = {}
+    closure_map: dict[str, set[str] | None] = {}
     selected: list[ShaderVariant] = []
     reached: set[str] = set()
-    for variant in list_variant:
-        if variant.source not in map_closure:
+    for variant in variant_list:
+        if variant.source not in closure_map:
             source = _find_source_path(project_root, variant)
-            map_closure[variant.source] = closure.collect_paths(source, _include_search_folders(source, list_root)) if source.is_file() else set()
-        set_path = map_closure[variant.source]
-        touched = set(map_changed) if set_path is None else set_path & map_changed.keys()
+            closure_map[variant.source] = closure.collect_paths(source, _include_search_folders(source, root_list)) if source.is_file() else set()
+        path_set = closure_map[variant.source]
+        touched = set(changed_map) if path_set is None else path_set & changed_map.keys()
         if touched:
             selected.append(variant)
             reached |= touched
-    return selected, sorted(path for key, path in map_changed.items() if key not in reached)
+    return selected, sorted(path for key, path in changed_map.items() if key not in reached)
 
 
-def cover_variants(list_variant: list[ShaderVariant]) -> list[ShaderVariant]:
+def cover_variants(variant_list: list[ShaderVariant]) -> list[ShaderVariant]:
     """(소스, 진입점, 스테이지, 형식)마다 첫 변형과, 앞 변형에 없던 define 을 가진 변형만 남긴다(쿠커 표본 굽기 `ShaderCookSampleAxis::PermutationDefine` 과 같은 덮기).
     형식이 열쇠에 드는 것은 일부 형식에만 굽는 변형(변위)이 모든 형식에 굽는 변형을 덮어 그 형식을 빠뜨리지 않게 하려는 것이다."""
-    map_covered: dict[tuple[str, str, str, tuple[str, ...]], set[str]] = {}
-    list_kept = []
-    for variant in list_variant:
+    covered_map: dict[tuple[str, str, str, tuple[str, ...]], set[str]] = {}
+    kept_list = []
+    for variant in variant_list:
         key = (variant.source, variant.entry, variant.stage, variant.formats)
-        covered = map_covered.get(key)
+        covered = covered_map.get(key)
         if covered is None or not covered.issuperset(variant.defines):
-            list_kept.append(variant)
-            map_covered.setdefault(key, set()).update(variant.defines)
-    return list_kept
+            kept_list.append(variant)
+            covered_map.setdefault(key, set()).update(variant.defines)
+    return kept_list
 
 
 def is_standalone_header(header: Path, marker: str) -> bool:
@@ -420,26 +420,26 @@ def is_standalone_header(header: Path, marker: str) -> bool:
         return marker not in stream.readline()
 
 
-def write_header_probes(plan: dict, list_header: list[Path], project_root: Path, work_folder: Path) -> list[ShaderVariant]:
+def write_header_probes(plan: dict, header_list: list[Path], project_root: Path, work_folder: Path) -> list[ShaderVariant]:
     """헤더마다 그 헤더 하나만 include 하는 픽셀 진입점 소스를 쓰고 그 변형(요청 define 없음)을 돌려준다. 파일 이름은 헤더의 저장소 상대 경로라 오류 줄에서 헤더가 보인다."""
     entry = plan[ShaderPlanKey.stages][plan[ShaderPlanKey.pixelStage]][ShaderPlanKey.entry]
     probe_folder = work_folder / "headers"
     probe_folder.mkdir()
-    list_variant = []
-    for header in list_header:
+    variant_list = []
+    for header in header_list:
         probe = probe_folder / (header.resolve().relative_to(project_root.resolve()).as_posix().replace("/", "~") + ".hlsl")
         probe.write_text(f'#include "{header.resolve().as_posix()}"\nfloat4 {entry}() : SV_Target {{ return 0; }}\n', encoding="utf-8")
-        list_variant.append(ShaderVariant(str(probe), entry, plan[ShaderPlanKey.pixelStage], (), tuple(plan[ShaderPlanKey.formats])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
-    return list_variant
+        variant_list.append(ShaderVariant(str(probe), entry, plan[ShaderPlanKey.pixelStage], (), tuple(plan[ShaderPlanKey.formats])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
+    return variant_list
 
 
-def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, project_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
+def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, project_root: Path, root_list: list[Path], compiler: Path, output: Path) -> list[str]:
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
-    tool, *list_argument = plan[ShaderPlanKey.formats][format_name][variant.stage]
+    tool, *argument_list = plan[ShaderPlanKey.formats][format_name][variant.stage]
     flag = "/" if tool == "fxc" else "-"
     source = _find_source_path(project_root, variant)
-    command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *list_argument, f"{flag}E", variant.entry]
-    for folder in [source.parent, *list_root]:
+    command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *argument_list, f"{flag}E", variant.entry]
+    for folder in [source.parent, *root_list]:
         command += [f"{flag}I", str(folder)]
     stage_macro = plan[ShaderPlanKey.stages][variant.stage][ShaderPlanKey.macro]
     for define in [*variant.defines, *plan[ShaderPlanKey.engineDefines], f"{stage_macro}=1", *plan[ShaderPlanKey.formatDefines][format_name]]:
@@ -449,8 +449,8 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, p
 
 def _find_fxc() -> Path | None:
     """가장 새 Windows SDK 의 fxc.exe. 엔진의 FXC 는 System32 d3dcompiler_47 을 부르고 SDK 의 fxc 도 같은 라이브러리를 싣는다."""
-    list_found = sorted(Path("C:/Program Files (x86)").glob(FXC_SDK_GLOB))
-    return list_found[-1] if list_found else None
+    found_list = sorted(Path("C:/Program Files (x86)").glob(FXC_SDK_GLOB))
+    return found_list[-1] if found_list else None
 
 
 def _make_tool_digest(cache: ResultCache, tool: Path) -> str:
@@ -460,20 +460,20 @@ def _make_tool_digest(cache: ResultCache, tool: Path) -> str:
 
 def read_dependency_dump(output: str) -> list[str]:
     """dxc `-M` 출력(`대상: 원본 \\` 다음 줄마다 ` 파일 \\`)의 파일들. 경로의 공백은 이스케이프하지 않고 줄마다 하나다."""
-    list_path = []
+    path_list = []
     for index, line in enumerate(output.splitlines()):
         line = line.rstrip().removesuffix("\\").strip()
         if index == 0:
             line = line.split(": ", 1)[1] if ": " in line else ""
         if line:
-            list_path.append(line)
-    return list_path
+            path_list.append(line)
+    return path_list
 
 
 def read_problems(output: str) -> list[str]:
     """컴파일러 출력의 오류 줄(앞 몇 줄). 오류 줄이 없으면 끝 글."""
-    list_line = [line for line in output.splitlines() if ERROR_PATTERN.search(line)]
-    return list_line[:MAX_ERRORS_PER_VARIANT] or [output.strip()[-400:]]
+    line_list = [line for line in output.splitlines() if ERROR_PATTERN.search(line)]
+    return line_list[:MAX_ERRORS_PER_VARIANT] or [output.strip()[-400:]]
 
 
 @dataclass(frozen=True)
@@ -492,20 +492,20 @@ LINE_DIAGNOSTIC_PATTERN = re.compile(r"(?P<path>.+?)(?::(?P<dxc_line>\d+):(?P<dx
 SOURCE_DIAGNOSTIC_PATTERN = re.compile(r"(?:fatal )?(?P<severity>error|warning)(?P<message>(?: X\d+)?: .*)")
 
 
-def read_diagnostics(output: str, source: Path, list_allowed_warning: list[str]) -> list[ShaderDiagnostic]:
+def read_diagnostics(output: str, source: Path, allowed_warnings: list[str]) -> list[ShaderDiagnostic]:
     """dxc · fxc 출력의 오류와 목록 밖 경고. 자리가 없는 진단은 @p source 의 첫 줄에 둔다."""
-    list_diagnostic = []
+    diagnostic_list = []
     for line in output.splitlines():
         located = LINE_DIAGNOSTIC_PATTERN.fullmatch(line.strip())
         match = located or SOURCE_DIAGNOSTIC_PATTERN.fullmatch(line.strip())
-        if match is None or (match["severity"] == "warning" and any(pattern in line for pattern in list_allowed_warning)):
+        if match is None or (match["severity"] == "warning" and any(pattern in line for pattern in allowed_warnings)):
             continue
         path, line_number, column = source, 1, 1
         if located is not None:
             path = Path(located["path"])
             line_number, column = int(located["dxc_line"] or located["fxc_line"]), int(located["dxc_column"] or located["fxc_column"] or 1)
-        list_diagnostic.append(ShaderDiagnostic(path.resolve(), line_number, column, match["severity"], match["message"].removeprefix(":").strip()))
-    return list_diagnostic
+        diagnostic_list.append(ShaderDiagnostic(path.resolve(), line_number, column, match["severity"], match["message"].removeprefix(":").strip()))
+    return diagnostic_list
 
 
 @dataclass(frozen=True)
@@ -521,16 +521,16 @@ class CheckReport:
     """`--report` 의 내용. 검사가 끝까지 돌았을 때만 쓴다(계획이 없는 등 시작하지 못하면 파일이 없고 까닭은 표준 출력에 있다)."""
     sources: list[Path] = field(default_factory=list)      # 컴파일한 진입점 셰이더
     unreached: list[Path] = field(default_factory=list)    # 어느 쿠킹 요청도 include 하지 않아 보지 않은 파일
-    map_variant: dict[tuple[Path, ShaderDiagnostic], list[str]] = field(default_factory=dict)   # (진입점 셰이더, 진단) → 그 진단을 낸 변형
+    variant_map: dict[tuple[Path, ShaderDiagnostic], list[str]] = field(default_factory=dict)   # (진입점 셰이더, 진단) → 그 진단을 낸 변형
 
-    def add_failure(self, source: Path, variant_label: str, list_diagnostic: list[ShaderDiagnostic]) -> None:
-        for diagnostic in dict.fromkeys(list_diagnostic):
-            self.map_variant.setdefault((source, diagnostic), []).append(variant_label)
+    def add_failure(self, source: Path, variant_label: str, diagnostic_list: list[ShaderDiagnostic]) -> None:
+        for diagnostic in dict.fromkeys(diagnostic_list):
+            self.variant_map.setdefault((source, diagnostic), []).append(variant_label)
 
     def write(self, path: Path) -> None:
-        list_row = [{"source": str(source), "path": str(diagnostic.path), "line": diagnostic.line, "column": diagnostic.column, "severity": diagnostic.severity,
-                     "message": diagnostic.message, "variants": list_label} for (source, diagnostic), list_label in self.map_variant.items()]
-        path.write_text(json.dumps({"sources": [str(source) for source in self.sources], "unreached": [str(source) for source in self.unreached], "diagnostics": list_row},
+        row_list = [{"source": str(source), "path": str(diagnostic.path), "line": diagnostic.line, "column": diagnostic.column, "severity": diagnostic.severity,
+                     "message": diagnostic.message, "variants": labels} for (source, diagnostic), labels in self.variant_map.items()]
+        path.write_text(json.dumps({"sources": [str(source) for source in self.sources], "unreached": [str(source) for source in self.unreached], "diagnostics": row_list},
                                    ensure_ascii=False), encoding="utf-8")
 
 
@@ -600,10 +600,10 @@ class ShaderSyntaxCommand(Command):
         list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_SOURCE_EXTENSIONS)]
         if args.headers:
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
-            list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]
-            for path in list_skipped:
+            skipped_list = [path for path in list_changed if not is_standalone_header(path, marker)]
+            for path in skipped_list:
                 print(f"[shader-syntax-check] 건너뜀(첫 줄 표지 `{marker}`): {path.relative_to(tree_root).as_posix()}")
-            list_changed = [path for path in list_changed if path not in list_skipped]
+            list_changed = [path for path in list_changed if path not in skipped_list]
         if not list_changed:
             print("[shader-syntax-check] 바뀐 셰이더가 없다")
             return ExitCode.PASSED
@@ -613,24 +613,24 @@ class ShaderSyntaxCommand(Command):
             plan = self._read_plan(args, main_root, work_folder)
             if plan is None:
                 return ExitCode.USAGE_ERROR
-            list_root = find_include_roots(plan, tree_root)
+            root_list = find_include_roots(plan, tree_root)
             if args.headers:
                 selected = write_header_probes(plan, list_changed, tree_root, work_folder)
                 default_format = [next(name for name, stages in plan[ShaderPlanKey.formats].items() if stages[plan[ShaderPlanKey.pixelStage]][0] == "dxc")]
             else:
-                selected, list_unreached = select_variants(read_variants(plan), list_changed, tree_root, list_root)
-                report.unreached = list_unreached
-                for path in list_unreached:
+                selected, unreached_list = select_variants(read_variants(plan), list_changed, tree_root, root_list)
+                report.unreached = unreached_list
+                for path in unreached_list:
                     print(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
                 if args.variants == "cover":
                     selected = cover_variants(selected)
                 default_format = list(plan[ShaderPlanKey.formats])
-            list_format = args.formats.split(",") if args.formats else default_format
-            unknown = [name for name in list_format if name not in plan[ShaderPlanKey.formats]]
+            format_list = args.formats.split(",") if args.formats else default_format
+            unknown = [name for name in format_list if name not in plan[ShaderPlanKey.formats]]
             if unknown:
                 print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan[ShaderPlanKey.formats])})")
                 return ExitCode.USAGE_ERROR
-            return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder, report)
+            return self._compile(plan, selected, format_list, tree_root, root_list, main_root, args, work_folder, report)
 
     def _read_plan(self, args: argparse.Namespace, main_root: Path, work_folder: Path) -> dict | None:
         """--plan 을 읽거나 본 트리 App 으로 새로 쓴다. 못 하면 까닭을 찍고 None."""
@@ -656,47 +656,47 @@ class ShaderSyntaxCommand(Command):
             return None
         return plan
 
-    def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], tree_root: Path, list_root: list[Path], main_root: Path,
+    def _compile(self, plan: dict, selected: list[ShaderVariant], format_list: list[str], tree_root: Path, root_list: list[Path], main_root: Path,
                  args: argparse.Namespace, work_folder: Path, report: CheckReport) -> int:
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
-        map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": _find_fxc()}
+        compiler_map = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": _find_fxc()}
         tint = get_bin_dir(args.preset, main_root) / BIN_THIRD_PARTY_FOLDER / executable_name("tint")
         # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
-        list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
-        for tool in {plan[ShaderPlanKey.formats][format_name][variant.stage][0] for format_name, variant in list_job}:
-            if map_compiler[tool] is None or not map_compiler[tool].is_file():
-                print(f"[shader-syntax-check] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
+        job_list = [(format_name, variant) for format_name in format_list for variant in selected if format_name in variant.formats]
+        for tool in {plan[ShaderPlanKey.formats][format_name][variant.stage][0] for format_name, variant in job_list}:
+            if compiler_map[tool] is None or not compiler_map[tool].is_file():
+                print(f"[shader-syntax-check] {tool} 실행 파일을 찾지 못했다: {compiler_map[tool]}")
                 return ExitCode.USAGE_ERROR
 
         cache = ResultCache(main_root / SHADER_SYNTAX_CACHE_DIR, tree_root, main_root)
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
-        map_tool_digest = {tool: _make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
+        tool_digest_map = {tool: _make_tool_digest(cache, path) for tool, path in compiler_map.items() if path is not None}
         tint_digest = _make_tool_digest(cache, tint)
         # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
         closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
         warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), DevConfigSection._shaderWarning, dict, DEV_CONFIG_PATH)
-        list_allowed_warning = [require_value(entry, ScriptMember.ShaderAllowedWarning._pattern, str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, ScriptMember.ShaderWarningPolicy._allowedList, list, DEV_CONFIG_PATH)]
+        allowed_warnings = [require_value(entry, ScriptMember.ShaderAllowedWarning._pattern, str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, ScriptMember.ShaderWarningPolicy._allowedList, list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
             source = command[-1]
             if tool == "fxc":
-                set_path = closure.collect_paths(Path(source), _include_search_folders(Path(source), list_root))
-                return None if set_path is None else sorted(set_path)
+                path_set = closure.collect_paths(Path(source), _include_search_folders(Path(source), root_list))
+                return None if path_set is None else sorted(path_set)
             dumped = run_process([*command[:-3], "-M", source])   # 끝의 `-Fo <산출> <원본>` 대신
             return read_dependency_dump(dumped.stdout) if dumped.return_code == 0 else None
 
         def compile_job(index: int) -> VariantResult:
-            format_name, variant = list_job[index]
+            format_name, variant = job_list[index]
             tool = plan[ShaderPlanKey.formats][format_name][variant.stage][0]
             is_wgsl = format_name == plan[ShaderPlanKey.wgslFormat]
             extension = "spv" if is_wgsl else "bin"   # Tint 는 확장자로 입력 형식을 고른다
             output = work_folder / f"{index}.{extension}"
-            command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], output)
-            key_command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
-            key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan[ShaderPlanKey.tint])}" if is_wgsl else "",
-                                 json.dumps(list_allowed_warning), *key_command)
+            command = make_compile_command(plan, format_name, variant, tree_root, root_list, compiler_map[tool], output)
+            key_command = make_compile_command(plan, format_name, variant, tree_root, root_list, compiler_map[tool], work_folder / f"key.{extension}")
+            key = cache.make_key("shader-syntax-check", tool_digest_map[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan[ShaderPlanKey.tint])}" if is_wgsl else "",
+                                 json.dumps(allowed_warnings), *key_command)
             if cache.is_passed(key):
                 return VariantResult(is_cached=True)
             with get_machine_slots().hold():   # 다른 작업자의 셰이더 검사 · tidy 와 기계 코어 수를 나눈다
@@ -706,40 +706,40 @@ class ShaderSyntaxCommand(Command):
             """캐시에 없는 변형 하나를 컴파일하고, 통과하면 읽은 파일과 함께 적는다."""
             source = Path(command[-1]).resolve()
 
-            def fail_at_source(severity: str, list_problem: list[str]) -> VariantResult:
+            def fail_at_source(severity: str, problem_list: list[str]) -> VariantResult:
                 """HLSL 자리를 모르는 실패(Tint 는 SPIR-V 를 읽는다). 진입점 셰이더의 첫 줄에 둔다."""
-                return VariantResult(list_problem, [ShaderDiagnostic(source, 1, 1, severity, "\n".join(list_problem))])
+                return VariantResult(problem_list, [ShaderDiagnostic(source, 1, 1, severity, "\n".join(problem_list))])
 
             result = run_process(command)
             text = result.stdout + result.stderr
-            list_diagnostic = read_diagnostics(text, source, list_allowed_warning)
+            diagnostic_list = read_diagnostics(text, source, allowed_warnings)
             if result.return_code != 0:
-                list_problem = read_problems(text)
-                return VariantResult(list_problem, list_diagnostic) if any(item.severity == "error" for item in list_diagnostic) else fail_at_source("error", list_problem)
-            list_warning = find_disallowed_warnings(text, list_allowed_warning)
-            if list_warning:
-                list_problem = [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]]
-                return VariantResult(list_problem, list_diagnostic) if list_diagnostic else fail_at_source("warning", list_problem)
+                problem_list = read_problems(text)
+                return VariantResult(problem_list, diagnostic_list) if any(item.severity == "error" for item in diagnostic_list) else fail_at_source("error", problem_list)
+            warnings = find_disallowed_warnings(text, allowed_warnings)
+            if warnings:
+                problem_list = [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:{DevConfigSection._shaderWarning} 밖 — 엔진에서 컴파일 실패): {line}" for line in warnings[:MAX_ERRORS_PER_VARIANT]]
+                return VariantResult(problem_list, diagnostic_list) if diagnostic_list else fail_at_source("warning", problem_list)
             if is_wgsl:
                 # WGSL 은 쿠커처럼 SPIR-V 를 Tint 로 옮겨 본다(Dawn 의 WGSL 규칙은 SPIR-V 에 없다).
                 translated = run_process([tint, *plan[ShaderPlanKey.tint], "-o", work_folder / f"{index}.wgsl", output])
                 if translated.return_code != 0:
                     return fail_at_source("error", ["tint: " + line for line in read_problems(translated.stdout + translated.stderr)])
-                list_warning = find_disallowed_warnings(translated.stdout + translated.stderr, list_allowed_warning)
-                if list_warning:
-                    return fail_at_source("warning", [f"tint 경고(목록 밖): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]])
-            list_dependency = find_dependencies(tool, command)
-            if list_dependency is not None:
-                cache.record_passed(key, list_dependency)
+                warnings = find_disallowed_warnings(translated.stdout + translated.stderr, allowed_warnings)
+                if warnings:
+                    return fail_at_source("warning", [f"tint 경고(목록 밖): {line}" for line in warnings[:MAX_ERRORS_PER_VARIANT]])
+            dependency_list = find_dependencies(tool, command)
+            if dependency_list is not None:
+                cache.record_passed(key, dependency_list)
             return VariantResult()
 
         lower_priority()
         started = time.monotonic()
-        print(f"[shader-syntax-check] 변형 {len(selected)}개 × 형식 {len(list_format)}개 = {len(list_job)}개 · 동시 {args.jobs}", flush=True)
+        print(f"[shader-syntax-check] 변형 {len(selected)}개 × 형식 {len(format_list)}개 = {len(job_list)}개 · 동시 {args.jobs}", flush=True)
         failed_count = 0
         hit_count = 0
-        report.sources = list(dict.fromkeys(_find_source_path(tree_root, variant).resolve() for _, variant in list_job))
-        for (format_name, variant), result in zip(list_job, map_in_threads(compile_job, range(len(list_job)), args.jobs)):
+        report.sources = list(dict.fromkeys(_find_source_path(tree_root, variant).resolve() for _, variant in job_list))
+        for (format_name, variant), result in zip(job_list, map_in_threads(compile_job, range(len(job_list)), args.jobs)):
             hit_count += result.is_cached
             if not result.problems:
                 continue
@@ -747,5 +747,5 @@ class ShaderSyntaxCommand(Command):
             variant_label = f"{variant.entry} ({variant.stage}) {' '.join(variant.defines)}".rstrip()
             report.add_failure(_find_source_path(tree_root, variant).resolve(), f"[{format_name}] {variant_label}", result.diagnostics)
             print(f"  [{format_name}] {variant.source} {variant_label}", *(f"    {line}" for line in result.problems), sep="\n", flush=True)
-        print(f"[shader-syntax-check] {'FAIL' if failed_count else 'OK'} — {len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
+        print(f"[shader-syntax-check] {'FAIL' if failed_count else 'OK'} — {len(job_list)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(job_list)} ({time.monotonic() - started:.0f} s)")
         return ExitCode.FAILURE if failed_count else ExitCode.PASSED

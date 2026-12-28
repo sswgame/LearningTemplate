@@ -18,36 +18,36 @@ const kTypedValueText = '입력한 값 쓰기';
 class QuickPickPrompt {
     /**
      * @brief 목록에서 하나를 고릅니다.
-     * @param listItem `[{ label, description, detail, … }]` 또는 그 약속입니다. 고른 원소를 그대로 돌려줍니다.
+     * @param itemList `[{ label, description, detail, … }]` 또는 그 약속입니다. 고른 원소를 그대로 돌려줍니다.
      * @param params `{ title, placeholder, validateTypedValue, bTypedValueFirst }` — `validateTypedValue( 글 ) → 문제 글(빈 글이면 쓸 수 있음)` 을 주면
      *               목록에 없는 글을 쳐서 값으로 쓸 수 있고, 그때는 `{ value: 글, bTyped: true }` 가 든 원소를 돌려줍니다.
      *               Enter 는 첫 줄을 고릅니다: `bTypedValueFirst` 면 친 값이 첫 줄이고(숫자 `64` 가 후보 `640` 에 지지 않는다),
      *               아니면 친 글로 거른 후보가 먼저이고 친 값은 끝 줄입니다(`hub` 가 `HubWalk…` 를 고른다).
      */
-    pickOne(listItem, params) {
+    pickOne(itemList, params) {
         const quickPick = vscode.window.createQuickPick();
         quickPick.title = params.title;
         quickPick.placeholder = params.placeholder;
         quickPick.matchOnDescription = true;
         quickPick.matchOnDetail = true;
-        let listLoaded = [];
+        let loadedList = [];
         const refreshItems = () => {
             const typedText = quickPick.value.trim();
-            const bOfferTyped = params.validateTypedValue !== undefined && typedText !== '' && listLoaded.some((item) => item.label === typedText) === false;
+            const bOfferTyped = params.validateTypedValue !== undefined && typedText !== '' && loadedList.some((item) => item.label === typedText) === false;
             if (bOfferTyped === false) {
-                quickPick.items = listLoaded;
+                quickPick.items = loadedList;
                 return;
             }
             const problem = params.validateTypedValue(typedText);
             const typedItem = { value: typedText, alwaysShow: true, bTyped: true, bInvalid: problem !== '' };
             // VS Code 는 이름이 친 글과 맞는 줄을 앞으로 올린다 — 끝에 둘 줄은 친 글을 이름이 아니라 설명에 싣는다. 틀린 값은 후보를 가리지 않게 늘 끝이다.
             if (params.bTypedValueFirst === true && problem === '')
-                quickPick.items = [{ ...typedItem, label: typedText, description: kTypedValueText }].concat(listLoaded);
+                quickPick.items = [{ ...typedItem, label: typedText, description: kTypedValueText }].concat(loadedList);
             else
-                quickPick.items = listLoaded.concat([{ ...typedItem, label: problem === '' ? kTypedValueText : problem, description: typedText }]);
+                quickPick.items = loadedList.concat([{ ...typedItem, label: problem === '' ? kTypedValueText : problem, description: typedText }]);
         };
-        return this._showQuickPick(quickPick, listItem, (listResolved) => {
-            listLoaded = listResolved;
+        return this._showQuickPick(quickPick, itemList, (resolvedList) => {
+            loadedList = resolvedList;
             refreshItems();
             quickPick.onDidChangeValue(refreshItems);
         }, () => {
@@ -58,18 +58,18 @@ class QuickPickPrompt {
 
     /**
      * @brief 목록에서 여럿을 고릅니다.
-     * @param listItem `[{ label, description, bPicked, … }]` 또는 그 약속입니다. `bPicked` 인 원소는 골라진 채로 뜹니다.
+     * @param itemList `[{ label, description, bPicked, … }]` 또는 그 약속입니다. `bPicked` 인 원소는 골라진 채로 뜹니다.
      * @return 고른 원소의 배열입니다(하나도 안 골랐으면 빈 배열).
      */
-    pickMany(listItem, params) {
+    pickMany(itemList, params) {
         const quickPick = vscode.window.createQuickPick();
         quickPick.title = params.title;
         quickPick.placeholder = params.placeholder;
         quickPick.canSelectMany = true;
         quickPick.matchOnDescription = true;
-        return this._showQuickPick(quickPick, listItem, (listResolved) => {
-            quickPick.items = listResolved;
-            quickPick.selectedItems = listResolved.filter((item) => item.bPicked === true);
+        return this._showQuickPick(quickPick, itemList, (resolvedList) => {
+            quickPick.items = resolvedList;
+            quickPick.selectedItems = resolvedList.filter((item) => item.bPicked === true);
         }, () => Array.from(quickPick.selectedItems));
     }
 
@@ -93,7 +93,7 @@ class QuickPickPrompt {
      * @param applyItems `(목록)` — 풀린 목록을 창에 넣습니다.
      * @param readAnswer `() → 답` — Enter 를 눌렀을 때의 답입니다. null 이면 창을 닫지 않습니다(틀린 값).
      */
-    _showQuickPick(quickPick, listItem, applyItems, readAnswer) {
+    _showQuickPick(quickPick, itemList, applyItems, readAnswer) {
         return new Promise((resolve, reject) => {
             let answer;
             let failure = null;
@@ -115,8 +115,8 @@ class QuickPickPrompt {
             });
             quickPick.busy = true;
             quickPick.show();
-            Promise.resolve(listItem).then((listResolved) => {
-                applyItems(listResolved);
+            Promise.resolve(itemList).then((resolvedList) => {
+                applyItems(resolvedList);
                 quickPick.busy = false;
             }).catch((error) => {
                 failure = error;

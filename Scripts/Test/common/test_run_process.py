@@ -181,7 +181,7 @@ class AppArgumentsTest(unittest.TestCase):
         assert parse_argument_lines(text, ['dx12', 'vk']) == (('unattended', False, 'All'), ('dx12', False, 'All'), ('vk', False, 'All'))
         with self.assertRaises(AppArgumentError):
             parse_argument_lines(text.replace('#define SW_REGISTER_RHI_BACKEND_ARGUMENT', '#define SW_OTHER'), ['dx12'])
-        for backend in CookContractConfig.load().list_backend:
+        for backend in CookContractConfig.load().backend_list:
             assert read_argument_table()[backend.command_line_name] is False, backend.command_line_name
         assert flag(CookContractConfig.load().default_backend.command_line_name).startswith('-')
 
@@ -248,10 +248,10 @@ class FakeHandler:
             self.headers["Content-Length"] = length
         self.rfile = io.BytesIO(body)
         self.close_connection = False
-        self.list_error: list[int] = []
+        self.error_list: list[int] = []
 
     def send_error(self, code: int) -> None:
-        self.list_error.append(code)
+        self.error_list.append(code)
 
 
 class HttpServerTest(unittest.TestCase):
@@ -262,7 +262,7 @@ class HttpServerTest(unittest.TestCase):
             with self.subTest(length=length):
                 handler = FakeHandler(length, b"abc")
                 self.assertIsNone(read_request_body(handler))
-                self.assertEqual(handler.list_error, [code])
+                self.assertEqual(handler.error_list, [code])
                 self.assertTrue(handler.close_connection)
                 self.assertEqual(handler.rfile.tell(), 0)
 
@@ -270,7 +270,7 @@ class HttpServerTest(unittest.TestCase):
         self.assertEqual(read_request_body(FakeHandler("3", b"abc"), max_bytes=3), b"abc")
         handler = FakeHandler("4", b"abcd")
         self.assertIsNone(read_request_body(handler, max_bytes=3))
-        self.assertEqual(handler.list_error, [413])
+        self.assertEqual(handler.error_list, [413])
 
 
 # ------------------------------------------------------------------------------
@@ -335,18 +335,18 @@ class GitPinTest(unittest.TestCase):
             source, clone = Path(folder) / "source", Path(folder) / "clone"
             run_git_or_raise(["init", "-q", str(source)])
             run_git_or_raise(["-C", str(source), "config", "uploadpack.allowReachableSHA1InWant", "true"])
-            list_commit = []
+            commits = []
             for index in range(2):
                 (source / "a.txt").write_text(str(index), encoding="utf-8")
                 run_git_or_raise(["-C", str(source), "add", "a.txt"])
                 run_fixture_git(source, "commit", "-q", "--no-verify", "-m", str(index))
-                list_commit.append(run_git_or_raise(["-C", str(source), "rev-parse", "HEAD"]).strip())
+                commits.append(run_git_or_raise(["-C", str(source), "rev-parse", "HEAD"]).strip())
 
             run_git_or_raise(["init", "-q", str(clone)])
             run_git_or_raise(["-C", str(clone), "remote", "add", "origin", source.as_uri()])
-            checkout_pin_commit(clone, list_commit[0], shallow=True)   # 끝 커밋이 아닌 앞 커밋도 sha 로 받는다
+            checkout_pin_commit(clone, commits[0], shallow=True)   # 끝 커밋이 아닌 앞 커밋도 sha 로 받는다
             self.assertEqual((clone / "a.txt").read_text(encoding="utf-8"), "0")
-            checkout_pin_commit(clone, list_commit[0], shallow=True)   # 이미 맞으면 그대로
+            checkout_pin_commit(clone, commits[0], shallow=True)   # 이미 맞으면 그대로
             with self.assertRaises(RuntimeError):
                 checkout_pin_commit(clone, "0" * 40, shallow=True)   # 원본에 없는 커밋
 
@@ -355,12 +355,12 @@ class GitPinTest(unittest.TestCase):
             run_git_or_raise(["-C", str(clone), "add", "a.txt"])
             run_fixture_git(clone, "commit", "-q", "--no-verify", "-m", "line")
             (clone / "a.txt").write_bytes(b"line\r\n")
-            checkout_pin_commit(clone, list_commit[0], shallow=True)   # 줄 끝만 다른 파일은 옮기기를 막지 않는다
+            checkout_pin_commit(clone, commits[0], shallow=True)   # 줄 끝만 다른 파일은 옮기기를 막지 않는다
             self.assertEqual((clone / "a.txt").read_text(encoding="utf-8"), "0")
-            run_git_or_raise(["-C", str(clone), "fetch", "-q", "origin", list_commit[1]])
+            run_git_or_raise(["-C", str(clone), "fetch", "-q", "origin", commits[1]])
             (clone / "a.txt").write_bytes(b"edited")
             with self.assertRaises(RuntimeError):
-                checkout_pin_commit(clone, list_commit[1], shallow=True)   # 내용이 바뀐 파일은 덮어쓰지 않는다
+                checkout_pin_commit(clone, commits[1], shallow=True)   # 내용이 바뀐 파일은 덮어쓰지 않는다
             self.assertEqual((clone / "a.txt").read_text(encoding="utf-8"), "edited")
 
 
@@ -377,10 +377,10 @@ def _can_symlink(folder: Path) -> bool:
     return True
 
 
-def _write_tar(path: Path, list_member: list[tuple[str, bytes | None, str | None]]) -> None:
+def _write_tar(path: Path, members: list[tuple[str, bytes | None, str | None]]) -> None:
     """(이름, 내용, 링크 대상) — 링크 대상이 있으면 심볼릭 링크, 내용이 None 이면 폴더."""
     with tarfile.open(path, "w:gz") as archive:
-        for name, data, link in list_member:
+        for name, data, link in members:
             info = tarfile.TarInfo(name)
             if link is not None:
                 info.type, info.linkname = tarfile.SYMTYPE, link
@@ -421,25 +421,25 @@ class ArchiveTest(unittest.TestCase):
         self.assertFalse((self.folder / "evil.txt").exists())
 
     def test_tar_stops_on_traversal_absolute_and_outward_links(self) -> None:
-        list_case = ([("../evil", b"x", None)], [("/abs", b"x", None)], [("link", None, "/etc")], [("a/link", None, "../../outside")],
+        cases = ([("../evil", b"x", None)], [("/abs", b"x", None)], [("link", None, "/etc")], [("a/link", None, "../../outside")],
                      [("a", None, "."), ("b", None, "a/..")],   # 글자로는 안쪽이지만 `a` 를 지나면 뿌리의 부모다
                      [("a", None, "."), ("a/x", b"x", None)])
-        for list_member in list_case:
+        for members in cases:
             archive = self.folder / "bad.tar.gz"
-            _write_tar(archive, [("ok.txt", b"ok", None), *list_member])
-            with self.assertRaises(RuntimeError, msg=repr(list_member)):
+            _write_tar(archive, [("ok.txt", b"ok", None), *members])
+            with self.assertRaises(RuntimeError, msg=repr(members)):
                 extract_archive_safe(archive, self.dest)
             self.assertEqual(list(self.dest.iterdir()), [], "위험 항목이 있으면 앞의 안전한 항목도 풀지 않는다")
 
     def test_tar_writes_selected_files_and_inside_links(self) -> None:
         archive = self.folder / "good.tar.gz"
-        list_member: list[tuple[str, bytes | None, str | None]] = [("kit", None, None), ("kit/bin", None, None), ("kit/bin/clang", b"clang", None), ("kit/doc.txt", b"doc", None)]
+        members: list[tuple[str, bytes | None, str | None]] = [("kit", None, None), ("kit/bin", None, None), ("kit/bin/clang", b"clang", None), ("kit/doc.txt", b"doc", None)]
         has_link = _can_symlink(self.folder)
         if has_link:
-            list_member.append(("kit/bin/clang++", None, "clang"))
-        _write_tar(archive, list_member)
+            members.append(("kit/bin/clang++", None, "clang"))
+        _write_tar(archive, members)
         count = extract_archive_safe(archive, self.dest, lambda name: not name.endswith(".txt"))
-        self.assertEqual(count, len(list_member) - 1)
+        self.assertEqual(count, len(members) - 1)
         self.assertEqual((self.dest / "kit" / "bin" / "clang").read_bytes(), b"clang")
         self.assertFalse((self.dest / "kit" / "doc.txt").exists())
         if has_link:
@@ -506,8 +506,8 @@ class NumpyWheelTest(unittest.TestCase):
     def test_every_supported_interpreter_has_one_pinned_wheel(self) -> None:
         hash_by_name = load_search_paths()[KEY_NUMPY_WHEEL_SHA256]
         for minor in range(MINIMUM_PYTHON_VERSION[1], 16):
-            for list_tag in LIST_PLATFORM:
-                name = find_pinned_wheel(hash_by_name, ["numpy-", f"-cp3{minor}-cp3{minor}-", *list_tag])
+            for tags in LIST_PLATFORM:
+                name = find_pinned_wheel(hash_by_name, ["numpy-", f"-cp3{minor}-cp3{minor}-", *tags])
                 self.assertRegex(hash_by_name[name], r"^[0-9a-f]{64}$", name)
 
     def test_unpinned_interpreter_stops(self) -> None:

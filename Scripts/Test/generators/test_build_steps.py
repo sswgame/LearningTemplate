@@ -56,9 +56,9 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             context = multiprocessing.get_context("spawn")
             with concurrent.futures.ProcessPoolExecutor(max_workers=OWNER_COUNT, mp_context=context) as pool:
                 list(pool.map(_update_one_owner, [(str(table_path), index) for index in range(OWNER_COUNT)]))
-            list_owner = json.loads(table_path.read_text(encoding="utf-8"))["owners"]
-            set_owner = {entry["owner"] for entry in list_owner}
-            self.assertEqual(set_owner, {""} | {f"game:owner{index}" for index in range(OWNER_COUNT)})
+            owner_list = json.loads(table_path.read_text(encoding="utf-8"))["owners"]
+            owner_set = {entry["owner"] for entry in owner_list}
+            self.assertEqual(owner_set, {""} | {f"game:owner{index}" for index in range(OWNER_COUNT)})
             self.assertEqual([path.name for path in Path(folder).iterdir()], [table_path.name])  # 임시 파일이 남지 않는다
 
     def test_unchanged_table_is_not_rewritten(self) -> None:
@@ -95,28 +95,28 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))[GeneratedFileKey._generated], GENERATOR_PATH)
 
     def test_rows_of_removed_games_are_dropped(self) -> None:
-        list_owner = [{"owner": ""}, {"owner": "Game_Kit"}, {"owner": "game:Kept"}, {"owner": "game:Removed"}]
-        self.assertEqual([entry["owner"] for entry in drop_removed_games(list_owner, {"Kept"})], ["", "Game_Kit", "game:Kept"])
+        owner_list = [{"owner": ""}, {"owner": "Game_Kit"}, {"owner": "game:Kept"}, {"owner": "game:Removed"}]
+        self.assertEqual([entry["owner"] for entry in drop_removed_games(owner_list, {"Kept"})], ["", "Game_Kit", "game:Kept"])
 
     def test_field_names_are_sorted_and_old_columns_go(self) -> None:
         """경로 칸 이름을 주인마다 한 목록으로 적고, 이 구성이 짓지 않은 주인의 옛 꼴별 칸도 떨군다."""
         with tempfile.TemporaryDirectory() as folder:
-            list_path = Path(folder) / "AssetReferenceFields.list"
-            list_path.write_text("_mesh\tMesh\tread\n_base\t-\tread\n_mesh\tMesh\tread\n", encoding="utf-8")
+            path_list = Path(folder) / "AssetReferenceFields.list"
+            path_list.write_text("_mesh\tMesh\tread\n_base\t-\tread\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
-            inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "fields": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "fields": []}], read_built_owners(inputs_path))
-            self.assertEqual(list_owner, [{"owner": "game:a", "fields": ["_base", "_mesh"]}, {"owner": "game:b", "fields": ["_x"]}])
+            inputs_path.write_text(f"game:a\t{path_list}\n", encoding="utf-8")
+            owner_list = merge_owners([{"owner": "game:b", "fields": ["_x"], "listTextField": ["_y"]}, {"owner": "game:c", "fields": []}], read_built_owners(inputs_path))
+            self.assertEqual(owner_list, [{"owner": "game:a", "fields": ["_base", "_mesh"]}, {"owner": "game:b", "fields": ["_x"]}])
 
     def test_write_targets_come_from_the_use_column(self) -> None:
         """쓰는 자리(`write`)는 경로 칸 목록에도 남고 따로 한 목록이 된다. 이 구성이 짓지 않은 주인의 쓰는 자리 목록은 그대로다."""
         with tempfile.TemporaryDirectory() as folder:
-            list_path = Path(folder) / "AssetReferenceFields.list"
-            list_path.write_text("_outputFolder\t-\twrite\noutputFolder\t-\twrite\n_mesh\tMesh\tread\n", encoding="utf-8")
+            path_list = Path(folder) / "AssetReferenceFields.list"
+            path_list.write_text("_outputFolder\t-\twrite\noutputFolder\t-\twrite\n_mesh\tMesh\tread\n", encoding="utf-8")
             inputs_path = Path(folder) / "inputs.txt"
-            inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
-            list_owner = merge_owners([{"owner": "game:b", "fields": ["_x", "_y"], "writeTargetFields": ["_y"]}], read_built_owners(inputs_path))
-            self.assertEqual(list_owner, [
+            inputs_path.write_text(f"game:a\t{path_list}\n", encoding="utf-8")
+            owner_list = merge_owners([{"owner": "game:b", "fields": ["_x", "_y"], "writeTargetFields": ["_y"]}], read_built_owners(inputs_path))
+            self.assertEqual(owner_list, [
                 {"owner": "game:a", "fields": ["_mesh", "_outputFolder", "outputFolder"], "writeTargetFields": ["_outputFolder", "outputFolder"]},
                 {"owner": "game:b", "fields": ["_x", "_y"], "writeTargetFields": ["_y"]},
             ])
@@ -125,10 +125,10 @@ class AssetReferenceFieldListTest(unittest.TestCase):
         """두 열 줄(옛 파서)과 모르는 쓰임은 짐작해 읽지 않는다."""
         for text in ("_mesh\tMesh\n", "_mesh\tMesh\tref\n", "_mesh\tMesh\tread\textra\n"):
             with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
-                list_path = Path(folder) / "AssetReferenceFields.list"
-                list_path.write_text(text, encoding="utf-8")
+                path_list = Path(folder) / "AssetReferenceFields.list"
+                path_list.write_text(text, encoding="utf-8")
                 inputs_path = Path(folder) / "inputs.txt"
-                inputs_path.write_text(f"game:a\t{list_path}\n", encoding="utf-8")
+                inputs_path.write_text(f"game:a\t{path_list}\n", encoding="utf-8")
                 with self.assertRaises(ValueError):
                     read_built_owners(inputs_path)
 
@@ -347,9 +347,9 @@ class ThirdPartyNoticesTest(unittest.TestCase):
             for relative in ("engine/resource", "engine/dev", "game/hub/resource"):
                 (root / relative).mkdir(parents=True)
                 (root / relative / "credits.md").write_text(f"license of {relative}\n", encoding="utf-8")
-            list_credits = collect_content_credits(root)
-            self.assertEqual([domain for domain, _ in list_credits], ["engine", "game/hub"])
-            text = make_notice_text([], root, (), list_credits)
+            credits_list = collect_content_credits(root)
+            self.assertEqual([domain for domain, _ in credits_list], ["engine", "game/hub"])
+            text = make_notice_text([], root, (), credits_list)
         self.assertIn("license of engine/resource", text)
         self.assertIn("license of game/hub/resource", text)
         self.assertNotIn("license of engine/dev", text)
@@ -394,22 +394,22 @@ class StaticRHIActivationTest(unittest.TestCase):
     def test_static_keeps_only_the_linked_backend(self) -> None:
         context = BuildModuleContext("Windows", "Shipping", "Client", "Hub", "Vulkan", "RHI_Vulkan")
         resolution = resolve_build_modules(self.MANIFESTS, context)
-        self.assertIn("RHI_Vulkan", resolution.list_active)
-        self.assertTrue(resolution.map_reason["RHI_DX12"].startswith("not the linked RHI backend"), resolution.map_reason)
-        self.assertIn("Game_Kit", resolution.list_active)
-        self.assertEqual(resolution.list_catalog, [])
+        self.assertIn("RHI_Vulkan", resolution.active_list)
+        self.assertTrue(resolution.reason_map["RHI_DX12"].startswith("not the linked RHI backend"), resolution.reason_map)
+        self.assertIn("Game_Kit", resolution.active_list)
+        self.assertEqual(resolution.catalogs, [])
 
     def test_dynamic_keeps_every_backend(self) -> None:
         resolution = resolve_build_modules(self.MANIFESTS, DEV_CLIENT)
-        self.assertLessEqual({"RHI_Vulkan", "RHI_DX12"}, set(resolution.list_active))
+        self.assertLessEqual({"RHI_Vulkan", "RHI_DX12"}, set(resolution.active_list))
 
     def test_auto_is_the_platform_default_of_the_cook_contract(self) -> None:
         contract = CookContractConfig.load(get_project_root())
-        for platform, default in contract.map_default_backend_by_platform.items():
+        for platform, default in contract.default_backend_by_platform.items():
             with self.subTest(platform=platform):
                 name, module = resolve_static_rhi_backend(platform, "auto", contract)
                 self.assertEqual(name, default)
-                self.assertEqual(module, next(backend.module_name for backend in contract.list_backend if backend.name == default))
+                self.assertEqual(module, next(backend.module_name for backend in contract.backend_list if backend.name == default))
         self.assertEqual(resolve_static_rhi_backend("Windows", "Vulkan", contract), ("Vulkan", "RHI_Vulkan"))   # 고른 이름은 플랫폼 기본을 이긴다
 
     def test_unknown_backend_name_or_platform_stops_configure(self) -> None:
@@ -433,71 +433,71 @@ class ClientKitModuleTest(unittest.TestCase):
         return tuple(json.loads(path.read_text(encoding="utf-8"))["_targets"])
 
     def test_every_client_kit_targets_only_the_client(self) -> None:
-        list_manifest = sorted(self.KITS.rglob("Client/*.module.json"))   # 폴더가 대상을 정한다(`find_folder_problem`)
-        self.assertTrue(list_manifest)
-        for manifest in list_manifest:
+        manifest_list = sorted(self.KITS.rglob("Client/*.module.json"))   # 폴더가 대상을 정한다(`find_folder_problem`)
+        self.assertTrue(manifest_list)
+        for manifest in manifest_list:
             with self.subTest(manifest=manifest.name):
                 self.assertEqual(self.targets(manifest), ("Client",))
 
     def test_dedicated_server_skips_the_tactics_client_module(self) -> None:
         targets = self.targets
-        list_manifest = [_project(), _make("Game_Shared", "Kit", targets=targets(self.KIT / "Game_TacticsSRPG.module.json")),
+        manifest_list = [_project(), _make("Game_Shared", "Kit", targets=targets(self.KIT / "Game_TacticsSRPG.module.json")),
                          _make("Game_Client_Shared", "Kit", targets=targets(self.KIT / "Client/Game_Client_TacticsSRPG.module.json"))]
-        server = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Server", "Hub"))
-        self.assertEqual((server.map_reason.get("Game_Shared"), server.map_reason.get("Game_Client_Shared")), (None, "not built for the Server target"))
-        self.assertLessEqual({"Game_Shared", "Game_Client_Shared"}, set(resolve_build_modules(list_manifest, DEV_CLIENT).list_active))
+        server = resolve_build_modules(manifest_list, BuildModuleContext("Windows", "Dev", "Server", "Hub"))
+        self.assertEqual((server.reason_map.get("Game_Shared"), server.reason_map.get("Game_Client_Shared")), (None, "not built for the Server target"))
+        self.assertLessEqual({"Game_Shared", "Game_Client_Shared"}, set(resolve_build_modules(manifest_list, DEV_CLIENT).active_list))
 
 
 class UsedKitPairTest(unittest.TestCase):
     PRUNE = BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True)
 
     def test_shared_kit_dependency_keeps_its_pair_modules(self) -> None:
-        list_manifest = [_project("Game_Tactics"), _make("Game_Tactics", "Kit"), _make("Game_Client_Tactics", "Kit"), _make("Game_Server_Tactics", "Kit", targets=("Server",))]
-        self.assertEqual(resolve_build_modules(list_manifest, self.PRUNE).list_unused, [])
+        manifest_list = [_project("Game_Tactics"), _make("Game_Tactics", "Kit"), _make("Game_Client_Tactics", "Kit"), _make("Game_Server_Tactics", "Kit", targets=("Server",))]
+        self.assertEqual(resolve_build_modules(manifest_list, self.PRUNE).unused_list, [])
 
     def test_unused_kit_takes_its_pair_and_extension_out_of_the_catalog(self) -> None:
         # Game_Solo 는 짝 매니페스트가 없다. Game_Idle 은 쓰지 않으니 짝 · 에디터 확장(그 확장에 기대는 확장까지)도 쓰지 않는다.
         # 클라이언트 구성에서 대상이 맞지 않아 꺼진 Game_Server_Idle 은 뺀 키트에 기대므로 카탈로그에서 빠진다.
-        list_manifest = [_project("Game_Solo"), _make("Game_Solo", "Kit"), _make("Game_Idle", "Kit"), _make("Game_Client_Idle", "Kit"), _make("EditorModule", "Editor", configurations=("Dev",)),
+        manifest_list = [_project("Game_Solo"), _make("Game_Solo", "Kit"), _make("Game_Idle", "Kit"), _make("Game_Client_Idle", "Kit"), _make("EditorModule", "Editor", configurations=("Dev",)),
                          _make("Game_EditorPlugin_Idle", "EditorExtension", ("EditorModule", "Game_Idle"), configurations=("Dev",)),
                          _make("Game_EditorPlugin_IdleMore", "EditorExtension", ("EditorModule", "Game_EditorPlugin_Idle"), configurations=("Dev",)),
                          _make("Game_Server_Idle", "Kit", ("Game_Idle",), targets=("Server",)),
                          _make("DevFeature_Idle", "DevFeature", ("Game_Idle",), configurations=("Dev",))]
-        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Client", "Hub", prune_unused_kits=True))
+        resolution = resolve_build_modules(manifest_list, BuildModuleContext("Windows", "Dev", "Client", "Hub", prune_unused_kits=True))
         # 개발 기능도 확장처럼 쓰는 쪽이 아니다 — 키트를 살리지 않고 따라 빠진다.
-        self.assertEqual(resolution.list_unused, ["Game_Client_Idle", "Game_Idle", "Game_EditorPlugin_Idle", "Game_EditorPlugin_IdleMore", "DevFeature_Idle"])
-        self.assertTrue(resolution.map_reason["Game_EditorPlugin_IdleMore"].startswith("needs Game_EditorPlugin_Idle"), resolution.map_reason)
-        self.assertEqual(resolution.map_reason["Game_Server_Idle"], "not built for the Client target")
-        self.assertEqual(resolution.list_catalog, ["SWGame", "Game_Solo", "EditorModule"])
-        self.assertEqual(resolution.list_load_order, ["EditorModule", "Game_Solo", "SWGame"])
+        self.assertEqual(resolution.unused_list, ["Game_Client_Idle", "Game_Idle", "Game_EditorPlugin_Idle", "Game_EditorPlugin_IdleMore", "DevFeature_Idle"])
+        self.assertTrue(resolution.reason_map["Game_EditorPlugin_IdleMore"].startswith("needs Game_EditorPlugin_Idle"), resolution.reason_map)
+        self.assertEqual(resolution.reason_map["Game_Server_Idle"], "not built for the Client target")
+        self.assertEqual(resolution.catalogs, ["SWGame", "Game_Solo", "EditorModule"])
+        self.assertEqual(resolution.load_orders, ["EditorModule", "Game_Solo", "SWGame"])
 
 
 class GameKitDependencyTest(unittest.TestCase):
     def test_game_depends_on_every_shared_kit_not_excluded(self) -> None:
-        list_manifest = add_game_kit_dependencies([
+        manifest_list = add_game_kit_dependencies([
             _project("GameFramework"), _make("GameFramework", "GameFramework"), _make("Game_Beta", "Kit"), _make("Game_Alpha", "Kit"),
             replace(_make("Game_Tool", "Kit"), game_dependency=False), _make("Game_Server_Alpha", "Kit", ("Game_Alpha",), targets=("Server",)), _make("Game_Client_Alpha", "Kit", ("Game_Alpha",))])
-        project = list_manifest[0]
-        self.assertEqual(project.list_dependency, ("GameFramework", "Game_Alpha", "Game_Beta"))   # 적은 것 뒤에 이름 순 — 서버 · 클라이언트 짝과 뺀 키트는 아니다
-        self.assertEqual(len(project.list_dependency_min_version), len(project.list_dependency))
-        self.assertEqual([manifest.list_dependency for manifest in list_manifest[1:4]], [(), (), ()])   # 게임 밖 모듈의 의존은 그대로다
+        project = manifest_list[0]
+        self.assertEqual(project.dependency_list, ("GameFramework", "Game_Alpha", "Game_Beta"))   # 적은 것 뒤에 이름 순 — 서버 · 클라이언트 짝과 뺀 키트는 아니다
+        self.assertEqual(len(project.dependency_min_versions), len(project.dependency_list))
+        self.assertEqual([manifest.dependency_list for manifest in manifest_list[1:4]], [(), (), ()])   # 게임 밖 모듈의 의존은 그대로다
         # 쓰지 않는 키트 빼기는 게임 의존이 아닌 키트만 뺀다(짝은 공유 키트를 따라 남는다)
-        self.assertEqual(resolve_build_modules(list_manifest, UsedKitPairTest.PRUNE).list_unused, ["Game_Tool"])
+        self.assertEqual(resolve_build_modules(manifest_list, UsedKitPairTest.PRUNE).unused_list, ["Game_Tool"])
 
     def test_inactive_kit_names_its_own_manifest_as_the_place_to_fix(self) -> None:
-        list_manifest = add_game_kit_dependencies([_project(), _make("Game_ServerSide", "Kit", targets=("Server",))])
+        manifest_list = add_game_kit_dependencies([_project(), _make("Game_ServerSide", "Kit", targets=("Server",))])
         with self.assertRaisesRegex(GeneratorError, "not built for the Client target.*Game_ServerSide.module.json.*_bGameDependency"):
-            resolve_build_modules(list_manifest, DEV_CLIENT)
+            resolve_build_modules(manifest_list, DEV_CLIENT)
 
     def test_repository_game_lists_no_kit_and_depends_on_every_kit(self) -> None:
-        list_manifest = read_module_manifests(get_project_root() / "Source")
-        project = next(manifest for manifest in list_manifest if manifest.category == "Game")
+        manifest_list = read_module_manifests(get_project_root() / "Source")
+        project = next(manifest for manifest in manifest_list if manifest.category == "Game")
         written = [row["_name"] for row in json.loads(project.path.read_text(encoding="utf-8"))["_dependencies"]]
-        set_kit = {manifest.name for manifest in list_manifest if is_game_kit(manifest.name, manifest.category)}
-        self.assertEqual(set_kit.intersection(written), set())   # 적으면 `read_module_manifests` 가 멈춘다
-        set_excluded = {manifest.name for manifest in list_manifest if manifest.name in set_kit and manifest.game_dependency is False}
-        self.assertEqual(set_kit.difference(project.list_dependency), set_excluded)
-        self.assertEqual(set_excluded, {"Game_Admin", "Game_SQLStore"})   # 게임 의존에서 빼는 키트를 늘리면 여기서 함께 본다
+        kit_set = {manifest.name for manifest in manifest_list if is_game_kit(manifest.name, manifest.category)}
+        self.assertEqual(kit_set.intersection(written), set())   # 적으면 `read_module_manifests` 가 멈춘다
+        excluded_set = {manifest.name for manifest in manifest_list if manifest.name in kit_set and manifest.game_dependency is False}
+        self.assertEqual(kit_set.difference(project.dependency_list), excluded_set)
+        self.assertEqual(excluded_set, {"Game_Admin", "Game_SQLStore"})   # 게임 의존에서 빼는 키트를 늘리면 여기서 함께 본다
 
 
 class BrokenGraphTest(unittest.TestCase):
@@ -506,37 +506,37 @@ class BrokenGraphTest(unittest.TestCase):
                  "is disabled by the project": [_project("Game_Off", overrides=(("Game_Off", False),)), _make("Game_Off", "Kit")],
                  "cycle": [_project(), _make("Game_A", "Kit", ("Game_B",)), _make("Game_B", "Kit", ("Game_A",))],
                  "unknown module": [_project(overrides=(("Game_Nowhere", True),))]}
-        for expected, list_manifest in cases.items():
+        for expected, manifest_list in cases.items():
             with self.subTest(case=expected), self.assertRaises(GeneratorError) as context:
-                resolve_build_modules(list_manifest, DEV_CLIENT)
+                resolve_build_modules(manifest_list, DEV_CLIENT)
             self.assertIn(expected, str(context.exception))
 
 
 class ActivationReasonTest(unittest.TestCase):
     def test_default_project_platform_configuration_and_target(self) -> None:
-        linux_only = replace(_make("LinuxOnly", "Kit"), list_platform=("Linux",))
-        list_manifest = [replace(_project(overrides=(("Asked", False), ("Extra", True))), enabled_by_default=False), linux_only,
+        linux_only = replace(_make("LinuxOnly", "Kit"), platforms=("Linux",))
+        manifest_list = [replace(_project(overrides=(("Asked", False), ("Extra", True))), enabled_by_default=False), linux_only,
                          _make("ShipOnly", "Kit", configurations=("Shipping",)), _make("ServerOnly", "Kit", targets=("Server",)),
                          replace(_make("DefaultOff", "Kit"), enabled_by_default=False), _make("Asked", "Kit"), replace(_make("Extra", "Kit"), enabled_by_default=False)]
-        resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
-        self.assertEqual(sorted(resolution.list_active), ["Extra", "SWGame"])   # 프로젝트는 늘 켜지고, 덮어쓰기가 기본을 이긴다
-        self.assertEqual(resolution.map_reason, {"LinuxOnly": "not available on Windows", "ShipOnly": "not built for Dev", "ServerOnly": "not built for the Client target",
+        resolution = resolve_build_modules(manifest_list, DEV_CLIENT)
+        self.assertEqual(sorted(resolution.active_list), ["Extra", "SWGame"])   # 프로젝트는 늘 켜지고, 덮어쓰기가 기본을 이긴다
+        self.assertEqual(resolution.reason_map, {"LinuxOnly": "not available on Windows", "ShipOnly": "not built for Dev", "ServerOnly": "not built for the Client target",
                                                  "DefaultOff": "disabled by default", "Asked": "disabled by the project"})
 
     def test_followers_turn_off_with_their_dependency_in_any_order(self) -> None:
-        list_manifest = [_project(), _make("ExtFirst", "EditorExtension", ("ExtSecond",)), _make("ExtSecond", "EditorExtension", ("KitOff",)),
+        manifest_list = [_project(), _make("ExtFirst", "EditorExtension", ("ExtSecond",)), _make("ExtSecond", "EditorExtension", ("KitOff",)),
                          _make("DevFeature_Kit", "DevFeature", ("KitOff",)), replace(_make("KitOff", "Kit"), enabled_by_default=False)]
-        resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
-        self.assertEqual(resolution.list_active, ["SWGame"])
+        resolution = resolve_build_modules(manifest_list, DEV_CLIENT)
+        self.assertEqual(resolution.active_list, ["SWGame"])
         for name in ("ExtFirst", "ExtSecond", "DevFeature_Kit"):
-            self.assertTrue(resolution.map_reason[name].startswith("needs "), resolution.map_reason)
+            self.assertTrue(resolution.reason_map[name].startswith("needs "), resolution.reason_map)
 
     def test_dev_only_shared_module_and_old_dependency(self) -> None:
-        list_manifest = [_project(), _make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
-        self.assertIn("GameFrameworkDev", resolve_build_modules(list_manifest, DEV_CLIENT).list_load_order)
-        shipping = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Shipping", "Client", "Hub"))
-        self.assertEqual(shipping.map_reason["GameFrameworkDev"], "not built for Shipping")
-        old = [_project(), replace(_make("A", "Kit", ("B",)), list_dependency_min_version=("2.0.0",)), _make("B", "Kit")]
+        manifest_list = [_project(), _make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
+        self.assertIn("GameFrameworkDev", resolve_build_modules(manifest_list, DEV_CLIENT).load_orders)
+        shipping = resolve_build_modules(manifest_list, BuildModuleContext("Windows", "Shipping", "Client", "Hub"))
+        self.assertEqual(shipping.reason_map["GameFrameworkDev"], "not built for Shipping")
+        old = [_project(), replace(_make("A", "Kit", ("B",)), dependency_min_versions=("2.0.0",)), _make("B", "Kit")]
         with self.assertRaisesRegex(GeneratorError, "2.0.0 or later"):
             resolve_build_modules(old, DEV_CLIENT)
 
@@ -544,9 +544,9 @@ class ActivationReasonTest(unittest.TestCase):
 class ModuleTableTest(unittest.TestCase):
     MANIFESTS = [_project("Base"), _make("Base", "Kit", targets=("Client", "Server")), _make("Ui", "Kit", ("Base",)), replace(_make("Off", "Kit"), enabled_by_default=False)]
 
-    def module_columns(self, list_manifest: list[ModuleManifest]) -> dict[str, list[str]]:
+    def module_columns(self, manifest_list: list[ModuleManifest]) -> dict[str, list[str]]:
         context = BuildModuleContext("Windows", "Dev", "Game", "Hub")
-        text = make_table_lines(list_manifest, context, resolve_build_modules(list_manifest, context))
+        text = make_table_lines(manifest_list, context, resolve_build_modules(manifest_list, context))
         self.assertTrue(text[0].startswith("resolve\t"), text[0])
         return {fields[1]: fields for fields in (line.split("\t") for line in text[1:])}
 
@@ -623,11 +623,11 @@ class RepositoryManifestTest(unittest.TestCase):
         self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_Base_DIR "${CMAKE_SOURCE_DIR}/Source/Base")', text)
 
     def test_repository_resolves_for_the_dev_game_build(self) -> None:
-        list_manifest = read_module_manifests(get_project_root() / "Source")
-        resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))
-        self.assertIn("SWGame", resolution.list_load_order)
-        self.assertLess(resolution.list_load_order.index("GameFramework"), resolution.list_load_order.index("SWGame"))
-        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_SWGame_ACTIVE "ON")', make_cmake_text(list_manifest, DEV_CLIENT, resolution))
+        manifest_list = read_module_manifests(get_project_root() / "Source")
+        resolution = resolve_build_modules(manifest_list, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))
+        self.assertIn("SWGame", resolution.load_orders)
+        self.assertLess(resolution.load_orders.index("GameFramework"), resolution.load_orders.index("SWGame"))
+        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_SWGame_ACTIVE "ON")', make_cmake_text(manifest_list, DEV_CLIENT, resolution))
 
 
 if __name__ == "__main__":

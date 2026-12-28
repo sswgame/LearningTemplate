@@ -168,14 +168,14 @@ class ContentLayout:
     def list_layers(self, project_root: Path) -> list[str]:
         """id 의 도메인 이름 — 표의 도메인과 디스크에 있는 DLC(`dlc/<이름>`, 이름 차례)."""
         dlc_root = project_root / self.root_folder / self.dlc_parent
-        list_dlc = sorted(folder.name for folder in dlc_root.iterdir() if folder.is_dir()) if dlc_root.is_dir() else []
-        return [domain.name for domain in self.domains] + [f"{self.dlc_folder}/{name}" for name in list_dlc]
+        dlcs = sorted(folder.name for folder in dlc_root.iterdir() if folder.is_dir()) if dlc_root.is_dir() else []
+        return [domain.name for domain in self.domains] + [f"{self.dlc_folder}/{name}" for name in dlcs]
 
     def list_type_folders(self, project_root: Path, *categories: str) -> list[str]:
         """디스크에 있는 @p types 종류의 폴더(저장소 기준)를 도메인 차례로 낸다."""
         prefix = {content_type.category: content_type.domain + "/" if content_type.domain else "" for content_type in self.categories}
-        list_folder = [self.make_content_path(prefix[category] + layer) for layer in self.list_layers(project_root) for category in categories]
-        return [folder for folder in list_folder if (project_root / folder).is_dir()]
+        folder_list = [self.make_content_path(prefix[category] + layer) for layer in self.list_layers(project_root) for category in categories]
+        return [folder for folder in folder_list if (project_root / folder).is_dir()]
 
 
 def list_game_names(root: Path) -> tuple[str, ...]:
@@ -234,9 +234,9 @@ def list_content_layouts(root: Path) -> tuple[ContentLayout, ...]:
     return tuple(get_content_layout(root, game) for game in list_game_names(root))
 
 
-def find_layout_of(path: str, list_layout: tuple[ContentLayout, ...]) -> tuple[ContentLayout, str] | None:
+def find_layout_of(path: str, layouts: tuple[ContentLayout, ...]) -> tuple[ContentLayout, str] | None:
     """저장소 기준 경로 @p path 를 에셋 id 로 푸는 첫 배치와 그 id. 어느 게임의 종류 폴더도 아니면 None."""
-    return next(((layout, asset_id) for layout in list_layout if (asset_id := layout.find_asset_id(path)) is not None), None)
+    return next(((layout, asset_id) for layout in layouts if (asset_id := layout.find_asset_id(path)) is not None), None)
 
 
 def _require_rows(path: Path, table: dict[str, object], key: str, required: dict[str, type], optional: dict[str, type] | None = None) -> list[dict]:
@@ -375,11 +375,11 @@ def make_scenario_path(scenario_id: str) -> str:
 
 def find_editor_stage_id(root: Path, stage: str) -> str:
     """편집기 단계 이름의 시나리오 에셋 id. 편집기 묶음은 닿는 에셋에 따라 여러 도메인에 나뉘어 있어 디스크에서 찾는다. 하나로 정해지지 않으면 ValueError."""
-    list_path = [f"{folder}/automation/engine/editor/{stage}{SCENARIO_SUFFIX}" for folder in LAYOUT.list_type_folders(root, DEVELOPMENT)]
-    list_found = [path for path in list_path if (root / path).is_file()]
-    if len(list_found) != 1:
-        raise ValueError(f"편집기 단계 '{stage}' 의 시나리오가 하나가 아니다: {list_found or list_path}")
-    return _make_scenario_id(list_found[0])
+    path_list = [f"{folder}/automation/engine/editor/{stage}{SCENARIO_SUFFIX}" for folder in LAYOUT.list_type_folders(root, DEVELOPMENT)]
+    found_list = [path for path in path_list if (root / path).is_file()]
+    if len(found_list) != 1:
+        raise ValueError(f"편집기 단계 '{stage}' 의 시나리오가 하나가 아니다: {found_list or path_list}")
+    return _make_scenario_id(found_list[0])
 
 
 def parse_golden_image(path: str) -> GoldenImageName | None:

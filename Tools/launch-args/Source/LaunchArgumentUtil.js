@@ -43,25 +43,25 @@ const kDefaultCommandLine = Object.freeze({ prefix: '-', separator: '=' });
 /** @brief 빈 선택을 만듭니다. 맵의 값은 `{ bEnabled, value }`(인자는 `spelling` 도)입니다. */
 function makeEmptySelection() {
     return {
-        mapGlobalVariable: new Map(),
-        mapArgument: new Map(),
-        mapExclusiveChoice: new Map(),
-        listCustomArgument: [],
-        listEnvironment: [],
+        globalVariableMap: new Map(),
+        argumentMap: new Map(),
+        exclusiveChoiceMap: new Map(),
+        customArguments: [],
+        environments: [],
     };
 }
 
 /** @brief 선택을 깊이 복사합니다. 프리셋 저장 · 불러오기가 원본과 얽히지 않게 합니다. */
 function cloneSelection(selection) {
     const clone = makeEmptySelection();
-    for (const [name, state] of selection.mapGlobalVariable)
-        clone.mapGlobalVariable.set(name, { ...state });
-    for (const [name, state] of selection.mapArgument)
-        clone.mapArgument.set(name, { ...state });
-    for (const [groupId, argumentName] of selection.mapExclusiveChoice)
-        clone.mapExclusiveChoice.set(groupId, argumentName);
-    clone.listCustomArgument = selection.listCustomArgument.map((item) => ({ ...item }));
-    clone.listEnvironment = selection.listEnvironment.map((item) => ({ ...item }));
+    for (const [name, state] of selection.globalVariableMap)
+        clone.globalVariableMap.set(name, { ...state });
+    for (const [name, state] of selection.argumentMap)
+        clone.argumentMap.set(name, { ...state });
+    for (const [groupId, argumentName] of selection.exclusiveChoiceMap)
+        clone.exclusiveChoiceMap.set(groupId, argumentName);
+    clone.customArguments = selection.customArguments.map((item) => ({ ...item }));
+    clone.environments = selection.environments.map((item) => ({ ...item }));
     return clone;
 }
 
@@ -84,7 +84,7 @@ function isCmakeTrue(text) {
  * @brief 값 글이 그 종류로 읽히는지 검사합니다.
  * @return `{ bValid, value, message }` — `value` 는 명령줄에 적을 정규화된 글, `message` 는 틀렸을 때의 설명입니다.
  */
-function validateValue(valueType, text, listEnumerator) {
+function validateValue(valueType, text, enumeratorList) {
     const rawText = text === undefined || text === null ? '' : String(text);
     const trimmed = rawText.trim();
     switch (valueType) {
@@ -108,7 +108,7 @@ function validateValue(valueType, text, listEnumerator) {
             return { bValid: true, value: trimmed, message: '' };
         }
         case ValueType.Enum: {
-            const bKnownEnumerator = Array.isArray(listEnumerator) && listEnumerator.includes(trimmed);
+            const bKnownEnumerator = Array.isArray(enumeratorList) && enumeratorList.includes(trimmed);
             if (bKnownEnumerator || kIntegerTextRe.test(trimmed))
                 return { bValid: true, value: trimmed, message: '' };
             return { bValid: false, value: trimmed, message: '열거자 이름이나 정수여야 합니다' };
@@ -159,35 +159,35 @@ function makeValueText(key, value, commandLine) {
 
 /** @brief 카탈로그 인자 이름 → 항목, 철자 → 항목, 전역 변수 이름 집합을 만듭니다. */
 function makeCatalogIndexInternal(catalog) {
-    const mapNameToArgument = new Map();
-    const mapSpellingToArgument = new Map();
-    for (const argument of catalog.listArgument) {
-        mapNameToArgument.set(argument.name, argument);
-        for (const spelling of argument.listSpelling) {
-            if (mapSpellingToArgument.has(spelling) === false)
-                mapSpellingToArgument.set(spelling, argument);
+    const nameToArgument = new Map();
+    const spellingToArgument = new Map();
+    for (const argument of catalog.argumentList) {
+        nameToArgument.set(argument.name, argument);
+        for (const spelling of argument.spellings) {
+            if (spellingToArgument.has(spelling) === false)
+                spellingToArgument.set(spelling, argument);
         }
     }
-    const uniqueVariableName = new Set(catalog.listGlobalVariable.map((variable) => variable.name));
-    return { mapNameToArgument, mapSpellingToArgument, uniqueVariableName };
+    const variableNameSet = new Set(catalog.globalVariables.map((variable) => variable.name));
+    return { nameToArgument, spellingToArgument, variableNameSet };
 }
 
 /** @brief 키가 전역 변수인지 묻습니다: 카탈로그에 있거나, 전역 변수 접두사로 시작합니다. */
 function isGlobalVariableKeyInternal(key, catalogIndex, namePrefix) {
-    return catalogIndex.uniqueVariableName.has(key) || (namePrefix !== '' && key.startsWith(namePrefix));
+    return catalogIndex.variableNameSet.has(key) || (namePrefix !== '' && key.startsWith(namePrefix));
 }
 
 /**
  * @brief 전역 변수 이름으로 카탈로그 항목을 찾습니다. 같은 이름이 여러 변형(게임 · 플러그인)에 있으면 지금 빌드의 변형을, 없으면 첫 것을 씁니다.
- * @param mapCacheValue 빌드 캐시 값(이름 → 글)입니다. 모르면 빈 객체입니다.
+ * @param cacheValueMap 빌드 캐시 값(이름 → 글)입니다. 모르면 빈 객체입니다.
  * @return 항목, 없으면 null 입니다.
  */
-function findGlobalVariable(catalog, name, mapCacheValue) {
+function findGlobalVariable(catalog, name, cacheValueMap) {
     let firstMatch = null;
-    for (const variable of catalog.listGlobalVariable) {
+    for (const variable of catalog.globalVariables) {
         if (variable.name !== name)
             continue;
-        if (variable.variantName === '' || mapCacheValue[variable.variantCacheVariable] === variable.variantName)
+        if (variable.variantName === '' || cacheValueMap[variable.variantCacheVariable] === variable.variantName)
             return variable;
         if (firstMatch === null)
             firstMatch = variable;
@@ -201,103 +201,103 @@ function findGlobalVariable(catalog, name, mapCacheValue) {
 function makeInitialValue(entry) {
     if (entry.valueType === ValueType.Boolean)
         return normalizeBooleanText(entry.defaultText) === 'true' ? 'false' : 'true';
-    const bEnumWithoutDefault = entry.valueType === ValueType.Enum && Array.isArray(entry.listEnumerator) && entry.listEnumerator.includes(entry.defaultText) === false;
-    if (bEnumWithoutDefault && entry.listEnumerator.length > 0)
-        return entry.listEnumerator[0];
+    const bEnumWithoutDefault = entry.valueType === ValueType.Enum && Array.isArray(entry.enumeratorList) && entry.enumeratorList.includes(entry.defaultText) === false;
+    if (bEnumWithoutDefault && entry.enumeratorList.length > 0)
+        return entry.enumeratorList[0];
     return entry.defaultText;
 }
 
 /**
  * @brief 선택을 명령줄로 만듭니다. 순서: 배타 묶음(묶음 순서) → 인자(파일 순서) → 전역 변수(이름 순) → 사용자 인자(적은 순서).
- * @param options `{ commandLine, mapCacheValue }` 입니다.
- * @details 값이 틀린 항목은 넣지 않고 `listIssue` 로 알립니다 — 넣어 봐야 프로그램이 경고와 함께 버리거나 잘못 읽습니다.
- * @return `{ listArgument, listIssue }` — `listIssue` 는 `[{ key, message }]` 이고 `key` 는 화면 항목의 키(`gv:…` · `arg:…` · `group:…` · `custom:n`)입니다.
+ * @param options `{ commandLine, cacheValueMap }` 입니다.
+ * @details 값이 틀린 항목은 넣지 않고 `issues` 로 알립니다 — 넣어 봐야 프로그램이 경고와 함께 버리거나 잘못 읽습니다.
+ * @return `{ argumentList, issues }` — `issues` 는 `[{ key, message }]` 이고 `key` 는 화면 항목의 키(`gv:…` · `arg:…` · `group:…` · `custom:n`)입니다.
  */
 function composeCommandLine(catalog, selection, options) {
     const commandLine = options.commandLine;
-    const listArgument = [];
-    const listIssue = [];
+    const argumentList = [];
+    const issues = [];
     const catalogIndex = makeCatalogIndexInternal(catalog);
 
-    const listGroupId = catalog.listExclusiveGroup.map((group) => group.id);
-    for (const groupId of selection.mapExclusiveChoice.keys()) {
-        if (listGroupId.includes(groupId) === false)
-            listGroupId.push(groupId);
+    const groupIds = catalog.exclusiveGroups.map((group) => group.id);
+    for (const groupId of selection.exclusiveChoiceMap.keys()) {
+        if (groupIds.includes(groupId) === false)
+            groupIds.push(groupId);
     }
-    for (const groupId of listGroupId) {
-        const argumentName = selection.mapExclusiveChoice.get(groupId);
+    for (const groupId of groupIds) {
+        const argumentName = selection.exclusiveChoiceMap.get(groupId);
         if (argumentName === undefined || argumentName === '')
             continue;
-        const argument = catalogIndex.mapNameToArgument.get(argumentName);
+        const argument = catalogIndex.nameToArgument.get(argumentName);
         if (argument === undefined || argument.group !== groupId)
-            listIssue.push({ key: `group:${groupId}`, message: `${argumentName} 는 ${groupId} 묶음의 인자가 아닙니다` });
+            issues.push({ key: `group:${groupId}`, message: `${argumentName} 는 ${groupId} 묶음의 인자가 아닙니다` });
         else
-            listArgument.push(makeFlagText(argument.listSpelling[0], commandLine));
+            argumentList.push(makeFlagText(argument.spellings[0], commandLine));
     }
 
-    const listArgumentName = [];
-    for (const argument of catalog.listArgument) {
+    const argumentNames = [];
+    for (const argument of catalog.argumentList) {
         if (argument.group === kGeneralGroup)
-            listArgumentName.push(argument.name);
+            argumentNames.push(argument.name);
     }
-    const listUnknownArgumentName = Array.from(selection.mapArgument.keys()).filter((name) => catalogIndex.mapNameToArgument.has(name) === false).sort();
-    for (const name of listArgumentName.concat(listUnknownArgumentName)) {
-        const state = selection.mapArgument.get(name);
+    const unknownArgumentNames = Array.from(selection.argumentMap.keys()).filter((name) => catalogIndex.nameToArgument.has(name) === false).sort();
+    for (const name of argumentNames.concat(unknownArgumentNames)) {
+        const state = selection.argumentMap.get(name);
         if (state === undefined || state.bEnabled === false)
             continue;
-        const argument = catalogIndex.mapNameToArgument.get(name);
-        const spelling = argument === undefined ? state.spelling : argument.listSpelling[0];
+        const argument = catalogIndex.nameToArgument.get(name);
+        const spelling = argument === undefined ? state.spelling : argument.spellings[0];
         if (spelling === undefined || spelling === '') {
-            listIssue.push({ key: `arg:${name}`, message: `인자 ${name} 는 카탈로그에 없어 철자를 모릅니다` });
+            issues.push({ key: `arg:${name}`, message: `인자 ${name} 는 카탈로그에 없어 철자를 모릅니다` });
             continue;
         }
         const valueType = argument === undefined ? ValueType.String : argument.valueType;
         if (valueType === ValueType.Boolean || (argument === undefined && (state.value === null || state.value === ''))) {
-            listArgument.push(makeFlagText(spelling, commandLine));
+            argumentList.push(makeFlagText(spelling, commandLine));
             continue;
         }
         const checked = validateValue(valueType, state.value, []);
         if (checked.bValid === false) {
-            listIssue.push({ key: `arg:${name}`, message: `${makeFlagText(spelling, commandLine)}: ${checked.message}` });
+            issues.push({ key: `arg:${name}`, message: `${makeFlagText(spelling, commandLine)}: ${checked.message}` });
             continue;
         }
-        listArgument.push(makeValueText(spelling, checked.value, commandLine));
+        argumentList.push(makeValueText(spelling, checked.value, commandLine));
     }
 
-    for (const name of Array.from(selection.mapGlobalVariable.keys()).sort()) {
-        const state = selection.mapGlobalVariable.get(name);
+    for (const name of Array.from(selection.globalVariableMap.keys()).sort()) {
+        const state = selection.globalVariableMap.get(name);
         if (state.bEnabled === false)
             continue;
-        const variable = findGlobalVariable(catalog, name, options.mapCacheValue);
+        const variable = findGlobalVariable(catalog, name, options.cacheValueMap);
         const valueType = variable === null ? ValueType.String : variable.valueType;
-        const checked = validateValue(valueType, state.value, variable === null ? [] : variable.listEnumerator);
+        const checked = validateValue(valueType, state.value, variable === null ? [] : variable.enumeratorList);
         if (checked.bValid === false) {
-            listIssue.push({ key: `gv:${name}`, message: `${makeFlagText(name, commandLine)}: ${checked.message}` });
+            issues.push({ key: `gv:${name}`, message: `${makeFlagText(name, commandLine)}: ${checked.message}` });
             continue;
         }
-        listArgument.push(makeValueText(name, checked.value, commandLine));
+        argumentList.push(makeValueText(name, checked.value, commandLine));
     }
 
-    for (let index = 0; index < selection.listCustomArgument.length; index += 1) {
-        const item = selection.listCustomArgument[index];
+    for (let index = 0; index < selection.customArguments.length; index += 1) {
+        const item = selection.customArguments[index];
         const text = item.text.trim();
         if (item.bEnabled && text !== '')
-            listArgument.push(text);
+            argumentList.push(text);
         else if (item.bEnabled && text === '')
-            listIssue.push({ key: `custom:${index}`, message: '빈 사용자 인자는 넣지 않습니다' });
+            issues.push({ key: `custom:${index}`, message: '빈 사용자 인자는 넣지 않습니다' });
     }
-    return { listArgument, listIssue };
+    return { argumentList, issues };
 }
 
 /** @brief 선택의 환경 변수 중 켜진 것을 CMake Tools `debugConfig.environment` 모양(`[{ name, value }]`)으로 만듭니다. */
 function composeEnvironment(selection) {
-    const listEnvironment = [];
-    for (const item of selection.listEnvironment) {
+    const environments = [];
+    for (const item of selection.environments) {
         const name = item.name.trim();
         if (item.bEnabled && name !== '')
-            listEnvironment.push({ name, value: item.value });
+            environments.push({ name, value: item.value });
     }
-    return listEnvironment;
+    return environments;
 }
 
 /**
@@ -308,21 +308,21 @@ function applyArgumentTextInternal(selection, text, catalogIndex, options) {
     if (parsed.bHasPrefix === false || parsed.key === '')
         return false;
     if (isGlobalVariableKeyInternal(parsed.key, catalogIndex, options.namePrefix)) {
-        selection.mapGlobalVariable.set(parsed.key, { bEnabled: true, value: parsed.value === null ? 'true' : parsed.value });
+        selection.globalVariableMap.set(parsed.key, { bEnabled: true, value: parsed.value === null ? 'true' : parsed.value });
         return true;
     }
-    const argument = catalogIndex.mapSpellingToArgument.get(parsed.key);
+    const argument = catalogIndex.spellingToArgument.get(parsed.key);
     if (argument === undefined)
         return false;
     if (argument.group !== kGeneralGroup) {
-        selection.mapExclusiveChoice.set(argument.group, argument.name);
+        selection.exclusiveChoiceMap.set(argument.group, argument.name);
         return true;
     }
-    const previous = selection.mapArgument.get(argument.name);
+    const previous = selection.argumentMap.get(argument.name);
     let value = parsed.value;
     if (value === null)
         value = argument.valueType === ValueType.Boolean ? 'true' : (previous === undefined ? argument.defaultText : previous.value);
-    selection.mapArgument.set(argument.name, { bEnabled: true, value, spelling: parsed.key });
+    selection.argumentMap.set(argument.name, { bEnabled: true, value, spelling: parsed.key });
     return true;
 }
 
@@ -333,37 +333,37 @@ function applyArgumentTextInternal(selection, text, catalogIndex, options) {
  * @param options `{ commandLine, namePrefix }` 입니다.
  * @return 새 선택입니다. @p previousSelection 은 바꾸지 않습니다.
  */
-function importCommandLine(listText, listEnvironmentSetting, catalog, previousSelection, options) {
+function importCommandLine(texts, environmentSettings, catalog, previousSelection, options) {
     const selection = cloneSelection(previousSelection);
     const catalogIndex = makeCatalogIndexInternal(catalog);
-    for (const state of selection.mapGlobalVariable.values())
+    for (const state of selection.globalVariableMap.values())
         state.bEnabled = false;
-    for (const state of selection.mapArgument.values())
+    for (const state of selection.argumentMap.values())
         state.bEnabled = false;
-    selection.mapExclusiveChoice.clear();
-    const listDisabledCustom = selection.listCustomArgument.filter((item) => item.bEnabled === false);
-    selection.listCustomArgument = [];
+    selection.exclusiveChoiceMap.clear();
+    const disabledCustoms = selection.customArguments.filter((item) => item.bEnabled === false);
+    selection.customArguments = [];
 
-    for (const rawText of listText) {
+    for (const rawText of texts) {
         const text = String(rawText);
         if (applyArgumentTextInternal(selection, text, catalogIndex, options) === false)
-            selection.listCustomArgument.push({ text, bEnabled: true });
+            selection.customArguments.push({ text, bEnabled: true });
     }
-    for (const item of listDisabledCustom) {
-        if (selection.listCustomArgument.some((listed) => listed.text === item.text) === false)
-            selection.listCustomArgument.push(item);
+    for (const item of disabledCustoms) {
+        if (selection.customArguments.some((listed) => listed.text === item.text) === false)
+            selection.customArguments.push(item);
     }
 
-    if (Array.isArray(listEnvironmentSetting)) {
-        const listDisabledEnvironment = selection.listEnvironment.filter((item) => item.bEnabled === false);
-        selection.listEnvironment = [];
-        for (const item of listEnvironmentSetting) {
+    if (Array.isArray(environmentSettings)) {
+        const disabledEnvironments = selection.environments.filter((item) => item.bEnabled === false);
+        selection.environments = [];
+        for (const item of environmentSettings) {
             if (item !== null && typeof item === 'object' && typeof item.name === 'string')
-                selection.listEnvironment.push({ name: item.name, value: item.value === undefined ? '' : String(item.value), bEnabled: true });
+                selection.environments.push({ name: item.name, value: item.value === undefined ? '' : String(item.value), bEnabled: true });
         }
-        for (const item of listDisabledEnvironment) {
-            if (selection.listEnvironment.some((listed) => listed.name === item.name) === false)
-                selection.listEnvironment.push(item);
+        for (const item of disabledEnvironments) {
+            if (selection.environments.some((listed) => listed.name === item.name) === false)
+                selection.environments.push(item);
         }
     }
     return selection;
@@ -376,26 +376,26 @@ function importCommandLine(listText, listEnvironmentSetting, catalog, previousSe
  */
 function adoptKnownCustomArguments(selection, catalog, options) {
     const catalogIndex = makeCatalogIndexInternal(catalog);
-    const listRemaining = [];
+    const remainingList = [];
     let bChanged = false;
-    for (const item of selection.listCustomArgument) {
+    for (const item of selection.customArguments) {
         if (item.bEnabled && applyArgumentTextInternal(selection, item.text, catalogIndex, options))
             bChanged = true;
         else
-            listRemaining.push(item);
+            remainingList.push(item);
     }
-    selection.listCustomArgument = listRemaining;
+    selection.customArguments = remainingList;
     return bChanged;
 }
 
 /** @brief 선택에서 철자 @p spelling 인 인자(일반 · 배타 묶음)가 켜져 있는지 묻습니다. */
 function isArgumentEnabled(selection, catalog, spelling) {
-    const argument = catalog.listArgument.find((item) => item.listSpelling.includes(spelling));
+    const argument = catalog.argumentList.find((item) => item.spellings.includes(spelling));
     if (argument === undefined)
         return false;
     if (argument.group !== kGeneralGroup)
-        return selection.mapExclusiveChoice.get(argument.group) === argument.name;
-    const state = selection.mapArgument.get(argument.name);
+        return selection.exclusiveChoiceMap.get(argument.group) === argument.name;
+    const state = selection.argumentMap.get(argument.name);
     return state !== undefined && state.bEnabled;
 }
 
@@ -403,9 +403,9 @@ function isArgumentEnabled(selection, catalog, spelling) {
 function isRuleConditionMetInternal(when, context) {
     if (when === null)
         return true;
-    if (context.bKnown === false || (when.cacheVariable in context.mapCacheValue) === false)
+    if (context.bKnown === false || (when.cacheVariable in context.cacheValueMap) === false)
         return false;
-    const value = context.mapCacheValue[when.cacheVariable];
+    const value = context.cacheValueMap[when.cacheVariable];
     if (when.equals !== null)
         return value === when.equals;
     return isCmakeTrue(value) === when.bTrue;
@@ -413,16 +413,16 @@ function isRuleConditionMetInternal(when, context) {
 
 /**
  * @brief 지금 빌드 문맥에서 전역 변수 하나를 쓸 수 있는지 판정합니다.
- * @param context `{ bKnown, mapCacheValue }` 입니다.
+ * @param context `{ bKnown, cacheValueMap }` 입니다.
  * @return `{ level, text, bHidden }` 또는 알릴 것이 없으면 null 입니다. `bHidden` 은 다른 변형(게임 · 플러그인)의 변수라 숨길 것인지입니다.
  */
 function computeGlobalVariableNote(variable, profile, context, selection, catalog) {
     if (context.bKnown && variable.variantName !== '') {
-        const activeVariant = context.mapCacheValue[variable.variantCacheVariable];
+        const activeVariant = context.cacheValueMap[variable.variantCacheVariable];
         if (typeof activeVariant === 'string' && activeVariant !== '' && activeVariant !== variable.variantName)
             return { level: NoteLevel.Unavailable, text: `${variable.variantName} 의 변수 — 지금 빌드(${variable.variantCacheVariable}=${activeVariant})에는 없습니다`, bHidden: true };
     }
-    for (const rule of profile.listRule) {
+    for (const rule of profile.ruleList) {
         const bTagMatches = rule.match.tag === '' || rule.match.tag === variable.tag;
         const bModuleMatches = rule.match.module === '' || rule.match.module === variable.moduleName;
         if (bTagMatches === false || bModuleMatches === false || isRuleConditionMetInternal(rule.when, context) === false)
@@ -441,15 +441,15 @@ function computeGlobalVariableNote(variable, profile, context, selection, catalo
  *          PowerShell 이면 이 인자가 깨집니다. 이 확장의 실행 · 디버그는 셸을 거치지 않아 안전합니다.
  *          CMake Tools 의 `shlex.quote` 가 따옴표로 감싸는 글(`kShellQuotedCharRe`)은 쪼개지지 않으므로 세지 않습니다.
  */
-function hasPowerShellSplitArgument(listArgument) {
-    return listArgument.some((text) => text.startsWith('-') && text.includes('.') && kShellQuotedCharRe.test(text) === false);
+function hasPowerShellSplitArgument(argumentList) {
+    return argumentList.some((text) => text.startsWith('-') && text.includes('.') && kShellQuotedCharRe.test(text) === false);
 }
 
 /**
  * @brief 붙여 넣은 명령줄 글을 인자 하나씩으로 나눕니다. 공백으로 나누되 큰따옴표 안의 공백은 나누지 않고 따옴표는 뗍니다.
  */
 function splitCommandLineText(text) {
-    const listArgument = [];
+    const argumentList = [];
     let current = '';
     let bInQuote = false;
     let bHasToken = false;
@@ -461,7 +461,7 @@ function splitCommandLineText(text) {
         }
         if (bInQuote === false && /\s/.test(character)) {
             if (bHasToken)
-                listArgument.push(current);
+                argumentList.push(current);
             current = '';
             bHasToken = false;
             continue;
@@ -470,21 +470,21 @@ function splitCommandLineText(text) {
         bHasToken = true;
     }
     if (bHasToken)
-        listArgument.push(current);
-    return listArgument;
+        argumentList.push(current);
+    return argumentList;
 }
 
 /**
  * @brief 명령줄을 PowerShell · cmd 에 그대로 붙여 넣을 수 있는 한 줄로 만듭니다.
  * @details 공백 · 따옴표 · 특수 글자가 있거나, PowerShell 이 쪼개는 모양(`-…` + `.`)이면 큰따옴표로 감쌉니다.
  */
-function makeShellCommandLine(listArgument) {
-    const listQuoted = [];
-    for (const text of listArgument) {
+function makeShellCommandLine(argumentList) {
+    const quotedList = [];
+    for (const text of argumentList) {
         const bNeedsQuote = text === '' || kShellQuotedCharRe.test(text) || (text.startsWith('-') && text.includes('.'));
-        listQuoted.push(bNeedsQuote ? `"${text.replace(/"/g, '\\"')}"` : text);
+        quotedList.push(bNeedsQuote ? `"${text.replace(/"/g, '\\"')}"` : text);
     }
-    return listQuoted.join(' ');
+    return quotedList.join(' ');
 }
 
 /** @brief 디버그 구성(launch.json)에 패널의 인자를 넣는 방식입니다 — 구성의 `launchArgs` 칸 값입니다. */
@@ -519,7 +519,7 @@ function getDebuggerEnvironmentStyle(debuggerType) {
  *             그 칸이 없는 구성은 인자를 건드리지 않습니다(손으로 적은 구성을 몰래 바꾸지 않는다).
  * @return `{ config, bInjected, problem }` — `config` 는 새 객체이고 @p config 는 바꾸지 않습니다. `problem` 은 모르는 주입 방식 등입니다.
  */
-function applyLaunchArguments(config, listArgument, listEnvironment) {
+function applyLaunchArguments(config, argumentList, environments) {
     const result = { config: { ...config }, bInjected: false, problem: '' };
     const nextConfig = result.config;
     const environmentStyle = getDebuggerEnvironmentStyle(String(nextConfig.type));
@@ -543,21 +543,21 @@ function applyLaunchArguments(config, listArgument, listEnvironment) {
         return result;
     }
 
-    let listExistingArgument = [];
+    let existingArguments = [];
     if (Array.isArray(nextConfig.args))
-        listExistingArgument = nextConfig.args.map(String);
+        existingArguments = nextConfig.args.map(String);
     else if (typeof nextConfig.args === 'string')
-        listExistingArgument = splitCommandLineText(nextConfig.args);
-    nextConfig.args = mode === LaunchInjectMode.Replace ? listArgument.slice() : listExistingArgument.concat(listArgument);
+        existingArguments = splitCommandLineText(nextConfig.args);
+    nextConfig.args = mode === LaunchInjectMode.Replace ? argumentList.slice() : existingArguments.concat(argumentList);
 
     if (environmentStyle === 'array') {
-        const uniqueInjectedName = new Set(listEnvironment.map((item) => item.name));
-        const listExistingEnvironment = Array.isArray(nextConfig.environment) ? nextConfig.environment.filter((item) => uniqueInjectedName.has(item.name) === false) : [];
-        nextConfig.environment = listExistingEnvironment.concat(listEnvironment.map((item) => ({ name: item.name, value: item.value })));
-    } else if (listEnvironment.length > 0) {
+        const injectedNameSet = new Set(environments.map((item) => item.name));
+        const existingEnvironments = Array.isArray(nextConfig.environment) ? nextConfig.environment.filter((item) => injectedNameSet.has(item.name) === false) : [];
+        nextConfig.environment = existingEnvironments.concat(environments.map((item) => ({ name: item.name, value: item.value })));
+    } else if (environments.length > 0) {
         const existingEnvironment = nextConfig.env !== null && typeof nextConfig.env === 'object' ? nextConfig.env : {};
         nextConfig.env = { ...existingEnvironment };
-        for (const item of listEnvironment)
+        for (const item of environments)
             nextConfig.env[item.name] = item.value;
     }
     result.bInjected = true;

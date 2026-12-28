@@ -885,7 +885,7 @@ namespace sw
         { return en._text.empty() == false; } );
         if ( bHasText )
         {
-            emitTable( "kArrText", [&]()
+            emitTable( "kEnumTexts", [&]()
             {
                 for ( const ParsedEnumeratorInfo& en : enumInfo._enumerators )
                 {
@@ -904,7 +904,7 @@ namespace sw
         }
         // `_texts` 는 별칭 칸 뒤의 끝 칸이다. 별칭이 없어도 자리를 채워야 닿는다.
         if ( bHasText )
-            aliases.append( aliasList.empty() ? ", nullptr, 0, kArrText" : ", kArrText" );
+            aliases.append( aliasList.empty() ? ", nullptr, 0, kEnumTexts" : ", kEnumTexts" );
 
         // 열거형의 커스텀 메타는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`makeEditorMetadataText`).
         string       keyDeclaration;

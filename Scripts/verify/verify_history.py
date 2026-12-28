@@ -113,21 +113,21 @@ class VerifyHistoryCommand(Command):
             return run_changed(project_root, args.preset, args.base, full=args.full, every_scenario=args.every_scenario)
         connection = open_database(project_root / DEFAULT_DATABASE)
         if args.command == "ingest":
-            list_report = read_reports(args.roots)
+            report_list = read_reports(args.roots)
             since_unix_ms = int(read_marker_time(args.since) * 1000) if args.since is not None else None
-            added = ingest(connection, list_report, args.commit, args.type, since_unix_ms)
+            added = ingest(connection, report_list, args.commit, args.type, since_unix_ms)
             print(f"[TestHistory] {added} 보고를 더했다")
             return ExitCode.PASSED
         if args.command == "flaky":
             commit_window = int(read_verify_number("_flakyCommitWindow", project_root))
-            list_entry, list_problem = read_quarantine(project_root, datetime.date.today())
-            if list_problem:
-                print("\n".join(f"  - {problem}" for problem in list_problem))
+            entry_list, problem_list = read_quarantine(project_root, datetime.date.today())
+            if problem_list:
+                print("\n".join(f"  - {problem}" for problem in problem_list))
                 return ExitCode.FAILURE
-            list_flaky, group_count = find_flaky(connection, commit_window, {entry.test for entry in list_entry})
-            for name, backend, sha in list_flaky[:40]:
+            flaky_list, group_count = find_flaky(connection, commit_window, {entry.test for entry in entry_list})
+            for name, backend, sha in flaky_list[:40]:
                 print(f"  흔들림: {name} [{backend}] {sha[:10]}")
-            passed, final = decide_flaky(list_flaky, group_count, read_verify_number("_flakyRateLimit", project_root), commit_window)
+            passed, final = decide_flaky(flaky_list, group_count, read_verify_number("_flakyRateLimit", project_root), commit_window)
             print(final)
             return ExitCode.PASSED if passed else ExitCode.FAILURE
         if args.command == "stage":

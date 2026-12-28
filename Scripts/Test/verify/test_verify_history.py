@@ -31,9 +31,9 @@ from verify.affected_tests import UnitReach  # noqa: E402
 from verify.verify_record import QuarantineEntry, SCHEMA, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, open_database, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
-def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
+def _make_parent(scenario: str, exit_code: int, entry_list: list[dict]) -> dict:
     """부모 보고(종류 ScenarioParent) — 항목은 백엔드 자식(이름 = 백엔드)."""
-    return make_test_report(ReportType.ScenarioParent, {"scenario": scenario, "exitCode": exit_code, "recordMismatches": [], "stageFailures": []}, list_entry)
+    return make_test_report(ReportType.ScenarioParent, {"scenario": scenario, "exitCode": exit_code, "recordMismatches": [], "stageFailures": []}, entry_list)
 
 
 class VerifyHistoryTest(unittest.TestCase):
@@ -52,23 +52,23 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [(changed.status, changed.path) for changed in list_moved] == [("M", "Content/game/hub/dev/automation/new/a.scenario.xml"), ("M", "Content/game/hub/dev/automation/new/b.scenario.xml"),
                                                                              ("M", "Content/game/hub/dev/automation/new/c.scenario.xml")], list_moved
         # 닿음(`affected_tests.find_dependent_tests`)은 포함 관계로 센다 — 여기서는 그 결과를 손으로 준다
-        map_reach = {"Test/Unit/Engine/Bar/TestBar.cpp": UnitReach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
+        reach_map = {"Test/Unit/Engine/Bar/TestBar.cpp": UnitReach(2, "Source/Engine/Bar/Deep/Bar.cpp", False), "Test/Unit/Engine/Baz/TestBaz.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Editor/Panel/TestPanel2.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False),
                      "Test/Unit/Engine/Foo/TestFooBench.cpp": UnitReach(1, "Source/Engine/Foo/Foo.cpp", False)}
         # 케이스가 모두 꺼진 벤치 TU 는 `--test-run-disabled` 없이 아무것도 돌지 않아(NO_TESTS) 바뀌어도 · 닿아도 고르지 않는다. 하나라도 켜진 TU 는 고른다.
         bench_case = 'SW_TEST_CASE( FooBench, Cost, ._tags = "bench", ._disabledReason = "bench" )\n{\n}\n'
-        map_text = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}
+        text_map = {"Test/Unit/Engine/Foo/TestFooBench.cpp": bench_case, "Test/Unit/Engine/Foo/TestFooMixed.cpp": bench_case + "SW_TEST_CASE( FooMixed, Runs )\n{\n}\n"}
         list_changed += parse_name_status("M\tTest/Unit/Engine/Foo/TestFooBench.cpp\nM\tTest/Unit/Engine/Foo/TestFooMixed.cpp\n")
         def read_text(path: str) -> str:
-            return map_text.get(path, "SW_TEST_CASE( S, N )\n{\n}\n")
+            return text_map.get(path, "SW_TEST_CASE( S, N )\n{\n}\n")
 
-        map_folder, unit_selection = select_unit_tests(list_changed, map_reach, read_text)
-        assert sorted(map_folder) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp",
-                                      "Source/Engine/Foo/TestFooMixed.cpp", "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 케이스는 빠진다
+        folder_map, unit_selection = select_unit_tests(list_changed, reach_map, read_text)
+        assert sorted(folder_map) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp",
+                                      "Source/Engine/Foo/TestFooMixed.cpp", "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], folder_map   # 에디터 케이스는 빠진다
         assert unit_selection.dependent == ["Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Bar/TestBar.cpp"], "가까운 차례"
-        assert [changed.path for changed in map_folder["Source/Engine/Bar/TestBar.cpp"]] == ["Source/Engine/Bar/Deep/Bar.cpp"], "닿게 한 바뀐 파일"
-        assert map_folder["Source/Engine/Foo/"][0].path.endswith(".txt"), "스냅숏은 케이스 파일 옆 폴더"
-        _, limited = select_unit_tests(list_changed, map_reach, read_text, limit=1)
+        assert [changed.path for changed in folder_map["Source/Engine/Bar/TestBar.cpp"]] == ["Source/Engine/Bar/Deep/Bar.cpp"], "닿게 한 바뀐 파일"
+        assert folder_map["Source/Engine/Foo/"][0].path.endswith(".txt"), "스냅숏은 케이스 파일 옆 폴더"
+        _, limited = select_unit_tests(list_changed, reach_map, read_text, limit=1)
         assert limited.count_dropped() == 1 and limited.list_run()[-1] == "Source/Engine/Baz/TestBaz.cpp", limited
 
         # 골든의 시나리오는 메타의 `scenario` 칸이다(파일 이름 앞머리 `game.g.old` · `game.g.old.view` 로 짐작하지 않는다)
@@ -81,7 +81,7 @@ class VerifyHistoryTest(unittest.TestCase):
             (root / "Content/game/hub/dev/automation/g/old.view.scenario.xml").write_text('<Scenario name="game.g.old.view"/>', encoding="utf-8")
             meta.write_text('{\n    "scenario": "dev/game/automation/g/old.view.scenario.xml",\n    "backend": "dx12"\n}\n', encoding="utf-8")
             assert find_golden_scenario(root, golden) == "Content/game/hub/dev/automation/g/old.view.scenario.xml"
-            map_scenario = select_scenarios(list_changed, lambda path: find_golden_scenario(root, path))
+            scenario_map = select_scenarios(list_changed, lambda path: find_golden_scenario(root, path))
             meta.write_text('{\n    "backend": "dx12"\n}\n', encoding="utf-8")
             with self.assertRaises(GoldenMetaError, msg="시나리오 칸이 없는 메타는 이름으로 대신 고르지 않는다"):
                 find_golden_scenario(root, golden)
@@ -91,8 +91,8 @@ class VerifyHistoryTest(unittest.TestCase):
             meta.write_text('{\n    "scenario": "dev/game/automation/g/gone.scenario.xml"\n}\n', encoding="utf-8")
             with self.assertRaises(GoldenMetaError, msg="메타가 가리키는 시나리오가 없다(옮겼는데 메타가 따라가지 않았다)"):
                 find_golden_scenario(root, golden)
-        assert sorted(map_scenario) == ["dev/game/automation/engine/rhi_swap/x.scenario.xml", "dev/game/automation/g/new.scenario.xml", "dev/game/automation/g/old.view.scenario.xml",
-                                        "dev/game/automation/g/sequence/pair.1.scenario.xml"], map_scenario
+        assert sorted(scenario_map) == ["dev/game/automation/engine/rhi_swap/x.scenario.xml", "dev/game/automation/g/new.scenario.xml", "dev/game/automation/g/old.view.scenario.xml",
+                                        "dev/game/automation/g/sequence/pair.1.scenario.xml"], scenario_map
 
         def read_no_text(path: str) -> str:
             return ""
@@ -131,11 +131,11 @@ class VerifyHistoryTest(unittest.TestCase):
                                                              "-P", "Run.cmake"],
              "properties": [{"name": "TIMEOUT", "value": 600}]},
             {"name": "Disabled"}]})
-        list_item = parse_ctest_items(shown)
-        assert [item.name for item in list_item][-1] == "Scenario.g.sequence.pair" and list_item[0].working_directory == "B/Bin"
-        assert list_item[0].labels == ("nogpu", "unit"), list_item[0]
-        assert list_item[0].timeout_seconds == 600 and list_item[1].timeout_seconds == CTEST_DEFAULT_TIMEOUT_SECONDS, "시한은 ctest TIMEOUT, 없으면 ctest 기본"
-        by_item = {run.item: run for run in make_unit_runs(list_item, map_folder, Path("O"))}
+        item_list = parse_ctest_items(shown)
+        assert [item.name for item in item_list][-1] == "Scenario.g.sequence.pair" and item_list[0].working_directory == "B/Bin"
+        assert item_list[0].labels == ("nogpu", "unit"), item_list[0]
+        assert item_list[0].timeout_seconds == 600 and item_list[1].timeout_seconds == CTEST_DEFAULT_TIMEOUT_SECONDS, "시한은 ctest TIMEOUT, 없으면 ctest 기본"
+        by_item = {run.item: run for run in make_unit_runs(item_list, folder_map, Path("O"))}
         assert sorted(by_item) == ["UnitTests", "UnitTests.Rpg"], by_item   # 거르개 항목은 빠지고, 온라인 키트는 바뀐 폴더가 없다
         assert sorted(read_value(by_item["UnitTests"].command, "test-source").split(",")) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp",
                                                                                               "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp", "Source/Engine/Foo/TestFooMixed.cpp"]
@@ -145,51 +145,51 @@ class VerifyHistoryTest(unittest.TestCase):
         assert f"-log-file={Path('O') / 'UnitTests.log'}" in unit_command and "-log-file=L/UnitTests.log" not in unit_command
         assert replace_value(["Bot.exe", "-test", "-test-source=A/"], "test-source", "B/", read_dash(["Bot.exe", "-test"], "test"))[-1] == "-test-source=B/", "봇은 대시 하나"
 
-        map_many = {f"Source/Engine/Many/TestCase{index:04}.cpp": list_changed[:1] for index in range(1500)}
-        list_whole = make_unit_runs(list_item, map_many, Path("O"))
-        assert [run.item for run in list_whole] == ["UnitTests"] and read_value(list_whole[0].command, "test-source") is None, "명령줄 한도를 넘으면 좁히지 않는다"
+        many_map = {f"Source/Engine/Many/TestCase{index:04}.cpp": list_changed[:1] for index in range(1500)}
+        whole_list = make_unit_runs(item_list, many_map, Path("O"))
+        assert [run.item for run in whole_list] == ["UnitTests"] and read_value(whole_list[0].command, "test-source") is None, "명령줄 한도를 넘으면 좁히지 않는다"
 
-        list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if "old.view" not in key},
-                                                                     Path("B"), Path("O"), lambda path: "w-x", map_manual={"dev/game/automation/engine/rhi_swap/x.scenario.xml": "까닭"})
-        _, _, list_lost_row = make_scenario_runs(list_item, {"dev/game/automation/engine/rhi_swap/x.scenario.xml": map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"]},
+        scenario_runs, batches, row_list = make_scenario_runs(item_list, {key: value for key, value in scenario_map.items() if "old.view" not in key},
+                                                                     Path("B"), Path("O"), lambda path: "w-x", manual_map={"dev/game/automation/engine/rhi_swap/x.scenario.xml": "까닭"})
+        _, _, lost_rows = make_scenario_runs(item_list, {"dev/game/automation/engine/rhi_swap/x.scenario.xml": scenario_map["dev/game/automation/engine/rhi_swap/x.scenario.xml"]},
                                                  Path("B"), Path("O"), lambda path: "w-x")
-        assert [row.category for row in list_lost_row] == ["NotRun"], "어느 항목도 띄우지 않는 시나리오는 실패다"
+        assert [row.category for row in lost_rows] == ["NotRun"], "어느 항목도 띄우지 않는 시나리오는 실패다"
         net_item = CtestItem("Net.x", ("py",), "", 30)
-        list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
-                                                           Path("B"), Path("O"), lambda path: "w-x", map_net={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
-        assert [run.item for run in list_net_run] == ["Net.x"] and not list_net_row, "여러 프로세스 항목은 한 번만 돈다"
+        net_runs, _, net_rows = make_scenario_runs([net_item], {key: scenario_map["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
+                                                           Path("B"), Path("O"), lambda path: "w-x", net_map={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
+        assert [run.item for run in net_runs] == ["Net.x"] and not net_rows, "여러 프로세스 항목은 한 번만 돈다"
         # 음성 시나리오: ctest 가 실패 이유 글(PASS_REGULAR_EXPRESSION)로 판정한다. 묶음으로 돌면 보고의 "Failed" 를 실패로 적는다
         negative_shown = json.dumps({"tests": [
             {"name": "Scenario.n", "command": ["App.exe", "-scenario=dev/engine/automation/engine/negative/n.scenario.xml"],
              "properties": [{"name": "PASS_REGULAR_EXPRESSION", "value": ["<CaptureWindow> #[0-9]+: the window is not in front"]}, {"name": "TIMEOUT", "value": 300},
                             {"name": "RUN_SERIAL", "value": True}, {"name": "PROCESSORS", "value": 4}]},
             {"name": "Scenario.w", "command": ["App.exe", "-scenario=dev/engine/automation/engine/negative/w.scenario.xml"], "properties": [{"name": "WILL_FAIL", "value": True}]}]})
-        list_negative_item = parse_ctest_items(negative_shown)
-        assert [item.evaluated_by_output for item in list_negative_item] == [True, True] and not list_item[0].evaluated_by_output, "출력 판정 · 반대 판정을 읽는다"
-        assert [(item.slots, item.is_serial) for item in list_negative_item] == [(4, True), (1, False)], "ctest 의 슬롯 · 혼자 돌기"
-        list_negative_run, list_negative_batch, list_negative_row = make_scenario_runs(
-            list_negative_item, {key: map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/engine/automation/engine/negative/n.scenario.xml", "dev/engine/automation/engine/negative/w.scenario.xml")},
+        negative_items = parse_ctest_items(negative_shown)
+        assert [item.evaluated_by_output for item in negative_items] == [True, True] and not item_list[0].evaluated_by_output, "출력 판정 · 반대 판정을 읽는다"
+        assert [(item.slots, item.is_serial) for item in negative_items] == [(4, True), (1, False)], "ctest 의 슬롯 · 혼자 돌기"
+        negative_runs, negative_batches, negative_rows = make_scenario_runs(
+            negative_items, {key: scenario_map["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/engine/automation/engine/negative/n.scenario.xml", "dev/engine/automation/engine/negative/w.scenario.xml")},
             Path("B"), Path("O"), lambda path: "w-x")
-        assert not list_negative_batch and not list_negative_row, "출력 판정 항목은 묶지 않는다"
-        assert [run.command for run in list_negative_run] == [["ctest", "-R", f"^Scenario\\.{name}$", "-FA", ".*", "--output-on-failure"] for name in "nw"], list_negative_run
-        assert list_negative_run[0].timeout_seconds == 300 and list_negative_run[0].whole_test == "Scenario.n", "시한 · 통째로 돈 항목은 ctest 의 것"
-        [new_batch] = list_batch
+        assert not negative_batches and not negative_rows, "출력 판정 항목은 묶지 않는다"
+        assert [run.command for run in negative_runs] == [["ctest", "-R", f"^Scenario\\.{name}$", "-FA", ".*", "--output-on-failure"] for name in "nw"], negative_runs
+        assert negative_runs[0].timeout_seconds == 300 and negative_runs[0].whole_test == "Scenario.n", "시한 · 통째로 돈 항목은 ctest 의 것"
+        [new_batch] = batches
         command = new_batch.command
         assert read_value(command, "scenario") == "dev/game/automation/g/new.scenario.xml" and read_value(command, "scenario-backends") == "all"
         assert read_value(command, "scenario-backend-split") == "independent" and command.count("-scenario-keep-going") == 1, "새 시나리오도 항목의 나누기대로(나머지 백엔드는 주기 검증), 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
-        assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
+        assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in scenario_runs), "쌍은 ctest 항목 그대로"
         pair_path = "dev/game/automation/g/sequence/pair.{}.scenario.xml"
-        list_pair_run, _, _ = make_scenario_runs(list_item, {pair_path.format(number): [ChangedFile("M", f"Content/{number}")] for number in (1, 2)}, Path("B"), Path("O"), lambda path: "w-x")
-        assert [(run.item, [changed.path for changed in run.files]) for run in list_pair_run] == [("Scenario.g.sequence.pair", ["Content/1", "Content/2"])], \
+        pair_runs, _, _ = make_scenario_runs(item_list, {pair_path.format(number): [ChangedFile("M", f"Content/{number}")] for number in (1, 2)}, Path("B"), Path("O"), lambda path: "w-x")
+        assert [(run.item, [changed.path for changed in run.files]) for run in pair_runs] == [("Scenario.g.sequence.pair", ["Content/1", "Content/2"])], \
             "시나리오 둘을 띄우는 항목은 한 번만 돈다 — 두 번 띄우면 겹쳐 돌 때 상태 폴더를 함께 쓴다"
         assert new_batch.timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
-        assert [row.item for row in list_row] == ["dev/game/automation/engine/rhi_swap/x.scenario.xml"] and list_row[0].category == "", "까닭이 적힌 것은 실패가 아니다"
-        chain_item = next(item for item in list_item if "dev/game/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
+        assert [row.item for row in row_list] == ["dev/game/automation/engine/rhi_swap/x.scenario.xml"] and row_list[0].category == "", "까닭이 적힌 것은 실패가 아니다"
+        chain_item = next(item for item in item_list if "dev/game/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
         quarantined = {chain_item.name: QuarantineEntry(chain_item.name, "흔들림", datetime.date(2099, 1, 1))}
-        list_scenario_run_q, list_batch_q, list_row_q = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if key == "dev/game/automation/g/new.scenario.xml"},
+        scenario_run_qs, batch_qs, row_qs = make_scenario_runs(item_list, {key: value for key, value in scenario_map.items() if key == "dev/game/automation/g/new.scenario.xml"},
                                                                            Path("B"), Path("O"), lambda path: "w-x", quarantined)
-        assert not list_scenario_run_q and not list_batch_q and len(list_row_q) == 1 and list_row_q[0].category == "" and "격리" in list_row_q[0].reason, "격리한 항목은 돌지 않고 표에 사유를 남긴다"
+        assert not scenario_run_qs and not batch_qs and len(row_qs) == 1 and row_qs[0].category == "" and "격리" in row_qs[0].reason, "격리한 항목은 돌지 않고 표에 사유를 남긴다"
 
         def make_report(backend: str, result: str, category: str = "", step: str = "", reason: str = "") -> dict:
             return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": category, "step": step, "reason": reason}
@@ -248,12 +248,12 @@ class VerifyHistoryTest(unittest.TestCase):
             halted = make_entry("vk", "failed", 10, stages=("h1", "h2"))
             halted["report"] = str(root / "halt" / "h.vk.json")
             (root / "halt" / "h.json").write_text(json.dumps(_make_parent("p/h1.scenario.xml,p/h2.scenario.xml", 10, [halted])), encoding="utf-8")
-            list_report = read_reports([root])
-            assert sorted((report["name"], report["backend"], report["result"]) for report in list_report) == [
-                ("h1", "vk", "Failed"), ("r", "dx12", "Passed"), ("s", "dx11", "Skipped"), ("s", "dx12", "Crash"), ("s", "vk", "Crash")], list_report
+            report_list = read_reports([root])
+            assert sorted((report["name"], report["backend"], report["result"]) for report in report_list) == [
+                ("h1", "vk", "Failed"), ("r", "dx12", "Passed"), ("s", "dx11", "Skipped"), ("s", "dx12", "Crash"), ("s", "vk", "Crash")], report_list
             connection = sqlite3.connect(":memory:")
             connection.executescript(SCHEMA)
-            assert ingest(connection, list_report, "c", "verify") == 5
+            assert ingest(connection, report_list, "c", "verify") == 5
             assert connection.execute("SELECT COUNT(*) FROM run WHERE result = 'Crash' AND startedAtUnixMs = 40").fetchone()[0] == 2, "죽은 단계는 띄운 시각을 열쇠로 쌓인다"
             old_parent = root / "old" / "o.json"
             old_parent.parent.mkdir()
@@ -304,18 +304,18 @@ class VerifyHistoryTest(unittest.TestCase):
         item = CtestItem("Scenario.c", ("App.exe", "-scenario=p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", "-scenario-keep-going", "-scenario-backends=all",
                                         "-scenario-backend-slots=1", "-unattended", "-log-file=L/c.log"), "B/Bin", 900)
         changed = [ChangedFile("A", "Content/p/x.scenario.xml")]
-        map_scenario = {f"p/{name}.scenario.xml": changed for name in ("c", "a", "b")}
-        _, list_pair, _ = make_scenario_runs([item], map_scenario, Path("B"), Path("O"), lambda path: "w", batch_size=2)
-        assert [read_value(batch.command, "scenario") for batch in list_pair] == ["p/a.scenario.xml,p/b.scenario.xml", "p/c.scenario.xml"], "체인 순서로 묶는다"
-        assert read_value(list_pair[0].command, "scenario-backend-slots") == "1", "슬롯은 항목 것 그대로"
-        assert list_pair[0].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS + 300 and list_pair[1].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS
+        scenario_map = {f"p/{name}.scenario.xml": changed for name in ("c", "a", "b")}
+        _, pair_list, _ = make_scenario_runs([item], scenario_map, Path("B"), Path("O"), lambda path: "w", batch_size=2)
+        assert [read_value(batch.command, "scenario") for batch in pair_list] == ["p/a.scenario.xml,p/b.scenario.xml", "p/c.scenario.xml"], "체인 순서로 묶는다"
+        assert read_value(pair_list[0].command, "scenario-backend-slots") == "1", "슬롯은 항목 것 그대로"
+        assert pair_list[0].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS + 300 and pair_list[1].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS
         assert make_stage_report_path(Path("F/report.vk.json"), 1, 3) == Path("F/report.vk.2.json") and make_stage_report_path(Path("F/report.vk.json"), 0, 1) == Path("F/report.vk.json")
 
         def stage(name: str, backend: str, result: str = "Passed") -> dict:
             return make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": "", "step": "", "reason": ""})
 
         with tempfile.TemporaryDirectory() as temporary:
-            _, [batch], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary), lambda path: "w", batch_size=3)
+            _, [batch], _ = make_scenario_runs([item], scenario_map, Path("B"), Path(temporary), lambda path: "w", batch_size=3)
             folder = batch.folder
             # dx12 자식은 b 에서 죽었고(a 보고만), vk 는 셋 다 통과했다
             def entry(backend: str, result: str, exit_code: int | None, report_folder: Path, names: str) -> dict:
@@ -334,13 +334,13 @@ class VerifyHistoryTest(unittest.TestCase):
             write_fixture_json(retry.folder / "report.dx12.json", stage("c", "DirectX12"))
             retry.result = ProcessResult(return_code=0)
             assert make_retry_batches(retry) == []
-            batch.list_retry = [retry]
+            batch.retries = [retry]
             rows = read_batch_rows(batch, lambda path: "w")
             assert [(row.item, row.category) for row in rows] == [("p/a.scenario.xml", ""), ("p/b.scenario.xml", "Crash"), ("p/c.scenario.xml", "")], rows
             assert "dx12" in rows[1].reason and "dx12" in rows[2].reason and "vk" in rows[2].reason, rows   # 줄의 백엔드는 부모가 적은 명령줄 이름이다
 
             # 단계 보고가 모두 통과여도 백엔드 사이 기록이 다르면 그 시나리오가 진다(통과로 적으면 같은 sha 의 gpu-release 가 그 단계를 뺀다)
-            _, [mismatch], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary) / "mismatch", lambda path: "w", batch_size=3)
+            _, [mismatch], _ = make_scenario_runs([item], scenario_map, Path("B"), Path(temporary) / "mismatch", lambda path: "w", batch_size=3)
             parent = _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 10, [entry(backend, "passed", 0, mismatch.folder, "abc") for backend in ("dx12", "vk")])
             parent["run"]["recordMismatches"] = ["p/b.scenario.xml: record #1 'frame 3 Score': dx12=1 vk=2"]
             write_fixture_json(mismatch.folder / "report.json", parent)
@@ -353,7 +353,7 @@ class VerifyHistoryTest(unittest.TestCase):
             assert list_passed_batch_scenarios([mismatch], {id(mismatch): mismatch_rows}) == ["p/a.scenario.xml", "p/c.scenario.xml"]
 
             # 초기화에서 끝난 백엔드는 다시 돌지 않고 모든 단계를 그 까닭으로 적는다(벌칸 레이어가 열리지 않을 때 시나리오 수만큼 겹쳐 돌았다)
-            _, [dead], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary) / "dead", lambda path: "w", batch_size=3)
+            _, [dead], _ = make_scenario_runs([item], scenario_map, Path("B"), Path(temporary) / "dead", lambda path: "w", batch_size=3)
             write_fixture_json(dead.folder / "report.json", _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
                 entry("dx12", "passed", 0, dead.folder, "abc"), entry("vk", "initializationFailed", 17, dead.folder, "abc")]))
             for index, name in enumerate("abc"):
@@ -384,28 +384,28 @@ class VerifyHistoryTest(unittest.TestCase):
 
     def test_changed_scenarios_keep_declared_split(self) -> None:
         """새 · 바뀐 시나리오는 체인의 백엔드 나누기대로(판정이 백엔드에 달린 것은 App 이 나누기에서도 모두에게 준다), --full 과 주기 검증은 모든 백엔드에서 돈다. 나눈 자식의 단계는 부모 보고가 적은 그 자식의 목록으로 읽는다."""
-        list_path = [f"dev/game/automation/p/{name}.scenario.xml" for name in "abcd"]
-        item = CtestItem("Scenario.s", ("App.exe", f"-scenario={','.join(list_path)}", "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended"), "B/Bin", 900)
-        map_changed = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
-        map_changed[list_path[1]] = [ChangedFile("A", make_source_disk_path(list_path[1]))]
-        map_changed[list_path[2]] = [ChangedFile("A", "Test/Integration/Scenario/Fixtures/golden/p/c.dx12.ppm")]   # 골든만 새것이면 바뀐 것이다
+        path_list = [f"dev/game/automation/p/{name}.scenario.xml" for name in "abcd"]
+        item = CtestItem("Scenario.s", ("App.exe", f"-scenario={','.join(path_list)}", "-scenario-backends=all", "-scenario-backend-split=independent", "-unattended"), "B/Bin", 900)
+        changed_map = {path: [ChangedFile("M", make_source_disk_path(path))] for path in path_list}
+        changed_map[path_list[1]] = [ChangedFile("A", make_source_disk_path(path_list[1]))]
+        changed_map[path_list[2]] = [ChangedFile("A", "Test/Integration/Scenario/Fixtures/golden/p/c.dx12.ppm")]   # 골든만 새것이면 바뀐 것이다
 
-        def make_batches(folder: Path, map_scenario: dict[str, list[ChangedFile]], every_backend: bool = False) -> list[ScenarioBatch]:
-            return make_scenario_runs([item], map_scenario, Path("B"), folder, lambda path: "w", batch_size=4, every_backend=every_backend)[1]
+        def make_batches(folder: Path, scenario_map: dict[str, list[ChangedFile]], every_backend: bool = False) -> list[ScenarioBatch]:
+            return make_scenario_runs([item], scenario_map, Path("B"), folder, lambda path: "w", batch_size=4, every_backend=every_backend)[1]
 
-        def list_split(list_batch: list[ScenarioBatch]) -> list[tuple[str | None, str | None]]:
-            return [(read_value(batch.command, "scenario"), read_value(batch.command, "scenario-backend-split")) for batch in list_batch]
+        def list_split(batches: list[ScenarioBatch]) -> list[tuple[str | None, str | None]]:
+            return [(read_value(batch.command, "scenario"), read_value(batch.command, "scenario-backend-split")) for batch in batches]
 
-        list_batch = make_batches(Path("O"), map_changed)
-        assert list_split(list_batch) == [(",".join(list_path), "independent")], "새 시나리오(b)도 나누기가 남는다 — 따로 묶어 모든 백엔드로 돌지 않는다"
-        list_small = make_scenario_runs([item], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=3)[1]
-        assert list_split(list_small) == [(",".join(list_path[:3]), "independent"), (list_path[3], "independent")] and len({batch.folder for batch in list_small}) == 2, "묶음마다 제 폴더"
-        assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full · 주기 검증은 나누지 않는다"
+        batches = make_batches(Path("O"), changed_map)
+        assert list_split(batches) == [(",".join(path_list), "independent")], "새 시나리오(b)도 나누기가 남는다 — 따로 묶어 모든 백엔드로 돌지 않는다"
+        small_list = make_scenario_runs([item], changed_map, Path("B"), Path("O"), lambda path: "w", batch_size=3)[1]
+        assert list_split(small_list) == [(",".join(path_list[:3]), "independent"), (path_list[3], "independent")] and len({batch.folder for batch in small_list}) == 2, "묶음마다 제 폴더"
+        assert list_split(make_batches(Path("O"), changed_map, every_backend=True)) == [(",".join(path_list), None)], "--full · 주기 검증은 나누지 않는다"
         # 체인을 두 몫(모든 백엔드 · 하나씩)의 ctest 항목으로 가른 구성: 같은 목록을 든 항목이 둘이어도 묶음은 하나이고 두 몫을 다 돈다
         every_part = CtestItem("Scenario.s", (*item.command[:-2], "-scenario-backend-split=every-backend", "-unattended"), "B/Bin", 900, slots=4)
         one_part = CtestItem("Scenario.s.onebackend", (*item.command[:-2], "-scenario-backend-split=one-backend", "-scenario-backend-slots=2", "-unattended"), "B/Bin", 900, slots=2)
-        list_part_batch = make_scenario_runs([every_part, one_part], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=4)[1]
-        assert list_split(list_part_batch) == [(",".join(list_path), "independent")] and list_part_batch[0].item is every_part, "먼저 등록한 항목 하나로 묶고 나누기는 independent 다"
+        part_batches = make_scenario_runs([every_part, one_part], changed_map, Path("B"), Path("O"), lambda path: "w", batch_size=4)[1]
+        assert list_split(part_batches) == [(",".join(path_list), "independent")] and part_batches[0].item is every_part, "먼저 등록한 항목 하나로 묶고 나누기는 independent 다"
 
         def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
             write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": "", "step": "", "reason": ""}))
@@ -414,11 +414,11 @@ class VerifyHistoryTest(unittest.TestCase):
             return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(folder / f"report.{backend}.json") if names else "", "startedAtUnixMs": 1,
                     "stages": [{"path": f"dev/game/automation/p/{name}.scenario.xml", "name": name} for name in names]}
 
-        map_known = {path: [ChangedFile("M", make_source_disk_path(path))] for path in list_path}
+        known_map = {path: [ChangedFile("M", make_source_disk_path(path))] for path in path_list}
         with tempfile.TemporaryDirectory() as temporary:
             # a 는 네 백엔드에 달린 시나리오, b · c · d 는 하나씩. dx11 은 a 에서 죽어 b 를 못 돌았고 vk 는 d 하나만 졌다. gl 은 맡은 것이 없다
-            [batch] = make_batches(Path(temporary), map_known)
-            write_fixture_json(batch.folder / "report.json", _make_parent(",".join(list_path), 1, [
+            [batch] = make_batches(Path(temporary), known_map)
+            write_fixture_json(batch.folder / "report.json", _make_parent(",".join(path_list), 1, [
                 make_entry(batch.folder, "dx11", "crashed", -1073741819, "ab"), make_entry(batch.folder, "dx12", "passed", 0, "ac"),
                 make_entry(batch.folder, "vk", "failed", 10, "d"), make_entry(batch.folder, "gl", "skipped", 13, "")]))
             write_stage(batch.folder / "report.dx12.1.json", "a", "DirectX12")
@@ -426,18 +426,18 @@ class VerifyHistoryTest(unittest.TestCase):
             write_stage(batch.folder / "report.vk.json", "d", "Vulkan", "Failed")   # 단계가 하나인 자식의 보고에는 번호가 없다
             batch.result = ProcessResult(return_code=1)
             [retry] = make_retry_batches(batch)
-            assert list_split([retry]) == [(list_path[1], None)] and read_value(retry.command, "scenario-backends") == "dx11", "죽은 자식이 맡았던 나머지만 그 백엔드에서"
-            write_fixture_json(retry.folder / "report.json", _make_parent(list_path[1], 0, [make_entry(retry.folder, "dx11", "passed", 0, "b")]))
+            assert list_split([retry]) == [(path_list[1], None)] and read_value(retry.command, "scenario-backends") == "dx11", "죽은 자식이 맡았던 나머지만 그 백엔드에서"
+            write_fixture_json(retry.folder / "report.json", _make_parent(path_list[1], 0, [make_entry(retry.folder, "dx11", "passed", 0, "b")]))
             write_stage(retry.folder / "report.dx11.json", "b", "DirectX11")
             retry.result = ProcessResult(return_code=0)
-            batch.list_retry = [retry]
+            batch.retries = [retry]
             rows = read_batch_rows(batch, lambda path: "w")
-            assert [(row.item, bool(row.category)) for row in rows] == [(list_path[0], True), (list_path[1], False), (list_path[2], False), (list_path[3], True)], rows
+            assert [(row.item, bool(row.category)) for row in rows] == [(path_list[0], True), (path_list[1], False), (path_list[2], False), (path_list[3], True)], rows
             assert rows[1].reason == "통과 — dx11" and rows[2].reason == "통과 — dx12" and rows[0].category == "Crash", rows
 
             # 초기화에서 끝난 백엔드는 제가 맡은 시나리오만 진다
-            [dead] = make_batches(Path(temporary) / "dead", map_known)
-            write_fixture_json(dead.folder / "report.json", _make_parent(",".join(list_path), 1, [
+            [dead] = make_batches(Path(temporary) / "dead", known_map)
+            write_fixture_json(dead.folder / "report.json", _make_parent(",".join(path_list), 1, [
                 make_entry(dead.folder, "dx12", "passed", 0, "ac"), make_entry(dead.folder, "vk", "initializationFailed", 17, "bd")]))
             write_stage(dead.folder / "report.dx12.1.json", "a", "DirectX12")
             write_stage(dead.folder / "report.dx12.2.json", "c", "DirectX12")
@@ -451,18 +451,18 @@ class VerifyHistoryTest(unittest.TestCase):
         def make_item(name: str, slots: int = 1, command: tuple[str, ...] = (), **options: object) -> CtestItem:
             return CtestItem(name, command, "", slots=slots, **options)
 
-        def run(list_item: list[CtestItem], slot_count: int) -> tuple[set[frozenset[str]], int]:
+        def run(item_list: list[CtestItem], slot_count: int) -> tuple[set[frozenset[str]], int]:
             """(함께 돈 이름 쌍, 함께 돈 최대 슬롯)."""
-            lock, list_running, list_seen, set_pair, peak = threading.Lock(), [], [], set(), [0]
+            lock, list_running, seen_list, pair_set, peak = threading.Lock(), [], [], set(), [0]
             # 한 차례에 띄운 실행은 모두 시작한 뒤에 함께 놓아 준다. 잠(0.05 초)으로 겹침을 기다리면 부하가 걸린 기계에서 먼저 띄운 실행이 끝난 뒤에야 다음 실행이 시작해 겹친 쌍이 빠졌다.
-            registered, list_release, set_launched = threading.Semaphore(0), [threading.Event()], set()
+            registered, releases, launched_set = threading.Semaphore(0), [threading.Event()], set()
 
             def execute(job: int) -> None:
                 with lock:
-                    release = list_release[-1]
-                    item = list_item[job]
-                    list_seen.append(job)
-                    set_pair.update(frozenset((item.name, other.name)) for other in list_running)
+                    release = releases[-1]
+                    item = item_list[job]
+                    seen_list.append(job)
+                    pair_set.update(frozenset((item.name, other.name)) for other in list_running)
                     list_running.append(item)
                     peak[0] = max(peak[0], sum(other.slots for other in list_running))
                 registered.release()
@@ -470,33 +470,33 @@ class VerifyHistoryTest(unittest.TestCase):
                 with lock:
                     list_running.remove(item)
 
-            def wait_after_start(map_running: dict, return_when: str) -> object:
-                for future in map_running.keys() - set_launched:
-                    set_launched.add(future)
+            def wait_after_start(running_map: dict, return_when: str) -> object:
+                for future in running_map.keys() - launched_set:
+                    launched_set.add(future)
                     registered.acquire()
                 with lock:
-                    list_release[-1].set()
-                    list_release.append(threading.Event())
-                return wait(map_running, return_when=return_when)
+                    releases[-1].set()
+                    releases.append(threading.Event())
+                return wait(running_map, return_when=return_when)
 
             with mock.patch.object(changed_tests, "wait", wait_after_start):
-                run_in_slots(range(len(list_item)), list_item.__getitem__, slot_count, execute)
-            assert sorted(list_seen) == list(range(len(list_item))), "빠지거나 두 번 돈 것이 없다"
-            return set_pair, peak[0]
+                run_in_slots(range(len(item_list)), item_list.__getitem__, slot_count, execute)
+            assert sorted(seen_list) == list(range(len(item_list))), "빠지거나 두 번 돈 것이 없다"
+            return pair_set, peak[0]
 
         def pair(first: str, second: str) -> frozenset[str]:
             return frozenset((first, second))
 
         hub = make_item("hub", 4, backends)
-        set_pair, peak = run([hub, hub, hub, make_item("desktop", is_serial=True), make_item("shooter")], 8)
-        assert pair("hub", "hub") in set_pair and peak == 8, (set_pair, peak)
-        assert not any("desktop" in names for names in set_pair), set_pair
+        pair_set, peak = run([hub, hub, hub, make_item("desktop", is_serial=True), make_item("shooter")], 8)
+        assert pair("hub", "hub") in pair_set and peak == 8, (pair_set, peak)
+        assert not any("desktop" in names for names in pair_set), pair_set
         sequential = make_item("shooter", command=(*backends, "-scenario-backend-slots=1"))
         state = make_item("sequence", command=("cmake", "-P", "Run.cmake"))
-        set_pair, _ = run([sequential, sequential, state, state], 8)
-        assert set_pair == {pair("shooter", "sequence")}, ("차례 체인 · 상태 폴더를 쓰는 항목은 저 자신과 겹치지 않는다", set_pair)
-        set_pair, _ = run([make_item("a", locks=("port",)), make_item("b", locks=("port",)), make_item("cook"), make_item("c", depends=("cook",))], 8)
-        assert set_pair.isdisjoint({pair("a", "b"), pair("cook", "c")}) and pair("a", "cook") in set_pair, set_pair
+        pair_set, _ = run([sequential, sequential, state, state], 8)
+        assert pair_set == {pair("shooter", "sequence")}, ("차례 체인 · 상태 폴더를 쓰는 항목은 저 자신과 겹치지 않는다", pair_set)
+        pair_set, _ = run([make_item("a", locks=("port",)), make_item("b", locks=("port",)), make_item("cook"), make_item("c", depends=("cook",))], 8)
+        assert pair_set.isdisjoint({pair("a", "b"), pair("cook", "c")}) and pair("a", "cook") in pair_set, pair_set
         _, peak = run([hub, make_item("editor", 4, backends), make_item("small")], 1)
         assert peak == 4, "슬롯이 모자라도 하나씩은 돈다"
 
@@ -538,7 +538,7 @@ class VerifyHistoryTest(unittest.TestCase):
             write_fixture_json(retry.folder / "report.json", _make_parent("p/d.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "d")]))
             write_fixture_json(retry.folder / "report.dx12.json", stage("d"))
             retry.result = ProcessResult(return_code=0)
-            batch.list_retry = [retry]
+            batch.retries = [retry]
             rows = read_batch_rows(batch, lambda path: "w")
             assert [(row.item, row.category, row.reason.split(" — ")[-1]) for row in rows if row.category == ""] == [
                 ("p/a.scenario.xml", "", "dx11,dx12,vk"), ("p/c.scenario.xml", "", "vk"), ("p/d.scenario.xml", "", "dx12")], rows
@@ -554,13 +554,13 @@ class VerifyHistoryTest(unittest.TestCase):
     def test_changed_incremental(self) -> None:
         """앞 실행의 진 기록: 앞 실행 뒤 바뀐 파일과 못 끝낸 몫만 보고, 기록이 없거나 어긋나면 전부 본다. 진 실행의 파일만 못 끝낸 몫이 된다."""
         file_a, file_b, file_c = (ChangedFile("M", f"Source/{name}.cpp") for name in "ABC")
-        list_all = [file_a, file_b, file_c]
+        all_list = [file_a, file_b, file_c]
         record = ("sha1", ("Source/B.cpp",))
-        assert narrow_to_dirty(list_all, None, None) == (list_all, ""), "기록이 없으면 전부다"
-        assert narrow_to_dirty(list_all, record, None)[0] == list_all, "기준 · 계보가 어긋나(list_since 가 None)면 전부다"
-        narrowed, note = narrow_to_dirty(list_all, record, ["Source/C.cpp"])
+        assert narrow_to_dirty(all_list, None, None) == (all_list, ""), "기록이 없으면 전부다"
+        assert narrow_to_dirty(all_list, record, None)[0] == all_list, "기준 · 계보가 어긋나(list_since 가 None)면 전부다"
+        narrowed, note = narrow_to_dirty(all_list, record, ["Source/C.cpp"])
         assert narrowed == [file_b, file_c] and "전부 보려면 --full" in note, "앞 실행 뒤 바뀐 것(C)과 못 끝낸 몫(B)만 남고 A 는 앞 실행에서 통과해 빠진다"
-        assert narrow_to_dirty(list_all, ("sha1", ()), [])[0] == [], "통과로 끝났고 그 뒤 바뀐 것이 없으면 볼 것이 없다"
+        assert narrow_to_dirty(all_list, ("sha1", ()), [])[0] == [], "통과로 끝났고 그 뒤 바뀐 것이 없으면 볼 것이 없다"
         assert narrow_to_dirty([file_a], ("sha1", ()), ["Source/Gone.cpp"])[0] == [], "기준 뒤 바뀐 목록에 없는 파일은 되살리지 않는다"
 
         item = CtestItem("Scenario.p", ("App", "-scenario=a,b"), "B")
@@ -568,9 +568,9 @@ class VerifyHistoryTest(unittest.TestCase):
         failed_run = ChangedRun("p/b.scenario.xml", [file_b], [], "B", Path("o"), 1)
         batch = ScenarioBatch(item, [("p/a.scenario.xml", [file_c]), ("p/b.scenario.xml", [file_c])], [], Path("f"), 1)
         failed_row = ChangedRow("p/b.scenario.xml", "바뀐 것", "Crash", "x", "w")
-        map_row = {id(passed_run): [ChangedRow("UnitTests", "바뀐 것", "", "", "w")], id(failed_run): [failed_row], id(batch): [failed_row]}
-        assert collect_pending_paths([passed_run, failed_run], [batch], map_row) == ["Source/B.cpp", "Source/C.cpp"], "진 줄이 있는 실행과 묶음을 고른 파일만이다(통과한 실행의 A 는 뺀다)"
-        assert collect_pending_paths([passed_run], [], map_row) == [], "다 통과면 못 끝낸 몫이 없다"
+        row_map = {id(passed_run): [ChangedRow("UnitTests", "바뀐 것", "", "", "w")], id(failed_run): [failed_row], id(batch): [failed_row]}
+        assert collect_pending_paths([passed_run, failed_run], [batch], row_map) == ["Source/B.cpp", "Source/C.cpp"], "진 줄이 있는 실행과 묶음을 고른 파일만이다(통과한 실행의 A 는 뺀다)"
+        assert collect_pending_paths([passed_run], [], row_map) == [], "다 통과면 못 끝낸 몫이 없다"
 
     def test_open_database_renames_old_run_type_column(self) -> None:
         """옛 열 이름으로 쌓인 이력은 잃지 않고 열 이름만 바뀐다."""
@@ -605,10 +605,10 @@ class VerifyHistoryTest(unittest.TestCase):
     def test_statistics_and_costs(self) -> None:
         connection = sqlite3.connect(":memory:")
         connection.executescript(SCHEMA)
-        list_report = [{"name": "a", "result": result, "startedAtUnixMs": index, "milliseconds": wall, "backend": "dx12"}
+        report_list = [{"name": "a", "result": result, "startedAtUnixMs": index, "milliseconds": wall, "backend": "dx12"}
                       for index, (result, wall) in enumerate([("Passed", 100), ("Failed", 4), ("Passed", 100), ("Passed", 100),
                                                               ("Passed", 300), ("Passed", 300), ("Passed", 300)])]
-        assert ingest(connection, list_report, "abc", "verify") == 7 and ingest(connection, list_report, "abc", "verify") == 0, "같은 보고는 한 번만"
+        assert ingest(connection, report_list, "abc", "verify") == 7 and ingest(connection, report_list, "abc", "verify") == 0, "같은 보고는 한 번만"
         [stats] = compute_stats(connection, 3)
         assert stats.failures == 1 and abs(stats.flakiness - 2 / 6) < 1e-9, "흔들림 = 바뀐 횟수 / (실행 - 1)"
         assert stats.get_trend() == 3.0, "통과한 실행만 반으로 나눈 최근 p95 / 앞 p95 — 4 ms 에 진 실행은 앞 절반을 끌어내리지 않는다"
@@ -616,28 +616,28 @@ class VerifyHistoryTest(unittest.TestCase):
         assert ingest(connection, [{"name": "a", "result": "Failed", "startedAtUnixMs": 100, "milliseconds": 1, "backend": "dx12"}], "", "manual") == 1
         assert compute_stats(connection, 3) == [stats], "손 실행은 빠진다"
         # 통과가 절반마다 `MIN_TREND_SAMPLES` 보다 적으면 추세를 내지 않는다(x5209 처럼 표본 하나가 추세가 된다).
-        list_few = [{"name": "c", "result": "Passed", "startedAtUnixMs": index, "milliseconds": wall} for index, wall in enumerate([4, 20000, 21000])]
-        assert ingest(connection, list_few, "abc", "verify") == 3
+        few_list = [{"name": "c", "result": "Passed", "startedAtUnixMs": index, "milliseconds": wall} for index, wall in enumerate([4, 20000, 21000])]
+        assert ingest(connection, few_list, "abc", "verify") == 3
         [few_stats] = [stats for stats in compute_stats(connection, 3) if stats.name == "c"]
         assert few_stats.get_trend() is None
         # 건너뜀(환경이 없다 — 시나리오 `Skipped`, 단위 테스트 `SW_TEST_SKIP`)은 실패로도 흔들림으로도 세지 않는다.
-        list_skip = [{"name": "b", "result": result, "startedAtUnixMs": index, "milliseconds": 10}
+        skips = [{"name": "b", "result": result, "startedAtUnixMs": index, "milliseconds": 10}
                      for index, result in enumerate(["Passed", "Skipped", "Passed", "Skipped"])]
-        assert ingest(connection, list_skip, "abc", "verify") == 4
+        assert ingest(connection, skips, "abc", "verify") == 4
         [skip_stats] = [stats for stats in compute_stats(connection, 3) if stats.name == "b"]
         assert skip_stats.failures == 0 and skip_stats.flakiness == 0.0, "건너뜀은 실패가 아니다"
         # 팩을 옮기며 바뀐 이름(empty → playground → testbed)은 지금 이름 하나로 모인다.
-        list_renamed = [{"name": name, "result": "Passed", "startedAtUnixMs": 1000 + index, "milliseconds": 10, "backend": "vk"}
+        renamed_list = [{"name": name, "result": "Passed", "startedAtUnixMs": 1000 + index, "milliseconds": 10, "backend": "vk"}
                         for index, name in enumerate(["game.empty.s", "game.playground.s", "game.testbed.s"])]
-        assert ingest(connection, list_renamed, "abc", "verify") == 3
+        assert ingest(connection, renamed_list, "abc", "verify") == 3
         log_text = ("\0aaa\ndiff --git a/Content/game/hub/dev/automation/empty/s.scenario.xml b/Content/game/hub/dev/automation/playground/s.scenario.xml\n"
                     "@@ -1 +1 @@\n-<Scenario name=\"game.empty.s\">\n+<Scenario name=\"game.playground.s\">\n"
                     "\0bbb\ndiff --git a/Content/game/hub/dev/automation/playground/s.scenario.xml b/Content/game/hub/dev/automation/testbed/s.scenario.xml\n"
                     "@@ -1 +1 @@\n-<Scenario name=\"game.playground.s\" timeout=\"1\">\n+<Scenario name=\"game.testbed.s\" timeout=\"1\">\n")
-        map_rename = parse_scenario_renames(log_text)
-        assert map_rename == {"game.empty.s": "game.playground.s", "game.playground.s": "game.testbed.s"}, map_rename
+        rename_map = parse_scenario_renames(log_text)
+        assert rename_map == {"game.empty.s": "game.playground.s", "game.playground.s": "game.testbed.s"}, rename_map
         assert resolve_name({"x": "y", "y": "x"}, "x") == "y", "되돌린 바꿈에서 멈춘다"
-        [renamed_stats] = [stats for stats in compute_stats(connection, 3, map_rename) if stats.backend == "vk"]
+        [renamed_stats] = [stats for stats in compute_stats(connection, 3, rename_map) if stats.backend == "vk"]
         assert (renamed_stats.name, renamed_stats.runs) == ("game.testbed.s", 3), renamed_stats
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95) == 10.0
         # 가장 가까운 순위 = ceil(비율 × n). 은행가 반올림은 홀수 정수 순위(0.5 × 10 = 5, 0.1 × 10 = 1)에서 한 칸 위를 골랐다.
@@ -651,19 +651,19 @@ class VerifyHistoryTest(unittest.TestCase):
         connection = sqlite3.connect(":memory:")
         connection.executescript(SCHEMA)
 
-        def make_runs(name: str, backend: str, started: int, list_wall: list[int], result: str = "Passed") -> list[dict]:
-            return [{"name": name, "result": result, "startedAtUnixMs": started + index, "milliseconds": wall, "backend": backend} for index, wall in enumerate(list_wall)]
+        def make_runs(name: str, backend: str, started: int, walls: list[int], result: str = "Passed") -> list[dict]:
+            return [{"name": name, "result": result, "startedAtUnixMs": started + index, "milliseconds": wall, "backend": backend} for index, wall in enumerate(walls)]
 
         ingest(connection, make_runs("long", "dx12", 0, [900000, 900000, 900000]), "old", "verify")   # 창 밖(가장 오래된 커밋) — 창을 보이며 돈 실행처럼 몇 배 느린 값
         ingest(connection, make_runs("long", "dx12", 100, [60000, 62000, 61000]) + make_runs("long", "vk", 200, [59000]) + make_runs("short", "dx12", 300, [3000]), "c1", "verify")
         ingest(connection, make_runs("long", "vk", 400, [4], "Failed") + make_runs("short", "vk", 500, [2000]), "c2", "verify")
         ingest(connection, make_runs("short", "dx12", 600, [500000]), "", "manual")
-        list_cost = compute_costs(connection, 2)
-        assert [(cost.name, cost.backends, cost.milliseconds) for cost in list_cost] == [("long", 2, 61000.0 + 59000.0), ("short", 2, 3000.0 + 2000.0)], list_cost
+        costs = compute_costs(connection, 2)
+        assert [(cost.name, cost.backends, cost.milliseconds) for cost in costs] == [("long", 2, 61000.0 + 59000.0), ("short", 2, 3000.0 + 2000.0)], costs
         assert compute_costs(connection, 3)[0].milliseconds == 62000.0 + 59000.0, "창을 넓히면 옛 커밋의 값이 p50 에 든다(여섯 값의 셋째)"
-        list_line = format_costs(list_cost, 1)
-        assert len(list_line) == 2 and list_line[0].endswith("long") and "x2" in list_line[0] and "96.0%" in list_line[0], list_line
-        assert list_line[1] == "COST 합 2.1 분 · 시나리오 2 · 여러 백엔드 2 개 2.1 분 · 백엔드 하나 0 개 0.0 분", list_line
+        line_list = format_costs(costs, 1)
+        assert len(line_list) == 2 and line_list[0].endswith("long") and "x2" in line_list[0] and "96.0%" in line_list[0], line_list
+        assert line_list[1] == "COST 합 2.1 분 · 시나리오 2 · 여러 백엔드 2 개 2.1 분 · 백엔드 하나 0 개 0.0 분", line_list
         assert format_costs([], 5) == ["COST 합 0.0 분 · 시나리오 0 · 여러 백엔드 0 개 0.0 분 · 백엔드 하나 0 개 0.0 분"]
 
 

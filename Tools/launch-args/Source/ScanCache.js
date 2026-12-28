@@ -25,7 +25,7 @@ function isPlainObjectInternal(value) {
 function isFileResultInternal(value) {
     if (value === null)
         return true;
-    return isPlainObjectInternal(value) && Array.isArray(value.listGlobalVariable) && Array.isArray(value.listEnum) && Array.isArray(value.listProblem);
+    return isPlainObjectInternal(value) && Array.isArray(value.globalVariables) && Array.isArray(value.enums) && Array.isArray(value.problems);
 }
 
 /**
@@ -34,13 +34,13 @@ function isFileResultInternal(value) {
  */
 class ScanRecord {
     /**
-     * @param mapEntry 저장소 기준 경로 → `{ mtimeMs, size, result }` 입니다(캐시 파일에서 읽은 것).
+     * @param entryMap 저장소 기준 경로 → `{ mtimeMs, size, result }` 입니다(캐시 파일에서 읽은 것).
      * @param bDirty 디스크와 이미 다른지입니다(쓸 캐시가 없던 때).
-     * @param writeEntries `(mapEntry) → Promise` — 이 기록을 캐시 파일에 씁니다.
+     * @param writeEntries `(entryMap) → Promise` — 이 기록을 캐시 파일에 씁니다.
      */
-    constructor(mapEntry, bDirty, writeEntries) {
+    constructor(entryMap, bDirty, writeEntries) {
         /** @brief 저장소 기준 경로 → `{ mtimeMs, size, result }` 입니다. */
-        this._mapEntry = mapEntry;
+        this._entryMap = entryMap;
         /** @brief 디스크와 달라졌는지입니다. */
         this._bDirty = bDirty;
         /** @brief 캐시 파일에 쓰는 함수입니다. */
@@ -49,28 +49,28 @@ class ScanRecord {
 
     /** @brief 고친 시각과 크기가 같은 기록입니다. 없으면 undefined 입니다. */
     find(relativePath, mtimeMs, size) {
-        const entry = this._mapEntry.get(relativePath);
+        const entry = this._entryMap.get(relativePath);
         return entry !== undefined && entry.mtimeMs === mtimeMs && entry.size === size ? entry : undefined;
     }
 
     /** @brief 파일 하나의 결과를 적습니다. `result` 는 스캐너의 파일 결과이거나 null(담긴 것 없음)입니다. */
     put(relativePath, mtimeMs, size, result) {
-        this._mapEntry.set(relativePath, { mtimeMs, size, result });
+        this._entryMap.set(relativePath, { mtimeMs, size, result });
         this._bDirty = true;
     }
 
-    /** @brief 지금 있는 파일(@p listLivePath)의 기록만 남기고, 달라졌으면 캐시 파일에 씁니다. 쓰지 못하면 거절합니다. */
-    async save(listLivePath) {
-        const uniqueLivePath = new Set(listLivePath);
-        for (const relativePath of Array.from(this._mapEntry.keys())) {
-            if (uniqueLivePath.has(relativePath) === false) {
-                this._mapEntry.delete(relativePath);
+    /** @brief 지금 있는 파일(@p livePaths)의 기록만 남기고, 달라졌으면 캐시 파일에 씁니다. 쓰지 못하면 거절합니다. */
+    async save(livePaths) {
+        const livePathSet = new Set(livePaths);
+        for (const relativePath of Array.from(this._entryMap.keys())) {
+            if (livePathSet.has(relativePath) === false) {
+                this._entryMap.delete(relativePath);
                 this._bDirty = true;
             }
         }
         if (this._bDirty === false)
             return;
-        await this._writeEntries(this._mapEntry);
+        await this._writeEntries(this._entryMap);
         this._bDirty = false;
     }
 }
@@ -101,8 +101,8 @@ class ScanCache {
      * @param bReuseCached false 면 캐시 파일을 읽지 않고 빈 기록으로 시작합니다(처음부터 다시 읽을 때).
      */
     async open(signature, bReuseCached = true) {
-        const mapEntry = bReuseCached ? await this._readEntries(signature) : null;
-        return new ScanRecord(mapEntry === null ? new Map() : mapEntry, mapEntry === null, (mapWritten) => this._writeEntries(signature, mapWritten));
+        const entryMap = bReuseCached ? await this._readEntries(signature) : null;
+        return new ScanRecord(entryMap === null ? new Map() : entryMap, entryMap === null, (writtenMap) => this._writeEntries(signature, writtenMap));
     }
 
     /** @brief 캐시 파일의 기록을 읽습니다. 쓸 수 없으면(없음 · 깨짐 · 서명이나 판이 다름) null 입니다. */
@@ -117,18 +117,18 @@ class ScanCache {
             && json.signature === signature && isPlainObjectInternal(json.file);
         if (bUsable === false)
             return null;
-        const mapEntry = new Map();
+        const entryMap = new Map();
         for (const [relativePath, entry] of Object.entries(json.file)) {
             if (Array.isArray(entry) && typeof entry[0] === 'number' && typeof entry[1] === 'number' && isFileResultInternal(entry[2]))
-                mapEntry.set(relativePath, { mtimeMs: entry[0], size: entry[1], result: entry[2] });
+                entryMap.set(relativePath, { mtimeMs: entry[0], size: entry[1], result: entry[2] });
         }
-        return mapEntry;
+        return entryMap;
     }
 
     /** @brief 기록을 캐시 파일에 씁니다(임시 파일에 쓰고 바꿔 넣는다). */
-    _writeEntries(signature, mapEntry) {
+    _writeEntries(signature, entryMap) {
         const file = {};
-        for (const [relativePath, entry] of mapEntry)
+        for (const [relativePath, entry] of entryMap)
             file[relativePath] = [entry.mtimeMs, entry.size, entry.result];
         const text = JSON.stringify({ format_version: kFormatVersion, version_tag: this._versionTag, signature, file });
         const write = async () => {

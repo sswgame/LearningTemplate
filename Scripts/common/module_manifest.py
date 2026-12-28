@@ -80,19 +80,19 @@ class ModuleManifest:
     category: str
     folder: str
     version: str
-    list_platform: tuple[str, ...]
-    list_configuration: tuple[str, ...]
-    list_target: tuple[str, ...]
+    platforms: tuple[str, ...]
+    configurations: tuple[str, ...]
+    targets: tuple[str, ...]
     enabled_by_default: bool
-    list_dependency: tuple[str, ...]
-    list_dependency_min_version: tuple[str, ...]
-    list_override: tuple[tuple[str, bool], ...]   # 프로젝트의 켜기 / 끄기 표(게임 모듈만)
+    dependency_list: tuple[str, ...]
+    dependency_min_versions: tuple[str, ...]
+    overrides: tuple[tuple[str, bool], ...]   # 프로젝트의 켜기 / 끄기 표(게임 모듈만)
     description: str = ""
     game_dependency: bool = True   # 키트 공유 모듈만 뜻이 있다(`GAME_DEPENDENCY_KEY`)
 
     @property
     def list_enabled_override(self) -> tuple[str, ...]:
-        return tuple(name for name, enabled in self.list_override if enabled)
+        return tuple(name for name, enabled in self.overrides if enabled)
 
 
 def read_enum_names(header_text: str, enum_name: str) -> list[str]:
@@ -150,34 +150,34 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     if (folder_problem := find_folder_problem(name, category, folder)) is not None:
         raise ConfigError(path, folder_problem)
     # 기본은 모든 플랫폼이고 `_excludedPlatforms` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다.
-    list_platform = list(words["PLATFORMS"])
+    platforms = list(words["PLATFORMS"])
     if "_excludedPlatforms" in data:
         excluded = _read_words(data, path, "_excludedPlatforms", "platform", words["PLATFORMS"])
-        list_platform = [platform for platform in list_platform if platform not in excluded]
+        platforms = [platform for platform in platforms if platform not in excluded]
     if category in DESKTOP_ONLY_TYPES:
-        list_platform = [platform for platform in list_platform if platform not in ("Android", "Web")]
-    if not list_platform:
+        platforms = [platform for platform in platforms if platform not in ("Android", "Web")]
+    if not platforms:
         raise ConfigError(path, "_excludedPlatforms 이 플랫폼을 모두 뺐다")
-    list_configuration = _read_words(data, path, "_configurations", "configuration", words["CONFIGURATIONS"])
-    list_target = _read_words(data, path, "_targets", "target", words["TARGETS"])
-    list_dependency, list_min_version = [], []
+    configurations = _read_words(data, path, "_configurations", "configuration", words["CONFIGURATIONS"])
+    targets = _read_words(data, path, "_targets", "target", words["TARGETS"])
+    dependency_list, min_versions = [], []
     for entry in data.get("_dependencies", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str):
             raise ConfigError(path, "_dependencies 의 줄마다 _name 이 있어야 한다")
         min_version = entry.get("_minVersion", NO_MIN_VERSION)
         if not isinstance(min_version, str) or VERSION.fullmatch(min_version) is None:
             raise ConfigError(path, f"_dependencies '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
-        list_dependency.append(entry["_name"])
-        list_min_version.append(min_version)
+        dependency_list.append(entry["_name"])
+        min_versions.append(min_version)
     # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다.
-    if category == "DevFeature" and list_configuration != ("Dev",):
+    if category == "DevFeature" and configurations != ("Dev",):
         raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
     if category == "EditorExtension":
-        if list_configuration != ("Dev",):
+        if configurations != ("Dev",):
             raise ConfigError(path, 'EditorExtension 모듈은 Dev 에서만 짓는다(_configurations ["Dev"])')
-        if "EditorModule" not in list_dependency:
+        if "EditorModule" not in dependency_list:
             raise ConfigError(path, "EditorExtension 모듈은 _dependencies 에 EditorModule 을 적는다")
-    list_override: list[tuple[str, bool]] = []
+    overrides: list[tuple[str, bool]] = []
     if ModuleManifestKey._moduleOverrides in data:
         override_field = ScriptMember.ModuleOverride
         if category != "Game":
@@ -185,14 +185,14 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
         for entry in data[ModuleManifestKey._moduleOverrides]:
             if not isinstance(entry, dict) or not isinstance(entry.get(override_field._name), str) or override_field._bEnabled not in entry:
                 raise ConfigError(path, f"{ModuleManifestKey._moduleOverrides} 의 줄마다 {override_field._name} 과 {override_field._bEnabled} 가 있어야 한다")
-            list_override.append((entry[override_field._name], _read_bool(entry[override_field._bEnabled], path, override_field._bEnabled)))
+            overrides.append((entry[override_field._name], _read_bool(entry[override_field._bEnabled], path, override_field._bEnabled)))
     description = data.get("_description", "")
     if not isinstance(description, str):
         raise ConfigError(path, "_description 은 글이다")
     if GAME_DEPENDENCY_KEY in data and not is_game_kit(name, category):
         raise ConfigError(path, f"{GAME_DEPENDENCY_KEY} 는 키트 공유 모듈(Game_<키트>)만 가진다")
-    return ModuleManifest(path, name, category, folder, version, tuple(list_platform), list_configuration, list_target,
-                          _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override),
+    return ModuleManifest(path, name, category, folder, version, tuple(platforms), configurations, targets,
+                          _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(dependency_list), tuple(min_versions), tuple(overrides),
                           description, _read_bool(data.get(GAME_DEPENDENCY_KEY, True), path, GAME_DEPENDENCY_KEY))
 
 
@@ -201,7 +201,7 @@ def is_game_kit(name: str, category: str) -> bool:
     return category == "Kit" and KIT_SHARED_MODULE.fullmatch(name) is not None
 
 
-def add_game_kit_dependencies(list_manifest: list[ModuleManifest]) -> list[ModuleManifest]:
+def add_game_kit_dependencies(manifest_list: list[ModuleManifest]) -> list[ModuleManifest]:
     """
     게임 모듈의 의존에 키트 공유 모듈을 모두 더한 목록. 키트를 더할 때 게임 매니페스트를 고치지 않는다 — 키트는 게임 의존으로만 링크되고(`sw_add_game_module`),
     쓰지 않는 키트 빼기(`SW_BUILD_UNUSED_KITS=OFF`)도 게임 의존에서 닿는 것만 남긴다. 언리얼이 `EnabledByDefault` 플러그인을 `.uproject` 에 적지 않는 자리다.
@@ -209,15 +209,15 @@ def add_game_kit_dependencies(list_manifest: list[ModuleManifest]) -> list[Modul
     게임이 쓰지 않는 키트는 제 매니페스트에 `_bGameDependency: false` 를 적는다(다른 모듈이 의존할 때만 남는다). 게임이 적은 의존(순서 · 최소 판)은 그대로 두고
     나머지를 이름 순으로 뒤에 붙인다. 매니페스트 목록을 만드는 곳(`read_module_manifests` · 린트의 색인 요약)이 모두 이 함수를 지난다.
     """
-    list_kit = sorted(manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.category))
-    list_result: list[ModuleManifest] = []
-    for manifest in list_manifest:
+    kits = sorted(manifest.name for manifest in manifest_list if manifest.game_dependency and is_game_kit(manifest.name, manifest.category))
+    results: list[ModuleManifest] = []
+    for manifest in manifest_list:
         if manifest.category == "Game":
-            list_added = [name for name in list_kit if name not in manifest.list_dependency]
-            manifest = replace(manifest, list_dependency=(*manifest.list_dependency, *list_added),
-                               list_dependency_min_version=(*manifest.list_dependency_min_version, *(NO_MIN_VERSION for _ in list_added)))
-        list_result.append(manifest)
-    return list_result
+            added_list = [name for name in kits if name not in manifest.dependency_list]
+            manifest = replace(manifest, dependency_list=(*manifest.dependency_list, *added_list),
+                               dependency_min_versions=(*manifest.dependency_min_versions, *(NO_MIN_VERSION for _ in added_list)))
+        results.append(manifest)
+    return results
 
 
 def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
@@ -225,47 +225,47 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
     게임 모듈의 의존에는 키트 공유 모듈이 더해져 있다(`add_game_kit_dependencies`)."""
     words = _read_module_words(source_dir)
     # 매니페스트만 고른 뒤 정렬한다(기준 경로가 같아 상대 경로 글 순이 곧 전체 경로 글 순이다) — `Source/` 파일 7 천 개를 모두 `Path` 로 만들어 정렬하지 않는다
-    list_manifest = [read_module_manifest(source_dir / relative, source_dir, words)
+    manifest_list = [read_module_manifest(source_dir / relative, source_dir, words)
                      for relative in sorted(relative for relative in list_relative_files_under(source_dir) if relative.endswith(MANIFEST_SUFFIX))]
-    map_path: dict[str, Path] = {}
-    for manifest in list_manifest:
+    path_map: dict[str, Path] = {}
+    for manifest in manifest_list:
         if manifest.category == "Game":
             continue
-        if manifest.name in map_path:
-            raise ConfigError(manifest.path, f"모듈 '{manifest.name}' 을 {describe_path(map_path[manifest.name])} 에서도 선언했다")
-        map_path[manifest.name] = manifest.path
+        if manifest.name in path_map:
+            raise ConfigError(manifest.path, f"모듈 '{manifest.name}' 을 {describe_path(path_map[manifest.name])} 에서도 선언했다")
+        path_map[manifest.name] = manifest.path
     # 같은 사실을 게임 매니페스트에 다시 적지 못하게 한다 — 적을 수 있으면 키트를 더할 때마다 그 줄을 더하던 꼴로 돌아간다.
-    set_game_kit = {manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.category)}
-    for manifest in list_manifest:
-        list_repeated = [name for name in manifest.list_dependency if name in set_game_kit] if manifest.category == "Game" else []
-        if list_repeated:
-            raise ConfigError(manifest.path, f"_dependencies 의 {', '.join(list_repeated)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
+    game_kit_set = {manifest.name for manifest in manifest_list if manifest.game_dependency and is_game_kit(manifest.name, manifest.category)}
+    for manifest in manifest_list:
+        repeated_list = [name for name in manifest.dependency_list if name in game_kit_set] if manifest.category == "Game" else []
+        if repeated_list:
+            raise ConfigError(manifest.path, f"_dependencies 의 {', '.join(repeated_list)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
                                              f"(쓰지 않는 키트는 그 키트 매니페스트에 `{GAME_DEPENDENCY_KEY}: false`)")
-    return add_game_kit_dependencies(list_manifest)
+    return add_game_kit_dependencies(manifest_list)
 
-def _find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) -> list[str]:
+def _find_kit_target_pairs(name: str, by_name_map: dict[str, ModuleManifest]) -> list[str]:
     match = KIT_SHARED_MODULE.fullmatch(name)
     if match is None:
         return []
-    return [pair for pair in (f"{KIT_SUBFOLDER_PREFIX['Server']}{match.group(1)}", f"{KIT_SUBFOLDER_PREFIX['Client']}{match.group(1)}") if pair in map_by_name]
+    return [pair for pair in (f"{KIT_SUBFOLDER_PREFIX['Server']}{match.group(1)}", f"{KIT_SUBFOLDER_PREFIX['Client']}{match.group(1)}") if pair in by_name_map]
 
 
-def collect_dependency_closure(list_start: Iterable[str], map_by_name: dict[str, ModuleManifest], include_kit_pairs: bool,
+def collect_dependency_closure(starts: Iterable[str], by_name_map: dict[str, ModuleManifest], include_kit_pairs: bool,
                       on_missing: Callable[[str], None] | None = None) -> set[str]:
-    """@p list_start 에서 `_dependencies` 를 따라 닿는 모듈 이름(시작 포함). 없는 모듈은 @p on_missing 에 알리고(없으면 건너뛴다) 더 따라가지 않는다."""
-    set_reached: set[str] = set()
-    list_pending = list(list_start)
-    while list_pending:
-        name = list_pending.pop()
-        if name in set_reached:
+    """@p starts 에서 `_dependencies` 를 따라 닿는 모듈 이름(시작 포함). 없는 모듈은 @p on_missing 에 알리고(없으면 건너뛴다) 더 따라가지 않는다."""
+    reached_set: set[str] = set()
+    pending_list = list(starts)
+    while pending_list:
+        name = pending_list.pop()
+        if name in reached_set:
             continue
-        set_reached.add(name)
-        manifest = map_by_name.get(name)
+        reached_set.add(name)
+        manifest = by_name_map.get(name)
         if manifest is None:
             if on_missing is not None:
                 on_missing(name)
             continue
-        list_pending.extend(manifest.list_dependency)
+        pending_list.extend(manifest.dependency_list)
         if include_kit_pairs:
-            list_pending.extend(_find_kit_target_pairs(name, map_by_name))
-    return set_reached
+            pending_list.extend(_find_kit_target_pairs(name, by_name_map))
+    return reached_set

@@ -27,9 +27,9 @@ def write_fixture_json(path: Path, value: object) -> Path:
     return write_fixture_file(path, json.dumps(value))
 
 
-def run_fixture_git(root: Path, *list_argument: str, check: bool = True) -> str:
+def run_fixture_git(root: Path, *argument_list: str, check: bool = True) -> str:
     """임시 저장소 @p root 에서 git 을 돌려 표준 출력을 돌려준다. @p check 면 진 명령에서 멈춘다(충돌을 일부러 내는 병합만 끈다)."""
-    result = run_git([*FIXTURE_GIT_CONFIG, *list_argument], cwd=root)
+    result = run_git([*FIXTURE_GIT_CONFIG, *argument_list], cwd=root)
     if check and result.return_code != 0:
-        raise RuntimeError(f"git {' '.join(list_argument)} 실패: {result.stderr.strip() or result.stdout.strip()}")
+        raise RuntimeError(f"git {' '.join(argument_list)} 실패: {result.stderr.strip() or result.stdout.strip()}")
     return result.stdout

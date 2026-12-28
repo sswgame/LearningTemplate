@@ -117,8 +117,8 @@ XML_CATALOG_ROOT_NAME = re.compile(XML_CATALOG_ROOT_LINE_PATTERN + r'[ \t]*"(\w+
 
 def read_xml_catalog_roots(text: str) -> list[str] | None:
     """C++ 글이 선언한 `XMLCatalog` 루트 이름들(선언 순). 선언 줄이 있는데 이름을 읽지 못한 줄이 있으면 None 이다 — 읽은 것만 돌려주면 그 카탈로그만 조용히 빠진다."""
-    list_name = XML_CATALOG_ROOT_NAME.findall(text)
-    return list_name if len(list_name) == len(XML_CATALOG_ROOT_LINE.findall(text)) else None
+    name_list = XML_CATALOG_ROOT_NAME.findall(text)
+    return name_list if len(name_list) == len(XML_CATALOG_ROOT_LINE.findall(text)) else None
 
 
 #: 개발 등록 줄의 종류(`DevRegistration.type`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
@@ -156,7 +156,7 @@ def find_dev_registrations(text: str) -> list[DevRegistration]:
     저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 `SW_DEV_SCENE_COMMAND` 를 보지 않았다.
     닫는 괄호가 없는 머리(글이 잘린 자리)는 등록으로 세지 않는다.
     """
-    list_registration: list[DevRegistration] = []
+    registrations: list[DevRegistration] = []
     for match in DEV_REGISTRATION_HEAD.finditer(text):
         depth = 0
         for token in DEV_REGISTRATION_ARGUMENT.finditer(text, text.index("(", match.start())):
@@ -168,9 +168,9 @@ def find_dev_registrations(text: str) -> list[DevRegistration]:
                 if depth == 0:
                     tail = DEV_REGISTRATION_TAIL.match(text, token.end())
                     category = next(category for category in DEV_REGISTRATION_TYPES if match.group(category))
-                    list_registration.append(DevRegistration(category, match.group("name"), match.start(), tail.end() if tail else token.end()))
+                    registrations.append(DevRegistration(category, match.group("name"), match.start(), tail.end() if tail else token.end()))
                     break
-    return list_registration
+    return registrations
 
 
 def find_reflected_dev_entries(text: str, key: str) -> list[str]:
@@ -214,19 +214,19 @@ def iter_property_list_macros(raw: str, code: str, start: int, end: int) -> Iter
         rows, entry = find_macro_match(code, use.group(1)), find_macro_match(code, use.group(2))
         if rows is None or entry is None or "PROPERTY" not in entry.group(2):
             continue
-        list_parameter = [parameter.strip() for parameter in entry.group(1).split(",")]
+        parameters = [parameter.strip() for parameter in entry.group(1).split(",")]
         row_name = rows.group(1).strip()
         template = re.sub(r"\s*##\s*", "##", re.sub(r"\\\r?\n", " ", raw[entry.start(2):entry.end(2)]))
-        list_text = []
+        texts = []
         for row in re.finditer(r"\b" + re.escape(row_name) + r"\s*\(", code[rows.start(2):rows.end(2)]):
             open_index = rows.start(2) + row.end() - 1
             close_index = match_paren(code, open_index)
-            list_argument = _split_macro_arguments(raw[open_index + 1:close_index], code[open_index + 1:close_index])
-            map_argument = dict(zip(list_parameter, list_argument))
-            list_text.append(_MACRO_PARAMETER.sub(
-                lambda found: found.group() if found.group(2) not in map_argument
-                else (f'"{map_argument[found.group(2)]}"' if found.group(1) else map_argument[found.group(2)]), template).replace("##", ""))
-        yield use.start(), use.end(), " ".join(list_text)
+            argument_list = _split_macro_arguments(raw[open_index + 1:close_index], code[open_index + 1:close_index])
+            argument_map = dict(zip(parameters, argument_list))
+            texts.append(_MACRO_PARAMETER.sub(
+                lambda found: found.group() if found.group(2) not in argument_map
+                else (f'"{argument_map[found.group(2)]}"' if found.group(1) else argument_map[found.group(2)]), template).replace("##", ""))
+        yield use.start(), use.end(), " ".join(texts)
 
 
 def _blank_text(text: str) -> str:
@@ -240,7 +240,7 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
     지울 것이 시작할 수 있는 자리(`STRIP_START`)로 건너뛴다 — 글자마다 파이썬으로 돌던 것보다 약 5 배 빠르다.
     @p fingerprint 는 지문용이다 — 문자열 · 문자 상수는 남기고(그 안의 글자는 코드 뜻이다) 주석은 길이와 상관없이 빈칸 하나로 바꾼다(C++ 번역 단계 3 과 같다).
     """
-    list_piece: list[str] = []
+    pieces: list[str] = []
     copied = 0
     size = len(text)
 
@@ -249,8 +249,8 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
         end = min(end, size)
         if fingerprint and not is_comment:
             return
-        list_piece.append(text[copied:start])
-        list_piece.append(" " if fingerprint else _blank_text(text[start:end]))
+        pieces.append(text[copied:start])
+        pieces.append(" " if fingerprint else _blank_text(text[start:end]))
         copied = max(end, start)
 
     index = 0
@@ -287,8 +287,8 @@ def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
             index = end + 1
         else:
             index += 1
-    list_piece.append(text[copied:])
-    return "".join(list_piece)
+    pieces.append(text[copied:])
+    return "".join(pieces)
 
 
 # ------------------------------------------------------------------------------
@@ -330,24 +330,24 @@ def _find_blocks(code: str) -> list[Block] | None:
             return None
     if depth != 0:
         return None
-    list_block: list[Block] = []
-    list_outer: list[Block] = []   # 이 자리를 감싼 이름 블록
+    blocks: list[Block] = []
+    outer_list: list[Block] = []   # 이 자리를 감싼 이름 블록
     scanned = 0
     for match in NAMESPACE_OPEN.finditer(code):
         depth += code.count("{", scanned, match.start()) - code.count("}", scanned, match.start())
         scanned = match.start()
-        while list_outer and list_outer[-1].close < match.start():
-            list_outer.pop()
+        while outer_list and outer_list[-1].close < match.start():
+            outer_list.pop()
         name = re.sub(r"\s", "", match.group(1))
         # 익명 이름공간 · extern "C" 안은 보지 않는다(.cpp 의 익명 이름공간은 린트 규칙 3 의 몫)
-        if depth != len(list_outer) or not (list_outer or name.split("::")[0] == "sw"):
+        if depth != len(outer_list) or not (outer_list or name.split("::")[0] == "sw"):
             continue
         open_index = match.end() - 1
-        full_name = f"{list_outer[-1].name}::{name}" if list_outer else name
+        full_name = f"{outer_list[-1].name}::{name}" if outer_list else name
         block = Block(full_name, match.start(), open_index, match_brace(code, open_index), depth)
-        list_block.append(block)
-        list_outer.append(block)
-    return list_block
+        blocks.append(block)
+        outer_list.append(block)
+    return blocks
 
 
 def _is_balanced_conditional(directives: list[str]) -> bool:
@@ -393,28 +393,28 @@ def find_gap_list(text: str) -> list[Gap] | None:
     """@p text(줄 끝 LF)의 같은 이름 블록 사이 틈 — 괄호 짝을 못 찾는 파일은 None."""
     code_with_macros = strip_comments_and_strings(text)
     code = blank_preprocessor(code_with_macros)
-    list_block = _find_blocks(code)
-    if list_block is None:
+    blocks = _find_blocks(code)
+    if blocks is None:
         return None
-    map_previous: dict[str, Block] = {}
-    list_gap: list[Gap] = []
-    for block in list_block:
-        first = map_previous.get(block.name)
+    previous_map: dict[str, Block] = {}
+    gaps: list[Gap] = []
+    for block in blocks:
+        first = previous_map.get(block.name)
         if first is not None:
-            list_gap.append(Gap(first, block, _describe_gap(text, code_with_macros, code, first, block)))
-        map_previous[block.name] = block
-    return list_gap
+            gaps.append(Gap(first, block, _describe_gap(text, code_with_macros, code, first, block)))
+        previous_map[block.name] = block
+    return gaps
 
 
 def _indent_gap(lines: list[str]) -> list[str]:
     """틈의 줄을 블록 안 들여쓰기로 옮긴다 — 전처리 줄(이어 쓴 줄 포함)과 빈 줄은 그대로다."""
-    list_result: list[str] = []
+    results: list[str] = []
     continued = False
     for line in lines:
         preprocessor = continued or line.lstrip().startswith("#")
         continued = preprocessor and line.endswith("\\")
-        list_result.append(line if preprocessor or not line.strip() or line.startswith(INDENT) else INDENT + line)
-    return list_result
+        results.append(line if preprocessor or not line.strip() or line.startswith(INDENT) else INDENT + line)
+    return results
 
 
 def _trim_blank_head(lines: list[str]) -> list[str]:
@@ -432,22 +432,22 @@ def _merge_one(text: str, gap: Gap) -> str:
     head_end = text.find("\n", second.open)
     head_end = len(text) if head_end < 0 else head_end
     between = text[close_end + 1:text.rfind("\n", 0, second.start) + 1]
-    list_gap_line = between.split("\n")
+    gap_lines = between.split("\n")
     if CLOSING_COMMENT.fullmatch(tail) is None:
-        list_gap_line.insert(0, tail.strip())
+        gap_lines.insert(0, tail.strip())
     # `namespace sw` 와 `{` 사이 · `{` 뒤의 주석도 잃지 않는다
     for piece in (text[second.start:second.open], text[second.open + 1:head_end]):
         comment = re.search(r"/[/*].*", piece, re.S)
         if comment:
-            list_gap_line.append(comment.group(0).rstrip())
-    list_gap_line = _trim_blank_head(_trim_blank_head(list_gap_line)[::-1])[::-1]
+            gap_lines.append(comment.group(0).rstrip())
+    gap_lines = _trim_blank_head(_trim_blank_head(gap_lines)[::-1])[::-1]
     body = text[:close_line].rstrip()
     rest = "\n".join(_trim_blank_head(text[head_end + 1:].split("\n")))
     middle = ""
-    if list_gap_line:
+    if gap_lines:
         # 원문에서 틈의 주석이 다음 블록에 붙어 있었으면(빈 줄 없음) 그대로 붙인다
         attached = between.endswith("\n") and not between.endswith("\n\n")
-        middle = "\n".join(_indent_gap(list_gap_line)) + ("\n" if attached else "\n\n")
+        middle = "\n".join(_indent_gap(gap_lines)) + ("\n" if attached else "\n\n")
     if rest.startswith("}"):
         middle = middle.rstrip("\n") + "\n" if middle else ""
     separator = "\n" if body.endswith("{") or (not middle and rest.startswith("}")) else "\n\n"
@@ -457,11 +457,11 @@ def _merge_one(text: str, gap: Gap) -> str:
 def _summarize(text: str) -> tuple[list[str], list[str], list[str]]:
     """(코드 낱말, 전처리 줄, 주석 줄) — 합치기 앞뒤를 견주는 요약."""
     code_with_macros = strip_comments_and_strings(text)
-    list_token = CODE_TOKEN.findall(blank_preprocessor(code_with_macros))
-    list_directive = [line.strip() for line, masked in zip(text.split("\n"), code_with_macros.split("\n")) if masked.lstrip().startswith("#")]
-    list_comment = [line.strip() for match in CPP_TOKEN.finditer(text) if re.match(CPP_COMMENT_PATTERN, match.group(), re.S)
+    token_list = CODE_TOKEN.findall(blank_preprocessor(code_with_macros))
+    directives = [line.strip() for line, masked in zip(text.split("\n"), code_with_macros.split("\n")) if masked.lstrip().startswith("#")]
+    comments = [line.strip() for match in CPP_TOKEN.finditer(text) if re.match(CPP_COMMENT_PATTERN, match.group(), re.S)
                     for line in match.group().split("\n")]
-    return list_token, list_directive, sorted(list_comment)
+    return token_list, directives, sorted(comments)
 
 
 def _verify_merge(old: str, new: str, gap: Gap) -> None:
@@ -518,25 +518,25 @@ class FunctionSpan:
 
 def find_function_spans(code: str) -> list[FunctionSpan]:
     """주석을 지운 @p code 의 함수 · 람다 본문 범위를 여는 자리 순서로 돌려준다."""
-    list_head: list[tuple[int, str | None]] = []   # (여는 자리, 함수 이름 — 람다면 None)
+    heads: list[tuple[int, str | None]] = []   # (여는 자리, 함수 이름 — 람다면 None)
     for match in FUNCTION_HEAD.finditer(code):
         if match.group(1) not in CONTROL_WORDS:
-            list_head.append((match.end() - 1, match.group(1)))
+            heads.append((match.end() - 1, match.group(1)))
     for match in LAMBDA_HEAD.finditer(code):
-        list_head.append((match.end() - 1, None))
-    list_head.sort()
-    list_span: list[FunctionSpan] = []
-    list_open: list[FunctionSpan] = []          # 지금 자리를 담은 범위들(바깥부터)
+        heads.append((match.end() - 1, None))
+    heads.sort()
+    spans: list[FunctionSpan] = []
+    open_list: list[FunctionSpan] = []          # 지금 자리를 담은 범위들(바깥부터)
     lambda_count: dict[int, int] = {}           # 담은 범위의 여는 자리 → 그 안 람다 수
-    for open_index, name in list_head:
-        while list_open and list_open[-1].close_index < open_index:
-            list_open.pop()
+    for open_index, name in heads:
+        while open_list and open_list[-1].close_index < open_index:
+            open_list.pop()
         if name is None:
-            parent = list_open[-1] if list_open else None
+            parent = open_list[-1] if open_list else None
             parent_key = parent.open_index if parent is not None else -1
             lambda_count[parent_key] = lambda_count.get(parent_key, 0) + 1
             name = f"{parent.name if parent is not None else UNKNOWN}#lambda{lambda_count[parent_key]}"
         span = FunctionSpan(name, open_index, match_brace(code, open_index))
-        list_span.append(span)
-        list_open.append(span)
-    return list_span
+        spans.append(span)
+        open_list.append(span)
+    return spans

@@ -92,15 +92,15 @@ class ExceptionTable:
     def __init__(self, path: str, data: Mapping, sections: Sequence[str]) -> None:
         require_table_head(path, data)
         self.path = path
-        self._map_section: dict[str, dict[str, object]] = {}
+        self._section_map: dict[str, dict[str, object]] = {}
         for section in sections:
             if section not in data:
                 raise ValueError(f"{path}: 칸 `{section}` 이 없다")
             entries = data[section]
             if not isinstance(entries, dict):
                 raise ValueError(f"{path}: 칸 `{section}` 은 키 → 까닭 객체여야 한다")
-            self._map_section[section] = dict(entries)
-        self._set_used: set[tuple[str, str]] = set()
+            self._section_map[section] = dict(entries)
+        self._used_set: set[tuple[str, str]] = set()
 
     @classmethod
     def load(cls, project_root: Path, rule_id: str, sections: Sequence[str]) -> "ExceptionTable":
@@ -113,21 +113,21 @@ class ExceptionTable:
         return cls(get_table_path(rule_id), {"_comment": "테스트 표", **sections}, tuple(sections))
 
     def get(self, section: str) -> dict[str, object]:
-        return self._map_section[section]
+        return self._section_map[section]
 
     def mark_used(self, section: str, key: str) -> None:
-        self._set_used.add((section, key))
+        self._used_set.add((section, key))
 
     def allows(self, section: str, key: str) -> bool:
         """@p key 가 칸에 있으면 쓴 것으로 기록하고 참."""
-        if key not in self._map_section[section]:
+        if key not in self._section_map[section]:
             return False
         self.mark_used(section, key)
         return True
 
     def allows_prefix(self, section: str, text: str) -> bool:
         """칸의 키 가운데 @p text 의 앞머리인 것이 있으면 쓴 것으로 기록하고 참(폴더 · 경로 앞머리 예외)."""
-        for key in self._map_section[section]:
+        for key in self._section_map[section]:
             if text.startswith(key):
                 self.mark_used(section, key)
                 return True
@@ -140,13 +140,13 @@ class ExceptionTable:
     def list_problems(self, whole_repo: bool) -> list[str]:
         """까닭이 빈 줄(늘)과 쓰이지 않은 줄(@p whole_repo 일 때만 — 바뀐 파일만 보고 "쓰이지 않는다" 고 말할 수 없다). 낡은 줄은 모든 칸에서 센다.
         칸마다 끌 수 있으면 꺼 둔 칸에 낡은 줄이 쌓인다 — 판정이 예외를 묻는 자리마다 `allows` · `allows_prefix` · `mark_used` 로 쓴 키를 남긴다."""
-        list_problem = [f"{self.path}: {section} '{key}' 의 까닭이 비었다" for section, entries in self._map_section.items()
+        problem_list = [f"{self.path}: {section} '{key}' 의 까닭이 비었다" for section, entries in self._section_map.items()
                         for key, value in entries.items() if not _get_reason(value)]
         if whole_repo:
-            for section in self._map_section:
-                list_problem += [f"{self.path}: 낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다"
-                                 for key in self._map_section[section] if (section, key) not in self._set_used]
-        return list_problem
+            for section in self._section_map:
+                problem_list += [f"{self.path}: 낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다"
+                                 for key in self._section_map[section] if (section, key) not in self._used_set]
+        return problem_list
 
 
 class Baseline:
@@ -175,42 +175,42 @@ class Baseline:
             return cls(path, {"_comment": new_comment, "_files": {}})
         return cls(path, read_table(project_root, path))
 
-    def get_limits(self, path: str, map_old: Mapping[str, str]) -> dict[str, int]:
-        """그 파일의 종류 → 수(옮긴 파일은 옛 경로 @p map_old 의 것)."""
-        return self.files.get(path, self.files.get(map_old.get(path, ""), {}))
+    def get_limits(self, path: str, old_map: Mapping[str, str]) -> dict[str, int]:
+        """그 파일의 종류 → 수(옮긴 파일은 옛 경로 @p old_map 의 것)."""
+        return self.files.get(path, self.files.get(old_map.get(path, ""), {}))
 
-    def find_changes(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str],
+    def find_changes(self, actual: Mapping[str, Mapping[str, int]], path_list: Iterable[str], old_map: Mapping[str, str],
                      categories: Sequence[str] | None = None) -> list[tuple[str, str, int, int]]:
-        """@p list_path 파일마다 지금 수(@p actual)가 기준선과 다른 (파일, 종류, 기준선, 지금 수). 옮긴 파일(@p map_old 새 → 옛)은 옛 경로의 기준선을 이어받는다. @p types 가 없으면 양쪽에 있는 종류 모두."""
-        list_change: list[tuple[str, str, int, int]] = []
-        for path in sorted(set(list_path)):
-            allowed = self.get_limits(path, map_old)
+        """@p path_list 파일마다 지금 수(@p actual)가 기준선과 다른 (파일, 종류, 기준선, 지금 수). 옮긴 파일(@p old_map 새 → 옛)은 옛 경로의 기준선을 이어받는다. @p types 가 없으면 양쪽에 있는 종류 모두."""
+        changes: list[tuple[str, str, int, int]] = []
+        for path in sorted(set(path_list)):
+            allowed = self.get_limits(path, old_map)
             have = actual.get(path, {})
             for category in sorted({*have, *allowed}) if categories is None else categories:
                 count, limit = have.get(category, 0), allowed.get(category, 0)
                 if count != limit:
-                    list_change.append((path, category, limit, count))
-        return list_change
+                    changes.append((path, category, limit, count))
+        return changes
 
     @staticmethod
     def describe_lowered(path: str, category: str, limit: int, count: int, rule_id: str) -> str:
         """줄어든 줄의 안내 — 래칫 명령은 규칙 id 하나로 짓는다(규칙마다 명령 글을 따로 적으면 id 를 바꿀 때 안내만 낡는다)."""
         return f"{path}: {category} {limit} -> {count} — 줄었다: `py -3 -m Scripts lint {rule_id} --ratchet` 로 기준선을 낮추고 함께 커밋한다"
 
-    def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], categories: Sequence[str],
+    def compare(self, actual: Mapping[str, Mapping[str, int]], path_list: Iterable[str], old_map: Mapping[str, str], categories: Sequence[str],
                 advise: Callable[[str], str], rule_id: str) -> list[str]:
-        """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
+        """@p path_list 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
         return [f"{path}: {category} {limit} -> {count} — 늘었다: {advise(category)}" if count > limit else self.describe_lowered(path, category, limit, count, rule_id)
-                for path, category, limit, count in self.find_changes(actual, list_path, map_old, categories)]
+                for path, category, limit, count in self.find_changes(actual, path_list, old_map, categories)]
 
-    def list_missing(self, set_existing: set[str]) -> list[str]:
-        return [f"{path}: 없는 파일의 기준선 — `--ratchet` 으로 지운다" for path in sorted(self.files) if path not in set_existing]
+    def list_missing(self, existing_set: set[str]) -> list[str]:
+        return [f"{path}: 없는 파일의 기준선 — `--ratchet` 으로 지운다" for path in sorted(self.files) if path not in existing_set]
 
-    def lower(self, actual: Mapping[str, Mapping[str, int]], set_existing: set[str]) -> None:
+    def lower(self, actual: Mapping[str, Mapping[str, int]], existing_set: set[str]) -> None:
         """줄어든 수만 낮춘다(늘어난 수는 기준선을 지킨다). 없어진 파일은 지운다."""
         lowered: dict[str, dict[str, int]] = {}
         for path, allowed in self.files.items():
-            if path not in set_existing:
+            if path not in existing_set:
                 continue
             have = actual.get(path, {})
             lowered[path] = {category: min(limit, have.get(category, 0)) for category, limit in allowed.items() if min(limit, have.get(category, 0)) > 0}
@@ -222,27 +222,27 @@ class Baseline:
 
     def dump(self) -> str:
         # 파일 하나가 한 줄이고 합계 줄은 두지 않는다 — 병렬 브랜치가 다른 파일을 낮출 때 병합이 부딪히지 않는다.
-        list_line = [f"    {json.dumps(path)}: {json.dumps({**self.files[path], **({'_reason': self.reasons[path]} if path in self.reasons else {})}, ensure_ascii=False)}"
+        line_list = [f"    {json.dumps(path)}: {json.dumps({**self.files[path], **({'_reason': self.reasons[path]} if path in self.reasons else {})}, ensure_ascii=False)}"
                      for path in sorted(self.files) if self.files[path] or path in self.reasons]
-        return f"{{\n  \"_comment\": {json.dumps(self.comment, ensure_ascii=False)},\n  \"_files\": {{\n" + ",\n".join(list_line) + "\n  }\n}\n"
+        return f"{{\n  \"_comment\": {json.dumps(self.comment, ensure_ascii=False)},\n  \"_files\": {{\n" + ",\n".join(line_list) + "\n  }\n}\n"
 
     def write(self, project_root: Path) -> None:
         (project_root / self.path).write_text(self.dump(), encoding="utf-8", newline="\n")
 
-    def update(self, project_root: Path, actual: Mapping[str, Mapping[str, int]], list_accept: Sequence[str] | None) -> None:
-        """`--ratchet`(@p list_accept 없음 — 저장소 전체를 센 @p actual 로 낮춘다) · `--accept <파일 · 폴더…>`(그것만 지금 수로)을 적용하고 쓴다."""
-        if list_accept is None:
+    def update(self, project_root: Path, actual: Mapping[str, Mapping[str, int]], accepts: Sequence[str] | None) -> None:
+        """`--ratchet`(@p accepts 없음 — 저장소 전체를 센 @p actual 로 낮춘다) · `--accept <파일 · 폴더…>`(그것만 지금 수로)을 적용하고 쓴다."""
+        if accepts is None:
             self.lower(actual, {path for path in self.files if (project_root / path).is_file()})
         else:
-            for path in list_accept:
+            for path in accepts:
                 # 상대 경로는 저장소 뿌리 기준이다 — 지금 폴더(`py -3 -m Scripts` 를 다른 폴더에서 부를 때)로 풀면 relative_to 가 저장소 밖이라 멈추거나 다른 파일을 집는다
                 given = Path(path)
                 relative = (given if given.is_absolute() else project_root / given).resolve().relative_to(project_root.resolve()).as_posix()
-                list_relative = [relative]
+                relative_list = [relative]
                 if (project_root / relative).is_dir():   # 폴더면 그 아래에서 센 파일과 기준선에 있던 파일 모두
                     prefix = "" if relative == "." else relative.rstrip("/") + "/"
-                    list_relative = sorted(file for file in {*actual, *self.files} if file.startswith(prefix))
-                for file in list_relative:
+                    relative_list = sorted(file for file in {*actual, *self.files} if file.startswith(prefix))
+                for file in relative_list:
                     print(f"[lint] accept {file}: {self.files.get(file, {})} -> {actual.get(file, {})}")
                     self.accept(file, actual.get(file, {}))
         self.write(project_root)
@@ -324,9 +324,9 @@ class RulePart:
     def load_exceptions(self, *sections: str) -> ExceptionTable:
         return self.rule.load_exceptions(*sections)
 
-    def remember(self, scope: LintScope, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+    def remember(self, scope: LintScope, input_list: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
         """이 갈래의 판정을 입력 지문으로 기억한다(`LintRule.remember`)."""
-        return self.rule.remember(scope, self.key, list_input, evaluate)
+        return self.rule.remember(scope, self.key, input_list, evaluate)
 
     def read_table(self, category: str = "") -> dict:
         return self.rule.read_table(category)
@@ -392,13 +392,13 @@ class LintRule(abc.ABC):
         """기준선에 적을 값(파일 → 수) — 기준선 표(`tables` 의 `Baseline`)가 있는 규칙만 채운다. 기본은 `inspect` 결과 그대로다."""
         return found
 
-    def update_baseline(self, list_accept: Sequence[str] | None) -> None:
+    def update_baseline(self, accepts: Sequence[str] | None) -> None:
         """`--ratchet`(None, 저장소 전체) · `--accept <파일…>`(그 파일만) — 고른 파일을 다시 세어 기준선을 다시 쓴다."""
         if "Baseline" not in self.tables:
             raise CommandError(f"{self.id} 는 기준선이 없다")
-        scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
+        scope = make_whole_scope(self.root) if accepts is None else make_file_scope(self.root, accepts)
         found, _ = inspect_files(self.root, {self: scope})
-        Baseline.load(self.root, self.id, self.baseline_comment).update(self.root, self.count_baseline(scope, found[self.id]), list_accept)
+        Baseline.load(self.root, self.id, self.baseline_comment).update(self.root, self.count_baseline(scope, found[self.id]), accepts)
 
     # --- 기반이 맡는 것 -----------------------------------------------------------------------------------------------------
 
@@ -411,16 +411,16 @@ class LintRule(abc.ABC):
     def get_table(self, category: str = "") -> str:
         return get_table_path(self.id, category)
 
-    def remember(self, scope: LintScope, part: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+    def remember(self, scope: LintScope, part: str, input_list: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
         """
         저장소 전체의 사실로 내는 판정 @p evaluate 를 입력 지문으로 기억한다(`repo_index.remember_result`) — 커밋 훅이 include 그래프 · 호출 범위 판정을 커밋마다 되풀이하지 않는다.
-        @p list_input 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
+        @p input_list 은 판정이 읽는 것의 지문이다(요약 지문 `Facts.digest` · 저장소 목록 `get_repo_digest` · 기준선 글). 규칙의 판(`result_version` — 규칙 코드와
         기준선 밖 표)은 늘 열쇠에 든다. git 의 무시 목록처럼 지문을 낼 수 없는 입력은 @p evaluate 밖에서 읽는다. 저장소 전체 실행은 기억을 쓰지 않는다 —
-        @p list_input 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다.
+        @p input_list 이 빠뜨린 입력이 있어도 묶음 검증에서 드러난다. 결과는 JSON 으로 두므로 튜플은 기억에서 꺼내면 리스트다.
         """
         if scope.whole_repo or not scope.remembers:
             return evaluate()
-        return remember_result(self.root, f"{self.id}-{part}" if part else self.id, (self.result_version, *list_input), evaluate)
+        return remember_result(self.root, f"{self.id}-{part}" if part else self.id, (self.result_version, *input_list), evaluate)
 
     def list_problems(self, scope: LintScope) -> list[str]:
         """이 규칙 하나만 — 단독 실행의 길."""
@@ -439,9 +439,9 @@ class LintRule(abc.ABC):
     def result_version(self) -> str:
         """`inspect` 결과 캐시의 판 — 파이썬 판, 규칙 모듈의 import 닫힘(`SourceFile` 을 짓는 `lint_rule` · `cpp_text` 포함), 기준선 밖 표와 `result_inputs` 의 바이트. 판정 기억(`remember`)의 열쇠에도 든다."""
         baseline = self.get_table("Baseline")
-        list_input = sorted({*list_imported_module_files(type(self).__module__), *(table for table in self.list_tables() if table != baseline), *self.result_inputs})
+        input_list = sorted({*list_imported_module_files(type(self).__module__), *(table for table in self.list_tables() if table != baseline), *self.result_inputs})
         digest = hashlib.sha1(sys.version.encode("utf-8"))
-        for relative in list_input:
+        for relative in input_list:
             path = self.root / relative
             for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
                 digest.update(f"\0{file.relative_to(self.root).as_posix()}\0".encode("utf-8"))
@@ -457,14 +457,14 @@ class LintRule(abc.ABC):
         if not scope.touches(("Scripts/",), suffixes=(".py",)):
             return False   # 모듈은 모두 Scripts/ 아래의 .py 다. 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않는다
         module = type(self).__module__
-        map_user_count = count_module_users()
-        list_staged = [path for path in list_imported_module_files(module) if scope.touches(roots=(path,))]
-        if not list_staged:
+        user_count_map = count_module_users()
+        staged_list = [path for path in list_imported_module_files(module) if scope.touches(roots=(path,))]
+        if not staged_list:
             return False   # 이 규칙이 import 하지 않는 스크립트만 바뀌었다. 아래의 정의 분석(모든 모듈의 AST, 약 1 초)을 하지 않는다
-        if any(path != get_module_file(module) and map_user_count[path] == 1 for path in list_staged):
+        if any(path != get_module_file(module) and user_count_map[path] == 1 for path in staged_list):
             return True
-        set_used, map_definition_user_count = _list_used_definitions(module, type(self).__name__), count_definition_users()
-        return any((path, name) in set_used and map_definition_user_count[path, name] == 1 for path in list_staged for name in find_changed_definitions(self.root, path))
+        used_set, definition_user_count_map = _list_used_definitions(module, type(self).__name__), count_definition_users()
+        return any((path, name) in used_set and definition_user_count_map[path, name] == 1 for path in staged_list for name in find_changed_definitions(self.root, path))
 
     def list_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙의 자체 검사를 돌릴 파일 · 폴더 — 규칙 모듈과 그것이 import 하는 모든 모듈, 표."""
@@ -486,16 +486,16 @@ class LintRule(abc.ABC):
             return self.find_exception_reach(table)
         if "Baseline" not in self.tables or table != self.get_table("Baseline"):
             return None
-        list_text = [read_text(self.root / table), *read_parent_texts(self.root, table)]
+        texts = [read_text(self.root / table), *read_parent_texts(self.root, table)]
         try:
-            new, *list_old = [Baseline(table, json.loads(text)).files for text in list_text]   # 없는 판은 TypeError
+            new, *old_list = [Baseline(table, json.loads(text)).files for text in texts]   # 없는 판은 TypeError
         except (TypeError, ValueError, KeyError):
             return None   # 판정이 표를 읽다 멈추게 둔다
-        set_key = {key for old in list_old for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
-        set_repo = set(list_repo_files(self.root))
-        if any(key in new and key not in set_repo for key in set_key):
+        key_set = {key for old in old_list for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
+        repo_set = set(list_repo_files(self.root))
+        if any(key in new and key not in repo_set for key in key_set):
             return None
-        return sorted(key for key in set_key if key in set_repo)   # 옛 판에만 있던 없는 파일의 줄은 지워져도 아무 판정도 바꾸지 않는다
+        return sorted(key for key in key_set if key in repo_set)   # 옛 판에만 있던 없는 파일의 줄은 지워져도 아무 판정도 바꾸지 않는다
 
     def find_exception_reach(self, table: str) -> list[str] | None:
         """
@@ -505,12 +505,12 @@ class LintRule(abc.ABC):
         아닌 지운 키는 저장소 전체다.
         """
         try:
-            new, *list_old = [json.loads(text) for text in [read_text(self.root / table), *read_parent_texts(self.root, table)]]
+            new, *old_list = [json.loads(text) for text in [read_text(self.root / table), *read_parent_texts(self.root, table)]]
         except (TypeError, ValueError):
             return None
-        set_key: set[str] = set()
-        set_new_key: set[str] = set()
-        for old in list_old:
+        key_set: set[str] = set()
+        new_key_set: set[str] = set()
+        for old in old_list:
             for section in (old.keys() | new.keys()) - {"_comment"}:
                 old_entries, new_entries = old.get(section), new.get(section)
                 if not isinstance(old_entries, dict) or not isinstance(new_entries, dict):
@@ -518,52 +518,52 @@ class LintRule(abc.ABC):
                         return None
                     continue
                 list_changed = [key for key in old_entries.keys() | new_entries.keys() if old_entries.get(key) != new_entries.get(key)]
-                set_key.update(list_changed)
-                set_new_key.update(key for key in list_changed if key in new_entries)
-        list_repo = list_repo_files(self.root)
-        set_path: set[str] = set()
-        for key in set_key:
+                key_set.update(list_changed)
+                new_key_set.update(key for key in list_changed if key in new_entries)
+        repos = list_repo_files(self.root)
+        path_set: set[str] = set()
+        for key in key_set:
             prefix = key.split("|")[0]
-            list_match = [path for path in list_repo if path == prefix or (prefix.endswith("/") and path.startswith(prefix)) or path.startswith(prefix + "/")]
-            if not list_match and (key in set_new_key or "/" not in prefix):
+            matches = [path for path in repos if path == prefix or (prefix.endswith("/") and path.startswith(prefix)) or path.startswith(prefix + "/")]
+            if not matches and (key in new_key_set or "/" not in prefix):
                 return None
-            set_path.update(list_match)
-        return sorted(set_path)
+            path_set.update(matches)
+        return sorted(path_set)
 
     def list_table_reach(self, scope: LintScope) -> list[str] | None:
         """스테이지에 있는 자기 입력(표와 `touches_own_code`)이 바꾸는 판정의 파일 — 규칙의 코드가 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
         if self.touches_own_code(scope):
             return None
-        list_path: list[str] = []
+        path_list: list[str] = []
         for table in self.list_tables():
             if scope.touches(roots=(table,)):
-                list_reach = self.find_table_reach(table)
-                if list_reach is None:
+                reaches = self.find_table_reach(table)
+                if reaches is None:
                     return None
-                list_path += list_reach
-        return list_path
+                path_list += reaches
+        return path_list
 
 
-def import_rule_classes(list_module: Sequence[str]) -> list[type[LintRule]]:
+def import_rule_classes(modules: Sequence[str]) -> list[type[LintRule]]:
     """
     모듈마다 import 해 그 모듈이 정의한 `LintRule` 하위 클래스를 모은다. 한 모듈에 규칙이 여럿이어도, 도우미뿐이라 없어도 된다.
     글 모양(`(LintRule):`)으로 고르면 `class X(lint_rule.LintRule):` · 규칙을 물려받은 클래스가 조용히 빠진다 — 모듈 속성의 형식으로 본다.
     """
-    return [value for module_name in list_module for value in vars(importlib.import_module(module_name)).values()
+    return [value for module_name in modules for value in vars(importlib.import_module(module_name)).values()
             if isinstance(value, type) and issubclass(value, LintRule) and value.__module__ == module_name]
 
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:
     """id → 규칙. `Scripts/lint/rules/` 의 모듈이 정의한 `LintRule` 하위 클래스를 모두 모은다(차례는 갈래 · id). 갈래가 표에 없거나 id 가 겹치거나(표 경로를 id 로 짓는다) 하위 폴더에 모듈이 있으면(찾지 않아 조용히 빠진다) 멈춘다."""
-    if list_nested := sorted(path.relative_to(RULES_FOLDER).as_posix() for path in RULES_FOLDER.glob("*/**/*.py")):
-        sys.exit(f"[lint] {', '.join(list_nested)}: 규칙 모듈은 lint/rules/ 바로 아래에 둔다")
-    list_rule = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
-    id_count = collections.Counter(rule.id for rule in list_rule)
-    list_bad = [rule.id for rule in list_rule if rule.group not in GROUPS or id_count[rule.id] > 1]
-    if list_bad:
-        sys.exit(f"[lint] 규칙 {', '.join(list_bad)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 겹친다")
-    return {rule.id: rule for rule in sorted(list_rule, key=lambda rule: (GROUPS.index(rule.group), rule.id))}
+    if nested_list := sorted(path.relative_to(RULES_FOLDER).as_posix() for path in RULES_FOLDER.glob("*/**/*.py")):
+        sys.exit(f"[lint] {', '.join(nested_list)}: 규칙 모듈은 lint/rules/ 바로 아래에 둔다")
+    rule_list = [rule_class(root) for rule_class in import_rule_classes([f"lint.rules.{path.stem}" for path in sorted(RULES_FOLDER.glob("*.py"))])]
+    id_count = collections.Counter(rule.id for rule in rule_list)
+    bad_list = [rule.id for rule in rule_list if rule.group not in GROUPS or id_count[rule.id] > 1]
+    if bad_list:
+        sys.exit(f"[lint] 규칙 {', '.join(bad_list)}: 갈래가 {' · '.join(GROUPS)} 밖이거나 id 가 겹친다")
+    return {rule.id: rule for rule in sorted(rule_list, key=lambda rule: (GROUPS.index(rule.group), rule.id))}
 
 
 @functools.cache
@@ -578,7 +578,7 @@ def count_module_users() -> collections.Counter[str]:
 @dataclass(frozen=True)
 class Definition:
     code: str                                  # `ast.dump` — 주석과 줄바꿈은 담지 않는다
-    set_reference: frozenset[tuple[str, str]]  # 쓰는 (모듈, 이름). 이름 `*` 는 모듈 전부다
+    reference_set: frozenset[tuple[str, str]]  # 쓰는 (모듈, 이름). 이름 `*` 는 모듈 전부다
 
 
 def read_definitions(module: str, text: str) -> dict[str, Definition]:
@@ -587,42 +587,42 @@ def read_definitions(module: str, text: str) -> dict[str, Definition]:
     빠뜨리지 않는다. shortcut: 글로 찾는 이름(`getattr(module, "x")`)은 보지 못한다, 규칙이 도우미를 그렇게 부르게 되면 올린다.
     """
     tree = ast.parse(text)
-    map_import: dict[str, tuple[str, str]] = {}   # 이름 → (모듈, 그 안의 이름). 모듈 자체면 이름이 `*`
+    import_map: dict[str, tuple[str, str]] = {}   # 이름 → (모듈, 그 안의 이름). 모듈 자체면 이름이 `*`
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
             for alias in node.names:
                 submodule = f"{node.module}.{alias.name}"
-                map_import[alias.asname or alias.name] = (submodule, "*") if list_imported_module_files(submodule) else (node.module, alias.name)
+                import_map[alias.asname or alias.name] = (submodule, "*") if list_imported_module_files(submodule) else (node.module, alias.name)
         elif isinstance(node, ast.Import):
-            map_import.update({alias.asname or alias.name.split(".")[0]: (alias.name, "*") for alias in node.names})
-    map_part: dict[str, list[Definition]] = collections.defaultdict(list)
+            import_map.update({alias.asname or alias.name.split(".")[0]: (alias.name, "*") for alias in node.names})
+    part_map: dict[str, list[Definition]] = collections.defaultdict(list)
     for statement in tree.body:
-        list_node = list(ast.walk(statement))
+        nodes = list(ast.walk(statement))
         if isinstance(statement, (ast.Import, ast.ImportFrom)):
             for name in [alias.asname or alias.name.split(".")[0] for alias in statement.names]:
-                target, member = map_import.get(name, ("", ""))
-                map_part[name].append(Definition(f"{target}.{member}", frozenset({(target, "" if member == "*" else member)})))   # 모듈째 들여온 것은 쓰는 자리가 이름을 고른다
+                target, member = import_map.get(name, ("", ""))
+                part_map[name].append(Definition(f"{target}.{member}", frozenset({(target, "" if member == "*" else member)})))   # 모듈째 들여온 것은 쓰는 자리가 이름을 고른다
             continue
-        set_reference: set[tuple[str, str]] = set()
-        set_member_base: set[int] = set()   # `cpp_text.strip_code` 의 앞 이름 — 모듈 전부를 쓰는 것이 아니다
-        for node in list_node:
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and map_import.get(node.value.id, ("", ""))[1] == "*":
-                set_reference.add((map_import[node.value.id][0], node.attr))
-                set_member_base.add(id(node.value))
+        reference_set: set[tuple[str, str]] = set()
+        member_base_set: set[int] = set()   # `cpp_text.strip_code` 의 앞 이름 — 모듈 전부를 쓰는 것이 아니다
+        for node in nodes:
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and import_map.get(node.value.id, ("", ""))[1] == "*":
+                reference_set.add((import_map[node.value.id][0], node.attr))
+                member_base_set.add(id(node.value))
             elif isinstance(node, ast.Name):
-                set_reference.add((module, node.id))
-                if node.id in map_import and id(node) not in set_member_base:
-                    set_reference.add(map_import[node.id])
+                reference_set.add((module, node.id))
+                if node.id in import_map and id(node) not in member_base_set:
+                    reference_set.add(import_map[node.id])
         if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            set_name = {statement.name}
+            name_set = {statement.name}
         else:
-            set_name = {node.id for node in list_node if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
-            set_name |= {node.name for node in list_node if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+            name_set = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+            name_set |= {node.name for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
             if not isinstance(statement, (ast.Assign, ast.AnnAssign)):
-                set_name.add("")
-        for name in set_name:
-            map_part[name].append(Definition(ast.dump(statement), frozenset(set_reference)))
-    return {name: Definition("\n".join(part.code for part in list_part), frozenset().union(*(part.set_reference for part in list_part))) for name, list_part in map_part.items()}
+                name_set.add("")
+        for name in name_set:
+            part_map[name].append(Definition(ast.dump(statement), frozenset(reference_set)))
+    return {name: Definition("\n".join(part.code for part in list_part), frozenset().union(*(part.reference_set for part in list_part))) for name, list_part in part_map.items()}
 
 
 @functools.cache
@@ -633,21 +633,21 @@ def _read_module_definitions(module: str) -> dict[str, Definition]:
     return read_definitions(module, (RULES_FOLDER.parents[1] / f"{module.replace('.', '/')}.py").read_text(encoding="utf-8"))
 
 
-def find_used_definitions(list_root: Iterable[tuple[str, str]]) -> dict[tuple[str, str], Definition]:
+def find_used_definitions(root_list: Iterable[tuple[str, str]]) -> dict[tuple[str, str], Definition]:
     """
-    @p list_root 의 (모듈, 이름 — `*` 는 모듈 전부)이 거쳐서라도 쓰는 최상위 정의((모듈, 이름) → 정의). 닿은 모듈의 import 할 때 도는 문장(이름 `""`)도 든다.
+    @p root_list 의 (모듈, 이름 — `*` 는 모듈 전부)이 거쳐서라도 쓰는 최상위 정의((모듈, 이름) → 정의). 닿은 모듈의 import 할 때 도는 문장(이름 `""`)도 든다.
     묶음 검증이 단계마다 실행하는 검증 스크립트를 가를 때도 쓴다(`verify_record._read_stage_scripts`).
     """
-    map_seen: dict[tuple[str, str], Definition] = {}
-    list_pending = list(list_root)
-    while list_pending:
-        owner, name = list_pending.pop()
-        map_definition = _read_module_definitions(owner)
-        for used in map_definition if name == "*" else {name, ""} & map_definition.keys():
-            if (owner, used) not in map_seen:
-                map_seen[owner, used] = map_definition[used]
-                list_pending.extend(map_definition[used].set_reference)
-    return map_seen
+    seen_map: dict[tuple[str, str], Definition] = {}
+    pending_list = list(root_list)
+    while pending_list:
+        owner, name = pending_list.pop()
+        definition_map = _read_module_definitions(owner)
+        for used in definition_map if name == "*" else {name, ""} & definition_map.keys():
+            if (owner, used) not in seen_map:
+                seen_map[owner, used] = definition_map[used]
+                pending_list.extend(definition_map[used].reference_set)
+    return seen_map
 
 
 @functools.cache
@@ -667,91 +667,91 @@ def find_changed_definitions(root: Path, path: str) -> frozenset[str]:
     """Scripts 모듈 파일 @p path 의 최상위 정의 가운데 HEAD(병합 중이면 들여오는 커밋도)와 다른 이름. 그 판에 없는 파일이면 모두다."""
     module = path.removeprefix("Scripts/").removesuffix(".py").replace("/", ".")
     new = read_definitions(module, read_text(root / path) or "")
-    list_old = [read_definitions(module, text or "") for text in read_parent_texts(root, path)]
-    return frozenset(name for old in list_old for name, definition in new.items() if name not in old or old[name].code != definition.code)
+    old_list = [read_definitions(module, text or "") for text in read_parent_texts(root, path)]
+    return frozenset(name for old in old_list for name, definition in new.items() if name not in old or old[name].code != definition.code)
 
 
-def inspect_file(root: Path, path: str, list_rule: Iterable[LintRule]) -> tuple[dict[str, Any], dict[str, float]]:
+def inspect_file(root: Path, path: str, rule_list: Iterable[LintRule]) -> tuple[dict[str, Any], dict[str, float]]:
     """파일 하나를 한 번 읽어 규칙마다 본다 — (규칙 → 찾은 것, 규칙 → 초). 지운 글을 처음 만든 시간은 그것을 처음 쓴 규칙에 든다."""
     text = read_text(root / path, encoding="utf-8-sig")
     if text is None:
         raise FileNotFoundError(f"{path}: 없거나 UTF-8 이 아니다")   # 범위의 파일은 있다 — 건너뛰면 검사 없이 지나간다
     file = SourceFile(path, text)
-    map_found: dict[str, Any] = {}
-    map_seconds: dict[str, float] = {}
-    for rule in list_rule:
+    found_map: dict[str, Any] = {}
+    seconds_map: dict[str, float] = {}
+    for rule in rule_list:
         started = time.perf_counter()
         if found := rule.inspect(file):
-            map_found[rule.id] = found
-        map_seconds[rule.id] = time.perf_counter() - started
-    return map_found, map_seconds
+            found_map[rule.id] = found
+        seconds_map[rule.id] = time.perf_counter() - started
+    return found_map, seconds_map
 
 
 def _inspect_job(root: Path, job: tuple[str, tuple[str, ...]]) -> list[tuple[str, dict[str, Any], dict[str, float]]]:
     """풀의 자식이 도는 일 하나(피클하려고 모듈 최상위에 둔다)."""
     path, rule_ids = job
-    map_rule = find_rules(root)
-    return [(path, *inspect_file(root, path, [map_rule[rule_id] for rule_id in rule_ids]))]
+    rule_map = find_rules(root)
+    return [(path, *inspect_file(root, path, [rule_map[rule_id] for rule_id in rule_ids]))]
 
 
-def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[dict[str, dict[str, Any]], collections.Counter[str]]:
+def inspect_files(root: Path, scope_map: Mapping[LintRule, LintScope]) -> tuple[dict[str, dict[str, Any]], collections.Counter[str]]:
     """
     규칙마다의 범위에서 고른 파일을 파일마다 한 번씩 본다 — (규칙 → 경로 순의 찾은 것, 규칙 → 초의 합).
     저장소 전체 범위의 캐시 규칙(`caches_inspect`)은 내용 키가 같은 파일의 결과를 저장(`ResultStore`)에서 꺼내고 나머지만 본다.
     """
-    map_store = {rule.id: ResultStore(root, f"inspect-{rule.id}", rule.result_version) for rule, scope in map_scope.items() if scope.whole_repo and rule.caches_inspect}
-    map_job: dict[str, list[str]] = {}
-    map_found: dict[str, dict[str, Any]] = {rule.id: {} for rule in map_scope}
-    for rule, scope in map_scope.items():
-        store = map_store.get(rule.id)
-        for path in scope.list_file:
+    store_map = {rule.id: ResultStore(root, f"inspect-{rule.id}", rule.result_version) for rule, scope in scope_map.items() if scope.whole_repo and rule.caches_inspect}
+    job_map: dict[str, list[str]] = {}
+    found_map: dict[str, dict[str, Any]] = {rule.id: {} for rule in scope_map}
+    for rule, scope in scope_map.items():
+        store = store_map.get(rule.id)
+        for path in scope.file_list:
             if not rule.selects(path):
                 continue
             key = get_working_tree_key(root, path) if store is not None else None
             cached = store.find(path, key) if key is not None else None
             if cached is None:
-                map_job.setdefault(path, []).append(rule.id)
+                job_map.setdefault(path, []).append(rule.id)
             elif cached[0]:
-                map_found[rule.id][path] = cached[0]
+                found_map[rule.id][path] = cached[0]
     seconds: collections.Counter[str] = collections.Counter()
-    for path, found, file_seconds in flat_map_in_processes(functools.partial(_inspect_job, root), [(path, tuple(map_job[path])) for path in sorted(map_job)]):
-        for rule_id in map_job[path]:
+    for path, found, file_seconds in flat_map_in_processes(functools.partial(_inspect_job, root), [(path, tuple(job_map[path])) for path in sorted(job_map)]):
+        for rule_id in job_map[path]:
             if rule_id in found:
-                map_found[rule_id][path] = found[rule_id]
-            if rule_id in map_store and (key := get_working_tree_key(root, path)) is not None:
-                map_store[rule_id].record(path, key, found.get(rule_id))
+                found_map[rule_id][path] = found[rule_id]
+            if rule_id in store_map and (key := get_working_tree_key(root, path)) is not None:
+                store_map[rule_id].record(path, key, found.get(rule_id))
         seconds.update(file_seconds)
-    for store in map_store.values():
+    for store in store_map.values():
         store.save()
-    return {rule_id: dict(sorted(found.items())) for rule_id, found in map_found.items()}, seconds
+    return {rule_id: dict(sorted(found.items())) for rule_id, found in found_map.items()}, seconds
 
 
 def find_orphan_tables(root: Path) -> list[str]:
     """표 폴더(`TABLE_FOLDER`)의 표마다 그것을 읽는 규칙이 꼭 하나인지 — 주인 없는 표는 아무도 읽지 않는 낡은 데이터이고, 둘이 읽으면 규칙 id 하나에 표 하나가 깨진다."""
-    map_owner: dict[str, list[str]] = collections.defaultdict(list)
+    owner_map: dict[str, list[str]] = collections.defaultdict(list)
     for rule in find_rules(root).values():
         for table in rule.list_tables():
-            map_owner[table].append(rule.id)
-    list_problem: list[str] = []
+            owner_map[table].append(rule.id)
+    problem_list: list[str] = []
     for path in sorted((root / TABLE_FOLDER).glob("*.json")):
         relative = path.relative_to(root).as_posix()
-        owners = map_owner.get(relative, [])
+        owners = owner_map.get(relative, [])
         if len(owners) != 1:
-            list_problem.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
-    list_problem += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
-                     for table, owners in sorted(map_owner.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
-    return list_problem
+            problem_list.append(f"{relative}: 이 표를 읽는 규칙이 {len(owners)} 개다({', '.join(owners) or '없음'}) — 규칙의 tables 로 하나에 붙이거나 지운다")
+    problem_list += [f"{table}: 규칙 {', '.join(owners)} 의 표가 없다"
+                     for table, owners in sorted(owner_map.items()) if table.startswith(TABLE_FOLDER) and not (root / table).is_file()]
+    return problem_list
 
 
 def format_rules(root: Path) -> str:
     """`lint --list` 가 찍는 표 — 갈래 · id · 막는 것 · 예외 파일."""
-    list_line: list[str] = []
+    line_list: list[str] = []
     group = ""
     for rule in find_rules(root).values():
         if rule.group != group:
             group = rule.group
-            list_line.append(f"\n[{group}]")
+            line_list.append(f"\n[{group}]")
         suffix = f"  ({rule.describe_tables()})" if rule.describe_tables() else ""
-        list_line.append(f"  {rule.id:<22} {rule.blocks}{suffix}")
-        list_line.append(f"  {'':<22} 왜 린트: {rule.why_not_type}")
-    return "\n".join(list_line)
+        line_list.append(f"  {rule.id:<22} {rule.blocks}{suffix}")
+        line_list.append(f"  {'':<22} 왜 린트: {rule.why_not_type}")
+    return "\n".join(line_list)

@@ -296,7 +296,7 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
         write_snapshot(snapshot_path, Snapshot(released.released, merged, {**released.states, **states}, {**released.records, **records}))   # 이 빌드에 없는 타입(다른 타깃)은 남긴다
         print(f"[serialization-compat-check] wrote {SNAPSHOT_PATH} ({len(merged)} schemas, {len(states)} states, {len(records)} records)")
         return 0
-    list_message = compare_states(released.states, states) + compare_records(released.records, records)
+    messages = compare_states(released.states, states) + compare_records(released.records, records)
     for path in files:
         text = path.read_text(encoding="utf-8")
         current = parse_catalog(text)
@@ -312,10 +312,10 @@ def run(project_root: Path, mode: str, fix: bool, layouts_path: Path | None = No
             if by_schema:
                 path.write_text(text, encoding="utf-8", newline="\n")
                 issues = compare(released.schemas, parse_catalog(text))
-        list_message += [f"{path.relative_to(project_root)}: {issue.message}" for issue in issues]
-    for message in list_message:
+        messages += [f"{path.relative_to(project_root)}: {issue.message}" for issue in issues]
+    for message in messages:
         print(f"[serialization-compat-check] {'' if released.released else '(not released yet - no version step needed) '}{message}", file=sys.stderr if released.released else sys.stdout)
-    return 1 if list_message and released.released else 0
+    return 1 if messages and released.released else 0
 
 
 class SerializationCompatCommand(Command):

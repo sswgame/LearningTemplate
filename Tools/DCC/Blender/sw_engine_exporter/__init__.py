@@ -50,17 +50,17 @@ def toListMatrixInternal(matrix: Sequence[Sequence[float]]) -> list[list[float]]
     return [[float(matrix[row][column]) for column in range(4)] for row in range(4)]
 
 
-def collectSocketsInternal(listObject: Sequence[bpy.types.Object]) -> list[SocketXml.SocketDraft]:
+def collectSocketsInternal(objectList: Sequence[bpy.types.Object]) -> list[SocketXml.SocketDraft]:
     """고른 오브젝트(와 그 자식) 가운데 소켓 엠프티를 엔진 공간 소켓으로 바꿉니다. 부모 본이 있으면 본 기준, 없으면 뿌리 기준입니다."""
-    listSocket: list[SocketXml.SocketDraft] = []
-    uniqueVisited: set[str] = set()
-    listCandidate = list(listObject)
-    for selected in listObject:
-        listCandidate.extend(selected.children_recursive)
-    for candidate in listCandidate:
-        if candidate.name in uniqueVisited or candidate.type != "EMPTY":
+    socketList: list[SocketXml.SocketDraft] = []
+    visitedSet: set[str] = set()
+    candidateList = list(objectList)
+    for selected in objectList:
+        candidateList.extend(selected.children_recursive)
+    for candidate in candidateList:
+        if candidate.name in visitedSet or candidate.type != "EMPTY":
             continue
-        uniqueVisited.add(candidate.name)
+        visitedSet.add(candidate.name)
         if not Conventions.isSocketObjectName(candidate.name, "sw_socket" in candidate.keys()):
             continue
         parentBone = ""
@@ -72,8 +72,8 @@ def collectSocketsInternal(listObject: Sequence[bpy.types.Object]) -> list[Socke
             parentBone = candidate.parent_bone
         socketType = str(candidate.get("sw_socket_type", "Attach"))
         preview = str(candidate.get("sw_socket_preview", ""))
-        listSocket.append(SocketXml.makeSocketDraft(candidate.name, parentBone, toListMatrixInternal(localMatrix), socketType, preview))
-    return listSocket
+        socketList.append(SocketXml.makeSocketDraft(candidate.name, parentBone, toListMatrixInternal(localMatrix), socketType, preview))
+    return socketList
 
 
 class SW_OT_export_engine_gltf(Operator):
@@ -99,13 +99,13 @@ class SW_OT_export_engine_gltf(Operator):
         if not repositoryRoot or not Path(repositoryRoot, "Content").is_dir():
             self.report({"ERROR"}, "Set the engine repository (the folder with Content/) in the add-on preferences")
             return {"CANCELLED"}
-        listSelected = list(context.selected_objects)
-        if not listSelected:
+        selectedList = list(context.selected_objects)
+        if not selectedList:
             self.report({"ERROR"}, "Select the objects to export")
             return {"CANCELLED"}
         try:
-            paths = Conventions.makeExportPaths(repositoryRoot, self.pack_name, self.asset_name or listSelected[0].name)
-            listSocket = collectSocketsInternal(listSelected)
+            paths = Conventions.makeExportPaths(repositoryRoot, self.pack_name, self.asset_name or selectedList[0].name)
+            socketList = collectSocketsInternal(selectedList)
         except ValueError as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
@@ -123,9 +123,9 @@ class SW_OT_export_engine_gltf(Operator):
             export_cameras=False,
             export_lights=False,
         )
-        bWritten = SocketXml.writeSocketXmlIfMissing(paths["sockets"], listSocket)
-        socketNote = f", {len(listSocket)} socket(s) -> {paths['sockets']}" if bWritten else (
-            f", sockets kept ({paths['sockets']} exists)" if listSocket else "")
+        bWritten = SocketXml.writeSocketXmlIfMissing(paths["sockets"], socketList)
+        socketNote = f", {len(socketList)} socket(s) -> {paths['sockets']}" if bWritten else (
+            f", sockets kept ({paths['sockets']} exists)" if socketList else "")
         self.report({"INFO"}, f"Exported {paths['source']}{socketNote}")
 
         if self.run_import:
@@ -135,8 +135,8 @@ class SW_OT_export_engine_gltf(Operator):
                 return {"FINISHED"}
             process = EngineImport.startImport(appPath)
             output, _ = process.communicate()
-            bClean, listLine = EngineImport.summarizeImportOutput(output)
-            for line in listLine:
+            bClean, lineList = EngineImport.summarizeImportOutput(output)
+            for line in lineList:
                 self.report({"INFO"} if bClean else {"WARNING"}, line)
             if process.returncode != 0 or not bClean:
                 self.report({"ERROR"}, f"App --import-models failed (exit {process.returncode}) - see the lines above")

@@ -32,7 +32,7 @@ test('blankComments does not treat a URL inside a string as a comment', () => {
 test('splitMacroArguments splits on top-level commas only', () => {
     const text = 'M( int32, g_x, foo( 1, 2 ), "a, (b)", { 3, 4 } )';
     const result = CppTextUtil.splitMacroArguments(text, text.indexOf('('));
-    assert.deepEqual(result.listArgument, ['int32', 'g_x', 'foo( 1, 2 )', '"a, (b)"', '{ 3, 4 }']);
+    assert.deepEqual(result.argumentList, ['int32', 'g_x', 'foo( 1, 2 )', '"a, (b)"', '{ 3, 4 }']);
     assert.equal(result.closeIndex, text.length - 1);
     assert.equal(CppTextUtil.splitMacroArguments('M( a, b', 1), null);
 });
@@ -46,11 +46,11 @@ test('findMacroCalls skips preprocessor directives and their continuation lines'
         '                    "first "',
         '                    "second" );',
     ].join('\r\n');
-    const listCall = CppTextUtil.findMacroCalls(CppTextUtil.blankComments(text), /\b(SW_GLOBAL_VARIABLE)\s*\(/g);
-    assert.equal(listCall.length, 1);
-    assert.equal(listCall[0].lineNumber, 4);
-    assert.equal(listCall[0].listArgument[1], 'g_multi');
-    assert.equal(CppTextUtil.parseStringLiteralSequence(listCall[0].listArgument[3]), 'first second');
+    const calls = CppTextUtil.findMacroCalls(CppTextUtil.blankComments(text), /\b(SW_GLOBAL_VARIABLE)\s*\(/g);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].lineNumber, 4);
+    assert.equal(calls[0].argumentList[1], 'g_multi');
+    assert.equal(CppTextUtil.parseStringLiteralSequence(calls[0].argumentList[3]), 'first second');
 });
 
 test('parseLiteral reads each literal type and keeps expressions verbatim', () => {

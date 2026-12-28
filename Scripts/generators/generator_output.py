@@ -235,17 +235,17 @@ def generate_toolchain_cmake(output_path: Path, project_root: Path | None = None
     rel_path = f"{DIR_BUILD_ENV}/{FILE_TOOLCHAIN_CONFIG}"
     config_path = root / rel_path
 
-    list_line: list[str] = [TOOLCHAIN_HEADER.format(rel_path=rel_path)]
+    line_list: list[str] = [TOOLCHAIN_HEADER.format(rel_path=rel_path)]
 
     if not config_path.is_file():
         # setup 이 아직 안 돌았다. DetectToolchain 이 이 표지를 보고 구성을 멈춘다(CMake 에 따로 찾는 길은 없다).
-        list_line += ["set(SW_TOOLCHAIN_CONFIG_FOUND FALSE)", ""]
-        write_generated_file(output_path, "\n".join(list_line), tag=TOOLCHAIN_TAG, summary=f"{rel_path} 없음 — 빈 변수 파일")
+        line_list += ["set(SW_TOOLCHAIN_CONFIG_FOUND FALSE)", ""]
+        write_generated_file(output_path, "\n".join(line_list), tag=TOOLCHAIN_TAG, summary=f"{rel_path} 없음 — 빈 변수 파일")
         return
 
-    map_config = require_config(config_path)
+    config_map = require_config(config_path)
 
-    list_line.append("set(SW_TOOLCHAIN_CONFIG_FOUND TRUE)")
-    list_line += [format_cmake_set(_to_cmake_name(key), map_config[key]) for key in sorted(map_config)]
-    list_line.append("")
-    write_generated_file(output_path, "\n".join(list_line), tag=TOOLCHAIN_TAG, summary=f"{len(map_config)} keys")
+    line_list.append("set(SW_TOOLCHAIN_CONFIG_FOUND TRUE)")
+    line_list += [format_cmake_set(_to_cmake_name(key), config_map[key]) for key in sorted(config_map)]
+    line_list.append("")
+    write_generated_file(output_path, "\n".join(line_list), tag=TOOLCHAIN_TAG, summary=f"{len(config_map)} keys")

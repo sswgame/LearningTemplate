@@ -175,9 +175,9 @@ def require_preset(name: str, section: str, project_root: Path) -> None:
         raise CommandError(f"{CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
 
 
-def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str] | None:
+def find_preset_argument(argument_list: Sequence[str | Path]) -> tuple[str, str] | None:
     """cmake 인자에서 (프리셋 이름, 그 이름을 찾을 절)입니다. `--build` 가 있으면 빌드 프리셋, 없으면 구성 프리셋이다. 프리셋을 쓰지 않으면 None."""
-    parts = [str(part) for part in list_argument]
+    parts = [str(part) for part in argument_list]
     section = "buildPresets" if "--build" in parts else "configurePresets"
     for index, part in enumerate(parts):
         if part == "--preset" and index + 1 < len(parts):
@@ -187,18 +187,18 @@ def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str]
     return None
 
 
-def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path, capture: bool = True) -> ProcessResult:
+def run_cmake(argument_list: Sequence[str | Path], *, cwd: Path, capture: bool = True) -> ProcessResult:
     """
     cmake 구성 · 빌드의 입구(`cmake --preset` · `cmake --build --preset`). 연결된 워크트리(`.git` 이 파일)에서는 멈춘다 — 빌드는 메인 작업 폴더
     하나에서만 한다(공용 vcpkg · 디스크가 겹친다, 사용자 지시 2026-11-12). 작업자는 코드 → 린트 → 커밋만 하고, 컴파일 · 실행은 통합이 본 트리에서 한다.
     프리셋을 쓰면 그 이름이 `CMakePresets.json` 에 있는지 먼저 본다.
     """
     if (cwd / ".git").is_file():
-        raise CommandError(f"워크트리({cwd})에서 cmake {' '.join(str(part) for part in list_argument)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
-    preset = find_preset_argument(list_argument)
+        raise CommandError(f"워크트리({cwd})에서 cmake {' '.join(str(part) for part in argument_list)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
+    preset = find_preset_argument(argument_list)
     if preset is not None:
         require_preset(*preset, cwd)
-    return run_process([find_cmake(), *list_argument], cwd=cwd, capture=capture)
+    return run_process([find_cmake(), *argument_list], cwd=cwd, capture=capture)
 
 
 @functools.lru_cache(maxsize=None)

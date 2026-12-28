@@ -149,10 +149,10 @@ def _run_compared_pair(command: str, preset: str, session_name: str, item: Ctest
     """서버 · 클라이언트 짝을 @p scene 으로 띄워 두 로그를 @p compare 로 맞대고 @p report_result 로 맺는다(파괴 · 페어드 애니메이션의 `run`).
     @p client_scenario 를 주면 클라이언트는 그 시나리오로 뜬다(`run_server_client_pair`)."""
     with MultiProcessSession(command, preset, session_name, budget_seconds=item.session_seconds, frame_barrier=True) as group:
-        list_exe = group.require("Server", "App")
-        if list_exe is None:
+        exes = group.require("Server", "App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
-        pair = group.run_server_client_pair(*list_exe, scene, _SERVER_TICKS, client_scenario)
+        pair = group.run_server_client_pair(*exes, scene, _SERVER_TICKS, client_scenario)
     if pair is None:
         return int(ExitCode.FAILURE)
     server, client = pair
@@ -164,16 +164,16 @@ def _run_compared_pair(command: str, preset: str, session_name: str, item: Ctest
 def _run_late_join(preset: str) -> int:
     problems: list[str] = []
     with MultiProcessSession("destruction-session", preset, "DestructionLateJoin", budget_seconds=_LATE_JOIN_ITEM.session_seconds, frame_barrier=True) as group:
-        list_exe = group.require("Server", "App")
-        if list_exe is None:
+        exes = group.require("Server", "App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
-        server = group.start("server", [list_exe[0], *app_run.variables({"g_firstScene": _DESTRUCTION_SCENE, "g_netListenPort": port})])
+        server = group.start("server", [exes[0], *app_run.variables({"g_firstScene": _DESTRUCTION_SCENE, "g_netListenPort": port})])
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its port (log: {server.log})")
         if not server.wait_for_log(_HASH_LOG_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"nothing broke on the server before the client joined (log: {server.log})")
-        client = group.start_scenario("client", list_exe[1], _LATE_JOIN_SCENARIO, {"g_netConnectAddress": f"127.0.0.1:{port}"})
+        client = group.start_scenario("client", exes[1], _LATE_JOIN_SCENARIO, {"g_netConnectAddress": f"127.0.0.1:{port}"})
         if client.wait_for_log(_CLIENT_DAMAGED_LOG_ID, SESSION_SCENARIO_SECONDS):
             server.send_if_running(_SERVER_DAMAGE_LINE)
         else:
@@ -245,27 +245,27 @@ def _read_distances(text: str, event: str) -> dict[int, float]:
 
 def compare_paired_animation_logs(server_text: str, client_text: str) -> CompareResult:
     """서버 로그와 클라이언트 로그를 맞댄다. 규칙은 `PairedAnimationSessionCommand` 머리말을 본다."""
-    list_start = _read_events(server_text, "ServerStart")
-    set_sent = {*list_start, *_read_events(server_text, "ServerJoin")}
-    list_restored = _read_events(client_text, "ClientRestore")
-    set_restored = {session for session, _ in list_restored}
-    map_server_distance = {**_read_distances(server_text, "ServerStart"), **_read_distances(server_text, "ServerJoin")}
-    set_ended = {session for session, _ in _read_events(client_text, "ClientEnd")}
-    result = CompareResult(len(set_restored))
-    if len(set_restored) < _MIN_RESTORED:
-        result.problems.append(f"the client restored {len(set_restored)} session(s), expected at least {_MIN_RESTORED}")
-    result.problems += [f"client restored session {session} at anchor {anchor} that the server never sent" for session, anchor in list_restored if (session, anchor) not in set_sent]
-    result.problems += [f"the server measured no distance between the two actors of session {session}" for session, distance in map_server_distance.items() if distance <= 0.0]
+    starts = _read_events(server_text, "ServerStart")
+    sent_set = {*starts, *_read_events(server_text, "ServerJoin")}
+    restored_list = _read_events(client_text, "ClientRestore")
+    restored_set = {session for session, _ in restored_list}
+    server_distance_map = {**_read_distances(server_text, "ServerStart"), **_read_distances(server_text, "ServerJoin")}
+    ended_set = {session for session, _ in _read_events(client_text, "ClientEnd")}
+    result = CompareResult(len(restored_set))
+    if len(restored_set) < _MIN_RESTORED:
+        result.problems.append(f"the client restored {len(restored_set)} session(s), expected at least {_MIN_RESTORED}")
+    result.problems += [f"client restored session {session} at anchor {anchor} that the server never sent" for session, anchor in restored_list if (session, anchor) not in sent_set]
+    result.problems += [f"the server measured no distance between the two actors of session {session}" for session, distance in server_distance_map.items() if distance <= 0.0]
     for session, distance in _read_distances(client_text, "ClientRestore").items():
-        server_distance = map_server_distance.get(session, distance)   # 서버가 보낸 적 없는 세션은 위에서 틀린 것으로 적었다
+        server_distance = server_distance_map.get(session, distance)   # 서버가 보낸 적 없는 세션은 위에서 틀린 것으로 적었다
         if abs(distance - server_distance) > _DISTANCE_TOLERANCE:
             result.problems.append(f"the actors of session {session} stand {distance:g} m apart on the client but {server_distance:g} m on the server")
-    if not set_restored:
+    if not restored_set:
         return result
-    first, last = min(set_restored), max(set_restored)
-    result.problems += [f"the client never restored session {session} that the server started" for session, _ in list_start if first < session < last and session not in set_restored]
-    result.problems += [f"the client never ended session {session}" for session in sorted(set_restored - set_ended) if session < last]
-    server_last = max((session for session, _ in list_start), default=0)
+    first, last = min(restored_set), max(restored_set)
+    result.problems += [f"the client never restored session {session} that the server started" for session, _ in starts if first < session < last and session not in restored_set]
+    result.problems += [f"the client never ended session {session}" for session in sorted(restored_set - ended_set) if session < last]
+    server_last = max((session for session, _ in starts), default=0)
     if last < server_last - 1:
         result.problems.append(f"client stopped at session {last} but the server reached {server_last}")
     return result
@@ -318,13 +318,13 @@ _HIDE_SEEK_ITEM = CtestItem(("hide-seek-session", "run"), 600, (_HIDE_SEEK_HOST_
 
 def _run_hide_seek(preset: str) -> int:
     with MultiProcessSession("hide-seek-session", preset, "HideSeekPairRun", budget_seconds=_HIDE_SEEK_ITEM.session_seconds, frame_barrier=True) as group:
-        list_exe = group.require("App")
-        if list_exe is None:
+        exes = group.require("App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"g_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
-        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "g_netListenPort": port}),
-                                            group.make_scenario_launch("client", list_exe[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
+        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "g_netListenPort": port}),
+                                            group.make_scenario_launch("client", exes[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(SESSION_SCENARIO_SECONDS)
     problems = []
@@ -396,14 +396,14 @@ def _run_hub_match(game: str, preset: str) -> int:
     host_scenario, client_scenario = _HOST_OF[game], _CLIENT_SCENARIO_OF[game]
     with MultiProcessSession("hub-match-session", preset, f"HubMatch_{game}", budget_seconds=item.session_seconds,
                              frame_barrier=True) as group:
-        list_exe = group.require("App")
-        if list_exe is None:
+        exes = group.require("App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
         def make_launch(role: str, scenario: str, link: dict[str, object]) -> Launch:
-            return group.make_scenario_launch(role, list_exe[0], scenario, {"g_firstMinigame": game, "g_hubAutoPlay": int(role not in manual_roles), **link})
+            return group.make_scenario_launch(role, exes[0], scenario, {"g_firstMinigame": game, "g_hubAutoPlay": int(role not in manual_roles), **link})
 
         host, client = group.start_together(make_launch("host", host_scenario, {"g_netListenPort": port}),
                                             make_launch("client", client_scenario, {"g_netConnectAddress": f"127.0.0.1:{port}"}))
@@ -449,13 +449,13 @@ _LOCKSTEP_ITEM = CtestItem(("lockstep-session", "run"), 1200, (_LOCKSTEP_HOST_SC
 def _run_lockstep(preset: str) -> int:
     with MultiProcessSession("lockstep-session", preset, "LockstepPairRun", budget_seconds=_LOCKSTEP_ITEM.session_seconds,
                              frame_barrier=True) as group:
-        list_exe = group.require("App")
-        if list_exe is None:
+        exes = group.require("App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"g_firstMinigame": "starskirmish", "g_hubAutoPlay": 1}
-        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], _LOCKSTEP_HOST_SCENARIO, {**common, "g_netListenPort": port}),
-                                            group.make_scenario_launch("client", list_exe[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
+        host, client = group.start_together(group.make_scenario_launch("host", exes[0], _LOCKSTEP_HOST_SCENARIO, {**common, "g_netListenPort": port}),
+                                            group.make_scenario_launch("client", exes[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "g_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_LOCKSTEP_TIMEOUT_SECONDS)
     problems = []
@@ -498,23 +498,23 @@ _GHOST_ITEM = CtestItem(("local-store-session", "ghost"), 900, (_LOAD_SCENARIO, 
 
 def corrupt_only_file(root: Path, pattern: str) -> str:
     """@p root 아래 @p pattern 에 맞는 파일 하나의 가운데 바이트를 뒤집는다. 하나가 아니면 고치지 않고 까닭을 돌려준다 — 직전 세대 사본이 있으면 저장소가 그것으로 되돌아가 거절을 볼 수 없다."""
-    list_file = sorted(path for path in root.rglob(pattern) if path.is_file())
-    if len(list_file) != 1:
-        return f"expected exactly one '{pattern}' file under {root}, found {[path.name for path in list_file]}"
-    data = bytearray(list_file[0].read_bytes())
+    file_list = sorted(path for path in root.rglob(pattern) if path.is_file())
+    if len(file_list) != 1:
+        return f"expected exactly one '{pattern}' file under {root}, found {[path.name for path in file_list]}"
+    data = bytearray(file_list[0].read_bytes())
     if not data:
-        return f"{list_file[0]} is empty"
+        return f"{file_list[0]} is empty"
     data[len(data) // 2] ^= 0xFF
-    list_file[0].write_bytes(data)
+    file_list[0].write_bytes(data)
     return ""
 
 
 def _run_ghost(argument: argparse.Namespace) -> int:
     problems: list[str] = []
-    list_client: list[ChildProcess] = []
+    clients: list[ChildProcess] = []
     with MultiProcessSession("local-store-session", argument.preset, "LocalStoreRun", clean=True, budget_seconds=_GHOST_ITEM.session_seconds) as group:
-        list_exe = group.require("App")
-        if list_exe is None:
+        exes = group.require("App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
         user_data = group.make_shared_user_data()
         for name, scenario in (("record", _RECORD_SCENARIO), ("load", _LOAD_SCENARIO), ("broken", _BROKEN_SCENARIO)):
@@ -523,12 +523,12 @@ def _run_ghost(argument: argparse.Namespace) -> int:
                 if problem:
                     problems.append(problem)
                     break
-            client = group.start_scenario(name, list_exe[0], scenario, environment={ENV_SW_USER_DATA_ROOT: str(user_data)})
-            list_client.append(client)
+            client = group.start_scenario(name, exes[0], scenario, environment={ENV_SW_USER_DATA_ROOT: str(user_data)})
+            clients.append(client)
             client.wait(SESSION_SCENARIO_SECONDS)
             if client.scenario_problems():
                 break  # 앞 실행이 지면 뒤 실행은 볼 파일이 없다
-    return finish_session("local-store-session", [], list_client, problems, "ghost record saved -> loaded by a new process -> one flipped byte refused with a log and no ghost")
+    return finish_session("local-store-session", [], clients, problems, "ghost record saved -> loaded by a new process -> one flipped byte refused with a log and no ghost")
 
 
 class LocalStoreSessionCommand(Command):
@@ -577,8 +577,8 @@ def find_replay_problems(group: MultiProcessSession, server_command: Sequence[st
     cut_path = group.out_dir / "server.cut.swreplay"
     problems: list[str] = []
 
-    def run_server(name: str, list_argument: list[str], expected_code: int, expected_id: str = "", quit_after_id: str = "") -> None:
-        server = group.start(name, [*server_command, *list_argument], stdin=bool(quit_after_id))
+    def run_server(name: str, argument_list: list[str], expected_code: int, expected_id: str = "", quit_after_id: str = "") -> None:
+        server = group.start(name, [*server_command, *argument_list], stdin=bool(quit_after_id))
         if quit_after_id:
             if not server.wait_for_log(quit_after_id, SESSION_SCENARIO_SECONDS):
                 problems.append(f"{name} logged no {quit_after_id} line (log: {server.log})")
@@ -606,10 +606,10 @@ def find_replay_problems(group: MultiProcessSession, server_command: Sequence[st
 
 def _run_replay(preset: str) -> int:
     with MultiProcessSession("replay-session", preset, "ReplayServer", clean=True, budget_seconds=_REPLAY_ITEM.session_seconds) as group:
-        list_exe = group.require("Server")
-        if list_exe is None:
+        exes = group.require("Server")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
-        problems = find_replay_problems(group, list_exe)
+        problems = find_replay_problems(group, exes)
     return report("replay-session", problems, [group.out_dir], "the server recorded, replayed and reported every replay failure in its exit code")
 
 
@@ -666,17 +666,17 @@ class ReceivedRequest:
 class Sink:
     """루프백 수신기가 받은 요청입니다. 수신 스레드가 붙이고 판정이 읽는다. `refuse_crash` 인 동안 `/crash` 를 503 으로 거절한다."""
 
-    list_request: list[ReceivedRequest] = field(default_factory=list)
+    requests: list[ReceivedRequest] = field(default_factory=list)
     refuse_crash: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def add(self, request: ReceivedRequest) -> None:
         with self.lock:
-            self.list_request.append(request)
+            self.requests.append(request)
 
     def find(self, path: str) -> list[ReceivedRequest]:
         with self.lock:
-            return [request for request in self.list_request if request.path == path]
+            return [request for request in self.requests if request.path == path]
 
 
 _MAX_REPORT_BYTES = 256 * 1024 * 1024   # 업로더의 파일당 상한과 같다(Debug 덤프는 공용 상한 64 MB 에 가깝다)
@@ -697,24 +697,24 @@ def _make_handler(sink: Sink) -> type[QuietRequestHandler]:
     return Handler
 
 
-def _find_run_problems(sink: Sink, crash_session: str, list_log_text: list[str]) -> list[str]:
+def _find_run_problems(sink: Sink, crash_session: str, log_texts: list[str]) -> list[str]:
     """받은 요청과 세 로그를 판정한다. 규칙은 파일 머리말을 본다."""
     problems: list[str] = []
-    list_telemetry = sink.find("/telemetry")
-    if not list_telemetry:
+    telemetries = sink.find("/telemetry")
+    if not telemetries:
         problems.append("the sink got no telemetry POST - the uploader was not linked or the spool file was not closed at shutdown")
-    elif not any(b"session.start" in request.body for request in list_telemetry):
+    elif not any(b"session.start" in request.body for request in telemetries):
         problems.append("no telemetry POST carried session.start - consent did not reach the telemetry service")
-    list_crash = sink.find("/crash")
+    crashes = sink.find("/crash")
     for session in (_FAKE_SESSION, crash_session):
-        list_mine = [request for request in list_crash if request.accepted and session.encode("utf-8") in request.body]
-        if len(list_mine) != 1:
-            problems.append(f"the sink accepted {len(list_mine)} crash POST(s) for the queued bundle '{session}' - expected exactly 1")
-        elif b"attachment_crash.txt" not in list_mine[0].body:
+        mines = [request for request in crashes if request.accepted and session.encode("utf-8") in request.body]
+        if len(mines) != 1:
+            problems.append(f"the sink accepted {len(mines)} crash POST(s) for the queued bundle '{session}' - expected exactly 1")
+        elif b"attachment_crash.txt" not in mines[0].body:
             problems.append(f"the crash POST for '{session}' carried no crash.txt")
-    if not any(request.accepted is False and crash_session.encode("utf-8") in request.body for request in list_crash):
+    if not any(request.accepted is False and crash_session.encode("utf-8") in request.body for request in crashes):
         problems.append(f"the crash bundle '{crash_session}' was not tried while the sink refused it")
-    for index, text in enumerate(list_log_text):
+    for index, text in enumerate(log_texts):
         if count_id(text, _TELEMETRY_LINKED_ID) == 0:
             problems.append(f"run {index + 1}: no telemetry link line - TelemetryUploadSubsystem did not take the endpoint")
         problems += problem_lines(f"run {index + 1}", text)
@@ -767,21 +767,21 @@ def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, envir
 
 def _read_manifests(reports_folder: Path) -> dict[str, dict]:
     """묶음 폴더의 매니페스트들(세션 id → 본문)."""
-    list_manifest = [json.loads(path.read_text(encoding="utf-8")) for path in reports_folder.glob("crash_*/manifest.json")]
-    return {manifest[CrashReportManifestKey.session]: manifest for manifest in list_manifest}
+    manifest_list = [json.loads(path.read_text(encoding="utf-8")) for path in reports_folder.glob("crash_*/manifest.json")]
+    return {manifest[CrashReportManifestKey.session]: manifest for manifest in manifest_list}
 
 
 def find_refused_report(before: dict[str, dict], after: dict[str, dict], problems: list[str]) -> str:
     """크래시 뒤 새로 생긴 묶음의 세션 id(없으면 빈 글). 거절당한 묶음이 보낼 줄에 시도 수 1 로 남지 않았으면 @p problems 에 더한다."""
-    list_new = sorted(set(after) - set(before))
-    if len(list_new) != 1:
-        problems.append(f"the run after the crash bundled {len(list_new)} new crash report(s) - expected exactly 1")
+    new_list = sorted(set(after) - set(before))
+    if len(new_list) != 1:
+        problems.append(f"the run after the crash bundled {len(new_list)} new crash report(s) - expected exactly 1")
         return ""
-    manifest = after[list_new[0]]
+    manifest = after[new_list[0]]
     state, attempts = manifest[CrashReportManifestKey.state], manifest[CrashReportManifestKey.attempts]
     if (state, attempts) != ("queued", 1):
-        problems.append(f"the refused crash bundle '{list_new[0]}' is '{state}' after {attempts} attempt(s) - expected 'queued' after 1")
-    return list_new[0]
+        problems.append(f"the refused crash bundle '{new_list[0]}' is '{state}' after {attempts} attempt(s) - expected 'queued' after 1")
+    return new_list[0]
 
 
 def run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str], problems: list[str]) -> Path:
@@ -811,41 +811,41 @@ def run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, c
 def _run_telemetry(argument: argparse.Namespace) -> int:
     run_problems: list[str] = []
     with MultiProcessSession("telemetry-session", argument.preset, "TelemetryLocalRun", clean=True, budget_seconds=_TELEMETRY_ITEM.session_seconds) as group:
-        list_exe = group.require("App")
-        if list_exe is None:
+        exes = group.require("App")
+        if exes is None:
             return int(ExitCode.USAGE_ERROR)
-        app_exe = list_exe[0]
+        app_exe = exes[0]
         # 무인 실행(-unattended)의 사용자 데이터 뿌리 — 네 실행이 한 사용자의 이어진 기동이므로 프로세스마다 새 폴더(기본)가 아니라 하나를 함께 쓴다.
         environment = {ENV_SW_USER_DATA_ROOT: str(group.make_shared_user_data())}
         sink = Sink()
         server = make_server(_make_handler(sink), "127.0.0.1", 0)
         serve_in_background(server)
         port = server.server_address[1]
-        list_log: list[Path] = []
+        logs: list[Path] = []
         bundle: Path | None = None
         crash_session = ""
         crash_log: Path | None = None
         try:
-            list_log.append(run_once(group, app_exe, port, 1, True, environment, run_problems))
-            sent = payloads(read_log(list_log[0]), _CRASH_SENT_ID)
+            logs.append(run_once(group, app_exe, port, 1, True, environment, run_problems))
+            sent = payloads(read_log(logs[0]), _CRASH_SENT_ID)
             if not sent:
-                return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {list_log[0]})")
+                return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {logs[0]})")
             reports_folder = Path(sent[0][CrashReportsSentKey.folder])
             before = _read_manifests(reports_folder)
             crash_log = _run_until_crash(group, app_exe, port, environment, run_problems)
             sink.refuse_crash = True
-            list_log.append(run_once(group, app_exe, port, 2, False, environment, run_problems))
+            logs.append(run_once(group, app_exe, port, 2, False, environment, run_problems))
             sink.refuse_crash = False
             crash_session = find_refused_report(before, _read_manifests(reports_folder), run_problems)
             if not crash_session:
-                return report("telemetry-session", run_problems, [*list_log, crash_log], "")
+                return report("telemetry-session", run_problems, [*logs, crash_log], "")
             bundle = _write_fake_crash_report(reports_folder)
-            list_log.append(run_once(group, app_exe, port, 3, False, environment, run_problems))
+            logs.append(run_once(group, app_exe, port, 3, False, environment, run_problems))
         finally:
             server.shutdown()
             if bundle is not None:
                 shutil.rmtree(bundle, ignore_errors=True)
-    return report("telemetry-session", run_problems + _find_run_problems(sink, crash_session, [read_log(log) for log in list_log]), [*list_log, crash_log],
+    return report("telemetry-session", run_problems + _find_run_problems(sink, crash_session, [read_log(log) for log in logs]), [*logs, crash_log],
                   "telemetry spool file and crash bundles (a real crash kept across a refused upload) reached the loopback sink over HTTP")
 
 

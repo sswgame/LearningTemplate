@@ -105,11 +105,11 @@ class SetupRenderDocTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _extract_with(self, list_file: list[str]) -> contextlib.AbstractContextManager[object]:
+    def _extract_with(self, file_list: list[str]) -> contextlib.AbstractContextManager[object]:
         def extract(_archive: Path, staging: Path) -> None:
             unpacked = staging / Path(ARCHIVE).stem
             unpacked.mkdir(parents=True)
-            for name in list_file:
+            for name in file_list:
                 (unpacked / name).write_bytes(b"")
         return mock.patch.object(toolchain_detect, "extract_archive_safe", extract)
 
@@ -368,11 +368,11 @@ class VcpkgOverlayHashTest(unittest.TestCase):
             source = Path(folder)
             port = source / "ThirdParty/zlib/vcpkg-port/zlib"
             (port / "windows").mkdir(parents=True)
-            list_file = [port / name for name in ("portfile.cmake", "vcpkg.json", "a.patch", "a.diff", "vcpkg-cmake-wrapper.cmake", "usage", "windows/b.diff")]
-            for path in list_file:
+            file_list = [port / name for name in ("portfile.cmake", "vcpkg.json", "a.patch", "a.diff", "vcpkg-cmake-wrapper.cmake", "usage", "windows/b.diff")]
+            for path in file_list:
                 path.write_bytes(b"one\n")
             last = _overlay_hash(source)
-            for path in list_file:
+            for path in file_list:
                 with self.subTest(file=path.name):
                     path.write_bytes(b"two\n")
                     changed = _overlay_hash(source)

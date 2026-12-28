@@ -42,8 +42,8 @@
     }
 
     /** @brief 확장의 명령(package.json `contributes.commands`)을 부릅니다. */
-    function postCommand(commandId, listArgument) {
-        vscodeApi.postMessage({ type: 'command', id: commandId, listArgument });
+    function postCommand(commandId, argumentList) {
+        vscodeApi.postMessage({ type: 'command', id: commandId, argumentList });
     }
 
     /**
@@ -58,9 +58,9 @@
             /** @brief 지금 그린 카탈로그 번호입니다. */
             this._renderedCatalogVersion = -1;
             /** @brief 행 키(`gv:이름|변형` · `arg:이름`) → 행 기록입니다. */
-            this._mapRow = new Map();
+            this._rowMap = new Map();
             /** @brief 행 키 → 미뤄 둔 값 보내기 타이머입니다. */
-            this._mapInputTimer = new Map();
+            this._inputTimerMap = new Map();
             /** @brief 탭 · 필터 · 접힌 묶음입니다. */
             this._uiState = this._restoreUiState();
         }
@@ -154,7 +154,7 @@
         /** @brief 저장된 화면 설정을 읽습니다. 없으면 기본값입니다. */
         _restoreUiState() {
             const saved = vscodeApi.getState();
-            const uiState = { tab: 'globalVariable', search: '', bEnabledOnly: false, listHiddenTag: [], groupBy: 'module', sort: 'nameAscending', listCollapsedGroup: [] };
+            const uiState = { tab: 'globalVariable', search: '', bEnabledOnly: false, hiddenTags: [], groupBy: 'module', sort: 'nameAscending', collapsedGroups: [] };
             if (saved !== null && typeof saved === 'object')
                 Object.assign(uiState, saved);
             return uiState;
@@ -185,7 +185,7 @@
 
         /** @brief 전역 변수 · 인자 · 배타 묶음 행을 처음부터 만듭니다. */
         _renderCatalog() {
-            this._mapRow.clear();
+            this._rowMap.clear();
             this._renderTagChipList();
             this._renderGlobalVariableList();
             this._renderExclusiveGroupList();
@@ -196,28 +196,28 @@
         _renderTagChipList() {
             const container = findElement('tagChipList');
             container.replaceChildren();
-            const listTag = this._catalog.listTag.filter((item) => item.count > 0);
-            findElement('tagFilterLine').classList.toggle('single', listTag.length < 2);
-            for (const tagInfo of listTag) {
+            const tagList = this._catalog.tagList.filter((item) => item.count > 0);
+            findElement('tagFilterLine').classList.toggle('single', tagList.length < 2);
+            for (const tagInfo of tagList) {
                 const chip = createElement('button', 'tag-chip', tagInfo.label);
                 chip.appendChild(createElement('span', 'count', ` ${tagInfo.count}`));
                 chip.title = tagInfo.tag === '' ? '태그 없는 변수' : `태그 ${tagInfo.tag} — 누르면 숨기기 · 보이기`;
-                chip.classList.toggle('on', this._uiState.listHiddenTag.includes(tagInfo.tag) === false);
+                chip.classList.toggle('on', this._uiState.hiddenTags.includes(tagInfo.tag) === false);
                 chip.addEventListener('click', () => {
-                    const bHidden = this._uiState.listHiddenTag.includes(tagInfo.tag);
-                    const listHiddenTag = this._uiState.listHiddenTag.filter((tag) => tag !== tagInfo.tag);
+                    const bHidden = this._uiState.hiddenTags.includes(tagInfo.tag);
+                    const hiddenTags = this._uiState.hiddenTags.filter((tag) => tag !== tagInfo.tag);
                     if (bHidden === false)
-                        listHiddenTag.push(tagInfo.tag);
+                        hiddenTags.push(tagInfo.tag);
                     chip.classList.toggle('on', bHidden);
-                    this._updateUiState({ listHiddenTag });
+                    this._updateUiState({ hiddenTags });
                 });
                 container.appendChild(chip);
             }
         }
 
-        /** @brief 태그의 표시 이름입니다(카탈로그 `listTag`, 없으면 태그 글). */
+        /** @brief 태그의 표시 이름입니다(카탈로그 `tagList`, 없으면 태그 글). */
         _makeTagLabel(tag) {
-            const tagInfo = this._catalog.listTag.find((item) => item.tag === tag);
+            const tagInfo = this._catalog.tagList.find((item) => item.tag === tag);
             if (tagInfo !== undefined)
                 return tagInfo.label;
             return tag === '' ? '일반' : tag;
@@ -229,9 +229,9 @@
             container.replaceChildren();
             const bByTag = this._uiState.groupBy === 'tag';
             const bUngrouped = this._uiState.groupBy === 'none';
-            const mapGroup = new Map();
-            const listGroupOrder = bByTag ? this._catalog.listTag.map((item) => `\u0000tag/${item.tag}`) : [];
-            for (const variable of this._catalog.listGlobalVariable) {
+            const groupMap = new Map();
+            const groupOrders = bByTag ? this._catalog.tagList.map((item) => `\u0000tag/${item.tag}`) : [];
+            for (const variable of this._catalog.globalVariables) {
                 let groupKey;
                 if (bUngrouped)
                     groupKey = '\u0000all';
@@ -239,12 +239,12 @@
                     groupKey = `\u0000tag/${variable.tag}`;
                 else
                     groupKey = variable.variantName === '' ? variable.moduleName : `${variable.moduleName}/${variable.variantName}`;
-                if (mapGroup.has(groupKey) === false)
-                    mapGroup.set(groupKey, []);
-                mapGroup.get(groupKey).push(variable);
+                if (groupMap.has(groupKey) === false)
+                    groupMap.set(groupKey, []);
+                groupMap.get(groupKey).push(variable);
             }
-            const listGroupKey = bByTag ? listGroupOrder.filter((key) => mapGroup.has(key)).concat(Array.from(mapGroup.keys()).filter((key) => listGroupOrder.includes(key) === false)) : Array.from(mapGroup.keys()).sort();
-            for (const groupKey of listGroupKey) {
+            const groupKeys = bByTag ? groupOrders.filter((key) => groupMap.has(key)).concat(Array.from(groupMap.keys()).filter((key) => groupOrders.includes(key) === false)) : Array.from(groupMap.keys()).sort();
+            for (const groupKey of groupKeys) {
                 let groupLabel;
                 if (bUngrouped)
                     groupLabel = '전체';
@@ -253,7 +253,7 @@
                 else
                     groupLabel = this._makeGroupLabel(groupKey);
                 const body = this._appendGroup(container, groupKey, groupLabel);
-                for (const variable of mapGroup.get(groupKey))
+                for (const variable of groupMap.get(groupKey))
                     body.appendChild(this._createEntryRow(`gv:${variable.name}|${variable.variantName}`, 'globalVariable', variable));
             }
             this._appendGroup(container, kUnknownGroupKey, '카탈로그에 없음 (소스에서 사라졌거나 늦게 등록되는 것)');
@@ -263,19 +263,19 @@
         _renderExclusiveGroupList() {
             const container = findElement('exclusiveGroupList');
             container.replaceChildren();
-            for (const group of this._catalog.listExclusiveGroup) {
+            for (const group of this._catalog.exclusiveGroups) {
                 const row = createElement('div', 'exclusive-row');
                 const label = createElement('label', '', group.label);
                 const select = createElement('select', 'input');
                 select.appendChild(new Option(group.defaultLabel === '' ? '(지정 안 함)' : `(지정 안 함 — 기본 ${group.defaultLabel})`, ''));
-                for (const argument of this._catalog.listArgument) {
+                for (const argument of this._catalog.argumentList) {
                     if (argument.group === group.id)
-                        select.appendChild(new Option(`${argument.label}  (${this._makeFlagText(argument.listSpelling[0])})`, argument.name));
+                        select.appendChild(new Option(`${argument.label}  (${this._makeFlagText(argument.spellings[0])})`, argument.name));
                 }
                 select.addEventListener('change', () => postIntent('setExclusiveChoice', { groupId: group.id, name: select.value }));
                 row.append(label, select);
                 container.appendChild(row);
-                this._mapRow.set(`group:${group.id}`, { type: 'group', element: row, select, group });
+                this._rowMap.set(`group:${group.id}`, { type: 'group', element: row, select, group });
             }
         }
 
@@ -284,7 +284,7 @@
             const container = findElement('argumentList');
             container.replaceChildren();
             const body = this._appendGroup(container, '\u0000argument', '인자');
-            for (const argument of this._catalog.listArgument) {
+            for (const argument of this._catalog.argumentList) {
                 if (argument.group === '')
                     body.appendChild(this._createEntryRow(`arg:${argument.name}`, 'argument', argument));
             }
@@ -294,7 +294,7 @@
         /** @brief 접을 수 있는 묶음을 붙이고 그 몸통을 돌려줍니다. */
         _appendGroup(container, groupKey, label) {
             const details = createElement('details', 'group');
-            details.open = this._uiState.listCollapsedGroup.includes(groupKey) === false;
+            details.open = this._uiState.collapsedGroups.includes(groupKey) === false;
             details.dataset.groupKey = groupKey;
             const summary = createElement('summary', '', label);
             summary.appendChild(createElement('span', 'count'));
@@ -302,10 +302,10 @@
             const body = createElement('div', 'group-body');
             details.appendChild(body);
             details.addEventListener('toggle', () => {
-                const listCollapsed = this._uiState.listCollapsedGroup.filter((key) => key !== groupKey);
+                const collapsedList = this._uiState.collapsedGroups.filter((key) => key !== groupKey);
                 if (details.open === false)
-                    listCollapsed.push(groupKey);
-                this._updateUiState({ listCollapsedGroup: listCollapsed });
+                    collapsedList.push(groupKey);
+                this._updateUiState({ collapsedGroups: collapsedList });
             });
             container.appendChild(details);
             return body;
@@ -313,18 +313,18 @@
 
         /** @brief 묶음 키(`모듈` · `모듈/변형`)를 화면 이름으로 바꿉니다. 프로필 `module.labels` 를 씁니다. */
         _makeGroupLabel(groupKey) {
-            const mapLabel = this._state !== null && this._state.profile !== undefined ? this._state.profile.mapModuleLabel : {};
-            const listPart = groupKey.split('/');
-            const moduleLabel = listPart[0] === '' ? '기타' : (mapLabel[listPart[0]] || listPart[0]);
-            return listPart.length > 1 ? `${moduleLabel} · ${listPart[1]}` : moduleLabel;
+            const labelMap = this._state !== null && this._state.profile !== undefined ? this._state.profile.moduleLabelMap : {};
+            const parts = groupKey.split('/');
+            const moduleLabel = parts[0] === '' ? '기타' : (labelMap[parts[0]] || parts[0]);
+            return parts.length > 1 ? `${moduleLabel} · ${parts[1]}` : moduleLabel;
         }
 
         /** @brief 그 항목의 값을 파일에서 고를 수 있는지(프로필 `value_sources`) 묻습니다. */
         _hasValueSource(type, name) {
             if (this._state === null || this._state.profile === undefined)
                 return false;
-            const listName = type === 'globalVariable' ? this._state.profile.listValueSourceGlobalVariable : this._state.profile.listValueSourceArgument;
-            return listName.includes(name);
+            const nameList = type === 'globalVariable' ? this._state.profile.valueSourceGlobalVariables : this._state.profile.valueSourceArguments;
+            return nameList.includes(name);
         }
 
         /** @brief 프로필 명령줄 모양의 플래그 글입니다. */
@@ -347,7 +347,7 @@
             const checkbox = createElement('input');
             checkbox.type = 'checkbox';
             checkbox.title = '체크된 항목만 명령줄에 넘어갑니다 (값을 고치면 자동으로 체크됩니다)';
-            const nameText = type === 'argument' && bUnknown === false ? this._makeFlagText(entry.listSpelling[0]) : entry.name;
+            const nameText = type === 'argument' && bUnknown === false ? this._makeFlagText(entry.spellings[0]) : entry.name;
             const nameElement = createElement('span', 'row-name', nameText);
             nameElement.title = bUnknown ? entry.name : `${entry.name} — ${entry.relativePath}:${entry.lineNumber} 열기`;
             head.append(checkbox, nameElement);
@@ -358,8 +358,8 @@
                     tagBadge.title = this._makeTagLabel(entry.tag);
                     head.appendChild(tagBadge);
                 }
-                if (type === 'argument' && entry.listSpelling.length > 1)
-                    nameElement.title += `\n철자: ${entry.listSpelling.map((spelling) => this._makeFlagText(spelling)).join(' · ')}`;
+                if (type === 'argument' && entry.spellings.length > 1)
+                    nameElement.title += `\n철자: ${entry.spellings.map((spelling) => this._makeFlagText(spelling)).join(' · ')}`;
             }
             row.appendChild(head);
 
@@ -373,13 +373,13 @@
                 const editorRow = createElement('div', 'row-editor');
                 record.editor = this._createValueEditor(entry, bUnknown);
                 const sendValue = () => {
-                    clearTimeout(this._mapInputTimer.get(rowKey));
-                    this._mapInputTimer.delete(rowKey);
+                    clearTimeout(this._inputTimerMap.get(rowKey));
+                    this._inputTimerMap.delete(rowKey);
                     postIntent(intentType, { name: entry.name, value: record.editor.value });
                 };
                 record.editor.addEventListener('input', () => {
-                    clearTimeout(this._mapInputTimer.get(rowKey));
-                    this._mapInputTimer.set(rowKey, setTimeout(sendValue, kInputDelayMs));
+                    clearTimeout(this._inputTimerMap.get(rowKey));
+                    this._inputTimerMap.set(rowKey, setTimeout(sendValue, kInputDelayMs));
                 });
                 record.editor.addEventListener('change', sendValue);
                 editorRow.appendChild(record.editor);
@@ -432,17 +432,17 @@
             record.noteElement = createElement('div', 'row-note');
             record.noteElement.hidden = true;
             row.appendChild(record.noteElement);
-            this._mapRow.set(rowKey, record);
+            this._rowMap.set(rowKey, record);
             return row;
         }
 
         /** @brief 값 종류에 맞는 편집기(bool · enum 은 고르기, 나머지는 글 칸)를 만듭니다. */
         _createValueEditor(entry, bUnknown) {
             const valueType = bUnknown ? 'string' : entry.valueType;
-            if (valueType === 'bool' || (valueType === 'enum' && entry.listEnumerator.length > 0)) {
+            if (valueType === 'bool' || (valueType === 'enum' && entry.enumeratorList.length > 0)) {
                 const select = createElement('select', 'input');
-                const listOption = valueType === 'bool' ? ['true', 'false'] : entry.listEnumerator;
-                for (const optionText of listOption)
+                const optionList = valueType === 'bool' ? ['true', 'false'] : entry.enumeratorList;
+                for (const optionText of optionList)
                     select.appendChild(new Option(optionText, optionText));
                 return select;
             }
@@ -467,11 +467,11 @@
                 return;
             const state = this._state;
             this._syncUnknownRows();
-            const mapIssue = new Map();
-            for (const issue of state.commandLine.listIssue)
-                mapIssue.set(issue.key, issue.message);
+            const issueMap = new Map();
+            for (const issue of state.commandLine.issues)
+                issueMap.set(issue.key, issue.message);
 
-            for (const [rowKey, record] of this._mapRow) {
+            for (const [rowKey, record] of this._rowMap) {
                 if (record.type === 'group') {
                     const choice = state.selection.exclusiveChoice[record.group.id];
                     record.select.value = choice === undefined ? '' : choice;
@@ -483,26 +483,26 @@
                 record.checkbox.checked = bEnabled;
                 record.element.classList.toggle('enabled', bEnabled);
                 const value = selected !== undefined ? selected.value : this._makeInitialValue(record);
-                if (record.editor !== null && isEditing(record.editor) === false && this._mapInputTimer.has(rowKey) === false) {
+                if (record.editor !== null && isEditing(record.editor) === false && this._inputTimerMap.has(rowKey) === false) {
                     if (record.editor.tagName === 'SELECT' && Array.from(record.editor.options).some((option) => option.value === value) === false)
                         record.editor.appendChild(new Option(value, value));
                     record.editor.value = value;
                 }
                 if (record.recentList !== null) {
-                    const listRecent = state.mapRecentValue[`${record.type}:${record.entry.name}`] || [];
-                    const recentSignature = listRecent.join('\n');
+                    const recentEntries = state.recentValueMap[`${record.type}:${record.entry.name}`] || [];
+                    const recentSignature = recentEntries.join('\n');
                     if (record.recentList.dataset.signature !== recentSignature) {
-                        record.recentList.replaceChildren(...listRecent.map((recentValue) => new Option(recentValue, recentValue)));
+                        record.recentList.replaceChildren(...recentEntries.map((recentValue) => new Option(recentValue, recentValue)));
                         record.recentList.dataset.signature = recentSignature;
                     }
                 }
                 const issueKey = record.type === 'globalVariable' ? `gv:${record.entry.name}` : `arg:${record.entry.name}`;
-                const issueText = bEnabled ? mapIssue.get(issueKey) : undefined;
+                const issueText = bEnabled ? issueMap.get(issueKey) : undefined;
                 if (record.editor !== null)
                     record.editor.classList.toggle('invalid', issueText !== undefined);
                 if (record.resetButton !== null)
                     record.resetButton.hidden = selected === undefined || selected.value === record.entry.defaultText;
-                const note = record.type === 'globalVariable' ? state.mapNote[rowKey] : undefined;
+                const note = record.type === 'globalVariable' ? state.noteMap[rowKey] : undefined;
                 this._applyNote(record, issueText, note);
             }
             this._applyHeader();
@@ -517,7 +517,7 @@
         /** @brief 행의 정렬 이름입니다. 인자는 화면에 보이는 철자, 전역 변수는 이름입니다. */
         _makeSortName(record) {
             if (record.type === 'argument' && record.bUnknown === false)
-                return record.entry.listSpelling[0].toLowerCase();
+                return record.entry.spellings[0].toLowerCase();
             return record.entry.name.toLowerCase();
         }
 
@@ -544,31 +544,31 @@
                     return left.entry.relativePath < right.entry.relativePath ? -1 : 1;
                 return left.entry.lineNumber - right.entry.lineNumber;
             };
-            const mapCompare = new Map([
+            const compareMap = new Map([
                 ['nameAscending', compareByName],
                 ['nameDescending', (left, right) => compareByName(right, left)],
                 ['enabledFirst', (left, right) => (Number(isEnabled(right)) - Number(isEnabled(left))) || compareByName(left, right)],
                 ['source', compareBySource],
             ]);
-            const compare = mapCompare.has(sort) ? mapCompare.get(sort) : compareByName;
-            const mapRecordByElement = new Map();
-            for (const record of this._mapRow.values()) {
+            const compare = compareMap.has(sort) ? compareMap.get(sort) : compareByName;
+            const recordByElement = new Map();
+            for (const record of this._rowMap.values()) {
                 if (record.type !== 'group')
-                    mapRecordByElement.set(record.element, record);
+                    recordByElement.set(record.element, record);
             }
             for (const body of document.querySelectorAll('.group-body')) {
                 if (bForce === false && body.contains(document.activeElement))
                     continue;
-                const listRecord = [];
+                const records = [];
                 for (const element of body.children) {
-                    if (mapRecordByElement.has(element))
-                        listRecord.push(mapRecordByElement.get(element));
+                    if (recordByElement.has(element))
+                        records.push(recordByElement.get(element));
                 }
-                const listSorted = listRecord.slice().sort(compare);
-                const bSameOrder = listSorted.every((record, index) => record === listRecord[index]);
+                const sortedList = records.slice().sort(compare);
+                const bSameOrder = sortedList.every((record, index) => record === records[index]);
                 if (bSameOrder)
                     continue;
-                for (const record of listSorted)
+                for (const record of sortedList)
                     body.appendChild(record.element);
             }
         }
@@ -580,8 +580,8 @@
                 return '';
             if (entry.valueType === 'bool')
                 return ['1', 'true', 'yes', 'on'].includes(String(entry.defaultText).toLowerCase()) ? 'false' : 'true';
-            if (entry.valueType === 'enum' && entry.listEnumerator.length > 0 && entry.listEnumerator.includes(entry.defaultText) === false)
-                return entry.listEnumerator[0];
+            if (entry.valueType === 'enum' && entry.enumeratorList.length > 0 && entry.enumeratorList.includes(entry.defaultText) === false)
+                return entry.enumeratorList[0];
             return entry.defaultText;
         }
 
@@ -604,24 +604,24 @@
 
         /** @brief 카탈로그에 없는 선택 항목의 행을 맞춥니다(더하고 · 지운다). */
         _syncUnknownRows() {
-            const listSpec = [
-                { type: 'globalVariable', listName: this._state.listUnknownGlobalVariable, prefix: 'gv:', suffix: '|', groupKey: kUnknownGroupKey },
-                { type: 'argument', listName: this._state.listUnknownArgument, prefix: 'arg:', suffix: '', groupKey: `${kUnknownGroupKey}/argument` },
+            const specs = [
+                { type: 'globalVariable', nameList: this._state.unknownGlobalVariables, prefix: 'gv:', suffix: '|', groupKey: kUnknownGroupKey },
+                { type: 'argument', nameList: this._state.unknownArguments, prefix: 'arg:', suffix: '', groupKey: `${kUnknownGroupKey}/argument` },
             ];
-            for (const spec of listSpec) {
+            for (const spec of specs) {
                 const groupBody = document.querySelector(`details[data-group-key="${CSS.escape(spec.groupKey)}"] .group-body`);
                 if (groupBody === null)
                     continue;
-                const uniqueWanted = new Set(spec.listName.map((name) => `${spec.prefix}${name}${spec.suffix}`));
-                for (const [rowKey, record] of Array.from(this._mapRow)) {
-                    if (record.bUnknown && record.type === spec.type && uniqueWanted.has(rowKey) === false) {
+                const wantedSet = new Set(spec.nameList.map((name) => `${spec.prefix}${name}${spec.suffix}`));
+                for (const [rowKey, record] of Array.from(this._rowMap)) {
+                    if (record.bUnknown && record.type === spec.type && wantedSet.has(rowKey) === false) {
                         record.element.remove();
-                        this._mapRow.delete(rowKey);
+                        this._rowMap.delete(rowKey);
                     }
                 }
-                for (const name of spec.listName) {
+                for (const name of spec.nameList) {
                     const rowKey = `${spec.prefix}${name}${spec.suffix}`;
-                    if (this._mapRow.has(rowKey) === false)
+                    if (this._rowMap.has(rowKey) === false)
                         groupBody.appendChild(this._createEntryRow(rowKey, spec.type, { name, bUnknown: true }));
                 }
             }
@@ -632,39 +632,39 @@
             const state = this._state;
             const contextLine = findElement('contextLine');
             contextLine.replaceChildren();
-            const listPill = [];
+            const pills = [];
             if (state.profile.name !== '')
-                listPill.push({ text: state.profile.name, bMuted: true });
+                pills.push({ text: state.profile.name, bMuted: true });
             if (state.context.presetName !== '')
-                listPill.push({ text: state.context.presetName, bMuted: false });
-            for (const text of state.profile.listStatusText)
-                listPill.push({ text, bMuted: false });
+                pills.push({ text: state.context.presetName, bMuted: false });
+            for (const text of state.profile.statusTexts)
+                pills.push({ text, bMuted: false });
             if (state.context.launchTargetName !== '')
-                listPill.push({ text: `대상 ${state.context.launchTargetName}`, bMuted: false });
+                pills.push({ text: `대상 ${state.context.launchTargetName}`, bMuted: false });
             if (state.context.bCmakeToolsAvailable && state.context.bKnown === false)
-                listPill.push({ text: '빌드 문맥 모름 — 구성(configure) 전', bMuted: true });
-            for (const pill of listPill)
+                pills.push({ text: '빌드 문맥 모름 — 구성(configure) 전', bMuted: true });
+            for (const pill of pills)
                 contextLine.appendChild(createElement('span', pill.bMuted ? 'pill muted' : 'pill', pill.text));
 
             const bannerList = findElement('bannerList');
             bannerList.replaceChildren();
-            for (const banner of state.listBanner)
+            for (const banner of state.banners)
                 bannerList.appendChild(createElement('div', `banner ${banner.level}`, banner.text));
 
             const body = findElement('commandLineBody');
             body.replaceChildren();
-            for (const text of state.commandLine.listArgument)
+            for (const text of state.commandLine.argumentList)
                 body.appendChild(createElement('span', 'token', text));
-            for (const item of state.commandLine.listEnvironment)
+            for (const item of state.commandLine.environments)
                 body.appendChild(createElement('span', 'token', `${item.name}=${item.value}`)).title = '환경 변수';
-            if (state.commandLine.listArgument.length === 0 && state.commandLine.listEnvironment.length === 0)
+            if (state.commandLine.argumentList.length === 0 && state.commandLine.environments.length === 0)
                 body.appendChild(createElement('span', 'empty', '넘길 인자가 없습니다'));
-            findElement('commandLineCount').textContent = `명령줄 ${state.commandLine.listArgument.length}개` + (state.commandLine.listEnvironment.length > 0 ? ` · 환경 ${state.commandLine.listEnvironment.length}개` : '');
+            findElement('commandLineCount').textContent = `명령줄 ${state.commandLine.argumentList.length}개` + (state.commandLine.environments.length > 0 ? ` · 환경 ${state.commandLine.environments.length}개` : '');
             body.title = state.commandLine.shellText;
 
             const issueList = findElement('issueList');
             issueList.replaceChildren();
-            for (const issue of state.commandLine.listIssue)
+            for (const issue of state.commandLine.issues)
                 issueList.appendChild(createElement('div', 'note error', `${issue.message} — 넣지 않음`));
             findElement('powerShellNote').hidden = state.bPowerShellSplit === false;
 
@@ -675,11 +675,11 @@
         /** @brief 카탈로그가 비었을 때 왜 비었는지 보입니다. */
         _applyEmptyStates() {
             const state = this._state;
-            const listPage = [
-                { id: 'globalVariableList', count: this._catalog.listGlobalVariable.length, what: '전역 변수' },
-                { id: 'argumentList', count: this._catalog.listArgument.length, what: '인자' },
+            const pages = [
+                { id: 'globalVariableList', count: this._catalog.globalVariables.length, what: '전역 변수' },
+                { id: 'argumentList', count: this._catalog.argumentList.length, what: '인자' },
             ];
-            for (const page of listPage) {
+            for (const page of pages) {
                 const container = findElement(page.id);
                 let emptyElement = container.querySelector(':scope > .empty-state');
                 if (page.count > 0 || state.bInitialized === false) {
@@ -703,16 +703,16 @@
                 return;
             const searchText = this._uiState.search.trim().toLowerCase();
             const selection = this._state.selection;
-            for (const record of this._mapRow.values()) {
+            for (const record of this._rowMap.values()) {
                 if (record.type === 'group')
                     continue;
                 const entry = record.entry;
                 const selectionMap = record.type === 'globalVariable' ? selection.globalVariable : selection.argument;
                 const bEnabled = selectionMap[entry.name] !== undefined && selectionMap[entry.name].bEnabled;
-                const haystack = `${entry.name} ${record.bUnknown ? '' : `${entry.description} ${(entry.listSpelling || []).join(' ')}`}`.toLowerCase();
+                const haystack = `${entry.name} ${record.bUnknown ? '' : `${entry.description} ${(entry.spellings || []).join(' ')}`}`.toLowerCase();
                 const bSearchMiss = searchText !== '' && haystack.includes(searchText) === false;
                 // 켜 둔 항목은 분류 필터로 숨기지 않는다 — 넘기고 있는 것이 보이지 않으면 안 된다.
-                const bTagHidden = record.type === 'globalVariable' && record.bUnknown === false && this._uiState.listHiddenTag.includes(entry.tag);
+                const bTagHidden = record.type === 'globalVariable' && record.bUnknown === false && this._uiState.hiddenTags.includes(entry.tag);
                 const bHidden = (record.bHiddenByContext === true && bEnabled === false)
                     || bSearchMiss
                     || (this._uiState.bEnabledOnly && bEnabled === false)
@@ -720,19 +720,19 @@
                 record.element.hidden = bHidden;
             }
             for (const details of document.querySelectorAll('details.group')) {
-                const listRow = Array.from(details.querySelectorAll('.row'));
-                const visibleCount = listRow.filter((row) => row.hidden === false).length;
-                const enabledCount = listRow.filter((row) => row.classList.contains('enabled')).length;
+                const rows = Array.from(details.querySelectorAll('.row'));
+                const visibleCount = rows.filter((row) => row.hidden === false).length;
+                const enabledCount = rows.filter((row) => row.classList.contains('enabled')).length;
                 details.hidden = visibleCount === 0;
-                details.querySelector('summary .count').textContent = `  체크 ${enabledCount} / ${listRow.length}`;
+                details.querySelector('summary .count').textContent = `  체크 ${enabledCount} / ${rows.length}`;
             }
             const countEnabled = (map) => Object.values(map).filter((item) => item.bEnabled).length;
             findElement('globalVariableCount').textContent = String(countEnabled(selection.globalVariable) || '');
             const choiceCount = Object.keys(selection.exclusiveChoice).length;
             findElement('argumentCount').textContent = String(countEnabled(selection.argument) + choiceCount || '');
-            const customCount = selection.listCustomArgument.filter((item) => item.bEnabled).length + selection.listEnvironment.filter((item) => item.bEnabled).length;
+            const customCount = selection.customArguments.filter((item) => item.bEnabled).length + selection.environments.filter((item) => item.bEnabled).length;
             findElement('customCount').textContent = String(customCount || '');
-            findElement('presetCount').textContent = String(this._state.listPreset.length || '');
+            findElement('presetCount').textContent = String(this._state.presetList.length || '');
         }
 
         // ------------------------------------------------------------------
@@ -741,27 +741,27 @@
 
         /**
          * @brief 목록을 맞춥니다. 줄 수가 같으면 포커스 없는 칸의 값만 고치고, 다르면 다시 만듭니다.
-         * @param makeRow `(item, index) → { element, listInput: [{ input, field }], checkbox }` 입니다.
+         * @param makeRow `(item, index) → { element, inputs: [{ input, field }], checkbox }` 입니다.
          */
-        _syncList(container, listItem, makeRow) {
-            const listRecord = Array.isArray(container._listRecord) ? container._listRecord : null;
-            if (listRecord === null || listRecord.length !== listItem.length) {
+        _syncList(container, itemList, makeRow) {
+            const records = Array.isArray(container._records) ? container._records : null;
+            if (records === null || records.length !== itemList.length) {
                 container.replaceChildren();
-                container._listRecord = [];
-                for (let index = 0; index < listItem.length; index += 1) {
-                    const record = makeRow(listItem[index], index);
+                container._records = [];
+                for (let index = 0; index < itemList.length; index += 1) {
+                    const record = makeRow(itemList[index], index);
                     container.appendChild(record.element);
-                    container._listRecord.push(record);
+                    container._records.push(record);
                 }
-                if (listItem.length === 0)
+                if (itemList.length === 0)
                     container.appendChild(createElement('div', 'hint', '(없음)'));
                 return;
             }
-            for (let index = 0; index < listItem.length; index += 1) {
-                const record = container._listRecord[index];
-                const item = listItem[index];
+            for (let index = 0; index < itemList.length; index += 1) {
+                const record = container._records[index];
+                const item = itemList[index];
                 record.checkbox.checked = item.bEnabled;
-                for (const binding of record.listInput) {
+                for (const binding of record.inputs) {
                     if (isEditing(binding.input) === false)
                         binding.input.value = item[binding.field];
                 }
@@ -770,9 +770,9 @@
 
         /** @brief 사용자 인자 목록입니다. */
         _syncCustomList() {
-            const listItem = this._state.selection.listCustomArgument;
+            const itemList = this._state.selection.customArguments;
             const container = findElement('customList');
-            this._syncList(container, listItem, (item, index) => {
+            this._syncList(container, itemList, (item, index) => {
                 const element = createElement('div', 'list-row');
                 const checkbox = createElement('input');
                 checkbox.type = 'checkbox';
@@ -786,15 +786,15 @@
                 input.addEventListener('change', () => postIntent('setCustomArgument', { index, text: input.value }));
                 removeButton.addEventListener('click', () => postIntent('removeCustomArgument', { index }));
                 element.append(checkbox, input, removeButton);
-                return { element, checkbox, listInput: [{ input, field: 'text' }] };
+                return { element, checkbox, inputs: [{ input, field: 'text' }] };
             });
         }
 
         /** @brief 환경 변수 목록입니다. */
         _syncEnvironmentList() {
-            const listItem = this._state.selection.listEnvironment;
+            const itemList = this._state.selection.environments;
             const container = findElement('environmentList');
-            this._syncList(container, listItem, (item, index) => {
+            this._syncList(container, itemList, (item, index) => {
                 const element = createElement('div', 'list-row');
                 const checkbox = createElement('input');
                 checkbox.type = 'checkbox';
@@ -810,7 +810,7 @@
                 valueInput.addEventListener('change', () => postIntent('setEnvironment', { index, value: valueInput.value }));
                 removeButton.addEventListener('click', () => postIntent('removeEnvironment', { index }));
                 element.append(checkbox, nameInput, valueInput, removeButton);
-                return { element, checkbox, listInput: [{ input: nameInput, field: 'name' }, { input: valueInput, field: 'value' }] };
+                return { element, checkbox, inputs: [{ input: nameInput, field: 'name' }, { input: valueInput, field: 'value' }] };
             });
         }
 
@@ -818,11 +818,11 @@
         _syncPresetList() {
             const container = findElement('presetList');
             container.replaceChildren();
-            if (this._state.listPreset.length === 0) {
+            if (this._state.presetList.length === 0) {
                 container.appendChild(createElement('div', 'hint', '(저장된 프리셋 없음)'));
                 return;
             }
-            for (const preset of this._state.listPreset) {
+            for (const preset of this._state.presetList) {
                 const row = createElement('div', 'preset-row');
                 const head = createElement('div', 'preset-head');
                 const name = createElement('span', 'preset-name', preset.name);

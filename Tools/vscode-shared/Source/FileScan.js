@@ -24,20 +24,20 @@ async function ignoreMissing(promise) {
 
 /** @brief @p folderPath 아래에서 이름이 @p namePattern 에 맞는 파일들입니다. 훑는 사이 없어진 폴더는 비었다고 봅니다. */
 async function collectFiles(root, folderPath, namePattern) {   // readdir 의 recursive 는 VS Code 1.85 의 Node(18.15)에 없다
-    const listEntry = await ignoreMissing(fs.promises.readdir(path.join(root, folderPath), { withFileTypes: true })) || [];
-    const listNested = await Promise.all(listEntry.map((entry) => {
+    const entryList = await ignoreMissing(fs.promises.readdir(path.join(root, folderPath), { withFileTypes: true })) || [];
+    const nestedList = await Promise.all(entryList.map((entry) => {
         const entryPath = `${folderPath}/${entry.name}`;
         if (entry.isDirectory())
             return collectFiles(root, entryPath, namePattern);
         return namePattern.test(entry.name) ? [entryPath] : [];
     }));
-    return listNested.flat();
+    return nestedList.flat();
 }
 
 /** @brief 파일마다 @p handle( 경로, 글 )을 부릅니다. 없는 파일의 글은 null 입니다. */
-async function readFiles(root, listPath, handle) {
-    for (let begin = 0; begin < listPath.length; begin += kReadBatchSize) {
-        await Promise.all(listPath.slice(begin, begin + kReadBatchSize).map(async (filePath) => {
+async function readFiles(root, paths, handle) {
+    for (let begin = 0; begin < paths.length; begin += kReadBatchSize) {
+        await Promise.all(paths.slice(begin, begin + kReadBatchSize).map(async (filePath) => {
             handle(filePath, await ignoreMissing(fs.promises.readFile(path.join(root, filePath), 'utf8')));
         }));
     }

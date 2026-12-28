@@ -10,8 +10,8 @@ const test = require('node:test');
 
 const { collectIndentRanges } = require('../Source/IndentFolding');
 
-function indentRanges(listLine, tabSize = 4) {
-    return collectIndentRanges(listLine.join('\n'), tabSize).map((range) => [range.start, range.end]);
+function indentRanges(lineList, tabSize = 4) {
+    return collectIndentRanges(lineList.join('\n'), tabSize).map((range) => [range.start, range.end]);
 }
 
 test('a brace block folds from its header to the last indented line', () => {

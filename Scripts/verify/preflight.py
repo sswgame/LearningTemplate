@@ -103,7 +103,7 @@ def stop_interruptible_stages(root: Path) -> list[str]:
     Release 를 짓거나 그 App 을 띄우기 전에 부른다(묶음 검증 · merge-branch). 그 단계가 `Bin/` 의 실행 파일을 쥐고 있으면 링크가 막히고, GPU 를 다투면 시간 판정이 흔들린다.
     표지는 돌고 있지 않아도 만들고 지우지 않는다. 방금 떠서 아직 잠금을 못 잡은 프로세스도 보고 물러나며, 다음에 그 단계를 띄우는 실행이 지운다(`BackgroundStage.stop_request`).
     """
-    list_stuck: list[str] = []
+    stuck_list: list[str] = []
     for stage in _list_background_stages():
         if stage.stop_time_limit is None:
             continue
@@ -111,8 +111,8 @@ def stop_interruptible_stages(root: Path) -> list[str]:
         request.parent.mkdir(parents=True, exist_ok=True)
         request.touch()
         if not wait_until(lambda: _is_unlocked(root / stage.lock), read_script_time_limit(stage.stop_time_limit), poll_seconds=STOP_POLL_SECONDS):
-            list_stuck.append(stage.name)
-    return list_stuck
+            stuck_list.append(stage.name)
+    return stuck_list
 
 
 def report_last_background(shell: StageContext) -> None:
@@ -134,24 +134,24 @@ class PreflightCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.prog = "bash Scripts/verify/preflight.sh"
         parser.allow_abbrev = False
-        list_stage = list_stages()
-        parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
-        list_name = list_start_names(list_stage)
-        on_request = " · ".join(stage.name for stage in list_stage if stage.is_on_request)
-        parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help=f"앞 단계를 건너뛰고 이 단계부터({on_request} 는 여기나 --until 로 고를 때만 돈다)")
-        parser.add_argument("--until", choices=[stage.name for stage in list_stage if not isinstance(stage, BackgroundStage) and not stage.needs_linux],
+        stage_list = list_stages()
+        parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in stage_list)
+        name_list = list_start_names(stage_list)
+        on_request = " · ".join(stage.name for stage in stage_list if stage.is_on_request)
+        parser.add_argument("--from", dest="start", choices=name_list, default=name_list[0], help=f"앞 단계를 건너뛰고 이 단계부터({on_request} 는 여기나 --until 로 고를 때만 돈다)")
+        parser.add_argument("--until", choices=[stage.name for stage in stage_list if not isinstance(stage, BackgroundStage) and not stage.needs_linux],
                             help="이 단계까지만 돌고 멈춘다(끝 줄 UNTIL_OK=<sha>). push 표지 · WINDOWS_OK 를 남기지 않아 push 할 수 없다 — 병합 담당이 빌드부터 changed 까지만 볼 때 쓴다")
         parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="테스트를 하나씩 돌리며 창을 화면에 띄운다(창만 띄우는 것은 Verify.json `_showWindows` — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
-        list_background = _list_background_stages()
-        sub = parser.add_subparsers(dest="mode", metavar=" | ".join(["startup-check", "shipping-check", *(stage.name for stage in list_background)]))
+        backgrounds = _list_background_stages()
+        sub = parser.add_subparsers(dest="mode", metavar=" | ".join(["startup-check", "shipping-check", *(stage.name for stage in backgrounds)]))
         sub.add_parser("startup-check", help="지어 둔 Ninja-Release App 을 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다(시한 TimeLimits.json _appStartupSeconds, build 단계 · merge-branch 가 부른다)")
         shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
         shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
-        for stage in list_background:   # 떼어 띄우는 단계마다 그 단계 하나만 도는 하위 명령(`BackgroundStage.make_command` 이 부르는 꼴)
+        for stage in backgrounds:   # 떼어 띄우는 단계마다 그 단계 하나만 도는 하위 명령(`BackgroundStage.make_command` 이 부르는 꼴)
             detached = sub.add_parser(stage.name, help=f"{stage.title} 하나만 돌고 결과를 제 로그 끝 줄({stage.result_prefix}) · 통과 기록 {stage.record} 에만 남긴다(묶음 검증이 떼어 띄운다)")
             detached.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
 
@@ -198,17 +198,17 @@ class PreflightCommand(Command):
         if args.show:
             ctest_jobs = 1
         sha = read_head_commit(root)
-        list_change = list_tree_changes(root)
-        if list_change and not args.dry_run:
-            print("작업 트리가 깨끗하지 않다 — 커밋한 뒤 돌린다(검증한 SHA 와 트리가 달라진다):", *list_change[:MAX_TREE_LINES], sep="\n")
+        changes = list_tree_changes(root)
+        if changes and not args.dry_run:
+            print("작업 트리가 깨끗하지 않다 — 커밋한 뒤 돌린다(검증한 SHA 와 트리가 달라진다):", *changes[:MAX_TREE_LINES], sep="\n")
             return ExitCode.USAGE_ERROR
-        if list_change:
+        if changes:
             print("[dry] 작업 트리가 깨끗하지 않다 — 실제 실행은 여기서 멈춘다", flush=True)
         if not args.dry_run:
             install_pre_commit_hook(root)
-            list_stuck = stop_interruptible_stages(root)
-            if list_stuck:
-                print(f"앞 실행이 떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+            stuck_list = stop_interruptible_stages(root)
+            if stuck_list:
+                print(f"앞 실행이 떼어 띄운 {' · '.join(stuck_list)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
                 return ExitCode.USAGE_ERROR
 
         shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full, args.until), "")
@@ -220,16 +220,16 @@ class PreflightCommand(Command):
         if not shell.run_record_command("find-git-locks"):
             shell.write_line("git 잠금 파일이 남아 있다(위 줄) - 도는 git 이 없으면 py -3 -m Scripts find-git-locks --remove")
         # 격리 표의 테스트를 ctest -E 로 뺀다. 만료가 지났거나 칸이 빠진 표는 검증 실패다(격리가 말없이 늘어지지 않게).
-        list_quarantine, list_problem = read_quarantine(root, datetime.date.today())
-        if list_problem:
-            for problem in list_problem:
+        quarantines, problem_list = read_quarantine(root, datetime.date.today())
+        if problem_list:
+            for problem in problem_list:
                 shell.write_line(f"  - {problem}")
             if not args.dry_run:   # 실행기(PreflightRun)가 요약을 비우기 전에 멈추므로 여기서 비우고 적는다
                 reset_failures(root)
-                shell.record_failures(VerifyFailure.from_quarantine_problems("quarantine", list_problem))
+                shell.record_failures(VerifyFailure.from_quarantine_problems("quarantine", problem_list))
             shell.write_line(make_windows_failure("quarantine table", sha))
             return ExitCode.FAILURE
-        shell.quarantine_exclude = make_ctest_exclude(list_quarantine)
+        shell.quarantine_exclude = make_ctest_exclude(quarantines)
         if shell.quarantine_exclude:
             shell.write_line(f"격리로 뺀다: {shell.quarantine_exclude}")
         return PreflightRun(shell, list_stages()).run()

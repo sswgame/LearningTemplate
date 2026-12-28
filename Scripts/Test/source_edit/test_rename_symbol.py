@@ -46,11 +46,11 @@ from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 # - 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
 # - 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
 # ------------------------------------------------------------------------------
-def _run_rename(root: Path, list_argument: list[str]) -> int:
+def _run_rename(root: Path, argument_list: list[str]) -> int:
     """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
     with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
             mock.patch.object(toolchain_detect, "find_windows_sdk_path", return_value=("", "")):
-        return int(rename_symbol.RenameSymbolCommand.main(list_argument))
+        return int(rename_symbol.RenameSymbolCommand.main(argument_list))
 
 
 class RenameRuleTest(unittest.TestCase):
@@ -210,9 +210,9 @@ class RenameSymbolTest(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")
 
-    def write_pairs(self, list_pair: list[dict]) -> str:
+    def write_pairs(self, pair_list: list[dict]) -> str:
         path = Path(self._pairs_folder.name) / "pairs.json"
-        path.write_text(json.dumps(list_pair), encoding="utf-8")
+        path.write_text(json.dumps(pair_list), encoding="utf-8")
         return str(path)
 
     # ── 한 쌍 도구에서 온 규칙 ──
@@ -578,15 +578,15 @@ class RenameSymbolTest(unittest.TestCase):
 class TextReaderTest(unittest.TestCase):
     """이름을 글로 읽는 자리(`text_readers.py`). 사례마다 개명 뒤 빌드 · 테스트에서야 드러난 것이다."""
 
-    def _find(self, map_text: dict[str, str]) -> list[str]:
+    def _find(self, text_map: dict[str, str]) -> list[str]:
         schema = read_schema({"Source/Entry.h": "#define PROPERTY( ... )\nREFLECT()\nstruct Entry\n{\n    PROPERTY()\n    string _type;\n    PROPERTY()\n    vector<Entry> _providers;\n};\n"})
-        return find_text_reader_problems(schema, map_text)
+        return find_text_reader_problems(schema, text_map)
 
     def test_localization_rule_must_hit_data(self) -> None:
         """34228342b47: 데이터의 속성은 `choiceList` 인데 현지화 규칙은 `choices` 를 가리켰다."""
         project = '<LocalizationProject>\n<assetRules><rule files=".rules.xml" attribute="{}"><elements><item>Rule</item></elements></rule></assetRules>\n</LocalizationProject>'
-        data = {"Content/hub.rules.xml": '<Rules><Rule choices="a, b"/></Rules>'}
-        assert self._find({"Content/hub.locproject.xml": project.format("choices"), **data}) == []
+        data = {"Content/hub.rules.xml": '<Rules><Rule choiceList="a, b"/></Rules>'}   # keep-old-name
+        assert self._find({"Content/hub.locproject.xml": project.format("choiceList"), **data}) == []   # keep-old-name
         problem, = self._find({"Content/hub.locproject.xml": project.format("choices"), **data})
         assert problem.startswith("Content/hub.locproject.xml:2: ") and "<Rule> choices" in problem, problem
 
@@ -606,8 +606,8 @@ class TextReaderTest(unittest.TestCase):
         data = {"Source/Packs.h": "constexpr const utf8* kSharedPacks[] = {};\n", "Content/a.xml": "<a><_permutations/></a>"}
         script = "const kOwn = 1;\nconst match = /\\b%s\\[\\]/.exec(text);\nif (element.name === '%s') use(kOwn, this._timer, '_timer');\n"
         assert self._find({"Tools/a/Source/A.js": script % ("kSharedPacks", "_permutations"), **data}) == []
-        list_problem = self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listpermutation"), **data})
-        assert len(list_problem) == 2 and "kArrSharedPack" in list_problem[0] and "_listpermutation" in list_problem[1], list_problem
+        problem_list = self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listpermutation"), **data})
+        assert len(problem_list) == 2 and "kArrSharedPack" in problem_list[0] and "_listpermutation" in problem_list[1], problem_list
 
     def test_source_settings_keys_have_a_field(self) -> None:
         """01b6575f1a6: 칸은 `_type` 이 됐는데 `Source/` 의 영수증 제공자 파일 키는 `"kind"` 로 남았다. 객체 값의 키는 맵 열쇠다."""

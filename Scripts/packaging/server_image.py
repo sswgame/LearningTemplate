@@ -153,13 +153,13 @@ def _run_config_check(package_dir: Path, config_path: Path) -> None:
 def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: str, unit_text: str) -> None:
     """@p config_path 와 옆 `.online.json`(있으면 — `_bOnlineServices` 서버는 그것 없이 기동하지 못한다)을 함께 묶는다."""
     require_game_name(game)
-    list_config = [(config_path, f"{game}.json")]
+    configs = [(config_path, f"{game}.json")]
     online_path = config_path.with_suffix(".online.json")
     if online_path.is_file():
-        list_config.append((online_path, f"{game}.online.json"))
-    for path, _ in list_config:
+        configs.append((online_path, f"{game}.online.json"))
+    for path, _ in configs:
         require_standalone_config(path)
-    map_text = {
+    text_map = {
         UNIT_ROOT / f"swserver-{game}.service": unit_text,
         USER_FRAGMENT_ROOT / f"{SERVICE_USER}.conf": _make_service_user_text(),
         FOLDER_FRAGMENT_ROOT / f"swserver-{game}.conf": _make_writable_folder_text(game),
@@ -178,9 +178,9 @@ def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: st
                     info.mode = 0o755 if info.name == executable_arcname else 0o644
                 return info
             archive.add(package_dir, arcname=install_arcname, filter=set_mode)
-            for path, name in list_config:
+            for path, name in configs:
                 archive.add(path, arcname=str((CONFIG_ROOT / name).relative_to("/")), filter=set_mode)
-            for index, (path, text) in enumerate(map_text.items()):
+            for index, (path, text) in enumerate(text_map.items()):
                 text_file = Path(folder) / str(index)
                 text_file.write_text(text, encoding="utf-8", newline="\n")
                 archive.add(text_file, arcname=str(path.relative_to("/")), filter=set_mode)

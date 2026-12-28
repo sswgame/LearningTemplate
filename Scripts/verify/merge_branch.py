@@ -68,42 +68,42 @@ def _is_line_head(line: str, words: str) -> bool:
 
 def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> tuple[list[str], list[str]]:
     """(남은 줄, 알림). `base_text` · `head_text` 는 기준과 HEAD 의 NEXT 글이다."""
-    list_base = _list_items(base_text)
-    set_head = set(_list_items(head_text))
-    list_remaining: list[str] = []
-    list_warning: list[str] = []
+    bases = _list_items(base_text)
+    head_set = set(_list_items(head_text))
+    remaining_list: list[str] = []
+    warnings: list[str] = []
     for words in dict.fromkeys(match for message in messages for match in DONE_LINE.findall(message)):
-        list_match = [line for line in list_base if _is_line_head(line, words)]
-        if not list_match:
+        matches = [line for line in bases if _is_line_head(line, words)]
+        if not matches:
             # 기준 뒤에 더한 줄을 같은 묶음에서 끝낸 경우 — 기준 문서에는 없고 HEAD 에만 있다(2026-11-28 0.2 여섯 줄이 이렇게 남았다).
-            list_match = [line for line in set_head if _is_line_head(line, words)]
-        if len(list_match) != 1:
-            list_warning.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(list_match)} 개에 맞는다 — 손으로 본다")
-        elif list_match[0] in set_head:
-            list_remaining.append(list_match[0])
-    return list_remaining, list_warning
+            matches = [line for line in head_set if _is_line_head(line, words)]
+        if len(matches) != 1:
+            warnings.append(f"'NEXT: {words} 끝' 이 기준 문서의 줄 {len(matches)} 개에 맞는다 — 손으로 본다")
+        elif matches[0] in head_set:
+            remaining_list.append(matches[0])
+    return remaining_list, warnings
 
 
-def keep_written_lines(list_remaining: list[str], commits: list[tuple[str, str]], read_next: Callable[[str], str]) -> list[str]:
+def keep_written_lines(remaining_list: list[str], commits: list[tuple[str, str]], read_next: Callable[[str], str]) -> list[str]:
     """꼬리말을 적은 커밋의 NEXT 에 이미 있던 줄만 남긴다. `commits` 는 (sha, 메시지), `read_next` 는 sha → 그 커밋의 NEXT 글이다.
 
     커밋 뒤에 적은 줄은 그 커밋이 끝낸 줄이 아니다. 첫 낱말만 같은 새 줄이 옛 꼬리말에 걸렸다(2026-12-27 `NEXT: 서버 끝`).
     """
-    return [line for line in list_remaining
+    return [line for line in remaining_list
             if any(line in _list_items(read_next(sha)) for sha, message in commits
                    if any(_is_line_head(line, words) for words in DONE_LINE.findall(message)))]
 
 
-def remove_lines(head_text: str, list_remove: list[str]) -> str:
-    """HEAD 의 NEXT 글에서 `list_remove` 줄(글자까지 같은 것)을 한 번씩 뺀다."""
-    list_left = list(list_remove)
-    list_kept: list[str] = []
+def remove_lines(head_text: str, removes: list[str]) -> str:
+    """HEAD 의 NEXT 글에서 `removes` 줄(글자까지 같은 것)을 한 번씩 뺀다."""
+    left_list = list(removes)
+    kept_list: list[str] = []
     for line in head_text.splitlines(keepends=True):
-        if line.rstrip() in list_left:
-            list_left.remove(line.rstrip())
+        if line.rstrip() in left_list:
+            left_list.remove(line.rstrip())
             continue
-        list_kept.append(line)
-    return "".join(list_kept)
+        kept_list.append(line)
+    return "".join(kept_list)
 
 
 def _read_next_text(root: Path, revision: str) -> str:
@@ -126,20 +126,20 @@ class NextDoneCommand(Command):
         fields = run_git_or_raise(["log", "--format=%H%x00%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
         commits = [(sha.strip(), message) for sha, message in zip(fields[0::2], fields[1::2])]
         base_text, head_text = _read_next_text(root, args.base), _read_next_text(root, "HEAD")
-        list_remaining, list_warning = find_remaining([message for _, message in commits], base_text, head_text)
-        list_remaining = keep_written_lines(list_remaining, commits, lambda sha: _read_next_text(root, sha))
-        for warning in list_warning:
+        remaining_list, warnings = find_remaining([message for _, message in commits], base_text, head_text)
+        remaining_list = keep_written_lines(remaining_list, commits, lambda sha: _read_next_text(root, sha))
+        for warning in warnings:
             print(f"[check-next-done] 알림: {warning}")
-        if args.fix and list_remaining:
+        if args.fix and remaining_list:
             path = root / NEXT_DOCUMENT
-            path.write_text(remove_lines(head_text, list_remaining), encoding="utf-8", newline="")
-            for line in list_remaining:
+            path.write_text(remove_lines(head_text, remaining_list), encoding="utf-8", newline="")
+            for line in remaining_list:
                 print(f"[check-next-done] 지움: {line}")
-            print(f"[check-next-done] {NEXT_DOCUMENT} 에서 {len(list_remaining)} 줄을 지웠다 — 커밋한다")
+            print(f"[check-next-done] {NEXT_DOCUMENT} 에서 {len(remaining_list)} 줄을 지웠다 — 커밋한다")
             return ExitCode.PASSED
-        for line in list_remaining:
+        for line in remaining_list:
             print(f"[check-next-done] 끝났다고 적힌 줄이 {NEXT_DOCUMENT} 에 그대로다 — 지우거나 남은 몫으로 고친다: {line}")
-        return ExitCode.FAILURE if list_remaining else ExitCode.PASSED
+        return ExitCode.FAILURE if remaining_list else ExitCode.PASSED
 
 
 # ------------------------------------------------------------------------------
@@ -158,26 +158,26 @@ def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: Inclu
             return []
         return SUITE.findall(path.read_text(encoding="utf-8", errors="replace"))
 
-    map_reach = find_dependent_tests(list_changed, index, tree_root)
-    list_changed_suite = [suite for name in list_changed if name.startswith("Test/") and Path(name).suffix in (".cpp", ".h") for suite in read_suite_list(name)]
-    map_rank: dict[str, tuple[bool, int]] = {}
-    for unit, reach in map_reach.items():
+    reach_map = find_dependent_tests(list_changed, index, tree_root)
+    changed_suites = [suite for name in list_changed if name.startswith("Test/") and Path(name).suffix in (".cpp", ".h") for suite in read_suite_list(name)]
+    rank_map: dict[str, tuple[bool, int]] = {}
+    for unit, reach in reach_map.items():
         for suite in read_suite_list(unit):
-            map_rank[suite] = min(map_rank.get(suite, reach.rank), reach.rank)
-    editor = any(name.startswith(EDITOR_PREFIXES) for name in [*list_changed, *map_reach])
-    return select_nearest(list_changed_suite, map_rank, limit), editor
+            rank_map[suite] = min(rank_map.get(suite, reach.rank), reach.rank)
+    editor = any(name.startswith(EDITOR_PREFIXES) for name in [*list_changed, *reach_map])
+    return select_nearest(changed_suites, rank_map, limit), editor
 
 
 def _read_result_line(stdout: str) -> str:
     return next((line for line in reversed(stdout.splitlines()) if "TEST_RESULT=" in line), "TEST_RESULT=?")
 
 
-def evaluate_run(run: ProcessResult, list_accepted: Sequence[str], seconds: float) -> str | None:
+def evaluate_run(run: ProcessResult, accepted_list: Sequence[str], seconds: float) -> str | None:
     """진 까닭 한 줄, 통과면 None. 시한을 넘긴 실행은 진다. 시한이 없을 때 기동에서 교착한 App 을 2 시간 반 동안 말없이 기다렸다(2026-12-11)."""
     if run.timed_out:
         return f"FAIL: timed out after {seconds:.0f} s - 멈춘 자리는 덤프로 본다(scenario-debug)"
     line = _read_result_line(run.stdout)
-    return None if any(word in line for word in list_accepted) else line
+    return None if any(word in line for word in accepted_list) else line
 
 
 def _report_failures(stdout: str) -> None:
@@ -215,9 +215,9 @@ class MergeBranchCommand(Command):
         log_path = root / "build/Ninja-Release/Testing/Logs/merge-branch.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         from verify.preflight import stop_interruptible_stages   # 묶음 검증의 단계 표를 읽는다 — 이 명령을 고르기만 하는 실행(`--help`)이 import 하지 않게
-        list_stuck = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
-        if list_stuck:
-            print(f"떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
+        stuck_list = stop_interruptible_stages(root)   # 주기 검증이 Bin 의 실행 파일을 쥐고 있으면 아래 빌드의 링크가 막힌다
+        if stuck_list:
+            print(f"떼어 띄운 {' · '.join(stuck_list)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
             return ExitCode.FAILURE
         for ref in args.refs:
             if ref == "@last" or ref.startswith("@since:"):

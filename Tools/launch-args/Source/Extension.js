@@ -29,12 +29,12 @@ const kListCmakeRootFile = ['CMakePresets.json', 'CMakeLists.txt'];
 
 /** @brief 작업 폴더 중 CMake 프로젝트를 찾습니다. 없으면 첫 파일 시스템 폴더, 그것도 없으면 null 입니다. */
 function findWorkspaceFolderInternal() {
-    const listFolder = (vscode.workspace.workspaceFolders === undefined ? [] : vscode.workspace.workspaceFolders).filter((folder) => folder.uri.scheme === 'file');
-    for (const folder of listFolder) {
+    const folders = (vscode.workspace.workspaceFolders === undefined ? [] : vscode.workspace.workspaceFolders).filter((folder) => folder.uri.scheme === 'file');
+    for (const folder of folders) {
         if (kListCmakeRootFile.some((fileName) => fs.existsSync(path.join(folder.uri.fsPath, fileName))))
             return folder;
     }
-    return listFolder.length > 0 ? listFolder[0] : null;
+    return folders.length > 0 ? folders[0] : null;
 }
 
 /** @brief package.json 이 기여하는 웹뷰 뷰의 id 입니다(뷰는 하나다). */
@@ -55,18 +55,18 @@ function findViewIdInternal(packageJson) {
  * @return 명령 id 목록입니다(웹뷰가 부를 수 있는 명령).
  */
 function registerCommandInternal(context, controller, picker, logger) {
-    const listCommandId = [];
+    const commandIds = [];
     for (const contribution of context.extension.packageJSON.contributes.commands) {
         const commandId = contribution.command;
         const methodName = commandId.slice(commandId.indexOf('.') + 1);
         const owner = [controller, picker].find((candidate) => typeof candidate[methodName] === 'function');
         if (owner === undefined)
             throw new Error(`package.json 의 명령 ${commandId} 를 처리할 메서드 ${methodName}() 가 LaunchArgumentController · LaunchArgumentPicker 에 없습니다`);
-        listCommandId.push(commandId);
-        context.subscriptions.push(vscode.commands.registerCommand(commandId, async (...listArgument) => {
+        commandIds.push(commandId);
+        context.subscriptions.push(vscode.commands.registerCommand(commandId, async (...argumentList) => {
             try {
                 await controller.whenInitialized();
-                return await owner[methodName](...listArgument);
+                return await owner[methodName](...argumentList);
             } catch (error) {
                 logger.error(`${commandId} failed: ${error.stack || error.message}`);
                 void vscode.window.showErrorMessage(`Launch Args: ${contribution.title} 실패 — ${error.message}`);
@@ -74,7 +74,7 @@ function registerCommandInternal(context, controller, picker, logger) {
             }
         }));
     }
-    return listCommandId;
+    return commandIds;
 }
 
 /**
@@ -94,8 +94,8 @@ async function activate(context) {
     const scanCache = context.storageUri === undefined ? null
         : new ScanCache(path.join(context.storageUri.fsPath, kScanCacheFileName), packageJson.version);
     const controller = new LaunchArgumentController(workspaceFolder, logger, scanCache);
-    const listCommandId = registerCommandInternal(context, controller, new LaunchArgumentPicker(controller, new QuickPickPrompt()), logger);
-    const provider = new LaunchArgumentViewProvider(context.extensionUri, controller, listCommandId);
+    const commandIds = registerCommandInternal(context, controller, new LaunchArgumentPicker(controller, new QuickPickPrompt()), logger);
+    const provider = new LaunchArgumentViewProvider(context.extensionUri, controller, commandIds);
     context.subscriptions.push(
         logger,
         controller,

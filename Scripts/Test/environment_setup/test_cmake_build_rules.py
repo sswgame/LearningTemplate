@@ -238,9 +238,9 @@ class CookPacksOptionTest(unittest.TestCase):
     def test_shipping_presets_turn_cooking_back_on(self) -> None:
         """프리셋의 값은 `cmake --preset` 마다 캐시를 되돌린다 — 적지 않으면 앞선 `build-package --packs` 의 OFF 가 남아 `shipping-check` 가 `Bin/Packs` 의 옛 팩으로 통과한다."""
         presets = json.loads((PROJECT_ROOT / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
-        list_shipping = [preset["cacheVariables"] for preset in presets if preset.get("cacheVariables", {}).get("SW_SHIPPING_BUILD") == "ON"]
-        self.assertTrue(list_shipping)
-        self.assertEqual({"ON"}, {variables.get("SW_COOK_PACKS") for variables in list_shipping})
+        shipping_list = [preset["cacheVariables"] for preset in presets if preset.get("cacheVariables", {}).get("SW_SHIPPING_BUILD") == "ON"]
+        self.assertTrue(shipping_list)
+        self.assertEqual({"ON"}, {variables.get("SW_COOK_PACKS") for variables in shipping_list})
 
 
 class SignedCharTest(unittest.TestCase):
@@ -661,8 +661,8 @@ class SourceLineScanTest(unittest.TestCase):
             for name in ("Source/A.h", "Source/x/y/B.cpp", "Source/x/notes.md", "Test/C.h"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text("", encoding="utf-8")
-            list_file, _, _ = cmake_tables.scan(root, {})
-            (root / "Table.cmake").write_text(cmake_tables.make_tree_table_text(list_file).replace("${CMAKE_SOURCE_DIR}", "R"), encoding="utf-8")
+            file_list, _, _ = cmake_tables.scan(root, {})
+            (root / "Table.cmake").write_text(cmake_tables.make_tree_table_text(file_list).replace("${CMAKE_SOURCE_DIR}", "R"), encoding="utf-8")
             names = ("SW_TREE_FILES:R/Source", "SW_TREE_FOLDERS:R/Source", "SW_TREE_FILES:R/Source/x",
                      "SW_TREE_FOLDERS:R/Source/x", "SW_TREE_FILES:R/Source/x/y", "SW_TREE_TABLE_COUNT:R/Source")
             lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(root / "Table.cmake").as_posix()}")']

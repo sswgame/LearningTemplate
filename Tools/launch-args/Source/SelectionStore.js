@@ -30,17 +30,17 @@ function isPlainObjectInternal(value) {
 /** @brief 선택을 JSON 객체(snake_case)로 바꿉니다. */
 function makeSelectionJsonInternal(selection) {
     const globalVariable = {};
-    for (const [name, state] of selection.mapGlobalVariable)
+    for (const [name, state] of selection.globalVariableMap)
         globalVariable[name] = { enabled: state.bEnabled, value: state.value };
     const argument = {};
-    for (const [name, state] of selection.mapArgument)
+    for (const [name, state] of selection.argumentMap)
         argument[name] = { enabled: state.bEnabled, value: state.value, spelling: state.spelling === undefined ? '' : state.spelling };
     return {
         global_variable: globalVariable,
         argument,
-        exclusive_choice: Object.fromEntries(selection.mapExclusiveChoice),
-        custom_argument: selection.listCustomArgument.map((item) => ({ text: item.text, enabled: item.bEnabled })),
-        environment: selection.listEnvironment.map((item) => ({ name: item.name, value: item.value, enabled: item.bEnabled })),
+        exclusive_choice: Object.fromEntries(selection.exclusiveChoiceMap),
+        custom_argument: selection.customArguments.map((item) => ({ text: item.text, enabled: item.bEnabled })),
+        environment: selection.environments.map((item) => ({ name: item.name, value: item.value, enabled: item.bEnabled })),
     };
 }
 
@@ -52,31 +52,31 @@ function readSelectionJsonInternal(json) {
     if (isPlainObjectInternal(json.global_variable)) {
         for (const [name, state] of Object.entries(json.global_variable)) {
             if (isPlainObjectInternal(state))
-                selection.mapGlobalVariable.set(name, { bEnabled: state.enabled === true, value: String(state.value === undefined ? '' : state.value) });
+                selection.globalVariableMap.set(name, { bEnabled: state.enabled === true, value: String(state.value === undefined ? '' : state.value) });
         }
     }
     if (isPlainObjectInternal(json.argument)) {
         for (const [name, state] of Object.entries(json.argument)) {
             if (isPlainObjectInternal(state))
-                selection.mapArgument.set(name, { bEnabled: state.enabled === true, value: String(state.value === undefined ? '' : state.value), spelling: String(state.spelling === undefined ? '' : state.spelling) });
+                selection.argumentMap.set(name, { bEnabled: state.enabled === true, value: String(state.value === undefined ? '' : state.value), spelling: String(state.spelling === undefined ? '' : state.spelling) });
         }
     }
     if (isPlainObjectInternal(json.exclusive_choice)) {
         for (const [groupId, argumentName] of Object.entries(json.exclusive_choice)) {
             if (typeof argumentName === 'string' && argumentName !== '')
-                selection.mapExclusiveChoice.set(groupId, argumentName);
+                selection.exclusiveChoiceMap.set(groupId, argumentName);
         }
     }
     if (Array.isArray(json.custom_argument)) {
         for (const item of json.custom_argument) {
             if (isPlainObjectInternal(item) && typeof item.text === 'string')
-                selection.listCustomArgument.push({ text: item.text, bEnabled: item.enabled === true });
+                selection.customArguments.push({ text: item.text, bEnabled: item.enabled === true });
         }
     }
     if (Array.isArray(json.environment)) {
         for (const item of json.environment) {
             if (isPlainObjectInternal(item) && typeof item.name === 'string')
-                selection.listEnvironment.push({ name: item.name, value: String(item.value === undefined ? '' : item.value), bEnabled: item.enabled === true });
+                selection.environments.push({ name: item.name, value: String(item.value === undefined ? '' : item.value), bEnabled: item.enabled === true });
         }
     }
     return selection;
@@ -93,9 +93,9 @@ class SelectionStore {
         /** @brief 마지막으로 읽거나 쓴 선택입니다. */
         this._selection = LaunchArgumentUtil.makeEmptySelection();
         /** @brief 프리셋 목록입니다: `[{ name, createdAt, selection }]`(만든 순서). */
-        this._listPreset = [];
+        this._presetList = [];
         /** @brief 항목마다 최근에 넘긴 값입니다(`RecentValue` 의 표). */
-        this._mapRecentValue = new Map();
+        this._recentValueMap = new Map();
     }
 
     /**
@@ -128,18 +128,18 @@ class SelectionStore {
         }
 
         this._selection = readSelectionJsonInternal(json.selection);
-        this._listPreset = [];
+        this._presetList = [];
         if (Array.isArray(json.preset)) {
             for (const item of json.preset) {
                 if (isPlainObjectInternal(item) && typeof item.name === 'string' && item.name.trim() !== '')
-                    this._listPreset.push({ name: item.name, createdAt: String(item.created_at === undefined ? '' : item.created_at), selection: readSelectionJsonInternal(item.selection) });
+                    this._presetList.push({ name: item.name, createdAt: String(item.created_at === undefined ? '' : item.created_at), selection: readSelectionJsonInternal(item.selection) });
             }
         }
-        this._mapRecentValue = new Map();
+        this._recentValueMap = new Map();
         if (isPlainObjectInternal(json.recent_value)) {
-            for (const [key, listValue] of Object.entries(json.recent_value)) {
-                if (Array.isArray(listValue))
-                    this._mapRecentValue.set(key, listValue.filter((value) => typeof value === 'string').slice(0, RecentValue.kMaxRecentValueCount));
+            for (const [key, valueList] of Object.entries(json.recent_value)) {
+                if (Array.isArray(valueList))
+                    this._recentValueMap.set(key, valueList.filter((value) => typeof value === 'string').slice(0, RecentValue.kMaxRecentValueCount));
             }
         }
         return '';
@@ -151,8 +151,8 @@ class SelectionStore {
         const json = {
             format_version: kFormatVersion,
             selection: makeSelectionJsonInternal(this._selection),
-            preset: this._listPreset.map((preset) => ({ name: preset.name, created_at: preset.createdAt, selection: makeSelectionJsonInternal(preset.selection) })),
-            recent_value: Object.fromEntries(this._mapRecentValue),
+            preset: this._presetList.map((preset) => ({ name: preset.name, created_at: preset.createdAt, selection: makeSelectionJsonInternal(preset.selection) })),
+            recent_value: Object.fromEntries(this._recentValueMap),
         };
         await fs.promises.mkdir(path.dirname(this._filePath), { recursive: true });
         const temporaryPath = `${this._filePath}.tmp`;
@@ -164,8 +164,8 @@ class SelectionStore {
     async deleteFile() {
         await fs.promises.rm(this._filePath, { force: true });
         this._selection = LaunchArgumentUtil.makeEmptySelection();
-        this._listPreset = [];
-        this._mapRecentValue = new Map();
+        this._presetList = [];
+        this._recentValueMap = new Map();
     }
 
     /**
@@ -173,12 +173,12 @@ class SelectionStore {
      * @return 표가 바뀌었으면 true 입니다.
      */
     recordRecentValues(catalog, selection, options) {
-        return RecentValue.recordRecentValues(this._mapRecentValue, catalog, selection, options);
+        return RecentValue.recordRecentValues(this._recentValueMap, catalog, selection, options);
     }
 
     /** @brief 최근 값 표의 사본입니다(키 → 값 글 배열, 앞이 최근). */
     getRecentValueMap() {
-        return new Map(Array.from(this._mapRecentValue, ([key, listValue]) => [key, listValue.slice()]));
+        return new Map(Array.from(this._recentValueMap, ([key, valueList]) => [key, valueList.slice()]));
     }
 
     /** @brief 마지막으로 읽거나 쓴 선택의 사본입니다. */
@@ -188,12 +188,12 @@ class SelectionStore {
 
     /** @brief 프리셋 목록(이름 · 만든 시각 · 사본)입니다. */
     getPresetList() {
-        return this._listPreset.map((preset) => ({ name: preset.name, createdAt: preset.createdAt, selection: LaunchArgumentUtil.cloneSelection(preset.selection) }));
+        return this._presetList.map((preset) => ({ name: preset.name, createdAt: preset.createdAt, selection: LaunchArgumentUtil.cloneSelection(preset.selection) }));
     }
 
     /** @brief 이름으로 프리셋을 찾습니다. 없으면 null 입니다. */
     findPreset(name) {
-        const preset = this._listPreset.find((item) => item.name === name);
+        const preset = this._presetList.find((item) => item.name === name);
         return preset === undefined ? null : LaunchArgumentUtil.cloneSelection(preset.selection);
     }
 
@@ -201,20 +201,20 @@ class SelectionStore {
     putPreset(name, selection) {
         const trimmed = name.trim();
         const preset = { name: trimmed, createdAt: new Date().toISOString(), selection: LaunchArgumentUtil.cloneSelection(selection) };
-        const existingIndex = this._listPreset.findIndex((item) => item.name === trimmed);
+        const existingIndex = this._presetList.findIndex((item) => item.name === trimmed);
         if (0 <= existingIndex)
-            this._listPreset[existingIndex] = preset;
+            this._presetList[existingIndex] = preset;
         else
-            this._listPreset.push(preset);
-        while (kMaxPresetCount < this._listPreset.length)
-            this._listPreset.shift();
+            this._presetList.push(preset);
+        while (kMaxPresetCount < this._presetList.length)
+            this._presetList.shift();
     }
 
     /** @brief 프리셋을 지웁니다. @return 지웠으면 true 입니다. */
     removePreset(name) {
-        const beforeCount = this._listPreset.length;
-        this._listPreset = this._listPreset.filter((item) => item.name !== name);
-        return this._listPreset.length !== beforeCount;
+        const beforeCount = this._presetList.length;
+        this._presetList = this._presetList.filter((item) => item.name !== name);
+        return this._presetList.length !== beforeCount;
     }
 }
 

@@ -46,19 +46,19 @@ def _read_last_name(node: ast.AST) -> str:
     return node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
 
 
-def _find_annotation_problems(list_node: Iterable[ast.AST]) -> Iterator[tuple[int, str]]:
-    """@p list_node 는 `ast.walk` 차례다(클래스가 제 메서드보다 앞)."""
-    set_bound: set[int] = set()
-    for node in list_node:
+def _find_annotation_problems(nodes: Iterable[ast.AST]) -> Iterator[tuple[int, str]]:
+    """@p nodes 는 `ast.walk` 차례다(클래스가 제 메서드보다 앞)."""
+    bound_set: set[int] = set()
+    for node in nodes:
         if isinstance(node, ast.ClassDef):
-            set_bound.update(id(method) for method in node.body if isinstance(method, _Function)
+            bound_set.update(id(method) for method in node.body if isinstance(method, _Function)
                              and not any(isinstance(decorator, ast.Name) and decorator.id == "staticmethod" for decorator in method.decorator_list))
         if not isinstance(node, _Function):
             continue
         arguments = node.args
-        list_parameter = [*arguments.posonlyargs, *arguments.args][1 if id(node) in set_bound else 0:]
-        list_parameter += [*arguments.kwonlyargs, *(extra for extra in (arguments.vararg, arguments.kwarg) if extra is not None)]
-        list_missing = [parameter.arg for parameter in list_parameter if parameter.annotation is None] + (["반환"] if node.returns is None else [])
+        parameters = [*arguments.posonlyargs, *arguments.args][1 if id(node) in bound_set else 0:]
+        parameters += [*arguments.kwonlyargs, *(extra for extra in (arguments.vararg, arguments.kwarg) if extra is not None)]
+        list_missing = [parameter.arg for parameter in parameters if parameter.annotation is None] + (["반환"] if node.returns is None else [])
         if list_missing:
             yield node.lineno, f"'{node.name}' 의 형식 주석이 없다: {', '.join(list_missing)}"
 
@@ -85,9 +85,9 @@ def _find_node_problems(node: ast.AST) -> Iterator[tuple[int, str]]:
         if isinstance(raised, ast.Name) and raised.id == "SystemExit":
             yield node.lineno, "`raise SystemExit` 를 쓰지 않는다 — 명령의 실패는 `CommandError`, 진입점은 `sys.exit(…main())`"
     elif isinstance(node, ast.ImportFrom) and node.module == "typing":
-        list_old = sorted(name.name for name in node.names if name.name in _OLD_TYPING_NAMES)
-        if list_old:
-            yield node.lineno, f"typing 의 {', '.join(list_old)} 대신 `X | None` · 내장 제네릭(`list[str]`)을 쓴다"
+        old_list = sorted(name.name for name in node.names if name.name in _OLD_TYPING_NAMES)
+        if old_list:
+            yield node.lineno, f"typing 의 {', '.join(old_list)} 대신 `X | None` · 내장 제네릭(`list[str]`)을 쓴다"
     elif isinstance(node, ast.Call):
         if _is_text_open_without_encoding(node):
             yield node.lineno, '텍스트 I/O 에 `encoding="utf-8"` 이 없다 — 기본값은 기계마다 다르다'
@@ -95,30 +95,30 @@ def _find_node_problems(node: ast.AST) -> Iterator[tuple[int, str]]:
             yield node.lineno, "환경 변수에 기본값을 주지 않는다 — 없으면 `None` 으로 가르거나 멈춘다"
 
 
-def _find_form_problems(tree: ast.Module, list_node: list[ast.AST], text: str) -> list[tuple[int, str]]:
+def _find_form_problems(tree: ast.Module, nodes: list[ast.AST], text: str) -> list[tuple[int, str]]:
     """파일 하나의 (줄, 까닭) 목록."""
     if not tree.body:
         return []   # 빈 `__init__.py`
-    list_problem: list[tuple[int, str]] = []
+    problem_list: list[tuple[int, str]] = []
     if ast.get_docstring(tree) is None:
-        list_problem.append((1, "모듈 docstring 이 없다"))
+        problem_list.append((1, "모듈 docstring 이 없다"))
     if not any(isinstance(node, ast.ImportFrom) and node.module == "__future__" and node.names[0].name == "annotations" for node in tree.body):
-        list_problem.append((1, "`from __future__ import annotations` 가 없다"))
-    list_problem += _find_annotation_problems(list_node)
-    list_path_import: list[int] = []
-    list_path_call: list[int] = []
-    for node in list_node:
-        list_problem += _find_node_problems(node)
+        problem_list.append((1, "`from __future__ import annotations` 가 없다"))
+    problem_list += _find_annotation_problems(nodes)
+    path_imports: list[int] = []
+    path_calls: list[int] = []
+    for node in nodes:
+        problem_list += _find_node_problems(node)
         if isinstance(node, ast.Attribute):
             if node.attr not in _OS_PATH_ONLY_NAMES and _read_dotted(node.value) == "os.path":
-                list_path_call.append(node.lineno)
+                path_calls.append(node.lineno)
         elif (isinstance(node, ast.ImportFrom) and (node.module == "os.path" or node.module == "os" and any(name.name == "path" for name in node.names))
               or isinstance(node, ast.Import) and any(name.name == "os.path" for name in node.names)):
-            list_path_import.append(node.lineno)
-    if list_path_call and any(_MEASURED_REASON_RE.match(line) for line in text.split("\n")):
-        list_path_call = []
-    list_problem += [(line, "`os.path` 대신 `pathlib.Path` 를 쓴다 — 재 보고 느린 길이면 이유와 수치를 주석에 적는다") for line in (*list_path_import, *list_path_call)]
-    return sorted(list_problem)
+            path_imports.append(node.lineno)
+    if path_calls and any(_MEASURED_REASON_RE.match(line) for line in text.split("\n")):
+        path_calls = []
+    problem_list += [(line, "`os.path` 대신 `pathlib.Path` 를 쓴다 — 재 보고 느린 길이면 이유와 수치를 주석에 적는다") for line in (*path_imports, *path_calls)]
+    return sorted(problem_list)
 
 
 def _get_module_name(path: str) -> str:
@@ -134,77 +134,77 @@ def _extract_module(path: str, text: str) -> dict[str, Any]:
         tree = ast.parse(text)
     except SyntaxError as error:
         return {"form": [(error.lineno or 1, f"파이썬으로 읽지 못한다: {error.msg}")], "defined": [], "used": []}
-    list_node = list(ast.walk(tree))
-    return {"form": _find_form_problems(tree, list_node, text), **_extract_references(path, tree, list_node)}
+    nodes = list(ast.walk(tree))
+    return {"form": _find_form_problems(tree, nodes, text), **_extract_references(path, tree, nodes)}
 
 
-def _extract_references(path: str, tree: ast.Module, list_node: list[ast.AST]) -> dict[str, Any]:
-    list_package = _get_module_name(path).split(".")
+def _extract_references(path: str, tree: ast.Module, nodes: list[ast.AST]) -> dict[str, Any]:
+    packages = _get_module_name(path).split(".")
     if not path.endswith("/__init__.py"):
-        list_package.pop()
-    map_alias: dict[str, str] = {}
-    set_used: set[tuple[str, str]] = set()
-    for node in list_node:
+        packages.pop()
+    alias_map: dict[str, str] = {}
+    used_set: set[tuple[str, str]] = set()
+    for node in nodes:
         if isinstance(node, ast.Import):
             for name in node.names:
-                map_alias[name.asname or name.name] = name.name
-                set_used.add((name.name, ""))
+                alias_map[name.asname or name.name] = name.name
+                used_set.add((name.name, ""))
         elif isinstance(node, ast.ImportFrom):
-            list_base = list_package[:len(list_package) - node.level + 1] if node.level else []
-            module = ".".join([*list_base, *([node.module] if node.module else [])])
+            bases = packages[:len(packages) - node.level + 1] if node.level else []
+            module = ".".join([*bases, *([node.module] if node.module else [])])
             for name in node.names:
-                map_alias[name.asname or name.name] = f"{module}.{name.name}"
-                set_used |= {(module, ""), (module, name.name), (f"{module}.{name.name}", "")}
-    for node in list_node:
-        if isinstance(node, ast.Attribute) and (module := map_alias.get(_read_dotted(node.value) or "")) is not None:
-            set_used.add((module, node.attr))
+                alias_map[name.asname or name.name] = f"{module}.{name.name}"
+                used_set |= {(module, ""), (module, name.name), (f"{module}.{name.name}", "")}
+    for node in nodes:
+        if isinstance(node, ast.Attribute) and (module := alias_map.get(_read_dotted(node.value) or "")) is not None:
+            used_set.add((module, node.attr))
         elif isinstance(node, ast.Call) and node.args:
             called = _read_last_name(node.func)
             target = node.args[0]
             if called.endswith("patch") and isinstance(target, ast.Constant) and isinstance(target.value, str):
                 module, _, attribute = target.value.rpartition(".")
-                set_used.add((module, attribute))
+                used_set.add((module, attribute))
             elif (called in ("object", "multiple") and isinstance(node.func, ast.Attribute) and _read_last_name(node.func.value).endswith("patch")
-                  and (module := map_alias.get(_read_dotted(target) or "")) is not None):
+                  and (module := alias_map.get(_read_dotted(target) or "")) is not None):
                 if called == "multiple":
-                    set_name = {str(keyword.arg) for keyword in node.keywords}
+                    name_set = {str(keyword.arg) for keyword in node.keywords}
                 elif len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
-                    set_name = {str(node.args[1].value)}
+                    name_set = {str(node.args[1].value)}
                 else:   # 이름을 표에서 돌며 바꾼다 — 그 파일의 식별자 꼴 문자열을 모두 가리킨 것으로 본다
-                    set_name = {text.value for text in list_node if isinstance(text, ast.Constant) and isinstance(text.value, str) and text.value.isidentifier()}
-                set_used |= {(module, name) for name in set_name}
-    return {"defined": [node.name for node in tree.body if isinstance(node, _Function)], "used": sorted(set_used)}
+                    name_set = {text.value for text in nodes if isinstance(text, ast.Constant) and isinstance(text.value, str) and text.value.isidentifier()}
+                used_set |= {(module, name) for name in name_set}
+    return {"defined": [node.name for node in tree.body if isinstance(node, _Function)], "used": sorted(used_set)}
 
 
-def _find_order_problems(path: str, list_used: Iterable[Sequence[str]]) -> list[str]:
+def _find_order_problems(path: str, used_list: Iterable[Sequence[str]]) -> list[str]:
     """`Scripts/<폴더>/` 파일이 뒤 폴더를 import 하는 줄과, 차례에 없는 폴더."""
     list_part = path.split("/")
     if list_part[0] != "Scripts" or len(list_part) < 3 or path.startswith(SCRIPT_TEST_ROOT):
         return []
     if list_part[1] not in _FOLDER_ORDER:
         return [f"{path}: 폴더 `{list_part[1]}` 의 자리가 `_FOLDER_ORDER` 에 없다 — 하는 일이 맞는 폴더에 두거나 차례에 넣는다"]
-    set_later = set(_FOLDER_ORDER[_FOLDER_ORDER.index(list_part[1]) + 1:])
-    list_module = sorted({module for module, _ in list_used if module.split(".")[0] in set_later})
-    return [f"{path}: 뒤 폴더의 '{module}' 을 import 한다 — 함께 쓰는 코드를 앞 폴더로 옮긴다(차례 {' → '.join(_FOLDER_ORDER)})" for module in list_module[:1]]
+    later_set = set(_FOLDER_ORDER[_FOLDER_ORDER.index(list_part[1]) + 1:])
+    modules = sorted({module for module, _ in used_list if module.split(".")[0] in later_set})
+    return [f"{path}: 뒤 폴더의 '{module}' 을 import 한다 — 함께 쓰는 코드를 앞 폴더로 옮긴다(차례 {' → '.join(_FOLDER_ORDER)})" for module in modules[:1]]
 
 
-def _evaluate_references(map_fact: Mapping[str, Mapping[str, Any]]) -> list[str]:
+def _evaluate_references(fact_map: Mapping[str, Mapping[str, Any]]) -> list[str]:
     """파이썬 파일(경로 → `_extract_module`) 전부에서 `_` 가 쓰이는 범위와 어긋난 함수와, 폴더 차례를 거스르는 import 를 "파일: 까닭" 줄로 돌려준다."""
-    map_user: dict[tuple[str, str], set[str]] = {}
-    for path, fact in map_fact.items():
+    user_map: dict[tuple[str, str], set[str]] = {}
+    for path, fact in fact_map.items():
         for module, name in fact.get("used", ()):
-            map_user.setdefault((module, name), set()).add(path)
-    list_problem: list[str] = []
-    for path, fact in sorted(map_fact.items()):
+            user_map.setdefault((module, name), set()).add(path)
+    problem_list: list[str] = []
+    for path, fact in sorted(fact_map.items()):
         module = _get_module_name(path)
         for name in fact.get("defined", ()):
-            list_outside = sorted(map_user.get((module, name), set()) - {path})
-            if list_outside and name.startswith("_") and not name.startswith("__"):
-                list_problem.append(f"{path}: '{name}' 을 다른 파일({list_outside[0]})이 쓴다 — 앞 `_` 를 뗀다")
-            elif not list_outside and not name.startswith("_") and name not in _RUNNER_NAMES:
-                list_problem.append(f"{path}: '{name}' 은 이 파일만 쓴다 — 앞에 `_` 를 붙인다")
-        list_problem += _find_order_problems(path, fact.get("used", ()))
-    return list_problem
+            outside_list = sorted(user_map.get((module, name), set()) - {path})
+            if outside_list and name.startswith("_") and not name.startswith("__"):
+                problem_list.append(f"{path}: '{name}' 을 다른 파일({outside_list[0]})이 쓴다 — 앞 `_` 를 뗀다")
+            elif not outside_list and not name.startswith("_") and name not in _RUNNER_NAMES:
+                problem_list.append(f"{path}: '{name}' 은 이 파일만 쓴다 — 앞에 `_` 를 붙인다")
+        problem_list += _find_order_problems(path, fact.get("used", ()))
+    return problem_list
 
 
 class PythonStyleRule(LintRule):
@@ -217,17 +217,17 @@ class PythonStyleRule(LintRule):
         """꼴은 범위의 파일만, 참조는 저장소 전체를 본다. 사실은 색인에 있어 바뀐 파일만 파싱한다(`inspect` 로 꼴을 따로 보면 같은 파일을 두 번 파싱한다)."""
         if not scope.whole_repo and not scope.touches(_MODULE_ROOTS, suffixes=(".py",)):
             return []
-        list_python = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
-        facts = open_facts(self.root, self.id, [__file__], list_python, _extract_module, contribute=fold_facts, in_processes=True)
-        map_fact = expand_facts(facts.summary)
-        list_problem: list[str] = []
-        for path in scope.list_file:
+        python_list = [file for file in list_repo_files(self.root) if file.startswith(_MODULE_ROOTS) and file.endswith(".py")]
+        facts = open_facts(self.root, self.id, [__file__], python_list, _extract_module, contribute=fold_facts, in_processes=True)
+        fact_map = expand_facts(facts.summary)
+        problem_list: list[str] = []
+        for path in scope.file_list:
             if path.startswith(_MODULE_ROOTS) and path.endswith(".py"):
-                if path not in map_fact:   # 건너뛰면 검사 없이 지나간다
-                    list_problem.append(f"{path}: UTF-8 이 아니거나 git 이 무시하는 파일이라 보지 못했다")
+                if path not in fact_map:   # 건너뛰면 검사 없이 지나간다
+                    problem_list.append(f"{path}: UTF-8 이 아니거나 git 이 무시하는 파일이라 보지 못했다")
                     continue
-                list_problem += [f"{path}:{line}: {reason}" for line, reason in map_fact[path]["form"]]
-        return list_problem + self.remember(scope, "visibility", (facts.digest,), lambda: _evaluate_references(map_fact))
+                problem_list += [f"{path}:{line}: {reason}" for line, reason in fact_map[path]["form"]]
+        return problem_list + self.remember(scope, "visibility", (facts.digest,), lambda: _evaluate_references(fact_map))
 
     def self_check(self) -> None:
         def find_form(text: str) -> list[tuple[int, str]]:
@@ -242,20 +242,20 @@ class PythonStyleRule(LintRule):
                           ("from typing import Iterator, Optional\n", "Optional"), ("import os\nos.path.join(a, b)\n", "pathlib"), ("from os.path import join\n", "pathlib"),
                           ("raise SystemExit(1)\n", "CommandError"), ("path.read_text()\n", "encoding"), ('path.write_text("a")\n', "encoding"), ("open(path)\n", "encoding"),
                           ('path.open("w")\n', "encoding"), ('os.environ.get("X", "1")\n', "기본값"), ("def (\n", "읽지 못한다")):
-            list_problem = find_form(head + bad)
-            assert len(list_problem) == 1 and word in list_problem[0][1], (bad, list_problem)
+            problem_list = find_form(head + bad)
+            assert len(problem_list) == 1 and word in problem_list[0][1], (bad, problem_list)
         assert len(find_form("import json\n")) == 2
 
-        def evaluate(map_text: Mapping[str, str]) -> list[str]:
-            return _evaluate_references({path: _extract_module(path, text) for path, text in map_text.items()})
+        def evaluate(text_map: Mapping[str, str]) -> list[str]:
+            return _evaluate_references({path: _extract_module(path, text) for path, text in text_map.items()})
 
-        map_text = {"Scripts/common/__init__.py": "from .tool import add_path as _add_path\n", "Scripts/common/tool.py": "def add_path(): ...\ndef _split(): ...\n",
+        text_map = {"Scripts/common/__init__.py": "from .tool import add_path as _add_path\n", "Scripts/common/tool.py": "def add_path(): ...\ndef _split(): ...\n",
                     "Scripts/lint/a.py": "import common.tool as tool\ndef shown(): ...\ndef read(): ...\ndef patched(): ...\ndef listed(): ...\ndef main(): ...\n",
                     "Scripts/Test/lint/test_a.py": 'from lint import a\na.shown()\nmock.patch.object(a, "read")\nmock.patch("lint.a.patched")\nfor name in ("listed",):\n    mock.patch.object(a, name)\n',
                     ".claude/hooks/hook.py": "def on_stop(): ...\n", ".claude/hooks/test_hook.py": "import hook\nmock.patch.multiple(hook, on_stop=1)\n"}
-        assert evaluate(map_text) == [], evaluate(map_text)
-        list_problem = evaluate({"Scripts/a.py": "def helper(): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
-        assert [line.split(":")[0] for line in list_problem] == ["Scripts/a.py", "Scripts/d.py"] and "붙인다" in list_problem[0] and "뗀다" in list_problem[1], list_problem
-        list_problem = evaluate({"Scripts/common/a.py": "def _run() -> None:\n    from lint.lint import x\n", "Scripts/lint/b.py": "import common.a\nfrom lint import c\n", "Scripts/lint/c.py": "from verify import d\n",
+        assert evaluate(text_map) == [], evaluate(text_map)
+        problem_list = evaluate({"Scripts/a.py": "def helper(): ...\n", "Scripts/d.py": "def _hidden(): ...\n", "Scripts/e.py": "import d\nd._hidden()\n"})
+        assert [line.split(":")[0] for line in problem_list] == ["Scripts/a.py", "Scripts/d.py"] and "붙인다" in problem_list[0] and "뗀다" in problem_list[1], problem_list
+        problem_list = evaluate({"Scripts/common/a.py": "def _run() -> None:\n    from lint.lint import x\n", "Scripts/lint/b.py": "import common.a\nfrom lint import c\n", "Scripts/lint/c.py": "from verify import d\n",
                                  "Scripts/Test/lint/test_b.py": "from verify import d\n", "Scripts/verify/d.py": "import lint.b\n", "Scripts/other/e.py": "import re\n", "Scripts/__main__.py": "import verify.d\n"})
-        assert [line.split(":")[0] for line in list_problem] == ["Scripts/common/a.py", "Scripts/lint/c.py", "Scripts/other/e.py"], list_problem
+        assert [line.split(":")[0] for line in problem_list] == ["Scripts/common/a.py", "Scripts/lint/c.py", "Scripts/other/e.py"], problem_list

@@ -128,18 +128,18 @@ def expand_path_template(template: str, extras: dict[str, str] | None = None) ->
     return os.path.expandvars(expanded)
 
 
-def _append_file_entries(directory: str, case_sensitive: bool, list_entry: list[os.DirEntry[str]]) -> None:
-    """`directory` 아래 파일 항목을 `Path` 정렬 순서로 @p list_entry 에 잇는다 — 이름 순으로 돌며 폴더는 그 자리에서 내려간다."""
+def _append_file_entries(directory: str, case_sensitive: bool, entry_list: list[os.DirEntry[str]]) -> None:
+    """`directory` 아래 파일 항목을 `Path` 정렬 순서로 @p entry_list 에 잇는다 — 이름 순으로 돌며 폴더는 그 자리에서 내려간다."""
     try:
         with os.scandir(directory) as entries:
-            list_child = sorted(entries, key=(lambda entry: entry.name) if case_sensitive else (lambda entry: entry.name.lower()))
+            children = sorted(entries, key=(lambda entry: entry.name) if case_sensitive else (lambda entry: entry.name.lower()))
     except OSError:   # 없는 폴더 · 읽지 못하는 폴더는 `os.walk` 처럼 건너뛴다
         return
-    for entry in list_child:
+    for entry in children:
         if not entry.is_dir():
-            list_entry.append(entry)
+            entry_list.append(entry)
         elif not entry.is_symlink():
-            _append_file_entries(entry.path, case_sensitive, list_entry)
+            _append_file_entries(entry.path, case_sensitive, entry_list)
 
 
 def scan_file_entries_under(root: Path) -> list[os.DirEntry[str]]:
@@ -149,9 +149,9 @@ def scan_file_entries_under(root: Path) -> list[os.DirEntry[str]]:
     견줄 때마다 마디를 다시 풀어 파일 7 천 개에 0.2 초가 들었다. 심볼릭 링크 폴더는 `os.walk` 처럼 따라 들어가지 않는다.
     항목은 크기 · 수정 시각을 함께 든다(`entry.stat()` — Windows 는 폴더를 읽을 때 받은 값이라 파일마다 다시 묻지 않는다).
     """
-    list_entry: list[os.DirEntry[str]] = []
-    _append_file_entries(str(root), isinstance(root, PurePosixPath), list_entry)
-    return list_entry
+    entry_list: list[os.DirEntry[str]] = []
+    _append_file_entries(str(root), isinstance(root, PurePosixPath), entry_list)
+    return entry_list
 
 
 def _make_child_prefix(folder: str) -> str:
@@ -160,7 +160,7 @@ def _make_child_prefix(folder: str) -> str:
 
 
 #: 폴더(글) → 그 아래 파일 항목. `list_file_entries_under` 가 프로세스 동안 쥔다.
-_map_file_entries: dict[str, tuple[os.DirEntry[str], ...]] = {}
+_file_entries_map: dict[str, tuple[os.DirEntry[str], ...]] = {}
 
 
 def list_file_entries_under(root: Path) -> tuple[os.DirEntry[str], ...]:
@@ -171,26 +171,26 @@ def list_file_entries_under(root: Path) -> tuple[os.DirEntry[str], ...]:
     프로세스 안에서 트리가 바뀌지 않는 짧은 도구 전용이다(오래 도는 프로세스 · 트리를 고치는 테스트는 `scan_file_entries_under` 를 쓴다).
     """
     key = str(root)
-    if key not in _map_file_entries:
+    if key not in _file_entries_map:
         prefix = _make_child_prefix(key)
-        list_entry: list[os.DirEntry[str]] = []
-        for cached_root, list_cached in _map_file_entries.items():
+        entry_list: list[os.DirEntry[str]] = []
+        for cached_root, cached_list in _file_entries_map.items():
             if key.startswith(_make_child_prefix(cached_root)):
-                list_entry = [entry for entry in list_cached if entry.path.startswith(prefix)]
+                entry_list = [entry for entry in cached_list if entry.path.startswith(prefix)]
                 break
-        _map_file_entries[key] = tuple(list_entry or scan_file_entries_under(root))
-    return _map_file_entries[key]
+        _file_entries_map[key] = tuple(entry_list or scan_file_entries_under(root))
+    return _file_entries_map[key]
 
 
-def collect_folders(list_path: Iterable[str]) -> frozenset[str]:
-    """@p list_path(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
-    set_folder: set[str] = set()
-    for path in list_path:
+def collect_folders(path_list: Iterable[str]) -> frozenset[str]:
+    """@p path_list(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
+    folder_set: set[str] = set()
+    for path in path_list:
         cut = path.rfind("/")
-        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
-            set_folder.add(folder)
+        while cut > 0 and (folder := path[:cut]) not in folder_set:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            folder_set.add(folder)
             cut = folder.rfind("/")
-    return frozenset(set_folder)
+    return frozenset(folder_set)
 
 
 @functools.lru_cache(maxsize=None)

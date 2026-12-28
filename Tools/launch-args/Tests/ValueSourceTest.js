@@ -26,14 +26,14 @@ function makeProfile() {
 
 test('normalizeProfile reads value sources and reports one without files or targets', () => {
     const profile = makeProfile();
-    assert.deepEqual(profile.listProblem, []);
-    assert.deepEqual(profile.listValueSource[0], {
-        label: 'Scenario', listGlobalVariable: [], listArgument: ['SCENARIO'], separator: ',',
-        listFile: [{ glob: 'dev_content/auto/**/*.scn', stripPrefix: 'dev_content/', prefix: 'dev/' }],
+    assert.deepEqual(profile.problems, []);
+    assert.deepEqual(profile.valueSources[0], {
+        label: 'Scenario', globalVariables: [], argumentList: ['SCENARIO'], separator: ',',
+        fileList: [{ glob: 'dev_content/auto/**/*.scn', stripPrefix: 'dev_content/', prefix: 'dev/' }],
     });
     const broken = CatalogProfile.normalizeProfile({ value_sources: [{ arguments: ['A'] }, { files: [{ glob: 'a/*' }] }, 'text'] });
-    assert.equal(broken.listValueSource.length, 0);
-    assert.equal(broken.listProblem.length, 3);
+    assert.equal(broken.valueSources.length, 0);
+    assert.equal(broken.problems.length, 3);
 });
 
 test('findValueSource looks an entry up by type and name', () => {
@@ -52,8 +52,8 @@ test('collectValueCandidates turns file paths into values, sorted and unique', a
             fs.writeFileSync(path.join(root, relativePath), '');
         }
         const profile = makeProfile();
-        assert.deepEqual(await ValueSource.collectValueCandidates(root, profile.listValueSource[0]), ['dev/auto/two.scn', 'dev/auto/x/one.scn']);
-        assert.deepEqual(await ValueSource.collectValueCandidates(root, profile.listValueSource[1]), ['a.map', 'dev/maps/test.map', 'game/b.map']);
+        assert.deepEqual(await ValueSource.collectValueCandidates(root, profile.valueSources[0]), ['dev/auto/two.scn', 'dev/auto/x/one.scn']);
+        assert.deepEqual(await ValueSource.collectValueCandidates(root, profile.valueSources[1]), ['a.map', 'dev/maps/test.map', 'game/b.map']);
     } finally {
         fs.rmSync(root, { recursive: true, force: true });
     }
@@ -61,10 +61,10 @@ test('collectValueCandidates turns file paths into values, sorted and unique', a
 
 test('splitValueText and joinValueList follow the separator', () => {
     const profile = makeProfile();
-    const scenarioSource = profile.listValueSource[0];
-    const mapSource = profile.listValueSource[1];
+    const scenarioSource = profile.valueSources[0];
+    const sourceMap = profile.valueSources[1];
     assert.deepEqual(ValueSource.splitValueText(scenarioSource, 'a.scn, b.scn,,c.scn'), ['a.scn', 'b.scn', 'c.scn']);
     assert.deepEqual(ValueSource.splitValueText(scenarioSource, ''), []);
     assert.equal(ValueSource.joinValueList(scenarioSource, ['a.scn', 'b.scn']), 'a.scn,b.scn');
-    assert.deepEqual(ValueSource.splitValueText(mapSource, 'a,b.map'), ['a,b.map'], 'without a separator the text is one value');
+    assert.deepEqual(ValueSource.splitValueText(sourceMap, 'a,b.map'), ['a,b.map'], 'without a separator the text is one value');
 });

@@ -87,8 +87,8 @@ def choose_split_chain_stages(backend_order: list[str], chain_paths: list[str], 
     결정성 판정(@p determinism)은 대상 하나만 넘겨 혼자 · 두 번 이어만 돌고, 이분 탐색은 앞 단계를 몰라 멈춘다."""
     read_name = read_name or read_scenario_name
     # 로그가 옛 Content 의 경로(옮기거나 지운 시나리오)를 적었으면 지금 단계 목록에 있는 것만 순서로 쓴다 — 없는 파일의 이름은 읽을 수 없다.
-    set_chain_path = set(chain_paths)
-    backend_order = [path for path in backend_order if path in set_chain_path]
+    chain_path_set = set(chain_paths)
+    backend_order = [path for path in backend_order if path in chain_path_set]
     if _match_target({index: read_name(path) for index, path in enumerate(backend_order)}, target):
         return backend_order, ''
     matches = _match_target({index: read_name(path) for index, path in enumerate(chain_paths)}, target)
@@ -155,11 +155,11 @@ def bisect_stages(before: Sequence[str], fails: Callable[[list[str]], bool]) -> 
 def read_backend_chain_order(log_text: str) -> list[str]:
     """백엔드 체인 로그(`Scenario.<체인>.<백엔드>.log`)가 실제로 돈 단계 순서 — 시나리오를 백엔드에 나눠 주는 체인(`-scenario-backend-split`)은
     백엔드마다 ctest 명령의 일부만 돈다. 로그의 `loaded from <경로>` 줄이 그 순서다(같은 경로가 다시 나오면 처음 것만)."""
-    list_path: list[str] = []
+    path_list: list[str] = []
     for match in re.finditer(r'loaded from (\S+\.scenario\.xml)', log_text):
-        if match.group(1) not in list_path:
-            list_path.append(match.group(1))
-    return list_path
+        if match.group(1) not in path_list:
+            path_list.append(match.group(1))
+    return path_list
 
 
 def read_scenario_name(path: str) -> str:
@@ -187,26 +187,26 @@ def describe_result(report: dict) -> str:
     return f"{report.get(ReportKey.result, '?')} - {reason}" if reason else str(report.get(ReportKey.result, '?'))
 
 
-def describe_stage_failures(list_report: Sequence[dict], stage_name: str) -> str:
+def describe_stage_failures(report_list: Sequence[dict], stage_name: str) -> str:
     """그 단계 보고들의 판정 한 줄(진 것만, 보고가 없으면 그 사실) — 진 단계 줄에 붙인다."""
-    lines = [describe_result(report) for report in list_report if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) not in PASSED_RESULTS]
-    if not any(report.get(ReportKey.name) == stage_name for report in list_report):
+    lines = [describe_result(report) for report in report_list if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) not in PASSED_RESULTS]
+    if not any(report.get(ReportKey.name) == stage_name for report in report_list):
         return '보고 없음(크래시 · 행 — 자식 로그를 본다)'
     return '; '.join(dict.fromkeys(lines))
 
 
-def stage_failed_in_reports(list_report: Sequence[dict], stage_name: str) -> bool:
+def stage_failed_in_reports(report_list: Sequence[dict], stage_name: str) -> bool:
     """그 단계의 보고가 통과 · 건너뜀이 아니면 짐. 보고가 없으면(크래시 · 행으로 못 씀) 짐이다 — 통과로 치지 않는다."""
-    list_result = [report[ReportKey.result] for report in list_report if report[ReportKey.name] == stage_name]
-    return not list_result or any(result not in PASSED_RESULTS for result in list_result)
+    results = [report[ReportKey.result] for report in report_list if report[ReportKey.name] == stage_name]
+    return not results or any(result not in PASSED_RESULTS for result in results)
 
 
-def describe_stage_skip(list_report: Sequence[dict], stage_name: str) -> str:
+def describe_stage_skip(report_list: Sequence[dict], stage_name: str) -> str:
     """그 단계 보고가 모두 건너뜀이면 그 까닭(중복 없이 `; ` 로 이음), 하나라도 돌았거나 보고가 없으면 빈 글."""
-    list_stage = [report for report in list_report if report.get(ReportKey.name) == stage_name]
-    if not list_stage or any(report.get(ReportKey.result) != 'Skipped' for report in list_stage):
+    stage_list = [report for report in report_list if report.get(ReportKey.name) == stage_name]
+    if not stage_list or any(report.get(ReportKey.result) != 'Skipped' for report in stage_list):
         return ''
-    return '; '.join(dict.fromkeys(str(report.get(ReportKey.reason) or 'Skipped') for report in list_stage))
+    return '; '.join(dict.fromkeys(str(report.get(ReportKey.reason) or 'Skipped') for report in stage_list))
 
 
 # ------------------------------------------------------------------------------
@@ -233,16 +233,16 @@ def read_chain_failures(parent_path: pathlib.Path) -> tuple[list[tuple[str, str]
     건너뛴 백엔드(13 · 77)는 맡은 단계가 돌지 않아도 지지 않는다. Windows(`scenario-bisect --rerun-failed`)와 Linux(`linux_verify.py rerun`)가 함께 쓴다."""
     list_run = [run for run in read_parent_report(parent_path) if not run.is_skipped()]
     expected = {run.backend: [stage.name for stage in run.stages] for run in list_run}
-    list_report = [(run.backend, stage.report) for run in list_run for stage in run.stages if stage.report is not None]
-    return select_failed_stages(expected, list_report), [report for _, report in list_report]
+    report_list = [(run.backend, stage.report) for run in list_run for stage in run.stages if stage.report is not None]
+    return select_failed_stages(expected, report_list), [report for _, report in report_list]
 
 
-def select_failed_stages(expected_by_backend: dict[str, list[str]], list_report: Sequence[tuple[str, dict]]) -> list[tuple[str, str]]:
+def select_failed_stages(expected_by_backend: dict[str, list[str]], report_list: Sequence[tuple[str, dict]]) -> list[tuple[str, str]]:
     """백엔드마다 돌았어야 할 단계 중 진 것(통과 · 건너뜀이 아니거나 보고가 없는 것 — 크래시 · 행)을 (백엔드, 단계) 체인 순서로 돌려준다."""
     failed = []
-    for backend, list_stage in expected_by_backend.items():
-        reports = [report for report_backend, report in list_report if report_backend == backend]
-        for stage in list_stage:
+    for backend, stage_list in expected_by_backend.items():
+        reports = [report for report_backend, report in report_list if report_backend == backend]
+        for stage in stage_list:
             if stage_failed_in_reports(reports, stage):
                 failed.append((backend, stage))
     return failed
@@ -251,17 +251,17 @@ def select_failed_stages(expected_by_backend: dict[str, list[str]], list_report:
 StageRunner = Callable[[list[str], str, str], bool]   # (돌릴 단계 경로들, 판정할 단계 이름, 백엔드) → 졌는가
 
 
-def describe_code_change(list_report: Sequence[dict], project_root: pathlib.Path, connection: sqlite3.Connection | None = None) -> str | None:
+def describe_code_change(report_list: Sequence[dict], project_root: pathlib.Path, connection: sqlite3.Connection | None = None) -> str | None:
     """
-    체인 보고(@p list_report)가 돈 뒤 코드가 바뀌었으면 그 까닭, 같은 코드면 None. 보고의 커밋은 이력(@p connection — 묶음 검증이 붙인 것)에서, 없으면 그 시각의 HEAD(reflog)에서
+    체인 보고(@p report_list)가 돈 뒤 코드가 바뀌었으면 그 까닭, 같은 코드면 None. 보고의 커밋은 이력(@p connection — 묶음 검증이 붙인 것)에서, 없으면 그 시각의 HEAD(reflog)에서
     읽어 지금 HEAD 와 견준다. 커밋이 같아도 보고 뒤에 고친 추적 파일이 있으면 바뀐 것이다(지금 빌드는 그 파일을 담는다).
     """
-    if not list_report:
+    if not report_list:
         return None   # 모든 백엔드가 건너뛰어 견줄 보고 시각이 없다
-    started_ms = min(int(report[ReportKey.startedAtUnixMs]) for report in list_report)
+    started_ms = min(int(report[ReportKey.startedAtUnixMs]) for report in report_list)
     head = read_head_commit(project_root)
     started_at = datetime.datetime.fromtimestamp(started_ms / 1000, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S +0000')
-    commits = (find_report_commits(connection, list_report) if connection is not None else set()) or {read_head_commit(project_root, f'HEAD@{{{started_at}}}')}
+    commits = (find_report_commits(connection, report_list) if connection is not None else set()) or {read_head_commit(project_root, f'HEAD@{{{started_at}}}')}
     if commits != {head}:
         return f'보고는 {", ".join(sorted(commit[:10] for commit in commits))}, 지금은 {head[:10]}'
     for relative in list_changed_files(project_root, 'HEAD'):
@@ -338,13 +338,13 @@ GOLDEN_AXES = ((ReportKey.differingFraction, ReportKey.maxDifferingFraction), (R
                (ReportKey.largestDeepRegionPixels, ReportKey.maxDeepRegionPixels))
 
 
-def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
+def summarize_golden_margins(report_list: Sequence[dict]) -> list[dict]:
     """보고들(`goldenSamples[]`)을 골든마다 모아 축마다 최대값 · 상한 · 여유(상한 / 최대값, 최대가 0 이면 inf)를 낸다. 여유가 작은 골든부터.
 
     흔들리는 골든을 고칠 때 보는 표다 — 같은 골든을 여러 번 돌린 보고(체인 여러 번 · 백엔드마다)를 넣으면 실행 사이 흔들림이 최대값에 드러난다.
     """
     by_golden: dict[str, dict] = {}
-    for report in list_report:
+    for report in report_list:
         for sample in report.get(ReportKey.goldenSamples, []):
             row = by_golden.setdefault(sample[ReportKey.golden], {ReportKey.golden: sample[ReportKey.golden], 'runs': 0})
             row['runs'] += 1
@@ -358,7 +358,7 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
 
 def _print_golden_margins(folders: Sequence[str], preset: str) -> int:
     roots = [pathlib.Path(folder) for folder in folders] or [get_bin_dir(preset) / DIR_AUTOMATION]
-    list_report = []
+    report_list = []
     for root in roots:
         for path in sorted(root.rglob('*.json')) if root.is_dir() else [root]:
             try:
@@ -367,12 +367,12 @@ def _print_golden_margins(folders: Sequence[str], preset: str) -> int:
                 continue   # 보고가 아닌 JSON(설정 · 메타) · 쓰다 만 보고는 건너뛴다
             report = to_stage_report(document, path) if isinstance(document, dict) else None   # 옛 앱의 단계 보고면 StaleReportError(다시 돌린다)
             if report is not None and ReportKey.goldenSamples in report:
-                list_report.append(report)
-    rows = summarize_golden_margins(list_report)
+                report_list.append(report)
+    rows = summarize_golden_margins(report_list)
     if not rows:
         print(f'goldenSamples 가 있는 보고가 없다: {", ".join(str(root) for root in roots)} — 기록 모드가 아닌 실행의 보고를 넣는다')
         return 1
-    print(f'보고 {len(list_report)} · 골든 {len(rows)} — 여유 = 상한 / 실행 중 최대값(가장 작은 축), 1 미만이면 진 실행이 있다')
+    print(f'보고 {len(report_list)} · 골든 {len(rows)} — 여유 = 상한 / 실행 중 최대값(가장 작은 축), 1 미만이면 진 실행이 있다')
     print(f'{"margin":>7} {"runs":>4} {"frac%":>7} {"mean":>8} {"region":>6}  golden')
     for row in rows:
         print(f'{row["margin"]:7.2f} {row["runs"]:4d} {row[ReportKey.differingFraction] * 100:7.3f} {row[ReportKey.meanDistance]:8.5f} {row[ReportKey.largestDeepRegionPixels]:6d}  {row[ReportKey.golden]}')
@@ -392,11 +392,11 @@ IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
 class SequenceResult(NamedTuple):
     """
     묶음 실행 하나의 판정. `problem` 은 진 까닭(통과면 빈 글), `skip_reason` 은 대상 단계가 모두 건너뛴 까닭(`<SkipUnless>` · 백엔드 없음, 돌았으면 빈 글).
-    `list_output_folder` 는 대상 단계가 돈 차례대로 그 단계 보고가 적은 산출물 폴더(`outputFolder`)다.
+    `output_folders` 는 대상 단계가 돈 차례대로 그 단계 보고가 적은 산출물 폴더(`outputFolder`)다.
     """
     problem: str = ""
     skip_reason: str = ""
-    list_output_folder: tuple[Path, ...] = ()
+    output_folders: tuple[Path, ...] = ()
 
 
 class DeterminismResult(NamedTuple):
@@ -409,25 +409,25 @@ class DeterminismResult(NamedTuple):
 SequenceRunner = Callable[[Sequence[str]], SequenceResult]
 
 
-def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[str], list[str]]:
+def make_stage_runs(path_list: Sequence[str], target_index: int) -> tuple[list[str], list[str]]:
     """
     (한 프로세스로 돌릴 단계들, 대상 단계가 나올 때마다의 이름). 대상 → 대상 → 앞 단계 → 대상 차례라 새 프로세스의 첫 단계 · 자기 뒤 · 앞 단계 뒤를 한 번 기동으로 본다.
     앞 단계는 체인에서 바로 앞, 첫 단계면 바로 뒤의 것이다. 체인에 하나뿐이면 앞 단계 몫이 없다. 단계마다 세션이 게임을 새로 세우므로(`startStage`) 셋을 따로 띄울 까닭이 없다.
     """
-    target = list_path[target_index]
-    list_neighbor = [path for path in (list_path[target_index - 1:target_index] or list_path[target_index + 1:target_index + 2]) if path != target]
-    if list_neighbor:
-        return [target, target, list_neighbor[0], target], ["혼자", "두 번 이어", "앞 단계 하나"]
+    target = path_list[target_index]
+    neighbors = [path for path in (path_list[target_index - 1:target_index] or path_list[target_index + 1:target_index + 2]) if path != target]
+    if neighbors:
+        return [target, target, neighbors[0], target], ["혼자", "두 번 이어", "앞 단계 하나"]
     return [target, target], ["혼자", "두 번 이어"]
 
 
-def list_stage_output_folders(list_report: Sequence[dict], stage_name: str) -> tuple[Path, ...]:
+def list_stage_output_folders(report_list: Sequence[dict], stage_name: str) -> tuple[Path, ...]:
     """
     그 단계 보고들이 적은 산출물 폴더(`outputFolder`, `AutomationRunner` 의 `makeOutputFolder`)를 돈 차례대로. 건너뛴 단계와 폴더를 적지 않은 보고(행 감시 · 옛 앱)는 뺀다.
     폴더를 시나리오 산출물 폴더에 새로 생긴 것으로 세면 같은 시나리오를 도는 다른 실행(손으로 띄운 `--determinism` 과 묶음 검증)의 폴더가 섞인다.
     """
-    list_stage = [report for report in list_report if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) != 'Skipped' and report.get(ReportKey.outputFolder)]
-    return tuple(Path(report[ReportKey.outputFolder]) for report in sorted(list_stage, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0)))
+    stage_list = [report for report in report_list if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) != 'Skipped' and report.get(ReportKey.outputFolder)]
+    return tuple(Path(report[ReportKey.outputFolder]) for report in sorted(stage_list, key=lambda report: report.get(ReportKey.startedAtUnixMs, 0)))
 
 
 def _read_images(folder: Path) -> dict[str, str]:
@@ -438,7 +438,7 @@ def _read_images(folder: Path) -> dict[str, str]:
 
 def _describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list[str]:
     """첫 실행의 사진과 다른 실행의 것이 다르면 한 줄씩."""
-    list_difference: list[str] = []
+    differences: list[str] = []
     baseline: tuple[str, dict[str, str]] | None = None
     for run_name, images in list_run:
         if baseline is None:
@@ -448,18 +448,18 @@ def _describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> lis
             if baseline[1].get(name) == images.get(name):
                 continue
             if name not in images:
-                list_difference.append(f"{name}: '{run_name}' 실행에 없다")
+                differences.append(f"{name}: '{run_name}' 실행에 없다")
             elif name not in baseline[1]:
-                list_difference.append(f"{name}: '{baseline[0]}' 실행에 없다")
+                differences.append(f"{name}: '{baseline[0]}' 실행에 없다")
             else:
-                list_difference.append(f"{name}: '{baseline[0]}' 와 '{run_name}' 의 바이트가 다르다")
-    return list_difference
+                differences.append(f"{name}: '{baseline[0]}' 와 '{run_name}' 의 바이트가 다르다")
+    return differences
 
 
-def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str], backend: str, report: Path, log_file: Path) -> list[str]:
+def make_sequence_command(chain_command: Sequence[str], stage_list: Sequence[str], backend: str, report: Path, log_file: Path) -> list[str]:
     """체인 명령을 단계 묶음 하나로(`app_run.make_stage_run_command`). `<Launch>` 값은 App 이 첫 시나리오에서 읽는다."""
     from common.app_run import make_stage_run_command
-    return make_stage_run_command(chain_command, list_stage, backend, report=report, log_file=log_file)
+    return make_stage_run_command(chain_command, stage_list, backend, report=report, log_file=log_file)
 
 
 def make_runner(chain_command: Sequence[str], target_name: str, backend: str, run_dir: Path, working_directory: Path) -> SequenceRunner:
@@ -470,33 +470,33 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, ru
     from common.run_process import run_process
     from verify.verify_record import read_reports
 
-    def run(list_stage: Sequence[str]) -> SequenceResult:
-        command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
-        run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
-        list_report = read_reports([run_dir])
-        if stage_failed_in_reports(list_report, target_name):
-            return SequenceResult(problem=describe_stage_failures(list_report, target_name))
-        return SequenceResult(skip_reason=describe_stage_skip(list_report, target_name), list_output_folder=list_stage_output_folders(list_report, target_name))
+    def run(stage_list: Sequence[str]) -> SequenceResult:
+        command = make_sequence_command(chain_command, stage_list, backend, run_dir / "report.json", run_dir / "parent.log")
+        run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(stage_list) + 1) // 2))   # 시한은 두 단계 몫이다
+        report_list = read_reports([run_dir])
+        if stage_failed_in_reports(report_list, target_name):
+            return SequenceResult(problem=describe_stage_failures(report_list, target_name))
+        return SequenceResult(skip_reason=describe_stage_skip(report_list, target_name), output_folders=list_stage_output_folders(report_list, target_name))
 
     return run
 
 
-def find_determinism_problems(list_path: Sequence[str], target_index: int, run: SequenceRunner) -> DeterminismResult:
+def find_determinism_problems(path_list: Sequence[str], target_index: int, run: SequenceRunner) -> DeterminismResult:
     """
     시나리오 하나의 판정. 진 실행은 문제다. 대상 단계가 모두 건너뛰었으면(이 기기 · 백엔드가 받지 않는다) 견줄 것이 없어 통과로 두고 까닭을 남긴다.
     돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`_run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
     견주는 폴더는 이 실행의 단계 보고가 적은 것뿐이다(`SequenceResult.list_output_folder`). 같은 시나리오를 도는 다른 실행이 겹쳐도 그 폴더를 읽지 않는다.
     """
-    list_stage, list_name = make_stage_runs(list_path, target_index)
-    result = run(list_stage)
+    stage_list, name_list = make_stage_runs(path_list, target_index)
+    result = run(stage_list)
     if result.problem:
-        return DeterminismResult([f"'{' → '.join(list_name)}' 실행이 졌다: {result.problem}"])
+        return DeterminismResult([f"'{' → '.join(name_list)}' 실행이 졌다: {result.problem}"])
     if result.skip_reason:
         return DeterminismResult([], f"건너뜀(견줄 사진 없음): {result.skip_reason}")
-    list_folder = result.list_output_folder
-    if len(list_folder) != len(list_name):
-        return DeterminismResult([f"대상 단계의 보고가 적은 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번) — 단계 보고의 `{ReportKey.outputFolder}` 칸을 본다"])
-    list_run = [(name, _read_images(folder)) for name, folder in zip(list_name, list_folder)]
+    folder_list = result.output_folders
+    if len(folder_list) != len(name_list):
+        return DeterminismResult([f"대상 단계의 보고가 적은 산출물 폴더가 {len(folder_list)} 개다(대상 단계 {len(name_list)} 번) — 단계 보고의 `{ReportKey.outputFolder}` 칸을 본다"])
+    list_run = [(name, _read_images(folder)) for name, folder in zip(name_list, folder_list)]
     if not any(images for _, images in list_run):
         return DeterminismResult(["돌았는데 사진을 하나도 남기지 않았다 — 견줄 것이 없다"])
     return DeterminismResult(_describe_differences(list_run))
@@ -550,9 +550,9 @@ class ScenarioBisectCommand(Command):
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:
             run_dir = run_part(stage_paths, backend)
-            list_report = read_reports([run_dir])
-            bad = stage_failed_in_reports(list_report, target_name)
-            cause = f' — {describe_stage_failures(list_report, target_name)}' if bad else ''
+            report_list = read_reports([run_dir])
+            bad = stage_failed_in_reports(report_list, target_name)
+            cause = f' — {describe_stage_failures(report_list, target_name)}' if bad else ''
             print(f'{backend} {len(stage_paths):3d} 단계 (첫 {stage_paths[0]}) → {target_name} {"짐" if bad else "통과"}{cause}  ({run_dir})', flush=True)
             _record_rerun(run_dir)
             return bad
@@ -563,8 +563,8 @@ class ScenarioBisectCommand(Command):
             folder = find_latest_per_backend_folder(automation_dir, set(names), log_dir / f'Scenario.{args.chain}.log')
             if folder is None:
                 self.parser.error(f'{args.chain} 의 체인 보고(부모 보고 {PARENT_REPORT_NAME})가 {automation_dir} 에 없다. 체인을 지금 앱으로 먼저 돌린다')
-            failed, list_report = read_chain_failures(folder / PARENT_REPORT_NAME)
-            code_change = describe_code_change(list_report, REPO, open_database(REPO / DEFAULT_DATABASE))
+            failed, report_list = read_chain_failures(folder / PARENT_REPORT_NAME)
+            code_change = describe_code_change(report_list, REPO, open_database(REPO / DEFAULT_DATABASE))
             print(f'{args.chain}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
             return retry_failed_stages(paths, failed, run_stage, code_change)
         if args.from_stage:

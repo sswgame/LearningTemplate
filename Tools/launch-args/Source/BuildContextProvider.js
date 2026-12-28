@@ -28,19 +28,19 @@ function makeUnknownContextInternal() {
         buildDirectory: '',
         buildType: '',
         launchTargetName: '',
-        mapCacheValue: {},
+        cacheValueMap: {},
     };
 }
 
 /** @brief `CMakeCache.txt` 글에서 `NAME:TYPE=VALUE` 줄을 맵으로 읽습니다. */
 function parseCmakeCacheInternal(text) {
-    const mapEntry = new Map();
+    const entryMap = new Map();
     for (const line of text.split(/\r?\n/)) {
         const match = /^([A-Za-z_][\w.+-]*):[A-Z]+=(.*)$/.exec(line);
         if (match !== null)
-            mapEntry.set(match[1], match[2]);
+            entryMap.set(match[1], match[2]);
     }
-    return mapEntry;
+    return entryMap;
 }
 
 /** @brief 프리셋 `cacheVariables` 칸 하나(글 · bool · `{ type, value }`)를 글로 읽습니다. 없으면 null 입니다. */
@@ -67,7 +67,7 @@ class BuildContextProvider {
         /** @brief 출력 채널입니다. */
         this._logger = logger;
         /** @brief 읽어 올 CMake 캐시 변수 이름입니다(프로필이 정한다). */
-        this._listCacheVariableName = [];
+        this._cacheVariableNames = [];
         /** @brief CMake Tools API 객체입니다. 없으면 null 입니다. */
         this._api = null;
         /** @brief 이 폴더의 CMake Tools 프로젝트입니다. 없으면 null 입니다. */
@@ -77,9 +77,9 @@ class BuildContextProvider {
         /** @brief API 가 마지막으로 알려 준 실행 대상 이름입니다(처음에는 모른다). */
         this._launchTargetName = '';
         /** @brief API 수준 구독입니다. */
-        this._listDisposable = [];
+        this._disposables = [];
         /** @brief 프로젝트 수준 구독입니다. 프로젝트가 바뀌면 갈아 끼웁니다. */
-        this._listProjectDisposable = [];
+        this._projectDisposables = [];
         /** @brief 문맥이 바뀌면 알리는 이벤트입니다. */
         this._changeEmitter = new vscode.EventEmitter();
         /** @brief 문맥이 바뀐 뒤 부르는 이벤트입니다. */
@@ -105,8 +105,8 @@ class BuildContextProvider {
             return;
         }
         this._api = extensionExports.getApi(kCmakeToolsApiVersion);
-        this._listDisposable.push(this._api.onActiveProjectChanged(() => this._bindProject()));
-        this._listDisposable.push(this._api.onLaunchTargetChanged((targetName) => {
+        this._disposables.push(this._api.onActiveProjectChanged(() => this._bindProject()));
+        this._disposables.push(this._api.onLaunchTargetChanged((targetName) => {
             this._launchTargetName = typeof targetName === 'string' ? targetName : '';
             void this.refresh();
         }));
@@ -115,12 +115,12 @@ class BuildContextProvider {
 
     /** @brief 마지막으로 읽은 문맥의 사본입니다. */
     getContext() {
-        return { ...this._context, mapCacheValue: { ...this._context.mapCacheValue } };
+        return { ...this._context, cacheValueMap: { ...this._context.cacheValueMap } };
     }
 
     /** @brief 읽어 올 캐시 변수 이름을 바꿉니다(프로필이 바뀌었을 때). 다음 `refresh` 부터 씁니다. */
-    setCacheVariableNameList(listName) {
-        this._listCacheVariableName = listName.slice();
+    setCacheVariableNameList(nameList) {
+        this._cacheVariableNames = nameList.slice();
     }
 
     /** @brief 문맥을 다시 읽고, 바뀌었으면 `onDidChange` 를 부릅니다. */
@@ -129,24 +129,24 @@ class BuildContextProvider {
         if (JSON.stringify(context) === JSON.stringify(this._context))
             return;
         this._context = context;
-        this._logger.info(`build context: preset=${context.presetName || '-'} cache=${JSON.stringify(context.mapCacheValue)} target=${context.launchTargetName || '-'}`);
+        this._logger.info(`build context: preset=${context.presetName || '-'} cache=${JSON.stringify(context.cacheValueMap)} target=${context.launchTargetName || '-'}`);
         this._changeEmitter.fire(this.getContext());
     }
 
     /** @brief 구독을 모두 풉니다. */
     dispose() {
-        for (const disposable of this._listProjectDisposable.concat(this._listDisposable))
+        for (const disposable of this._projectDisposables.concat(this._disposables))
             disposable.dispose();
-        this._listProjectDisposable = [];
-        this._listDisposable = [];
+        this._projectDisposables = [];
+        this._disposables = [];
         this._changeEmitter.dispose();
     }
 
     /** @brief 이 폴더의 프로젝트를 다시 잡고 그 이벤트를 구독합니다. */
     async _bindProject() {
-        for (const disposable of this._listProjectDisposable)
+        for (const disposable of this._projectDisposables)
             disposable.dispose();
-        this._listProjectDisposable = [];
+        this._projectDisposables = [];
         try {
             const project = await this._api.getProject(this._workspaceFolder.uri);
             this._project = project === undefined ? null : project;
@@ -156,11 +156,11 @@ class BuildContextProvider {
         }
         if (this._project !== null) {
             const refreshLater = () => void this.refresh();
-            this._listProjectDisposable.push(this._project.onSelectedConfigurationChanged(refreshLater));
+            this._projectDisposables.push(this._project.onSelectedConfigurationChanged(refreshLater));
             if (typeof this._project.onConfigureResult === 'function')
-                this._listProjectDisposable.push(this._project.onConfigureResult(refreshLater));
+                this._projectDisposables.push(this._project.onConfigureResult(refreshLater));
             if (typeof this._project.onCodeModelChanged === 'function')
-                this._listProjectDisposable.push(this._project.onCodeModelChanged(refreshLater));
+                this._projectDisposables.push(this._project.onCodeModelChanged(refreshLater));
         }
         await this.refresh();
     }
@@ -183,30 +183,30 @@ class BuildContextProvider {
             context.buildDirectory = '';
         }
 
-        let mapCache = null;
+        let cacheMap = null;
         if (context.buildDirectory !== '') {
             try {
-                mapCache = parseCmakeCacheInternal(await fs.promises.readFile(path.join(context.buildDirectory, 'CMakeCache.txt'), 'utf8'));
+                cacheMap = parseCmakeCacheInternal(await fs.promises.readFile(path.join(context.buildDirectory, 'CMakeCache.txt'), 'utf8'));
             } catch (error) {
-                mapCache = null;
+                cacheMap = null;
             }
         }
         const readValue = (name) => {
-            if (mapCache !== null && mapCache.has(name))
-                return mapCache.get(name);
+            if (cacheMap !== null && cacheMap.has(name))
+                return cacheMap.get(name);
             return readPresetCacheValueInternal(cacheVariables, name);
         };
         const buildTypeText = readValue('CMAKE_BUILD_TYPE');
         context.buildType = buildTypeText === null ? '' : buildTypeText;
         let bAnyValue = false;
-        for (const name of this._listCacheVariableName) {
+        for (const name of this._cacheVariableNames) {
             const value = readValue(name);
             if (value === null)
                 continue;
-            context.mapCacheValue[name] = value;
+            context.cacheValueMap[name] = value;
             bAnyValue = true;
         }
-        context.bKnown = mapCache !== null || bAnyValue;
+        context.bKnown = cacheMap !== null || bAnyValue;
         return context;
     }
 }

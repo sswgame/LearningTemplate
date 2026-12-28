@@ -49,12 +49,12 @@ class AssetIdentityCasesTest(unittest.TestCase):
         self.assertTrue(document["_cases"])
         for case in document["_cases"]:
             with self.subTest(case=case["_name"]):
-                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_files"]}
-                list_issue, map_guid = evaluate_identities(map_text, rules)
-                actual = sorted((issue.category, issue.asset_id, issue.other) for issue in list_issue)
+                text_map = {entry["_assetID"]: entry["_text"] for entry in case["_files"]}
+                issues, guid_map = evaluate_identities(text_map, rules)
+                actual = sorted((issue.category, issue.asset_id, issue.other) for issue in issues)
                 expected = sorted((entry["_type"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_issues"])
                 self.assertEqual(actual, expected)
-                self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_guidMap"].items()})
+                self.assertEqual({guid: path.lower() for guid, path in guid_map.items()}, {guid: path.lower() for guid, path in case["_guidMap"].items()})
 
     def test_redirect_table_id(self) -> None:
         document = json.loads((get_project_root() / IDENTITY_CASES_PATH).read_text(encoding="utf-8"))
@@ -123,10 +123,10 @@ class AssetReferenceCasesTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 # move-asset 회귀 검사 — 시나리오를 옮기면 골든 파일 이름 · 시나리오 이름을 함께 바꾸고, 원본과 산출물 자리는 함께 옮긴다.
 # ------------------------------------------------------------------------------
-def _find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
+def _find_pairs_problem(root: Path, config: FieldConfig, pair_list: list[tuple[str, str]], resume: bool) -> str | None:
     """표를 옮길 수 없는 까닭(옮길 수 있으면 None)."""
     try:
-        make_plan(root, config, list_pair, resume)
+        make_plan(root, config, pair_list, resume)
     except ValueError as problem:
         return str(problem)
     return None
@@ -147,13 +147,13 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
     def test_only_its_goldens_move(self) -> None:
         # 골든의 시나리오는 메타의 `scenario` 칸이 정한다 — 이름이 비슷한 다른 시나리오(mountain)의 골든은 그대로다
         folder = f"{GOLDEN_ROOT}/dev/game/automation/oldpack/"
-        list_index = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mount.gallop.dx11.golden.json", folder + "game.oldpack.mountain.view.dx11.ppm"]
-        map_scenario = {list_index[0]: self.RENAME.old_id, list_index[1]: self.RENAME.old_id, list_index[2]: "dev/game/automation/oldpack/mountain.scenario.xml"}
-        self.assertEqual(list_scenario_golden_renames(list_index, self.RENAME, map_scenario.__getitem__),
-                         [(list_index[0], f"{GOLDEN_ROOT}/dev/game/automation/newpack/game.newpack.old_mount.gallop.dx11.ppm"),
-                          (list_index[1], f"{GOLDEN_ROOT}/dev/game/automation/newpack/game.newpack.old_mount.gallop.dx11.golden.json")])
+        indices = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mount.gallop.dx11.golden.json", folder + "game.oldpack.mountain.view.dx11.ppm"]
+        scenario_map = {indices[0]: self.RENAME.old_id, indices[1]: self.RENAME.old_id, indices[2]: "dev/game/automation/oldpack/mountain.scenario.xml"}
+        self.assertEqual(list_scenario_golden_renames(indices, self.RENAME, scenario_map.__getitem__),
+                         [(indices[0], f"{GOLDEN_ROOT}/dev/game/automation/newpack/game.newpack.old_mount.gallop.dx11.ppm"),
+                          (indices[1], f"{GOLDEN_ROOT}/dev/game/automation/newpack/game.newpack.old_mount.gallop.dx11.golden.json")])
         with self.assertRaises(ValueError):   # 메타는 이 시나리오의 것이라는데 이름이 맞지 않는다
-            list_scenario_golden_renames(list_index, self.RENAME, lambda path: self.RENAME.old_id)
+            list_scenario_golden_renames(indices, self.RENAME, lambda path: self.RENAME.old_id)
 
     def test_golden_meta_follows_the_scenario(self) -> None:
         text = '{\n    "scenario": "game/oldpack/automation/mount.scenario.xml",\n    "backend": "dx12"\n}\n'
@@ -163,11 +163,11 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
 
     def test_golden_folder_follows_the_content_folder(self) -> None:
         # 골든은 Content 밖이라 콘텐츠 폴더 옮기기에 들지 않는다 — 그 폴더를 비춘 골든 폴더를 같은 자리로 옮긴다(하위 폴더 포함, 이름이 겹치는 이웃 폴더는 아니다)
-        list_index = [f"{GOLDEN_ROOT}/game/oldpack/automation/a.v.dx12.ppm", f"{GOLDEN_ROOT}/game/oldpack/automation/showcase/b.v.vk.ppm",
+        indices = [f"{GOLDEN_ROOT}/game/oldpack/automation/a.v.dx12.ppm", f"{GOLDEN_ROOT}/game/oldpack/automation/showcase/b.v.vk.ppm",
                       f"{GOLDEN_ROOT}/game/oldpack2/automation/c.v.dx12.ppm"]
-        self.assertEqual(list_golden_folder_moves(list_index, "game/oldpack", "game/hub/oldpack"),
-                         [(list_index[0], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/a.v.dx12.ppm"),
-                          (list_index[1], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/showcase/b.v.vk.ppm")])
+        self.assertEqual(list_golden_folder_moves(indices, "game/oldpack", "game/hub/oldpack"),
+                         [(indices[0], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/a.v.dx12.ppm"),
+                          (indices[1], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/showcase/b.v.vk.ppm")])
 
     def test_only_the_exact_name_changes(self) -> None:
         self.assertEqual(make_scenario_name_rewrite([self.RENAME])('"game.oldpack.mount" game.oldpack.mount.gallop game.oldpack.mountain x.game.oldpack.mount'),
@@ -263,7 +263,7 @@ class MoveAssetOutputTest(unittest.TestCase):
             _write_files(root, {"Content/game/hub/raw/x/models/rock.glb": "", "Content/game/hub/raw/x/models/rock.glb.meta": meta, "Content/game/hub/resource/x/models/rock/stone.mesh": "",
                                "Content/game/hub/resource/x/models/rock/hand.prefab.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb")], False)
-            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).imported_list)
             self.assertTrue((root / "Content/game/hub/resource/x/models/stone/stone.mesh").is_file())
             self.assertFalse((root / "Content/game/hub/resource/x/models/rock/stone.mesh").exists())
             self.assertTrue((root / "Content/game/hub/resource/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
@@ -279,13 +279,13 @@ class MoveAssetOutputTest(unittest.TestCase):
                                "Content/game/hub/resource/models/bigrock/bigrocks.prefab.xml": "",
                                "Content/game/hub/resource/animation/bigrock/run.animclip": "", "Content/game/hub/resource/rigs/bigrock/bigrock.skeleton.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
-            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).imported_list)
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/big_rock.prefab.xml").is_file())
             self.assertTrue((root / "Content/game/hub/resource/models/big_rock/bigrocks.prefab.xml").is_file())   # 줄기가 이어질 뿐인 이름은 그대로
             self.assertTrue((root / "Content/game/hub/resource/animation/big_rock/run.animclip").is_file())
             self.assertTrue((root / "Content/game/hub/resource/rigs/big_rock/big_rock.skeleton.xml").is_file())
             self.assertIn('_name="/big_rock.prefab.xml" _guid="11111111111111111111111111111111"', (root / "Content/game/hub/raw/models/big_rock.glb.meta").read_text(encoding="utf-8"))
-            self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.list_rule)
+            self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.rule_list)
 
     def test_a_moved_source_folder_takes_its_format_folder_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -295,17 +295,17 @@ class MoveAssetOutputTest(unittest.TestCase):
                                "Content/game/hub/resource/materials/kit/rock/moss.material": "", "Content/game/hub/resource/materials/kit/hand.material": ""})
             config = load_config(get_project_root())
             plan = make_plan(root, config, list_companion_pairs(root, [("game/models/kit", "game/models/set")], False), False)
-            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).imported_list)
             self.assertTrue((root / "Content/game/hub/resource/models/set/rock.mesh").is_file())
             self.assertTrue((root / "Content/game/hub/resource/materials/set/rock/moss.material").is_file())
             self.assertTrue((root / "Content/game/hub/resource/materials/kit/hand.material").is_file())   # 형식 폴더의 손 에셋은 그대로
-            self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.list_rule)
+            self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.rule_list)
 
     def test_a_moved_model_takes_its_extracted_images(self) -> None:
         """꺼낸 이미지의 GUID 는 새 경로에서 다시 나오고 DDS 의 GUID 는 표 그대로다 — 손 데이터의 참조가 이어진다. 손 텍스처와 이웃 모델의 이미지는 그대로다."""
         dds_guid, hand_guid = "55555555555555555555555555555555", "66666666666666666666666666666666"
         bark, neighbor = "raw/game/textures/kit/oak/bark.png", "raw/game/textures/kit/oak/leaf/bark.png"
-        map_text = {"Content/game/hub/raw/models/kit/oak.glb": "", "Content/game/hub/raw/models/kit/oak.glb.meta": make_meta_text("oak.glb", "0123456789abcdef0123456789abcdef"),
+        text_map = {"Content/game/hub/raw/models/kit/oak.glb": "", "Content/game/hub/raw/models/kit/oak.glb.meta": make_meta_text("oak.glb", "0123456789abcdef0123456789abcdef"),
                     "Content/game/hub/raw/textures/kit/oak/bark.png": "b", "Content/game/hub/raw/textures/kit/oak/hand.png": "h", "Content/game/hub/raw/textures/kit/oak/leaf/bark.png": "l",
                     "Content/game/hub/raw/textures/kit/oak/bark.png.meta": make_meta_text(bark, make_extracted_source_guid(bark), outputs=((".dds", dds_guid),)),
                     "Content/game/hub/raw/textures/kit/oak/hand.png.meta": make_meta_text("hand.png", hand_guid),
@@ -315,9 +315,9 @@ class MoveAssetOutputTest(unittest.TestCase):
         for pair, new_folder in ((("raw/game/models/kit/oak.glb", "raw/game/models/kit/pine.glb"), "kit/pine"), (("raw/game/models/kit", "raw/game/models/trees"), "trees/oak")):
             with self.subTest(pair=pair), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
-                _write_files(root, map_text)
+                _write_files(root, text_map)
                 plan = make_plan(root, config, [pair], False)
-                apply_file_moves(root, plan.list_moved(), config.list_imported)
+                apply_file_moves(root, plan.list_moved(), config.imported_list)
                 source, output = root / f"Content/game/hub/raw/textures/{new_folder}", root / f"Content/game/hub/resource/textures/{new_folder}"
                 self.assertEqual((source / "bark.png").read_text(encoding="utf-8"), "b")
                 self.assertTrue((output / "bark.dds").is_file())
@@ -326,9 +326,9 @@ class MoveAssetOutputTest(unittest.TestCase):
                 for name in ("hand.png", "hand.png.meta", "leaf/bark.png", "leaf/bark.png.meta"):
                     self.assertTrue((root / "Content/game/hub/raw/textures/kit/oak" / name).is_file(), name)
                 self.assertFalse((root / "Content/game/hub/raw/textures/kit/oak/bark.png.meta").exists())
-                self.assertIn(("game/textures/kit/oak/bark", f"game/textures/{new_folder}/bark", True), plan.list_rule)
+                self.assertIn(("game/textures/kit/oak/bark", f"game/textures/{new_folder}/bark", True), plan.rule_list)
                 resumed = make_plan(root, config, [pair], True)   # 다시 돌기는 옮긴 자리에서 같은 규칙을 짓는다
-                self.assertEqual(sorted(set(resumed.list_rule)), sorted(set(plan.list_rule)))
+                self.assertEqual(sorted(set(resumed.rule_list)), sorted(set(plan.rule_list)))
 
     def test_images_moved_by_hand_keep_their_guid(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -337,12 +337,12 @@ class MoveAssetOutputTest(unittest.TestCase):
             guid = make_extracted_source_guid("raw/game/textures/oak/bark.png")
             _write_files(root, {"Content/game/hub/raw/textures/oak/bark.png": "b", "Content/game/hub/raw/textures/oak/bark.png.meta": make_meta_text("bark.png", guid)})
             plan = make_plan(root, config, [("raw/game/textures/oak/bark.png", "raw/game/textures/shared/bark_old.png")], False)
-            apply_file_moves(root, plan.list_moved(), config.list_imported)
+            apply_file_moves(root, plan.list_moved(), config.imported_list)
             self.assertEqual((root / "Content/game/hub/raw/textures/shared/bark_old.png.meta").read_text(encoding="utf-8"), make_meta_text("bark_old.png", guid))
 
 
-def _write_files(root: Path, map_text: dict[str, str]) -> None:
-    for path, text in map_text.items():
+def _write_files(root: Path, text_map: dict[str, str]) -> None:
+    for path, text in text_map.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text, encoding="utf-8", newline="\n")
     if not (root / ".git").exists():
@@ -365,7 +365,7 @@ class MoveAssetGltfTest(unittest.TestCase):
             (root / "Content/game/hub/raw/models/pack.glb").write_bytes(glb)
             pairs = [("raw/game/models/rock.gltf", "raw/game/models/kit/rock.gltf"), ("raw/game/textures/rock.png", "raw/game/textures/kit/big_rock.png")]
             plan = make_plan(root, load_config(get_project_root()), pairs, False)
-            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).imported_list)
             rewrite_gltf_sources(root, plan.list_moved())
             moved = (root / "Content/game/hub/raw/models/kit/rock.gltf").read_text(encoding="utf-8")
             self.assertIn('"uri": "../rock.bin"', moved)
@@ -391,7 +391,7 @@ class MoveAssetTableTest(unittest.TestCase):
             config = load_config(get_project_root())
             pairs = [("game/x/a.png", "game/x/b.png"), ("game/x/b.png", "game/x/c.png"), ("game/x/d", "game/x/f")]
             plan = make_plan(root, config, pairs, False)
-            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).list_imported)
+            apply_file_moves(root, plan.list_moved(), load_config(get_project_root()).imported_list)
             with mock.patch("assets.move_asset.list_tracked_files", wraps=lambda cwd, *spec: run_git(["ls-files"], cwd=cwd).stdout.split()) as listing:
                 rewrite_tracked_files(root, config, plan, False)
             self.assertEqual(listing.call_count, 1)
@@ -434,17 +434,17 @@ class ImportAssetsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "hand.out"
             target.write_text("hand", encoding="utf-8")
-            list_call: list[int] = []
+            calls: list[int] = []
 
             def run_import() -> tuple[int, list[str]]:
-                list_call.append(1)
+                calls.append(1)
                 return ExitCode.FAILURE, [str(target)]
 
             def answer(_question: str) -> bool:
                 raise AssertionError("터미널이 아니면 묻지 않는다")
 
             self.assertEqual(import_with_question(run_import, False, [Path(folder)], answer), ExitCode.FAILURE)
-            self.assertEqual(len(list_call), 1)
+            self.assertEqual(len(calls), 1)
             self.assertTrue(target.is_file())
 
     def test_yes_clears_only_the_listed_files_and_runs_again(self) -> None:
@@ -454,12 +454,12 @@ class ImportAssetsTest(unittest.TestCase):
             other = Path(folder) / "other.out"
             for path in (target, meta, other):
                 path.write_text("hand", encoding="utf-8")
-            list_result = [(ExitCode.FAILURE, [str(target)]), (ExitCode.PASSED, [])]
-            self.assertEqual(import_with_question(lambda: list_result.pop(0), True, [Path(folder)], lambda _question: True), ExitCode.PASSED)
+            results = [(ExitCode.FAILURE, [str(target)]), (ExitCode.PASSED, [])]
+            self.assertEqual(import_with_question(lambda: results.pop(0), True, [Path(folder)], lambda _question: True), ExitCode.PASSED)
             self.assertFalse(target.exists())
             self.assertFalse(meta.exists())
             self.assertTrue(other.is_file())
-            self.assertEqual(list_result, [])
+            self.assertEqual(results, [])
 
     def test_no_keeps_files_and_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -482,9 +482,9 @@ class ImportAssetsTest(unittest.TestCase):
             def answer(_question: str) -> bool:
                 raise AssertionError("밖의 대상이 있으면 묻지 않는다")
 
-            for list_target in ([str(inside), escaped], [str(outside)], [str(root)], [str(root / "sub")]):
-                with self.subTest(list_target=list_target):
-                    self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, list_target), True, [root], answer), ExitCode.FAILURE)
+            for targets in ([str(inside), escaped], [str(outside)], [str(root)], [str(root / "sub")]):
+                with self.subTest(targets=targets):
+                    self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, targets), True, [root], answer), ExitCode.FAILURE)
                     self.assertTrue(inside.is_file() and outside.is_file())
 
 
@@ -498,7 +498,7 @@ META = make_meta_text(SOURCE, SOURCE_GUID, (("scale", "2"),), outputs=(("/rock.m
 
 class ImportOutputsTest(unittest.TestCase):
     def test_three_types_are_separated(self) -> None:
-        map_text: dict[str, str | None] = {
+        text_map: dict[str, str | None] = {
             SOURCE: "", SOURCE + ".meta": META,
             "game/x/models/rock/rock.mesh": "",                        # 표에 있다
             "game/x/models/rock/old.mesh": "",                         # 표에 없다
@@ -507,10 +507,10 @@ class ImportOutputsTest(unittest.TestCase):
             "game/x/models/rock/rock.mirrortable.xml": "<Mirror/>",    # 원본에서 나오지 않는 종류(.meta 가 빠진 것은 asset-ids 몫)
             "raw/game/x/models/bare.glb": "", "game/x/models/bare/bare.mesh": "",   # .meta 없는 원본(asset-ids 몫)
         }
-        found = find_mismatches(map_text, load_rules(get_project_root()))
-        self.assertEqual(found.list_orphan, ["game/x/models/lost/lost.mesh"])
-        self.assertEqual(found.list_unlisted, ["game/x/models/rock/old.mesh"])
-        self.assertEqual(found.map_missing_row, {SOURCE: ["/gone.mesh"]})
+        found = find_mismatches(text_map, load_rules(get_project_root()))
+        self.assertEqual(found.orphans, ["game/x/models/lost/lost.mesh"])
+        self.assertEqual(found.unlisted_list, ["game/x/models/rock/old.mesh"])
+        self.assertEqual(found.missing_row_map, {SOURCE: ["/gone.mesh"]})
 
     def test_dropping_rows_keeps_the_rest_of_the_meta(self) -> None:
         meta = parse_meta(make_meta_without_rows(SOURCE, META, ["/gone.mesh"]))
@@ -525,8 +525,8 @@ class ImportOutputsTest(unittest.TestCase):
 # 원본 .meta 의 산출물 표라, 그 원본 짝을 인덱스에서 함께 읽지 않으면 산출물마다 머리 · .meta 없음으로 걸려 통합 담당의 산출물 커밋이 막힌다.
 # ------------------------------------------------------------------------------
 class StagedOutputTest(unittest.TestCase):
-    def find_staged_problems(self, map_staged: dict[str, str]) -> list[str]:
-        """원본 · .meta 를 커밋한 임시 저장소에 @p map_staged 를 스테이지하고 커밋 전 검사의 결함을 돌려준다(인덱스 읽기가 저장소마다 캐시돼 경우마다 새 저장소다)."""
+    def find_staged_problems(self, staged_map: dict[str, str]) -> list[str]:
+        """원본 · .meta 를 커밋한 임시 저장소에 @p staged_map 를 스테이지하고 커밋 전 검사의 결함을 돌려준다(인덱스 읽기가 저장소마다 캐시돼 경우마다 새 저장소다)."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
 
@@ -538,7 +538,7 @@ class StagedOutputTest(unittest.TestCase):
             run_fixture_git(root, "init", "-q")
             run_fixture_git(root, "add", ".")
             run_fixture_git(root, "commit", "-q", "-m", "원본")
-            for path, text in map_staged.items():
+            for path, text in staged_map.items():
                 write_fixture_file(root / path, text)
             run_fixture_git(root, "add", ".")
             return find_staged_asset_guid_problems(root) or []

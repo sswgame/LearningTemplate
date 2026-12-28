@@ -8,7 +8,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { listQuickPick } = require('./VscodeStub');
+const { quickPicks } = require('./VscodeStub');
 const { QuickPickPrompt } = require('../Source/QuickPickPrompt');
 
 /** @brief 약속 사슬이 다 돌 때까지 기다립니다. */
@@ -17,9 +17,9 @@ function settle() {
 }
 
 /** @brief 창 하나를 띄우고 @p typedText 를 친 뒤의 `{ quickPick, pending }` 입니다. */
-async function openAndType(listLabel, typedText, params) {
-    const pending = new QuickPickPrompt().pickOne(listLabel.map((label) => ({ label, value: label })), { title: '', placeholder: '', validateTypedValue: () => '', ...params });
-    const quickPick = listQuickPick[listQuickPick.length - 1];
+async function openAndType(labels, typedText, params) {
+    const pending = new QuickPickPrompt().pickOne(labels.map((label) => ({ label, value: label })), { title: '', placeholder: '', validateTypedValue: () => '', ...params });
+    const quickPick = quickPicks[quickPicks.length - 1];
     await settle();
     quickPick.type(typedText);
     return { quickPick, pending };
@@ -56,7 +56,7 @@ test('Enter before the list has arrived is not an answer', async () => {
     const pending = new QuickPickPrompt().pickMany(new Promise((resolve) => {
         resolveList = resolve;
     }), { title: '', placeholder: '' });
-    const quickPick = listQuickPick[listQuickPick.length - 1];
+    const quickPick = quickPicks[quickPicks.length - 1];
     quickPick.accept();
     assert.equal(quickPick.bShown, true, 'an empty answer would take the argument off the command line');
     resolveList([{ label: 'a', bPicked: true }, { label: 'b' }]);

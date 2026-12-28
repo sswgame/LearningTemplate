@@ -11,20 +11,20 @@ const test = require('node:test');
 const { FoldType, scanComments, collectFoldRanges } = require('../Source/CommentScanner');
 
 /** @brief 글의 접을 범위를 `[start, end]` 쌍으로 돌려줍니다. */
-function foldRanges(listLine, minimumLineCount = 2, newLine = '\n') {
-    return collectFoldRanges(scanComments(listLine.join(newLine)), minimumLineCount).map((range) => [range.start, range.end]);
+function foldRanges(lineList, minimumLineCount = 2, newLine = '\n') {
+    return collectFoldRanges(scanComments(lineList.join(newLine)), minimumLineCount).map((range) => [range.start, range.end]);
 }
 
 /** @brief 글의 접을 범위를 `[start, end, type]` 로 돌려줍니다. */
-function foldTypes(listLine) {
-    return collectFoldRanges(scanComments(listLine.join('\n')), 2).map((range) => [range.start, range.end, range.type]);
+function foldTypes(lineList) {
+    return collectFoldRanges(scanComments(lineList.join('\n')), 2).map((range) => [range.start, range.end, range.type]);
 }
 
 test('comment markers inside string and character literals are not comments', () => {
-    const { listComment } = scanComments('const char* a = "// x /* y"; char b = \'/\'; const char* c = "\\" // still string"; // real');
-    assert.equal(listComment.length, 1);
-    assert.equal(listComment[0].text, '// real');
-    assert.equal(listComment[0].isOwnLine, false);
+    const { commentList } = scanComments('const char* a = "// x /* y"; char b = \'/\'; const char* c = "\\" // still string"; // real');
+    assert.equal(commentList.length, 1);
+    assert.equal(commentList[0].text, '// real');
+    assert.equal(commentList[0].isOwnLine, false);
 });
 
 test('raw strings hide comment markers, also across lines and with a delimiter', () => {
@@ -35,43 +35,43 @@ test('raw strings hide comment markers, also across lines and with a delimiter',
         ')" // still raw )xy";',
         '// comment on line 4',
     ].join('\n');
-    const { listComment } = scanComments(text);
-    assert.deepEqual(listComment.map((comment) => [comment.startLine, comment.text]), [[0, '/* nor */'], [4, '// comment on line 4']]);
+    const { commentList } = scanComments(text);
+    assert.deepEqual(commentList.map((comment) => [comment.startLine, comment.text]), [[0, '/* nor */'], [4, '// comment on line 4']]);
 });
 
 test('digit separators are not character literals', () => {
-    const { listComment } = scanComments("int a = 1'000'000; // one\nint b = 0x1'F; float c = 1.5e+3f; // two\n");
-    assert.deepEqual(listComment.map((comment) => comment.text), ['// one', '// two']);
+    const { commentList } = scanComments("int a = 1'000'000; // one\nint b = 0x1'F; float c = 1.5e+3f; // two\n");
+    assert.deepEqual(commentList.map((comment) => comment.text), ['// one', '// two']);
 });
 
 test('a backslash at the end of a // comment continues it onto the next line', () => {
-    const { listComment } = scanComments('// first \\\n   second\nint x;\n');
-    assert.equal(listComment.length, 1);
-    assert.equal(listComment[0].startLine, 0);
-    assert.equal(listComment[0].endLine, 1);
+    const { commentList } = scanComments('// first \\\n   second\nint x;\n');
+    assert.equal(commentList.length, 1);
+    assert.equal(commentList[0].startLine, 0);
+    assert.equal(commentList[0].endLine, 1);
 });
 
 test('a backslash continues a string onto the next line', () => {
-    const { listComment } = scanComments('const char* s = "a \\\n// inside";\n// outside\n');
-    assert.deepEqual(listComment.map((comment) => [comment.startLine, comment.text]), [[2, '// outside']]);
+    const { commentList } = scanComments('const char* s = "a \\\n// inside";\n// outside\n');
+    assert.deepEqual(commentList.map((comment) => [comment.startLine, comment.text]), [[2, '// outside']]);
 });
 
 test('block comments do not nest: /* /* */ ends at the first */', () => {
-    const { listComment } = scanComments('/* /* */ int x; */\n');
-    assert.equal(listComment.length, 1);
-    assert.equal(listComment[0].text, '/* /* */');
-    assert.equal(listComment[0].hasCodeAfter, true);
+    const { commentList } = scanComments('/* /* */ int x; */\n');
+    assert.equal(commentList.length, 1);
+    assert.equal(commentList[0].text, '/* /* */');
+    assert.equal(commentList[0].hasCodeAfter, true);
 });
 
 test('an unterminated block comment runs to the end of the text', () => {
-    const { listComment } = scanComments('int x;\n/* open\nnever closed');
-    assert.equal(listComment.length, 1);
-    assert.equal(listComment[0].endLine, 2);
+    const { commentList } = scanComments('int x;\n/* open\nnever closed');
+    assert.equal(commentList.length, 1);
+    assert.equal(commentList[0].endLine, 2);
 });
 
 test('doc comment markers follow Doxygen', () => {
-    const { listComment } = scanComments('/// a\n//! b\n//// c\n// d\n/** e */\n/*! f */\n/**/\n/* g */\n');
-    assert.deepEqual(listComment.map((comment) => comment.isDoc), [true, true, false, false, true, true, false, false]);
+    const { commentList } = scanComments('/// a\n//! b\n//// c\n// d\n/** e */\n/*! f */\n/**/\n/* g */\n');
+    assert.deepEqual(commentList.map((comment) => comment.isDoc), [true, true, false, false, true, true, false, false]);
 });
 
 test('a run of // lines folds as one range; a blank line or code ends the run', () => {
@@ -115,13 +115,13 @@ test('code after */ on the last line keeps that line visible', () => {
 });
 
 test('CRLF text gives the same ranges as LF', () => {
-    const listLine = ['/**', ' * doc', ' */', 'int x; // t', '// a', '// b \\', '   c', 'const char* s = "// q";'];
-    assert.deepEqual(foldRanges(listLine, 2, '\r\n'), foldRanges(listLine));
-    assert.deepEqual(foldRanges(listLine), [[0, 2], [4, 6]]);
+    const lineList = ['/**', ' * doc', ' */', 'int x; // t', '// a', '// b \\', '   c', 'const char* s = "// q";'];
+    assert.deepEqual(foldRanges(lineList, 2, '\r\n'), foldRanges(lineList));
+    assert.deepEqual(foldRanges(lineList), [[0, 2], [4, 6]]);
 });
 
 test('leading comments and @file blocks are the file header; #pragma once does not end it', () => {
-    const listLine = [
+    const lineList = [
         '// Copyright line 1',      // 0
         '// Copyright line 2',      // 1
         '#pragma once',             // 2
@@ -134,7 +134,7 @@ test('leading comments and @file blocks are the file header; #pragma once does n
         'class A {};',              // 9
         '/* \\file also a header */', // 10
     ];
-    assert.deepEqual(foldTypes(listLine), [[0, 1, FoldType.Header], [3, 5, FoldType.Header], [7, 8, FoldType.Doc]]);
+    assert.deepEqual(foldTypes(lineList), [[0, 1, FoldType.Header], [3, 5, FoldType.Header], [7, 8, FoldType.Doc]]);
 });
 
 test('each fold range carries its type: header, doc or plain', () => {
@@ -162,12 +162,12 @@ test('collectFoldRanges requires an integer line count', () => {
 });
 
 test('a large file scans quickly', () => {
-    const listLine = [];
+    const lineList = [];
     for (let index = 0; index < 20000; ++index)
-        listLine.push(index % 5 === 0 ? '' : index % 2 === 0 ? `// comment ${index} "quoted"` : `int value${index} = ${index}'000; /* note */ const char* s = "/* x */";`);
+        lineList.push(index % 5 === 0 ? '' : index % 2 === 0 ? `// comment ${index} "quoted"` : `int value${index} = ${index}'000; /* note */ const char* s = "/* x */";`);
     const startTime = process.hrtime.bigint();
-    const listRange = foldRanges(listLine);
+    const rangeList = foldRanges(lineList);
     const elapsedMs = Number(process.hrtime.bigint() - startTime) / 1e6;
-    assert.equal(listRange.length, 0, 'comment lines alternate with code, so no run reaches two lines');
+    assert.equal(rangeList.length, 0, 'comment lines alternate with code, so no run reaches two lines');
     assert.ok(elapsedMs < 500, `20 000 lines took ${elapsedMs} ms`);
 });

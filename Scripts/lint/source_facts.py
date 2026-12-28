@@ -148,12 +148,12 @@ def _parse_bases(after_name: str) -> list[str]:
     match = re.search(r"(?<!:):(?!:)(.*)$", after_name, re.S)
     if match is None:
         return []
-    list_base = []
+    bases = []
     for part in match.group(1).split(","):
         name = re.sub(r"\b(public|protected|private|virtual)\b", "", part).strip()
         if name:
-            list_base.append(name)
-    return list_base
+            bases.append(name)
+    return bases
 
 
 EXPORT_MACRO = re.compile(r"\bSW_\w*API\b")
@@ -266,9 +266,9 @@ def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], 
 def _collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
     """@p code 의 (클래스, 이름공간 범위의 문장)."""
     classes: list[ClassInfo] = []
-    list_statement: list[tuple[int, str]] = []
-    _parse_scope(code, 0, len(code), classes, list_statement)
-    return classes, list_statement
+    statements: list[tuple[int, str]] = []
+    _parse_scope(code, 0, len(code), classes, statements)
+    return classes, statements
 
 
 def collect_classes(code: str) -> list[ClassInfo]:
@@ -302,31 +302,31 @@ def _parse_function(statement: str, owner: str, line: int, signature: re.Pattern
     if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace|class|struct|union|enum)\b", flat) or match.group("result").rstrip().endswith("::"):
         return None
     close = find_param_list_end(flat, match.end())
-    list_parameter: list[str] = []
+    parameter_list: list[str] = []
     depth = 0
     start = match.end()
     for index in range(match.end(), close + 1):
         char = flat[index:index + 1]
         if (char == "," or index == close) and depth == 0:
             if parameter := flat[start:index].split("=", 1)[0].strip():
-                list_parameter.append(parameter)
+                parameter_list.append(parameter)
             start = index + 1
         depth += {"(": 1, "{": 1, ")": -1, "}": -1}.get(char, 0)
-    return FunctionDeclaration(match.group("name"), owner, is_static, match.group("result").strip(), list_parameter, flat[close + 1:].strip(), line)
+    return FunctionDeclaration(match.group("name"), owner, is_static, match.group("result").strip(), parameter_list, flat[close + 1:].strip(), line)
 
 
 def collect_free_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 이름공간 범위 자유 함수 선언."""
-    list_found = [_parse_function(statement, "", line, ANY_CASE_SIGNATURE) for line, statement in _collect_members(code)[1]]
-    return [function for function in list_found if function is not None]
+    found_list = [_parse_function(statement, "", line, ANY_CASE_SIGNATURE) for line, statement in _collect_members(code)[1]]
+    return [function for function in found_list if function is not None]
 
 
 def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
     classes, _ = _collect_members(code)
-    list_found = [_parse_function(statement, info.name, line) for info in classes
+    found_list = [_parse_function(statement, info.name, line) for info in classes
                   for line, statement in [*((line, statement) for category, _, line, statement in info.items if category == "func"), *info.static_statements]]
-    return [function for function in list_found if function is not None] + collect_free_functions(code)
+    return [function for function in found_list if function is not None] + collect_free_functions(code)
 
 
 # ------------------------------------------------------------------------------
@@ -337,17 +337,17 @@ def _find_includes(text: str) -> list[str]:
     return QUOTED_INCLUDE.findall(text)
 
 
-def _resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
+def _resolve_edges(include_map: dict[str, list[str]]) -> dict[str, list[str]]:
     """Source 기준 상대 경로 → include 글 목록을 저장소 파일 목록으로 푼다(Source 기준 경로, 없으면 같은 폴더 기준 — 저장소 밖 헤더는 뺀다)."""
     edges: dict[str, list[str]] = {}
-    for relative, list_include in map_include.items():
+    for relative, include_list in include_map.items():
         targets = []
         folder = relative.rpartition("/")[0]   # Path 를 include 마다 만들면 커밋 훅마다 수만 개라 글로 잇는다(`Path(relative).parent / include` 와 같은 답)
-        for include in list_include:
+        for include in include_list:
             sibling = f"{folder}/{include}" if folder else include
-            if include in map_include:
+            if include in include_map:
                 targets.append(include)
-            elif sibling in map_include:
+            elif sibling in include_map:
                 targets.append(sibling)
         edges[relative] = targets
     return edges
@@ -356,12 +356,12 @@ def _resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
 def compute_closure(edges: dict[str, list[str]], start: str) -> set[str]:
     """@p start 가 전이적으로 포함하는 파일 집합(자신은 뺀다). 묻는 헤더만 걷는다 — 저장소의 모든 파일을 걷던 닫힘이 커밋 훅의 이 규칙 시간 대부분이었다."""
     result: set[str] = set()
-    list_pending = [start]
-    while list_pending:
-        for target in edges.get(list_pending.pop(), ()):
+    pending_list = [start]
+    while pending_list:
+        for target in edges.get(pending_list.pop(), ()):
             if target not in result:
                 result.add(target)
-                list_pending.append(target)
+                pending_list.append(target)
     result.discard(start)
     return result
 
@@ -373,17 +373,17 @@ def _list_sources(project_root: Path) -> list[str]:
 def open_include_facts(project_root: Path) -> Facts:
     """Source 파일마다의 include 글 요약((파일, include) 토큰). 그래프는 `resolve_edges` 가 푼다 — 지문(`Facts.digest`)만 필요한 쪽은 풀지 않는다."""
     return open_facts(project_root, "include-edges", [__file__], _list_sources(project_root),
-                      lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
+                      lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, include_list: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in include_list])
 
 
 def resolve_edges(project_root: Path, facts: Facts) -> dict[str, list[str]]:
     """`open_include_facts` 의 요약을 include 그래프(Source 기준 경로 → 그 파일이 include 하는 저장소 파일)로 푼다."""
-    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in _list_sources(project_root)}
+    include_map: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in _list_sources(project_root)}
     for token in facts.summary:
         relative, _, include = token.partition("	")
-        if relative in map_include:
-            map_include[relative].append(include)
-    return _resolve_edges(map_include)
+        if relative in include_map:
+            include_map[relative].append(include)
+    return _resolve_edges(include_map)
 
 
 def read_edges(project_root: Path) -> dict[str, list[str]]:
@@ -442,32 +442,32 @@ def _classify_variable(name: str) -> str:
 def collect_declarations(code: str) -> list[tuple[str, str]]:
     """주석 · 문자열을 뺀 코드의 (종류, 이름) — 형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수(지역 · 인자 · 전역) · 매크로.
     shortcut: 정규식이라 `Type value( args )` 직접 초기화는 함수로 센다 — 낱말 검사는 종류와 무관해 판정이 바뀌지 않는다, 종류별 수가 중요해지면 clang 색인으로 바꾼다."""
-    list_declaration: list[tuple[str, str]] = []
+    declarations: list[tuple[str, str]] = []
     for match in TYPE_DECLARATION.finditer(code):
         if match.group(1) not in NOT_NAME:
-            list_declaration.append(("type", match.group(1)))
+            declarations.append(("type", match.group(1)))
     for match in ENUM_BODY.finditer(code):
         for item in match.group(1).split(","):
             found = re.match(r"\s*([A-Za-z_]\w*)", item)
             if found:
-                list_declaration.append(("enumerator", found.group(1)))
+                declarations.append(("enumerator", found.group(1)))
     for match in ALIAS_DECLARATION.finditer(code):
         name = match.group(1) or match.group(2)
         if name not in NOT_NAME:
-            list_declaration.append(("alias", name))
+            declarations.append(("alias", name))
     for match in MACRO_DECLARATION.finditer(code):
-        list_declaration.append(("macro", match.group(1)))
+        declarations.append(("macro", match.group(1)))
     for match in FUNCTION_DECLARATION.finditer(code):
         before, name = match.group(1), match.group(3)
         if before not in NOT_BEFORE_FUNCTION \
                 and name not in NOT_NAME and MACRO_NAME.fullmatch(name) is None:
-            list_declaration.append(("function", name))
+            declarations.append(("function", name))
     for match in VARIABLE_DECLARATION.finditer(code):
         before, name = match.group(1), match.group(2)
         if before not in NOT_BEFORE_VARIABLE and name not in NOT_NAME \
                 and MACRO_NAME.fullmatch(name) is None:
-            list_declaration.append((_classify_variable(name), name))
-    return list_declaration
+            declarations.append((_classify_variable(name), name))
+    return declarations
 
 
 # 컨테이너 형식으로 선언한 이름 — 이름의 형식 접두어 판정(naming-words 의 prefix)이 본다. 꺾쇠는 세 겹까지 맞춘다(`map<K, vector<pair<A, B>>>`).
@@ -565,10 +565,10 @@ def list_path_names(path: str) -> list[tuple[str, str]]:
 
 def iterate_names(project_root: Path, scope: LintScope) -> Iterator[tuple[str, str, str]]:
     """범위 안의 (종류, 이름, 파일) — 선언과 경로 이름."""
-    for path, text in read_texts(project_root, [path for path in scope.list_file if declares_names(path)]):
+    for path, text in read_texts(project_root, [path for path in scope.file_list if declares_names(path)]):
         code = strip_comments_and_strings(text) if path.endswith(ENGINE_CPP_SUFFIXES) else text
         for category, name in list_file_names(path, code):
             yield category, name, path
-    for path in scope.list_file:
+    for path in scope.file_list:
         for category, name in list_path_names(path):
             yield category, name, path
