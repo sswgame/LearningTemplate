@@ -1109,8 +1109,8 @@ namespace sw
         }
 
         // 숨을 참으면 탄이 닿을 자리를 보인다(스나이퍼 엘리트). 날아가는 탄만이다 — 광선 탄은 조준선이 곧 닿는 자리다. 표시는 틱 뒤에 잰다.
-        const ShooterBodyMovementComponent* pMovement = findMovement();
-        const bool                          bFlying   = weapon.getShot()._speed > 0.0f && ( pMovement == nullptr || pMovement->isNetDriven() == false );
+        // 서버가 세운 남의 몸은 보는 화면이 없다. 네트 판의 내 몸(예측)은 혼자 하는 판처럼 보인다.
+        const bool bFlying = weapon.getShot()._speed > 0.0f && _bRemoteBody == SW_FALSE;
         if ( _handling.isHoldingBreath() && bFlying )
             _predictAimDirection = computeAimDirection( intent._controlYaw, intent._controlPitch );
     }
