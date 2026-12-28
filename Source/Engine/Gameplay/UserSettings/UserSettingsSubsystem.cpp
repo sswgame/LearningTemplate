@@ -966,48 +966,10 @@ namespace sw
     {
         if ( isAvailableAt( settingIndex ) == false )
             return true;
-        const UserSettingDef& def = _schema.getSettings()[settingIndex];
-        switch ( def._targetType )
-        {
-            case UserSettingTargetType::None:
-            {
-                return true;
-            }
-            case UserSettingTargetType::GlobalVariable:
-            {
-                GlobalVariableManager* pGlobalVariableManager = getTargets()._pGlobalVariableManager;
-                GlobalVariableInfo*    pVariable              = pGlobalVariableManager != nullptr ? pGlobalVariableManager->findVariable( def._targetName.c_str() ) : nullptr;
-                if ( pVariable == nullptr )
-                    return false;
-                // 기동이나 다시 만들 때의 적용은 명령줄로 준 변수를 덮지 않는다. 실행 한 번의 값(명령줄)이 저장된 값(사용자 설정)을 이긴다(화면 설정과 같은 순서).
-                // 메뉴에서 바꾼 값(bStartup 이 false)은 덮는다. 플레이어가 지금 고른 값이기 때문이다.
-                const CommandLine* pCommandLine          = getTargets()._pCommandLine;
-                const bool         bKeepCommandLineValue = bStartup && pCommandLine != nullptr && pCommandLine->isGlobalVariableProvided( def._targetName.view() );
-                if ( bKeepCommandLineValue )
-                    return true;
-                if ( def._type != UserSettingType::Enum )
-                    return pVariable->setValueFromString( value );
-
-                // 열거형은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
-                const UserSettingOption* const pOption = UserSettingOption::find( def._optionList, value );
-                if ( pVariable->isTextType() || pOption == nullptr )
-                    return pVariable->setValueFromString( value );
-                if ( pOption->_targetValue.empty() == false )
-                    return pVariable->setValueFromString( pOption->_targetValue );
-                return pVariable->setValue<int32>( static_cast<int32>( pOption - def._optionList.data() ) );
-            }
-            case UserSettingTargetType::Handler:
-            {
-                UserSettingApplyParams context;
-                context._pDef     = &def;
-                context._value    = value;
-                context._param    = def._targetParam;
-                context._bStartup = bStartup;
-                context._bDefault = value == _states[settingIndex]._defaultValue;
-                return _registry.invokeHandler( def._targetName, context );
-            }
-        }
-        return false;
+        const UserSettingDef&              def = _schema.getSettings()[settingIndex];
+        const UserSettingTargetApplyParams params{ def, value, getTargets()._pGlobalVariableManager, getTargets()._pCommandLine, _registry, bStartup,
+                                                   value == _states[settingIndex]._defaultValue };
+        return UserSettingsSchema::getTargetTraits( def._targetType )._pApply( params );
     }
 
     UserSettingSetResult UserSettingsSubsystem::setPendingAt( uint32 settingIndex, const string& normalized, UserSettingSetResult normalizeResult )

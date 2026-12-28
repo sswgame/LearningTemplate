@@ -48,48 +48,11 @@ namespace sw
 
     bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
     {
-        switch ( slot._deviceType )
-        {
-            case InputDeviceType::Keyboard:
-            {
-                if ( slot._controlIndex >= static_cast<uint16>( Key::Count ) )
-                    return false;
-                const Key key = static_cast<Key>( slot._controlIndex );
-                outEvent      = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
-                return true;
-            }
-            case InputDeviceType::Mouse:
-            {
-                if ( slot._controlIndex >= static_cast<uint16>( MouseButton::Count ) )
-                    return false;
-                const MouseButton button  = static_cast<MouseButton>( slot._controlIndex );
-                const int2        pointer = getPointerPosition( frameIndex );
-                outEvent                  = bDown ? RawInputEvent::makeMouseButtonDown( button, pointer._x, pointer._y )
-                                                  : RawInputEvent::makeMouseButtonUp( button, pointer._x, pointer._y );
-                return true;
-            }
-            case InputDeviceType::Gamepad:
-            {
-                // 트리거(100, 101)와 스틱은 축이다. `addGamepadAxis` 로 낸다.
-                if ( slot._controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
-                    return false;
-                const GamepadButton button = static_cast<GamepadButton>( slot._controlIndex );
-                outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
-                return true;
-            }
-            case InputDeviceType::Touch:
-            {
-                if ( slot._controlIndex >= kMaxTouchPointerCount )
-                    return false;
-                const int2 pointer = getPointerPosition( frameIndex );
-                outEvent           = RawInputEvent::makeTouch( bDown ? RawInputEventType::TouchDown : RawInputEventType::TouchUp, slot._controlIndex, pointer._x, pointer._y );
-                return true;
-            }
-            default:
-            {
-                return false;
-            }
-        }
+        const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( slot._deviceType );
+        if ( pInfo == nullptr || pInfo->_pTryMakeSlotEvent == nullptr )
+            return false;
+        const int2 pointer = getPointerPosition( frameIndex ); // 마우스 · 손가락 이벤트만 쓴다
+        return pInfo->_pTryMakeSlotEvent( slot, pointer._x, pointer._y, bDown, outEvent );
     }
 
     bool VirtualInputScript::addTap( uint32 frameIndex, const InputKey& slot, uint32 holdFrameCount )

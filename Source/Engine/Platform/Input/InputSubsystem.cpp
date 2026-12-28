@@ -904,6 +904,7 @@ namespace sw
             }
 
             case RawInputEventType::None:
+            case RawInputEventType::Count: // 끝 표식 — 이벤트 종류가 아니다
             {
                 break;
             }

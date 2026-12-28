@@ -2,13 +2,17 @@
 
 #include "Engine/Platform/Input/IInputDevice.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/Device/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/Map/InputMapParams.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -27,178 +31,156 @@ namespace sw
     {
         struct IInputDeviceInternal
         {
-            static constexpr string_view kKeyPrefix     = "Key";
-            static constexpr string_view kMousePrefix   = "Mouse";
-            static constexpr string_view kGamepadPrefix = "Gamepad";
-            static constexpr string_view kTouchPrefix   = "Touch";
+            static string makeKeyName( uint16 controlIndex ) { return getEnumName( static_cast<Key>( controlIndex ) ); }
 
-            static string slotToGlyph( const InputKey& slot, InputGlyphStyle device )
+            static string makeMouseButtonName( uint16 controlIndex ) { return getEnumName( static_cast<MouseButton>( controlIndex ) ); }
+
+            static string makeGamepadControlName( uint16 controlIndex )
             {
-                if ( slot._deviceType == InputDeviceType::Keyboard )
-                {
-                    const Key key = static_cast<Key>( slot._controlIndex );
-                    if ( key != Key::Unknown )
-                        return getEnumName( key );
-                }
-                else if ( slot._deviceType == InputDeviceType::Mouse )
-                {
-                    const MouseButton btn = static_cast<MouseButton>( slot._controlIndex );
-                    if ( btn != MouseButton::Count )
-                        return getEnumName( btn );
-                }
-                else if ( slot._deviceType == InputDeviceType::Gamepad )
-                {
-                    // 방아쇠를 버튼으로 읽는 컨트롤은 버튼 열거 밖의 번호다 — 축 이름으로 적는다
-                    const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
-                    if ( triggerAxis.has_value() )
-                        return getEnumName( *triggerAxis );
-                    const GamepadButton btn = static_cast<GamepadButton>( slot._controlIndex );
-                    if ( btn != GamepadButton::Count )
-                    {
-                        // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
-                        static constexpr const utf8* kPlayStationFaces[] = { "X", "Circle", "Square", "Triangle" };
-                        static constexpr const utf8* kSwitchFaces[]      = { "B", "A", "Y", "X" };
-                        const size_t                 faceIndex           = static_cast<size_t>( btn );
-                        const bool                   bFaceButton         = faceIndex < SW_COUNT_OF( kSwitchFaces );
-                        if ( bFaceButton && device == InputGlyphStyle::GamepadPlayStation )
-                            return kPlayStationFaces[faceIndex];
-                        if ( bFaceButton && device == InputGlyphStyle::GamepadSwitch )
-                            return kSwitchFaces[faceIndex];
-                        return getEnumName( btn );
-                    }
-                }
-                return "?";
+                // 방아쇠를 버튼으로 읽는 컨트롤은 버튼 열거 밖의 번호다 — 축 이름으로 적는다
+                const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( controlIndex );
+                return triggerAxis.has_value() ? getEnumName( *triggerAxis ) : getEnumName( static_cast<GamepadButton>( controlIndex ) );
             }
 
-            /** @brief 표기 한 줄(`[ … ]` 꼴 형식 글)을 만듭니다. */
-            template <typename... TArgs>
-            static string formatGlyph( const utf8* pFormat, const TArgs&... args )
+            static string makeTouchName( uint16 controlIndex )
             {
-                StringBuilder<constant::buffer::kMax128> builder;
-                builder.appendFormat( pFormat, args... );
+                StringBuilder<constant::buffer::kMax64> builder;
+                builder.appendFormat( "%#", static_cast<uint32>( controlIndex ) );
                 return builder.toString();
             }
 
-            /** @brief 슬롯이 키보드나 마우스 장치인지 반환합니다. */
-            static bool isKeyboardOrMouseSlot( const InputKey& slot )
+            static optional<InputKey> findKeyControl( string_view name, uint8 /*padIndex*/ )
             {
-                return slot._deviceType == InputDeviceType::Keyboard || slot._deviceType == InputDeviceType::Mouse;
+                const Key key = findKeyByName( name );
+                if ( key == Key::Unknown )
+                    return nullopt;
+                return InputKey::fromKey( key );
             }
 
-            /**
-             * @brief 키보드와 마우스 장치에서 바인딩 하나의 표기를 반환합니다. 이 장치로 보일 것이 없으면 빈 문자열이며, 다음 바인딩을 봅니다.
-             * @details 이 장치의 표기가 있는 종류만 적는다. 나머지(게임패드 전용 종류 포함)는 빈 문자열이라 액션에 표기가 하나도 없으면 `[ ? ]` 로 보인다.
-             */
-            static string makeKeyboardMouseGlyph( const ActionBinding& binding, InputGlyphStyle device )
+            static optional<InputKey> findMouseControl( string_view name, uint8 /*padIndex*/ )
             {
-                switch ( binding._type )
-                {
-                    case BindingType::SingleSlot:
-                    {
-                        if ( isKeyboardOrMouseSlot( binding._slots[0] ) == false )
-                            return {};
-                        const string glyph = slotToGlyph( binding._slots[0], device );
-                        if ( glyph == "?" )
-                            return {};
-                        return formatGlyph( "[ %# ]", glyph );
-                    }
-                    case BindingType::Axis1DComposite:
-                    {
-                        if ( isKeyboardOrMouseSlot( binding._slots[0] ) == false )
-                            return {};
-                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
-                    }
-                    case BindingType::Vector2DComposite:
-                    {
-                        return formatGlyph( "[ %#%#%#%# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ), slotToGlyph( binding._slots[2], device ),
-                                            slotToGlyph( binding._slots[3], device ) );
-                    }
-                    case BindingType::Chord:
-                    {
-                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
-                    }
-                    case BindingType::MouseDelta2D:
-                    {
-                        return "[ Mouse Look ]";
-                    }
-                    case BindingType::MouseWheel1D:
-                    {
-                        return "[ Mouse Wheel ]";
-                    }
-                    case BindingType::VirtualJoystick2D:
-                    {
-                        return formatGlyph( "[ Drag %# ]", slotToGlyph( binding._slots[0], device ) );
-                    }
-                    case BindingType::Shortcut:
-                    {
-                        StringBuilder<constant::buffer::kMax128> builder;
-                        builder.append( "[ " );
-                        for ( const ModifierKey::Info& info : ModifierKey::kInfos )
-                        {
-                            if ( ( binding._modifierMask & info._bit ) != 0 )
-                                builder.appendFormat( "%# + ", info._pGlyph );
-                        }
-                        builder.appendFormat( "%# ]", slotToGlyph( binding._slots[0], device ) );
-                        return builder.toString();
-                    }
-                    case BindingType::AnyKey:
-                    {
-                        return "[ Any Key ]";
-                    }
-                    default: // 게임패드 전용 종류(스틱 · 자이로)는 키보드 표기가 없다
-                    {
-                        return {};
-                    }
-                }
+                const optional<MouseButton> button = findMouseButtonByName( name );
+                if ( button.has_value() == false )
+                    return nullopt;
+                return InputKey::fromMouseButton( *button );
             }
 
-            /**
-             * @brief 게임패드 장치에서 바인딩 하나의 표기를 반환합니다. 이 장치로 보일 것이 없으면 빈 문자열이며, 다음 바인딩을 봅니다.
-             * @details 이 장치의 표기가 있는 종류만 적는다. 나머지(키보드 · 마우스 전용 종류 포함)는 빈 문자열이다.
-             */
-            static string makeGamepadGlyph( const ActionBinding& binding, InputGlyphStyle device )
+            static optional<InputKey> findGamepadControl( string_view name, uint8 padIndex )
             {
-                switch ( binding._type )
-                {
-                    case BindingType::SingleSlot:
-                    {
-                        if ( binding._slots[0]._deviceType != InputDeviceType::Gamepad )
-                            return {};
-                        const string glyph = slotToGlyph( binding._slots[0], device );
-                        if ( glyph == "?" )
-                            return {};
-                        return formatGlyph( "[ %# ]", glyph );
-                    }
-                    case BindingType::GamepadStick2D:
-                    {
-                        return ( binding._stick == GamepadStick::Left ) ? "[ L-Stick ]" : "[ R-Stick ]";
-                    }
-                    case BindingType::Chord:
-                    {
-                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
-                    }
-                    case BindingType::AnyKey:
-                    {
-                        return "[ Any Button ]";
-                    }
-                    case BindingType::GamepadGyro2D:
-                    {
-                        return "[ Gyro ]";
-                    }
-                    case BindingType::Axis1DComposite:
-                    {
-                        if ( binding._slots[0]._deviceType != InputDeviceType::Gamepad )
-                            return {};
-                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
-                    }
-                    default: // 키보드와 마우스 전용 종류(2D 합성 · 마우스 이동 · 휠 · 가상 조이스틱 · 단축키)는 게임패드 표기가 없다
-                    {
-                        return {};
-                    }
-                }
+                const optional<GamepadButton> button = findGamepadButtonByName( name );
+                if ( button.has_value() )
+                    return InputKey::fromGamepadButton( *button, padIndex );
+                // 방아쇠는 눌림 문턱을 넘으면 버튼으로 읽는다(`GamepadDevice::isControlDown`). 이름은 축 이름이다(`LeftTrigger` · `RightTrigger`)
+                const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
+                if ( axis.has_value() == false )
+                    return nullopt;
+                const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
+                if ( control.has_value() == false )
+                    return nullopt;
+                return InputKey::fromCustom( InputDeviceType::Gamepad, *control, padIndex );
+            }
+
+            static optional<InputKey> findTouchControl( string_view name, uint8 /*padIndex*/ )
+            {
+                int32      pointerIndex = 0;
+                const bool bParsed      = StringUtil::parseInt( name, pointerIndex );
+                const bool bInRange     = 0 <= pointerIndex && pointerIndex < static_cast<int32>( TouchDevice::kMaxPointerCount );
+                if ( bParsed == false || bInRange == false )
+                    return nullopt;
+                return InputKey::fromTouch( static_cast<uint16>( pointerIndex ) );
+            }
+
+            static string makeKeyGlyph( uint16 controlIndex, InputGlyphStyle /*style*/ )
+            {
+                const Key key = static_cast<Key>( controlIndex );
+                return key != Key::Unknown ? getEnumName( key ) : "?";
+            }
+
+            static string makeMouseButtonGlyph( uint16 controlIndex, InputGlyphStyle /*style*/ )
+            {
+                const MouseButton button = static_cast<MouseButton>( controlIndex );
+                return button != MouseButton::Count ? getEnumName( button ) : "?";
+            }
+
+            static string makeGamepadControlGlyph( uint16 controlIndex, InputGlyphStyle style )
+            {
+                const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( controlIndex );
+                if ( triggerAxis.has_value() )
+                    return getEnumName( *triggerAxis );
+                const GamepadButton button = static_cast<GamepadButton>( controlIndex );
+                if ( button == GamepadButton::Count )
+                    return "?";
+                // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
+                static constexpr const utf8* kPlayStationFaces[] = { "X", "Circle", "Square", "Triangle" };
+                static constexpr const utf8* kSwitchFaces[]      = { "B", "A", "Y", "X" };
+                const size_t                 faceIndex           = static_cast<size_t>( button );
+                const bool                   bFaceButton         = faceIndex < SW_COUNT_OF( kSwitchFaces );
+                if ( bFaceButton && style == InputGlyphStyle::GamepadPlayStation )
+                    return kPlayStationFaces[faceIndex];
+                if ( bFaceButton && style == InputGlyphStyle::GamepadSwitch )
+                    return kSwitchFaces[faceIndex];
+                return getEnumName( button );
+            }
+
+            static bool tryMakeKeyEvent( const InputKey& slot, int32 /*pointerX*/, int32 /*pointerY*/, bool bDown, RawInputEvent& outEvent )
+            {
+                if ( slot._controlIndex >= static_cast<uint16>( Key::Count ) )
+                    return false;
+                const Key key = static_cast<Key>( slot._controlIndex );
+                outEvent      = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
+                return true;
+            }
+
+            static bool tryMakeMouseButtonEvent( const InputKey& slot, int32 pointerX, int32 pointerY, bool bDown, RawInputEvent& outEvent )
+            {
+                if ( slot._controlIndex >= static_cast<uint16>( MouseButton::Count ) )
+                    return false;
+                const MouseButton button = static_cast<MouseButton>( slot._controlIndex );
+                outEvent                 = bDown ? RawInputEvent::makeMouseButtonDown( button, pointerX, pointerY ) : RawInputEvent::makeMouseButtonUp( button, pointerX, pointerY );
+                return true;
+            }
+
+            static bool tryMakeGamepadButtonEvent( const InputKey& slot, int32 /*pointerX*/, int32 /*pointerY*/, bool bDown, RawInputEvent& outEvent )
+            {
+                // 트리거(100, 101)와 스틱은 축이다. `VirtualInputScript::addGamepadAxis` 로 낸다.
+                if ( slot._controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
+                    return false;
+                const GamepadButton button = static_cast<GamepadButton>( slot._controlIndex );
+                outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
+                return true;
+            }
+
+            static bool tryMakeTouchEvent( const InputKey& slot, int32 pointerX, int32 pointerY, bool bDown, RawInputEvent& outEvent )
+            {
+                if ( slot._controlIndex >= kMaxTouchPointerCount )
+                    return false;
+                outEvent = RawInputEvent::makeTouch( bDown ? RawInputEventType::TouchDown : RawInputEventType::TouchUp, slot._controlIndex, pointerX, pointerY );
+                return true;
             }
         };
+
+        using Device = IInputDeviceInternal;
+
+        // 칸 차례는 `InputDeviceTypeInfo` 선언 차례다: 접두사, 파일 철자, 묶을 수 있나, 패드 번호, 이름, 이름 찾기, 화면 표기, 가상 이벤트
+        // clang-format off
+        constexpr auto kDeviceTypeInfos = EnumArray<InputDeviceType, InputDeviceTypeInfo>::makeKeyed( {
+            { InputDeviceType::Keyboard, { "Key", InputBindSource::Key, true, false,
+                                           &Device::makeKeyName, &Device::findKeyControl, &Device::makeKeyGlyph, &Device::tryMakeKeyEvent } },
+            { InputDeviceType::Mouse, { "Mouse", InputBindSource::Mouse, true, false,
+                                        &Device::makeMouseButtonName, &Device::findMouseControl, &Device::makeMouseButtonGlyph, &Device::tryMakeMouseButtonEvent } },
+            { InputDeviceType::Gamepad, { "Gamepad", InputBindSource::Gamepad, true, true,
+                                          &Device::makeGamepadControlName, &Device::findGamepadControl, &Device::makeGamepadControlGlyph, &Device::tryMakeGamepadButtonEvent } },
+            { InputDeviceType::Touch, { "Touch", InputBindSource::Touch, true, false,
+                                        &Device::makeTouchName, &Device::findTouchControl, nullptr, &Device::tryMakeTouchEvent } },
+            { InputDeviceType::Custom, { nullptr, InputBindSource::Key, false, false, nullptr, nullptr, nullptr, nullptr } },
+        } );
+        // clang-format on
     } // namespace
+
+    const InputDeviceTypeInfo* InputDeviceTypeInfo::find( InputDeviceType type )
+    {
+        return type < InputDeviceType::Count ? &kDeviceTypeInfos[type] : nullptr;
+    }
 
     bool InputKey::tryParse( string_view text, InputKey& outSlot )
     {
@@ -209,56 +191,32 @@ namespace sw
         const string_view device = text.substr( 0, dotPosition );
         const string_view name   = text.substr( dotPosition + 1 );
 
-        if ( StringUtil::equals( device, IInputDeviceInternal::kKeyPrefix ) )
+        for ( const InputDeviceTypeInfo& info : kDeviceTypeInfos )
         {
-            const Key key = findKeyByName( name );
-            if ( key == Key::Unknown )
-                return false;
-            outSlot = InputKey::fromKey( key );
-            return true;
-        }
-        if ( StringUtil::equals( device, IInputDeviceInternal::kMousePrefix ) )
-        {
-            const optional<MouseButton> button = findMouseButtonByName( name );
-            if ( button.has_value() == false )
-                return false;
-            outSlot = InputKey::fromMouseButton( *button );
-            return true;
-        }
-        if ( StringUtil::equals( device, IInputDeviceInternal::kTouchPrefix ) )
-        {
-            int32      pointerIndex = 0;
-            const bool bParsed      = StringUtil::parseInt( name, pointerIndex );
-            const bool bInRange     = 0 <= pointerIndex && pointerIndex < static_cast<int32>( TouchDevice::kMaxPointerCount );
-            if ( bParsed == false || bInRange == false )
-                return false;
-            outSlot = InputKey::fromTouch( static_cast<uint16>( pointerIndex ) );
-            return true;
-        }
-        if ( StringUtil::startsWith( device, IInputDeviceInternal::kGamepadPrefix, TextCase::IgnoreCase ) )
-        {
-            int32             padIndex   = 0;
-            const string_view padNumber  = device.substr( IInputDeviceInternal::kGamepadPrefix.size() );
-            const bool        bHasNumber = padNumber.empty() == false;
-            if ( bHasNumber && StringUtil::parseInt( padNumber, padIndex ) == false )
-                return false;
-            const bool bPadInRange = 0 <= padIndex && padIndex < static_cast<int32>( kMaxGamepadSlot );
-            if ( bPadInRange == false )
-                return false;
-            const optional<GamepadButton> button = findGamepadButtonByName( name );
-            if ( button.has_value() )
+            if ( info._pTextPrefix == nullptr )
+                continue;
+            const string_view prefix{ info._pTextPrefix };
+            int32             padIndex = 0;
+            if ( info._bPadIndex )
             {
-                outSlot = InputKey::fromGamepadButton( *button, static_cast<uint8>( padIndex ) );
-                return true;
+                if ( StringUtil::startsWith( device, prefix, TextCase::IgnoreCase ) == false )
+                    continue;
+                const string_view padNumber  = device.substr( prefix.size() );
+                const bool        bHasNumber = padNumber.empty() == false;
+                if ( bHasNumber && StringUtil::parseInt( padNumber, padIndex ) == false )
+                    return false;
+                const bool bPadInRange = 0 <= padIndex && padIndex < static_cast<int32>( kMaxGamepadSlot );
+                if ( bPadInRange == false )
+                    return false;
             }
-            // 방아쇠를 버튼으로 읽는 컨트롤(`Gamepad.RightTrigger`)
-            const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
-            if ( axis.has_value() == false )
+            else if ( StringUtil::equals( device, prefix ) == false )
+            {
+                continue;
+            }
+            const optional<InputKey> slot = info._pFindControl( name, static_cast<uint8>( padIndex ) );
+            if ( slot.has_value() == false )
                 return false;
-            const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
-            if ( control.has_value() == false )
-                return false;
-            outSlot = InputKey::fromCustom( InputDeviceType::Gamepad, *control, static_cast<uint8>( padIndex ) );
+            outSlot = *slot;
             return true;
         }
         return false;
@@ -266,46 +224,23 @@ namespace sw
 
     string InputKey::toText( const InputKey& slot )
     {
-        switch ( slot._deviceType )
-        {
-            case InputDeviceType::Keyboard:
-            {
-                StringBuilder<constant::buffer::kMax64> builder;
-                builder.appendFormat( "%#.%#", IInputDeviceInternal::kKeyPrefix, getEnumName( static_cast<Key>( slot._controlIndex ) ) );
-                return builder.toString();
-            }
-            case InputDeviceType::Mouse:
-            {
-                StringBuilder<constant::buffer::kMax64> builder;
-                builder.appendFormat( "%#.%#", IInputDeviceInternal::kMousePrefix, getEnumName( static_cast<MouseButton>( slot._controlIndex ) ) );
-                return builder.toString();
-            }
-            case InputDeviceType::Gamepad:
-            {
-                StringBuilder<constant::buffer::kMax64> builder;
-                builder.append( IInputDeviceInternal::kGamepadPrefix );
-                if ( slot._deviceIndex != 0 )
-                    builder.appendFormat( "%#", static_cast<uint32>( slot._deviceIndex ) );
-                const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
-                if ( triggerAxis.has_value() )
-                    builder.appendFormat( ".%#", getEnumName( *triggerAxis ) );
-                else
-                    builder.appendFormat( ".%#", getEnumName( static_cast<GamepadButton>( slot._controlIndex ) ) );
-                return builder.toString();
-            }
-            case InputDeviceType::Touch:
-            {
-                StringBuilder<constant::buffer::kMax64> builder;
-                builder.appendFormat( "%#.%#", IInputDeviceInternal::kTouchPrefix, static_cast<uint32>( slot._controlIndex ) );
-                return builder.toString();
-            }
-            case InputDeviceType::Custom:
-            case InputDeviceType::Count:
-            {
-                return {};
-            }
-        }
-        return {};
+        const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( slot._deviceType );
+        if ( pInfo == nullptr || pInfo->_pTextPrefix == nullptr )
+            return {};
+        StringBuilder<constant::buffer::kMax64> builder;
+        builder.append( pInfo->_pTextPrefix );
+        if ( pInfo->_bPadIndex && slot._deviceIndex != 0 )
+            builder.appendFormat( "%#", static_cast<uint32>( slot._deviceIndex ) );
+        builder.appendFormat( ".%#", pInfo->_pMakeControlName( slot._controlIndex ) );
+        return builder.toString();
+    }
+
+    string InputKey::toGlyphText( const InputKey& slot, InputGlyphStyle style )
+    {
+        const InputDeviceTypeInfo* pInfo = InputDeviceTypeInfo::find( slot._deviceType );
+        if ( pInfo == nullptr || pInfo->_pMakeControlGlyph == nullptr )
+            return "?";
+        return pInfo->_pMakeControlGlyph( slot._controlIndex, style );
     }
 
     void InputUserDevices::pairDevices( vector<InputUserDevices>& inoutUsers, const vector<uint32>& connectedPads )
@@ -339,9 +274,12 @@ namespace sw
         const uint32 bindCount = map.getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindCount; ++bindIndex )
         {
-            const ActionBinding& binding = *map.getBinding( action, bindIndex ); // 개수 안의 인덱스라 늘 있다
-            const string         glyph   = ( style == InputGlyphStyle::KeyboardMouse ) ? IInputDeviceInternal::makeKeyboardMouseGlyph( binding, style )
-                                                                                       : IInputDeviceInternal::makeGamepadGlyph( binding, style );
+            const ActionBinding&              binding = *map.getBinding( action, bindIndex ); // 개수 안의 인덱스라 늘 있다
+            const BindingTypeInfo&            info    = *BindingTypes::find( binding._type ); // 맵의 바인딩은 표의 종류다
+            const BindingTypeInfo::GlyphMaker pMake   = style == InputGlyphStyle::KeyboardMouse ? info._pMakeKeyboardMouseGlyph : info._pMakeGamepadGlyph;
+            if ( pMake == nullptr )
+                continue;
+            const string glyph = pMake( binding, style );
             if ( glyph.empty() == false )
                 return glyph;
         }
@@ -351,7 +289,7 @@ namespace sw
     string InputGlyphResolver::makeSlotGlyph( const InputKey& slot, InputGlyphStyle style )
     {
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "[ %# ]", IInputDeviceInternal::slotToGlyph( slot, style ) );
+        builder.appendFormat( "[ %# ]", InputKey::toGlyphText( slot, style ) );
         return builder.toString();
     }
 } // namespace sw

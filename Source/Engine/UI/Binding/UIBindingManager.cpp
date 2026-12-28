@@ -389,47 +389,23 @@ namespace sw
         const UserSettingDef* pDef = context._pSettings->findSetting( binding._sourceField );
         if ( pDef == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "unknown setting", binding._expression._path } );
-        const hashed_string& leafName = binding._target.getLeafProperty()._name;
-        const TypeInfo&      type     = *widget.getTypeInfo();
-        switch ( pDef->_type )
+        const hashed_string&         leafName = binding._target.getLeafProperty()._name;
+        const TypeInfo&              type     = *widget.getTypeInfo();
+        const UserSettingTypeTraits& traits   = UserSettingsSchema::getTypeTraits( pDef->_type );
+        outSourceType                         = traits._valueType;
+        if ( traits._valueType == ReflectBuiltinType::Number && leafName == SliderWidget::getValuePropertyName().get() )
         {
-            case UserSettingType::Bool:
-            {
-                outSourceType = ReflectBuiltinType::Bool;
-                break;
-            }
-            case UserSettingType::Int:
-            case UserSettingType::Float:
-            {
-                outSourceType = ReflectBuiltinType::Number;
-                if ( leafName == SliderWidget::getValuePropertyName().get() )
-                {
-                    binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMinValuePropertyName().get().c_str() );
-                    binding._rangeMax  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMaxValuePropertyName().get().c_str() );
-                    binding._rangeStep = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getStepPropertyName().get().c_str() );
-                }
-                break;
-            }
-            case UserSettingType::Enum:
-            {
-                // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
-                const bool bIndex = leafName == ChoiceButtonWidget::getSelectedIndexPropertyName().get() &&
-                                    binding._target._type == ReflectBuiltinType::Number;
-                outSourceType     = bIndex ? ReflectBuiltinType::Number : ReflectBuiltinType::Text;
-                if ( bIndex )
-                    binding._optionList = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
-                break;
-            }
-            case UserSettingType::KeyBinding:
-            case UserSettingType::String:
-            {
-                outSourceType = ReflectBuiltinType::Text;
-                break;
-            }
-            case UserSettingType::Count:
-            {
-                break;
-            }
+            binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMinValuePropertyName().get().c_str() );
+            binding._rangeMax  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMaxValuePropertyName().get().c_str() );
+            binding._rangeStep = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getStepPropertyName().get().c_str() );
+        }
+        // 선택지 설정은 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
+        const bool bIndex = traits._bChoices && leafName == ChoiceButtonWidget::getSelectedIndexPropertyName().get() &&
+                            binding._target._type == ReflectBuiltinType::Number;
+        if ( bIndex )
+        {
+            outSourceType       = ReflectBuiltinType::Number;
+            binding._optionList = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
         }
         return {};
     }
@@ -441,66 +417,52 @@ namespace sw
         if ( pDef == nullptr )
             return {};
         widget.setEnabled( pSettings->isSettingEnabled( binding._sourceField ) );
-        const string_view text = pSettings->getValue( binding._sourceField );
-        switch ( pDef->_type )
+        const string_view            text   = pSettings->getValue( binding._sourceField );
+        const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
+        if ( traits._valueType == ReflectBuiltinType::Bool )
         {
-            case UserSettingType::Bool:
+            bool bValue = false;
+            (void)StringUtil::tryParseBool( text, bValue ); // 값은 정규화되어 있다(true, false)
+            return UIBindingValue::makeBool( bValue );
+        }
+        if ( traits._valueType == ReflectBuiltinType::Number )
+        {
+            // 범위를 값보다 먼저 쓴다. 위젯이 값을 범위로 제한하기 때문이다.
+            UIBindingManagerInternal::writeRange( binding._rangeMin, widget, pDef->_minValue, traits._bInteger );
+            UIBindingManagerInternal::writeRange( binding._rangeMax, widget, pDef->_maxValue, traits._bInteger );
+            UIBindingManagerInternal::writeRange( binding._rangeStep, widget, pDef->_step, traits._bInteger );
+            float64 number = 0.0;
+            (void)StringUtil::parseDouble( text, number ); // 값은 정규화되어 있다(가장 짧은 왕복 표기)
+            return UIBindingValue::makeNumber( number, traits._bInteger );
+        }
+        if ( traits._bChoices == false )
+            return UIBindingValue::makeText( text );
+
+        vector<UserSettingOption> optionList;
+        pSettings->collectChoices( binding._sourceField, optionList );
+        const UserSettingOption* const pOption = UserSettingOption::find( optionList, text );
+        if ( binding._target._type != ReflectBuiltinType::Number )
+            return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
+        // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
+        // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
+        const bool bTextOptionList = binding._optionList.isValid() &&
+                                     binding._optionList.getLeafProperty().resolveElementTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
+        if ( bTextOptionList )
+        {
+            vector<string>* pList = binding._optionList.getLeafProperty().getValuePointer<vector<string>>( binding._optionList.findLeafOwner( &widget ) );
+            vector<string>  texts;
+            for ( const UserSettingOption& option : optionList )
             {
-                bool bValue = false;
-                (void)StringUtil::tryParseBool( text, bValue ); // 값은 정규화되어 있다(true, false)
-                return UIBindingValue::makeBool( bValue );
+                texts.push_back( UIBindingManagerInternal::getOptionText( option ) );
             }
-            case UserSettingType::Int:
-            case UserSettingType::Float:
+            if ( pList != nullptr && *pList != texts )
             {
-                // 범위를 값보다 먼저 쓴다. 위젯이 값을 범위로 제한하기 때문이다.
-                const bool bInteger = pDef->_type == UserSettingType::Int;
-                UIBindingManagerInternal::writeRange( binding._rangeMin, widget, pDef->_minValue, bInteger );
-                UIBindingManagerInternal::writeRange( binding._rangeMax, widget, pDef->_maxValue, bInteger );
-                UIBindingManagerInternal::writeRange( binding._rangeStep, widget, pDef->_step, bInteger );
-                float64 number = 0.0;
-                (void)StringUtil::parseDouble( text, number ); // 값은 정규화되어 있다(가장 짧은 왕복 표기)
-                return UIBindingValue::makeNumber( number, bInteger );
-            }
-            case UserSettingType::Enum:
-            {
-                vector<UserSettingOption> optionList;
-                pSettings->collectChoices( binding._sourceField, optionList );
-                const UserSettingOption* const pOption = UserSettingOption::find( optionList, text );
-                if ( binding._target._type != ReflectBuiltinType::Number )
-                    return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
-                // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
-                // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
-                const bool bTextOptionList = binding._optionList.isValid() &&
-                                             binding._optionList.getLeafProperty().resolveElementTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
-                if ( bTextOptionList )
-                {
-                    vector<string>* pList = binding._optionList.getLeafProperty().getValuePointer<vector<string>>( binding._optionList.findLeafOwner( &widget ) );
-                    vector<string>  texts;
-                    for ( const UserSettingOption& option : optionList )
-                    {
-                        texts.push_back( UIBindingManagerInternal::getOptionText( option ) );
-                    }
-                    if ( pList != nullptr && *pList != texts )
-                    {
-                        *pList = std::move( texts );
-                        widget.notifyPropertyWritten( binding._optionList.getRootProperty() );
-                    }
-                }
-                const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - optionList.data() ) : constant::invalid_index::kUint32;
-                return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
-            }
-            case UserSettingType::KeyBinding:
-            case UserSettingType::String:
-            {
-                return UIBindingValue::makeText( text );
-            }
-            case UserSettingType::Count:
-            {
-                break;
+                *pList = std::move( texts );
+                widget.notifyPropertyWritten( binding._optionList.getRootProperty() );
             }
         }
-        return {};
+        const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - optionList.data() ) : constant::invalid_index::kUint32;
+        return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
     }
 
     void UIBindingManager::writeSetting( ActiveBinding& binding, const Widget& widget )
@@ -510,48 +472,30 @@ namespace sw
             return;
         const UIBindingValue value = UIBindingValue::readValue( binding._target, &widget );
         // 결과는 보지 않는다. 보정되었든(Clamped) 거절됐든(Rejected, Disabled) 다음 단계가 설정 값을 다시 읽어 위젯에 쓴다.
-        binding._bDirty = SW_TRUE;
-        switch ( pDef->_type )
+        binding._bDirty                     = SW_TRUE;
+        const UserSettingTypeTraits& traits = UserSettingsSchema::getTypeTraits( pDef->_type );
+        if ( traits._valueType == ReflectBuiltinType::Bool )
         {
-            case UserSettingType::Bool:
-            {
-                (void)_pSettings->setPendingBoolValue( binding._sourceField, value.toBool() );
-                break;
-            }
-            case UserSettingType::Int:
-            {
+            (void)_pSettings->setPendingBoolValue( binding._sourceField, value.toBool() );
+        }
+        else if ( traits._valueType == ReflectBuiltinType::Number )
+        {
+            if ( traits._bInteger )
                 (void)_pSettings->setPendingIntValue( binding._sourceField, MathUtil::roundToInt<int32>( value.toNumber() ) );
-                break;
-            }
-            case UserSettingType::Float:
-            {
+            else
                 (void)_pSettings->setPendingFloatValue( binding._sourceField, static_cast<float32>( value.toNumber() ) );
-                break;
-            }
-            case UserSettingType::Enum:
-            {
-                if ( value._type != ReflectBuiltinType::Number )
-                {
-                    (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
-                    break;
-                }
-                vector<UserSettingOption> optionList;
-                _pSettings->collectChoices( binding._sourceField, optionList );
-                const float64 index = value.toNumber();
-                if ( 0.0 <= index && index < static_cast<float64>( optionList.size() ) )
-                    (void)_pSettings->setPendingValue( binding._sourceField, optionList[static_cast<uint32>( index )]._value );
-                break;
-            }
-            case UserSettingType::KeyBinding:
-            case UserSettingType::String:
-            {
-                (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
-                break;
-            }
-            case UserSettingType::Count:
-            {
-                break;
-            }
+        }
+        else if ( traits._bChoices && value._type == ReflectBuiltinType::Number )
+        {
+            vector<UserSettingOption> optionList;
+            _pSettings->collectChoices( binding._sourceField, optionList );
+            const float64 index = value.toNumber();
+            if ( 0.0 <= index && index < static_cast<float64>( optionList.size() ) )
+                (void)_pSettings->setPendingValue( binding._sourceField, optionList[static_cast<uint32>( index )]._value );
+        }
+        else
+        {
+            (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
         }
     }
 

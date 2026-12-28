@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -13,57 +14,83 @@ namespace sw
 {
     namespace
     {
+        /** @brief 원소 모양 하나를 적고 읽는 법입니다. */
+        struct ContainerElementOps
+        {
+            void ( *_pWrite )( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerWriter& writer,
+                               const SerializeContext& context );
+            ContainerReadResult ( *_pRead )( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, ContainerSlot slot, IContainerReader& reader,
+                                             const SerializeContext& context );
+            bool _bInsertedByFactory; ///< 원소를 넣는 것은 팩토리라, 시퀀스는 컨테이너를 비우지 않고 `readOwnedPointer` 만 부릅니다.
+        };
+
         struct ContainerVisitorInternal
         {
             /** @brief 읽기 전에 잡는 원소 수의 상한입니다 — 파일의 개수 칸 하나로 큰 할당을 하지 않게. */
             static constexpr size_t kMaxReserveElementCount = MathUtil::kMaxUInt16;
 
-            static void writeElement( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, const ContainerSlot slot,
-                                      IContainerWriter& writer, const SerializeContext& context )
+            static void writeNested( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& /*plan*/, const ContainerSlot slot,
+                                     IContainerWriter& writer, const SerializeContext& context )
             {
-                switch ( plan._category )
-                {
-                    case ContainerElementCategory::NestedContainer:
-                    {
-                        writer.beginNestedContainer( slot );
-                        ContainerVisitor::write( ValueAddress{ pElement }, *nested._pElementNested, writer, context );
-                        writer.endNestedContainer( slot );
-                        break;
-                    }
-                    case ContainerElementCategory::OwnedPointer:
-                    {
-                        const void* const* ppObject = static_cast<const void* const*>( pElement );
-                        writer.writeOwnedPointer( ObjectAddress{ ppObject != nullptr ? *ppObject : nullptr } );
-                        break;
-                    }
-                    case ContainerElementCategory::ValueObject:
-                    {
-                        writer.writeValueObject( ValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
-                        break;
-                    }
-                    case ContainerElementCategory::Scalar:
-                    {
-                        writer.writeScalar( ValueAddress{ pElement }, nested._elementTypeName, slot );
-                        break;
-                    }
-                }
+                writer.beginNestedContainer( slot );
+                ContainerVisitor::write( ValueAddress{ pElement }, *nested._pElementNested, writer, context );
+                writer.endNestedContainer( slot );
             }
 
-            [[nodiscard]] static ContainerReadResult readElementValue( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan,
-                                                                       const ContainerSlot slot, IContainerReader& reader, const SerializeContext& context )
+            static void writeOwnedPointer( const void*       pElement, const NestedContainerInfo& /*nested*/, const ContainerElementPlan& /*plan*/, const ContainerSlot /*slot*/,
+                                           IContainerWriter& writer, const SerializeContext& /*context*/ )
             {
-                switch ( plan._category )
-                {
-                    case ContainerElementCategory::NestedContainer:
-                        return ContainerVisitor::read( MutableValueAddress{ pElement }, *nested._pElementNested, reader, context );
-                    case ContainerElementCategory::OwnedPointer:
-                        return ContainerReadResult::StreamBroken; // 시퀀스만 — readSequence 가 먼저 가른다(맵 값 계획은 이 모양을 만들지 않는다)
-                    case ContainerElementCategory::ValueObject:
-                        return reader.readValueObject( MutableValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
-                    case ContainerElementCategory::Scalar:
-                        return reader.readScalar( MutableValueAddress{ pElement }, nested._elementTypeName, slot );
-                }
+                const void* const* ppObject = static_cast<const void* const*>( pElement );
+                writer.writeOwnedPointer( ObjectAddress{ ppObject != nullptr ? *ppObject : nullptr } );
+            }
+
+            static void writeValueObject( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, const ContainerSlot slot,
+                                          IContainerWriter& writer, const SerializeContext& /*context*/ )
+            {
+                writer.writeValueObject( ValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
+            }
+
+            static void writeScalar( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& /*plan*/, const ContainerSlot slot,
+                                     IContainerWriter& writer, const SerializeContext& /*context*/ )
+            {
+                writer.writeScalar( ValueAddress{ pElement }, nested._elementTypeName, slot );
+            }
+
+            [[nodiscard]] static ContainerReadResult readNested( void* pElement, const NestedContainerInfo&      nested, const ContainerElementPlan& /*plan*/,
+                                                                 const ContainerSlot /*slot*/, IContainerReader& reader, const SerializeContext& context )
+            {
+                return ContainerVisitor::read( MutableValueAddress{ pElement }, *nested._pElementNested, reader, context );
+            }
+
+            /** @brief 시퀀스만 — `readSequence` 가 먼저 가른다(맵 값 계획은 이 모양을 만들지 않는다). */
+            [[nodiscard]] static ContainerReadResult readOwnedPointerValue( void* /*pElement*/, const NestedContainerInfo& /*nested*/, const ContainerElementPlan& /*plan*/,
+                                                                            const ContainerSlot /*slot*/, IContainerReader& /*reader*/, const SerializeContext& /*context*/ )
+            {
                 return ContainerReadResult::StreamBroken;
+            }
+
+            [[nodiscard]] static ContainerReadResult readValueObject( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan,
+                                                                      const ContainerSlot slot, IContainerReader& reader, const SerializeContext& /*context*/ )
+            {
+                return reader.readValueObject( MutableValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
+            }
+
+            [[nodiscard]] static ContainerReadResult readScalar( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& /*plan*/,
+                                                                 const ContainerSlot slot, IContainerReader& reader, const SerializeContext& /*context*/ )
+            {
+                return reader.readScalar( MutableValueAddress{ pElement }, nested._elementTypeName, slot );
+            }
+
+            /** @brief 원소 모양의 줄입니다. 줄이 빠지거나 겹치면 컴파일되지 않는다. */
+            [[nodiscard]] static const ContainerElementOps& getElementOps( ContainerElementCategory category )
+            {
+                static constexpr EnumArray<ContainerElementCategory, ContainerElementOps> kElementOps = EnumArray<ContainerElementCategory, ContainerElementOps>::makeKeyed( {
+                    {ContainerElementCategory::NestedContainer,                 { &writeNested, &readNested, false }},
+                    {   ContainerElementCategory::OwnedPointer, { &writeOwnedPointer, &readOwnedPointerValue, true }},
+                    {    ContainerElementCategory::ValueObject,       { &writeValueObject, &readValueObject, false }},
+                    {         ContainerElementCategory::Scalar,                 { &writeScalar, &readScalar, false }},
+                } );
+                return kElementOps[category];
             }
 
             [[nodiscard]] static ContainerReadResult readSequence( void* pContainer, const ISequenceContainerWrapper& sequence, const NestedContainerInfo& nested,
@@ -75,7 +102,7 @@ namespace sw
                     return opened;
 
                 const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::SequenceElement, context );
-                if ( plan._category == ContainerElementCategory::OwnedPointer )
+                if ( getElementOps( plan._category )._bInsertedByFactory )
                 {
                     return reader.forEachElement( SW_DELEGATE_LAMBDA( ContainerElementVisitDelegate, [&reader]( size_t ) -> ContainerReadResult
                     {
@@ -121,7 +148,7 @@ namespace sw
                 bool fillElement( void* pElement )
                 {
                     _bFilled = true;
-                    _result  = readElementValue( pElement, _nested, _plan, ContainerSlot::SequenceElement, _reader, _context );
+                    _result  = getElementOps( _plan._category )._pRead( pElement, _nested, _plan, ContainerSlot::SequenceElement, _reader, _context );
                     return _result == ContainerReadResult::Read;
                 }
             };
@@ -143,7 +170,7 @@ namespace sw
                     // 키를 못 읽어도 자리를 알면 값을 읽는다 — 바이너리는 값을 지나야 다음 항목 자리에 선다.
                     ContainerReadResult valueResult{ ContainerReadResult::StreamBroken };
                     if ( ContainerVisitor::shouldStopReading( keyResult ) == false )
-                        valueResult = readElementValue( _entry.getValue(), _nested, _plan, ContainerSlot::MapValue, _reader, _context );
+                        valueResult = getElementOps( _plan._category )._pRead( _entry.getValue(), _nested, _plan, ContainerSlot::MapValue, _reader, _context );
 
                     const bool bInsert = keyResult == ContainerReadResult::Read && valueResult == ContainerReadResult::Read;
                     if ( bInsert )
@@ -205,7 +232,7 @@ namespace sw
             writer.beginSequence( elementCount );
             for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
             {
-                ContainerVisitorInternal::writeElement( pSequence->getElementConst( pContainer, elementIndex ), nested, plan, ContainerSlot::SequenceElement, writer, context );
+                ContainerVisitorInternal::getElementOps( plan._category )._pWrite( pSequence->getElementConst( pContainer, elementIndex ), nested, plan, ContainerSlot::SequenceElement, writer, context );
             }
             writer.endSequence();
             return;
@@ -219,7 +246,7 @@ namespace sw
         pMap->forEach( pContainer, [&]( const void* pKey, const void* pValue )
         {
             writer.beginMapEntry( ValueAddress{ pKey }, nested._keyTypeName );
-            ContainerVisitorInternal::writeElement( pValue, nested, plan, ContainerSlot::MapValue, writer, context );
+            ContainerVisitorInternal::getElementOps( plan._category )._pWrite( pValue, nested, plan, ContainerSlot::MapValue, writer, context );
             writer.endMapEntry();
         } );
         writer.endMap();

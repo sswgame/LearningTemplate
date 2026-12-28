@@ -30,6 +30,7 @@ namespace sw
         ConstantBuffer, ///< `cbuffer` (b#)
         Buffer,         ///< `StructuredBuffer` · `ByteAddressBuffer` (t#)
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
+        Count,          ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };
 
     /**
@@ -146,6 +147,14 @@ namespace sw
 
         /** @brief @p table 이 풀 때 쓴 표와 같은지입니다. 표는 헤더의 상수라 DLL 마다 사본이 있다 — 주소가 다르면 줄을 견준다. */
         bool isResolvedFor( const ComputeShaderParameterTable& table ) const;
+
+        /** @brief 매개변수 종류 하나 — 받는 리플렉션 종류와 거는 명령입니다. 종류를 더하면 `getParameterTypeInfo` 의 표 한 줄입니다. */
+        struct ParameterTypeInfo
+        {
+            void ( *_pBind )( IRHIPassCommandList& commands, uint32 value, uint8 slot );
+            uint32 _bindingTypeMask; ///< 받는 `ShaderBindingType` 의 비트
+        };
+        static const ParameterTypeInfo& getParameterTypeInfo( ComputeShaderParameterType type );
 
     private:
         template <class TShader>

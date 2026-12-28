@@ -28,6 +28,7 @@ namespace sw
         OwnedPointer,    ///< 다형 소유 포인터(`T*`) — 런타임 타입 + 본문. 시퀀스 원소만입니다.
         ValueObject,     ///< 반사된 값 구조체(`ValueSerializer::findNestedObjectType`).
         Scalar,          ///< 그 밖의 값(텍스트 · 바이너리 핸들러 · enum).
+        Count,           ///< 끝 표식(모양 수). 값으로 쓰지 않는다
     };
 
     /** @brief 원소가 놓이는 자리입니다. 형식마다 자리별 표기가 다릅니다(XML 은 시퀀스 원소를 `<item>` 으로, 맵 값을 `<entry>` 안에 바로 적는다). */

@@ -24,6 +24,8 @@
 namespace sw
 {
     struct ActionBinding;
+    struct InputMapBindingReadContext; // InputRemapSerializer.cpp
+    class XMLNode;
 
     // ------------------------------------------------------------------------------
     // 1) 스키마: 액션 값 타입, 바인딩 종류, 트리거, 페이즈, 데드존 모드
@@ -52,43 +54,58 @@ namespace sw
         RightStick, ///< 오른쪽 스틱이 커서를 움직인다
     };
 
-    // 바인딩 종류의 목록이다. 열거자(`BindingType`)와 종류 표(`BindingTypes`, `ActionBinding.cpp`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
-    // 그 종류를 평가하고(`InputMap::evaluateBindingDown`) 읽고 쓰는(`InputRemapSerializer.cpp`) 일은 각자의 갈래에 적는다.
-    // 칸은 이름, 입력 맵 XML 의 바인딩 원소 이름(단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다), 키 충돌 검사가 훑을 슬롯 수(0 이면 특정 키를 점유하지 않는다),
-    // 키 하나로 다시 잡을 때 바뀌는 슬롯(`kNoRebind` 면 키 하나로는 못 바꾼다), 이번 프레임의 이동량인지(`BindingTypes::isRelative`), 슬롯이 받는 장치(`kAnyDevice` 면 아무 장치)다.
-    // `kNoRebind` · `kAnyDevice` 는 표를 펼치는 `ActionBinding.cpp` 의 이름이다. 키보드 · 마우스 전용 칸은 파일 형식(`<chord>` · `<vector2d>` · `<virtualJoystick>`)이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다.
-    // clang-format off
-#define SW_BINDING_TYPE_LIST( X )                                                                                                                                                         \
-    X( SingleSlot,        "bind",            1, 0,         false, kAnyDevice )                /* 단일 Key / MouseButton / GamepadButton */                                               \
-    X( Axis1DComposite,   "axis1d",          2, kNoRebind, false, kAnyDevice )                /* 1D 축 합성 (Negative Slot: -1.0, Positive Slot: +1.0) */                                \
-    X( Vector2DComposite, "vector2d",        4, kNoRebind, false, InputDeviceType::Keyboard ) /* 2D 벡터 합성 (Up, Down, Left, Right 4방향) */                                           \
-    X( GamepadStick2D,    "stick",           0, kNoRebind, false, kAnyDevice )                /* 게임패드 아날로그 스틱 (Left / Right) */                                                \
-    X( Chord,             "chord",           2, 1,         false, InputDeviceType::Keyboard ) /* 조합 키 (Modifier Slot + Trigger Slot) */                                               \
-    X( MouseDelta2D,      "mouseDelta",      0, kNoRebind, true,  kAnyDevice )                /* 마우스 2D 센서 델타 (FPS/TPS 룩 벡터) */                                                \
-    X( Shortcut,          "bind",            1, 0,         false, InputDeviceType::Keyboard ) /* 다중 수정자 마스크 + 키 조합 (Ctrl + Shift + Key) */                                    \
-    X( AnyKey,            "anyKey",          0, kNoRebind, false, kAnyDevice )                /* 임의의 키/버튼 입력 ("Press Any Key") */                                                \
-    X( VirtualJoystick2D, "virtualJoystick", 1, kNoRebind, false, InputDeviceType::Mouse )    /* 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용) */                \
-    X( MouseWheel1D,      "mouseWheel",      0, kNoRebind, true,  kAnyDevice )                /* 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다. */ \
-    X( GamepadGyro2D,     "gyro",            0, kNoRebind, true,  InputDeviceType::Gamepad )  /* 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_holdAction` 이 있으면 조준 중 판정에 씁니다. */
-    // clang-format on
-
-#define SW_BINDING_TYPE_ENUMERATOR( id, xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice ) id,
-    /** @brief 바인딩 종류입니다(`SW_BINDING_TYPE_LIST`). */
+    /**
+     * @brief 바인딩 종류입니다. 종류를 더하면 여기 열거자와 `ActionBinding.cpp` 의 줄(`BindingTypeInfo`)을 더한다 — 줄이 빠지면 컴파일이 멈춘다.
+     *        평가(`InputMap::evaluateBindingDown`)는 종류마다의 몸통이라 그 switch 에 적는다.
+     */
     ENUM()
     enum class BindingType : uint8
     {
-        SW_BINDING_TYPE_LIST( SW_BINDING_TYPE_ENUMERATOR )
-        Count, ///< 종류 개수. 저장하지 않는다.
+        SingleSlot,        ///< 단일 Key / MouseButton / GamepadButton
+        Axis1DComposite,   ///< 1D 축 합성 (Negative Slot: -1.0, Positive Slot: +1.0)
+        Vector2DComposite, ///< 2D 벡터 합성 (Up, Down, Left, Right 4방향)
+        GamepadStick2D,    ///< 게임패드 아날로그 스틱 (Left / Right)
+        Chord,             ///< 조합 키 (Modifier Slot + Trigger Slot)
+        MouseDelta2D,      ///< 마우스 2D 센서 델타 (FPS/TPS 룩 벡터)
+        Shortcut,          ///< 다중 수정자 마스크 + 키 조합 (Ctrl + Shift + Key)
+        AnyKey,            ///< 임의의 키/버튼 입력 ("Press Any Key")
+        VirtualJoystick2D, ///< 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용)
+        MouseWheel1D,      ///< 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다.
+        GamepadGyro2D,     ///< 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_holdAction` 이 있으면 조준 중 판정에 씁니다.
+        Count,             ///< 종류 개수. 저장하지 않는다.
     };
-#undef SW_BINDING_TYPE_ENUMERATOR
+
+    /** @brief `BindingType` 한 줄입니다 — 종류에 딸린 값과 종류마다의 표기 · XML 읽기 · 쓰기 함수. */
+    struct BindingTypeInfo
+    {
+        /** @brief 바인딩 하나의 표기입니다. 그 장치로 보일 것이 없으면 빈 문자열입니다. */
+        using GlyphMaker = string ( * )( const ActionBinding& binding, InputGlyphStyle style );
+        using XMLReader  = void ( * )( const XMLNode& element, const InputMapBindingReadContext& context );
+        /** @brief 바인딩 하나를 `actionNode` 아래 원소로 씁니다. 형식이 이름 붙이지 못하면 false 입니다. */
+        using XMLWriter = bool ( * )( const XMLNode& actionNode, const ActionBinding& binding );
+
+        const utf8* _pXMLName;          ///< 입력 맵 XML 의 바인딩 원소 이름입니다. 단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다.
+        uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
+        uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::invalid_index::kUint32`).
+        uint32      _pressSlotCount;    ///< 누름이 완성된 순간을 재는 슬롯 수입니다(`InputMap::tryGetActionPressInstant`).
+        /** @brief UI 가 "누름" 으로 소비하는 슬롯 범위 [_consumeSlotFirst, + _consumeSlotCount) 입니다. 조합 키는 방아쇠 키만 듭니다(수정 키를 소비하면 달리기 Shift 가 묶인다). 스틱은 기울기로 따로 본다. */
+        uint32 _consumeSlotFirst;
+        uint32 _consumeSlotCount;
+        /** @brief 슬롯이 받는 장치입니다. `Count` 면 아무 장치나 받는다. 키보드 · 마우스 전용 줄은 파일 형식이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다. */
+        InputDeviceType _slotDevice;
+        InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).
+        bool            _bRelative;               ///< 이번 프레임의 이동량인지. 묶지 않고, 액션 값 단계에서 반전하지 않는다(`BindingTypes::isRelative`).
+        bool            _bContinuous;             ///< 매 프레임 읽는 연속 값이라 trigger 를 쓰지 않는지
+        bool            _bAxis;                   ///< 축 값을 낼 수 있는지(`ActionBinding::isAxis`)
+        GlyphMaker      _pMakeKeyboardMouseGlyph; ///< nullptr 이면 키보드 · 마우스 표기가 없다
+        GlyphMaker      _pMakeGamepadGlyph;       ///< nullptr 이면 게임패드 표기가 없다
+        XMLReader       _pReadXML;
+        XMLWriter       _pWriteXML;
+    };
 
     /**
      * @struct BindingTypes
-     * @brief `BindingType` 하나에 딸린 값을 모아 둔 테이블입니다. 줄은 열거자와 같은 목록(`SW_BINDING_TYPE_LIST`)에서 나온다.
-     *
-     * [왜 테이블인가]
-     * 종류마다 딸린 값(충돌 검사의 슬롯 수, 저장과 로드에 쓰는 이름)을 switch 여러 곳에 흩어 두면
-     * 종류를 늘릴 때 고칠 곳이 흩어지고 값끼리 어긋납니다. 그래서 목록을 기준으로 두고 열거자와 표의 줄을 함께 냅니다.
+     * @brief `BindingType` 하나에 딸린 값을 모아 둔 테이블입니다.
      *
      * [왜 리플렉션을 쓰지 않는가]
      * 키 이름은 `getEnumName`(리플렉션 레지스트리)으로 얻지만, 여기서는 쓰지 않습니다.
@@ -99,6 +116,8 @@ namespace sw
      */
     struct SW_API BindingTypes
     {
+        /** @brief 종류의 줄입니다. 범위 밖(`Count`)이면 nullptr 입니다. */
+        [[nodiscard]] static const BindingTypeInfo* find( BindingType type );
         /** @brief 입력 맵 XML 의 바인딩 원소 이름입니다(`<bind>` · `<axis1d>` …). 저장과 로드가 이 이름 하나를 함께 쓴다. 단축키는 `<bind>` 라 단일 슬롯과 이름이 같다. */
         static const utf8* toName( BindingType type );
         /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 비어 있습니다. */
@@ -303,32 +322,13 @@ namespace sw
         /** @brief 누를 수 있는 슬롯 하나(키 · 마우스 단추 · 패드 단추)인 바인딩입니다. */
         bool isButton() const { return _type == BindingType::SingleSlot; }
         /** @brief 축 값을 낼 수 있는 바인딩(합성 축 · 스틱 · 마우스 이동)입니다. */
-        bool isAxis() const
-        {
-            const bool bComposite = _type == BindingType::Axis1DComposite || _type == BindingType::Vector2DComposite;
-            const bool bPointer   = _type == BindingType::MouseDelta2D || _type == BindingType::GamepadGyro2D;
-            return bComposite || bPointer || _type == BindingType::GamepadStick2D;
-        }
+        SW_API bool isAxis() const;
 
         /**
          * @brief 이 바인딩이 읽는 장치 종류입니다 — 스틱은 패드, 마우스 이동 · 휠 · 가상 조이스틱은 마우스, 나머지는 첫 슬롯의 장치입니다.
          * @details 자동화의 `ActionAxis device=…` 재생과 시나리오 녹화가 이 규칙 하나로 바인딩을 고른다(두 곳이 같은 switch 를 따로 들었다).
          */
-        InputDeviceType getDeviceType() const
-        {
-            switch ( _type )
-            {
-                case BindingType::GamepadStick2D:
-                case BindingType::GamepadGyro2D:
-                    return InputDeviceType::Gamepad;
-                case BindingType::MouseDelta2D:
-                case BindingType::MouseWheel1D:
-                case BindingType::VirtualJoystick2D:
-                    return InputDeviceType::Mouse;
-                default:
-                    return _slots[0]._deviceType;
-            }
-        }
+        SW_API InputDeviceType getDeviceType() const;
     };
 
     /**
