@@ -3,7 +3,6 @@
 #include "Engine/UI/Input/UIInputConsumption.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -17,28 +16,6 @@ namespace sw
     {
         struct UIInputConsumptionInternal
         {
-            /** @brief 바인딩 하나가 "누름" 으로 쓰는 슬롯 범위 [_first, _first + _count) 입니다. */
-            struct PressSlotRange
-            {
-                uint32 _first;
-                uint32 _count;
-            };
-
-            /** @brief 종류마다 누름 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). 스틱은 기울기로 따로 본다. */
-            static constexpr auto kPressSlotRanges = EnumArray<BindingType, PressSlotRange>::makeKeyed( {
-                {       BindingType::SingleSlot, { 0, 1 }},
-                {  BindingType::Axis1DComposite, { 0, 2 }},
-                {BindingType::Vector2DComposite, { 0, 4 }},
-                {   BindingType::GamepadStick2D, { 0, 0 }},
-                {            BindingType::Chord, { 1, 1 }},
-                {     BindingType::MouseDelta2D, { 0, 0 }},
-                {         BindingType::Shortcut, { 0, 1 }},
-                {           BindingType::AnyKey, { 0, 0 }},
-                {BindingType::VirtualJoystick2D, { 0, 0 }},
-                {     BindingType::MouseWheel1D, { 0, 0 }},
-                {    BindingType::GamepadGyro2D, { 0, 0 }},
-            } );
-
             static bool isSlotDown( const InputSubsystem& input, const InputKey& slot )
             {
                 const IInputDevice* pDevice = input.getDevice( slot._deviceType, slot._deviceIndex );
@@ -110,8 +87,8 @@ namespace sw
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kPressSlotRanges[pBinding->_type];
-            for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
+            const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
+            for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_slots[slotIndex];
                 if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
@@ -153,8 +130,8 @@ namespace sw
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kPressSlotRanges[pBinding->_type];
-            for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
+            const BindingTypeInfo& info = *BindingTypes::find( pBinding->_type ); // 맵의 바인딩은 표의 종류만 든다
+            for ( uint32 slotIndex = info._consumeSlotFirst; slotIndex < info._consumeSlotFirst + info._consumeSlotCount; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_slots[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.

@@ -88,6 +88,9 @@ namespace sw
         uint32      _conflictSlotCount; ///< 키 충돌 검사가 훑을 슬롯 수입니다(0 이면 특정 키를 점유하지 않음).
         uint32      _rebindSlotIndex;   ///< 키 하나로 다시 잡을 때 바뀌는 슬롯입니다(없으면 `constant::invalid_index::kUint32`).
         uint32      _pressSlotCount;    ///< 누름이 완성된 순간을 재는 슬롯 수입니다(`InputMap::tryGetActionPressInstant`).
+        /** @brief UI 가 "누름" 으로 소비하는 슬롯 범위 [_consumeSlotFirst, + _consumeSlotCount) 입니다. 조합 키는 방아쇠 키만 듭니다(수정 키를 소비하면 달리기 Shift 가 묶인다). 스틱은 기울기로 따로 본다. */
+        uint32 _consumeSlotFirst;
+        uint32 _consumeSlotCount;
         /** @brief 슬롯이 받는 장치입니다. `Count` 면 아무 장치나 받는다. 키보드 · 마우스 전용 줄은 파일 형식이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다. */
         InputDeviceType _slotDevice;
         InputDeviceType _readDevice;              ///< 바인딩이 읽는 장치입니다. `Count` 면 첫 슬롯의 장치다(`ActionBinding::getDeviceType`).

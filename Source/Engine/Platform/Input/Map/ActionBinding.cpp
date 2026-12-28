@@ -116,30 +116,30 @@ namespace sw
         using Glyph = ActionBindingInternal;
         using XML   = InputMapBindingXML;
 
-        // 칸 차례는 `BindingTypeInfo` 선언 차례다: 이름, 충돌 슬롯, 리바인드 슬롯, 누름 슬롯, 슬롯 장치, 읽는 장치, 상대값, 연속값, 키보드 표기, 패드 표기, 읽기, 쓰기
+        // 칸 차례는 `BindingTypeInfo` 선언 차례다: 이름, 충돌 슬롯, 리바인드 슬롯, 누름 슬롯, 소비 슬롯(시작, 수), 슬롯 장치, 읽는 장치, 상대값, 연속값, 축, 키보드 표기, 패드 표기, 읽기, 쓰기
         // clang-format off
         constexpr auto kBindingTypeInfos = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( {
-            { BindingType::SingleSlot, { "bind", 1, 0, 1, kAnyDevice, kSlot0, false, false, false,
+            { BindingType::SingleSlot, { "bind", 1, 0, 1, 0, 1, kAnyDevice, kSlot0, false, false, false,
                                          &Glyph::makeKeyboardSingleGlyph, &Glyph::makeGamepadSingleGlyph, &XML::readBind, &XML::writeBind } },
-            { BindingType::Axis1DComposite, { "axis1d", 2, kNoRebind, 0, kAnyDevice, kSlot0, false, false, true,
+            { BindingType::Axis1DComposite, { "axis1d", 2, kNoRebind, 0, 0, 2, kAnyDevice, kSlot0, false, false, true,
                                               &Glyph::makeKeyboardAxisGlyph, &Glyph::makeGamepadAxisGlyph, &XML::readAxis1D, &XML::writeAxis1D } },
-            { BindingType::Vector2DComposite, { "vector2d", 4, kNoRebind, 0, InputDeviceType::Keyboard, kSlot0, false, true, true,
+            { BindingType::Vector2DComposite, { "vector2d", 4, kNoRebind, 0, 0, 4, InputDeviceType::Keyboard, kSlot0, false, true, true,
                                                 &Glyph::makeVector2DGlyph, nullptr, &XML::readVector2D, &XML::writeVector2D } },
-            { BindingType::GamepadStick2D, { "stick", 0, kNoRebind, 0, kAnyDevice, InputDeviceType::Gamepad, false, true, true,
+            { BindingType::GamepadStick2D, { "stick", 0, kNoRebind, 0, 0, 0, kAnyDevice, InputDeviceType::Gamepad, false, true, true,
                                              nullptr, &Glyph::makeStickGlyph, &XML::readStick, &XML::writeStick } },
-            { BindingType::Chord, { "chord", 2, 1, 2, InputDeviceType::Keyboard, kSlot0, false, false, false,
+            { BindingType::Chord, { "chord", 2, 1, 2, 1, 1, InputDeviceType::Keyboard, kSlot0, false, false, false,
                                     &Glyph::makeChordGlyph, &Glyph::makeChordGlyph, &XML::readChord, &XML::writeChord } },
-            { BindingType::MouseDelta2D, { "mouseDelta", 0, kNoRebind, 0, kAnyDevice, InputDeviceType::Mouse, true, true, true,
+            { BindingType::MouseDelta2D, { "mouseDelta", 0, kNoRebind, 0, 0, 0, kAnyDevice, InputDeviceType::Mouse, true, true, true,
                                            &Glyph::makeMouseLookGlyph, nullptr, &XML::readMouseDelta, &XML::writeMouseAxis } },
-            { BindingType::Shortcut, { "bind", 1, 0, 1, InputDeviceType::Keyboard, kSlot0, false, false, false,
+            { BindingType::Shortcut, { "bind", 1, 0, 1, 0, 1, InputDeviceType::Keyboard, kSlot0, false, false, false,
                                        &Glyph::makeShortcutGlyph, nullptr, &XML::readBind, &XML::writeBind } },
-            { BindingType::AnyKey, { "anyKey", 0, kNoRebind, 0, kAnyDevice, kSlot0, false, false, false,
+            { BindingType::AnyKey, { "anyKey", 0, kNoRebind, 0, 0, 0, kAnyDevice, kSlot0, false, false, false,
                                      &Glyph::makeAnyKeyGlyph, &Glyph::makeAnyButtonGlyph, &XML::readAnyKey, &XML::writeAnyKey } },
-            { BindingType::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, 0, InputDeviceType::Mouse, InputDeviceType::Mouse, false, true, false,
+            { BindingType::VirtualJoystick2D, { "virtualJoystick", 1, kNoRebind, 0, 0, 0, InputDeviceType::Mouse, InputDeviceType::Mouse, false, true, false,
                                                 &Glyph::makeDragGlyph, nullptr, &XML::readVirtualJoystick, &XML::writeVirtualJoystick } },
-            { BindingType::MouseWheel1D, { "mouseWheel", 0, kNoRebind, 0, kAnyDevice, InputDeviceType::Mouse, true, true, false,
+            { BindingType::MouseWheel1D, { "mouseWheel", 0, kNoRebind, 0, 0, 0, kAnyDevice, InputDeviceType::Mouse, true, true, false,
                                            &Glyph::makeMouseWheelGlyph, nullptr, &XML::readMouseWheel, &XML::writeMouseAxis } },
-            { BindingType::GamepadGyro2D, { "gyro", 0, kNoRebind, 0, InputDeviceType::Gamepad, InputDeviceType::Gamepad, true, true, true,
+            { BindingType::GamepadGyro2D, { "gyro", 0, kNoRebind, 0, 0, 0, InputDeviceType::Gamepad, InputDeviceType::Gamepad, true, true, true,
                                             nullptr, &Glyph::makeGyroGlyph, &XML::readGyro, &XML::writeGyro } },
         } );
         // clang-format on
