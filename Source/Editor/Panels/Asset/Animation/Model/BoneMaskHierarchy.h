@@ -33,6 +33,7 @@ namespace sw::editor
     };
 
     /** @brief 칠하기가 닿는 범위입니다. */
+    ENUM()
     enum class BoneMaskPaintScope : uint8
     {
         Bone = 0, ///< 이 본 하나("bones" 항목)

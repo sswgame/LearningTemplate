@@ -16,6 +16,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 푸시 알림 하나입니다. 문구는 로컬라이제이션 키와 인자로 이루어지며, 제공자가 키와 인자를 지원하면 그대로 보내고 아니면 게임이 풀어서 넣습니다. */
@@ -45,6 +47,7 @@ namespace sw
     };
 
     /** @brief 배달 하나의 결과입니다. */
+    ENUM()
     enum class PushDeliveryStatus : uint8
     {
         Delivered = 0,

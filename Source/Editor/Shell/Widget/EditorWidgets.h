@@ -126,6 +126,7 @@ namespace sw::editor
      * @brief 단추 모양입니다(`EditorButtonDesc::_shape`). 모양마다 ImGui id 를 만드는 길이 달라 시나리오 · 자체 테스트 표지가 그 id 에 묶여 있다.
      * @details 언리얼 SButton 의 ButtonStyle, Godot Button 의 `flat` · `toggle_mode` 자리다. 켜짐은 강조색 대신 중립 단계 바탕(`ToggleActive`)이다.
      */
+    ENUM()
     enum class EditorButtonType : uint8
     {
         Chip,         ///< 글자 칩(`ImGui::Button`). `_pID` 가 보이는 이름표이자 id 다(`###` 뒤가 id). 켜짐 · 꺼짐 바탕이 `ToggleActive` · `ToggleInactive`
@@ -246,6 +247,7 @@ namespace sw::editor
      * @details 단추(`drawButton`)는 눌림만 알리고 상태는 부르는 쪽이 바꾸지만, 체크 상자는 값을 직접 뒤집는다. 언리얼 SCheckBox(라디오는 그 `ESlateCheckBoxType`)와
      *          유니티 Toggle 처럼 단추와 입구를 나눈다.
      */
+    ENUM()
     enum class EditorToggleType : uint8
     {
         Checkbox, ///< `ImGui::Checkbox`. 누르면 `*_pValue` 를 뒤집는다
@@ -267,6 +269,7 @@ namespace sw::editor
      * @brief 트리 노드 모양입니다(`EditorTreeNodeDesc::_shape`). 접는 머리도 같은 입구로 그린다. ImGui `CollapsingHeader` 는 띠를 두르고 깊이를 넣지 않는 트리 노드다.
      * @details 언리얼은 STreeView 행과 SExpandableArea 를 다른 위젯으로 두지만, 여기서는 둘이 같은 ImGui 동작이라 입구를 나누면 툴팁 · 막힘 규칙만 두 벌이 된다.
      */
+    ENUM()
     enum class EditorTreeNodeType : uint8
     {
         Node,   ///< `ImGui::TreeNodeEx`. 열리면 깊이를 넣고 범위가 끝날 때 뺀다

@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -28,6 +29,7 @@ namespace sw
      * @brief 의도 트랙의 종류입니다. 파일의 트랙 머리에 번호로 적히므로 순서를 바꾸면 옛 기록은 읽히지 않는다.
      * @details 종류는 이름과 따로 싣는다. 이름 모양(접두사 · 예약 이름)으로 가르면 그 이름을 가진 폰이 재생에서 빠지거나 명령 트랙과 섞였다.
      */
+    ENUM()
     enum class ControlIntentTrackType : uint8
     {
         Pawn,          ///< 폰 하나의 의도. 재생은 같은 이름의 폰에 건다

@@ -29,6 +29,7 @@ namespace sw
     struct ItemDef;
 
     /** @brief 능력치입니다. XML 속성 이름은 `JRPGStats` 의 칸 이름(`hp mp str agi vit intellect luck`)입니다. */
+    ENUM()
     enum class JRPGStat : uint8
     {
         MaxHP = 0,

@@ -80,6 +80,7 @@ namespace sw
     };
 
     /** @brief 파일럿 능력치의 종류입니다. */
+    ENUM()
     enum class SRPGPilotStat : uint8
     {
         Shooting = 0,

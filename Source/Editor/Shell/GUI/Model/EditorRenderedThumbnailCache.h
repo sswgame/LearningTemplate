@@ -13,6 +13,7 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
@@ -81,6 +82,7 @@ namespace sw::editor
 
     private:
         /** @brief 썸네일 하나의 단계입니다. */
+        ENUM()
         enum class EntryState : uint8
         {
             Pending, ///< 렌더를 기다리거나 그리는 중이다(옛 그림이 있으면 그것을 보인다)

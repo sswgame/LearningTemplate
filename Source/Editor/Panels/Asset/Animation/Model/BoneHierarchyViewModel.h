@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -18,6 +20,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 팝업이 그릴 내용의 종류입니다. */
+    ENUM()
     enum class BoneHierarchyContent : uint8
     {
         NothingSelected = 0, ///< 고른 오브젝트가 없다(인스펙터와 같은 안내 `EdCommon.NothingSelected`)

@@ -20,6 +20,8 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -106,6 +108,7 @@ namespace sw::editor
     };
 
     /** @brief PBR 머티리얼이 읽는 텍스처 칸입니다. 읽기 · 쓰기가 모두 이 열거를 돈다(칸을 더하면 `ModelImportMaterial.cpp` 의 표가 컴파일을 멈춘다). */
+    ENUM()
     enum class PBRTextureSlot : uint8
     {
         Albedo,

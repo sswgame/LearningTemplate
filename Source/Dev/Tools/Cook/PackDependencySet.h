@@ -28,6 +28,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct PackContentEntry;
@@ -76,6 +78,7 @@ namespace sw
     };
 
     /** @brief 카탈로그 파일에 닿은 길입니다. */
+    ENUM()
     enum class PackCatalogDependency : uint8
     {
         Whole, ///< 폴더 · 항상 담기 · 필수 데이터 · `#` 없는 파일 참조 — 모든 항목이 쓰인다

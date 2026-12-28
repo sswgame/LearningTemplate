@@ -27,6 +27,8 @@
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/DefaultInputActions.gen.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 // 개발 도구(DevTools.dll)에만 있다 — 배포는 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IDevToolsModule`)으로만 닿는다.
 namespace sw
 {
@@ -107,6 +109,7 @@ namespace sw
         };
 
         /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
+        ENUM()
         enum class ReloadRequestType : uint8
         {
             Reload,  ///< `queueReload` — 이미 지은 이미지를 갈아 끼운다
@@ -275,3 +278,5 @@ namespace sw
         return pManager->getFinishedReloadCount() < _pState->_reloadTargetCount && pManager->isGraphBroken() == false;
     }
 } // namespace sw
+
+#include "ModuleHotReloadController.cpp.gen.inl"

@@ -23,6 +23,7 @@
 
 #include "Foundation/Network/Transport/StreamPeer.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -45,6 +46,7 @@ namespace sw
         uint8          _bFailed{ SW_FALSE };
     };
 
+    ENUM()
     enum class RESPConnectionState : uint8
     {
         Closed = 0,

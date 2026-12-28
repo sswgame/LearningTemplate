@@ -25,6 +25,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -77,6 +79,7 @@ namespace sw::editor
     };
 
     /** @brief `EditorBackgroundJob::take` 가 한 번에 돌려주는 잡 상태입니다. */
+    ENUM()
     enum class EditorJobPoll : uint8
     {
         Idle,    ///< 요청이 없거나 결과를 이미 가져갔습니다.

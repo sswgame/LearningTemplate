@@ -14,11 +14,14 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Archive;
 
     /** @brief 안개의 상태입니다. */
+    ENUM()
     enum class FogVisibility : uint8
     {
         Unexplored = 0,

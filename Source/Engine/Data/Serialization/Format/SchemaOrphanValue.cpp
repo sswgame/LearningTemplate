@@ -18,6 +18,7 @@
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -55,6 +56,7 @@ namespace sw
                 return nullptr;
             }
 
+            ENUM()
             enum class ScratchStep : uint8
             {
                 Construct,
@@ -593,3 +595,5 @@ namespace sw
         return orphan;
     }
 } // namespace sw
+
+#include "SchemaOrphanValue.cpp.gen.inl"

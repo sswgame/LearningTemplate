@@ -14,6 +14,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
 
 namespace sw
@@ -24,6 +25,7 @@ namespace sw
     struct AutomationStep;
 
     /** @brief 질의의 `target` 을 오브젝트로 찾은 결과입니다. */
+    ENUM()
     enum class AutomationTargetLookup : uint8
     {
         NotGiven = 0, ///< `target` 이 없다

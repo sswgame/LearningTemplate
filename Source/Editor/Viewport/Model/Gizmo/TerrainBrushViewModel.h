@@ -14,6 +14,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class TerrainComponent;
@@ -49,6 +51,7 @@ namespace sw::editor
     };
 
     /** @brief 도구가 보내는 명령의 종류입니다. */
+    ENUM()
     enum class TerrainBrushCommandType : uint8
     {
         Begin,  ///< `_hit` 아래 지형의 붓질을 시작한다(지형 값 전부를 사본으로 둔다)

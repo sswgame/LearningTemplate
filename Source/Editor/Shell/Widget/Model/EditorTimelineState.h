@@ -7,9 +7,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 행에서 끄는 것입니다. 구간은 가장자리를 끌면 길이가, 안쪽을 끌면 자리가 바뀐다(언리얼 Sequencer 섹션 · 유니티 Timeline 클립). */
+    ENUM()
     enum class EditorTimelineDragTarget : uint8
     {
         Keys,         ///< 고른 키(모든 행에서 함께)

@@ -47,6 +47,7 @@ namespace sw
     };
 
     /** @brief 자극 종류입니다. 감각은 자기 종류만 본다 — 소리는 시야각 안이어도 보이지 않는다. 씬 색인도 종류마다 층이 따로 있다. */
+    ENUM()
     enum class AIStimulusType : uint8
     {
         Sight,   ///< 보이는 몸(반 크기 0 인 점)

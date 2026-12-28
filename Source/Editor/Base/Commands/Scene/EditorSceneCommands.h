@@ -12,6 +12,8 @@
 
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct float3;
@@ -29,6 +31,7 @@ namespace sw::editor
     class EditorTransaction;
 
     /** @brief 에디터 숨김(`EditorSceneCommands::setHiddenInEditor`)이 닿는 범위입니다. */
+    ENUM()
     enum class EditorHiddenScope : uint8
     {
         WithChildren, ///< 자손까지(하이어라키 눈 토글)

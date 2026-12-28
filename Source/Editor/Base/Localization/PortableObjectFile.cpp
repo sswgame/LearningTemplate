@@ -5,11 +5,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 지금 읽고 있는 따옴표 텍스트가 어느 필드에 이어지는지 나타냅니다. */
+        ENUM()
         enum class PortableObjectField : uint8
         {
             None = 0,
@@ -289,3 +292,5 @@ namespace sw
         return text;
     }
 } // namespace sw
+
+#include "PortableObjectFile.cpp.gen.inl"

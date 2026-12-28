@@ -35,6 +35,7 @@ namespace sw
     class ValidationContext;
 
     /** @brief 배속 입력 하나입니다. 입력 컴포넌트가 눌린 액션마다 하나씩 넘긴다(언리얼 `SetGlobalTimeDilation` · 유니티 `Time.timeScale` 을 바꾸는 명령 자리). */
+    ENUM()
     enum class GameSpeedCommand : uint8
     {
         TogglePause = 0,

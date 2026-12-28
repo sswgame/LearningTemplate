@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
@@ -23,6 +24,7 @@ namespace sw::editor
     class EditorListFilter;
 
     /** @brief 인스펙터에서 프로퍼티를 어떻게 보일지입니다. */
+    ENUM()
     enum class PropertyEditState : uint8
     {
         Enabled,  ///< 고칠 수 있다(조건이 없거나 참)

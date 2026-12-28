@@ -14,6 +14,8 @@
 
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -22,6 +24,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 오버레이가 그리는 페이스 버튼(다이아몬드 차례)입니다. `ViewportInputOverlayState::_faceButtonDownMask` 의 비트 자리다. */
+    ENUM()
     enum class ViewportOverlayFaceButton : uint8
     {
         A = 0,

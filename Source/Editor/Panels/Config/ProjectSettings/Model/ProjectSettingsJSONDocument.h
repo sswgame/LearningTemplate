@@ -14,6 +14,8 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     class AssetWriter;
@@ -22,6 +24,7 @@ namespace sw::editor
      * @enum ProjectSettingsReadOnlyReason
      * @brief 표 페이지가 파일을 고치지 않는 까닭입니다. `None` 이면 고칠 수 있다.
      */
+    ENUM()
     enum class ProjectSettingsReadOnlyReason : uint8
     {
         None,               ///< 고칠 수 있다

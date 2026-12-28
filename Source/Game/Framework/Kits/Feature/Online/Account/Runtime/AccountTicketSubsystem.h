@@ -19,6 +19,7 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -39,6 +40,7 @@ namespace sw
     };
 
     /** @brief 막지 않는 티켓 받기(`AccountTicketSubsystem::poll`)의 한 걸음 결과입니다. 실패는 `expected` 의 오류입니다. */
+    ENUM()
     enum class AccountTicketStep : uint8
     {
         Pending,  ///< 아직 연결 · 로그인 · 티켓을 기다린다 — 다음 틱에 다시 부른다

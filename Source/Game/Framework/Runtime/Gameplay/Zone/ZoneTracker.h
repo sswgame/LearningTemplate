@@ -30,6 +30,7 @@ namespace sw
     class GameObjectManager;
 
     /** @brief 지역 기록 한 줄의 사건입니다. */
+    ENUM()
     enum class ZoneLogEvent : uint8
     {
         Enter = 0,

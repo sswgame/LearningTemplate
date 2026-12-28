@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 워커에서 도는 에셋 임포트의 수입니다. */
@@ -25,6 +27,7 @@ namespace sw::editor
     };
 
     /** @brief 상태줄이 진행을 보이는 프로브 베이크 종류입니다(`EditorBakeSubsystem` 파생 하나씩). */
+    ENUM()
     enum class EditorProbeBakeType : uint8
     {
         Light,

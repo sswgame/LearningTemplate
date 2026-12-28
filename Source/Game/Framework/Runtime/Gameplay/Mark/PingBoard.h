@@ -60,6 +60,7 @@ namespace sw
     };
 
     /** @brief `PingBoard::place` 의 결과입니다. */
+    ENUM()
     enum class MarkResult : uint8
     {
         Placed,

@@ -9,9 +9,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 미저장 모달에서 선택한 항목입니다. */
+    ENUM()
     enum class EditorUnsavedChoice : uint8
     {
         None = 0,
@@ -21,6 +24,7 @@ namespace sw::editor
     };
 
     /** @brief 미저장 확인 뒤에 이어서 할 씬이나 세션 동작입니다. */
+    ENUM()
     enum class EditorPendingSceneAction : uint8
     {
         None = 0,

@@ -23,6 +23,7 @@ namespace sw
     class IEquipmentSetLookup;
 
     /** @brief 장착 조건의 종류입니다. */
+    ENUM()
     enum class EquipmentConditionType : uint8
     {
         SetComplete = 0, ///< 세트의 모든 조각을 끼고 있다

@@ -20,6 +20,8 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AutomationExpectParams;
@@ -29,6 +31,7 @@ namespace sw
      * @brief 감시 값 읽기 · 비교가 결과 글(주어 · 규칙 · 값 · 실패 이유)을 짓는지입니다.
      * @details 대기 프레임마다 도는 `WaitUntil` 은 맞았는지만 보고(`Skip`), 놓일 때 · 글이 필요한 때만 `Build` 로 다시 부른다.
      */
+    ENUM()
     enum class AutomationWatchText : uint8
     {
         Skip,  ///< 글을 짓지 않는다(출력 글은 그대로 둔다). 거짓이어도 이유 글이 없다

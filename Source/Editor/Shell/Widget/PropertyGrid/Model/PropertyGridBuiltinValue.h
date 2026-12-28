@@ -14,6 +14,7 @@
 #include "Core/Task/TaskArgs.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -33,6 +34,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 인스펙터가 내장 값 타입 하나를 그리는 위젯 종류입니다. 프로퍼티와 CallInEditor 인자가 같은 종류를 씁니다. */
+    ENUM()
     enum class PropertyGridValueWidget : uint8
     {
         None,      ///< 위젯이 없다. 내장 타입에는 없어야 한다

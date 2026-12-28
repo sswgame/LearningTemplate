@@ -36,6 +36,7 @@ namespace sw
     class Wallet;
 
     /** @brief 열쇠 문의 결과입니다. */
+    ENUM()
     enum class GhostDoorResult : uint8
     {
         Opened = 0,

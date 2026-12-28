@@ -14,12 +14,15 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AbsolutePosition;
     class Archive;
 
     /** @brief 차지한 셀을 다른 키트의 길찾기가 지나갈 수 있는지입니다. */
+    ENUM()
     enum class LandTraversal : uint8
     {
         Walkable = 0, ///< 밭 · 집 바닥처럼 남도 걸어 지나간다

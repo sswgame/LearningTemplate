@@ -9,9 +9,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 한 팀이 다른 팀을 보는 태도입니다. */
+    ENUM()
     enum class TeamAttitude : uint8
     {
         Friendly = 0, ///< 같은 팀

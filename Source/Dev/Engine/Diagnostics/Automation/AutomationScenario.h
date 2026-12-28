@@ -152,6 +152,7 @@ namespace sw
 
     private:
         /** @brief 읽을 속성의 범위입니다. */
+        ENUM()
         enum class AttributeScope : uint8
         {
             Every,        ///< 모든 속성 — 스키마에 없는 이름은 오류

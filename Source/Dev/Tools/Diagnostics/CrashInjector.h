@@ -8,6 +8,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -15,6 +17,7 @@ namespace sw
      * @details 언리얼의 `debug crash` · `debug stackoverflow` · `debug gpf` 콘솔 명령과 같은 역할입니다. 리포트는 크래시가 나야만
      *          만들어지므로 죽는 방식마다 한 번씩 태워 보지 않으면 배포 뒤에야 "그 방식으로 죽으면 아무것도 안 남는다" 를 압니다.
      */
+    ENUM()
     enum class CrashInjectionType : uint8
     {
         None = 0,

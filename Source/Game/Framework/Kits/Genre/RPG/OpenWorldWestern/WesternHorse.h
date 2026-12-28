@@ -29,6 +29,7 @@ namespace sw
     class WesternCatalog;
 
     /** @brief 겁을 먹었을 때의 반응입니다. */
+    ENUM()
     enum class WesternHorseReaction : uint8
     {
         Calm = 0, ///< 버텼다

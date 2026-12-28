@@ -20,6 +20,8 @@
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -63,6 +65,7 @@ namespace sw::editor
      * @details 언리얼은 부모 머티리얼이 바뀌면 인스턴스를 다시 펼치고(에셋 레지스트리의 참조자), 유니티는 의존 에셋을 다시 임포트한다. Godot 은 리소스 핸들이라 대상만 다시 읽는다 —
      *          여기서는 그 둘을 종류마다 고른다.
      */
+    ENUM()
     enum class AssetReferenceUse : uint8
     {
         ResolvedAtUse, ///< 경로로 들고 쓸 때 캐시에서 푼다(메시 → 머티리얼, 스프라이트 → 텍스처). 대상의 캐시 리로드로 따라가므로 연쇄하지 않는다
@@ -96,6 +99,7 @@ namespace sw::editor
     };
 
     /** @brief 판정 규칙이 경로를 보는 방법입니다. */
+    ENUM()
     enum class EditorAssetMatchMode : uint8
     {
         EngineType,     ///< 엔진 에셋 종류 정의(`AssetTypeDesc`)의 여는 접미사(`Plain` · `CookSource`)를 그대로 쓴다. 접미사 철자를 에디터가 따로 적지 않는다
@@ -109,6 +113,7 @@ namespace sw::editor
      * @brief 한 경로에 규칙 여럿이 맞을 때 이기는 차례입니다. 작은 값이 이기고, 같으면 더 긴 접미사가, 그래도 같으면 종류 순서(`_order`)가 이깁니다.
      * @details 종류가 파일마다 등록되므로 우선순위를 명시해 등록 순서에 영향받지 않게 한다.
      */
+    ENUM()
     enum class EditorAssetMatchPriority : uint8
     {
         Path,     ///< 위치나 쿠킹 규칙까지 보는 규칙(씬 · 프리팹의 쿠킹 소스, `raw/…/heightfields/` 의 높이장 원본). 같은 `.png` 라도 텍스처보다 먼저다

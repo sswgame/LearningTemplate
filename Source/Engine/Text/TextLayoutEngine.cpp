@@ -14,6 +14,8 @@
 #include "Engine/Text/TextBidi.h"
 #include "Engine/Text/TextItemizer.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -50,6 +52,7 @@ namespace sw
             static constexpr uint32 kEllipsisFallbackCount = 3;
 
             /** @brief 글리프 뒤에서 끊어도 되는지, 반드시 끊는지 나타냅니다. */
+            ENUM()
             enum class BreakType : uint8
             {
                 None,
@@ -184,6 +187,7 @@ namespace sw
             };
 
             /** @brief `_fauxScratchBytes` 에 담는 가짜 굵게 · 기울임 비트입니다. */
+            ENUM()
             enum class FauxFontBit : uint8
             {
                 None   = 0,
@@ -792,3 +796,5 @@ namespace sw
         return _measureScratch._size;
     }
 } // namespace sw
+
+#include "TextLayoutEngine.cpp.gen.inl"

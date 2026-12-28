@@ -145,6 +145,7 @@ namespace sw
     };
 
     /** @brief 던전 알림 종류입니다. */
+    ENUM()
     enum class AdventureDungeonEventType : uint8
     {
         DoorOpened = 0,

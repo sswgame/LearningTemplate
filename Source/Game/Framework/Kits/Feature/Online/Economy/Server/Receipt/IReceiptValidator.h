@@ -16,9 +16,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 검증 결과의 상태입니다. */
+    ENUM()
     enum class ReceiptStatus : uint8
     {
         Valid = 0,
@@ -33,6 +36,7 @@ namespace sw
      * @details 묶지 않으면 남의 주문 번호를 먼저 낸 계정이 지급받는다(분개 키가 거래 id 라 "한 번만" 은 지켜도 "누구에게" 는 지키지 않는다). 대조는 `EconomyStoreLogic::redeemReceipt` 한 곳이 한다.
      *          언리얼 OSS 의 `IOnlinePurchase` 와 유니티 IAP 는 검증을 백엔드에 맡기고, 스토어의 답에 신원을 싣는 칸(앱 계정 토큰 · 난독화 계정 id)은 게임 서버가 대조하도록 둔다 — 이 자리가 그 대조다.
      */
+    ENUM()
     enum class ReceiptBuyerBinding : uint8
     {
         None = 0,     ///< 스토어 답에서 계정으로 이을 신원이 없다 — 먼저 낸 계정이 받는다. 가짜 스토어와, 구매 때 토큰을 찍지 않는 클라이언트를 받는 설정의 명시적 선택이다
@@ -86,6 +90,7 @@ namespace sw
     };
 
     /** @brief 환불 알림이 거두는 범위입니다. */
+    ENUM()
     enum class ReceiptRefundExtent : uint8
     {
         WholeOrder = 0, ///< 아직 거두지 않은 모든 수(애플 환불, 구글 전체 취소, 스팀 주문 환불)
@@ -126,6 +131,7 @@ namespace sw
     };
 
     /** @brief 지급 알림의 결과입니다. */
+    ENUM()
     enum class ReceiptDeliveryStatus : uint8
     {
         Confirmed = 0, ///< 스토어가 받았다
@@ -193,6 +199,7 @@ namespace sw
     };
 
     /** @brief 검증 맡기기의 결과입니다. */
+    ENUM()
     enum class ReceiptSubmitStatus : uint8
     {
         Submitted = 0, ///< 맡겼다. 결과는 번호와 함께 `pollCompletions` 로 나온다

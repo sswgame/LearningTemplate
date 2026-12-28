@@ -7,9 +7,12 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 편집 하나의 상호작용 단계입니다. */
+    ENUM()
     enum class EditInteraction : uint8
     {
         Commit,     ///< 끝난 편집(단발 편집이거나 위젯을 놓았다) — 바로 한 단계로 기록한다

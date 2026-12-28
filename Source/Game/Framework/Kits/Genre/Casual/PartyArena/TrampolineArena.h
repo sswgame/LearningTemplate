@@ -148,6 +148,7 @@ namespace sw
     };
 
     /** @brief 사람의 상태입니다. */
+    ENUM()
     enum class TrampolinePlayerState : uint8
     {
         Air = 0,

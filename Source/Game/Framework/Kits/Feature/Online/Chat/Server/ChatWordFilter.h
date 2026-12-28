@@ -47,6 +47,7 @@ namespace sw
     // (`b.a.d` 는 `*****` 가 된다).
     // 낱말도 같은 정규화를 거쳐 넣는다. 만든 뒤에는 읽기만 하므로 여러 스레드가 `apply` 를 함께 불러도 된다.
     /** @brief 걸렸을 때 할 일입니다. */
+    ENUM()
     enum class ChatFilterMode : uint8
     {
         Mask = 0, ///< 걸린 코드 포인트를 '*' 로 가린다
@@ -54,6 +55,7 @@ namespace sw
     };
 
     /** @brief 필터링 판정 결과입니다. */
+    ENUM()
     enum class ChatFilterResult : uint8
     {
         Clean = 0,

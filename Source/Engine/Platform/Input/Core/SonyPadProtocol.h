@@ -19,11 +19,14 @@
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct HidPadState;
 
     /** @brief 패드 모델입니다. 모델마다 보고 배치가 다릅니다. */
+    ENUM()
     enum class SonyPadModel : uint8
     {
         DualSense = 0,

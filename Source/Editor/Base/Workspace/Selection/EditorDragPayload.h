@@ -16,9 +16,12 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 끌어 놓기로 옮기는 것의 종류입니다. */
+    ENUM()
     enum class EditorPayloadType : uint8
     {
         Asset = 0,  ///< 에셋(id 는 에셋 id)

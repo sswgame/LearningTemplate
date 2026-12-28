@@ -41,6 +41,7 @@ namespace sw::editor
     class EditorStateTextHistory;
 
     /** @brief 현지화 표에서 어떤 행을 볼지입니다. */
+    ENUM()
     enum class LocalizationRowFilter : uint8
     {
         All = 0,   ///< 모든 행

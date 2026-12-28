@@ -57,10 +57,12 @@
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
     /** @brief 미룬 해제 줄의 칸 종류입니다. 부르는 쪽은 핸들 형식으로 `IRHIDevice::releaseHandle` 오버로드를 고르고, 줄은 packed 값과 이 종류를 든다. */
+    ENUM()
     enum class RHIHandleType : uint8
     {
         BindlessResource = 0, ///< `registerBindlessBufferSRV` 가 돌려준 인덱스이며 `unregisterBindlessResource` 로 해제한다.
@@ -1982,3 +1984,5 @@ namespace sw
         _pipelineShaderInfoMap.erase( pso.getPacked() );
     }
 } // namespace sw
+
+#include "IRHIDevice.cpp.gen.inl"

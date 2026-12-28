@@ -21,11 +21,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <type_traits>
 
 namespace sw
 {
     /** @brief 맡긴 요청 하나가 끝난 까닭입니다. */
+    ENUM()
     enum class PendingRequestEndReason : uint8
     {
         Answered,  ///< 바깥이 답했다

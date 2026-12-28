@@ -61,6 +61,7 @@ namespace sw
     class IAccountBlockList;
 
     /** @brief 파티와 로비 연산 종류입니다. */
+    ENUM()
     enum class PartyLobbyOperation : uint8
     {
         PartyCreate = 0,

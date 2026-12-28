@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypedAddress.h"
 
 namespace sw
@@ -28,6 +29,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 경로 마디 하나의 종류입니다(`PropertyRowChild` 와 같은 갈래). */
+    ENUM()
     enum class PropertyPathStep : uint8
     {
         Field,    ///< 구조체 필드 — `_name`
@@ -55,6 +57,7 @@ namespace sw::editor
     };
 
     /** @brief 편집 종류입니다 — 그리드 모델의 쓰기 명령 하나에 하나. */
+    ENUM()
     enum class PropertyEditType : uint8
     {
         SetValue,            ///< 내장 값 사본 `_value`(비트필드는 bool)
@@ -71,6 +74,7 @@ namespace sw::editor
     };
 
     /** @brief 편집 적용 결과입니다. 부르는 쪽이 경로 결함(`Unresolved`)과 값이 받아들여지지 않은 경우(`Rejected`)를 달리 다룬다. */
+    ENUM()
     enum class PropertyEditResult : uint8
     {
         Applied,    ///< 썼다

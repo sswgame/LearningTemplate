@@ -50,6 +50,7 @@ namespace sw::editor
     };
 
     /** @brief 그린 선 · 글자를 어느 통계(`EditorVisualizerStats`)에 셀지입니다. 통계는 화면에 실제로 그린 수(근평면에서 다 잘린 것은 빼고)라 그리는 쪽이 센다. */
+    ENUM()
     enum class EditorVisualizerStatSlot : uint8
     {
         None,
@@ -120,6 +121,7 @@ namespace sw::editor
         /** @brief 모으기 함수입니다(`EditorVisualizerRegistration::GatherFunction` 과 같은 꼴). */
         using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
 
+        ENUM()
         enum class State : uint8
         {
             Empty = 0, ///< 간직한 것이 없다(다시 쓰기를 청하지 않는 시각화는 늘 이 상태다)

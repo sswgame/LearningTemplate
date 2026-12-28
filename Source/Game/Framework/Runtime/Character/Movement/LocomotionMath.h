@@ -9,9 +9,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 보는 쪽 기준의 이동 방향입니다. */
+    ENUM()
     enum class LocomotionDirection : uint8
     {
         Idle = 0, ///< 서 있다(수평 속도가 임계값 아래)

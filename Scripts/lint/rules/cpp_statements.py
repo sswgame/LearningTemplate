@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Callable, Mapping
 
-from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code, strip_comments_and_strings
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, open_facts
@@ -21,7 +21,7 @@ from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
 from lint.rules.cpp_types import (FREE_FUNCTION, Finding, HINT, PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems,
                                   find_bool_flag_problems, find_declaration_order_problems, find_free_function_problems, find_multiple_base_problems,
-                                  find_paren_init_problems,
+                                  find_paren_init_problems, find_unmarked_enum_problems,
                                   find_pass_key_base_problems, find_property_ctor_problems, find_pure_interface_export_problems, find_state_mutator_problems,
                                   find_static_owner_problems, find_std_member_problems, inspect_property_ctor_constants)
 
@@ -514,6 +514,9 @@ def _find_long_condition_problems(code: str) -> list[tuple[int, str]]:
 #
 # 37. 이름(`hashed_string`)은 `const hashed_string&` 로 받는다(`docs/agents/NamingCpp.md`). 값으로 받는 것도 합법 C++ 이라 형식으로 못 막는다.
 #
+# 38. `ENUM()` 없는 열거(`docs/agents/CppStyle.md` Reflection): `Source/` 의 이름 있는 열거 정의를 짚는다. 표식 없는 열거도 합법 C++ 이라 형식으로 못 막는다.
+#    반사 단계가 닿지 않는 자리(`cpp_types.NOT_REFLECTED`) · 클래스 템플릿 · 함수 안 · `#if` 아래는 뺀다. 불투명 id 처럼 반사하지 않는 열거는 `_unmarkedEnum` 에 `경로|이름` → 까닭으로 적는다.
+#
 # `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 # ------------------------------------------------------------------------------
 ONLINE_CORE_FOLDER = ONLINE_KIT_ROOT + "OnlineCore/"  # 프로토콜 표의 기반(OnlineProtocolService)이 사는 곳 — 기반은 인터페이스를 잇는다
@@ -888,7 +891,7 @@ def _find_split_namespace_problems(text: str, code: str, path: str) -> list[Find
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw · 헤더의 자유 함수"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · 세 부분 이상인 조건 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수 · 머리 @file 이름 · 앞 선언으로 충분한 헤더 include · 순수 인터페이스의 내보내기 매크로 · 나눠 연 namespace sw · 헤더의 자유 함수 · `ENUM()` 없는 열거"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
     caches_inspect = True   # 델리게이트 별칭처럼 저장소 전체가 정하는 판정은 evaluate 가 내고, inspect 는 파일 글만 본다
@@ -912,6 +915,7 @@ class CppStyleRule(LintRule):
         findings: list[Finding] = []
         class_list = collect_classes(code)
         findings += find_paren_init_problems(code, [info.name for info in class_list], file.path)
+        findings += find_unmarked_enum_problems(code, file.code_with_macros, file.path)
         for info in class_list:
             findings += find_multiple_base_problems(info, file.path)
             findings += find_pass_key_base_problems(info, file.path)
@@ -975,7 +979,7 @@ class CppStyleRule(LintRule):
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION,
-                                     cpp_types.PAREN_INIT_SECTION)
+                                     cpp_types.PAREN_INIT_SECTION, cpp_types.ENUM_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for findings in found.values() for _, _, section, _ in findings)
         delegate_names = self._load_delegate_names(scope) if has_delegate_create else frozenset()
 
@@ -1023,6 +1027,12 @@ class CppStyleRule(LintRule):
         assert [key for *_, key in find_facility_ban_problems(discarded, "Source/X/A.cpp")] == ["Source/X/A.cpp|contains"] * 2, "a discarded find is a contains, a kept iterator passes"
         local_epsilons = "constexpr float32 kMoveTolerance = 0.001f; constexpr float64 kTimeSlack = 1.0e-4; constexpr float32 kWideTolerance = 0.01f; constexpr float32 kMinLength = 0.001f;"
         assert [key for *_, key in find_facility_ban_problems(local_epsilons, "Source/X/A.cpp")] == ["Source/X/A.cpp|epsilon"] * 2, "only a tolerance with a MathUtil value"
+        enums = ("namespace sw\n{\n    ENUM()\n    enum class A : uint8\n    {\n    };\n    enum class B\n    {\n    };\n    class SW_API C final : public D\n    {\n        enum E\n        {\n        };\n    };\n"
+                 "    template <typename T>\n    struct F\n    {\n        enum class G\n        {\n        };\n    };\n    void h()\n    {\n        enum class I\n        {\n        };\n    }\n#if X\n    enum class J\n    {\n    };\n#endif\n} // namespace sw\n")
+        def unmarked(path: str) -> list[str]:
+            return [key.split("|")[1] for *_, key in find_unmarked_enum_problems(strip_code(enums), strip_comments_and_strings(enums), path)]
+        assert unmarked("Source/Engine/A.h") == ["B", "E"], "templates, function bodies and #if are not reflectable"
+        assert unmarked("Source/Core/A.h") == [] and unmarked("Source/Foundation/A.cpp") == [], "no reflection step reaches these"
         by_value = "void f( hashed_string a, const hashed_string b = {} ); void g( const hashed_string& c ); hashed_string make(); void h() { hashed_string d; for ( hashed_string e : list ) {} }"
         assert len(_find_name_by_value_problems(by_value)) == 2, "only by-value parameters"
         prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"

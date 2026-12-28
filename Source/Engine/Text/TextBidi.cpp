@@ -7,6 +7,8 @@
 #include "Engine/Text/Localization/PseudoLocalizer.h"
 #include "Engine/Text/TextItemizer.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #if defined( SW_TEXT_COMPLEX_SHAPING )
     #include "Engine/Text/Backend/ComplexBidiUtil.h"
 #endif
@@ -27,6 +29,7 @@ namespace sw
             static constexpr uint32 kLeftToRightOverride = 0x202D;
 
             /** @brief 단순 버전의 양방향 분류입니다(UAX #9 의 L, R, EN/AN, NI, BN, B). */
+            ENUM()
             enum class BidiClass : uint8
             {
                 Left,      ///< 강한 왼쪽에서 오른쪽입니다.
@@ -259,3 +262,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "TextBidi.cpp.gen.inl"

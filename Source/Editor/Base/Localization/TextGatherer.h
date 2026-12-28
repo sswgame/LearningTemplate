@@ -17,12 +17,15 @@
 #include "Core/Log/LogRecord.h"
 #include "Core/Serialization/ReadLimits.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class SourceStringTable;
     class XMLNode;
 
     /** @brief 모은 텍스트가 어디서 왔는지 나타냅니다. 합치는 규칙이 다릅니다. */
+    ENUM()
     enum class GatheredTextType : uint8
     {
         Keyed = 0,    ///< 코드이며 키와 원문이 함께 있습니다.

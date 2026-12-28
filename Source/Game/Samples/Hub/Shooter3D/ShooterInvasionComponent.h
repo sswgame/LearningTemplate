@@ -27,6 +27,7 @@ namespace sw
     };
 
     /** @brief 난입 한 걸음이 시킨 일입니다. */
+    ENUM()
     enum class ShooterInvasionAction : uint8
     {
         None = 0,

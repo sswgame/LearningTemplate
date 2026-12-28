@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -43,6 +45,7 @@ namespace sw
     };
 
     /** @brief 창 하나를 센 결과입니다. */
+    ENUM()
     enum class SharedWindowResult : uint8
     {
         Allowed = 0, ///< 세었고 상한 안이다

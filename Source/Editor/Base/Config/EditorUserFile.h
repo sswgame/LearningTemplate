@@ -8,6 +8,8 @@
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -16,6 +18,7 @@ namespace sw::editor
      *          가지 않는다: 깨진 파일을 `<이름>.corrupt` 로 치우고 오류를 남긴 뒤(`EditorUserFile::quarantineCorruptFile`) 새로 쓴다.
      *          읽기 결과 정본 `ReadResult` 로 접지 않는다: `Recovered` 와 `Failed` 는 둘 다 읽기 실패지만, 치웠는지가 새 파일을 써도 되는지를 정한다(접으면 못 치운 파일을 덮는다).
      */
+    ENUM()
     enum class EditorUserFileResult : uint8
     {
         Loaded = 0, ///< 읽었다

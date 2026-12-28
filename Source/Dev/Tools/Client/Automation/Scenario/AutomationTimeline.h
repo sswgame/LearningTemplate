@@ -11,12 +11,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
      * @enum AutomationFrameType
      * @brief 실행기가 본 프레임 하나가 무엇을 하느라 지났는지입니다. 프레임마다 정확히 하나로 센다.
      */
+    ENUM()
     enum class AutomationFrameType : uint8
     {
         Start,          ///< 시나리오가 시작하기 전(시작 조건 · 로딩 화면 · 감시 울타리를 기다리는 프레임과 기동 시간)

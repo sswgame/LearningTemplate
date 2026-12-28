@@ -50,6 +50,7 @@ namespace sw
     };
 
     /** @brief 세이브 결과입니다. */
+    ENUM()
     enum class SurvivalHorrorSaveResult : uint8
     {
         Ok = 0,

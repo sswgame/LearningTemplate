@@ -14,9 +14,12 @@
 #include "Editor/Shell/Input/Model/EditorSearchItem.h"
 #include "Editor/Shell/Widget/EditorVirtualList.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 검색 팝업을 연 입구입니다. 제공자 순서와 결과 줄 모양이 갈린다. */
+    ENUM()
     enum class QuickSearchMode : uint8
     {
         QuickOpen,      ///< 씬 오브젝트 · 에셋을 먼저, 명령 · 창을 뒤에(에셋 색인이 오기 전에는 명령 · 창을 섞지 않는다)

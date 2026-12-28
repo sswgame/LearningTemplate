@@ -20,6 +20,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -27,6 +28,7 @@ namespace sw
     class OfferCatalog;
 
     /** @brief 스토어 결제 하나의 끝 상태입니다. */
+    ENUM()
     enum class StoreBillingStatus : uint8
     {
         Purchased = 0, ///< 결제됐다. `_receiptPayload` 가 있다

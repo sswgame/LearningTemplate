@@ -17,9 +17,12 @@
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorViewRect.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief UI 가 보내는 명령의 종류입니다. */
+    ENUM()
     enum class EditorUICommandType : uint8
     {
         None = 0,          ///< 종류를 정하지 않은 명령(만들기 함수가 늘 채운다). 큐(`ConcurrentQueue`)가 그대로 복사하는 값만 받아 `optional` 대신 열거자로 둔다

@@ -24,6 +24,7 @@
 namespace sw
 {
     /** @brief 유닛의 종류입니다. */
+    ENUM()
     enum class LaneUnitType : uint8
     {
         Champion = 0,
@@ -135,6 +136,7 @@ namespace sw
     };
 
     /** @brief 판의 단계입니다. */
+    ENUM()
     enum class LanePhase : uint8
     {
         Draft = 0,

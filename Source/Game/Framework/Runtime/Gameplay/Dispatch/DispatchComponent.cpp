@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -38,6 +40,7 @@ namespace sw
             static constexpr float32 kCrewSpacing       = 1.2f; ///< 거점에서 나란히 나오는 간격(m)
             static constexpr int32   kBlockAttemptCount = 4;    ///< 막힌 봉쇄 자리에서 앞으로 물려 보는 횟수
 
+            ENUM()
             enum class WalkResult : uint8
             {
                 Walking = 0,
@@ -475,3 +478,5 @@ namespace sw
             (void)pSubtitles->postSubtitle( pLine->_speaker.c_str(), pLine->_lineID.c_str(), pLine->_length ); // 읽기 시간 안에 사라져 내릴 일이 없다
     }
 } // namespace sw
+
+#include "DispatchComponent.cpp.gen.inl"

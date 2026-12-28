@@ -12,9 +12,12 @@
 
 #include "sw/config/EditorInputActions.gen.h" // SW_EDITOR_INPUT_ACTION_LIST( X ) — X( 열거자, 데이터 이름 ), 이름 차례
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /** @brief 코드가 읽는 에디터 입력 액션입니다. 이름은 `editorinput::getActionName` 입니다. */
+    ENUM()
     enum class EditorInputAction : uint8
     {
 #define SW_EDITOR_INPUT_ACTION_ENUMERATOR( id, text ) id,

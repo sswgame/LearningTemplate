@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 struct OpusEncoder;
 struct OpusDecoder;
 
@@ -51,6 +53,7 @@ namespace sw
     class SW_API VoiceChatDecoder
     {
     public:
+        ENUM()
         enum class Result : uint8
         {
             Decoded = 0, ///< 표본을 붙였다

@@ -271,6 +271,7 @@ namespace sw
     using RenderGraphLevelPrologueFunction = Delegate<void( const RenderGraphLevelContext& )>;
 
     /** @brief `executeOnQueues` 가 큐 사이의 경계를 지나는 자리입니다(`RenderGraph::setQueueBoundary`). */
+    ENUM()
     enum class RenderGraphQueueBoundary : uint8
     {
         GraphicsStop,   ///< 그래픽스 리스트를 잘라 내기 직전 — 지금 제출되는 조각의 끝이다
@@ -281,6 +282,7 @@ namespace sw
     using RenderGraphQueueBoundaryFunction = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
 
     /** @brief `executeOnQueues` 가 그래프 끝에서 포크한 비동기 묶음을 조인하는 자리입니다. */
+    ENUM()
     enum class RenderGraphFinalJoin : uint8
     {
         AtEnd,    ///< 그래프의 마지막 패스 뒤

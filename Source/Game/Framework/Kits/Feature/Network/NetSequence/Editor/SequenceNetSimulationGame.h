@@ -17,6 +17,8 @@
 
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class PlayerStateComponent;
@@ -24,6 +26,7 @@ namespace sw
     class SequencePlayerComponent;
 
     /** @brief 서버가 진입을 스스로 여는지입니다. 테스트는 손으로 연다. */
+    ENUM()
     enum class SequenceNetSimulationSchedule : uint8
     {
         Scheduled = 0, ///< 클라이언트 둘이 붙은 뒤 정해진 차례로 연다(에디터 게임 목록)

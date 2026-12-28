@@ -139,6 +139,7 @@ namespace sw::editor
     };
 
     /** @brief 에셋 명령(`Model/ContentBrowserCommands.cpp`)이 창에 넣는 요청의 종류입니다. 팝업 · 이름 칸은 창(View)이 연다. */
+    ENUM()
     enum class ContentBrowserRequestType : uint8
     {
         Reveal,           ///< 그 에셋의 폴더를 열고 고른다(Browse to Asset)

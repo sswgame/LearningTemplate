@@ -46,6 +46,7 @@ namespace sw
     class ServiceRecordTable;
 
     /** @brief 저장소 호출의 결과입니다. */
+    ENUM()
     enum class ServiceStoreResult : uint8
     {
         Ok = 0,
@@ -443,6 +444,7 @@ namespace sw
      *          앞쪽(분개)과 뒤쪽(잔액)을 다른 시점으로 읽어 거짓 불균형을 보지 않게 한다. PostgreSQL `REPEATABLE READ READ ONLY` 트랜잭션, SQLite WAL 의 읽기 트랜잭션,
      *          메모리 저장소는 한 잠금 구간에서 뜬 사본이다. 스냅샷 읽기의 커밋은 `Invalid` 다(읽기 전용). 언리얼 · 유니티 · Godot 엔 서버 저장소가 없고, Nakama 의 저장소 읽기도 DB 격리를 그대로 쓴다.
      */
+    ENUM()
     enum class ServiceStoreJobMode : uint8
     {
         ReadWrite = 0, ///< 읽고 커밋한다 — 읽기는 호출마다 그때의 상태다(조건은 커밋이 본다)

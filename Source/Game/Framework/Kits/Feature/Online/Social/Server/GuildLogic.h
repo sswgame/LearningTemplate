@@ -74,6 +74,7 @@ namespace sw
     struct GuildStoreRecord;
 
     /** @brief 길드 요청 종류입니다. */
+    ENUM()
     enum class GuildOperation : uint8
     {
         Create = 0,

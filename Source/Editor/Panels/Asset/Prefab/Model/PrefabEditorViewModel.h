@@ -15,6 +15,8 @@
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class PrefabAsset;
@@ -31,6 +33,7 @@ namespace sw::editor
     class EditorSelectionSubsystem;
 
     /** @brief `PrefabEditorViewModel::exitPrefabLevel` 의 결과입니다. 패널이 문서 dirty · 창 닫기 · 알림을 이것으로 고른다. */
+    ENUM()
     enum class PrefabExitResult : uint8
     {
         Failed,       ///< 단계가 없거나 저장하지 못했다 — 나가지 않았다

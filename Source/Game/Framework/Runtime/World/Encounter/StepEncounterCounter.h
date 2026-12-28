@@ -19,6 +19,7 @@ namespace sw
     struct DeterministicRandom32;
 
     /** @brief 걸음 조우를 정하는 방식입니다. */
+    ENUM()
     enum class StepEncounterMode : uint8
     {
         Period = 0, ///< 결정적 주기(`1/rate` 걸음마다)

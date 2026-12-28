@@ -19,6 +19,8 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -133,6 +135,7 @@ namespace sw::editor
     };
 
     /** @brief 임포터가 묶음의 파일 하나를 어떻게 보는지입니다(`AssetSourceBatch::collectSourceEntries`). */
+    ENUM()
     enum class AssetSourcePick : uint8
     {
         NotSource, ///< 제 원본이 아니다 — 부른 쪽이 캐시를 다시 읽는다

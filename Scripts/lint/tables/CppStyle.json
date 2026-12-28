@@ -123,6 +123,12 @@
         "Source/Core/Container/SortedContainerBase.h|_data": "할당자만 받는 벡터 생성이다. 중괄호는 원소가 할당자에서 만들어지는 형식이면 initializer_list 를 고른다",
         "Source/Engine/Data/Serialization/Serializer/SecretText.cpp|_bytes": "포인터 반복자 쌍이라 begin · end 낱말이 없다"
     },
+    "_unmarkedEnum": {
+        "Source/Engine/World/Navigation/NavPath.h|NavPolyRef": "불투명 id 라 이름 붙은 값 집합이 아니다",
+        "Source/Engine/World/Physics/Scene/DebrisBudget.h|DebrisOwnerID": "불투명 id 라 이름 붙은 값 집합이 아니다",
+        "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h|OnlineNoPushID": "푸시가 없는 프로토콜의 자리를 채우는 빈 id 다",
+        "Source/Host/GameHost/HostLaunch.h|HostEngineStart": "Host 에는 반사 단계가 없어 표식이 아무것도 등록하지 않는다"
+    },
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",

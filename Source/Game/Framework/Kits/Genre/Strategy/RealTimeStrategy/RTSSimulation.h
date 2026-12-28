@@ -109,6 +109,7 @@ namespace sw
     class Wallet;
 
     /** @brief 명령 종류입니다. */
+    ENUM()
     enum class RTSOrderType : uint8
     {
         Move = 0,
@@ -159,6 +160,7 @@ namespace sw
     };
 
     /** @brief 일꾼의 채취 단계입니다. */
+    ENUM()
     enum class RTSGatherPhase : uint8
     {
         ToResource = 0,

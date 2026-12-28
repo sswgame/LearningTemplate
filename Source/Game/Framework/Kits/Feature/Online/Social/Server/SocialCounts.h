@@ -17,6 +17,7 @@
 namespace sw
 {
     /** @brief 관계 바꾸기 종류입니다. */
+    ENUM()
     enum class SocialLinkOperation : uint8
     {
         Request = 0,

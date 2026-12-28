@@ -45,6 +45,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -66,6 +67,7 @@ namespace sw
     };
 
     /** @brief 요청 종류입니다. 완료가 어느 요청의 것인지 나타냅니다. */
+    ENUM()
     enum class LeaderboardOperation : uint8
     {
         Submit = 0,

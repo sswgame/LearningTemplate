@@ -18,6 +18,8 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct PropertyInfo;
@@ -33,6 +35,7 @@ namespace sw::editor
     struct EditorCommandTarget;
 
     /** @brief 인스펙터가 이번 프레임에 그리는 것입니다. */
+    ENUM()
     enum class InspectorContent : uint8
     {
         NothingSelected, ///< 고른 것이 없다
@@ -46,6 +49,7 @@ namespace sw::editor
     };
 
     /** @brief 프리팹 연결 줄의 단추입니다. */
+    ENUM()
     enum class InspectorPrefabAction : uint8
     {
         Apply,

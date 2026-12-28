@@ -465,6 +465,7 @@ namespace sw
     };
 
     /** @brief 경제 분개 키 범위(`<접두><스토어 이름>`)의 종류입니다. 접두 표는 `EconomyProtocol.cpp` 하나이고, 저장된 분개 키의 글 꼴이라 접두는 바꾸지 않는다. */
+    ENUM()
     enum class EconomyJournalScope : uint8
     {
         Receipt = 0, ///< `rcpt.`. 영수증 지급

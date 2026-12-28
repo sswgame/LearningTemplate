@@ -138,6 +138,7 @@ namespace sw::editor
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
     /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::computeDragResult`). */
+    ENUM()
     enum class PropertyShapeDragResult : uint8
     {
         None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다

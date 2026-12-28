@@ -13,6 +13,8 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class RTSCatalog;
@@ -23,6 +25,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 지도를 누르면 하는 일입니다. */
+    ENUM()
     enum class RTSMapTool : uint8
     {
         Place = 0, ///< 고른 유닛을 놓는다
@@ -32,6 +35,7 @@ namespace sw::editor
     };
 
     /** @brief 편집 한 번의 결과입니다. `Ok` 만 지도를 바꿉니다. */
+    ENUM()
     enum class RTSMapEditResult : uint8
     {
         Ok = 0,
@@ -46,6 +50,7 @@ namespace sw::editor
     };
 
     /** @brief 지도 칸 하나에 그릴 것입니다. `Player` 는 주인 번호를 더한 값이다. */
+    ENUM()
     enum class RTSMapCellType : uint8
     {
         Ground = 0,

@@ -64,6 +64,7 @@ namespace sw::editor
      * @brief 씬 오브젝트 편집 하나가 갈 길입니다(`EditorPlaySessionSubsystem::routeSceneEdit`).
      * @details "편집 허용이면 기록, 아니면 바로 바꿈" 두 갈래는 베이크 잠금(정지인데 편집 금지)을 플레이 중으로 읽어 기록 없이 씬을 바꿨다. 잠금은 거절이라 따로 둔다.
      */
+    ENUM()
     enum class EditorSceneEditRoute : uint8
     {
         Record,   ///< 정지이고 잠금이 없다. 되돌리기 기록과 dirty 를 남긴다

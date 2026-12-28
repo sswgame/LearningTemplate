@@ -37,6 +37,7 @@ namespace sw::editor
     class BodyDataEditModel;
 
     /** @brief 채널이 이 몸의 매핑에서 어떻게 풀리는지입니다. */
+    ENUM()
     enum class BodyChannelMapping : uint8
     {
         Mapped = 0,  ///< 체형 축이 본 · 모프로 옮긴다

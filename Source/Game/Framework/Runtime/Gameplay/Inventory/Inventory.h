@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Archive;
@@ -386,6 +388,7 @@ namespace sw
         /** @brief `takeItem( itemID, 1 )` 이 꺼낼 슬롯입니다(뒤쪽부터, 서버 개체 제외). 없으면 비어 있습니다. */
         optional<int32> findLastSlot( const hashed_string& itemID ) const;
         /** @brief `takeMatching` 이 덜어 낼 칸을 고르는 차례입니다. */
+        ENUM()
         enum class TakeOrder : uint8
         {
             BackFirst,         ///< 뒤쪽 칸부터(꺼낸 조각을 받는 쪽이 품질을 읽는다)

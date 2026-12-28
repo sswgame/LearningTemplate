@@ -18,12 +18,15 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     struct EditorViewportVisualizerArgs;
     struct EditorVisualizerDrawList;
 
     /** @brief 손잡이의 종류입니다. */
+    ENUM()
     enum class MeshModifierHandleType : uint8
     {
         None,
@@ -58,6 +61,7 @@ namespace sw::editor
     };
 
     /** @brief 범위 도형의 종류입니다. 색은 모두 테마 `Viewport.ModifierRange` 다. */
+    ENUM()
     enum class MeshModifierRangeShapeType : uint8
     {
         Segment, ///< 월드 선분
@@ -108,6 +112,7 @@ namespace sw::editor
     };
 
     /** @brief 화면 도구가 보내는 명령의 종류입니다. */
+    ENUM()
     enum class MeshModifierHandleCommandType : uint8
     {
         Begin, ///< 손잡이를 잡았다 — 시작 값을 찍고 뷰포트 마우스를 가져간다(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다)

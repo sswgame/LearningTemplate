@@ -39,6 +39,7 @@ namespace sw::editor
     class ScopedEditorChrome;
 
     /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
+    ENUM()
     enum class PropertyGridMemberList : uint8
     {
         Methods = 0,      ///< 메서드만(인스펙터의 오브젝트 절)
@@ -46,6 +47,7 @@ namespace sw::editor
     };
 
     /** @brief `EditorPropertyGrid::drawItemEditor` 에서 이번 프레임에 누른 목록 원소 연산입니다. */
+    ENUM()
     enum class EditorItemEdit : uint8
     {
         None,

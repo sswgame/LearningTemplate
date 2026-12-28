@@ -26,6 +26,7 @@ namespace sw
     class Wallet;
 
     /** @brief 지도 사기 결과입니다. */
+    ENUM()
     enum class MetroidvaniaMapPurchase : uint8
     {
         Bought = 0,

@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -110,6 +111,7 @@ namespace sw
             }
 
             /** @brief 한 장에만 붙는 표시입니다(고도리 새 · 9 월 열끗 · 비광). */
+            ENUM()
             enum class Mark : uint8
             {
                 None,
@@ -643,3 +645,5 @@ namespace sw
         return Card{ cardID, static_cast<uint8>( info._type ), info._month };
     }
 } // namespace sw
+
+#include "MatgoGame.cpp.gen.inl"

@@ -34,6 +34,7 @@ namespace sw
     struct TypeInfo;
 
     /** @brief 봉투 읽기(`GameStateSnapshot::readEnvelope`)가 진 까닭입니다 — 부르는 쪽은 씬이 그대로인지에 따라 세이브를 막을지 정한다. */
+    ENUM()
     enum class SnapshotRestoreFailure : uint8
     {
         Rejected,    ///< 검증에서 졌다 — 씬 · 상태 인스턴스는 건드리지 않았다

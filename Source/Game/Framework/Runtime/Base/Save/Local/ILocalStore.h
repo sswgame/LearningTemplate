@@ -19,9 +19,11 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
+    ENUM()
     enum class LocalStoreResult : uint8
     {
         Ok = 0,
@@ -33,6 +35,7 @@ namespace sw
         Tampered, ///< 봉투의 봉인이 슬롯이 바라는 봉인과 다르거나 AEAD 태그가 틀렸다. 직전 세대로 돌아가지 않는다(되감기 막기)
     };
 
+    ENUM()
     enum class LocalStoreOperation : uint8
     {
         Read = 0,
@@ -43,6 +46,7 @@ namespace sw
     };
 
     /** @brief 봉투의 봉인 방식입니다. */
+    ENUM()
     enum class LocalStoreSeal : uint8
     {
         None = 0,      ///< CRC32 만(사람이 열어 볼 세이브 · 개발)

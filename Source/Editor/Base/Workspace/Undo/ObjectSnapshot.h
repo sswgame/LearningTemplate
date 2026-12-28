@@ -12,6 +12,8 @@
 
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -57,6 +59,7 @@ namespace sw
     };
 
     /** @brief 오브젝트 수명 편집의 방향입니다. 어느 쪽이 "복원하기" 인지를 정합니다. */
+    ENUM()
     enum class ObjectLifetimeEdit : uint8
     {
         Created = 0, ///< 방금 만들었습니다. Undo 가 없애고 Redo 가 복원합니다

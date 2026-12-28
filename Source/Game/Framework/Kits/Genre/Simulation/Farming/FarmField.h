@@ -79,6 +79,7 @@ namespace sw
     };
 
     /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmTile::getSoilState`)을 쓴다. */
+    ENUM()
     enum class FarmSoilState : uint8
     {
         Grass = 0, ///< 갈지 않았다

@@ -12,6 +12,7 @@
 namespace sw::editor
 {
     /** @brief 에디터가 호스트에 그려 달라는 뷰의 종류입니다. */
+    ENUM()
     enum class EditorViewType : uint8
     {
         Scene = 0, ///< 에디터 카메라, 격자, 기즈모, 피킹을 담는다(Scene 패널)

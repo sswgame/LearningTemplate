@@ -36,6 +36,7 @@ namespace sw
     };
 
     /** @brief `step` 이 알려 주는 결과입니다. */
+    ENUM()
     enum class RoundSeriesStepResult : uint8
     {
         None = 0,
@@ -44,6 +45,7 @@ namespace sw
     };
 
     /** @brief 라운드 결과를 넣은 뒤의 상태입니다. */
+    ENUM()
     enum class RoundSeriesResult : uint8
     {
         Rejected = 0, ///< 라운드 중이 아니거나 참가자가 맞지 않아 받지 않았다

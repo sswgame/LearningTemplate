@@ -13,6 +13,8 @@
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -21,6 +23,7 @@ namespace sw
      *          언리얼 `EUINavigation::Previous/Next` 자리다. View(계층 창 · 카탈로그 문서 버튼)도 쓰므로 View 가 include 할 수 있는 목록 선택 헤더에 둔다 —
      *          형제 순서 헤더(`EditorSiblingOrder.h`)는 씬 명령이라 View 가드가 막는다.
      */
+    ENUM()
     enum class StepDirection : uint8
     {
         Previous = 0, ///< 앞(위 · 이른 쪽)

@@ -18,6 +18,8 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Equipment;
@@ -25,6 +27,7 @@ namespace sw
     class Wallet;
 
     /** @brief 받은 잔액 목록이 캐시의 무엇을 바꾸는지입니다. */
+    ENUM()
     enum class EconomyBalanceUpdate : uint8
     {
         Changed = 0, ///< 바뀐 통화만 담았다(구매 · 지급 응답, 잔액 변경 알림). 담긴 통화만 덮는다

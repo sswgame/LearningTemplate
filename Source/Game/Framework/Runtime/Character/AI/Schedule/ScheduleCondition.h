@@ -31,6 +31,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 조건의 절입니다. 비트로 결과를 담습니다. */
+    ENUM()
     enum class ScheduleConditionClause : uint8
     {
         Weekday = 0,

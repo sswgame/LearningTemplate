@@ -31,6 +31,8 @@
 
 #include "Dev/Tools/Cook/PackDependencySet.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 #include <algorithm>
 
 namespace sw
@@ -45,6 +47,7 @@ namespace sw
     class INetSecurityProvider;
 
     /** @brief 팩 항목의 바이트를 어디서 얻는지입니다. 담을지 판정(`PackCooker::shouldIncludeFile`)도 이것으로 규칙을 고른다. */
+    ENUM()
     enum class PackItemSource : uint8
     {
         Source,    ///< 소스 트리의 파일(데이터 상속을 펼치고 참조를 본다 — `readSourceFile`)
@@ -53,6 +56,7 @@ namespace sw
     };
 
     /** @brief 쿠킹 끝의 팩 폴더 정리(`PackCooker::removeStalePacks`)가 옛 팩을 찾는 범위입니다. */
+    ENUM()
     enum class PackSweepScope : uint8
     {
         WholeFolder,    ///< 팩 폴더의 모든 팩 — 모든 도메인을 굽는 쿠킹

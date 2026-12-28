@@ -19,6 +19,8 @@
 
 #include "Dev/Tools/Cook/PackDependencySet.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct SceneRenderFeatureGap;
@@ -28,6 +30,7 @@ namespace sw
     enum class RHIBackend : uint32;
 
     /** @enum ShaderCookScope @brief 모은 쿠킹 요청 중 무엇을 굽는가입니다. */
+    ENUM()
     enum class ShaderCookScope : uint8
     {
         All,    ///< 요청 모두(배포 · 팩 쿠킹)

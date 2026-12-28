@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -45,6 +46,7 @@ namespace sw::editor
     };
 
     /** @brief 필드에 있는 현재 값의 상태입니다. 미리보기 글과 색을 정합니다. */
+    ENUM()
     enum class PropertyGridHandleState : uint8
     {
         Empty,     ///< 무효 핸들 — "대상 없음", 정상 값

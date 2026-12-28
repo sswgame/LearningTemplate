@@ -36,6 +36,7 @@ namespace sw
     class JSONValue;
 
     /** @brief 스토어 응답의 분류입니다. */
+    ENUM()
     enum class ReceiptResponseType : uint8
     {
         Unreachable = 0,    ///< 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다

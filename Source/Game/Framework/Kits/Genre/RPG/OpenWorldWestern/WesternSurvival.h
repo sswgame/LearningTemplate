@@ -27,6 +27,7 @@ namespace sw
     class WesternCatalog;
 
     /** @brief 플레이어의 코어 종류입니다. */
+    ENUM()
     enum class WesternCore : uint8
     {
         Health = 0,

@@ -35,6 +35,7 @@ namespace sw
     class ReplayPlayer;
 
     /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ExpectReplayFinished>` 가 판정에 쓴다. */
+    ENUM()
     enum class ReplayPlaybackEnd : uint8
     {
         None,         ///< 멈춘 재생이 없다(틀고 있거나 튼 적이 없다)

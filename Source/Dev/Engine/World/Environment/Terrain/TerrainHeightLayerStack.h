@@ -11,12 +11,15 @@
 
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
     struct HeightfieldAsset;
 
     /** @brief 높이 레이어가 아래 높이에 섞이는 방식입니다. */
+    ENUM()
     enum class TerrainHeightBlend : uint8
     {
         Replace, ///< 마스크만큼 레이어 높이로 덮는다(길 깎기 · 평탄화)

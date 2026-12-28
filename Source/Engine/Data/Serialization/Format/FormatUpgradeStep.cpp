@@ -13,6 +13,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     bool FormatUpgradeStep::runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody )
@@ -40,6 +42,7 @@ namespace sw
         struct FormatUpgradeStepInternal
         {
             /** @brief 단계 하나를 돈 결과입니다. 빠진 단계와 실패한 단계는 다른 로그를 남긴다. */
+            ENUM()
             enum class StepResult : uint8
             {
                 Missing,
@@ -131,3 +134,5 @@ namespace sw
         } );
     }
 } // namespace sw
+
+#include "FormatUpgradeStep.cpp.gen.inl"

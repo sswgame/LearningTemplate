@@ -9,11 +9,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GlobalVariableManager;
 
     /** @brief 한 줄을 실행한 결과입니다. */
+    ENUM()
     enum class DevConsoleResult : uint8
     {
         Ok = 0,

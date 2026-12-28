@@ -27,6 +27,7 @@
 namespace sw
 {
     /** @brief 화투의 종류입니다. */
+    ENUM()
     enum class HwatuType : uint8
     {
         Gwang = 0, ///< 광
@@ -36,6 +37,7 @@ namespace sw
     };
 
     /** @brief 띠 색(단)입니다. */
+    ENUM()
     enum class HwatuRibbon : uint8
     {
         None = 0, ///< 비띠이다. 단에 들지 않는다

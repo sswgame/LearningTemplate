@@ -26,6 +26,8 @@
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/CookJob.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
@@ -44,6 +46,7 @@ namespace sw
      *          - `InputCondition` 은 입력 글을 떼어 읽어(`XMLDocument::parseData`) 옮기기만 하는 쿠커(번역 표)의 자리다. 태그를 코드로 묻거나, 오브젝트를 짓거나, 덮어쓰기 층을 얹어 읽는
      *            (에셋 id 문맥 — 층 목록은 작업 밖 설정이라 입력에 남지 않는다) 쿠커는 쓰지 않는다. 판정이 입력을 한 번 더 읽으므로 큰 바이너리를 읽는 쿠커에도 맞지 않는다.
      */
+    ENUM()
     enum class CookTagUse : uint8
     {
         Always,         ///< 켜진 쿠킹 축 태그가 늘 키에 든다
@@ -51,6 +54,7 @@ namespace sw
     };
 
     /** @brief `cookFile` 의 결과입니다. */
+    ENUM()
     enum class CookResult : uint8
     {
         Reused,  ///< 기록이 새것이라 DDC 의 출력을 다시 썼다
@@ -86,6 +90,7 @@ namespace sw
     };
 
     /** @brief 쿠커 한 바퀴가 소스를 돌았는지입니다. 돌지 못한 까닭은 부른 쿠커가 제 로그 id 로 알린다(로그 id 는 글자 상수만 받는다 — `SW_LOG_ERROR_ID`). */
+    ENUM()
     enum class CookPassStatus : uint8
     {
         Ran,          ///< 소스를 모두 돌았다

@@ -20,6 +20,7 @@ namespace sw
     class SRPGGameModeComponent;
 
     /** @brief HUD 위에 여는 화면입니다. 커서 컴포넌트의 화면 액션이 이 차례로 넘긴다(`Count` 다음은 `None`). */
+    ENUM()
     enum class SRPGBattleHUDScreen : uint8
     {
         None = 0,

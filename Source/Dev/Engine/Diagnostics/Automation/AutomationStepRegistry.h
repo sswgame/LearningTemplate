@@ -17,6 +17,8 @@
 
 #include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
@@ -34,6 +36,7 @@ namespace sw
     using AutomationStepPrepareFunction = expected<void> ( * )( IAutomationStepContext& context, const AutomationStep& step );
 
     /** @brief 씬 틱 뒤 단계 차례에서 그 단계를 어떻게 할지입니다. */
+    ENUM()
     enum class AutomationStepReadiness : uint8
     {
         Run,  ///< 지금 돌립니다.
@@ -66,6 +69,7 @@ namespace sw
     using AutomationStepWaitFunction = AutomationDeclaredWait ( * )( const AutomationStep& step );
 
     /** @brief 단계 속성 하나가 가리키는 다른 등록 표입니다. 시작 검사가 그 이름이 이 프로세스에 있는지 본다(`AutomationStepValidation::findUnresolvedDependency`). */
+    ENUM()
     enum class AutomationStepReference : uint8
     {
         None,           ///< 가리키는 표가 없다
@@ -256,6 +260,7 @@ namespace sw
     using AutomationConditionConfigureFunction = expected<void> ( * )( float64 threshold );
 
     /** @brief 차단 조건이 무엇을 미루는지입니다. 넓은 쪽이 좁은 쪽을 포함한다 — 시작을 미루는 조건은 캡처도 미룬다. */
+    ENUM()
     enum class AutomationBlockScope : uint8
     {
         Finish,       ///< `<Pass/>` 만 미룹니다 - 단계는 막지 않는 뒤의 일(편집기 UI 캡처의 파일 쓰기)이 시나리오 끝 전에 마치게 한다. 넓은 범위에 들지 않는다(같은 범위만 본다).

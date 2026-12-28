@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /**
@@ -32,6 +34,7 @@ namespace sw
     };
 
     /** @brief 거래 명령 종류입니다. */
+    ENUM()
     enum class TradeCommandType : uint8
     {
         Accept = 0, ///< 초대받은 쪽이 낸다

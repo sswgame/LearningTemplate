@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneProfile.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -53,6 +54,7 @@ namespace sw
     };
 
     /** @brief 매개변수 값의 형식입니다. */
+    ENUM()
     enum class ZoneParamType : uint8
     {
         Number = 0, ///< 수나 식 — 대상마다 평가한다

@@ -40,6 +40,7 @@ namespace sw::editor
     };
 
     /** @brief 다음 창 크기를 언제 정하는지입니다(ImGui `ImGuiCond` 의 자리). */
+    ENUM()
     enum class EditorSizeCond : uint8
     {
         Always = 0, ///< 매 프레임

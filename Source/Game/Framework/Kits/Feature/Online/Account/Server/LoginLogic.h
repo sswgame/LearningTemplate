@@ -63,6 +63,7 @@ namespace sw
     class TaskSubsystem;
 
     /** @brief 로그인 서비스의 작업 종류입니다. */
+    ENUM()
     enum class LoginOperation : uint8
     {
         Register = 0,

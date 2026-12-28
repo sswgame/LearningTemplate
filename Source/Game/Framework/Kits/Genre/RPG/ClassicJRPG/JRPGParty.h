@@ -89,6 +89,7 @@ namespace sw
     };
 
     /** @brief 전직 결과입니다. */
+    ENUM()
     enum class JRPGClassChangeResult : uint8
     {
         Ok = 0,

@@ -18,6 +18,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     struct EditorAutomationInputState;
@@ -118,6 +120,7 @@ namespace sw::editor
     };
 
     /** @brief 레이블의 누를 점에 포인터를 두었을 때 그 점의 입력을 받는 쪽입니다(`EditorAutomationInput::hoverMark` · `pressMark`). */
+    ENUM()
     enum class EditorTagHit : uint8
     {
         Missing,   ///< 레이블이 지난 프레임에 그려지지 않았다

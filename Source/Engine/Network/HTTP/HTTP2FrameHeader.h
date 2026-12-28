@@ -11,11 +11,14 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class SecretBuffer;
 
     /** @brief 프레임 종류입니다(RFC 9113 6절의 번호 그대로). */
+    ENUM()
     enum class HTTP2FrameType : uint8
     {
         Data         = 0,

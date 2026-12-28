@@ -57,6 +57,7 @@ namespace sw
     using OnlineResponseDelegate = Delegate<void( const OnlineResponse& )>;
 
     /** @brief 요청이 세션(로그인한 주체)을 요구하는지입니다. 세션 요청 보류(`OnlineServiceClient::holdSessionRequests`) 동안 세션 요청만 모읍니다. */
+    ENUM()
     enum class OnlineRequestType : uint8
     {
         Session = 0, ///< 로그인한 주체가 필요하다(기본값)

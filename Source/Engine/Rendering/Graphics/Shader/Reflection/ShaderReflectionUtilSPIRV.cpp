@@ -8,6 +8,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -19,6 +21,7 @@ namespace sw
 
             struct SPIRVType
             {
+                ENUM()
                 enum class Type : uint8
                 {
                     Unknown,
@@ -790,3 +793,5 @@ namespace sw
     }
 
 } // namespace sw
+
+#include "ShaderReflectionUtilSPIRV.cpp.gen.inl"

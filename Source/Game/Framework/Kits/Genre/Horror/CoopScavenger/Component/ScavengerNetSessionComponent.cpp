@@ -11,6 +11,8 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
@@ -18,6 +20,7 @@ namespace sw
         struct ScavengerNetSessionComponentInternal
         {
             /** @brief 클라이언트가 보내는 누름입니다. 걸음은 입력의 `_buttonMask`(곳 번호 + 1, 0 은 서 있기), 돌아볼 쪽은 입력의 `_move`(0 벡터면 걸은 쪽)다. */
+            ENUM()
             enum class Action : uint32
             {
                 Use,
@@ -232,3 +235,5 @@ namespace sw
         return computeTalkGain( pSpeaker->isDead(), pListener->isDead(), pDirector->hasRadio(), pDirector->computeCrewSteps( speaker, listener ), _neighborVoiceGain );
     }
 } // namespace sw
+
+#include "ScavengerNetSessionComponent.cpp.gen.inl"

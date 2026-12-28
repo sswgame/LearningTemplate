@@ -22,6 +22,8 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct TradeCallInput;
@@ -29,6 +31,7 @@ namespace sw
     class ServiceStore;
 
     /** @brief 거래 서비스의 작업 종류입니다. */
+    ENUM()
     enum class TradeOperation : uint8
     {
         Invite = 0,

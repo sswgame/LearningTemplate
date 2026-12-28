@@ -16,11 +16,14 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 쿠킹본 머리의 플래그 비트입니다. */
+        ENUM()
         enum class VertexAnimationFileFlag : uint32
         {
             None       = 0,
@@ -180,3 +183,5 @@ namespace sw
 
     SW_ASSET_TYPE( MeshVertexAnimation, MeshVertexAnimation::kAssetType );
 } // namespace sw
+
+#include "MeshVertexAnimation.cpp.gen.inl"

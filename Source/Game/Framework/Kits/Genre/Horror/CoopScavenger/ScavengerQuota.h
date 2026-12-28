@@ -20,6 +20,7 @@ namespace sw
     struct DeterministicRandom32;
 
     /** @brief 마감 판정의 결과입니다. 판 결과는 `ScavengerQuota::getResult` 가 따로 든다. */
+    ENUM()
     enum class ScavengerDeadlineResult : uint8
     {
         NotDue = 0,  ///< 아직 마감 날이 아니며 하루가 줄었다

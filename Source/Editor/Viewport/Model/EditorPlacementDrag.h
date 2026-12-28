@@ -54,6 +54,7 @@ namespace sw::editor
     };
 
     /** @brief 놓기가 한 일입니다. */
+    ENUM()
     enum class EditorPlacementDropResult : uint8
     {
         Blocked, ///< 플레이 중이라 거절했다(이유는 경고 로그)

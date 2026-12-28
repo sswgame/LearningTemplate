@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/IPropertyNameValidator.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -23,6 +24,7 @@ namespace sw
     struct PropertyInfo;
 
     /** @brief 출처의 런타임이 빈 이름을 어떻게 다루는지입니다. 검증이 "이름 지우기" 고침을 낼지 이것으로 정한다. */
+    ENUM()
     enum class PropertyNameEmpty : uint8
     {
         Error,   ///< 빈 이름도 모르는 이름과 같이 오류다(충돌 프로필 · 정렬 레이어) — 지우는 고침을 내지 않는다

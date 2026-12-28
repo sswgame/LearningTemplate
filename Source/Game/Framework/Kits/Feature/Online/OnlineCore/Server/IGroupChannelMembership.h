@@ -13,9 +13,12 @@
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 그룹 채널의 종류입니다. */
+    ENUM()
     enum class GroupChannelType : uint8
     {
         Guild = 0,

@@ -17,6 +17,7 @@
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <pugixml.hpp>
@@ -421,6 +422,7 @@ namespace sw
             }
 
             /** @brief 문서 입구 상한(`ReadLimits::forDocument`)에서 걸린 칸입니다. */
+            ENUM()
             enum class ExceededLimit : uint8
             {
                 None,
@@ -1284,3 +1286,5 @@ namespace sw
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( text ) );
     }
 } // namespace sw
+
+#include "XMLDocument.cpp.gen.inl"

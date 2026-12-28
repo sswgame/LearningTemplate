@@ -52,6 +52,7 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <imgui.h>
@@ -76,6 +77,7 @@ namespace sw::editor
         constexpr EditorWidgetID kValueWidgetID = SW_WIDGET_ID( "##value" );
 
         /** @brief 애셋 경로 필드에서 이번 프레임에 일어난 일을 나타냅니다. */
+        ENUM()
         enum class AssetFieldAction : uint8
         {
             None,
@@ -1122,3 +1124,5 @@ namespace sw::editor
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPropertyDrawerRegistration )
 } // namespace sw::editor
+
+#include "PropertyDrawerSubsystem.cpp.gen.inl"

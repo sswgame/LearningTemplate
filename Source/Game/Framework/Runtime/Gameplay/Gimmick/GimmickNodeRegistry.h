@@ -41,6 +41,7 @@ namespace sw
     };
 
     /** @brief 매개변수 값의 형식입니다. */
+    ENUM()
     enum class GimmickParamType : uint8
     {
         Number = 0, ///< 실수 하나
@@ -116,6 +117,7 @@ namespace sw
         static constexpr uint32 kMaxParam = 2;
 
         /** @brief 노드의 대상에 있어야 하는 것입니다. 뒤 값은 앞 값을 포함한다. */
+        ENUM()
         enum class TargetNeed : uint8
         {
             Nothing = 0,

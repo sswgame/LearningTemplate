@@ -33,6 +33,7 @@ namespace sw
     class Archive;
 
     /** @brief 부대 명령입니다. */
+    ENUM()
     enum class ConquestOrder : uint8
     {
         Follow = 0, ///< 지휘관 뒤의 진형 슬롯에 서서, 지휘관에게서 끈 길이 안의 적만 쫓는다

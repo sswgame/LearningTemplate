@@ -17,6 +17,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -46,6 +48,7 @@ namespace sw::editor
     };
 
     /** @brief `EditorViewImageRegistration` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */
+    ENUM()
     enum class EditorViewImageUse : uint8
     {
         Canvas,      ///< Canvas 가 감마 공간에 그린 신호(UI 미리보기)

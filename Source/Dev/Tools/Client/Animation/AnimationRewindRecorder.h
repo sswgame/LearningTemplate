@@ -20,6 +20,7 @@
 #include "Engine/Base/WorldOrigin.h"
 
 #include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -29,6 +30,7 @@ namespace sw
     class SkeletalMeshComponent;
 
     /** @brief 기록한 것의 종류입니다. */
+    ENUM()
     enum class AnimationRewindType : uint8
     {
         Skeletal = 0, ///< 스켈레탈 유닛(포즈 + 상태)

@@ -34,6 +34,7 @@ namespace sw
     };
 
     /** @brief 지면 기둥의 바이옴입니다. */
+    ENUM()
     enum class VoxelBiome : uint8
     {
         Plains = 0,

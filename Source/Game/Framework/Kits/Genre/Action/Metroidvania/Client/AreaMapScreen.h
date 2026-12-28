@@ -15,6 +15,8 @@
 
 #include "Engine/UI/Screen/UIScreen.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class AreaGraph;
@@ -23,6 +25,7 @@ namespace sw
     struct AreaDef;
 
     /** @brief 지도에 그린 방의 상태입니다. */
+    ENUM()
     enum class AreaMapRoomState : uint8
     {
         Discovered, ///< 있는 줄만 안다

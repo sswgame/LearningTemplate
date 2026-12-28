@@ -13,9 +13,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 스냅숏의 시트입니다. 순서가 파일 · 탭 순서입니다. */
+    ENUM()
     enum class MemorySheetType : uint8
     {
         Tags,            ///< CPU 메모리 태그(지금 · 최고 · 예산 · 할당 수)
@@ -28,6 +31,7 @@ namespace sw
     };
 
     /** @brief 칸의 값 종류입니다. */
+    ENUM()
     enum class MemoryColumnType : uint8
     {
         Text,  ///< 글(이름 · 경로 · 포맷)
@@ -36,6 +40,7 @@ namespace sw
     };
 
     /** @brief 칸의 쓰임입니다. 키 칸들의 글이 한 줄의 정체다(비교가 두 스냅숏의 줄을 맞춘다). */
+    ENUM()
     enum class MemoryColumnRole : uint8
     {
         Value, ///< 값

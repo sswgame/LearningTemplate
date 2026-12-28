@@ -26,6 +26,7 @@ namespace sw
     struct XMLSourceText;
 
     /** @brief 규칙 조건의 종류입니다. */
+    ENUM()
     enum class AppearanceRuleConditionType : uint8
     {
         TargetTag = 0, ///< `target` 슬롯(주인)의 보이는 외형이 태그(하위 태그 포함)를 가지고 있다

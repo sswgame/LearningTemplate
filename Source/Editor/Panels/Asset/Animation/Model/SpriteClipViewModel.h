@@ -25,6 +25,7 @@ namespace sw::editor
 
     class DocumentEditRecorder;
     /** @brief 프레임 사각형의 가장자리 하나입니다(아틀라스 위에서 끌어 고친다). */
+    ENUM()
     enum class SpriteFrameEdge : uint8
     {
         Left = 0,

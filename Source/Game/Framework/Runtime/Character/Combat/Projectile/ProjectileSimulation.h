@@ -119,6 +119,7 @@ namespace sw
     };
 
     /** @brief 맞은 것의 종류입니다. */
+    ENUM()
     enum class ProjectileHitType : uint8
     {
         Target = 0, ///< 쓰는 쪽의 대상(조종사 · 차 · 적). `_other` 가 그 번호다

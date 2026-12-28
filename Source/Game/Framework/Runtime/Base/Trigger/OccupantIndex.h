@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -28,6 +29,7 @@ namespace sw
     class GameObjectManager;
 
     /** @brief 점유 관계의 종류입니다. 종류마다 색인 맵이 따로다. */
+    ENUM()
     enum class OccupantRelation : uint8
     {
         Overlap = 0, ///< 점유된 것 = 트리거에 겹친 오브젝트, 원천 = 겹침 원천

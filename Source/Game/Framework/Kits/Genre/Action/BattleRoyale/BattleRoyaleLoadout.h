@@ -9,6 +9,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct BattleRoyaleArmorFragment;
@@ -20,6 +22,7 @@ namespace sw
     class WeaponState;
 
     /** @brief 맞은 부위입니다. 머리는 헬멧이, 몸은 조끼가 막고 팔다리는 막지 않습니다. */
+    ENUM()
     enum class BattleRoyaleHitZone : uint8
     {
         Body = 0,

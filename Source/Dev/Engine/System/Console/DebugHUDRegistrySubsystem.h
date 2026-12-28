@@ -31,6 +31,7 @@ namespace sw
     class SceneIterationKey;
 
     /** @brief HUD 줄 값의 색 갈래입니다. 상태만 색을 갖는다 — 보통 값은 중립이고 실패 · 경고만 경고색이다(앱 화면 규칙: 강조색은 데이터 · 상태에만). */
+    ENUM()
     enum class DebugHUDLineStyle : uint8
     {
         Neutral,

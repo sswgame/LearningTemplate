@@ -29,6 +29,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 지도 위 표지의 종류입니다. */
+    ENUM()
     enum class AdventureLandmarkType : uint8
     {
         Tower = 0,

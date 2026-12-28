@@ -17,6 +17,8 @@
 #include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
 #include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct AssetTypeDesc;
@@ -35,6 +37,7 @@ namespace sw::editor
     };
 
     /** @brief 문서가 반사 칸을 적는 속성 이름의 규칙입니다. */
+    ENUM()
     enum class CatalogFieldNaming : uint8
     {
         Attribute, ///< 카탈로그의 속성 이름(`XMLFields::getAttributeName` — `_teamSize` 는 `teamSize`)
@@ -42,6 +45,7 @@ namespace sw::editor
     };
 
     /** @brief 반사 칸 하나를 고치는 위젯의 갈래입니다. */
+    ENUM()
     enum class CatalogFieldType : uint8
     {
         Text,

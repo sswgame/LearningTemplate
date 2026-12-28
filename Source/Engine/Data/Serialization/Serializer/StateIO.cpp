@@ -37,6 +37,7 @@
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -56,6 +57,7 @@ namespace sw
              *          오브젝트 핸들은 싣지 않는다 — 이 바이트는 세이브에도 실리는데(`ComponentStateCodec`) 핸들은 런타임 id 라 다른 실행에서 남의 오브젝트를 가리킨다. 컴포넌트의
              *          핸들 PROPERTY 는 씬 오브젝트 스냅샷이 파일 id 로 옮기고(`ObjectStateBatch`), 상태 바이트에 들 참조는 `GameObjectReference`(씬 GUID + 파일 id)로 적는다.
              */
+            ENUM()
             enum class LeafType : uint8
             {
                 Unsupported,
@@ -931,3 +933,5 @@ namespace sw
     }
 
 } // namespace sw
+
+#include "StateIO.cpp.gen.inl"

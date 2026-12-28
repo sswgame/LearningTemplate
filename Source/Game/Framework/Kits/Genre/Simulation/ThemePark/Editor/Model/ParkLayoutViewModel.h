@@ -12,6 +12,8 @@
 
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class CoasterLayoutCatalog;
@@ -25,6 +27,7 @@ namespace sw::editor
     struct EditorVisualizerDrawList;
 
     /** @brief 배치 검사가 찾은 문제의 종류입니다(언리얼 Map Check 처럼 저장 전에 눈으로 본다). */
+    ENUM()
     enum class ParkRideIssueType : uint8
     {
         Overlap = 0,             ///< 다른 놀이기구와 바닥 영역이 겹친다
@@ -40,6 +43,7 @@ namespace sw::editor
     };
 
     /** @brief 놀이기구 표의 정렬 칸입니다. `FileOrder` 는 정렬하지 않고 파일 순서입니다. */
+    ENUM()
     enum class ParkRideSortColumn : uint8
     {
         FileOrder = 0,
@@ -51,6 +55,7 @@ namespace sw::editor
     };
 
     /** @brief 배치 파일을 읽은 결과입니다. */
+    ENUM()
     enum class ParkLayoutLoadState : uint8
     {
         Unread = 0, ///< 아직 읽지 않았다

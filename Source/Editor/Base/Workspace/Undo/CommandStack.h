@@ -13,11 +13,14 @@
 
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Archive;
 
     /** @brief 되돌리기와 다시 하기가 오브젝트에 한 일입니다(`CommandStack::ObjectEditEvent`). */
+    ENUM()
     enum class ObjectEditType : uint8
     {
         Modified = 0, ///< 상태를 다시 읽었다

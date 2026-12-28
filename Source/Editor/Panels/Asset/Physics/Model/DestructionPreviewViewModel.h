@@ -21,6 +21,7 @@
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -42,6 +43,7 @@ namespace sw::editor
     class AssetWriter;
 
     /** @brief 프로필의 절입니다 — 파일의 원소 하나이고 속성 격자의 대상 하나다(깊이별 변형 임계값 `<Strain>` 은 목록이라 따로 고친다). */
+    ENUM()
     enum class DestructionProfileSection : uint8
     {
         Root = 0, ///< 루트 원소의 속성(밀도 · 물리 재질)

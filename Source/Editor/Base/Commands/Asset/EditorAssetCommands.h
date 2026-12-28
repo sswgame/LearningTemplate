@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -20,6 +22,7 @@ namespace sw::editor
     struct EditorPlacementPose;
 
     /** @brief 프리팹 스폰이 되돌리기 · 선택을 기록하는지입니다(`EditorPrefabSpawnDesc::_undo`). */
+    ENUM()
     enum class EditorSpawnUndo : uint8
     {
         Record, ///< 편집 잠금을 확인하고 생성 기록 · 선택을 남긴다(씬 편집)

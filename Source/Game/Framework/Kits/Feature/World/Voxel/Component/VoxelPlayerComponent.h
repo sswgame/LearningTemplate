@@ -131,6 +131,7 @@ namespace sw
         static constexpr int32 kResyncDamage = -1;
 
         /** @brief 틱 뒤에 디렉터에 청하는 수레 일입니다. */
+        ENUM()
         enum class CartRequest : uint8
         {
             None,

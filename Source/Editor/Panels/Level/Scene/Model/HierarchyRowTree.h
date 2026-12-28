@@ -12,6 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class Component;
@@ -40,6 +42,7 @@ namespace sw::editor
     };
 
     /** @brief 계층 창 행의 종류입니다. 높이가 다르다 — 오브젝트 행은 토글 단추가 있어 프레임 높이, 컴포넌트 행은 글 높이다. */
+    ENUM()
     enum class HierarchyRowType : uint8
     {
         Object = 0,     ///< 게임 오브젝트(id 는 오브젝트 id)

@@ -17,6 +17,8 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -27,6 +29,7 @@ namespace sw::editor
     class EditorSelectionSubsystem;
 
     /** @brief 선택이 바뀐 문맥입니다. 받는 쪽은 따를 문맥의 칸(`EditorSelectionSyncSubsystem::getEntry`)을 읽는다. */
+    ENUM()
     enum class EditorSelectionContext : uint8
     {
         MainScene = 0, ///< 메인 씬(편집 중인 씬)의 오브젝트 선택 — 씬 뷰 · 계층

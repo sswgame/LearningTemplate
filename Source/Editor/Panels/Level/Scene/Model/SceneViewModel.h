@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     struct float3;
@@ -28,6 +30,7 @@ namespace sw::editor
     };
 
     /** @brief 개발 명령이 씬 뷰 창에 넣는 요청의 종류입니다. 카메라는 뷰포트 클라이언트(View)가 들어 창이 그릴 때 꺼내 적용한다(오버레이 배치는 `SceneViewOverlayLayoutSubsystem` 를 바로 고친다). */
+    ENUM()
     enum class SceneViewRequestType : uint8
     {
         CameraReset,
