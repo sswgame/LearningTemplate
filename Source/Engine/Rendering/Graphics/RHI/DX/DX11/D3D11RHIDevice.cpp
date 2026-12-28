@@ -23,6 +23,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Base/EnginePlatformHeaders.h"
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapterUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
@@ -191,22 +192,14 @@ namespace sw
         const bool                              bInfoQueueUnavailable = _device == nullptr || FAILED( _device.As( &queue ) ) || queue == nullptr;
         if ( bInfoQueueUnavailable )
             return;
-        const UINT64 count = queue->GetNumStoredMessages();
-        for ( UINT64 messageIndex = 0; messageIndex < count; ++messageIndex )
+        D3DInfoQueueUtil::flushMessages<D3D11_MESSAGE>( *queue.Get(), [pStage]( const D3D11_MESSAGE& message )
         {
-            SIZE_T length = 0;
-            queue->GetMessage( messageIndex, nullptr, &length );
-            vector<uint8>  bytes( length );
-            D3D11_MESSAGE* pMessage = reinterpret_cast<D3D11_MESSAGE*>( bytes.data() );
-            if ( FAILED( queue->GetMessage( messageIndex, pMessage, &length ) ) )
-                continue;
-            const bool bSevere = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR;
-            if ( D3D11RHIDeviceInternal::isHazardMessage( pMessage->ID ) )
-                SW_LOG_ERROR_ID( "RHI.ValidationHazard", "[%#] %#", pStage, pMessage->pDescription );
+            const bool bSevere = message.Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || message.Severity == D3D11_MESSAGE_SEVERITY_ERROR;
+            if ( D3D11RHIDeviceInternal::isHazardMessage( message.ID ) )
+                SW_LOG_ERROR_ID( "RHI.ValidationHazard", "[%#] %#", pStage, message.pDescription );
             else if ( bSevere )
-                SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, pMessage->pDescription );
-        }
-        queue->ClearStoredMessages();
+                SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, message.pDescription );
+        } );
     #endif
     }
 

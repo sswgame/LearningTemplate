@@ -373,6 +373,7 @@
 | 버퍼 안 한 자리 열쇠(버퍼 + 오프셋) | `RHIBufferOffsetKey` | Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h | 손 열쇠 구조체 |
 | 번호 칸(64 초과 가능) 켜짐 표시 · 켜진 칸 돌기 | `RHISlotMask<SlotCount>`(`set` · `reset` · `any` · `forEachSet`), 리소스 칸은 `RHIShaderSlots::Mask` | Engine/Rendering/Graphics/RHI/RHISlotMask.h | `uint64` 마스크 |
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `release`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
+| D3D 디버그 레이어의 정보 큐 비우기(DX11 · DX12) | `D3DInfoQueueUtil::flushMessages<TMessage>( 큐, 메시지마다 할 일 )` | Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h | 백엔드마다 길이를 묻고 받아 비우는 고리 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |
 | 패스 종류 → 실행 함수(종류의 줄이 원형 이름 `_executor` 로 고른다) | `PassExecutorRegistration<TContext>`(원형의 .cpp 가 등록 줄 하나로 올린다 — `ViewPassExecutorRegistration` · `FramePassExecutorRegistration`, 조회 `find`) | Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h | 실행기마다 switch · 실행기 안의 원형 표 · 원형마다 실행기 멤버 선언 · 원형이 쓸 일마다 문맥의 전달 함수(실행기의 기록 면은 `PassExecutorBody` 특수화가 벗으로 쓴다) |
 | 패스 종류를 가리키는 이름(코드의 리터럴 · XML 의 `_type`) | `RenderPassTypeKey` 로 받고 `RenderPassTypeInfo::find`(없으면 멈춤) · `tryGet`(데이터 검증)으로 줄을 찾는다. 줄은 데이터(`engine/render/pass_types/default.passtypes.xml`)이고 모든 종류는 `RenderPassTypeTable::getLoaded( … )._types` 를 돈다 | Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h | 패스 종류 열거 · 종류 이름 상수 목록 · 종류 수를 따로 적은 배열 · 코드에 적은 종류 줄 |

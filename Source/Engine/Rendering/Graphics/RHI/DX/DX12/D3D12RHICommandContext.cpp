@@ -677,7 +677,7 @@ namespace sw
 
     void D3D12RHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
+        if ( isRecordable( "beginEventMarker" ) == false )
             return;
     #if defined( SW_HAS_PIX )
         PIXBeginEvent( _pCommandList, 0, "%s", pName );

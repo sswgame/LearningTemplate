@@ -900,7 +900,7 @@ namespace sw
 
     void OpenGLRHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
+        if ( isRecordable( "beginEventMarker" ) == false )
             return;
         // OpenGL 4.3+ / 4.6 Core: KHR_debug
         glPushDebugGroup( GL_DEBUG_SOURCE_APPLICATION, 0, OpenGLRHICommandContextInternal::kNullTerminatedLength, pName );

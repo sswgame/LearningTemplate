@@ -919,13 +919,11 @@ namespace sw
     void VulkanRHICommandContext::beginEventMarker( const utf8* pName )
     {
         // 디버그 라벨 함수가 없어도(검증 레이어 없는 실행) 패스 이름은 남긴다 — 디바이스 손실 로그가 이것을 읽는다.
-        if ( pName != nullptr )
-            _lastEventMarker.assignTruncated( pName );
+        _lastEventMarker.assignTruncated( pName );
         VkCommandBuffer cmd = commandBuffer();
         // 함수는 장치가 한 번 얻어 둔다(`createDebugMessenger`) — 패스마다 글로 찾지 않는다.
-        PFN_vkCmdBeginDebugUtilsLabelEXT pFn               = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>( _pDevice->_pCmdBeginDebugLabel );
-        const bool                       bCannotBeginLabel = pFn == nullptr || pName == nullptr;
-        if ( bCannotBeginLabel || isRecordable( "beginEventMarker" ) == false )
+        PFN_vkCmdBeginDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>( _pDevice->_pCmdBeginDebugLabel );
+        if ( pFn == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
 
         VkDebugUtilsLabelEXT label{};

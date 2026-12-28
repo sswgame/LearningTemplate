@@ -258,8 +258,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 7) GPU 디버그 마커
         // ------------------------------------------------------------------------------
+        /** @brief 이름 붙은 구간을 엽니다. @p pName 은 null 이 아니다 — 빈 이름이라고 건너뛰면 짝인 `endEventMarker` 가 바깥 구간을 닫는다. */
         virtual void beginEventMarker( const utf8* pName ) = 0;
-        virtual void endEventMarker()                      = 0;
+        /** @brief 마지막에 연 구간을 닫습니다. */
+        virtual void endEventMarker() = 0;
         /**
          * @brief GPU 브레드크럼 — 이 지점에 GPU 가 닿으면 @p markerID 를 디바이스 소실 뒤에도 읽을 수 있는 자리에 남깁니다(`GPUBreadcrumbs::beginPass` · `endPass` 가 패스 이름 표의 id 로 부른다).
          * @details 백엔드마다 방법이 다르다: DX12 는 `WriteBufferImmediate`(MARKER_IN), Vulkan 은 `vkCmdSetCheckpointNV`(`VK_NV_device_diagnostic_checkpoints`), 없으면 `vkCmdWriteBufferMarkerAMD`(`VK_AMD_buffer_marker`). DX11 · OpenGL 은 GPU 쪽 표지 수단이 없어

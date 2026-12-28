@@ -969,7 +969,7 @@ namespace sw
 
     void D3D11RHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
+        if ( isRecordable( "beginEventMarker" ) == false )
             return;
         ID3DUserDefinedAnnotation* pAnnotation = getAnnotation();
         if ( pAnnotation != nullptr )

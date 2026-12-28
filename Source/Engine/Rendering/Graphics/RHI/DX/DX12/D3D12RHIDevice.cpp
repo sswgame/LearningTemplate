@@ -30,6 +30,7 @@
     #include "Engine/Base/Subsystem/EngineSubsystems.h"
     #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/D3DInfoQueueUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapterUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -56,17 +57,14 @@ namespace sw
         /// @brief 자원의 사적 데이터 열쇠 — 놓인 힙(트랜지언트 힙의 할당). 힙 핸들을 먼저 놓아도 이 자원이 사라질 때까지 메모리가 남는다.
         struct __declspec( uuid( "3a70c9d4-91ef-4b52-a80d-16c352be7f08" ) ) D3D12PlacedHeapKey;
 
-        /** @brief D3D12MA 의 CPU 쪽 관리 메모리를 엔진 할당기로 돌리는 콜백입니다(`D3D12MA::ALLOCATION_CALLBACKS`). */
-        struct D3D12AllocatorMemory
-        {
-            static void* allocate( size_t size, size_t alignment, void* /*pPrivateData*/ ) { return Memory::allocateAligned( size, alignment ); }
-            static void  free( void* pBlock, void* /*pPrivateData*/ ) { Memory::free( pBlock ); }
-        };
-
         struct D3D12RHIDeviceInternal
         {
             static constexpr int32  kD3D12AddressHexDigits = 16;
             static constexpr uint32 kNameLength            = 17; ///< 16 진 16 자리와 끝 0
+
+            // D3D12MA 의 CPU 쪽 관리 메모리를 엔진 할당기로 돌리는 콜백 둘이다(`D3D12MA::ALLOCATION_CALLBACKS`).
+            static void* allocateMemory( size_t size, size_t alignment, void* /*pPrivateData*/ ) { return Memory::allocateAligned( size, alignment ); }
+            static void  freeMemory( void* pBlock, void* /*pPrivateData*/ ) { Memory::free( pBlock ); }
 
             static void appendShader( Hasher& inoutHasher, const D3D12_SHADER_BYTECODE& code )
             {
@@ -538,7 +536,7 @@ namespace sw
         allocatorDesc.pDevice  = _device.Get();
         allocatorDesc.pAdapter = pAdapter;
         // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/struct_d3_d12_m_a_1_1_a_l_l_o_c_a_t_i_o_n___c_a_l_l_b_a_c_k_s.html
-        const D3D12MA::ALLOCATION_CALLBACKS allocationCallbacks{ &D3D12AllocatorMemory::allocate, &D3D12AllocatorMemory::free, nullptr };
+        const D3D12MA::ALLOCATION_CALLBACKS allocationCallbacks{ &D3D12RHIDeviceInternal::allocateMemory, &D3D12RHIDeviceInternal::freeMemory, nullptr };
         allocatorDesc.pAllocationCallbacks = &allocationCallbacks;
         return isHrSuccess( D3D12MA::CreateAllocator( &allocatorDesc, _allocator.ReleaseAndGetAddressOf() ), "D3D12MA::CreateAllocator" );
     }
@@ -715,32 +713,26 @@ namespace sw
         const bool                              bQueriedInfoQueue = _bValidationLayer != SW_FALSE && SUCCEEDED( _device.As( &infoQueue ) );
         if ( bQueriedInfoQueue && infoQueue != nullptr )
         {
-            const uint64 messageCount = infoQueue->GetNumStoredMessages();
-            for ( uint64 messageIndex = 0; messageIndex < messageCount; ++messageIndex )
+            D3DInfoQueueUtil::flushMessages<D3D12_MESSAGE>( *infoQueue.Get(), [pStage, bAlreadyDeviceRemoved]( const D3D12_MESSAGE& message )
             {
-                SIZE_T messageLength{ 0 };
-                infoQueue->GetMessage( messageIndex, nullptr, &messageLength );
-                vector<uint8>  bytes( messageLength );
-                D3D12_MESSAGE* pMessage = reinterpret_cast<D3D12_MESSAGE*>( bytes.data() );
-                if ( FAILED( infoQueue->GetMessage( messageIndex, pMessage, &messageLength ) ) || bAlreadyDeviceRemoved )
-                    continue;
+                if ( bAlreadyDeviceRemoved )
+                    return;
                 // 메시지의 심각도대로 남긴다 — 정보성 메시지(객체 생성 · 파괴 기록)까지 오류로 남기면 실패 하나에 수백 줄이 쌓여 원인 줄이 묻힌다.
-                switch ( pMessage->Severity )
+                switch ( message.Severity )
                 {
                     case D3D12_MESSAGE_SEVERITY_CORRUPTION:
                     case D3D12_MESSAGE_SEVERITY_ERROR:
-                        SW_LOG_ERROR_ID( "D3D12.DebugLayer", "[%#] %#", pStage, pMessage->pDescription );
+                        SW_LOG_ERROR_ID( "D3D12.DebugLayer", "[%#] %#", pStage, message.pDescription );
                         break;
                     case D3D12_MESSAGE_SEVERITY_WARNING:
-                        SW_LOG_WARNING_ID( "D3D12.DebugLayerWarning", "[%#] %#", pStage, pMessage->pDescription );
+                        SW_LOG_WARNING_ID( "D3D12.DebugLayerWarning", "[%#] %#", pStage, message.pDescription );
                         break;
                     case D3D12_MESSAGE_SEVERITY_INFO:
                     case D3D12_MESSAGE_SEVERITY_MESSAGE:
-                        SW_LOG_TRACE_ID( "D3D12.DebugLayerInfo", "[%#] %#", pStage, pMessage->pDescription );
+                        SW_LOG_TRACE_ID( "D3D12.DebugLayerInfo", "[%#] %#", pStage, message.pDescription );
                         break;
                 }
-            }
-            infoQueue->ClearStoredMessages();
+            } );
         }
     #endif
 
