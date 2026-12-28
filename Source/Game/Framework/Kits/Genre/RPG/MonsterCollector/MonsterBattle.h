@@ -28,7 +28,7 @@ namespace sw
     class Archive;
     class ElementChart;
 
-    /** @brief 한 라운드의 행동 종류입니다. */
+    /** @brief 한 라운드의 행동 종류입니다. 종류마다의 사용 조건 · 실행은 `MonsterBattle::ActionOps` 의 줄 하나입니다. */
     ENUM()
     enum class MonsterActionType : uint8
     {
@@ -37,6 +37,7 @@ namespace sw
         Switch, ///< `_index` 는 파티 인덱스
         Ball,   ///< 야생전에서만 쓸 수 있고 `_ballMultiplier` 가 볼 배율이다
         Run,    ///< 야생전에서만 쓸 수 있다
+        Count,
     };
 
     /** @brief 한 라운드의 행동입니다. 전투 자리의 상태 칸(`MonsterBattle::PositionState::_action`)으로 실린다. */
@@ -246,6 +247,8 @@ namespace sw
         };
 
     private:
+        struct ActionOps; ///< 행동 종류(`MonsterActionType`)마다의 사용 조건 · 실행 줄(.cpp)
+
         /** @brief 카탈로그의 전투 규칙입니다. */
         const MonsterBattleRules& getRules() const;
         /** @brief 시작한 전투가 끝나지 않았는지입니다. 양쪽에 개체가 있어야 나선 개체를 쓸 수 있습니다(`start` 전에는 양쪽이 비어 있다). */

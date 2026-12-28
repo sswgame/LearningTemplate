@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -41,6 +42,77 @@ namespace sw
             static constexpr int32  kHalf            = 2;
         };
     } // namespace
+
+    /** @brief 행동 종류마다의 사용 조건 · 실행입니다. 사용 조건은 나선 개체가 있는 자리에서(`None` 은 빈 자리도) 부릅니다. */
+    struct MonsterBattle::ActionOps
+    {
+        struct Row
+        {
+            bool ( *_canUse )( const MonsterBattle& self, int32 position, int32 team, const MonsterAction& action );
+            void ( *_execute )( MonsterBattle& self, int32 position, const MonsterAction& action );
+        };
+
+        static bool canPass( const MonsterBattle&, int32, int32, const MonsterAction& ) { return true; }
+
+        static bool canUseMove( const MonsterBattle& self, int32 position, int32, const MonsterAction& action )
+        {
+            if ( action._index < 0 || action._index >= MonsterInstance::kMoveSlotCount )
+                return false;
+            if ( action._targetSlot < 0 || action._targetSlot >= self._slotCount )
+                return false;
+            // 쓸 기술이 하나도 없으면 어느 칸이든 발버둥이다. 막으면 볼 · 도망이 없는 트레이너전이 끝나지 않는다.
+            return self.getActive( position )._moves[action._index].isEmpty() == false || self.getActive( position ).hasUsableMove() == false;
+        }
+
+        static bool canUseSwitch( const MonsterBattle& self, int32 position, int32 team, const MonsterAction& action )
+        {
+            if ( self.isSwitchTarget( team, action._index ) == false )
+                return false;
+            // 2:2 의 두 자리가 같은 개체를 부를 수 없다.
+            for ( int32 slot = 0; slot < self._slotCount; ++slot )
+            {
+                const int32          other        = computePosition( team, slot );
+                const MonsterAction& otherAction  = self._positionArray[other]._action;
+                const bool           bSameReserve = other != position && otherAction._type == MonsterActionType::Switch && otherAction._index == action._index;
+                if ( bSameReserve )
+                    return false;
+            }
+            return true;
+        }
+
+        static bool canUseRun( const MonsterBattle& self, int32 position, int32, const MonsterAction& )
+        {
+            const bool bSoloWild = self._bWild == SW_TRUE && self._slotCount == 1;
+            return bSoloWild && position == kPlayerTeam;
+        }
+
+        static bool canUseBall( const MonsterBattle& self, int32 position, int32 team, const MonsterAction& action )
+        {
+            return canUseRun( self, position, team, action ) && action._ballMultiplier > 0.0f;
+        }
+
+        static void executeNone( MonsterBattle&, int32, const MonsterAction& ) {}
+
+        static void executeMoveAction( MonsterBattle& self, int32 position, const MonsterAction& action ) { self.executeMove( position, action ); }
+
+        static void executeSwitchAction( MonsterBattle& self, int32 position, const MonsterAction& action ) { self.switchTo( position, action._index ); }
+
+        static void executeBallAction( MonsterBattle& self, int32, const MonsterAction& action ) { self.executeBall( action._ballMultiplier ); }
+
+        static void executeRunAction( MonsterBattle& self, int32, const MonsterAction& ) { self.executeRun(); }
+
+        static const Row& getRow( MonsterActionType type )
+        {
+            static constexpr EnumArray<MonsterActionType, Row> kRows = EnumArray<MonsterActionType, Row>::makeKeyed( {
+                {  MonsterActionType::None,              { &ActionOps::canPass, &ActionOps::executeNone }},
+                {  MonsterActionType::Move,     { &ActionOps::canUseMove, &ActionOps::executeMoveAction }},
+                {MonsterActionType::Switch, { &ActionOps::canUseSwitch, &ActionOps::executeSwitchAction }},
+                {  MonsterActionType::Ball,     { &ActionOps::canUseBall, &ActionOps::executeBallAction }},
+                {   MonsterActionType::Run,       { &ActionOps::canUseRun, &ActionOps::executeRunAction }},
+            } );
+            return kRows[type];
+        }
+    };
 
     MonsterBattle::MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed )
         : _eventBuffer{}
@@ -201,50 +273,7 @@ namespace sw
         const int32          team  = computeTeam( position );
         if ( action._type != MonsterActionType::None && entry._activeIndex < 0 )
             return false;
-        switch ( action._type )
-        {
-            case MonsterActionType::None:
-            {
-                break;
-            }
-            case MonsterActionType::Move:
-            {
-                if ( action._index < 0 || action._index >= MonsterInstance::kMoveSlotCount )
-                    return false;
-                if ( action._targetSlot < 0 || action._targetSlot >= _slotCount )
-                    return false;
-                // 쓸 기술이 하나도 없으면 어느 칸이든 발버둥이다. 막으면 볼 · 도망이 없는 트레이너전이 끝나지 않는다.
-                if ( getActive( position )._moves[action._index].isEmpty() && getActive( position ).hasUsableMove() )
-                    return false;
-                break;
-            }
-            case MonsterActionType::Switch:
-            {
-                if ( isSwitchTarget( team, action._index ) == false )
-                    return false;
-                // 2:2 의 두 자리가 같은 개체를 부를 수 없다.
-                for ( int32 slot = 0; slot < _slotCount; ++slot )
-                {
-                    const int32          other        = computePosition( team, slot );
-                    const MonsterAction& otherAction  = _positionArray[other]._action;
-                    const bool           bSameReserve = other != position && otherAction._type == MonsterActionType::Switch && otherAction._index == action._index;
-                    if ( bSameReserve )
-                        return false;
-                }
-                break;
-            }
-            case MonsterActionType::Ball:
-            case MonsterActionType::Run:
-            {
-                const bool bSoloWild = _bWild == SW_TRUE && _slotCount == 1;
-                if ( bSoloWild == false || position != kPlayerTeam )
-                    return false;
-                if ( action._type == MonsterActionType::Ball && action._ballMultiplier <= 0.0f )
-                    return false;
-                break;
-            }
-        }
-        return true;
+        return action._type < MonsterActionType::Count && ActionOps::getRow( action._type )._canUse( *this, position, team, action );
     }
 
     bool MonsterBattle::isPositionStateValid( int32 position ) const
@@ -314,33 +343,7 @@ namespace sw
     {
         const MonsterAction action       = _positionArray[position]._action;
         _positionArray[position]._action = MonsterAction{};
-        switch ( action._type )
-        {
-            case MonsterActionType::None:
-            {
-                return;
-            }
-            case MonsterActionType::Move:
-            {
-                executeMove( position, action );
-                return;
-            }
-            case MonsterActionType::Switch:
-            {
-                switchTo( position, action._index );
-                return;
-            }
-            case MonsterActionType::Ball:
-            {
-                executeBall( action._ballMultiplier );
-                return;
-            }
-            case MonsterActionType::Run:
-            {
-                executeRun();
-                return;
-            }
-        }
+        ActionOps::getRow( action._type )._execute( *this, position, action );
     }
 
     bool MonsterBattle::resolveStatusBeforeAct( int32 position )
