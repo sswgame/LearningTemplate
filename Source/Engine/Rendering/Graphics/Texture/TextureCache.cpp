@@ -178,41 +178,41 @@ namespace sw
             vector<uint8> _rgbaBytes;
             bool          _bSwappedToBgra{ false }; ///< `_rgbaBytes` 를 이미 BGRA 순서로 바꿨다(`Busy` 로 미룬 갱신을 다시 낼 때 두 번 바꾸지 않게)
         };
-        TextureStreamingPool            _streamingPool; ///< 항목의 예약보다 먼저 만들고 뒤에 없앤다(멤버 순서) — 예약이 사라질 때 여기서 뺀다
-        EntryTable _entryTable          SW_GUARDED_BY( _mutex );
-        vector<RegionUpdate>            _pendingRegions;  ///< 게임 스레드가 쌓고 렌더 스레드가 비운다(`_regionMutex`)
-        vector<RegionUpdate>            _flushingRegions; ///< 렌더 스레드만 쓰는 맞바꾸기 자리(저장소를 재사용한다)
-        mutex                           _regionMutex;
-        vector<TextureLayerBakeRequest> _readyBakes;   ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
-        vector<TextureLayerBakeRequest> _pendingBakes; ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
+        TextureStreamingPool                          _streamingPool; ///< 항목의 예약보다 먼저 만들고 뒤에 없앤다(멤버 순서) — 예약이 사라질 때 여기서 뺀다
+        EntryTable _entryTable                        SW_GUARDED_BY( _mutex );
+        vector<RegionUpdate> _pendingRegions          SW_GUARDED_BY( _regionMutex ); ///< 게임 스레드가 쌓고 렌더 스레드가 비운다(`_regionMutex`)
+        vector<RegionUpdate>                          _flushingRegions;              ///< 렌더 스레드만 쓰는 맞바꾸기 자리(저장소를 재사용한다)
+        mutex                                         _regionMutex;
+        vector<TextureLayerBakeRequest> _readyBakes   SW_GUARDED_BY( _bakeMutex ); ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
+        vector<TextureLayerBakeRequest> _pendingBakes SW_GUARDED_BY( _bakeMutex ); ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
         /// @brief 최근에 그린 굽기(결과 타깃, 그린 번호) — 앞이 오래된 것이고 `kBakeHistoryCount` 를 넘으면 앞을 버린다(`_bakeMutex`).
-        vector<pair<string, uint32>> _bakedTargets;
-        uint32                       _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
-        mutex                        _bakeMutex;
-        shared_mutex                 _mutex;
+        vector<pair<string, uint32>> _bakedTargets SW_GUARDED_BY( _bakeMutex );
+        uint32 _bakeSerial                         SW_GUARDED_BY( _bakeMutex ){ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
+        mutex                                      _bakeMutex;
+        shared_mutex                               _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
-        condition_variable                                   _cvLoaded;
-        mutex                                                _placeholderMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensurePlaceholderTextures`)
-        atomic<Texture2D*>                                   _pLoadingPlaceholder{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
-        atomic<Texture2D*>                                   _pMissingPlaceholder{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
-        atomic<IRHIDevice*>                                  _pBoundDevice{ nullptr };        ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
-        string _formatVariantSuffix                          SW_GUARDED_BY( _mutex );         ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
-        mutex                                                _awaitingMutex;
-        vector<shared_ptr<TextureLoadOperation>>             _awaitingUploads; ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
-        vector<shared_ptr<TextureLoadOperation>>             _uploadingList;   ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
-        mutex                                                _streamingMutex;
-        vector<TextureMipRequest> _streamingUpgrades         SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다(MR-2)
-        vector<TextureUpgradeOrderKey> _scratchUpgradeOrders SW_GUARDED_BY( _streamingMutex );         ///< 줄 정렬 키(`updateStreaming`) — 프레임마다 할당하지 않게 둔다
-        vector<TextureMipRequest> _scratchUpgradeSortedList  SW_GUARDED_BY( _streamingMutex );         ///< 정렬한 차례로 옮겨 담고 줄과 맞바꾸는 자리
-        vector<StreamingRead> _readings                      SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
-        uint64 _bytesInFlight                                SW_GUARDED_BY( _streamingMutex ) = 0;     ///< `_readings` 이 쥔(쥘) 바이트 합 — `TextureStreamingBudget::_maxBytesInFlight` 아래로 묶는다
-        bool _bStreamingParked                               SW_GUARDED_BY( _streamingMutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다(`countLoadsInFlight` 가 세지 않는다)
-        atomic<uint64>                                       _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getLoadedCount`)
-        atomic<uint64>                                       _generation{ 0 };                         ///< 키가 가리키는 텍스처나 그 GPU 자원이 바뀔 때 오른다(`getGeneration`)
-        TextureStreamingRetireList                           _retired;                                 ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
-        atomic<int32>                                        _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
-        vector<string> _upgradingList                        SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키(`updateStreaming` 이 폴링한다)
-        unordered_map<string, TextureStreamingDemand>        _streamingDemandMap;                      ///< 이번 프레임에 알린 요구(`recordStreamingDemand`, `_streamingMutex`) — `updateStreaming` 이 꺼내 항목의 필요한 밉에 적고 줄을 정렬한다
+        condition_variable                                                _cvLoaded;
+        mutex                                                             _placeholderMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensurePlaceholderTextures`)
+        atomic<Texture2D*>                                                _pLoadingPlaceholder{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
+        atomic<Texture2D*>                                                _pMissingPlaceholder{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
+        atomic<IRHIDevice*>                                               _pBoundDevice{ nullptr };        ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
+        string _formatVariantSuffix                                       SW_GUARDED_BY( _mutex );         ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
+        mutex                                                             _awaitingMutex;
+        vector<shared_ptr<TextureLoadOperation>> _awaitingUploads         SW_GUARDED_BY( _awaitingMutex ); ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
+        vector<shared_ptr<TextureLoadOperation>> _uploadingList           SW_GUARDED_BY( _awaitingMutex ); ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
+        mutex                                                             _streamingMutex;
+        vector<TextureMipRequest> _streamingUpgrades                      SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다(MR-2)
+        vector<TextureUpgradeOrderKey> _scratchUpgradeOrders              SW_GUARDED_BY( _streamingMutex );         ///< 줄 정렬 키(`updateStreaming`) — 프레임마다 할당하지 않게 둔다
+        vector<TextureMipRequest> _scratchUpgradeSortedList               SW_GUARDED_BY( _streamingMutex );         ///< 정렬한 차례로 옮겨 담고 줄과 맞바꾸는 자리
+        vector<StreamingRead> _readings                                   SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
+        uint64 _bytesInFlight                                             SW_GUARDED_BY( _streamingMutex ) = 0;     ///< `_readings` 이 쥔(쥘) 바이트 합 — `TextureStreamingBudget::_maxBytesInFlight` 아래로 묶는다
+        bool _bStreamingParked                                            SW_GUARDED_BY( _streamingMutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다(`countLoadsInFlight` 가 세지 않는다)
+        atomic<uint64>                                                    _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getLoadedCount`)
+        atomic<uint64>                                                    _generation{ 0 };                         ///< 키가 가리키는 텍스처나 그 GPU 자원이 바뀔 때 오른다(`getGeneration`)
+        TextureStreamingRetireList                                        _retired;                                 ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
+        atomic<int32>                                                     _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
+        vector<string> _upgradingList                                     SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키(`updateStreaming` 이 폴링한다)
+        unordered_map<string, TextureStreamingDemand> _streamingDemandMap SW_GUARDED_BY( _streamingMutex );         ///< 이번 프레임에 알린 요구(`recordStreamingDemand`, `_streamingMutex`) — `updateStreaming` 이 꺼내 항목의 필요한 밉에 적고 줄을 정렬한다
         /// 아래 다섯은 렌더 스레드의 `updateStreaming` 만 쓴다(잠금 없음). 프레임마다 지역으로 만들면 스트리밍 텍스처 수만큼 힙을 잡았다 놓으므로 용량을 남겨 쓴다.
         unordered_map<string, TextureStreamingDemand> _scratchFrameDemandMap; ///< `_streamingDemandMap` 와 맞바꿔 꺼낸 요구(버킷 배열을 프레임을 넘어 재사용)
         vector<TextureStreamingCandidate>             _scratchCandidates;

@@ -137,12 +137,12 @@ namespace sw
             RHIHandleType _type{ RHIHandleType::BindlessResource };
         };
 
-        mutable mutex     _mutex;
-        RetireList<Entry> _handles;              ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
-        atomic<uint64>    _queuedFrameCount;     ///< 렌더 스레드에 넘긴 프레임 수(누적)
-        atomic<uint64>    _retiredFrameCount;    ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
-        DevCounter        _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
-        DevCounter        _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
+        mutable mutex              _mutex;
+        RetireList<Entry> _handles SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
+        atomic<uint64>             _queuedFrameCount;       ///< 렌더 스레드에 넘긴 프레임 수(누적)
+        atomic<uint64>             _retiredFrameCount;      ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
+        DevCounter                 _gpuIdleWaitCount;       ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
+        DevCounter                 _copyQueueSubmitCount;   ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
 
         RHIDeferredHandleQueue()
             : _mutex{}
@@ -164,9 +164,9 @@ namespace sw
             RHITextureHandle   _placeholder{ 0 };
         };
 
-        mutex         _mutex;
-        vector<Entry> _entryList;   ///< `_mutex` 아래
-        vector<Entry> _scratchList; ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
+        mutex                    _mutex;
+        vector<Entry> _entryList SW_GUARDED_BY( _mutex ); ///< `_mutex` 아래
+        vector<Entry>            _scratchList;            ///< 렌더 스레드가 꺼내 살리는 임시 목록(`_mutex` 밖에서 쓴다 — 살리기가 장치를 부른다)
     };
 
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
