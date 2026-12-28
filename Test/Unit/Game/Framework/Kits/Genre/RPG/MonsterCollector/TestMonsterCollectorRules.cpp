@@ -115,13 +115,13 @@ namespace
         void write( sw::Archive& written, const sw::MonsterCollectorCatalog& catalog, const sw::ElementChart& chart ) const
         {
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::MonsterBattle                   reflected{ catalog, chart, 7 };
-            sw::MonsterBattle::TeamState* const pTeam = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_teams" );
+            sw::MonsterBattle                       reflected{ catalog, chart, 7 };
+            sw::MonsterBattle::TeamState* const     pTeam     = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_teams" );
             sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_positions" );
-            pTeam[0]._monsters                     = _players;
-            pPosition[0]._stages[0]                 = _stage;
-            pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionType>( _actionType ), 0 };
-            pPosition[0]._activeIndex                 = _activeIndex;
+            pTeam[0]._monsters                                = _players;
+            pPosition[0]._stages[0]                           = _stage;
+            pPosition[0]._action                              = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionType>( _actionType ), 0 };
+            pPosition[0]._activeIndex                         = _activeIndex;
             pTeam[1]._monsters.push_back( _foe );
             pPosition[1]._activeIndex = 0;
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 3 );
@@ -130,7 +130,7 @@ namespace
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_weatherTurns" )           = _weatherTurns;
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_escapeAttempts" )         = _escapeAttempts;
             sw::test::ReflectedFieldRead::edit<sw::MatchResult>( reflected, "_result" )       = _result;
-            const auto writeReflected                                                               = [&]( bool bNeedsSwitch )
+            const auto writeReflected                                                         = [&]( bool bNeedsSwitch )
             {
                 pPosition[0]._bNeedsSwitch = bNeedsSwitch;
                 sw::Archive bytes;
@@ -182,7 +182,7 @@ namespace
             monster._friendship._value = _catalog.getFriendshipRules()._startValue;
 
             monster._nickname = pSpecies != nullptr ? pSpecies->_name : sw::string{};
-            monster._exp       = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
+            monster._exp      = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
                 SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, monster, moveA ) );
@@ -611,7 +611,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     sw::MonsterInstance tired = make( "normie", 50, "strike" );
     tired._hp                 = 1;
     tired._status             = sw::MonsterStatus::Burn;
-    tired._moves[0]._pp     = 0;
+    tired._moves[0]._pp       = 0;
     sw::MonsterInstance::restore( tired );
     SW_EXPECT_EQUAL( 110, tired._hp );
     SW_EXPECT_EQUAL( sw::MonsterStatus::None, tired._status );
@@ -628,7 +628,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     source._nickname           = "Pat";
     source._status             = sw::MonsterStatus::Toxic;
     source._statusTurns        = 4;
-    source._evs[0]           = 8;
+    source._evs[0]             = 8;
     sw::Archive written;
     source.writeState( written );
     SW_EXPECT_TRUE( written.getSize() >= sw::MonsterInstance::kStateMinBytes );
@@ -691,11 +691,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     keeps._friendship._value = 70;
     keeps._natureID          = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
-    keeps._natureID           = sw::hashed_string{};
+    keeps._natureID         = sw::hashed_string{};
     keeps._moves[2]._moveID = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
     keeps._moves[2]._moveID = sw::hashed_string{};
-    keeps._speciesID          = "nope";
+    keeps._speciesID        = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
 }
 
@@ -784,7 +784,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
         sw::optional<sw::MonsterStorage> madeFixture = sw::MonsterStorage::make( _catalog, 8 );
         if ( madeFixture.has_value() == false )
             return false;
-        sw::MonsterStorage&              source    = *madeFixture;
+        sw::MonsterStorage&              source  = *madeFixture;
         sw::vector<sw::MonsterInstance>& parties = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterInstance>>( source, "_parties" );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
@@ -806,7 +806,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
     unknownSpecies._speciesID          = "nope";
     SW_EXPECT_TRUE( refuses( unknownSpecies, 1 ) );
     sw::MonsterInstance unknownMove = good;
-    unknownMove._moves[1]._moveID = "nope";
+    unknownMove._moves[1]._moveID   = "nope";
     SW_EXPECT_TRUE( refuses( unknownMove, 1 ) );
     sw::MonsterInstance unknownNature = good;
     unknownNature._natureID           = "nope";
@@ -1225,7 +1225,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
     const int32         player    = sw::kPlayerTeam;
     const int32         foe       = sw::kEnemyTeam;
     sw::MonsterInstance exhausted = make( "swift", 50, "strike" );
-    exhausted._moves[0]._pp     = 0;
+    exhausted._moves[0]._pp       = 0;
     open( exhausted, exhausted );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) ); // 빈 칸이어도 발버둥이다
@@ -1520,7 +1520,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     {
         fixture._players[0]._hp = 0;
-        fixture._needsSwitch       = 1; // 대신 나설 개체가 없다
+        fixture._needsSwitch    = 1; // 대신 나설 개체가 없다
     } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._players[0]._speciesID = "nope"; } ) );
@@ -1606,10 +1606,6 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogReadsDefinitions )
     SW_EXPECT_TRUE( sw::MonsterCollectorCatalog::parseStat( "Speed", stat ) );
     SW_EXPECT_EQUAL( sw::MonsterStat::Speed, stat );
     SW_EXPECT_FALSE( sw::MonsterCollectorCatalog::parseStat( "nope", stat ) );
-
-    catalog.clear();
-    SW_EXPECT_TRUE( catalog.findSpecies( "flamo" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.getNatures().empty() );
 }
 
 /**

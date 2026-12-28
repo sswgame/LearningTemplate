@@ -409,8 +409,6 @@ namespace sw
 
         MonsterCollectorCatalog();
 
-        void clear();
-
         /** @brief 경험치 그룹의 곡선입니다(표 곡선, 최고 레벨 `kMaxLevel`). 총 경험치는 `computeTotalXP`, 레벨은 `computeLevel` 이 낸다. */
         const ExperienceCurve& getXPCurve( MonsterExperienceGroup group ) const { return _expCurves[static_cast<size_t>( group )]; }
 

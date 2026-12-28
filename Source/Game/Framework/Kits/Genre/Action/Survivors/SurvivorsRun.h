@@ -6,6 +6,7 @@
  *          특이 요소: Hades 의 저주 뒤 축복 · 열기 · 죽음 대화, Vampire Survivors 의 진화 · 다시 뽑기 · 제외, Have a Nice Death 의 최대 체력이 깎이는 상처(쉼터만 되돌린다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -179,9 +180,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kStepSeconds      = 1.0f / 60.0f; ///< 고정 걸음
-        static constexpr int32   kLevelChoiceCount = 3;            ///< 레벨 업에 보여 주는 선택지 수
-        static constexpr int32   kStartSlot        = 0;            ///< 준비의 "시작" 자리
+        static constexpr float32 kStepSeconds      = constant::time::kDefaultFixedStepSeconds; ///< 고정 걸음
+        static constexpr int32   kLevelChoiceCount = 3;                                        ///< 레벨 업에 보여 주는 선택지 수
+        static constexpr int32   kStartSlot        = 0;                                        ///< 준비의 "시작" 자리
 
         /** @brief 준비 단계의 새 상태를 엽니다. 시작 무기가 카탈로그에 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, uint32 seed );

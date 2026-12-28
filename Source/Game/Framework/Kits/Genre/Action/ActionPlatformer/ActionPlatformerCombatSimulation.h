@@ -7,6 +7,7 @@
  *          탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 화면 평면(XY, z = 0)에 묶어 돌린다. 2D 를 따로 두지 않는 까닭은 그 헤더에 있다. 편은 `ProjectileState::_team`(`kPlayerTeam` · `kEnemyTeam`)이다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -64,7 +65,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kFrameTime = 1.0f / 60.0f; ///< 한 프레임의 시간(탄과 총에 쓴다)
+        static constexpr float32 kFrameTime = constant::time::kDefaultFixedStepSeconds; ///< 한 프레임의 시간(탄과 총에 쓴다)
 
         /** @brief 규칙(카탈로그)과 기술 테이블을 빌려 만듭니다. 기본 생성자가 없다: 카탈로그 없는 판을 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 둘은 이 객체보다 오래 산다. */
         ActionPlatformerCombatSimulation( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves );

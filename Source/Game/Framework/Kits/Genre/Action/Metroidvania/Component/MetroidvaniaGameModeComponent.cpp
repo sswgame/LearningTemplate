@@ -721,7 +721,7 @@ namespace sw
         AIPatternBrain&           brain  = *enemy._brain;
         const HealthStateMachine& health = enemy._duelist.getHealthStateMachine();
         const float2              offset = _motor.getPosition() - enemy._position;
-        (void)brain.enterPhase( health.getHealth() / health.getSettings()._maxHealth );
+        (void)brain.enterPhase( health.getHealthRatio() );
         brain.setFacing( offset._x >= 0.0f ? 1 : -1 );
         const AIPatternAction action = brain.advanceFrame( offset.getLength() );
         if ( action._moveX != 0.0f )

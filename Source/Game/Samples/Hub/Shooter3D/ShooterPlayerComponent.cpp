@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -139,21 +140,21 @@ namespace sw
             static constexpr const utf8* kLeanRightButton    = "LeanRight";
             static constexpr float32     kLeanOffset         = 0.35f; ///< 다 기울였을 때 눈이 옆으로 가는 거리(m)
 
-            static constexpr uint32   kThrowPayload              = 16;                                ///< 이 이상의 `_payload` 는 투척물(종류 = 값 − 16), 아래는 쏜 무기 슬롯
-            static constexpr float32  kThrowLift                 = 0.17f;                             ///< 던질 때 시선보다 올리는 각(rad)
-            static constexpr float32  kBulletStep                = 1.0f / 60.0f;                      ///< 날아가는 탄의 걸음 — 낙차가 fps 에 덜 매이게 자른다
-            static constexpr float32  kCoverBodyRadius           = 0.35f;                             ///< 엄폐할 때 면에서 떨어지는 몸 반지름(m)
-            static constexpr float32  kCoverMinHeight            = 0.6f;                              ///< 발 위로 이보다 낮은 상자는 몸을 가리지 못한다
-            static constexpr float32  kCoverSlack                = 0.3f;                              ///< 붙은 자리에서 이만큼 멀어지면 엄폐가 풀린다
-            static constexpr float32  kCoverEyeScale             = 0.65f;                             ///< 엄폐 중(조준하지 않을 때)의 눈높이 비율
-            static constexpr float32  kBlindRaise                = 0.15f;                             ///< 블라인드 파이어가 선 눈높이 위로 총을 드는 높이(m)
-            static constexpr float32  kPeekBlend                 = 0.5f;                              ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
-            static constexpr float32  kProbeBack                 = 0.2f;                              ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
-            static constexpr float32  kProbeLength               = 0.4f;                              ///< 그때 쏘는 광선 길이(m)
-            static constexpr float32  kBlastFalloff              = 0.5f;                              ///< 폭발 반경 끝에서 줄어드는 피해 비율
-            static constexpr float32  kBodyCenterHeight          = 1.0f;                              ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
-            static constexpr Duration kFireTick                  = Duration::fromMilliseconds( 500 ); ///< 불 지대가 피해를 주는 간격
-            static constexpr Duration kPredictHorizon            = Duration::fromSeconds( 2.0 );      ///< 예상 탄착을 내다보는 비행 시간
+            static constexpr uint32   kThrowPayload              = 16;                                       ///< 이 이상의 `_payload` 는 투척물(종류 = 값 − 16), 아래는 쏜 무기 슬롯
+            static constexpr float32  kThrowLift                 = 0.17f;                                    ///< 던질 때 시선보다 올리는 각(rad)
+            static constexpr float32  kBulletStep                = constant::time::kDefaultFixedStepSeconds; ///< 날아가는 탄의 걸음 — 낙차가 fps 에 덜 매이게 자른다
+            static constexpr float32  kCoverBodyRadius           = 0.35f;                                    ///< 엄폐할 때 면에서 떨어지는 몸 반지름(m)
+            static constexpr float32  kCoverMinHeight            = 0.6f;                                     ///< 발 위로 이보다 낮은 상자는 몸을 가리지 못한다
+            static constexpr float32  kCoverSlack                = 0.3f;                                     ///< 붙은 자리에서 이만큼 멀어지면 엄폐가 풀린다
+            static constexpr float32  kCoverEyeScale             = 0.65f;                                    ///< 엄폐 중(조준하지 않을 때)의 눈높이 비율
+            static constexpr float32  kBlindRaise                = 0.15f;                                    ///< 블라인드 파이어가 선 눈높이 위로 총을 드는 높이(m)
+            static constexpr float32  kPeekBlend                 = 0.5f;                                     ///< 정조준이 이만큼 되면 몸을 내민 것으로 본다
+            static constexpr float32  kProbeBack                 = 0.2f;                                     ///< 맞은 탄의 히트 존을 다시 물을 때 물러서는 거리(m)
+            static constexpr float32  kProbeLength               = 0.4f;                                     ///< 그때 쏘는 광선 길이(m)
+            static constexpr float32  kBlastFalloff              = 0.5f;                                     ///< 폭발 반경 끝에서 줄어드는 피해 비율
+            static constexpr float32  kBodyCenterHeight          = 1.0f;                                     ///< 폭발이 거리를 재는 몸 가운데의 발 위 높이(m)
+            static constexpr Duration kFireTick                  = Duration::fromMilliseconds( 500 );        ///< 불 지대가 피해를 주는 간격
+            static constexpr Duration kPredictHorizon            = Duration::fromSeconds( 2.0 );             ///< 예상 탄착을 내다보는 비행 시간
             static constexpr Duration kPredictMarkerLifetime     = Duration::fromMilliseconds( 30 );
             static constexpr float32  kPredictMarkerSize         = 0.05f;  ///< 예상 탄착 표시의 가장 작은 지름(m)
             static constexpr float32  kPredictMarkerSizePerMeter = 0.004f; ///< 멀어도 보이게 거리에 따라 키운다

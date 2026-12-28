@@ -108,8 +108,6 @@ namespace sw
 
         ElementChart();
 
-        void clear();
-
         void addElement( const hashed_string& element );
         bool hasElement( const hashed_string& element ) const;
         /** @brief 쌍의 배율을 둡니다(같은 쌍이면 바꾼다). 음수이면 오류를 남기고 false 입니다(0 으로 자르지 않습니다). */

@@ -311,7 +311,7 @@ namespace sw
     {
         MetroidvaniaHUDViewModel& hud    = ensureHUDViewModel<MetroidvaniaHUDViewModel>();
         const HealthStateMachine& health = director.getPlayer().getHealthStateMachine();
-        hud.setRatio( hud._healthRatio, health.getHealth() / health.getSettings()._maxHealth );
+        hud.setRatio( hud._healthRatio, health.getHealthRatio() );
         hud.setRatio( hud._staminaRatio, director.getPlayer().getStamina().getRatio() );
         hud.set( hud._flaskCount, director.getRespawnState().getFlaskCharges() );
         hud.set( hud._currency, director.getCurrency() );

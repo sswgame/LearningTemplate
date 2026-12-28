@@ -11,9 +11,9 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -35,7 +35,8 @@ namespace
     // JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kComboPointsField = "_comboPoints";
 
-    int32 readComboPoints( const sw::JRPGBattle& battle ) { return sw::test::ReflectedFieldRead::read<int32>( battle, kComboPointsField ); }
+    int32 readComboPoints( const sw::JRPGBattle& battle )
+    { return sw::test::ReflectedFieldRead::read<int32>( battle, kComboPointsField ); }
 
     // JRPGRandomEncounter 의 PROPERTY( Transient ) 칸 이름
     constexpr const utf8* kCounterField = "_counter";
@@ -160,9 +161,9 @@ namespace
             sw::JRPGCommand command;
             command._id   = _commandID;
             command._type = _commandType;
-            sw::JRPGBattle            battle{ catalog, chart, judge, settings, 7 };
+            sw::JRPGBattle battle{ catalog, chart, judge, settings, 7 };
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGEnemyState>>( battle, "_enemies" ).push_back( enemy );
-            sw::vector<sw::JRPGCommand>& commands   = sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGCommand>>( battle, "_commands" );
+            sw::vector<sw::JRPGCommand>& commands      = sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGCommand>>( battle, "_commands" );
             sw::vector<uint8>&           defendingList = sw::test::ReflectedFieldRead::edit<sw::vector<uint8>>( battle, "_defendingList" );
             for ( int32 index = 0; index < _commandCount; ++index )
             {
@@ -586,7 +587,7 @@ SW_TEST_CASE_F( JRPGRulesTest, ComboUsesPointsAndParticipants )
     SW_EXPECT_TRUE( _battle.setCommand( 1, sw::JRPGCommand::makeCombo( "eclipse", 0 ) ) );
     _battle.resolveRound();
     const sw::vector<int32> damages = collectMemberDamage();
-    SW_REQUIRE_EQUAL( 1u, damages.size() );                    // hero 의 공격은 합동기에 쓰였다
+    SW_REQUIRE_EQUAL( 1u, damages.size() );                 // hero 의 공격은 합동기에 쓰였다
     SW_EXPECT_TRUE( 55 <= damages[0] && damages[0] <= 68 ); // 40 + (40 + 4) / 2 = 62 × 0.9..1.1
     SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::ComboUsed ) );
     SW_EXPECT_EQUAL( 1, readComboPoints( _battle ) );
@@ -957,7 +958,7 @@ SW_TEST_CASE_F( JRPGRulesTest, ClassChange )
     SW_EXPECT_TRUE( hero.hasLearnedSpell( "raise" ) );
 
     _party.getMember( 1 )._stats[static_cast<size_t>( sw::JRPGStat::MaxHP )] = 1;
-    _party.getMember( 1 )._hp                                                  = 1;
+    _party.getMember( 1 )._hp                                                = 1;
     SW_EXPECT_EQUAL( sw::JRPGClassChangeResult::Ok, _party.changeClass( 1, "hero", 1 ) );
     SW_EXPECT_EQUAL( 1, _party.getMember( 1 ).getStat( sw::JRPGStat::MaxHP ) );
     SW_EXPECT_EQUAL( 1, _party.getMember( 1 )._hp );
@@ -1107,7 +1108,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     SW_EXPECT_TRUE( refuses( []( sw::JRPGMember& hero, sw::JRPGMember& )
     {
         hero._stats[static_cast<size_t>( sw::JRPGStat::MaxHP )] = 0;
-        hero._hp                                                  = 0;
+        hero._hp                                                = 0;
     } ) );
     SW_EXPECT_TRUE( refuses( []( sw::JRPGMember& hero, sw::JRPGMember& )
     { hero._classID = "nope"; } ) );
@@ -1137,8 +1138,8 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
 
     // 정원을 넘는 멤버 수: 정원이 찬 파티가 쓴 바이트에 다른 파티의 멤버 하나(겹치지 않는 id)를 끼운다 — 멤버 칸 · 장비 칸은 저마다 맞아 정원만 넘는다.
     // 바이트는 머리 · 멤버 수 · 멤버 칸들(리플렉션) 뒤에 멤버마다 장비(낀 칸 수 — 아무것도 끼지 않아 0 하나)다.
-    sw::JRPGParty         full           = makeParty();
-    sw::JRPGParty         extra          = makeParty();
+    sw::JRPGParty         full         = makeParty();
+    sw::JRPGParty         extra        = makeParty();
     constexpr const utf8* kMemberIDs[] = { "m0", "m1", "m2", "m3" };
     static_assert( SW_COUNT_OF( kMemberIDs ) == static_cast<size_t>( sw::JRPGParty::kMaxMembers ) );
     for ( int32 member = 0; member < sw::JRPGParty::kMaxMembers; ++member )
@@ -1460,9 +1461,6 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
     SW_EXPECT_EQUAL( sw::JRPGTargetType::All, catalog.findSpell( "blaze" )->_target );
     SW_EXPECT_EQUAL( 3u, catalog.findSkillBook( "pine" )->_stages.size() );
     SW_EXPECT_NEAR( 1.0, catalog.findArea( "field" )->_rate, 1.0e-5 );
-
-    catalog.clear();
-    SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
 }
 
 /**
@@ -1592,7 +1590,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleDeterminism )
  */
 SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
 {
-    const sw::JRPGCatalog catalog{};
+    const sw::JRPGCatalog  catalog{};
     const sw::ElementChart chart{};
     const sw::TimingJudge  judge{};
     const sw::JRPGBattle   battle{ catalog, chart, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu };

@@ -263,7 +263,7 @@ namespace sw
         if ( pGuardian == nullptr || _guardianHealth.isAlive() == false )
             return;
         const float32 distance = float3::getHorizontalDistance( eye, pGuardian->getWorldPosition() );
-        const float32 ratio    = _guardianHealth.getHealth() / _guardianHealth.getSettings()._maxHealth;
+        const float32 ratio    = _guardianHealth.getHealthRatio();
         if ( _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance ) == false )
             return;
         _guardianHealth.kill();
@@ -304,7 +304,7 @@ namespace sw
         (void)_guardianCooldown.update( GameSeconds{ _step } );
         const float3  eye      = player.getEyePosition();
         const float32 distance = float3::getHorizontalDistance( eye, pGuardian->getWorldPosition() );
-        const float32 ratio    = _guardianHealth.getHealth() / _guardianHealth.getSettings()._maxHealth;
+        const float32 ratio    = _guardianHealth.getHealthRatio();
         _bFinisherReady        = _finisher.canFinish( ratio, _guardianHealth.isPoiseBroken(), distance );
         if ( ShooterWardRules::shouldTurnHostile( float3::getHorizontalDistance( eye, pChild->getWorldPosition() ), _aggroRadius, player.isFlashlightOut() ) )
             _bHostile = SW_TRUE;

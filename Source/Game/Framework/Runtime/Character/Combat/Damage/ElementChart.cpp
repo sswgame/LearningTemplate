@@ -23,14 +23,6 @@ namespace sw
     {
     }
 
-    void ElementChart::clear()
-    {
-        _elements.clear();
-        _ruleMap.clear();
-        _statusChances.clear();
-        _reactions.clear();
-    }
-
     ElementReactionResult ElementChart::applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const
     {
         ElementReactionResult result;

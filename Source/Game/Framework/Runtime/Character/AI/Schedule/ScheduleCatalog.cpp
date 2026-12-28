@@ -95,19 +95,6 @@ namespace sw
     {
     }
 
-    void ScheduleCatalog::clear()
-    {
-        _placeCatalog.clear();
-        _spotCatalog.clear();
-        _interruptCatalog.clear();
-        _appointmentCatalog.clear();
-        _archetypeCatalog.clear();
-        _npcCatalog.clear();
-        _eventCatalog.clear();
-        _conditionSchema      = ScheduleConditionSchema{};
-        _bUnknownIdleActivity = SW_FALSE;
-    }
-
     bool ScheduleCatalog::parseClockMinutes( string_view text, int32& outMinutes )
     {
         const string_view trimmed = StringUtil::trim( text );

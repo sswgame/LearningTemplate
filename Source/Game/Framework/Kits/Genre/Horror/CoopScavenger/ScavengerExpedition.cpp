@@ -629,10 +629,7 @@ namespace sw
         {
             orders.push_back( index );
         }
-        for ( int32 index = total - 1; index > 0; --index )
-        {
-            std::swap( orders[static_cast<size_t>( index )], orders[static_cast<size_t>( _random.nextInt( 0, index ) )] );
-        }
+        _random.shuffle( orders );
         vector<uint8> lostList( static_cast<size_t>( total ), SW_FALSE );
         for ( int32 index = 0; index < loseCount; ++index )
         {
