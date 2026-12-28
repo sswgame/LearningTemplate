@@ -357,7 +357,6 @@ class HideSeekSessionCommand(Command):
 # ------------------------------------------------------------------------------
 # 허브 판 상태 넷 메시지 2 프로세스 실행(`HubMatchSessionCommand`)
 # ------------------------------------------------------------------------------
-_HUB_MATCH_TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _HUB_MATCH_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_host.scenario.xml"
 _FIGHTING_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_fighting_host.scenario.xml"
 
@@ -408,7 +407,7 @@ def _run_hub_match(game: str, preset: str) -> int:
         host, client = group.start_together(make_launch("host", host_scenario, {"gv_netListenPort": port}),
                                             make_launch("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
-            process.wait(_HUB_MATCH_TIMEOUT_SECONDS)
+            process.wait(SESSION_SCENARIO_SECONDS)
     problems = []
     for process in (host, client):
         problems += process.scenario_problems() + problem_lines(process.name, process.text(), _ALLOWED_IDS_OF.get(game, frozenset()))

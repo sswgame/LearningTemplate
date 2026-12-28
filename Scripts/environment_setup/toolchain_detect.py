@@ -19,7 +19,7 @@ from common.host_platform import download_key, is_windows_host, platform_key
 from common.project_constants import KEY_NINJA_DOWNLOAD_URLS, KEY_NINJA_PATH, KEY_NINJA_SEARCH_ROOTS, KEY_NINJA_SHA256, KEY_NINJA_TOOLS_SUBDIR, KEY_NINJA_VERSION
 from common.project_paths import expand_path_template, normalize_path
 from common.run_process import run_process
-from common.tool_download import ensure_cached_download, extract_archive_safe, load_search_paths, record_engine_path, resolve_tools_subdir, tools_cache_dir
+from common.tool_download import ensure_cached_download, extracted_archive, load_search_paths, record_engine_path, resolve_tools_subdir, tools_cache_dir
 
 
 # ------------------------------------------------------------------------------
@@ -393,13 +393,10 @@ def _setup_build_tool(tool_name: str,
 
     # 받은 압축을 풀다 실패하면 "도구 없음" 이 아니라 오류다 — 예외 그대로 멈춘다. 빈 임시 폴더에 푼 뒤 실행 파일을 한 번에 옮긴다:
     # 제자리에 풀다 끊기면 반쯤 쓴 실행 파일이 남고, 다음 실행의 탐색(`_is_usable` — 파일이 있는가)이 그것을 쓴다.
-    staging = tools_dir.with_name(f"_{tools_dir.name}_staging")
-    shutil.rmtree(staging, ignore_errors=True)
-    extract_archive_safe(archive_path, staging)
-    if not (staging / exe_name).is_file():
-        raise RuntimeError(f"[{tool_name}] 압축을 풀었지만 {exe_name} 가 없습니다: {archive_path}")
-    os.replace(staging / exe_name, local_exe_path)
-    shutil.rmtree(staging, ignore_errors=True)
+    with extracted_archive(archive_path, tools_dir.with_name(f"_{tools_dir.name}_staging")) as staging:
+        if not (staging / exe_name).is_file():
+            raise RuntimeError(f"[{tool_name}] 압축을 풀었지만 {exe_name} 가 없습니다: {archive_path}")
+        os.replace(staging / exe_name, local_exe_path)
     if not is_windows_host():
         os.chmod(local_exe_path, 0o755)
     logger.info(f"[{tool_name}] Installed: {local_exe_path}")
@@ -439,15 +436,12 @@ def setup_render_doc() -> Path | None:
         raise RuntimeError(f"[RenderDoc] {tools_dir} 가 있지만 고정한 판이 아닙니다. 폴더를 치운 뒤 다시 설치하세요")
     archive_name = url.rsplit("/", 1)[-1]
     archive_path = ensure_cached_download(url, tools_cache_dir() / archive_name, archive_sha256, label="RenderDoc")
-    staging = tools_dir.with_name(f"_{tools_dir.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
-    shutil.rmtree(staging, ignore_errors=True)
-    extract_archive_safe(archive_path, staging)
-    unpacked = staging / Path(archive_name).stem
-    for required in ("renderdoc.dll", "renderdoccmd.exe"):
-        if not (unpacked / required).is_file():
-            raise RuntimeError(f"[RenderDoc] 압축을 풀었지만 {unpacked / required} 가 없습니다: {archive_path}")
-    (unpacked / stamp.name).write_text(archive_sha256, encoding="utf-8")
-    unpacked.rename(tools_dir)
-    shutil.rmtree(staging, ignore_errors=True)
+    with extracted_archive(archive_path, tools_dir.with_name(f"_{tools_dir.name}_staging")) as staging:   # 같은 볼륨이라 rename 이 한 번에 옮긴다
+        unpacked = staging / Path(archive_name).stem
+        for required in ("renderdoc.dll", "renderdoccmd.exe"):
+            if not (unpacked / required).is_file():
+                raise RuntimeError(f"[RenderDoc] 압축을 풀었지만 {unpacked / required} 가 없습니다: {archive_path}")
+        (unpacked / stamp.name).write_text(archive_sha256, encoding="utf-8")
+        unpacked.rename(tools_dir)
     logging.getLogger("Environment").info(f"[RenderDoc] Installed {search['renderdoc_version']}: {tools_dir}")
     return tools_dir

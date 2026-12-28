@@ -13,7 +13,7 @@ import tokenize
 from typing import Mapping, Sequence
 
 from common.content_layout import AUTOMATION, AUTOSAVE, load_domain_roles
-from common.cpp_text import BODY_OPEN, CPP_COMMENT, CPP_TOKEN, find_function_spans, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
+from common.cpp_text import CPP_COMMENT, CPP_TOKEN, find_function_spans, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import CONTENT_FOLDERS_FILE, CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
@@ -614,7 +614,7 @@ def _count_failure_only_text(code: str) -> int:
         name = match.group(1)
         if REASON_NAME.search(name):
             continue
-        opening = BODY_OPEN.match(code, find_param_list_end(code, match.end()) + 1)
+        opening = match_body_open(code, match.end())
         if opening is None:
             continue
         body = code[opening.end() - 1:match_brace(code, opening.end() - 1)]

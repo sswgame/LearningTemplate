@@ -19,9 +19,9 @@ from typing import Iterator, Mapping
 
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN
 from common.module_manifest import MANIFEST_SUFFIX
+from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES
 from source_edit.serialized_rename import COMMON_NAMES, Element, Schema, format_place, parse_data
 
-CPP_SOURCE_SUFFIXES = (".h", ".cpp", ".inl", ".xxx")
 #: 주석 · 문자열 · 문장 끝. 차례대로 맞춰 글자열 안의 `;` 는 문장 끝이 아니다.
 CPP_TOKEN = re.compile(rf"(?P<comment>{CPP_COMMENT_PATTERN})|(?P<literal>{CPP_LITERAL_PATTERN})|(?P<end>[;{{}}])", re.S)
 STRING_PART = re.compile(r'"((?:\\.|[^"\\])*)"')
@@ -74,7 +74,7 @@ def _find_argument_problems(text_map: Mapping[str, str]) -> Iterator[str]:
                 if "key" in values and "source" in values:
                     source_map[values["key"]] = values["source"]
     for path, text in sorted(text_map.items()):
-        if not path.startswith("Source/") or not path.endswith(CPP_SOURCE_SUFFIXES) or "SW_LOC" not in text:
+        if not path.startswith("Source/") or not path.endswith(ENGINE_CPP_TABLE_SUFFIXES) or "SW_LOC" not in text:
             continue
         code = CPP_TOKEN.sub(lambda match: re.sub(r"[^\n]", " ", match.group()) if match.lastgroup == "comment" else match.group(), text)
         ends = [match.start() for match in CPP_TOKEN.finditer(code) if match.lastgroup == "end"]
@@ -98,7 +98,7 @@ def _find_tool_problems(schema: Schema, text_map: Mapping[str, str]) -> Iterator
     scripts = sorted((path, text) for path, text in text_map.items() if path.startswith("Tools/") and path.endswith(".js"))
     if not scripts:
         return
-    constants = {word for path, text in text_map.items() if path.startswith("Source/") and path.endswith(CPP_SOURCE_SUFFIXES)
+    constants = {word for path, text in text_map.items() if path.startswith("Source/") and path.endswith(ENGINE_CPP_TABLE_SUFFIXES)
                  for word in re.findall(r"\bk[A-Z]\w*", text)}
     names = set(schema.field_names)
     names.update(key.lower() for path, text in text_map.items() if path.startswith(("Content/", "Config/", "Source/")) and path.endswith((".xml", ".json", ".material"))

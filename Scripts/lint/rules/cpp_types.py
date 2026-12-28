@@ -10,7 +10,7 @@ import bisect
 import re
 from typing import Callable, Iterable, Iterator, Mapping
 
-from common.cpp_text import (BODY_OPEN, CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_brace, match_paren, strip_code,
+from common.cpp_text import (CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
                              strip_comments_and_strings)
 from common.project_paths import is_test_path
 from lint.source_facts import ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
@@ -507,7 +507,7 @@ def _find_state_mutators(code: str) -> dict[str, tuple[int, str, int]]:
             state, name = param.group(1), param.group(2)
             if re.search(r"\bconst\s*$", body[:param.start()]) or re.match(r"out[A-Z]", name):
                 continue
-            opening = BODY_OPEN.match(body, find_param_list_end(body, param.end()) + 1)
+            opening = match_body_open(body, param.end())
             if opening is None:
                 continue
             function_body = body[opening.end() - 1:match_brace(body, opening.end() - 1)]

@@ -16,7 +16,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from common import layer_rules
 from common.config_file import require_config, require_value
-from common.cpp_text import get_line_of, strip_code
+from common.cpp_text import NAMESPACE_OPEN, get_line_of, strip_code
 from common.git import run_git
 from common.include_graph import QUOTED_INCLUDE
 from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_TYPES, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
@@ -189,13 +189,12 @@ TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(
 TYPE_NAME_USE = re.compile(r"(?:\bfriend\s+(?:class|struct)\s+(?:\w+::)*(\w+)\s*;)|(?:(?:^|[;{}])[ \t]*(?:class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*;)", re.MULTILINE)
 # friend 함수 선언(`friend void Up::f();` · `friend R ns::f( … );`)의 한정 이름 — 함수 이름 앞의 `X::` 들(클래스 · 이름공간)
 FRIEND_FUNCTION = re.compile(r"\bfriend\s+(?!class\b|struct\b)[^;{}()]*?((?:\w+\s*::\s*)+)(?:operator\s*[^\s(]+|~?\w+)\s*\(")
-NAMESPACE_DEFINITION = re.compile(r"\bnamespace\s+(\w+(?:\s*::\s*\w+)*)\s*\{")
 
 
 def _find_type_definitions(text: str) -> list[str]:
     """형식 정의와 이름공간 이름이다 — 이름공간은 friend 함수의 한정 이름(`friend void editor::f();`)이 어느 층 것인지 가르는 데 쓴다."""
     code = strip_code(text)
-    namespace_set = {part.strip() for chain in NAMESPACE_DEFINITION.findall(code) for part in chain.split("::")}
+    namespace_set = {part.strip() for chain in NAMESPACE_OPEN.findall(code) for part in chain.split("::")}
     return sorted(set(TYPE_DEFINITION.findall(code)) | namespace_set)
 
 

@@ -87,7 +87,7 @@ import urllib.request
 
 from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrations
 from common.host_platform import executable_name, is_windows_host
-from common.project_constants import HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
+from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
 from common.project_paths import get_bin_dir, is_test_path, get_build_dir
 from generators.config_headers import is_dev_type_path, load_tables
 from common import app_run
@@ -180,7 +180,6 @@ NAMES_FROM_OTHER_TABLES = {
     "audio": "정적으로 링크한 OpenSSL 의 OID 이름 표(X.500 속성 `audio`, `dITRedirect` 다음 줄)에 있다",
 }
 #: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
-NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
 #: 배포 `Bin` 에 남아도 되는 DLL 파일 이름(소문자). 비어 있다 — 더하려면 정적으로 링크할 수 없는 사유를 그 줄에 적는다.
 ALLOWED_SHIPPING_DLL_NAMES: frozenset[str] = frozenset()
 
@@ -203,7 +202,7 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
     dev_set: set[str] = set()
     runtime_literal_set: set[str] = set()
     for path in (project_root / "Source").rglob("*"):
-        if path.suffix not in NAME_SOURCE_SUFFIXES or is_test_path(path.relative_to(project_root)):
+        if path.suffix not in ENGINE_CPP_TABLE_SUFFIXES or is_test_path(path.relative_to(project_root)):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if path.suffix == ".cpp":

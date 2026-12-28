@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.key_tables import ScriptMember
+from common.project_constants import FILE_CATALOG_REFERENCE_TABLE
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -363,7 +364,6 @@ LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))
 # 키트 뼈대를 만든다(`NewKitCommand`)
 # ------------------------------------------------------------------------------
 KIT_ROOT = KITS_ROOT
-REFERENCE_TABLE = "Content/engine/resource/settings/data_catalog_references.xml"
 REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = GROUP
 
@@ -807,7 +807,7 @@ def add_reference_rows(text: str, name: str) -> str:
     if f'tag="{name}Def"' in text:
         return text
     if text.count(REFERENCE_TABLE_END) != 1:
-        raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {REFERENCE_TABLE}")
+        raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {FILE_CATALOG_REFERENCE_TABLE}")
     newline = "\r\n" if "\r\n" in text else "\n"
     rows = (f'\t<CatalogKey tag="{name}Def" catalog="{name}Catalog" entry="Entry"/>{newline}'
             f'\t<Field owner="{name}Component" field="_entry" tag="{name}Def"/>{newline}')
@@ -845,7 +845,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         kit_path, relative_map, table_list = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, relative_map, table_list = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((REFERENCE_TABLE, add_reference_rows),)
+        kit_path, relative_map, table_list = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in table_list:

@@ -22,8 +22,8 @@ from common.project_constants import (CMAKE_PRESETS_FILE, DIR_BUILD, ENV_SW_LLVM
                                       KEY_LLVM_VERSION, KEY_VCPKG_AUTO_BOOTSTRAP, KEY_VCPKG_GIT_URL, KEY_VCPKG_ROOT, KEY_VCPKG_SEARCH_ROOTS, KEY_VCPKG_TOOLS_SUBDIR)
 from common.project_paths import get_project_root, normalize_path
 from common.run_process import ProcessResult, run_process
-from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, load_search_paths, record_engine_path,
-                                  resolve_tools_subdir, tools_cache_dir)
+from common.tool_download import (auto_bootstrap_enabled, ensure_cached_download, ensure_clang_format, extract_archive_safe, extracted_archive, load_search_paths,
+                                  record_engine_path, resolve_tools_subdir, tools_cache_dir)
 from environment_setup.toolchain_detect import ToolDesc, find_first_existing_file, find_first_existing_file_recursive, find_tool_root, is_vcpkg_root
 
 
@@ -392,13 +392,8 @@ def _extract_from_kit_archive(root: Path, search: dict, select: Callable[[str], 
     url = search[KEY_LLDB_ARCHIVE_URL] if debugger else search[KEY_LLVM_DOWNLOAD_URLS][download_key()]
     sha256 = search[KEY_LLDB_ARCHIVE_SHA256] if debugger else search[KEY_LLVM_SHA256][download_key()]
     archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], sha256, label="Llvm")
-    staging = root.parent / f".{root.name}_add_{os.getpid()}"
-    shutil.rmtree(staging, ignore_errors=True)
-    try:
-        extract_archive_safe(archive, staging, select)
+    with extracted_archive(archive, root.parent / f".{root.name}_add_{os.getpid()}", select) as staging:
         yield staging
-    finally:
-        shutil.rmtree(staging, ignore_errors=True)
 
 
 def clang_tidy_file_name() -> str:
@@ -436,13 +431,10 @@ def _ensure_debugger(root: Path, search: dict) -> None:
     if not (bin_dir / python_dll).is_file():
         url = search[KEY_LLDB_PYTHON_EMBED_URL]
         archive = ensure_cached_download(url, tools_cache_dir() / url.rsplit("/", 1)[-1], search[KEY_LLDB_PYTHON_EMBED_SHA256], label="Llvm")
-        staging = root / f".python_embed_{os.getpid()}"
-        shutil.rmtree(staging, ignore_errors=True)
-        extract_archive_safe(archive, staging)
-        for path in staging.iterdir():
-            if path.is_file() and path.name.lower() not in ("python.exe", "pythonw.exe"):
-                shutil.copy2(path, bin_dir / path.name)
-        shutil.rmtree(staging, ignore_errors=True)
+        with extracted_archive(archive, root / f".python_embed_{os.getpid()}") as staging:
+            for path in staging.iterdir():
+                if path.is_file() and path.name.lower() not in ("python.exe", "pythonw.exe"):
+                    shutil.copy2(path, bin_dir / path.name)
 
     result = run_process([bin_dir / "lldb.exe", "--version"])
     if not result.succeeded:
@@ -807,14 +799,12 @@ class PlatformSdk:
         url = self.require("jdk_download_urls")
         archive = ensure_cached_download(url, tools_cache_dir() / f"jdk-{self.require('jdk_version').replace('+', '_')}-{self._host_key}{'.zip' if is_windows_host() else '.tar.gz'}",
                                          self.require("jdk_sha256"), label="JDK")
-        staging = root.with_name(f"_{root.name}_staging")   # 같은 볼륨이라 rename 이 한 번에 옮긴다
-        shutil.rmtree(staging, ignore_errors=True)
-        extract_archive_safe(archive, staging)
-        if _find_jdk_home(staging) is None:
-            raise RuntimeError(f"[PlatformSdk] JDK 압축에 <판>/lib/modules 가 없습니다: {archive}")
-        if root.exists():
-            root.rmdir()   # 위에서 빈 폴더임을 봤다
-        staging.rename(root)
+        with extracted_archive(archive, root.with_name(f"_{root.name}_staging")) as staging:   # 같은 볼륨이라 rename 이 한 번에 옮긴다
+            if _find_jdk_home(staging) is None:
+                raise RuntimeError(f"[PlatformSdk] JDK 압축에 <판>/lib/modules 가 없습니다: {archive}")
+            if root.exists():
+                root.rmdir()   # 위에서 빈 폴더임을 봤다
+            staging.rename(root)
         return _find_jdk_home(root)
 
     def install_android(self) -> Path:
@@ -829,12 +819,9 @@ class PlatformSdk:
         if not latest.is_dir():
             archive = ensure_cached_download(self.require("android_cmdline_tools_urls"), tools_cache_dir() / f"android-cmdline-tools-{self._host_key}.zip",
                                              archive_sha256, label="Android")
-            staging = root / "cmdline-tools" / "_staging"
-            shutil.rmtree(staging, ignore_errors=True)
-            extract_archive_safe(archive, staging)
-            (staging / "cmdline-tools" / stamp.name).write_text(archive_sha256, encoding="utf-8")
-            (staging / "cmdline-tools").rename(latest)
-            shutil.rmtree(staging, ignore_errors=True)
+            with extracted_archive(archive, root / "cmdline-tools" / "_staging") as staging:
+                (staging / "cmdline-tools" / stamp.name).write_text(archive_sha256, encoding="utf-8")
+                (staging / "cmdline-tools").rename(latest)
         # sdkmanager 는 Android CLI(`android sdk`)로 넘기는 껍데기가 됐고, Windows 배치 인자 분리가 `ndk;<판>` 의 `;` 를 끊어 "not found" 를 내고도 0 으로 끝났다.
         # 새 CLI 를 셸 없이 부르고(꾸러미 경로는 `/`), 끝나면 폴더를 대조한다 — 종료 코드만 믿지 않는다.
         android_cli = latest / "bin" / ("android.exe" if is_windows_host() else "android")
