@@ -38,7 +38,7 @@ namespace sw
         string _name{};
         uint64 _hash{ 0 };
 
-        // 씬 상태 해시 계산입니다. */
+        // 씬 상태 해시 계산입니다.
         /** @brief `collectObjects` 의 (이름, 오브젝트 해시)를 그 순서로 접은 해시입니다. 오브젝트가 없으면 빈 해시 값입니다. */
         static uint64 compute( const SceneIterationKey& key, const GameObjectManager& manager );
         /** @brief 이름 있는 오브젝트마다 해시 하나를 (이름, 해시) 순으로 채웁니다. `compute` 가 이 목록을 접습니다. */

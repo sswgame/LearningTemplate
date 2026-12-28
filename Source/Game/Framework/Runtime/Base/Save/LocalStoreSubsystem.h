@@ -29,7 +29,6 @@ namespace sw
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 저장소(플랫폼)
         SW_SUBSYSTEM_NAME( "LocalStoreSubsystem", MemoryTag::Game );
-        /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `SaveGames`(슬롯 `save/slot0` 은 `SaveGames/save/slot0.swls`). */
         /** @brief 게임 상태 세이브 · 자동 저장 슬롯의 봉인입니다. 쓰기와 읽기가 이 값 하나를 쓴다(사람이 열어 볼 세이브라 CRC 만). */
         static constexpr LocalStoreSeal kGameSaveSeal = LocalStoreSeal::None;
 

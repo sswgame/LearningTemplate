@@ -55,10 +55,6 @@ namespace sw::editor
         bool    _bValid{ false };
     };
 
-    /**
-     * @class EditorWorkspaceSubsystem
-     * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.
-     */
     /** @brief 에셋 하나의 옮김(옛 id → 새 id)입니다. 두 id 를 한 칸에 두어 평행 목록의 길이가 어긋날 수 없다. */
     struct EditorAssetIDMove
     {
@@ -101,6 +97,10 @@ namespace sw::editor
         EditorUnsavedChoice        _choice{ EditorUnsavedChoice::None }; ///< UnsavedChoice: 확인 창에서 고른 것
     };
 
+    /**
+     * @class EditorWorkspaceSubsystem
+     * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.
+     */
     class SW_EDITOR_API EditorWorkspaceSubsystem : public EditorSubsystem
     {
     public:

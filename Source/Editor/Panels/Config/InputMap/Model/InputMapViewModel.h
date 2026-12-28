@@ -134,8 +134,10 @@ namespace sw::editor
     class InputMapViewModel final : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
-        /** @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
-        /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13). */
+        /**
+         * @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다.
+         * @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13).
+         */
         explicit InputMapViewModel( const DocumentEditRecorder& recorder );
         ~InputMapViewModel();
 

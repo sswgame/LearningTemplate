@@ -144,7 +144,6 @@ namespace sw::editor
         return readUndoArgument( archive, outValue._text );
     }
 
-    /** @brief 인자 바이트를 읽어 함수 하나를 부르는 처리기입니다. 인자를 다 읽지 못하면 false 입니다. */
     /**
      * @struct UndoStepContext
      * @brief 단계를 실행하는 문맥 — 지금 그 단계를 되돌리거나 다시 하는 스택입니다. 데이터 단계 처리기가 첫 인자로 `UndoStepContext&` 를 받으면 틀이 넘긴다.
@@ -155,6 +154,7 @@ namespace sw::editor
         ::sw::CommandStack& _stack;
     };
 
+    /** @brief 인자 바이트를 읽어 함수 하나를 부르는 처리기입니다. 인자를 다 읽지 못하면 false 입니다. */
     using UndoStepInvoker = bool ( * )( Archive& arguments, UndoStepContext& context );
 
     /** @struct UndoStepHandler @brief 처리기 한 줄 — 함수 이름 해시와 부르는 함수입니다. 등록자(`UndoStepAutoRegister`)가 들고 그 주소가 목록에 오른다. */

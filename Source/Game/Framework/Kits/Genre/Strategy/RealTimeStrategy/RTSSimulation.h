@@ -404,8 +404,10 @@ namespace sw
          * @param targetID 클릭한 유닛이다. 없으면 무효 id 이다.
          */
         RTSCommandResult issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue = false );
-        /** @brief 여러 유닛에게 같은 이동이나 공격 이동을 시킵니다. 무리가 크면 흐름장 하나를 함께 씁니다. 명령을 받은 유닛 수를 반환합니다. */
-        /** @details @p bFormation 이면 목표 둘레에 대형 자리를 나눠 준다(사거리가 짧은 유닛이 앞줄, 흐름장 대신 유닛마다 경로). */
+        /**
+         * @brief 여러 유닛에게 같은 이동이나 공격 이동을 시킵니다. 무리가 크면 흐름장 하나를 함께 씁니다. 명령을 받은 유닛 수를 반환합니다.
+         * @details @p bFormation 이면 목표 둘레에 대형 자리를 나눠 준다(사거리가 짧은 유닛이 앞줄, 흐름장 대신 유닛마다 경로).
+         */
         int32 issueGroupMove( const vector<RTSUnitID>& units, const float3& target, bool bAttackMove, bool bQueue = false, bool bFormation = false );
         /** @brief 지금 자리와 @p target 사이를 오가게 합니다. 두 곳이 한 칸보다 가까우면 `CannotDo` 입니다. */
         RTSCommandResult issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue = false );

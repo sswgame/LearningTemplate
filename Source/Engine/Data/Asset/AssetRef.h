@@ -30,10 +30,6 @@ namespace sw
     class AssetHandle;
 
     /**
-     * @brief `AssetRef<T>` 가 부르는 캐시입니다. 기본은 공유 캐시이고, 모양이 다른 캐시(메시 · 텍스처 · 머티리얼 · 프리팹)는 그 캐시 헤더가 특수화합니다.
-     * @details GPU 수명이나 쓰는 쪽의 수정 때문에 캐시를 합치지 않은 종류가 있어(`SharedAssetCache.h` 머리말) 반환 형식이 대상마다 다르다. 쓰는 쪽은 `auto` 나 그 캐시의 형식으로 받는다.
-     */
-    /**
      * @brief 종류 @p T 의 에셋 종류 정의입니다 — 기본은 `AssetTypeOf<T>::get()`. 형식 헤더가 무거워 칸만 드는 헤더가 그것을 포함할 수 없을 때(층 · 에디터 패널 뷰 규칙),
      *        가벼운 종류 헤더가 전방 선언한 @p T 로 이 틀을 특수화한다(`PrefabAssetType.h`). 칸을 만드는 곳에서 형식 전체가 완전할 필요가 없어진다.
      */
@@ -43,6 +39,10 @@ namespace sw
         static constexpr const AssetTypeDesc& get() { return T::kAssetType; }
     };
 
+    /**
+     * @brief `AssetRef<T>` 가 부르는 캐시입니다. 기본은 공유 캐시이고, 모양이 다른 캐시(메시 · 텍스처 · 머티리얼 · 프리팹)는 그 캐시 헤더가 특수화합니다.
+     * @details GPU 수명이나 쓰는 쪽의 수정 때문에 캐시를 합치지 않은 종류가 있어(`SharedAssetCache.h` 머리말) 반환 형식이 대상마다 다르다. 쓰는 쪽은 `auto` 나 그 캐시의 형식으로 받는다.
+     */
     template <typename T>
     struct AssetRefCache
     {

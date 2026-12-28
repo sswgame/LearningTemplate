@@ -63,7 +63,6 @@
     #error "Unsupported platform"
 #endif
 
-// AutomationStepTimeline
 namespace sw
 {
     namespace

@@ -209,12 +209,6 @@ namespace sw
         unique_ptr<IStreamTransport> _pInner;
     };
 
-    /*
-     * StreamReceiveHold: 읽기를 멈출 수 없는 전송(브라우저 WebSocket)의 받는 쪽 배압 — 멈춘 동안 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다.
-     * @details OS 소켓은 읽기를 멈추면 TCP 윈도우가 닫혀 상대가 멈추지만, 브라우저 WebSocket 에는 흐름 제어가 없다(WebSocketStream 은 Chromium 전용이다).
-     *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
-     *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
-     */
     /** @brief `StreamReceiveHold::accept` 의 결과입니다. */
     ENUM()
     enum class [[nodiscard]] StreamReceiveHoldResult : uint8
@@ -224,6 +218,13 @@ namespace sw
         Overflow,    ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
     };
 
+    /**
+     * @class StreamReceiveHold
+     * @brief 읽기를 멈출 수 없는 전송(브라우저 WebSocket)의 받는 쪽 배압 — 멈춘 동안 받은 바이트를 들고 있다가 다시 열면 `pollIO` 가 넘긴다.
+     * @details OS 소켓은 읽기를 멈추면 TCP 윈도우가 닫혀 상대가 멈추지만, 브라우저 WebSocket 에는 흐름 제어가 없다(WebSocketStream 은 Chromium 전용이다).
+     *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
+     *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
+     */
     class SW_API StreamReceiveHold
     {
     public:

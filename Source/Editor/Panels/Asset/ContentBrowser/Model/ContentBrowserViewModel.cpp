@@ -34,8 +34,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-// ContentBrowserImportQueue
-// ContentBrowserTypeFilter
 namespace sw::editor
 {
     void ContentBrowserRequestSubsystem::resetToFreshEditor()

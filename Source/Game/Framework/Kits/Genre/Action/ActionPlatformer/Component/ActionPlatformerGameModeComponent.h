@@ -349,7 +349,6 @@ namespace sw
         [[nodiscard]] optional<ActionPlatformerCombatSimulation> makeCombat() const;
         /** @brief 배치 @p placements 로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool populateEnemies( const vector<ActionPlatformerEnemyPlacement>& placements );
-        /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
         void updateHook( ActionMotorInput& input, float32 deltaTime );
         /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_enemies` 번호를 담습니다. */
@@ -360,6 +359,7 @@ namespace sw
         void throwHooked();
         /** @brief 던져진 적을 날립니다. 다른 적 · 벽에 부딪히거나 거리를 다 날면 다친다. */
         void stepThrownEnemy( ActionPlatformerEnemy& enemy );
+        /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         void stepCombat();
         void stepMelee();
         void stepEnemies();

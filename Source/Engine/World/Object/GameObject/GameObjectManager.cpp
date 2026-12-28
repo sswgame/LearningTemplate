@@ -57,7 +57,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-// FrameSystemParallelPlan
 namespace sw
 {
     namespace

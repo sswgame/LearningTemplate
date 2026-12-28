@@ -256,7 +256,6 @@ namespace sw::editor
                 return editor::getSubsystem<const InputSubsystem>().isOSDeviceInputBlocked(); // 필수 - 에디터 프레임마다 묻는다
             }
 
-            /** @brief 뷰의 렌더 타깃 핸들 · 크기 · 창 안 자리를 호스트 형식으로 씁니다. @p pView 가 없으면 빈 값이며, 이번 프레임에 그 뷰를 그리지 않았다는 뜻입니다. */
             /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임이 뷰 @p type 를 요청했으면 그 렌더 타깃과 그린 자리를 @p pOutTarget 에 씁니다(아니면 빈 값). */
             static void writeViewport( const SubsystemCollection* pScope, EditorViewType type, ViewportTarget* pOutTarget )
             {
