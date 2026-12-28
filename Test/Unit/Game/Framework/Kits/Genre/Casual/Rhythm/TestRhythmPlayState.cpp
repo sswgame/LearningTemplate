@@ -118,7 +118,7 @@ namespace
         RhythmPlayStateTest()
         {
             SW_REQUIRE_TRUE( _chart.loadFromDetachedText( kChartText, "RhythmPlayStateTest" ) );
-            SW_REQUIRE_TRUE( _session.initialize( _chart, makeSettings(), false ) );
+            SW_REQUIRE_TRUE( _session.initialize( _chart, makeSettings() ) );
         }
     };
 } // namespace
@@ -134,7 +134,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RealAndCraftedStatesRead )
     _session.writeState( written );
 
     sw::RhythmPlaySession restored;
-    SW_REQUIRE_TRUE( restored.initialize( _chart, makeSettings(), false ) );
+    SW_REQUIRE_TRUE( restored.initialize( _chart, makeSettings() ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.isHolding( 0 ) );
@@ -290,7 +290,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, PlayDeterminism )
     </Chart>)",
                                                  "RhythmPlayStateTest" ) );
     const auto setup = [&chart]( sw::RhythmPlaySession& session ) -> bool
-    { return session.initialize( chart, makeSettings(), false ); };
+    { return session.initialize( chart, makeSettings() ); };
     const auto step = []( sw::RhythmPlaySession& session, int32 stepIndex )
     {
         const float32 now = static_cast<float32>( stepIndex ) / 30.0f;
@@ -321,13 +321,13 @@ SW_TEST_CASE( RhythmPlayStateTest, UpdateGranularityDoesNotChangeTheResult )
     </Chart>)",
                                                  "RhythmPlayStateTest" ) );
     sw::RhythmPlaySession perFrame;
-    SW_REQUIRE_TRUE( perFrame.initialize( chart, makeSettings(), false ) );
+    SW_REQUIRE_TRUE( perFrame.initialize( chart, makeSettings() ) );
     perFrame.press( 0, 1.0f );
     perFrame.update( 1.52f ); // 끝은 지났고 놓침은 아직이다
     perFrame.update( 1.6f );
 
     sw::RhythmPlaySession atInputs;
-    SW_REQUIRE_TRUE( atInputs.initialize( chart, makeSettings(), false ) );
+    SW_REQUIRE_TRUE( atInputs.initialize( chart, makeSettings() ) );
     atInputs.press( 0, 1.0f );
     atInputs.update( 1.6f );
 
@@ -350,7 +350,7 @@ SW_TEST_CASE( RhythmPlayStateTest, RefusesSettingsWithoutWindows )
     settings._windows.clear();
     sw::RhythmPlaySession session;
     SW_EXPECT_LOG( "RhythmPlaySession.NoTimingWindows" );
-    SW_EXPECT_FALSE( session.initialize( chart, settings, true ) );
+    SW_EXPECT_FALSE( session.initialize( chart, settings ) );
     session.update( 100.0f ); // 열리지 않은 판이라 할 일이 없다
     SW_EXPECT_EQUAL( 0, session.getJudgedCount() );
 }
@@ -362,7 +362,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     sw::RhythmPlayRules settings = makeSettings();
     settings._ranks.clear();
     sw::RhythmPlaySession refused;
-    SW_EXPECT_FALSE( refused.initialize( _chart, settings, false ) );
+    SW_EXPECT_FALSE( refused.initialize( _chart, settings ) );
 
     // 아무것도 판정하지 않은 판의 정확도는 100 % 다 — 기본 표에서는 S, 문턱 하나짜리 표에서는 그 이름이다.
     SW_EXPECT_TRUE( _session.computeRank() == sw::hashed_string( "S" ) );
@@ -371,7 +371,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
     only._min   = 0.0f;
     settings._ranks.push_back( only );
     sw::RhythmPlaySession custom;
-    SW_REQUIRE_TRUE( custom.initialize( _chart, settings, false ) );
+    SW_REQUIRE_TRUE( custom.initialize( _chart, settings ) );
     SW_EXPECT_TRUE( custom.computeRank() == sw::hashed_string( "Gold" ) );
 }
 
@@ -383,7 +383,7 @@ SW_TEST_CASE_F( RhythmPlayStateTest, NoteYAppliesGlobalOffset )
     sw::RhythmPlayRules settings = makeSettings();
     settings._globalOffset       = sw::Duration::fromMilliseconds( 500 );
     sw::RhythmPlaySession shifted;
-    SW_REQUIRE_TRUE( shifted.initialize( _chart, settings, false ) );
+    SW_REQUIRE_TRUE( shifted.initialize( _chart, settings ) );
     // 박 6 은 3 초. 음악 2.5 초에서 오프셋 0.5 초를 빼면 2 초라 1 초 남는다.
     SW_EXPECT_NEAR( 1.0f, shifted.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );
     SW_EXPECT_NEAR( 0.5f, _session.computeNoteY( 6.0f, 2.5f, 1.0f ), 1.0e-4f );

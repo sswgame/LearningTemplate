@@ -31,7 +31,7 @@ namespace sw
 
     bool RhythmGameModeComponent::initializeSession( RhythmPlaySession& outSession ) const
     {
-        return outSession.initialize( *_pChart, _playSettings, isAutoPlayOn() ); // 거절하면 판이 까닭을 남긴다
+        return outSession.initialize( *_pChart, _playSettings ); // 거절하면 판이 까닭을 남긴다
     }
 
     bool RhythmGameModeComponent::startGame()
@@ -134,6 +134,11 @@ namespace sw
             return;
         SW_LOG_ERROR_ID( "Rhythm.ReplayDiverged", "[Rhythm] the input records replay to score %# / max combo %# / %# misses, the played song had %# / %# / %# - the records cannot serve as a replay", replay.getScore(), replay.getMaxCombo(), replay.getMissCount(),
                          _session.getScore(), _session.getMaxCombo(), _session.getMissCount() );
+    }
+
+    void RhythmGameModeComponent::applyAutoPlay( bool bAutoPlay )
+    {
+        _session.setAutoPlay( bAutoPlay );
     }
 
     void RhythmGameModeComponent::updateMatch( GameSeconds frameTime )

@@ -357,6 +357,8 @@ namespace sw
         /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
         [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
         void                          setRacerAI( int32 racer, const KartAIRules& settings );
+        /** @brief 차 @p racer 를 누가 모는지 바꿉니다(@p bAI 면 AI). 경기 중에도 바꿀 수 있고, 같으면 아무것도 하지 않습니다. */
+        void setRacerAIControlled( int32 racer, bool bAI );
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
         void start();
         /**
@@ -391,7 +393,7 @@ namespace sw
 
         /**
          * @brief 차마다 차체, 드리프트 상태, 받아 둔 입력, 랩 기록, 아이템, 진행, 타이머, 순위를 쓰고, 이어서 투사체, 아이템 상자 타이머, 순위 순서, 난수, 고정 걸음, 시간, 단계를 씁니다.
-         *        설정, 트랙, 아이템 카탈로그, 고스트(빌린 기록기)와 차마다의 기본 차 설정, AI 설정, 사람과 AI 의 구분(`addRacer` 와 `setRacerAI` 가 정한 값)은 저장하지 않는다.
+         *        설정, 트랙, 아이템 카탈로그, 고스트(빌린 기록기)와 차마다의 기본 차 설정, AI 설정, 사람과 AI 의 구분(`addRacer` 와 `setRacerAIControlled` 가 정한 값)은 저장하지 않는다.
          *        이벤트는 읽을 때 비운다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 차 수나 상자 수가 다르거나, 모르는 아이템 id 이거나, 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */

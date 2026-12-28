@@ -197,6 +197,27 @@ SW_TEST_CASE_F( RhythmGameModeTest, PlayedSongKeepsInputRecordsThatReplayToTheSa
     _manager.endPlay();
 }
 
+/** @brief [RhythmGameModeTest] 곡 중에 켠 자동 플레이가 남은 노트를 치고 누르던 롱노트를 끝낸다 — 그 누름도 기록에 남아 다시 돌리면 같은 결과다 */
+SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayTurnedOnMidSongPlaysTheRest )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
+    SW_REQUIRE_TRUE( _pGameMode->pressLane( 0 ) ); // 롱노트의 머리는 손으로
+    advance( 1 );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    SW_EXPECT_FALSE( _pGameMode->pressLane( 1 ) );
+    SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.5f ) ); // 레인 1 의 판정 시각(3 초)과 롱노트의 끝(4 초)을 지난다
+    advance( 1 );
+    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getMissed() );
+    SW_EXPECT_EQUAL( 3, _pGameMode->getMaxCombo() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, _pGameMode->getSession().getInputRecords().size() ); // 손의 누름 하나와 자동 누름 하나
+    advance( 60 );
+    _manager.endPlay();
+}
+
 /** @brief [RhythmGameModeTest] 판정 창 · 등급 표를 적지 않은 디렉터 데이터는 읽지 못한다 — 코드 기본 표로 조용히 돌지 않는다 */
 SW_TEST_CASE( RhythmGameModeTest, JudgeDataIsRequired )
 {

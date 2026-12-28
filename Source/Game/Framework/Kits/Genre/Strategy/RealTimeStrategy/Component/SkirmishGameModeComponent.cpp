@@ -67,8 +67,6 @@ namespace sw
         , _pCommanderTree{}
         , _match{}
         , _stepEvents{}
-        , _bAutoPlayChangeReported{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -392,12 +390,6 @@ namespace sw
 
     void SkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        // 자동 플레이는 판을 열 때 한 번 읽는다(누가 사람인지 판에 박힌다) — 판이 열린 뒤 바뀌면 조용히 무시하지 않고 알린다(시나리오는 <Launch> 로 켠다).
-        if ( _bAutoPlayChangeReported == SW_FALSE && isAutoPlayOn() == _match.hasHumanPlayer() )
-        {
-            SW_LOG_ERROR_ID( "SkirmishGameMode.AutoPlayChangedAfterStart", "[Skirmish] autoplay changed after the match opened - it is read once when the match opens (set the game's autoplay variable at launch)" );
-            _bAutoPlayChangeReported = SW_TRUE;
-        }
         stepMatch( frameTime );
         _match.pollEvents( _stepEvents );
         playUnitDiedSound();
@@ -435,6 +427,16 @@ namespace sw
         return bAutoPlay ? uint8{ 0 } : SkirmishMatch::kHumanPlayer0;
     }
 
+    void SkirmishGameModeComponent::applyAutoPlay( bool bAutoPlay )
+    {
+        if ( _match.isReplaying() )
+            return; // 리플레이는 적은 판의 자리 그대로 돈다
+        // 이 화면의 자리만 바꾼다 — 상대가 나간 2 인 대전에서 남은 사람은 1 번일 수 있다.
+        const uint8 localSeat = static_cast<uint8>( 1u << getLocalPlayer() );
+        const uint8 mask      = _match.getHumanMask();
+        _match.setHumanMask( static_cast<uint8>( bAutoPlay ? mask & ~localSeat : mask | localSeat ), _pCommanderTree.get() );
+    }
+
     void SkirmishGameModeComponent::stepMatch( GameSeconds frameTime )
     {
         if ( _speed.isPaused() == false )
@@ -445,12 +447,14 @@ namespace sw
     {
         if ( _match.canReplay() == false || isReplayAllowed() == false )
             return false;
-        vector<SkirmishReplayEntry> entries = _match.takeReplayLog();
+        const uint8                 recordedMask = _match.getHumanMask();
+        vector<SkirmishReplayEntry> entries      = _match.takeReplayLog();
         if ( resetAndStartGame() == false )
         {
             _match.restoreReplayLog( std::move( entries ) ); // 까닭은 남았다. 기록을 잃으면 다음 리플레이가 명령 없이 돈다
             return false;
         }
+        _match.setHumanMask( recordedMask, _pCommanderTree.get() ); // 끝난 판 뒤에 자동 플레이를 바꿨어도 적은 판의 자리로 돈다
         _match.playReplay( std::move( entries ) );
         SW_LOG_INFO_ID( "SkirmishGameMode.ReplayStarted", "[Skirmish] replay started - %# commands", _match.countPendingReplay() );
         return true;

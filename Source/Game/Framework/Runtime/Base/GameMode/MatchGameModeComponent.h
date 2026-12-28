@@ -77,6 +77,11 @@ namespace sw
         /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outValues 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
         virtual void collectExtraResult( vector<MinigameResultValue>& /*outValues*/ ) const {}
 
+        /**
+         * @brief 자동 플레이 여부를 판 객체의 "누가 모는가" 에 적는 자리입니다. 도는 판의 걸음(`updateMatch`) 앞마다 지금 값을 받는다.
+         * @details 판 객체가 조종 주체(사람 · AI)를 들고 있는 디렉터만 덮는다. 판을 열 때 넘긴 값만 쓰면 실행 중에 바꾼 자동 플레이가 닿지 않는다.
+         */
+        virtual void applyAutoPlay( bool /*bAutoPlay*/ ) {}
         /** @brief 도는 판의 걸음입니다. 시간이 흐른 프레임에만(@p deltaTime 0 초과), 판이 끝날 때까지 불립니다(`updateGame` 계약). */
         virtual void updateMatch( GameSeconds frameTime ) = 0;
         /**

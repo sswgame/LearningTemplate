@@ -44,7 +44,7 @@ namespace sw
     {
     }
 
-    bool RhythmPlaySession::initialize( const RhythmChart& chart, const RhythmPlayRules& settings, bool bAutoPlay )
+    bool RhythmPlaySession::initialize( const RhythmChart& chart, const RhythmPlayRules& settings )
     {
         // 목록 필드가 있어 리플렉션 범위(`PROPERTY`)로 선언하지 못한 수치만 손으로 본다. 맞추지 않고 거절한다.
         const bool bLifeValid = settings._maxLife >= 1.0f && 0.0f <= settings._initialLife && settings._initialLife <= settings._maxLife && 0 <= settings._comboBonusCap;
@@ -74,7 +74,7 @@ namespace sw
         _judge.setWindows( windows );
         _pChart            = &chart;
         _settings          = settings;
-        _bAutoPlay         = bAutoPlay ? SW_TRUE : SW_FALSE;
+        _bAutoPlay         = SW_FALSE;
         _life              = _settings._initialLife;
         _score             = 0;
         _accuracyWeightSum = 0.0;
@@ -172,6 +172,7 @@ namespace sw
                 }
                 case RhythmPlaySessionInternal::DueType::AutoPress:
                 {
+                    recordInput( dueLane, dueTime, true );
                     pressInternal( dueLane, dueTime );
                     break;
                 }
@@ -192,13 +193,18 @@ namespace sw
         const bool bInputIgnored = _state != MatchResult::Ongoing || VectorUtil::isValidIndex( _lanes, lane ) == false || _bAutoPlay == SW_TRUE;
         if ( bInputIgnored )
             return false;
+        recordInput( lane, time, bPress );
+        update( time );
+        return _state == MatchResult::Ongoing;
+    }
+
+    void RhythmPlaySession::recordInput( int32 lane, float32 time, bool bPress )
+    {
         RhythmInputRecord record;
         record._time   = time;
         record._lane   = lane;
         record._bPress = bPress ? SW_TRUE : SW_FALSE;
         _inputRecords.push_back( record );
-        update( time );
-        return _state == MatchResult::Ongoing;
     }
 
     void RhythmPlaySession::press( int32 lane, float32 time )

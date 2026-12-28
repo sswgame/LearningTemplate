@@ -62,6 +62,7 @@ namespace sw
     {
         if ( isMatchEnded() == false )
         {
+            applyAutoPlay( isAutoPlayOn() );
             updateMatch( frameTime );
             return;
         }

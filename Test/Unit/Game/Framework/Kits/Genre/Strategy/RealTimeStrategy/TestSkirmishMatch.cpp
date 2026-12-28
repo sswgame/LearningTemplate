@@ -1,11 +1,12 @@
 // SkirmishMatchTest — RTS 교전 한 판의 규칙(nogpu): 지도 데이터(절벽 레이어 · 시작 지점 · 배치)가 판을 정하고, 필수 칸이 빠지거나 놓을 수 없으면 판을 열지 않음,
-// 같은 입력의 두 판(락스텝)이 같은 체크섬을 내고 상태를 쓰고 읽은 판도 같은 체크섬을 냄. 두 쪽 모두 사람이라 컴퓨터 상대(행동 트리)는 돌지 않는다.
+// 같은 입력의 두 판(락스텝)이 같은 체크섬을 내고 상태를 쓰고 읽은 판도 같은 체크섬을 냄. 걸음을 돌리는 판은 두 쪽 모두 사람이라 컴퓨터 상대(행동 트리)는 돌지 않는다.
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
+#include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
@@ -390,6 +391,31 @@ SW_TEST_CASE( SkirmishMatchTest, ReplayReproducesTheMatch )
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( loaded.readState( reading ) );
     SW_EXPECT_FALSE( loaded.canReplay() );
+}
+
+/**
+ * @brief [SkirmishMatchTest] 도는 판에서 사람 자리를 컴퓨터에 넘기면(자동 플레이) 컴퓨터 상대가 서고 되찾으면 사라진다. 중간에 주인이 바뀐 판은 리플레이하지 않는다
+ */
+SW_TEST_CASE( SkirmishMatchTest, SeatsChangeHandsDuringTheMatch )
+{
+    RTSCatalog catalog;
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kSkirmishUnitXML ) );
+    BehaviorTreeAsset tree;
+    SW_REQUIRE_TRUE( tree.loadFromDetachedText( R"(<BehaviorTree><Sequence name="Root"><Action task="rts.gatherIdle" name="GatherIdle"/></Sequence></BehaviorTree>)" ) );
+    SkirmishMatch         match;
+    const SkirmishTestMap map;
+    SW_REQUIRE_TRUE( map.open( match, catalog, kBothHuman, makeSettings() ) );
+    run( match, 10 );
+    SW_EXPECT_TRUE( match.canReplay() );
+
+    match.setHumanMask( SkirmishMatch::kHumanPlayer0, &tree );
+    SW_EXPECT_TRUE( match.findAI( 0 ) == nullptr );
+    SW_EXPECT_TRUE( match.findAI( 1 ) != nullptr );
+    SW_EXPECT_FALSE( match.canReplay() );
+
+    match.setHumanMask( kBothHuman, nullptr );
+    SW_EXPECT_TRUE( match.findAI( 1 ) == nullptr );
+    SW_EXPECT_TRUE( match.isHumanPlayer( 1 ) );
 }
 
 SW_TEST_FILE_END()
