@@ -653,6 +653,66 @@ namespace sw
         SW_LOG_ERROR_ONCE_ID( "RHI.CommandListDropped", "%#: a closed command list was dropped without submitting (%#)", getBackendName(), pReason );
     }
 
+    bool IRHIDevice::queryNativeHandles( RHIBackend expectedBackend, RHINativeHandles& inoutHandles ) const
+    {
+        // 핸들의 뜻은 백엔드마다 다르다 — 호출처가 캐스트할 백엔드가 아니면 한 칸도 쓰지 않는다.
+        if ( getBackendType() != expectedBackend )
+        {
+            SW_LOG_ERROR_ID( "RHI.NativeQueryWrongBackend", "Native handle query rejected: the caller expects RHIBackend %#, the device is %#", static_cast<uint32>( expectedBackend ), getBackendName() );
+            return false;
+        }
+
+        // 판 번호와 크기는 부르는 모듈이 컴파일될 때의 값이다. Engine 의 값과 다르면 두 쪽이 다른 구조체를 보고 있으므로 한 칸도 쓰지 않는다.
+        const bool bSameLayout = ( inoutHandles._version == kRHINativeHandlesVersion ) && ( inoutHandles._byteSize == sizeof( RHINativeHandles ) );
+        if ( bSameLayout == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.NativeHandlesLayoutMismatch", "Native handle query rejected: the caller was built with RHINativeHandles v%# (%# bytes), the engine with v%# (%# bytes) - rebuild that module",
+                             inoutHandles._version, inoutHandles._byteSize, kRHINativeHandlesVersion, static_cast<uint32>( sizeof( RHINativeHandles ) ) );
+            return false;
+        }
+
+        RHINativeHandles handles{};
+        handles._backend = getBackendType();
+        if ( queryNativeHandlesInternal( handles ) == false )
+            return false;
+        inoutHandles = handles;
+        return true;
+    }
+
+    void* IRHIDevice::tryGetNativeTexturePointer( RHIBackend expectedBackend, RHITextureHandle texture ) const
+    {
+        if ( getBackendType() != expectedBackend )
+        {
+            SW_LOG_ERROR_ID( "RHI.NativeQueryWrongBackend", "Native texture query rejected: the caller expects RHIBackend %#, the device is %#", static_cast<uint32>( expectedBackend ), getBackendName() );
+            return nullptr;
+        }
+        return getNativeTexturePointer( texture );
+    }
+
+    bool IRHIDevice::queryNativeHandlesInternal( RHINativeHandles& outHandles ) const
+    {
+        outHandles._pDevice        = getNativeDevice();
+        outHandles._pGraphicsQueue = getNativeCommandQueue();
+        return outHandles._pDevice != nullptr;
+    }
+
+    bool IRHIDevice::withNativeContext( RHIBackend expectedBackend, const RHINativeContextVisitor& visitor ) const
+    {
+        SW_ASSERT( visitor.isBound() );
+        if ( getBackendType() != expectedBackend )
+        {
+            SW_LOG_ERROR_ID( "RHI.NativeQueryWrongBackend", "Native context query rejected: the caller expects RHIBackend %#, the device is %#", static_cast<uint32>( expectedBackend ), getBackendName() );
+            return false;
+        }
+        withNativeContextInternal( visitor );
+        return true;
+    }
+
+    void IRHIDevice::withNativeContextInternal( const RHINativeContextVisitor& visitor ) const
+    {
+        visitor( getNativeContext() );
+    }
+
     void IRHIDevice::refreshGPUMemoryBudget()
     {
         RHIMemoryBudget budget{};

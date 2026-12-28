@@ -492,6 +492,57 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
 }
 
 /**
+ * @brief [RHINativeHandlesTest] `IRHIDevice::queryNativeHandles` 가 다른 판의 `RHINativeHandles` 를 거절하고, 맞는 판에는 백엔드 훅이 채운 값을 준다
+ * @details 에디터(EditorModule)는 RHI 백엔드의 구체 클래스를 모르고 이 POD 하나로 네이티브 핸들을 받는다. 따로 지은 모듈이 다른 판의 구조체를
+ *          보내면 Engine 이 한 칸도 쓰지 않고 거절해야 한다 — 쓰면 다른 레이아웃 위에 핸들을 적어 조용히 깨진다. 판 번호와 크기를 각각 어긋나게 한다.
+ */
+SW_TEST_CASE( RHINativeHandlesTest, QueryRejectsAnotherLayoutAndFillsTheMatchingOne )
+{
+    test::FakeRHIDevice device;
+    int32               nativeDeviceStandIn{ 0 };
+    device._pNativeDevice = &nativeDeviceStandIn;
+
+    SW_EXPECT_LOG( "RHI.NativeHandlesLayoutMismatch" );
+    SW_EXPECT_LOG( "RHI.NativeQueryWrongBackend" );
+
+    RHINativeHandles handles{};
+    SW_EXPECT_TRUE( device.queryNativeHandles( RHIBackend::DirectX12, handles ) );
+    SW_EXPECT_TRUE( handles._pDevice == &nativeDeviceStandIn );
+    SW_EXPECT_TRUE( handles._backend == device.getBackendType() );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    RHINativeHandles otherVersion{};
+    otherVersion._version = kRHINativeHandlesVersion + 1u;
+    RHINativeHandles otherSize{};
+    otherSize._byteSize = static_cast<uint32>( sizeof( RHINativeHandles ) ) - static_cast<uint32>( sizeof( void* ) );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, otherVersion ) );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, otherSize ) );
+    SW_EXPECT_TRUE( otherVersion._pDevice == nullptr );
+    SW_EXPECT_TRUE( otherSize._pDevice == nullptr );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    // 핸들은 백엔드마다 뜻이 다른 `void*` 다 — 호출처가 캐스트할 백엔드가 아니면 판이 맞아도 한 칸도 쓰지 않고, 텍스처 포인터도 주지 않는다.
+    // 컨텍스트 콜백도 같은 종류 확인을 거친다.
+    RHINativeHandles otherBackend{};
+    uint32           contextVisitCount{ 0 };
+    const RHINativeContextVisitor countVisit = SW_DELEGATE_LAMBDA( RHINativeContextVisitor, [&contextVisitCount]( void* /*pContext*/ )
+          { ++contextVisitCount; } );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::Vulkan, otherBackend ) );
+    SW_EXPECT_TRUE( device.tryGetNativeTexturePointer( RHIBackend::DirectX11, RHITextureHandle{ 1 } ) == nullptr );
+    SW_EXPECT_FALSE( device.withNativeContext( RHIBackend::OpenGL, countVisit ) );
+    SW_EXPECT_TRUE( otherBackend._pDevice == nullptr );
+    SW_EXPECT_EQUAL( 0u, contextVisitCount );
+    SW_EXPECT_TRUE( device.withNativeContext( RHIBackend::DirectX12, countVisit ) );
+    SW_EXPECT_EQUAL( 1u, contextVisitCount );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    // 디바이스가 없는 백엔드는 판이 맞아도 false 다.
+    device._pNativeDevice = nullptr;
+    RHINativeHandles noDevice{};
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, noDevice ) );
+}
+
+/**
  * @brief [VulkanAPIVersionTest] 물리 디바이스 선택이 요구 판(셰이더 쿠킹 타깃) 미만의 디바이스를 거른다
  * @details 셰이더는 vulkan1.2 타깃(SPIR-V 1.5)으로 쿠킹한다. 1.1 디바이스는 SPIR-V 1.3 까지만 받으므로 그 디바이스를 고르면 셰이더 모듈 전부가 무효다.
  *          맨 위 변형 비트는 판 비교에 넣지 않는다. 요구 판이 1.2 인 것도 본다 — Android 기기 다수와 dzn 이 1.2 라 올리면 그 기기를 잃는다

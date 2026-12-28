@@ -379,6 +379,10 @@ namespace sw
     protected:
         bool                         waitIdleInternal() override;
         void                         detachCommandRecordingInternal() override;
+        void*                        getNativeDevice() const override { return _device.get(); }
+        void*                        getNativeContext() const override { return _frameEncoder.get(); }
+        void*                        getNativeCommandQueue() const override { return _queue.get(); }
+        void*                        getNativeTexturePointer( RHITextureHandle texture ) const override;
         [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
         void                         beginFrameInternal() override;
         void                         collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;

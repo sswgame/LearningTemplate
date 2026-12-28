@@ -83,7 +83,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 디스플레이 · 프레임버퍼 설정 · 컨텍스트 생성의 순서가 곧 의미라 나누지 않는다.
-    bool GLXPlatformContext::initialize( const RHISwapChainDesc& desc )
+    bool GLXPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
     {
         // GLX 는 X11 창에만 문맥을 건다. Wayland 표면(wl_surface)은 `EGLPlatformContext` 가 맡는다(`IOpenGLPlatformContext::create` 가 고른다) — X11 핸들로 읽지 않고 멈춘다.
         if ( desc._surfaceType != NativeSurfaceType::X11 )
@@ -212,6 +212,9 @@ namespace sw
         _windowHandle   = static_cast<uint64>( win );
         _pRenderContext = context;
         _visualID       = static_cast<uint64>( windowVisualID );
+
+        outHandles._pDeviceContext = _pDisplay;
+        outHandles._pRenderContext = _pRenderContext;
         return true;
     }
 

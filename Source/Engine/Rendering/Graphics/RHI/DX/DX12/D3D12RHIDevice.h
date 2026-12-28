@@ -528,6 +528,28 @@ namespace sw
             uint8                              _bDepth{ SW_FALSE };
         };
 
+    protected:
+        // 네이티브 핸들 getter 는 기반처럼 보호 구역이다 — 바깥은 종류 확인이 든 `IRHIDevice::queryNativeHandles` · `tryGetNativeTexturePointer` 로만 읽는다.
+        /** @brief ID3D12Device 포인터를 반환합니다. */
+        void* getNativeDevice() const override { return _device.Get(); }
+
+        /** @brief ID3D12CommandQueue 포인터를 반환합니다. */
+        void* getNativeCommandQueue() const override { return _commandQueue.Get(); }
+
+        /** @brief 네이티브 텍스처 포인터(ID3D12Resource*)를 반환합니다. */
+        void* getNativeTexturePointer( RHITextureHandle texture ) const override;
+        /**
+         * @brief 지금 기록 중인 ID3D12GraphicsCommandList 포인터(프레임 스트림의 활성 세그먼트)입니다. 밖으로는 `withNativeContext` 로만 나갑니다.
+         * @details 에디터 ImGui 백엔드가 렌더 스레드(present 훅)에서 이 리스트에 직접 드로우를 기록한다. 리스트와 `_pActiveFrameList` 는 렌더 스레드만 쓰므로
+         *          잡을 잠금이 없다. _commandList 는 '첫 세그먼트' 일 뿐이고 커맨드 리스트가 제출될 때마다 닫힌다. 주의: 그것을 그대로 반환하면 닫힌 리스트에
+         *          기록하게 되어 UI 가 통째로 사라진다.
+         */
+        void* getNativeContext() const override
+        {
+            ID3D12GraphicsCommandList* const pList = _pActiveFrameList != nullptr ? _pActiveFrameList : _commandList.Get(); // 밖은 ID3D12GraphicsCommandList* 로 읽는다
+            return pList;
+        }
+
     private:
         /** @brief 쿼리 힙과 읽기 버퍼를 한 번만 만듭니다. */
         void ensureTimestampResources();

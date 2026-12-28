@@ -45,7 +45,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 픽셀 포맷 · 임시 컨텍스트 · 실제 컨텍스트 생성의 순서가 곧 의미라 나누지 않는다.
-    bool WGLPlatformContext::initialize( const RHISwapChainDesc& desc )
+    bool WGLPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
     {
         // WGL 은 Win32 창에만 문맥을 건다 — 핸들이 Win32 표면의 것이 아니면 HWND 로 읽지 않고 오류로 멈춘다.
         void* pWindowHandle{ nullptr };
@@ -146,6 +146,9 @@ namespace sw
 
         _pWindowHandle  = hWnd;
         _pDeviceContext = hDC;
+
+        outHandles._pDeviceContext = _pDeviceContext;
+        outHandles._pRenderContext = _pRenderContext;
         return true;
     }
 

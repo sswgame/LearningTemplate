@@ -1,6 +1,6 @@
 /**
  * @file IRHIDevice.h
- * @brief RHI 디바이스 추상화입니다. 프레임 수명주기, 커맨드 리스트, 능력 조회를 담당합니다.
+ * @brief RHI 디바이스 추상화입니다. 프레임 수명주기, 커맨드 리스트, 능력 조회, 네이티브 핸들을 담당합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -177,10 +177,39 @@ namespace sw
         Buffer,      ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
     };
 
+    /** @brief `RHINativeHandles` 의 버전 번호입니다. 필드, 순서, 의미가 바뀌면 올립니다. */
+    inline constexpr uint32 kRHINativeHandlesVersion = 0;
+
+    /**
+     * @struct RHINativeHandles
+     * @brief 백엔드 위에서 동작하는 외부 라이브러리에 넘길 네이티브 핸들 묶음입니다(읽기 · 진단용).
+     * @details 큐 제출 잠금은 넘기지 않는다. Vulkan 그래픽스 큐 제출은 복사 큐 업로드의 acquire 를 앞에 끼우는 `VulkanRHIDevice::submitToGraphicsQueue` 한 곳만 지나야 하므로
+     *          바깥이 큐에 직접 내는 길을 두지 않는다. 에디터 UI 도 ImGui 렌더러 백엔드 대신 RHI 로 그린다(`editor::ImGuiRenderer`).
+     * @details 모듈 경계(EditorModule, Engine, RHI_*)를 넘는 것은 이 POD 하나뿐이다. 구체 디바이스 클래스의 레이아웃이나 vtable 은 넘지 않는다.
+     *          호출하는 쪽은 자기가 컴파일된 버전 번호(`_version`)와 크기(`_byteSize`)를 기본값 그대로 실어 보낸다.
+     *          `IRHIDevice::queryNativeHandles` 는 이 값이 Engine 의 것과 다르면 채우지 않고 거절한다. 모두 `void*` 라 백엔드 헤더가 필요 없다.
+     *          그 백엔드에 없는 항목은 nullptr 또는 0 이다. 컨텍스트(즉시 컨텍스트 · 프레임 커맨드 리스트)는 담지 않는다 — 잠금 밖으로 나가면 안 되므로
+     *          `IRHIDevice::withNativeContext` 로만 받는다.
+     */
+    struct RHINativeHandles
+    {
+        uint32     _version{ kRHINativeHandlesVersion };    ///< 호출하는 쪽이 컴파일된 버전 번호
+        uint32     _byteSize{ sizeof( RHINativeHandles ) }; ///< 호출하는 쪽이 아는 구조체 크기
+        void*      _pInstance{ nullptr };                   ///< VkInstance(Vulkan)
+        void*      _pPhysicalDevice{ nullptr };             ///< VkPhysicalDevice(Vulkan)
+        void*      _pDevice{ nullptr };                     ///< `getNativeDevice()` 와 같은 값(VkDevice, ID3D12Device, ID3D11Device, GL 표시 장치)
+        void*      _pGraphicsQueue{ nullptr };              ///< `getNativeCommandQueue()` 와 같은 값(VkQueue, ID3D12CommandQueue)
+        void*      _pRenderPass{ nullptr };                 ///< 백버퍼 렌더 패스(VkRenderPass, Vulkan)
+        uint32     _queueFamily{ 0 };                       ///< 그래픽스 큐 패밀리 인덱스(Vulkan)
+        uint32     _minImageCount{ 0 };                     ///< 스왑체인 최소 이미지 수(Vulkan)
+        uint32     _imageCount{ 0 };                        ///< 스왑체인 이미지 수(Vulkan)
+        RHIBackend _backend{ RHIBackend::DirectX12 };       ///< 핸들을 채운 디바이스의 백엔드
+    };
+
     /**
      * @class IRHIDevice
      * @brief DX11, DX12, Vulkan, OpenGL, WebGPU 하드웨어 디바이스의 추상화입니다.
-     * @details 프레임 수명주기(beginFrame/endFrame/resize), 커맨드 리스트 생성과 제출, 능력 조회를
+     * @details 프레임 수명주기(beginFrame/endFrame/resize), 커맨드 리스트 생성과 제출, 능력 조회, 네이티브 핸들을
      *          담당한다. 리소스 생성 · 전송 · bindless 등록도 이 장치의 멤버이고(언리얼 `FDynamicRHI` · Godot `RenderingDevice` 와 같은 자리), 파괴는 `releaseHandle` 이 담당한다.
      *          기록 스트림은 두 가지다. 하나는 디바이스가 소유한 프레임 스트림(`getFrameStreamContext`)이고,
      *          다른 하나는 패스마다 만드는 커맨드 리스트(`createCommandList`)다.
@@ -1090,8 +1119,36 @@ namespace sw
         RHIContractValidator& getContractValidator() { return *_pContractValidator; }
 
         // ------------------------------------------------------------------------------
-        // 3) 표면, VSync, 스왑체인
+        // 3) 네이티브 핸들: 디바이스, 컨텍스트, 스왑체인, 큐
         // ------------------------------------------------------------------------------
+        /**
+         * @brief 이 디바이스가 @p expectedBackend 이면 네이티브 컨텍스트(ID3D11DeviceContext, 프레임 커맨드 리스트, VkCommandBuffer, HGLRC 등)를
+         *        그것을 지키는 잠금 안에서 @p visitor 에 넘기고 true 입니다. 다른 백엔드이면 부르지 않고 false 입니다(`queryNativeHandles` 와 같은 종류 확인).
+         * @details 원 포인터를 돌려주는 getter 는 없다. 포인터는 콜백 안에서만 쓴다. DX11 은 즉시 컨텍스트의 임계 구역을 쥔 채 부른다 — 여러 호출이 다른 스레드의 전송과
+         *          섞이지 않는다. DX12 · Vulkan 의 프레임 커맨드 리스트와 GL 컨텍스트는 렌더 스레드만 쓰므로 잡을 잠금이 없고, 렌더 스레드(present 훅)에서 불러야 한다.
+         *          콜백 밖으로 포인터를 들고 나가야 하는 외부 라이브러리(ImGui 백엔드의 Init)는 그 포인터를 쓰는 호출을 렌더 스레드에서만 한다.
+         *          컨텍스트가 없으면(초기화 전, 프레임 밖) nullptr 을 넘긴다.
+         */
+        [[nodiscard]] bool withNativeContext( RHIBackend expectedBackend, const RHINativeContextVisitor& visitor ) const;
+
+        /**
+         * @brief 이 디바이스가 @p expectedBackend 이면 외부 라이브러리를 초기화할 때 쓸 네이티브 핸들 묶음을 채웁니다.
+         * @details 비가상 함수다. 버전 대조와 종류 확인은 Engine 이 이 한 곳에서 하고, 백엔드는 `queryNativeHandlesInternal` 만 채운다.
+         *          핸들은 백엔드마다 뜻이 다른 `void*` 라서(`_pDevice` 는 `ID3D11Device*` · `ID3D12Device*` · `VkDevice` · GL 표시 장치) 종류를 확인하지 않고
+         *          캐스트하면 다른 백엔드의 값을 읽는다. 그래서 핸들만 꺼내는 길(`getNativeDevice` 등)은 보호 구역에만 두고 바깥은 이 함수로만 읽는다
+         *          — `GenericWindow::tryGetWin32Handle` 의 디바이스판이다. @p expectedBackend 는 호출처가 캐스트할 타입의 백엔드 상수로 적는다(`getBackendType()` 을 넘기지 않는다).
+         * @return `inoutHandles` 의 `_version` 과 `_byteSize` 가 이 엔진의 `kRHINativeHandlesVersion`, `sizeof( RHINativeHandles )` 와 다르면(따로 빌드한 모듈이
+         *         다른 버전의 구조체를 보낸 경우), 백엔드가 @p expectedBackend 가 아니면, 백엔드가 디바이스를 내놓지 못하면 아무것도 쓰지 않고 false 다.
+         */
+        [[nodiscard]] bool queryNativeHandles( RHIBackend expectedBackend, RHINativeHandles& inoutHandles ) const;
+
+        /**
+         * @brief 이 디바이스가 @p expectedBackend 이면 네이티브 텍스처를 포인터 형태로 반환합니다. 다른 백엔드이거나 없는 핸들이면 nullptr 입니다.
+         * @details D3D12 는 `ID3D12Resource*`, D3D11 은 `ID3D11Texture2D*`, Vulkan 은 이미지 뷰, OpenGL 은 텍스처 이름(GLuint)을 포인터 폭으로 넓힌 값이다.
+         *          뜻이 백엔드마다 달라 종류 확인과 값 조회를 이 함수 한 곳에 모은다(`queryNativeHandles` 와 같은 모양). 반환값을 버리면 안 되고, nullptr 이면 호출처가 그 텍스처를 건너뛴다.
+         */
+        [[nodiscard]] void* tryGetNativeTexturePointer( RHIBackend expectedBackend, RHITextureHandle texture ) const;
+
         /** @brief 스왑체인을 만들 표면을 저장합니다. `initialize` 가 핸들과 크기를 여기서 읽습니다. */
         void setRenderSurface( IRenderSurface* pSurface ) { _pSurface = pSurface; }
         /**
@@ -1363,6 +1420,35 @@ namespace sw
          * @details 리스트는 디바이스보다 오래 살 수 있다(렌더 그래프가 프레임을 넘겨 보관한다). 분리하지 않으면 그쪽 소멸자가 이미 종료된 디바이스에 자원을 반납하려 한다.
          */
         virtual void detachCommandRecordingInternal() = 0;
+        /**
+         * @brief 백엔드가 자기 네이티브 핸들을 채웁니다. 버전 대조는 이미 끝났고 `outHandles` 는 기본값(`_backend` 만 채운 상태)입니다.
+         * @details 기본 구현은 `getNativeDevice`, `getNativeCommandQueue` 두 항목을 채우고, 디바이스가 없으면 false 를 반환한다.
+         *          더 내놓을 것이 있는 백엔드(Vulkan 의 인스턴스, 물리 디바이스, 큐 패밀리, 렌더 패스)가 재정의한다.
+         */
+        [[nodiscard]] virtual bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const;
+
+        /**
+         * @brief 네이티브 디바이스 포인터(ID3D12Device, VkDevice 등)를 반환합니다. 뜻은 `getBackendType` 이 정한다.
+         * @details 보호 구역이다 — 바깥에서 백엔드 타입으로 캐스트할 수 있으면 종류를 확인하지 않은 호출이 다시 생긴다. 바깥은 `queryNativeHandles` 를 쓴다.
+         */
+        virtual void* getNativeDevice() const = 0;
+
+        /** @brief 백엔드 안에서만 쓰는 네이티브 컨텍스트(ID3D11DeviceContext, HGLRC, 현재 커맨드 리스트 · 버퍼 등)입니다. 밖으로는 `withNativeContext` 로만 나갑니다. */
+        virtual void* getNativeContext() const = 0;
+
+        /** @brief 네이티브 커맨드 큐 포인터를 반환합니다. 보호 구역이다(`getNativeDevice` 와 같은 이유). */
+        virtual void* getNativeCommandQueue() const = 0;
+
+        /**
+         * @brief 네이티브 텍스처를 포인터 형태로 반환합니다. 없는 핸들이면 nullptr 입니다. 보호 구역이다 — 바깥은 `tryGetNativeTexturePointer` 를 쓴다.
+         * @note 에디터 MODULE 이 RHI_* 디바이스 MODULE 의 구체 타입에 링크하지 않도록 가상 함수로 둡니다.
+         */
+        virtual void* getNativeTexturePointer( RHITextureHandle texture ) const = 0;
+        /**
+         * @brief `withNativeContext` 의 백엔드 훅입니다. 기본 구현은 잠글 것이 없는 컨텍스트(렌더 스레드 전용)를 `getNativeContext` 로 꺼내 넘깁니다.
+         * @details 다른 스레드와 같은 컨텍스트를 나눠 쓰는 백엔드(DX11 즉시 컨텍스트)는 재정의해 그 잠금 안에서 부른다.
+         */
+        virtual void withNativeContextInternal( const RHINativeContextVisitor& visitor ) const;
         /**
          * @brief 백엔드가 드라이버의 GPU 메모리 사용량과 예산을 채웁니다. `outBudget` 은 모든 항목이 "모름" 인 기본값으로 전달됩니다.
          * @details 물을 수 없으면(API 나 확장이 없음) false 를 반환한다. 아는 항목만 플래그를 켜고, 모르는 항목은 임의로 채우지 않는다.

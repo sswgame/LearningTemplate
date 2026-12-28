@@ -1,6 +1,6 @@
 /**
  * @file RHIFrameCompletion.h
- * @brief 장치가 부르는 콜백 별칭(GPU 해제 · 프레임 완료 통지)과 완료 결과입니다.
+ * @brief 장치가 부르는 콜백 별칭(GPU 해제 · 프레임 완료 통지 · 네이티브 문맥)과 완료 결과입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -27,4 +27,6 @@ namespace sw
     };
     /** @brief GPU 가 그 프레임을 끝냈는지(또는 포기했는지) 알리는 콜백입니다(`IRHIDevice::enqueueFrameCompletion`). */
     using RHIFrameCompletionDelegate = Delegate<void( RHIFrameCompletion )>;
+    /** @brief 네이티브 컨텍스트를 그것을 지키는 잠금 안에서 받는 콜백입니다(`IRHIDevice::withNativeContext`). 인자는 콜백 안에서만 씁니다. */
+    using RHINativeContextVisitor = Delegate<void( void* pContext )>;
 } // namespace sw

@@ -21,7 +21,7 @@ namespace sw
         EGLPlatformContext();
         ~EGLPlatformContext() override;
 
-        [[nodiscard]] bool initialize( const RHISwapChainDesc& desc ) override;
+        [[nodiscard]] bool initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles ) override;
         void               destroy() override;
 
         bool makeCurrent() override;

@@ -87,9 +87,10 @@ namespace sw
          */
         Microsoft::WRL::ComPtr<ID3D11Buffer> _rootConstantCbs[RHIRecordingBindings::kBindPointCount];
 
-        RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 }; ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
-        RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };  ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
-        RHINativeGeometryShadow _geometry;                    ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
+        RHIPipelineStateHandle  _boundNativeGraphicsPSO{ 0 };  ///< 네이티브에 셰이더 · 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+        RHIPipelineStateHandle  _boundNativeComputePSO{ 0 };   ///< 네이티브에 셰이더를 건 컴퓨트 PSO(0 이면 모름)
+        RHINativeGeometryShadow _geometry;                     ///< 네이티브에 건 정점 · 인덱스 버퍼(상태가 지워지는 자리에서 `invalidate`)
+        uint32                  _nativeContextSerialSeen{ 0 }; ///< 즉시 컨텍스트 상태가 마지막으로 본 `D3D11RHIDevice::_nativeContextSerial`(바깥 코드가 컨텍스트를 만지면 다시 건다)
         /**
          * @brief CS UAV 슬롯마다 지금 바인딩되어 있는 버퍼입니다(0이면 없음).
          * @details D3D11 은 같은 리소스를 출력(UAV)과 입력(SRV)에 동시에 바인딩할 수 없다. UAV 를 해제하지 않으면
@@ -360,6 +361,21 @@ namespace sw
             uint8                                   _bDepth{ SW_FALSE };
         };
 
+    protected:
+        // 네이티브 핸들 getter 는 기반처럼 보호 구역이다 — 바깥은 종류 확인이 든 `IRHIDevice::queryNativeHandles` · `tryGetNativeTexturePointer` 로만 읽는다.
+        /** @brief ID3D11Device 포인터를 반환합니다. */
+        void* getNativeDevice() const override { return _device.Get(); }
+
+        /** @brief D3D11 은 커맨드 큐 객체가 없어 nullptr 을 반환합니다. */
+        void* getNativeCommandQueue() const override { return nullptr; }
+
+        /** @brief 네이티브 텍스처 포인터(ID3D11Texture2D*)를 반환합니다. */
+        void* getNativeTexturePointer( RHITextureHandle texture ) const override;
+        /** @brief 즉시 컨텍스트의 임계 구역을 쥔 채 @p visitor 를 부릅니다. 그 안의 여러 호출은 다른 스레드의 전송 · 폴링 묶음과 섞이지 않습니다. */
+        void withNativeContextInternal( const RHINativeContextVisitor& visitor ) const override;
+        /** @brief 프레임 스트림과 같은 포인터(호출마다 런타임 보호)입니다. `withNativeContextInternal` 을 재정의하므로 밖으로 나가지 않습니다. */
+        void* getNativeContext() const override { return _immediateContext.getPerCallProtectedContext(); }
+
     private:
         /** @brief 쿼리 묶음을 한 번만 만듭니다. 만들지 못하면 이 백엔드는 타임스탬프를 보고하지 않습니다. */
         void ensureTimestampResources();
@@ -560,6 +576,8 @@ namespace sw
         uint8         _bTimestampFrameOpen;
         /// @brief 드라이버가 커맨드 리스트를 네이티브로 지원하면 SW_TRUE 입니다. 병렬 기록 능력을 판단하는 근거입니다.
         uint8 _bDriverCommandLists;
+        /// @brief 바깥 코드(`withNativeContext` — 에디터 등)가 즉시 컨텍스트를 받은 횟수입니다. 즉시 컨텍스트의 상수 버퍼 그림자가 이 값이 바뀌면 버린다(어느 스레드든 부른다).
+        mutable atomic<uint32> _nativeContextSerial{ 0 };
         /// @brief 즉시 컨텍스트의 D3D11.1 인터페이스입니다(구간 부분 갱신 `UpdateSubresource1`). 초기화가 한 번 받고, 쓰는 쪽은 `_immediateContext.lock()` 을 쥔다.
         Microsoft::WRL::ComPtr<ID3D11DeviceContext1> _immediateContext1;
         /// @brief 셰이더 상수 하나(float4)의 바이트입니다. `*SetConstantBuffers1` 의 첫 상수 · 상수 수와 부분 갱신 상자의 단위다.
