@@ -69,10 +69,11 @@ namespace sw
     void LiveOpsLogic::initialize( const LiveOpsDependencies& dependencies )
     {
         SW_ASSERT( dependencies._pStore != nullptr );
+        SW_ASSERT( dependencies._eventReloadPeriod > Duration::zero() && dependencies._eventStartGrace > Duration::zero() ); // 설정 읽기가 범위(PROPERTY)를 지켰다. 코드로 만든 값이 틀리면 조립 실수다
         _dependencies = dependencies;
         _store.linkStore( dependencies._pStore );
-        _reloadJob.setPeriod( LiveOpsBus::kReloadPeriod );      // 첫 틱에 한 번 읽는다
-        _lastOpenHash = collectStarts( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다(이벤트 목록이 비어 시작 쌓기도 없다)
+        _reloadJob.setPeriod( dependencies._eventReloadPeriod ); // 첫 틱에 한 번 읽는다
+        _lastOpenHash = collectStarts( UnixMilliseconds{ 0 } );  // 빈 상태는 알리지 않는다(이벤트 목록이 비어 시작 쌓기도 없다)
     }
 
     void LiveOpsLogic::shutdown()
@@ -153,7 +154,7 @@ namespace sw
                 const auto isSameSpan = [eventKey, windowEnd]( const OpenEventSpan& window )
                 { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
                 const bool bKnown      = ContainerUtil::containsIf( _openEventSpans, isSameSpan );
-                const bool bJustOpened = now - windowStart <= LiveOpsPushConstant::kStartGrace;
+                const bool bJustOpened = now - windowStart <= _dependencies._eventStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
                 PushNotificationMessage message;

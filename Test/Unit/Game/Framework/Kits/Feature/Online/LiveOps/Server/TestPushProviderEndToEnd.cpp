@@ -568,8 +568,8 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     constexpr const utf8* kServerJSON    = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
-        StringBuilder<constant::buffer::kMax1024> resultBuilder;
-        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoff": 1000, "_pushAccountBurst": 6, "_pushAccountRefillInterval": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
+        StringBuilder<constant::buffer::kMax2048> resultBuilder; // 경로 두 개가 붙는다. 잘리면 JSON 이 깨진다
+        resultBuilder.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_kitMap": { "liveops": { "_pushMaxDevicePerAccount": 10, "_pushMaxRetry": 5, "_pushFirstBackoff": 1000, "_eventReloadPeriod": 30000, "_eventStartGrace": 600000, "_pushAccountBurst": 6, "_pushAccountRefillInterval": 600000, "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 }, "_pushProvidersFile": "%#"%# } } })", providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );
     };
     const UnixMilliseconds now = WallClock::nowUnixMilliseconds();

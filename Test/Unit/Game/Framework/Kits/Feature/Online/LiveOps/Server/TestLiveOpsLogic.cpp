@@ -23,6 +23,8 @@ namespace
     constexpr UnixMilliseconds kEnd    = kStart + Duration::fromMilliseconds( 3600000 );
     constexpr AccountID        kGM     = 7;
     constexpr AccountID        kPlayer = 11;
+    constexpr Duration         kReloadPeriod = Duration::fromSeconds( 20 ); ///< 서버 설정 `_eventReloadPeriod`. 로직이 받은 값을 쓰는지 보려고 운영 값(30 초)과 다르게 둔다
+    constexpr Duration         kStartGrace   = Duration::fromSeconds( 90 ); ///< 서버 설정 `_eventStartGrace`. 운영 값(600 초)과 다르게 둔다
 
     constexpr const utf8* kRevisionField = "_revision"; ///< `LiveOpsClient::_revision` 의 `PROPERTY( Transient )` 칸
 
@@ -55,8 +57,10 @@ namespace
             , _service{}
         {
             LiveOpsDependencies dependencies;
-            dependencies._pStore        = &_store;
-            dependencies._pRemoteConfig = bConfig ? &_config : nullptr;
+            dependencies._pStore            = &_store;
+            dependencies._pRemoteConfig     = bConfig ? &_config : nullptr;
+            dependencies._eventReloadPeriod = kReloadPeriod;
+            dependencies._eventStartGrace   = kStartGrace;
             _service.initialize( dependencies );
         }
 
@@ -188,9 +192,34 @@ SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
 
     fixture._database.armFault( ServiceStoreFault::RejectRead );
-    fixture.update( kStart + LiveOpsBus::kReloadPeriod );
+    fixture.update( kStart + kReloadPeriod );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
     SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
+}
+
+/** @brief [LiveOpsLogicTest] 다른 서버가 쓴 정의를 버스가 놓쳐도 설정이 준 주기(`_eventReloadPeriod`)가 지나면 읽는다. 그 전에는 읽지 않는다 */
+SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
+{
+    LiveOpsFixture fixture;
+    fixture.update( kStart );
+
+    LiveOpsDependencies dependencies;
+    dependencies._pStore            = &fixture._store;
+    dependencies._eventReloadPeriod = kReloadPeriod;
+    dependencies._eventStartGrace   = kStartGrace;
+    LiveOpsLogic otherServer; // 버스 없이 같은 저장소에 쓴다
+    otherServer.initialize( dependencies );
+    otherServer.setEvent( LiveOpsTestUtil::makeEvent(), makeGM(), "memo", kStart, 5 );
+    fixture.poll();
+    vector<LiveOpsCompletion> completions;
+    otherServer.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 1 ), completions.size() );
+    SW_EXPECT_TRUE( completions[0]._result == LiveOpsResult::Ok );
+
+    fixture.update( kStart + kReloadPeriod - Duration::fromMilliseconds( 1 ) );
+    SW_EXPECT_TRUE( fixture.active( "kr", kStart ).empty() );
+    fixture.update( kStart + kReloadPeriod );
+    SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
 }
 
 /** @brief [LiveOpsLogicTest] 바뀜 알림: 정의가 바뀌거나 창이 열리고 닫힐 때만 한 번 켜진다 — 다시 읽기만으로는 켜지지 않는다 */
@@ -207,7 +236,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
     fixture.update( kStart );
     SW_EXPECT_TRUE( fixture._service.takeStateChange() );
     SW_EXPECT_FALSE( fixture._service.takeStateChange() );
-    fixture.update( kStart + LiveOpsBus::kReloadPeriod );
+    fixture.update( kStart + kReloadPeriod );
     SW_EXPECT_FALSE( fixture._service.takeStateChange() );
 
     fixture.update( kEnd );
@@ -252,10 +281,16 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.setEvent( withPush ) == LiveOpsResult::Ok );
-    late.update( kStart + LiveOpsPushConstant::kStartGrace + Duration::fromMilliseconds( 1 ) );
+    late.update( kStart + kStartGrace + Duration::fromMilliseconds( 1 ) );
     starts.clear();
     late._service.takeStartedEvents( starts );
     SW_EXPECT_TRUE( starts.empty() );
+
+    LiveOpsFixture inGrace;
+    SW_EXPECT_TRUE( inGrace.setEvent( withPush ) == LiveOpsResult::Ok );
+    inGrace.update( kStart + kStartGrace );
+    inGrace._service.takeStartedEvents( starts );
+    SW_EXPECT_EQUAL( size_t( 1 ), starts.size() ); // 설정이 준 유예의 끝까지는 알린다
 }
 
 /** @brief [LiveOpsLogicTest] 대상: 지역이 다르면 보이지 않고, 클라이언트에게 숨긴 이벤트는 서버 쪽 조회에서만 보인다 */

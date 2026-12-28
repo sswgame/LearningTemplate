@@ -54,6 +54,8 @@ namespace
         policy._auditMinuteOfDay     = 270;
         policy._receiptRedeemLimit   = 1000; // 한 픽스처가 같은 계정으로 여러 번 지급한다. 창 한도는 `RedeemWindowIsPerAccount` 가 좁혀 본다
         policy._receiptRedeemSpan    = Duration::fromMilliseconds( 60000 );
+        policy._maxPendingReceiptPerAccount = 4;
+        policy._maxPendingReceiptCount      = 256;
         return policy;
     }
 
@@ -422,6 +424,7 @@ namespace
         EconomyService           _service;
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
+        Duration                 _lastRetryAfter;    ///< 마지막 `call` 의 답이 실은 기다릴 시간이다. 없으면 0
 
         explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashSettings& stash = EconomyStashSettings{},
                                         const EconomyMarketSettings& market = EconomyMarketSettings{} )
@@ -435,6 +438,7 @@ namespace
             , _service{ _metricRegistry }
             , _sink{}
             , _lastServiceResult{}
+            , _lastRetryAfter{}
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             _scheduler.initialize( _store, 1 );
@@ -480,6 +484,7 @@ namespace
             const OnlineResult<EconomyCallReply> result = _sink._replies.empty() ? OnlineResult<EconomyCallReply>{} : _sink._replies.back();
             _sink._replies.clear();
             _lastServiceResult = EconomyReplySink::toResult( result );
+            _lastRetryAfter    = OnlineError::readRetryAfter( result._errorDetail.data(), static_cast<int32>( result._errorDetail.size() ) );
             return result._reply;
         }
 
@@ -1814,19 +1819,23 @@ SW_TEST_CASE( EconomyReceiptsTest, ValidationFloodIsBusyPerAccount )
     ReceiptValidatorRegistry registry;
     SW_REQUIRE_TRUE( registry.registerValidator( &store ) );
     uint64 ticket = 0;
-    for ( int32 index = 0; index < ReceiptValidatorRegistry::kMaxPendingPerAccount; ++index )
+    SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Busy ); // 상한을 받지 않은 레지스트리는 맡지 않는다
+    constexpr int32 kMaxPerAccount = 3;
+    registry.setPendingLimits( kMaxPerAccount, kMaxPerAccount + 1 );
+    for ( int32 index = 0; index < kMaxPerAccount; ++index )
     {
         SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
     }
     SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Busy );
     SW_EXPECT_EQUAL( uint64( 0 ), ticket );
     SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 8, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
+    SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 9, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Busy ); // 서버 전체 상한이다
     SW_EXPECT_TRUE( registry.submitValidation( "nope", "r", 9, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::UnknownStore );
 
     store.answerAll();
     vector<ReceiptValidationResult> results;
     registry.pollCompletions( results );
-    SW_EXPECT_EQUAL( size_t( ReceiptValidatorRegistry::kMaxPendingPerAccount + 1 ), results.size() );
+    SW_EXPECT_EQUAL( size_t( kMaxPerAccount + 1 ), results.size() );
     SW_EXPECT_TRUE( registry.submitValidation( "hold", "r", 7, UnixMilliseconds{}, ticket ) == ReceiptSubmitStatus::Submitted );
 }
 
@@ -1884,6 +1893,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx2|ok" )._result == EconomyResult::Ok );
     (void)fixture.redeem( kBuyer, "fake|com.x.gem100|tx3|ok" );
     SW_EXPECT_TRUE( fixture._lastServiceResult.hasError( OnlineError::kRateLimited ) );
+    SW_EXPECT_TRUE( fixture._lastRetryAfter == makeEconomyPolicy()._receiptRedeemSpan ); // 같은 프로세스 호출도 원격과 같은 몸을 받는다
     SW_EXPECT_TRUE( fixture.redeem( kOther, "fake|com.x.gem100|tx3|ok" )._result == EconomyResult::Ok ); // kBuyer 의 셋째 요청은 tx3 를 쓰지 않았다
     SW_EXPECT_EQUAL( 1, countRedeemDeniedOf( fixture._data._database, kBuyer ) );
     SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( fixture._data._database, kOther ) );

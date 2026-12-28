@@ -67,8 +67,6 @@ namespace sw
     UserContentService::UserContentService()
         : _config{}
         , _pDirectory{ nullptr }
-        , _rateWindow{}
-        , _windowCallSet{}
     {
     }
 
@@ -109,21 +107,10 @@ namespace sw
         return true;
     }
 
-    void UserContentService::attachCache( CacheStoreRouter& router )
-    {
-        _rateWindow.initialize( router );
-    }
-
     void UserContentService::shutdown()
     {
-        // 창 셈의 답은 라우터의 `poll` 만 가져오므로 기다리지 않는다. 창을 떼면 그 답은 오지 않으니 기다리던 호출을 여기서 끝낸다.
-        _rateWindow.shutdown();
-        const unordered_set<uint64> waitingSet = std::move( _windowCallSet );
-        _windowCallSet.clear();
-        for ( const uint64 callID : waitingSet )
-        {
-            (void)failCall( callID, OnlineError::kUnavailable );
-        }
+        detachCallWindow( [this]( uint64 callID )
+        { (void)failCall( callID, OnlineError::kUnavailable ); } );
         _store.flushUntilIdle( [this]
         { return isIdle(); } );
         _calls.abandonAll();
@@ -219,11 +206,9 @@ namespace sw
             input._uniqueID                   = SecureRandom::nextUint64();
             const SharedWindowLimit limit     = kIsUpload ? _config.getUploadLimit() : _config.getReportLimit();
             const string            windowKey = kIsUpload ? UserContentUploadWindowKey{ context._accountID }.str() : UserContentReportWindowKey{ context._accountID }.str();
-            _windowCallSet.insert( call._callID );
             // 요청은 사본으로 쥔다(답이 올 때 본문은 이미 없다). 참조를 그대로 잡으면 const 사본이 되어 저장 일로 옮기지 못한다
-            _rateWindow.record( windowKey, limit, [this, call, input, request = typename TMethod::Request( request )]( const SharedWindowDecision& decision ) mutable
+            recordCallWindow( call._callID, windowKey, limit, [this, call, input, request = typename TMethod::Request( request )]( const SharedWindowDecision& decision ) mutable
             {
-                _windowCallSet.erase( call._callID );
                 if ( decision.isAllowed() )
                 {
                     submitCall<TMethod>( call, input, std::move( request ) );

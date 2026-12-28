@@ -1,9 +1,11 @@
 // PartyLobbyLogicTest — 파티 · 로비(메모리 캐시): 파티 만들기 · 초대 · 초대 한도(서버 전체 창, 캐시가 세지 못하면 거절) · 막힌 보낸 사람의 초대 · 수락 · 정원 · 떠나기 · 파티장 넘어감 · 내보내기 · 깨진 티켓, 로비 만들기 · 목록 · 참가 · 팀 나눔 · 준비 · 시작 · 다시 열기,
-// 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. MatchmakingServiceTest — 서비스의 재접속 유예. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 다른 로비로 옮기면 앞 로비에서 빠지는 것, 계정이 떠날 때. MatchmakingServiceTest — 서비스의 재접속 유예와 초대 한도 거절의 응답 몸. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingClient.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
@@ -17,6 +19,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestPartyLobbyLogic )
 
@@ -45,6 +48,60 @@ namespace
             ++_count;
             _result = result;
             _party  = party;
+        }
+    };
+
+    /** @brief 앨리스와 밥이 접속한 서버의 매칭 서비스입니다(앨리스가 부른다). 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
+    struct MatchmakingWireFixture
+    {
+        PartyLobbyLogic         _partyLobby{};
+        MatchQueueLogic         _queue{}; ///< 줄은 쓰지 않는다. 시작하지 않은 큐의 틱은 아무 일도 하지 않는다
+        MatchmakingService      _service{};
+        test::OnlineTestFixture _rig{ false };
+        MatchmakingClient       _aliceClient{};
+        MatchmakingClient       _bobClient{};
+
+        explicit MatchmakingWireFixture( const PartyLobbySettings& policy )
+        {
+            _service.initialize( &_partyLobby, &_queue, nullptr, nullptr, Duration::zero(), _rig._server._metricRegistry );
+            SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
+            _rig._server.start();
+            SW_EXPECT_TRUE( _partyLobby.initialize( &_rig._server._host.getCacheRouter(), &_rig._server._store, 1, policy, test::MatchmakingTestPolicy::kMaxPartySize ) ); // 호스트가 선 뒤에야 라우터가 돈다
+            const int32 aliceIndex = _rig._clients.connect( _rig._server._port, { &_aliceClient } );
+            const int32 bobIndex   = _rig._clients.connect( _rig._server._port, { &_bobClient } );
+            _aliceClient.initialize( &_rig._clients.getClient( aliceIndex ) );
+            _bobClient.initialize( &_rig._clients.getClient( bobIndex ) );
+            update();
+            _rig._clients.login( aliceIndex, kAlice );
+            _rig._clients.login( bobIndex, kBob );
+            update();
+        }
+
+        ~MatchmakingWireFixture()
+        {
+            _service.shutdown();
+            _partyLobby.shutdown();
+        }
+
+        void update() { test::OnlineTestUtil::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ kNow } ); }
+
+        template <typename TMethod>
+        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request )
+        {
+            using Result    = OnlineResult<typename TMethod::Reply>;
+            Result result   = {};
+            bool   bReplied = false;
+            (void)_aliceClient.call<TMethod>( request, OnlineReplyDelegate<TMethod>{ [&result, &bReplied]( const Result& reply )
+            {
+                result   = reply;
+                bReplied = true;
+            } } );
+            for ( int32 round = 0; round < 4 && bReplied == false; ++round )
+            {
+                update(); // 창 셈과 기록 바꾸기마다 캐시 왕복이 든다
+            }
+            SW_EXPECT_TRUE( bReplied );
+            return result;
         }
     };
 
@@ -825,6 +882,30 @@ SW_TEST_CASE( MatchmakingServiceTest, GraceEndsPerAccount )
     SW_EXPECT_EQUAL( size_t( 1 ), tickAndCountMembers( kNow + kGrace + Duration::fromSeconds( 30 ) ) );
     SW_EXPECT_TRUE( fixture.find( kCarol )._result == MatchmakingResult::NotInParty );
     service.shutdown();
+}
+
+/** @brief [MatchmakingServiceTest] 초대 한도를 넘은 요청은 넘은 창(받는 계정 · 보낸 계정)의 기다릴 시간을 응답 몸에 싣고 kRateLimited 다 */
+SW_TEST_CASE( MatchmakingServiceTest, InviteLimitCarriesTheRetryTime )
+{
+    const auto expectRetryTime = []( const PartyLobbySettings& policy, const SharedWindowLimit& exceeded )
+    {
+        MatchmakingWireFixture fixture{ policy };
+        SW_REQUIRE_TRUE( fixture.call<MatchmakingMethod::PartyCreate>( OnlineNoBody{} ).isOk() );
+        MatchmakingIDRequest invite;
+        invite._id = kBob;
+        for ( int32 index = 0; index < exceeded._limit; ++index )
+        {
+            SW_EXPECT_EQUAL( OnlineError::kOk, fixture.call<MatchmakingMethod::PartyInvite>( invite )._errorCode );
+        }
+        const auto limited = fixture.call<MatchmakingMethod::PartyInvite>( invite );
+        SW_EXPECT_EQUAL( OnlineError::kRateLimited, limited._errorCode );
+        SW_EXPECT_TRUE( OnlineError::readRetryAfter( limited._errorDetail.data(), static_cast<int32>( limited._errorDetail.size() ) ) == exceeded._window );
+    };
+    PartyLobbySettings policy = test::MatchmakingTestPolicy::makePartyLobby();
+    SW_EXPECT_TRUE( policy.getInviteReceivedLimit()._limit < policy.getInviteSentLimit()._limit );
+    expectRetryTime( policy, policy.getInviteReceivedLimit() );
+    policy._inviteReceivedBurst = policy._inviteSentBurst * 4; // 보낸 창이 먼저 찬다
+    expectRetryTime( policy, policy.getInviteSentLimit() );
 }
 
 SW_TEST_FILE_END()

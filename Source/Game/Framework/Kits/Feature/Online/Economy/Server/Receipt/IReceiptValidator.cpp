@@ -12,7 +12,16 @@ namespace sw
         : _validators{}
         , _pendingList{}
         , _ticketAllocator{}
+        , _maxPendingPerAccount{ 0 }
+        , _maxPendingCount{ 0 }
     {
+    }
+
+    void ReceiptValidatorRegistry::setPendingLimits( int32 maxPendingPerAccount, int32 maxPendingCount )
+    {
+        SW_ASSERT( maxPendingPerAccount > 0 && maxPendingCount > 0 ); // 설정 읽기가 범위(PROPERTY)를 지켰다. 코드로 만든 값이 틀리면 조립 실수다
+        _maxPendingPerAccount = maxPendingPerAccount;
+        _maxPendingCount      = maxPendingCount;
     }
 
     bool ReceiptValidatorRegistry::registerValidator( IReceiptValidator* pValidator )
@@ -58,7 +67,7 @@ namespace sw
         if ( pValidator == nullptr )
             return ReceiptSubmitStatus::UnknownStore;
         const int32 accountPending = VectorUtil::countBy<&PendingTicket::_accountID>( _pendingList, accountID );
-        if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _pendingList.size() ) >= kMaxPending )
+        if ( accountPending >= _maxPendingPerAccount || static_cast<int32>( _pendingList.size() ) >= _maxPendingCount )
             return ReceiptSubmitStatus::Busy;
         ReceiptValidationRequest request;
         request._storeName = string( storeName );
