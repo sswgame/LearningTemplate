@@ -113,7 +113,7 @@ namespace sw
         int32           _frameNumber{ 0 };
         vector<float32> _values; ///< 배치 표의 채널 순서
 
-        // 패킷 해석입니다(파일 머리말의 형식). */
+        // 패킷 해석입니다(파일 머리말의 형식).
         /**
          * @brief @p pData(@p size 바이트)를 @p layout 대로 푼 프레임입니다. 판 번호 · 채널 수가 다르거나 길이가 모자라거나 남으면 그 까닭(`InvalidArgument`)입니다.
          */

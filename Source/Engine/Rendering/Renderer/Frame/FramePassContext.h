@@ -26,13 +26,6 @@ namespace sw
     class RHIRenderPassBeginInfo;
     class ShaderBindingLayout;
 
-    /**
-     * @brief 패스 하나를 기록하는 동안 쓰는 로컬 상태입니다.
-     * @details 병렬 기록에서는 패스마다 하나씩 존재한다. 주의: 이 값들을 FrameRenderer 멤버로 두고
-     *          저장하고 복원하면 "한 번에 한 패스만 돈다" 는 전제가 생기고, 병렬 기록에서 패스끼리 값을 덮어쓴다.
-     *          상수 버퍼도 패스마다 따로 있어야 한다. 하나를 공유하면 기록은 지연되고
-     *          버퍼 쓰기는 즉시 일어나므로, replay 시점에는 마지막으로 쓴 값만 남는다.
-     */
     /** @brief 그림자 패스가 그릴 배치를 정적 여부(`GPUMeshBatch::_bStaticShadowCaster`)로 거르는 방식입니다. 그림자 캐시가 쓴다(`FrameRecorder::drawLocalShadowTiles`). */
     ENUM()
     enum class ShadowCasterFilter : uint8
@@ -77,6 +70,13 @@ namespace sw
                    "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
     static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
 
+    /**
+     * @brief 패스 하나를 기록하는 동안 쓰는 로컬 상태입니다.
+     * @details 병렬 기록에서는 패스마다 하나씩 존재한다. 주의: 이 값들을 FrameRenderer 멤버로 두고
+     *          저장하고 복원하면 "한 번에 한 패스만 돈다" 는 전제가 생기고, 병렬 기록에서 패스끼리 값을 덮어쓴다.
+     *          상수 버퍼도 패스마다 따로 있어야 한다. 하나를 공유하면 기록은 지연되고
+     *          버퍼 쓰기는 즉시 일어나므로, replay 시점에는 마지막으로 쓴 값만 남는다.
+     */
     struct FramePassContext
     {
         /**

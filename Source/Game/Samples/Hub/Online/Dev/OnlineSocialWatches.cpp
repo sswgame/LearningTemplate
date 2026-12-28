@@ -389,29 +389,12 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.lobby: sent" );
             }
 
-            [[nodiscard]] static bool tryGetLobbyMemberCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                { return flow.getLobby()._members.size(); } );
-            }
+            static size_t countLobbyMembers( const HubOnlineFlow& flow ) { return flow.getLobby()._members.size(); }
 
-            [[nodiscard]] static bool tryGetLobbyReadyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            static int32 countReadyLobbyMembers( const HubOnlineFlow& flow )
             {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                {
-                    const vector<LobbyMember>& members = flow.getLobby()._members;
-                    return ContainerUtil::countIf( members, []( const LobbyMember& member )
-                    { return member._bReady == SW_TRUE; } );
-                } );
-            }
-
-            [[nodiscard]] static bool tryGetLobbyRemovedReason( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue.setEnum( pFlow->getLobbyRemovedReason() );
-                return true;
+                return ContainerUtil::countIf( flow.getLobby()._members, []( const LobbyMember& member )
+                { return member._bReady == SW_TRUE; } );
             }
 
             [[nodiscard]] static bool tryGetLiveEventOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -423,29 +406,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 흐름에서 감시 값 하나를 읽습니다. */
-            template <typename TRead>
-            [[nodiscard]] static bool tryGetFlow( float64& outValue, TRead read )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
-                    return false;
-                outValue = static_cast<float64>( read( *pSession, *pFlow ) );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetFriendCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                { return flow.getFriends().getEntries().size(); } );
-            }
-
-            [[nodiscard]] static bool tryGetFriendPendingCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
-                { return flow.getFriends().getPendingRequestCount(); } );
-            }
+            static size_t countFriends( const HubOnlineFlow& flow ) { return flow.getFriends().getEntries().size(); }
+            static uint32 countPendingFriendRequests( const HubOnlineFlow& flow ) { return flow.getFriends().getPendingRequestCount(); }
 
             /** @brief 거래 한쪽이 내놓은 금화입니다. 거래가 없으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetOfferedGold( bool bOwnSide, float64& outValue )
@@ -527,13 +489,10 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool tryGetTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            static int32 countLockedTradeSides( const OnlineSessionSubsystem& session )
             {
-                return tryGetFlow( outValue, []( OnlineSessionSubsystem& session, HubOnlineFlow& /*flow*/ )
-                {
-                    const TradeSnapshot& snapshot = session.get<TradeClient>().getSnapshot();
-                    return static_cast<int32>( snapshot._sides[0]._bLocked ) + static_cast<int32>( snapshot._sides[1]._bLocked );
-                } );
+                const TradeSnapshot& snapshot = session.get<TradeClient>().getSnapshot();
+                return static_cast<int32>( snapshot._sides[0]._bLocked ) + static_cast<int32>( snapshot._sides[1]._bLocked );
             }
 
             [[nodiscard]] static bool tryGetTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
@@ -560,9 +519,9 @@ namespace sw
     SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> <max members> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
                     "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlineSocialWatchesInternal::runLobby );
 
-    SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlineSocialWatchesInternal::tryGetLobbyMemberCount, Simulation );
-    SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &OnlineSocialWatchesInternal::tryGetLobbyReadyCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &OnlineSocialWatchesInternal::tryGetLobbyRemovedReason, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countLobbyMembers>, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countReadyLobbyMembers>, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLobbyRemovedReason>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastQueueResult>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLiveEventOpen, "Hub.LiveEventOpen", "1 while the live events received by this client include one of type key", &OnlineSocialWatchesInternal::tryGetLiveEventOpen, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastLobbyResult>, false, false, Simulation );
@@ -580,15 +539,15 @@ namespace sw
                                Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChatRefusal, "Hub.ChatRefusal", "OnlineError name of the last dev chat send", &OnlineSocialWatchesInternal::tryGetChatRefusal, false, false, Simulation );
 
-    SW_AUTOMATION_WATCH( hubFriendCount, "Hub.FriendCount", "Friends in the friend list model", &OnlineSocialWatchesInternal::tryGetFriendCount, Simulation );
-    SW_AUTOMATION_WATCH( hubFriendPendingCount, "Hub.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlineSocialWatchesInternal::tryGetFriendPendingCount, Simulation );
+    SW_AUTOMATION_WATCH( hubFriendCount, "Hub.FriendCount", "Friends in the friend list model", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countFriends>, Simulation );
+    SW_AUTOMATION_WATCH( hubFriendPendingCount, "Hub.FriendPendingCount", "Incoming friend requests in the friend list model", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countPendingFriendRequests>, Simulation );
     SW_AUTOMATION_WATCH( hubTradeOwnOffer, "Hub.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlineSocialWatchesInternal::tryGetOwnOffer, Simulation );
     SW_AUTOMATION_WATCH( hubTradePeerOffer, "Hub.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlineSocialWatchesInternal::tryGetPeerOffer, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeOwnItem, "Hub.TradeOwnItem", "Equipment this player offers in the trade, as definition+enhance sockets (none without one)", &OnlineSocialWatchesInternal::tryGetOwnItem, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradePeerItem, "Hub.TradePeerItem", "Equipment the other player offers in the trade, as definition+enhance sockets (none without one)", &OnlineSocialWatchesInternal::tryGetPeerItem, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineEquipment, "Hub.OnlineEquipment", "Owned equipment of definition key, as definition+enhance sockets (none when not owned)", &OnlineSocialWatchesInternal::tryGetOwnedEquipment, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineDurability, "Hub.OnlineDurability", "Durability the server last recorded for the owned equipment of definition key (no value when not owned)", &OnlineSocialWatchesInternal::tryGetOwnedDurability, false, true, Simulation );
-    SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlineSocialWatchesInternal::tryGetTradeLockedCount, Simulation );
+    SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &HubOnlineDevContext::readSessionGetter<&OnlineSocialWatchesInternal::countLockedTradeSides>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlineSocialWatchesInternal::tryGetTradeState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastTradeRefusal>, false, false, Simulation );
     SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getSocialRefusedCount>, Simulation );

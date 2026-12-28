@@ -21,7 +21,6 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-// DeferredDelegateQueue
 namespace sw
 {
     vector<unique_ptr<LockedSwapQueue<DeferredDelegateQueue::KeyedCallback>>> DeferredDelegateQueue::makeSlotList()

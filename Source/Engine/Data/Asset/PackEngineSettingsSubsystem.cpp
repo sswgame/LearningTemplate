@@ -47,7 +47,7 @@ namespace sw
 
     span<const utf8* const> PackEngineSettingsSubsystem::getSubsystemDependencies() const
     {
-        // 팩 루트는 Config 단계(GameConfig)가, 팩 마운트는 Resource 단계가 한다.
+        // 팩 루트는 Config 서브시스템(GameConfig)이, 팩 마운트는 AssetManager 가 한다.
         static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName, AssetManager::kSubsystemName };
         return kDependencies;
     }

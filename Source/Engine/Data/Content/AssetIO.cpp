@@ -100,17 +100,6 @@ namespace sw
         }
 
         /**
-         * @brief 에셋 하나를 찾아 읽습니다. 순서는 텍스트 · 바이너리가 같습니다.
-         * @param readFromDisk 디스크 절대 경로에서 읽는 방법.
-         * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저와 읽은 자리를 받을 곳 `pOutOrigin` 을 받는다. null 이면 담지 않는다).
-         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`rejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
-         *          도메인(`AssetPaths::mountDiskDomain`)이면 디스크, (2) 마운트된 팩. 붙인 도메인은 팩에 없으므로 (2) 를 보지 않는다.
-         *          풀지 못한 id 를 작업 폴더 기준 경로로 다시 열어 보는 마지막 단계는 없앴다 — 에셋 id 가 아닌 것을 디스크에서 찾는 폴백이었다.
-         *
-         *          `readTextAsset` 와 `readBinaryAsset` 가 이 순서 하나를 씁니다 — 두 벌이면 한쪽만 고쳐 텍스트와
-         *          바이너리가 다른 파일을 읽게 됩니다.
-         */
-        /**
          * @brief 경로 교체 표가 칸(`AssetReadRemapHook`)에 건 함수가 지금 태그로 고른 id 입니다. 바꾸지 않으면 @p relativePath 그대로입니다. @p storage 는 바꾼 id 를 든다.
          * @details 쿠킹 작업 안에서는 바꾸지 않는다 — 교체는 읽을 때 정하고, 쿠커가 기계의 언어로 다른 파일을 읽으면 쿠킹본이 기계마다 달라진다.
          */
@@ -127,6 +116,17 @@ namespace sw
             return relativePath;
         }
 
+        /**
+         * @brief 에셋 하나를 찾아 읽습니다. 순서는 텍스트 · 바이너리가 같습니다.
+         * @param readFromDisk 디스크 절대 경로에서 읽는 방법.
+         * @param readFromPack 마운트된 팩에서 읽는 방법(팩 매니저와 읽은 자리를 받을 곳 `pOutOrigin` 을 받는다. null 이면 담지 않는다).
+         * @details 인자는 에셋 id 하나다 — OS 경로는 오류로 거절한다(`rejectOSPath`). 순서는 둘입니다. (1) 낱개 파일 우선이 켜져 있거나 붙인 디스크
+         *          도메인(`AssetPaths::mountDiskDomain`)이면 디스크, (2) 마운트된 팩. 붙인 도메인은 팩에 없으므로 (2) 를 보지 않는다.
+         *          풀지 못한 id 를 작업 폴더 기준 경로로 다시 열어 보는 마지막 단계는 없앴다 — 에셋 id 가 아닌 것을 디스크에서 찾는 폴백이었다.
+         *
+         *          `readTextAsset` 와 `readBinaryAsset` 가 이 순서 하나를 씁니다 — 두 벌이면 한쪽만 고쳐 텍스트와
+         *          바이너리가 다른 파일을 읽게 됩니다.
+         */
         template <typename DiskReadFn, typename PackReadFn>
         [[nodiscard]] bool readAssetCommon( string_view requestedPath, AssetReadOrigin* pOutOrigin,
                                             const DiskReadFn& readFromDisk, const PackReadFn& readFromPack )

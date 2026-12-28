@@ -42,7 +42,7 @@ namespace sw
         uint32                 _sampleCount{ 0 };     ///< 프로브마다 레이 수(0 이면 베이크하지 않는다)
         float32                _bounceAlbedo{ 0.0f }; ///< 레이가 닿은 면의 반사율
 
-        // 라이트 프로브 볼륨의 CPU 베이크입니다(전부 static). */
+        // 라이트 프로브 볼륨의 CPU 베이크입니다(전부 static).
         /**
          * @brief 씬과 볼륨에서 베이크 입력을 모읍니다 — 라이트(`GPULightBuffer::collectSceneLights`), 하늘(`SkyComponent::findSky`), 가림 씬, 볼륨의 레이 수 · 반사율.
          * @details 가림 씬은 씬의 정적 콜라이더로 새로 세워 @p outOccluders 가 갖고, @p outInput 의 `_pPhysics` 는 그것을 빌린다 — 베이크하는 동안 @p outOccluders 를 살려 둔다.

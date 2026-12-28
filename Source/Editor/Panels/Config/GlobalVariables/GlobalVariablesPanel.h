@@ -59,12 +59,9 @@ namespace sw::editor
         /** @brief 전역 변수 UI를 그립니다. */
         void drawContent() override;
 
-        /** @brief 기본 창 크기를 반환합니다. */
-        /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         void               revertDocument() override;
 
-        /** @brief 값 · Reset All · 프리셋 불러오기를 되돌리는 스택입니다. */
         /** @brief 값은 전역 변수 관리자에 바로 적용되어 있어 창을 닫아도 잃는 것이 없다 — 닫기에 확인을 두면 저장하거나 값을 초기화하지 않고는 창을 숨길 수 없다. */
         bool shouldAskBeforeClose() const override { return false; }
 

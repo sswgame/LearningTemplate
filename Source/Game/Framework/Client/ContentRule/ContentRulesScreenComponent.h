@@ -96,6 +96,8 @@ namespace sw
         void populateKeypadRows( vector<PanelRow>& outRows ) const;
         /** @brief 숫자판을 열어 @p entry 를 받습니다. PIN 을 다 받으면 줄 명령 @p pCommand 가 다시 불립니다. 늘 true 입니다. */
         bool beginEntry( const utf8* pCommand, Entry entry );
+        /** @brief 숫자판을 닫고 친 값 · 옛 PIN 을 지웁니다. */
+        void closeKeypad();
         void handleOpenCommand( const hashed_string& command, Widget& source );
 
     private:

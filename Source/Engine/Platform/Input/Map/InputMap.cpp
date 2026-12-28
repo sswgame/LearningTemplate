@@ -302,6 +302,7 @@ namespace sw
         if ( action.empty() || activationButton == MouseButton::Count )
             return;
 
+        SW_ASSERT( radius > 0.0f ); // 반경은 바인딩이 정한다(파일은 `Min = 1.0`)
         ActionBinding binding  = beginBinding( action, BindingType::VirtualJoystick2D, ActionTrigger::Down, layer );
         binding._slots[0]      = InputKey::fromMouseButton( activationButton );
         binding._deadzone      = deadzone;
@@ -2599,7 +2600,7 @@ namespace sw
         {
             _bufferedActions.popFront();
         }
-        while ( _commandHistories.empty() == false && ( _elapsedSeconds - _commandHistories.front()._timestamp ) > kHistorySeconds.toSecondsFloat32() )
+        while ( _commandHistories.empty() == false && ( _elapsedSeconds - _commandHistories.front()._timestamp ) > kHistoryDuration.toSecondsFloat32() )
         {
             _commandHistories.popFront();
         }

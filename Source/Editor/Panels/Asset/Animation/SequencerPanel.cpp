@@ -56,10 +56,10 @@ namespace sw::editor
         {
             static constexpr float32 kValueDragSpeed = 0.05f;
 
-            /** @brief 트랙 이름 필드의 폭(픽셀, DPI 전)입니다. 나머지 폭이 키 띠다. */
+            /** @brief 트랙 이름 필드의 폭(글자 칸 수)입니다. 나머지 폭이 키 띠다. */
             static constexpr float32 kTrackLabelColumns = 26.0f;
-            /** @brief 커브 편집기 구역의 높이(픽셀, DPI 전)입니다. */
-            static constexpr float32 kCurveAreaLines = 12.0f; ///< 커브 영역 높이(글자 줄 수)
+            /** @brief 커브 편집기 구역의 높이(글자 줄 수)입니다. */
+            static constexpr float32 kCurveAreaLines = 12.0f;
             /** @brief 컷 차선의 높이(글자 줄 수)입니다. */
             static constexpr float32 kCutLaneLines = 1.5f;
             /** @brief 섞임 칸을 끌 때 픽셀당 프레임입니다(기본 1 은 짧은 구간에서 너무 빠르다). */

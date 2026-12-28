@@ -55,7 +55,7 @@ namespace sw
         /** @brief Win32 마우스 메시지를 MouseButton 으로 바꿉니다. 마우스 버튼 메시지가 아니면 비어 있습니다. */
         [[nodiscard]] static optional<MouseButton> mapWin32MouseButton( uint32 message, uintptr_t wParam );
 
-        /** @brief GetAsyncKeyState 로 폴링할 가상 키와 Key 의 테이블을 반환합니다. 항목 수는 @p outCount 에 담깁니다(Windows 가 아니면 nullptr 과 0). */
+        /** @brief GetAsyncKeyState 로 폴링할 가상 키와 Key 의 테이블을 반환합니다. 항목 수는 @p outCount 에 담깁니다(정의는 Windows 구현에만 있습니다). */
         static const VkKeyPair* getWin32PollKeyTable( uint32& outCount );
     };
 } // namespace sw

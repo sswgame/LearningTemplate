@@ -43,7 +43,6 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 
-// GPUSkinPaletteCollector
 namespace sw
 {
     namespace

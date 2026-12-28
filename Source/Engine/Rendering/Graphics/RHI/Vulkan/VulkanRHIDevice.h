@@ -582,8 +582,8 @@ namespace sw
         [[nodiscard]] bool createBreadcrumbBuffer();
         /** @brief AMD 표지 버퍼를 풀고 지웁니다. 여러 번 불러도 된다. */
         void destroyBreadcrumbBuffer();
-        /** @brief 브레드크럼 칸 수입니다 — 큐마다 [시작 표지 · 끝 표지] 두 칸(DX12 는 큐마다 따로 버퍼라 2). */
-        static constexpr uint32 kBreadcrumbSlotCount       = 4; ///< 큐마다 둘([시작 · 끝]) — 그래픽스 [0,1] · 비동기 컴퓨트 [2,3]. 두 큐가 같은 칸을 쓰면 서로 기다리지 않는 쓰기다
+        /** @brief 브레드크럼 칸 수입니다 — 큐마다 [시작 표지 · 끝 표지] 두 칸(그래픽스 [0,1] · 비동기 컴퓨트 [2,3], DX12 는 큐마다 따로 버퍼라 2). 두 큐가 같은 칸을 쓰면 서로 기다리지 않는 쓰기다. */
+        static constexpr uint32 kBreadcrumbSlotCount       = 4;
         static constexpr uint32 kComputeBreadcrumbSlotBase = 2; ///< 비동기 컴퓨트 리스트의 칸 시작
         /**
          * @brief 그래픽스 커맨드 풀을 만듭니다.
@@ -1122,9 +1122,9 @@ namespace sw
         /**
          * @brief GPU 타임스탬프입니다. 링 슬롯마다 `constant::render::kMaxGPUTimestampSlot` 개의 슬롯을 씁니다.
          * @details 읽기는 `vkWaitForFences` 를 통과한 직후에 한다. 그 슬롯의 GPU 작업이 이미
-         *          끝났음이 보장된 유일한 지점이라, 측정하려고 파이프라인을 멈춰 세우지 않는다.
+         *          끝났음이 보장된 유일한 지점이라, 측정하려고 파이프라인을 멈춰 세우지 않는다. 계측을 켠 적이 없으면 비어 있다.
          */
-        VulkanOwned<VkQueryPool> _timestampPool SW_GUARDED_BY( _renderThread ); ///< 계측을 켠 적이 없으면 비어 있다
+        VulkanOwned<VkQueryPool> _timestampPool SW_GUARDED_BY( _renderThread );
 
         vector<VkCommandBuffer>                      _commandBuffers;
         vector<VulkanOwned<VkFence>> _inFlightFences SW_GUARDED_BY( _renderThread );

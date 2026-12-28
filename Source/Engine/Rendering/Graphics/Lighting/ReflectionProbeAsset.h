@@ -155,7 +155,7 @@ namespace sw
         /** @brief 옥타헤드럴 UV([0, 1]²)를 길이 1 의 방향으로 폅니다. */
         static float3 decodeOctahedral( const float2& uv );
 
-        // 큐브 면 여섯을 반사 프로브 데이터로 접고 거칠기 단계마다 거르는 CPU 계산입니다(베이크 도구가 GPU 로 찍은 면을 넘긴다). */
+        // 큐브 면 여섯을 반사 프로브 데이터로 접고 거칠기 단계마다 거르는 CPU 계산입니다(베이크 도구가 GPU 로 찍은 면을 넘긴다).
         /** @brief 큐브 면 수입니다. */
         static constexpr uint32 kFaceCount = 6;
 

@@ -170,7 +170,7 @@ namespace sw
         , _baseIndexLayers{}
         , _bSourceIndexBaseReady{ SW_FALSE }
     {
-        // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — Resource 는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
+        // 내장 캐시는 기능 폴더가 등록표에 올린 것이다 — 매니저는 그 타입을 모른다. 모두 여기서 만들어 소유한다(정적 창구는 `getAssetCache<T>()` 로 찾는다).
         // 등록 순서는 링크 순서라 종류 이름 순으로 늘어놓아 비우기 순서를 고정한다. 등록 · "내장인가" 판정이 모두 이 목록을 본다.
         for ( const BuiltInAssetCacheRegistration* pRegistration : BuiltInAssetCacheRegistration::getEntries().getItems() )
         {
@@ -180,9 +180,10 @@ namespace sw
                 _reloadEntries.push_back( ReloadEntry{ _builtInAssetCaches.back(), pRegistration->_pReload } );
         }
         VectorUtil::sort( _builtInAssetCaches, isTypeNameLess );
+        // 내장 캐시는 매니저와 수명이 같아 구독 없이 올린다(모듈 캐시는 `registerAssetCache`).
         for ( AssetCacheBase* pCache : _builtInAssetCaches )
         {
-            (void)addAssetCache( pCache ); // 거절은 목록이 로그로 남겼다
+            (void)_registeredAssetCache.addOrLogError( pCache, "Asset cache type", findTypeName( pCache ) ); // 거절은 목록이 로그로 남긴다
         }
     }
 
@@ -218,9 +219,6 @@ namespace sw
 
     bool AssetManager::mountStartupPacks()
     {
-        if ( _pPackManager == nullptr )
-            return false;
-
         // 서명을 요구하는 채널(`Signed`)은 마운트 전에 신뢰 설정을 건다. 키나 제공자가 없으면 기동을 멈춘다(서명 없이 패치 · 청크 목록을 올리지 않는다). 스토어 채널은 서명을 보지 않는다.
         const EngineConfig*      pEngineConfig = engine::findSubsystem<EngineConfig>();
         optional<PackPatchTrust> trust;
@@ -299,8 +297,7 @@ namespace sw
         _diskDomainUnmountedSubscription.reset();
         waitLoadTasks( "AssetManager::shutdown" ); // 로드 태스크가 캐시 · 청크 로더를 날 포인터로 쥐고 팩을 읽는다 — 내리기 전에 끝낸다
         _pPackChunks.reset();
-        if ( _pPackManager != nullptr )
-            _pPackManager->unmountAll();
+        _pPackManager->unmountAll();
 
         clearAssetCaches();
         // 비운 뒤에 말한다. 여기까지 왔다는 것은 죽은 포인터를 아직 밟지 않았다는 뜻이고,
@@ -420,21 +417,9 @@ namespace sw
         return nullptr;
     }
 
-    bool AssetManager::addAssetCache( AssetCacheBase* pCache )
-    {
-        if ( pCache == nullptr )
-            return false;
-        return _registeredAssetCache.addOrLogError( pCache, "Asset cache type", findTypeName( pCache ) ) == RegistrationResult::Added;
-    }
-
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
     {
-        for ( const AssetCacheBase* pBuiltIn : _builtInAssetCaches )
-        {
-            if ( pBuiltIn == pCache )
-                return pCache != nullptr;
-        }
-        return false;
+        return VectorUtil::contains( _builtInAssetCaches, pCache );
     }
 
     void AssetManager::releaseAssetCache( AssetCacheBase* pCache )
@@ -662,14 +647,14 @@ namespace sw
             }
             layers.push_back( makePackIndexLayer( patchSources[patchIndex], *index, {} ) ); // 패치 · 모드 팩 색인의 줄은 이미 전체 에셋 id 다
         }
-        expected<AssetIndex> registry = AssetIndex::merge( layers );
-        if ( registry.has_value() == false )
+        expected<AssetIndex> merged = AssetIndex::merge( layers );
+        if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", registry.error() );
+            SW_LOG_ERROR_ID( "AssetManager.AssetIndexMerge", "Asset index could not be merged - %#", merged.error() );
             return false;
         }
-        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), layers.size() );
-        (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
+        SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", merged->getCount(), layers.size() );
+        (void)AssetIndex::installRebuilt( std::move( *merged ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
         if ( IAssetTypeSource* const pTypes = engine::findSubsystem<IAssetTypeSource>() )
             pTypes->invalidate();

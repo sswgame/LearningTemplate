@@ -26,7 +26,7 @@ namespace sw::editor
         uint32       _subAssetCount{ 0 }; ///< 원본 항목이면 같은 목록에 든 하위 에셋 수다
     };
 
-    /** @brief Resource 폴더 스캔으로 만든 퀵 런처용 파일 항목 */
+    /** @brief 콘텐츠 스캔으로 만든 퀵 런처용 파일 항목 */
     struct EditorAssetIndexEntry
     {
         EditorAssetType _type{};   ///< 애셋 종류(`EditorAssetTypeRegistry::findType`)

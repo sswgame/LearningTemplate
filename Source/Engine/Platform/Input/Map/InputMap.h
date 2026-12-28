@@ -42,8 +42,6 @@
 
 #include <initializer_list>
 
-// 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)을 선언합니다.
-// `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
 {
     class ValidationContext;
@@ -72,7 +70,8 @@ namespace sw
 
     /**
      * @class InputAccessibilitySettings
-     * @brief 플레이어마다의 입력 설정입니다. 값 칸은 그대로 읽고 쓰고, 토글 액션 목록만 함수로 바꿉니다.
+     * @brief 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)입니다. 값 칸은 그대로 읽고 쓰고, 토글 액션 목록만 함수로 바꿉니다.
+     * @details `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
      */
     class SW_API InputAccessibilitySettings
     {
@@ -101,16 +100,12 @@ namespace sw
         vector<hashed_string> _toggleActions; ///< 토글 액션 이름. 몇 개뿐이라 선형으로 찾는다
     };
 
-    // 선입력 버퍼와 격투 게임식 커맨드 판정(최근 트리거된 액션 이력)을 담습니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
-    // - `bufferAction` · `consumeBufferedAction`: 공격 버튼을 살짝 일찍 눌러도 인정해 주는 선입력 유예 링 버퍼입니다.
-    // - `wasCommandSequenceTriggered`: 최근 트리거된 액션 이력에서 주어진 순서가 시간 창 안에 나왔는지 검사합니다.
-    // - `wasCommandPatternTriggered`: "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 위 판정에 맡깁니다.
-    // 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문입니다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비웁니다.
-    // 언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔입니다.
-    // 틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡습니다. 이 버퍼는 실시간 액션 이력입니다.
     /**
      * @class InputActionBuffer
-     * @brief 선입력 링 버퍼와 커맨드 이력 링 버퍼입니다.
+     * @brief 선입력 링 버퍼와 커맨드 이력 링 버퍼입니다. `InputMap` 이 한 개를 들고 프레임마다 진행합니다.
+     * @details 매핑(바인딩 · 레이어 · 평가)과 갈라 둔 까닭은 상태와 수명이 다르기 때문이다. 매핑은 데이터에서 오고, 이 버퍼는 게임플레이가 프레임마다 쓰고 비운다.
+     *          언리얼은 Enhanced Input 이 매핑을 맡고 콤보 · 선입력은 게임플레이 쪽(GAS 의 입력 버퍼 등)이 맡는 것과 같은 나눔이다.
+     *          틱 단위로 결정적인 격투 커맨드(롤백 넷코드, 바라보는 쪽 뒤집기)는 GameFramework 의 `InputCommandBuffer` 가 맡는다. 이 버퍼는 실시간 액션 이력이다.
      */
     class SW_API InputActionBuffer
     {
@@ -118,7 +113,7 @@ namespace sw
         InputActionBuffer();
 
         void clear();
-        /** @brief 시간을 진행하고, 만료된 선입력과 이력 보관 시간(`kHistorySeconds`)이 지난 커맨드를 지웁니다. */
+        /** @brief 시간을 진행하고, 만료된 선입력과 이력 보관 시간(`kHistoryDuration`)이 지난 커맨드를 지웁니다. */
         void update( float32 deltaSeconds );
         /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
         void recordTriggered( const hashed_string& action );
@@ -129,12 +124,13 @@ namespace sw
 
         /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
         bool wasCommandSequenceTriggered( const vector<hashed_string>& sequences, Duration maxWindow ) const;
+        /** @brief "236P"(하, 우하, 우 + 펀치) 같은 넘패드 표기를 액션 이름 시퀀스로 바꿔 `wasCommandSequenceTriggered` 로 검사합니다. */
         bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const;
 
     private:
         static constexpr uint32   kMaxBufferedActions = 16;
         static constexpr uint32   kMaxCommandHistory  = 32;
-        static constexpr Duration kHistorySeconds     = Duration::fromSeconds( 2 ); ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+        static constexpr Duration kHistoryDuration    = Duration::fromSeconds( 2 ); ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
 
         struct BufferedActionItem
         {
@@ -190,7 +186,6 @@ namespace sw
     class SW_API InputMap
     {
     public:
-        using LayerDef                 = sw::LayerDef;
         using ActionCallbackDelegate   = Delegate<void()>;
         using Vector2DCallbackDelegate = Delegate<void( float2 )>;
 
@@ -206,7 +201,7 @@ namespace sw
         InputMap();
 
         // ------------------------------------------------------------------------------
-        // 2) 로드와 수명 주기
+        // 1) 로드와 수명 주기
         // ------------------------------------------------------------------------------
         /** @brief 액션, 레이어, 바인딩을 모두 비웁니다. */
         void clear();
@@ -233,11 +228,11 @@ namespace sw
          */
         [[nodiscard]] bool loadSources( const vector<AssetID>& assets );
         /**
-         * @brief `writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다 — `loadSources` 과 같은 규칙이고 디스크를 보지 않는다.
+         * @brief `writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다 — `loadSources` 와 같은 규칙이고 디스크를 보지 않는다.
          * @details 에디터 InputMap 패널이 묶음을 고칠 때의 되돌리기 글이다(파일마다 몫을 그대로 돌려야 저장이 같은 파일로 간다). 실패하면 맵을 비운다.
          */
         [[nodiscard]] bool loadSourceTexts( const vector<InputMapSourceText>& sources );
-        /** @brief 읽은 파일 수입니다(`loadFromAsset` 은 1, `loadSources` 은 묶음 길이, 파일에서 읽지 않은 맵은 0). */
+        /** @brief 읽은 파일 수입니다(`loadFromAsset` 은 1, `loadSources` 는 묶음 길이, 파일에서 읽지 않은 맵은 0). */
         uint32 getSourceCount() const { return static_cast<uint32>( _def._sources.size() ); }
         /** @brief 읽은 파일 @p sourceIndex 의 에셋 id 입니다. */
         const string& getSourceAssetPath( uint32 sourceIndex ) const { return _def._sources[sourceIndex]._assetPath; }
@@ -277,7 +272,7 @@ namespace sw
         void restoreFrameEdges();
 
         // ------------------------------------------------------------------------------
-        // 3) 통합 바인딩 API: InputKey, 키, 패드, 마우스, 1D 합성, 2D 합성, 스틱, 조합 키
+        // 2) 통합 바인딩 API: InputKey, 키, 패드, 마우스, 1D 합성, 2D 합성, 스틱, 조합 키
         // ------------------------------------------------------------------------------
         /** @brief 바인딩 없이 액션 이름과 값 타입만 등록합니다. 에디터에서 이름만 먼저 만들고 바인딩은 나중에 추가할 때 씁니다. */
         void createAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
@@ -304,8 +299,8 @@ namespace sw
 
         /** @brief 2D 이동 축 바인딩을 등록합니다(키보드 4방향 합성). */
         void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone, const hashed_string& layer );
-        /** @brief 게임패드 아날로그 스틱 2D 이동 축 바인딩을 등록합니다(데드존, 바깥 데드존, 응답 곡선 가속). */
         /**
+         * @brief 게임패드 아날로그 스틱 2D 이동 축 바인딩을 등록합니다(데드존, 바깥 데드존, 응답 곡선 가속).
          * @param deadzone 안쪽 데드존입니다. nullopt 면 엔진 입력 설정 `_stickDeadzone` 을 따릅니다.
          * @param axisScale 축마다 배율입니다. 1 이 아니거나 @p bScaleByDelta 면 값이 [-1, 1] 을 넘는 이동량이 되어 마우스 이동(`bindMouseDelta`)과 같은 액션에 합쳐집니다.
          * @param bScaleByDelta 켜면 값에 프레임 시간(초)을 곱합니다. 오른쪽 스틱을 `Look` 에 묶을 때 @p axisScale 을 초당 픽셀로 적으면 프레임률과 무관한 속도가 됩니다.
@@ -340,7 +335,7 @@ namespace sw
         bool wasChordTriggered( const hashed_string& action ) const;
 
         // ------------------------------------------------------------------------------
-        // 3.1) 이벤트 기반 델리게이트 바인딩 — 돌려받은 구독이 사라지면 떨어진다(언리얼 Enhanced Input `BindAction` 의 핸들 자리를 소유 구독으로).
+        // 2.1) 이벤트 기반 델리게이트 바인딩 — 돌려받은 구독이 사라지면 떨어진다(언리얼 Enhanced Input `BindAction` 의 핸들 자리를 소유 구독으로).
         //      액션 이름이 비었거나 델리게이트가 비었으면 빈 구독이다.
         // ------------------------------------------------------------------------------
         /** @brief 액션이 발화한(`Triggered`) 프레임마다 부를 델리게이트를 겁니다. 방아쇠 조건은 바인딩(`ActionTrigger`)이 정한다. */
@@ -351,7 +346,7 @@ namespace sw
         [[nodiscard]] Subscription bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback );
 
         // ------------------------------------------------------------------------------
-        // 4) LIFO 컨텍스트 스택, 모달/비모달 제어
+        // 3) LIFO 컨텍스트 스택, 모달/비모달 제어
         // ------------------------------------------------------------------------------
         void registerLayer( const hashed_string& name, int32 priority = 0, bool bEnabled = true, bool bBlockLower = false, bool bAlwaysOn = false );
         void setLayerEnabled( const hashed_string& layer, bool bEnabled );
@@ -377,7 +372,7 @@ namespace sw
         void enableOnlyLayer( const hashed_string& layer );
 
         // ------------------------------------------------------------------------------
-        // 5) 감도, 축 반전, 데드존 모드, 접근성 설정
+        // 4) 감도, 축 반전, 데드존 모드, 접근성 설정
         // ------------------------------------------------------------------------------
         /** @brief 플레이어 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)입니다. `clear` 나 맵 다시 읽기를 해도 남습니다. 다른 맵의 설정을 함께 쓰면 그 설정입니다. */
         const InputAccessibilitySettings& getAccessibilitySettings() const { return _pAccessibilitySource != nullptr ? _pAccessibilitySource->getAccessibilitySettings() : _accessibility; }
@@ -397,13 +392,13 @@ namespace sw
         bool isBaseActionSuppressedOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
 
         // ------------------------------------------------------------------------------
-        // 6) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
+        // 5) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
         // ------------------------------------------------------------------------------
         InputActionBuffer&       getActionBuffer() { return _actionBuffer; }
         const InputActionBuffer& getActionBuffer() const { return _actionBuffer; }
 
         // ------------------------------------------------------------------------------
-        // 7) 게임 안 키 리매핑 — UI 글리프는 `InputGlyphResolver` 가 맡는다
+        // 6) 게임 안 키 리매핑 — UI 글리프는 `InputGlyphResolver` 가 맡는다
         // ------------------------------------------------------------------------------
         /**
          * @brief 런타임에 액션의 키 바인딩을 바꿉니다. 바인딩 종류는 그대로이며, Chord 는 방아쇠만 바뀌고 수식 키는 남습니다.
@@ -455,7 +450,7 @@ namespace sw
         void resetAllBindingsToDefault();
 
         // ------------------------------------------------------------------------------
-        // 8) 입력 장치 연결, 임계값, 디버그
+        // 7) 입력 장치 연결, 임계값, 디버그
         // ------------------------------------------------------------------------------
         void setInputSubsystem( InputSubsystem* pInput ) { _pInput = pInput; }
         /**
@@ -494,7 +489,7 @@ namespace sw
         void getDebugActionStates( vector<DebugActionState>& outStates ) const;
 
         // ------------------------------------------------------------------------------
-        // 9) 조회와 프레임 상태(통합 쿼리와 O(1) ActionHandle 핫패스)
+        // 8) 조회와 프레임 상태(통합 쿼리와 O(1) ActionHandle 핫패스)
         // ------------------------------------------------------------------------------
         ActionHandle getActionHandle( const hashed_string& action ) const;
 

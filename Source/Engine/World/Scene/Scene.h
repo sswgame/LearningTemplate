@@ -514,9 +514,9 @@ namespace sw
         /** @brief 씬 오브젝트 하나의 오브젝트를 만들고 상태를 배치에 읽습니다(연결은 `finishNodeBuild`). 프리팹을 찾지 못하면 만들지 않습니다. */
         void instantiateGameObjectNode( const SceneDocument::GameObjectNode& gameObjectNode, NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutObjectIDs );
         /** @brief 배치를 잇고(부착 · 핸들), 인스턴스 멤버를 앵커에 붙이고, 중첩 프리팹 부품을 스폰한 뒤 병합합니다. 잇지 못하면 오류를 남기고 false 입니다. */
-        /** @brief 떠 둔 씬 오브젝트(@p nodes)의 PROPERTY 밖 컴포넌트 상태를 다시 지은 오브젝트에 돌려줍니다(등록을 마친 뒤). */
-        void               restoreComponentStates( const vector<SceneDocument::GameObjectNode>& nodes, const NodeBuildContext& context ) const;
         [[nodiscard]] bool finishNodeBuild( const vector<SceneDocument::GameObjectNode>& nodes, NodeBuildContext& context );
+        /** @brief 떠 둔 씬 오브젝트(@p nodes)의 PROPERTY 밖 컴포넌트 상태를 다시 지은 오브젝트에 돌려줍니다(등록을 마친 뒤). */
+        void restoreComponentStates( const vector<SceneDocument::GameObjectNode>& nodes, const NodeBuildContext& context ) const;
 
         /** @brief 컴포넌트 핸들로 카메라를 다시 찾습니다. */
         CameraComponent* resolveCamera( TComponentHandle<CameraComponent> handle ) const;

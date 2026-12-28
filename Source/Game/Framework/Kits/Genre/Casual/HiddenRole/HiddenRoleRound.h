@@ -200,8 +200,10 @@ namespace sw
         void move( const HiddenRoleRules& rules, int32 playerIndex, const float2& direction, GameSeconds deltaTime );
         /** @brief 사람 @p playerIndex 가 @p position 에서 @p direction 으로 @p seconds 동안 걸은 자리입니다(벽을 따라 미끄러지고 유령은 지난다). 규칙과 클라이언트의 자기 몸 예측이 함께 쓴다. */
         float2 computeMove( const HiddenRoleRules& rules, int32 playerIndex, const float2& position, const float2& direction, float32 seconds ) const;
-        /** @brief 자리에서 할 수 있는 일 하나를 합니다: 독수리는 시신 먹기, 신고, 긴급 회의, 조명 고치기, 환풍구, 임무 시작. */
-        /** @brief @p bMayCallMeeting 이 false 면 긴급 회의는 부르지 않습니다(다른 일을 하러 버튼 앞을 지나는 봇). */
+        /**
+         * @brief 자리에서 할 수 있는 일 하나를 합니다: 독수리는 시신 먹기, 신고, 긴급 회의, 조명 고치기, 환풍구, 임무 시작.
+         * @details @p bMayCallMeeting 이 false 면 긴급 회의는 부르지 않습니다(다른 일을 하러 버튼 앞을 지나는 봇).
+         */
         [[nodiscard]] bool interact( const HiddenRoleRules& rules, int32 playerIndex, bool bMayCallMeeting = true );
         /** @brief 살인자 · 보안관이 가장 가까운 사람을 쓰러뜨립니다. */
         [[nodiscard]] bool attack( const HiddenRoleRules& rules, int32 playerIndex );

@@ -38,10 +38,6 @@ namespace sw
             static constexpr float32 kMaxExcitement         = 10.0f;
             static constexpr float32 kHabitatStep           = 0.1f; ///< 우리 손보기 한 번이 옮기는 구성의 양
 
-            /**
-             * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
-             * @details 손님은 id 오름차순이다(`findGuest` 가 이분 탐색을 쓴다). @p inoutListedList 는 손님마다 목록에 있는지를 쌓는다.
-             */
             /** @brief id 가 @p guestID 이상인 첫 손님입니다. 손님은 id 오름차순이다. */
             template <typename TList>
             [[nodiscard]] static auto lowerBoundGuest( TList& guests, uint32 guestID )
@@ -49,6 +45,10 @@ namespace sw
                 return VectorUtil::lowerBoundBy<&ParkGuest::_id>( guests, guestID );
             }
 
+            /**
+             * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
+             * @details 손님은 id 오름차순이다(`findGuest` 가 이분 탐색을 쓴다). @p inoutListedList 는 손님마다 목록에 있는지를 쌓는다.
+             */
             [[nodiscard]] static bool isGuestListValid( const vector<uint32>& guestIDs, const vector<ParkGuest>& guests, int32 rideIndex, ParkGuestState state, vector<uint8>& inoutListedList )
             {
                 for ( const uint32 guestID : guestIDs )

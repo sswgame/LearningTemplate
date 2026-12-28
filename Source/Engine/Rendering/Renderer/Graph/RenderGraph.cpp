@@ -110,13 +110,13 @@ namespace sw
             {    RenderGraphAccess::CopyDestination,  { RHIBufferState::CopyDestination, RHITextureState::ShaderResource, 1, 0 }},
         } );
 
-        /** @brief 패스 문맥의 표 항목 찾기입니다 — 핸들 · SRV · UAV 가 모두 표 항목 하나에서 나오므로 조회는 한 번이다. 문맥의 비공개 값은 부르는 멤버가 인자로 넘긴다. */
+        /**
+         * @brief `RenderGraph::compile` 의 단계들과 패스 문맥의 표 항목 찾기입니다.
+         * @details 컴파일은 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알린다.
+         *          표 항목 찾기는 핸들 · SRV · UAV 가 모두 표 항목 하나에서 나오므로 조회가 한 번이다. 문맥의 비공개 값은 부르는 멤버가 인자로 넘긴다.
+         */
         struct RenderGraphInternal
         {
-            /**
-             * @brief `RenderGraph::compile` 의 단계들입니다. 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알립니다.
-             */
-
             /** @brief 생산자에서 소비자로 향하는 인접 목록과 노드별 진입 차수입니다. */
             struct DependencyGraph
             {

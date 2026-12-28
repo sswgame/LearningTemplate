@@ -48,9 +48,7 @@ namespace sw
     {
         _pauseMenuCommand = Subscription{};
         _screen.reset();
-        _entry = Entry::None;
-        _digits.clear();
-        _oldPin.clear();
+        closeKeypad();
         Component::onEndPlay();
     }
 
@@ -159,12 +157,18 @@ namespace sw
 
     bool ContentRulesScreenComponent::beginEntry( const utf8* pCommand, Entry entry )
     {
+        closeKeypad();
         _entry          = entry;
         _pendingCommand = hashed_string( pCommand );
-        _digits.clear();
-        _oldPin.clear();
         _status.clear();
         return true;
+    }
+
+    void ContentRulesScreenComponent::closeKeypad()
+    {
+        _entry = Entry::None;
+        _digits.clear();
+        _oldPin.clear();
     }
 
     bool ContentRulesScreenComponent::cycleRule( const hashed_string& id, int32 /*argument*/ )
@@ -234,9 +238,7 @@ namespace sw
 
     bool ContentRulesScreenComponent::cancelEntry( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        _entry = Entry::None;
-        _digits.clear();
-        _oldPin.clear();
+        closeKeypad();
         return true;
     }
 
@@ -273,9 +275,7 @@ namespace sw
         _digits          = digits;
         _entry           = Entry::PinEntered;
         const bool bDone = _pendingCommand.empty() == false && RowPanelScreen::runCommand( *this, _pendingCommand, hashed_string{}, 0 );
-        _digits.clear();
-        _oldPin.clear();
-        _entry  = Entry::None;
+        closeKeypad();
         _status = bDone ? SW_LOCKEYREF( "ContentRules", "Done" ) : SW_LOCKEYREF( "ContentRules", "PinRejected" );
         return true;
     }

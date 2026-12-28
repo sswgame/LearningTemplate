@@ -416,15 +416,15 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.board: sent" );
             }
 
-            /** @brief 쌓인 알림을 꺼낸 뒤 상태의 수 @p Member 를 읽습니다. */
-            template <int32 OnlineRequestState::* Member>
-            [[nodiscard]] static bool readCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 쌓인 알림을 꺼낸 뒤 상태에서 수 · bool 하나를 읽습니다. @p TGetter 는 `OnlineRequestState` 의 칸이거나 `f( const OnlineRequestState& )` 입니다. */
+            template <auto TGetter>
+            [[nodiscard]] static bool readState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( tryBegin( pSession, pFlow ) == false )
                     return false;
-                outValue = static_cast<float64>( s_state.*Member );
+                outValue.setValue( std::invoke( TGetter, s_state ) );
                 return true;
             }
 
@@ -446,44 +446,14 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readPartyMembers( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( tryBegin( pSession, pFlow ) == false )
-                    return false;
-                outValue = static_cast<float64>( s_state._party._memberIDs.size() );
-                return true;
-            }
+            static size_t countPartyMembers( const OnlineRequestState& state ) { return state._party._memberIDs.size(); }
+            static bool   isPartyQueued( const OnlineRequestState& state ) { return state._party._queuedTicketID != 0; }
+            static bool   isPartyInvited( const OnlineRequestState& state ) { return state._invite._partyID != 0; }
 
-            [[nodiscard]] static bool readPartyQueued( const GameObjectManager* /*pManager*/, float64& outValue )
+            static int32 countOnlineFriends( const HubOnlineFlow& flow )
             {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( tryBegin( pSession, pFlow ) == false )
-                    return false;
-                outValue = s_state._party._queuedTicketID != 0 ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readPartyInvited( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( tryBegin( pSession, pFlow ) == false )
-                    return false;
-                outValue = s_state._invite._partyID != 0 ? 1.0 : 0.0;
-                return true;
-            }
-
-            [[nodiscard]] static bool readFriendOnline( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                outValue = static_cast<float64>( ContainerUtil::countIf( pFlow->getFriends().getEntries(), []( const SocialPresence& presence )
-                { return presence._status != SocialPresenceStatus::Offline; } ) );
-                return true;
+                return ContainerUtil::countIf( flow.getFriends().getEntries(), []( const SocialPresence& presence )
+                { return presence._status != SocialPresenceStatus::Offline; } );
             }
 
             [[nodiscard]] static bool readFriendActivity( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
@@ -519,22 +489,22 @@ namespace sw
     SW_DEV_COMMAND( HubOnlineBoard, "hub.online.board", "hub.online.board around <board> <radius> | season <board> <season> | stats | achievements", "Ask the leaderboard kit for the entries around this player, a season result, the own stats or achievements",
                     &OnlineRequestDevCommandsInternal::runBoard );
 
-    SW_AUTOMATION_WATCH( hubChatMessageCount, "Hub.ChatMessageCount", "Chat messages received from other players", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_chatCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubChatMessageCount, "Hub.ChatMessageCount", "Chat messages received from other players", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_chatCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChatLastText, "Hub.ChatLastText", "Text of the last chat message from another player", &OnlineRequestDevCommandsInternal::readChatText, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChatResult, "Hub.ChatResult", "Result of the last hub.online.talk request (pending until answered)", &OnlineRequestDevCommandsInternal::readResult<&OnlineRequestState::_chatResult>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubChatHistoryCount, "Hub.ChatHistoryCount", "Messages in the last chat history reply", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_historyCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubChatHistoryCount, "Hub.ChatHistoryCount", "Messages in the last chat history reply", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_historyCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubPeerResult, "Hub.PeerResult", "Result of the last hub.online.peer request (pending until answered)", &OnlineRequestDevCommandsInternal::readResult<&OnlineRequestState::_peerResult>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubBlockedCount, "Hub.BlockedCount", "Blocked players in the last link list", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_blockedCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubFriendOnlineCount, "Hub.FriendOnlineCount", "Friends who are not offline", &OnlineRequestDevCommandsInternal::readFriendOnline, Simulation );
+    SW_AUTOMATION_WATCH( hubBlockedCount, "Hub.BlockedCount", "Blocked players in the last link list", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_blockedCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubFriendOnlineCount, "Hub.FriendOnlineCount", "Friends who are not offline", &HubOnlineDevContext::readFlowGetter<&OnlineRequestDevCommandsInternal::countOnlineFriends>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubFriendActivity, "Hub.FriendActivity", "Activity text of the first friend (none without one)", &OnlineRequestDevCommandsInternal::readFriendActivity, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineMailResult, "Hub.OnlineMailResult", "Result of the last hub.online.mail request (pending until answered)", &OnlineRequestDevCommandsInternal::readResult<&OnlineRequestState::_mailResult>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubPartyMemberCount, "Hub.PartyMemberCount", "Members of the own party (0 without one)", &OnlineRequestDevCommandsInternal::readPartyMembers, Simulation );
-    SW_AUTOMATION_WATCH( hubPartyQueued, "Hub.PartyQueued", "1 while the own party waits in a match queue", &OnlineRequestDevCommandsInternal::readPartyQueued, Simulation );
-    SW_AUTOMATION_WATCH( hubPartyInvited, "Hub.PartyInvited", "1 once a party invite arrived", &OnlineRequestDevCommandsInternal::readPartyInvited, Simulation );
+    SW_AUTOMATION_WATCH( hubPartyMemberCount, "Hub.PartyMemberCount", "Members of the own party (0 without one)", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestDevCommandsInternal::countPartyMembers>, Simulation );
+    SW_AUTOMATION_WATCH( hubPartyQueued, "Hub.PartyQueued", "1 while the own party waits in a match queue", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestDevCommandsInternal::isPartyQueued>, Simulation );
+    SW_AUTOMATION_WATCH( hubPartyInvited, "Hub.PartyInvited", "1 once a party invite arrived", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestDevCommandsInternal::isPartyInvited>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubPartyResult, "Hub.PartyResult", "Result of the last hub.online.party request (pending until answered)", &OnlineRequestDevCommandsInternal::readResult<&OnlineRequestState::_partyResult>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubBoardResult, "Hub.OnlineBoardResult", "Result of the last hub.online.board request (pending until answered)", &OnlineRequestDevCommandsInternal::readResult<&OnlineRequestState::_boardResult>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineAroundCount, "Hub.OnlineAroundCount", "Entries in the last around list", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_aroundCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineOwnRank, "Hub.OnlineOwnRank", "Own rank in the last around list (0 when absent)", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_ownRank>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineAroundCount, "Hub.OnlineAroundCount", "Entries in the last around list", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_aroundCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineOwnRank, "Hub.OnlineOwnRank", "Own rank in the last around list (0 when absent)", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_ownRank>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubOnlineStat, "Hub.OnlineStat", "Own stat named key in the last stat list (0 when absent)", &OnlineRequestDevCommandsInternal::readStat, false, true, Simulation );
-    SW_AUTOMATION_WATCH( hubOnlineAchievementCount, "Hub.OnlineAchievementCount", "Unlocked achievements in the last list", &OnlineRequestDevCommandsInternal::readCount<&OnlineRequestState::_achievementCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineAchievementCount, "Hub.OnlineAchievementCount", "Unlocked achievements in the last list", &OnlineRequestDevCommandsInternal::readState<&OnlineRequestState::_achievementCount>, Simulation );
 } // namespace sw

@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/deque.h"
-#include "Core/Container/unordered_set.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -165,13 +165,10 @@ namespace sw
          * @details 그 완료 콜백도 이 큐를 부르므로 `shutdown` 이 이것까지 기다린다. 빠뜨리면 큐가 사라진 뒤 완료가 도착한다.
          */
         vector<AsyncReadHandle> _detachedIOs SW_GUARDED_BY( _mutex );
-        /** @brief 이 큐가 낸 태스크(찾기)만 든다. `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
-        TaskGroupHandle _taskGroup SW_GUARDED_BY( _mutex ); ///< 이 큐가 낸 태스크를 묶는 그룹(처음 낼 때 만든다 — 종료가 이것만 기다린다)
-        /**
-         * @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다. 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를
-         *        말없이 버린다.
-         */
-        mutable mutex        _completedMutex;
+        /** @brief 이 큐가 낸 태스크(찾기)를 묶는 그룹입니다(처음 낼 때 만든다). `shutdown` 은 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 이것만 기다린다 — 영구 태스크가 종료를 막지 않게. */
+        TaskGroupHandle _taskGroup SW_GUARDED_BY( _mutex );
+        mutable mutex              _completedMutex;
+        /** @brief `update` 가 부를 완료 목록입니다. 크기 상한이 없다 — 고정 용량 큐는 같은 경로에 콜백이 몰리면(편승 1024 개 초과) 넘친 완료를 말없이 버린다. */
         deque<CompletedItem> _completedList;
 
         SW_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem, Required, HostOnly );

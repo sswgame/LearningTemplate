@@ -16,11 +16,6 @@
 namespace sw
 {
     /**
-     * @struct GPUTransparentSortKey
-     * @brief 투명 정렬 키(머티리얼의 그리기 순서, 정렬 레이어 키, 깊이, 후보 인덱스)입니다. 정렬 전에 한 번 계산해 둡니다.
-     * @details 깊이는 정렬 축이 영벡터면 카메라까지의 거리², 아니면 그 축 위의 깊이(카메라 기준)입니다. 둘 다 클수록 먼저 그립니다.
-     */
-    /**
      * @enum TransparentDrawBand
      * @brief 반투명 그리기의 띠입니다 — 장면 색 사본을 읽는 굴절(`Material::usesSceneColorCopy`)이 먼저다. 차례 · 레이어 · 깊이는 띠 안의 순서다.
      * @details 사본은 반투명 전체 앞에 떠 둔 것이라 굴절 면보다 먼저 그려진 반투명은 굴절 너머로 사라진다. 차례(renderQueue)를 손으로 적던 규칙을 띠가 대신한다
@@ -33,6 +28,11 @@ namespace sw
         Ordinary,       ///< 그 밖의 반투명 · 입자
     };
 
+    /**
+     * @struct GPUTransparentSortKey
+     * @brief 투명 정렬 키(머티리얼의 그리기 순서, 정렬 레이어 키, 깊이, 후보 인덱스)입니다. 정렬 전에 한 번 계산해 둡니다.
+     * @details 깊이는 정렬 축이 영벡터면 카메라까지의 거리², 아니면 그 축 위의 깊이(카메라 기준)입니다. 둘 다 클수록 먼저 그립니다.
+     */
     struct GPUTransparentSortKey
     {
         uint32              _sortKey{ 0 };

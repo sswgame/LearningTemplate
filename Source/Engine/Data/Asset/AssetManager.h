@@ -1,6 +1,6 @@
 /**
  * @file AssetManager.h
- * @brief 팩 에셋(스키마, Material, Texture, Prefab, Mesh)을 한곳에서 관리하는 파사드입니다. 기동 단계의 엔진 서브시스템입니다(`SW_ENGINE_SUBSYSTEM`).
+ * @brief 팩 에셋(Material, Texture, Prefab, Mesh)을 한곳에서 관리하는 파사드입니다. 기동 단계의 엔진 서브시스템입니다(`SW_ENGINE_SUBSYSTEM`).
  * @note
  *   포함: PackManager, 에셋 캐시 레지스트리, 런타임 GUID 색인을 거는 일(`AssetIndex` — 마운트한 팩의 `assetindex.xml` · 소스 트리의 저작 색인).
  *   기능 캐시(Material, Texture, Prefab, Mesh, Skeleton, Fracture 등)는 각 기능 폴더가 등록합니다(`SW_BUILT_IN_ASSET_CACHE`, `Cache/BuiltInAssetCacheRegistration.h`).
@@ -39,7 +39,7 @@ namespace sw
 
     /**
      * @class AssetManager
-     * @brief 에셋 식별자, 스키마, 인스턴스 캐시와 VFS 팩 매니저를 한 객체로 소유합니다.
+     * @brief 에셋 식별자 색인, 인스턴스 캐시와 VFS 팩 매니저를 한 객체로 소유합니다.
      */
     class SW_API AssetManager final : public Subsystem
     {
@@ -95,9 +95,9 @@ namespace sw
         size_t resetGameInstanceValues();
 
         /**
-         * @brief 실행 파일 옆(또는 프로젝트)의 `Packs/` 를 찾아 모두 마운트합니다.
+         * @brief 팩 폴더(`ProcessRoots::_packs`, 실행 파일 기준)의 팩을 모두 마운트합니다.
          * @details 보통은 `mountContent` 가 부른다. 전역 VFS 를 건드리는 테스트가 시작 시점 상태로
-         *          되돌릴 때도 이 함수를 쓴다. 후보 경로 목록을 두 곳에 복사해 두면 한쪽만 바뀌기 때문이다.
+         *          되돌릴 때도 이 함수를 쓴다.
          * @return 하나라도 마운트했으면 true 입니다.
          */
         [[nodiscard]] bool mountStartupPacks();
@@ -152,7 +152,7 @@ namespace sw
         AssetCacheBase* findAssetCache( string_view assetTypeName ) const;
         /**
          * @brief 내장 캐시를 타입으로 받습니다(`getAssetCache<MaterialCache>()`). 타입은 `kAssetTypeName` 을 제공하고, 부르는 쪽이 그 헤더를 include 합니다.
-         * @details 언리얼의 `GetSubsystem<T>()` 에 해당한다. `Resource` 가 기능 캐시 타입을 모르므로 타입을 아는 쪽이 고른다. 내장 캐시는
+         * @details 언리얼의 `GetSubsystem<T>()` 에 해당한다. 매니저가 기능 캐시 타입을 모르므로 타입을 아는 쪽이 고른다. 내장 캐시는
          *          매니저와 수명이 같아 항상 있다(없으면 단언한다).
          */
         template <typename TCache>
@@ -243,8 +243,6 @@ namespace sw
         void dropAssetRetention() const;
         /** @brief 내장 캐시(`_builtInAssetCaches`)인지 확인합니다. 종료 경고와 모듈 코드 순회에서 제외합니다. */
         bool isBuiltInAssetCache( const AssetCacheBase* pCache ) const;
-        /** @brief 캐시를 목록에 올립니다(이름은 지금 복사). 올렸으면 true 입니다. 내장 캐시는 구독 없이 이것으로 올린다 — 매니저와 수명이 같다. 모듈 캐시는 `registerAssetCache` 가 구독으로 올린다. */
-        bool addAssetCache( AssetCacheBase* pCache );
         /** @brief 캐시 등록 구독이 풀렸습니다. 목록과 리로드 함수 표에서 뺍니다. */
         void releaseAssetCache( AssetCacheBase* pCache );
         /** @brief `getAssetCache<T>()` 의 본체입니다. 종류 이름으로 내장 캐시를 찾습니다. 없으면 단언합니다(등록하지 않은 타입을 물은 경우). */
