@@ -39,6 +39,7 @@ namespace sw
         Skipped, ///< 정체성이 없는 파일(골든 · 출처 문서 · 도구 설정)
         Sidecar, ///< 원본의 서술 `<파일>.meta` 자신
         Source,  ///< 원본 — 곁의 `.meta` 가 정체성을 든다. 곁 `.meta` 가 없는 임포트 산출물도 이 자리다(정체성은 원본 `.meta` 의 표 줄)
+        Count,   ///< 끝 표식(종류 수). 값으로 쓰지 않는다
     };
 
     /** @brief 원본 줄기 곁이 아니라 제 형식 폴더에 두는 산출물 종류 하나입니다(모델의 `.material` → `materials/`, `AssetImportedFolder::_formatFolders`). */

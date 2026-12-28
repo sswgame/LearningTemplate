@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -100,7 +101,116 @@ namespace sw
                 AbsolutePath _absPath;
                 FileStat     _fileStat{};
             };
+
+            /** @brief `build` 가 파일을 종류마다 올리며 채우는 것들입니다(모두 `build` 의 지역 · 색인). */
+            struct BuildState
+            {
+                const AssetIdentityRules&             _rules;
+                unordered_map<AssetGUID, string>&     _guidToPath;
+                unordered_map<AssetIDKey, AssetGUID>& _pathToGUID;
+                vector<AssetIdentityRedirect>&        _redirects;
+                const unordered_set<AssetIDKey>&      _sourceIDSet;
+                const unordered_set<AssetIDKey>&      _sidecarIDSet;
+                unordered_map<AssetIDKey, AssetMeta>& _sourceMetaMap;    ///< 원본 에셋 id(접은 열쇠) → 그 `.meta`
+                vector<OutputRow>&                    _outputRows;       ///< 산출물 표의 줄
+                vector<AssetIdentityIssue>&           _outputCandidates; ///< 자기 정체성이 없는 파일
+                vector<AssetIdentityIssue>&           _outIssues;
+
+                void skipFile( const AssetIdentityFile& /*file*/ ) {}
+
+                void addSidecarFile( const AssetIdentityFile& file )
+                {
+                    const string&     assetID  = file._assetID;
+                    const string_view sourceID = AssetMeta::getSourcePath( assetID ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
+                    if ( _rules.classify( sourceID ) != AssetIdentityType::Source )
+                    {
+                        // 곁의 파일이 정체성을 스스로 드는 종류다(건너뛰는 파일 · 서술의 .meta 는 짝이 아니다)
+                        _outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::OrphanMeta, assetID, {} } );
+                        return;
+                    }
+                    AssetMeta                          meta;
+                    const optional<AssetGUID>          guid    = meta.parseXML( file._text, assetID );
+                    const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
+                    const bool                         bBeside = ContainerUtil::contains( _sourceIDSet, AssetIDKey( sourceID ) );
+                    const bool                         bOrphan = guid.has_value() && address->isStoredExternally() == false && bBeside == false;
+                    if ( bOrphan )
+                    {
+                        _outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::OrphanMeta, assetID, {} } );
+                        return;
+                    }
+                    // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
+                    const bool bNameMismatch = guid.has_value() == false || address->_name != PathUtil::getFileNamePart( sourceID );
+                    if ( bNameMismatch || address->isStoredExternally() == bBeside )
+                    {
+                        _outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} } );
+                        return;
+                    }
+                    // 산출물 표의 줄도 정체성이다 — 디스크에 산출물이 있든 없든 줄마다 자리를 정해 올린다. 커밋한 서술이 정본이라 임포트하기 전의 클론에서도 같은 색인 · 같은 결함이 나온다
+                    // (유니티 `.meta` 의 하위 에셋 표 자리 — 언리얼 에셋 레지스트리도 패키지 파일이 선언한 하위 객체를 그 패키지 자리로 적는다). 자리를 못 정하거나 이름 · GUID 가 틀린 줄은 서술 전체의 결함이다.
+                    vector<string> rowIDs;
+                    bool           bRowsValid = true;
+                    for ( size_t rowIndex = 0; rowIndex < meta._outputs.size(); ++rowIndex )
+                    {
+                        const AssetImportOutput& output      = meta._outputs[rowIndex];
+                        const optional<string>   outputID    = _rules.makeOutputID( sourceID, output._name );
+                        const bool               bTwice      = meta.findOutputRow( output._name ) != &output; // 같은 이름의 앞 줄이 있다
+                        const bool               bNoOwnPlace = outputID.has_value() == false || bTwice;
+                        if ( bNoOwnPlace || AssetGUID::tryParse( output._guid ).has_value() == false )
+                        {
+                            bRowsValid = false;
+                            break;
+                        }
+                        rowIDs.push_back( *outputID );
+                    }
+                    if ( bRowsValid == false )
+                    {
+                        _outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} } );
+                        return;
+                    }
+                    registerGUID( _guidToPath, _pathToGUID, *guid, sourceID, AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} }, _outIssues );
+                    for ( size_t rowIndex = 0; rowIndex < rowIDs.size(); ++rowIndex )
+                    {
+                        _outputRows.push_back( OutputRow{ *AssetGUID::tryParse( meta._outputs[rowIndex]._guid ), std::move( rowIDs[rowIndex] ), assetID } );
+                    }
+                    _sourceMetaMap.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
+                }
+
+                void addSourceFile( const AssetIdentityFile& file )
+                {
+                    const string& assetID = file._assetID;
+                    if ( isRootRedirectTable( assetID ) )
+                    {
+                        const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( file._text, assetID );
+                        if ( rows.has_value() )
+                            _redirects.insert( _redirects.end(), rows->begin(), rows->end() );
+                        else
+                            _outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidRedirect, assetID, {} } );
+                    }
+                    if ( ContainerUtil::contains( _sidecarIDSet, AssetIDKey( AssetMeta::makePath( assetID ) ) ) == false )
+                        _outputCandidates.push_back( AssetIdentityIssue{ AssetIdentityIssueType::MissingMeta, assetID, {} } );
+                }
+            };
+
+            /** @brief 정체성 종류 하나가 하는 일입니다. */
+            struct IdentityTypeOps
+            {
+                bool ( *_pHasOwnIdentity )( const DiskPath& absPath );
+                void ( BuildState::*_pAddToDatabase )( const AssetIdentityFile& file );
+                bool _bNamedByMeta; ///< 곁의 `.meta` 가 정체성을 든다 — 새 정체성을 주면 `.meta` 를 쓴다
+            };
+
+            [[nodiscard]] static bool hasNoIdentity( const DiskPath& /*absPath*/ ) { return false; }
+            [[nodiscard]] static bool isItsOwnIdentity( const DiskPath& /*absPath*/ ) { return true; }
+            [[nodiscard]] static bool hasMetaBeside( const DiskPath& absPath ) { return FileUtil::isRegularFile( AssetMeta::makePath( absPath ) ); }
         };
+
+        /** @brief 정체성 종류의 표입니다. 줄 순서가 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). */
+        constexpr EnumArray<AssetIdentityType, AssetDatabaseInternal::IdentityTypeOps> kIdentityTypeOps =
+            EnumArray<AssetIdentityType, AssetDatabaseInternal::IdentityTypeOps>::makeKeyed( {
+                {AssetIdentityType::Skipped,          { &AssetDatabaseInternal::hasNoIdentity, &AssetDatabaseInternal::BuildState::skipFile, false }},
+                {AssetIdentityType::Sidecar, { &AssetDatabaseInternal::isItsOwnIdentity, &AssetDatabaseInternal::BuildState::addSidecarFile, false }},
+                { AssetIdentityType::Source,      { &AssetDatabaseInternal::hasMetaBeside, &AssetDatabaseInternal::BuildState::addSourceFile, true }},
+        } );
     } // namespace
 
     void AssetIdentityRules::validate( ValidationContext& context ) const
@@ -308,22 +418,7 @@ namespace sw
 
     bool AssetIdentityRules::hasOwnIdentity( const DiskPath& absPath, string_view assetID ) const
     {
-        switch ( classify( assetID ) )
-        {
-            case AssetIdentityType::Skipped:
-            {
-                return false;
-            }
-            case AssetIdentityType::Sidecar:
-            {
-                return true;
-            }
-            case AssetIdentityType::Source:
-            {
-                return FileUtil::isRegularFile( AssetMeta::makePath( absPath ) );
-            }
-        }
-        return true;
+        return kIdentityTypeOps[classify( assetID )]._pHasOwnIdentity( absPath );
     }
 
     expected<string> AssetIdentityRules::makeIdentityReference( string_view assetID, const optional<AssetGUID>& guid ) const
@@ -698,29 +793,19 @@ namespace sw
 
     bool AssetIdentityRules::assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const
     {
+        if ( kIdentityTypeOps[classify( assetID )]._bNamedByMeta == false )
+            return true;
         const AssetGUID guid = AssetGUID::create();
-        switch ( classify( assetID ) )
+        // 베낀 서술의 임포트 예외 · 머티리얼 리맵은 지킨다(유니티 Duplicate 와 같다) — 복사본은 새 에셋이지만 같은 임포트 설정이다. 읽지 못한 서술은 오류를 남기고 설정 없이 새로 쓴다(복사본의 정체성이 먼저다).
+        const AbsolutePath metaPath = AssetMeta::makePath( absPath );
+        AssetMeta          copied;
+        string             copiedText;
+        if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() )
+            (void)copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ); // 지면 `copied` 는 빈 값 그대로다(`parseXML` 은 다 읽었을 때만 옮긴다)
+        if ( AssetMeta::saveSidecar( absPath, guid, copied._importOverrides, copied._materialRemaps ) )
         {
-            case AssetIdentityType::Skipped:
-            case AssetIdentityType::Sidecar:
-            {
-                return true;
-            }
-            case AssetIdentityType::Source:
-            {
-                // 베낀 서술의 임포트 예외 · 머티리얼 리맵은 지킨다(유니티 Duplicate 와 같다) — 복사본은 새 에셋이지만 같은 임포트 설정이다. 읽지 못한 서술은 오류를 남기고 설정 없이 새로 쓴다(복사본의 정체성이 먼저다).
-                const AbsolutePath metaPath = AssetMeta::makePath( absPath );
-                AssetMeta          copied;
-                string             copiedText;
-                if ( FileUtil::isRegularFile( metaPath ) && FileUtil::readTextFile( metaPath, copiedText ).has_value() )
-                    (void)copied.parseXML( copiedText, AssetMeta::makePath( assetID ) ); // 지면 `copied` 는 빈 값 그대로다(`parseXML` 은 다 읽었을 때만 옮긴다)
-                if ( AssetMeta::saveSidecar( absPath, guid, copied._importOverrides, copied._materialRemaps ) )
-                {
-                    AssetIndex::record( guid, assetID );
-                    return true;
-                }
-                break;
-            }
+            AssetIndex::record( guid, assetID );
+            return true;
         }
         SW_LOG_ERROR_ID( "AssetIdentity.AssignFailed", "Could not give '%#' its asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
         return false;
@@ -861,86 +946,11 @@ namespace sw
         vector<AssetIdentityIssue>           outputCandidates; // 자기 정체성이 없는 파일 — 원본이 모두 오른 뒤에 산출물인지 보고, 아니면 이 결함이다
         unordered_map<AssetIDKey, AssetMeta> sourceMetaMap;    // 원본 에셋 id(접은 열쇠) → 그 `.meta`(산출물 표를 본다)
         vector<Internal::OutputRow>          outputRows;       // 산출물 표의 줄 — 서술이 모두 오른 뒤에 올린다
+        Internal::BuildState                 state{ rules, database._guidToPath, database._pathToGUID, database._redirects, sourceIDSet, sidecarIDSet, sourceMetaMap, outputRows,
+                                                    outputCandidates, outIssues };
         for ( const AssetIdentityFile* pFile : sortedList )
         {
-            const string& assetID = pFile->_assetID;
-            switch ( rules.classify( assetID ) )
-            {
-                case AssetIdentityType::Skipped:
-                {
-                    break;
-                }
-                case AssetIdentityType::Sidecar:
-                {
-                    const string_view sourceID = AssetMeta::getSourcePath( assetID ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
-                    if ( rules.classify( sourceID ) != AssetIdentityType::Source )
-                    {
-                        // 곁의 파일이 정체성을 스스로 드는 종류다(건너뛰는 파일 · 서술의 .meta 는 짝이 아니다)
-                        outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::OrphanMeta, assetID, {} } );
-                        break;
-                    }
-                    AssetMeta                          meta;
-                    const optional<AssetGUID>          guid    = meta.parseXML( pFile->_text, assetID );
-                    const optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( meta._source );
-                    const bool                         bBeside = ContainerUtil::contains( sourceIDSet, AssetIDKey( sourceID ) );
-                    const bool                         bOrphan = guid.has_value() && address->isStoredExternally() == false && bBeside == false;
-                    if ( bOrphan )
-                    {
-                        outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::OrphanMeta, assetID, {} } );
-                        break;
-                    }
-                    // 곁에 파일이 있는데 저장소 주소를 적었으면 어느 쪽이 원본인지 둘이 된다 — 고르지 않고 결함이다
-                    const bool bNameMismatch = guid.has_value() == false || address->_name != PathUtil::getFileNamePart( sourceID );
-                    if ( bNameMismatch || address->isStoredExternally() == bBeside )
-                    {
-                        outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} } );
-                        break;
-                    }
-                    // 산출물 표의 줄도 정체성이다 — 디스크에 산출물이 있든 없든 줄마다 자리를 정해 올린다. 커밋한 서술이 정본이라 임포트하기 전의 클론에서도 같은 색인 · 같은 결함이 나온다
-                    // (유니티 `.meta` 의 하위 에셋 표 자리 — 언리얼 에셋 레지스트리도 패키지 파일이 선언한 하위 객체를 그 패키지 자리로 적는다). 자리를 못 정하거나 이름 · GUID 가 틀린 줄은 서술 전체의 결함이다.
-                    vector<string> rowIDs;
-                    bool           bRowsValid = true;
-                    for ( size_t rowIndex = 0; rowIndex < meta._outputs.size(); ++rowIndex )
-                    {
-                        const AssetImportOutput& output      = meta._outputs[rowIndex];
-                        const optional<string>   outputID    = rules.makeOutputID( sourceID, output._name );
-                        const bool               bTwice      = meta.findOutputRow( output._name ) != &output; // 같은 이름의 앞 줄이 있다
-                        const bool               bNoOwnPlace = outputID.has_value() == false || bTwice;
-                        if ( bNoOwnPlace || AssetGUID::tryParse( output._guid ).has_value() == false )
-                        {
-                            bRowsValid = false;
-                            break;
-                        }
-                        rowIDs.push_back( *outputID );
-                    }
-                    if ( bRowsValid == false )
-                    {
-                        outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} } );
-                        break;
-                    }
-                    Internal::registerGUID( database._guidToPath, database._pathToGUID, *guid, sourceID, AssetIdentityIssue{ AssetIdentityIssueType::InvalidMeta, assetID, {} }, outIssues );
-                    for ( size_t rowIndex = 0; rowIndex < rowIDs.size(); ++rowIndex )
-                    {
-                        outputRows.push_back( Internal::OutputRow{ *AssetGUID::tryParse( meta._outputs[rowIndex]._guid ), std::move( rowIDs[rowIndex] ), assetID } );
-                    }
-                    sourceMetaMap.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
-                    break;
-                }
-                case AssetIdentityType::Source:
-                {
-                    if ( Internal::isRootRedirectTable( assetID ) )
-                    {
-                        const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( pFile->_text, assetID );
-                        if ( rows.has_value() )
-                            database._redirects.insert( database._redirects.end(), rows->begin(), rows->end() );
-                        else
-                            outIssues.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidRedirect, assetID, {} } );
-                    }
-                    if ( ContainerUtil::contains( sidecarIDSet, AssetIDKey( AssetMeta::makePath( assetID ) ) ) == false )
-                        outputCandidates.push_back( AssetIdentityIssue{ AssetIdentityIssueType::MissingMeta, assetID, {} } );
-                    break;
-                }
-            }
+            ( state.*kIdentityTypeOps[rules.classify( pFile->_assetID )]._pAddToDatabase )( *pFile );
         }
         // 산출물 자리에 자기 정체성(곁 `.meta`)을 든 파일이 있으면 그 파일이 정체성이고 표 줄은 오르지 않는다(`AssetIdentityRules::hasOwnIdentity`).
         // 줄을 서술 뒤에 따로 올려야 에셋 id 순서와 무관하게 같은 답이 나온다. 표 줄끼리 겹치는 자리는 그 `.meta` 의 결함이다.
