@@ -5,18 +5,18 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct SpawnTableEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`SpawnTable::loadRoot`, `SpawnEntryDef` · `FloatCurveKey` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kEntryElement     = "Entry";
-            static constexpr const utf8* kCurveElement     = "Curve";
-            static constexpr const utf8* kKeyElement       = "Key";
-            static constexpr const utf8* kMinTimeAttribute = "minTime";
-            static constexpr const utf8* kTimeAttribute    = "time";
+            // 원소 이름은 런타임 로더(`SpawnTable::loadRoot`)가 읽는 철자다.
+            static constexpr const utf8* kEntryElement = "Entry";
+            static constexpr const utf8* kCurveElement = "Curve";
+            static constexpr const utf8* kKeyElement   = "Key";
 
             static constexpr float32 kTimePrecision = 10.0f; ///< 시각은 이 분의 1 초 단위로 적는다(끌기가 긴 소수를 남기지 않게)
             static constexpr float32 kMinViewSpan   = 10.0f; ///< 모두 0 초에 시작하는 표도 보이는 가장 짧은 시간축(초)
@@ -55,8 +55,9 @@ namespace sw::editor
             collectChildren( curves.back(), Internal::kKeyElement, keys );
         if ( matchRuntimeCount( keys.size(), _runtime.getCurve()._keys.size() ) == false )
             return;
-        VectorUtil::sort<SortStability::Stable>( keys, [&parsed]( int32 left, int32 right )
-        { return findNumber( parsed.getElement( left ), Internal::kTimeAttribute ).value_or( 0.0f ) < findNumber( parsed.getElement( right ), Internal::kTimeAttribute ).value_or( 0.0f ); } );
+        const string timeName = XMLFields::getFieldAttributeName( &FloatCurveKey::_time );
+        VectorUtil::sort<SortStability::Stable>( keys, [&parsed, &timeName]( int32 left, int32 right )
+        { return findNumber( parsed.getElement( left ), timeName ).value_or( 0.0f ) < findNumber( parsed.getElement( right ), timeName ).value_or( 0.0f ); } );
         _entryElements = std::move( entries );
         _keyElements   = std::move( keys );
     }
@@ -97,7 +98,7 @@ namespace sw::editor
             return false;
         const float32 current = _runtime.getEntries()[entry]._minTime.toSecondsFloat32();
         const float32 moved   = Internal::moveTime( current, delta );
-        return moved != current && setAttributes( _entryElements[entry], { makeNumber( Internal::kMinTimeAttribute, moved ) } );
+        return moved != current && setAttributes( _entryElements[entry], { makeNumber( XMLFields::getFieldAttributeName( &SpawnEntryDef::_minTime ), moved ) } );
     }
 
     bool SpawnTableEditModel::moveCurveKey( uint32 key, float32 delta )
@@ -107,6 +108,6 @@ namespace sw::editor
             return false;
         const float32 current = _runtime.getCurve()._keys[key]._time;
         const float32 moved   = Internal::moveTime( current, delta );
-        return moved != current && setAttributes( _keyElements[key], { makeNumber( Internal::kTimeAttribute, moved ) } );
+        return moved != current && setAttributes( _keyElements[key], { makeNumber( XMLFields::getFieldAttributeName( &FloatCurveKey::_time ), moved ) } );
     }
 } // namespace sw::editor

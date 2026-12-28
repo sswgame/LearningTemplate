@@ -40,10 +40,6 @@ namespace sw::editor
     class CameraPresetViewModel final : public CatalogRuntimeEditModel<CameraPresetCatalog>
     {
     public:
-        // `<View>` 의 수 칸 이름입니다(런타임 `CameraViewDef` 의 PROPERTY 철자). 각(`pitch` · `yaw`)의 글은 도다.
-        static constexpr const utf8* kDistanceAttribute = "distance";
-        static constexpr const utf8* kPitchAttribute    = "pitch";
-        static constexpr const utf8* kYawAttribute      = "yaw";
         /** @brief 대상 요의 기본값(도)입니다 — 대상이 +Z 를 본다. */
         static constexpr float32 kDefaultTargetYawDegrees = 0.0f;
 
@@ -74,8 +70,8 @@ namespace sw::editor
         [[nodiscard]] bool takeViewportPose( const float2& imageSize, CameraPresetViewportPose& outPose );
 
         /**
-         * @brief 고른 프리셋의 `<View>` 수 칸 @p attribute(`kDistanceAttribute` · `kPitchAttribute` · `kYawAttribute`)에 @p value 를 적습니다. `<View>` 가 없으면 더한다.
-         * @details 범위 밖 값(음수 거리)은 로더가 거절해 넣지 않는다. 고른 프리셋이 없으면 false 입니다.
+         * @brief 고른 프리셋의 `<View>` 수 칸 @p attribute(`CameraViewDef` 의 `_distance` · `_pitch` · `_yaw` 속성 이름)에 @p value 를 적습니다. `<View>` 가 없으면 더한다.
+         * @details 각(pitch · yaw)의 글은 도다. 범위 밖 값(음수 거리)은 로더가 거절해 넣지 않는다. 고른 프리셋이 없으면 false 입니다.
          */
         [[nodiscard]] bool setViewNumber( string_view attribute, float32 value );
         /** @brief 고른 프리셋의 피벗 높이(`<View offset>` 의 Y)를 적습니다. X · Z 는 그대로다. */

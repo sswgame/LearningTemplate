@@ -2,7 +2,10 @@
 
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Game/Framework/Plugin/Editor/GameplayTools/Progression/Model/SkillTreeEditModel.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -118,7 +121,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, UnlearnableEditsAreRefused )
     SW_EXPECT_FALSE( model.addRequirement( kCombat, kBasic, kBurst ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
     SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kPower, kBasic, 4 ) );
-    SW_EXPECT_FALSE( model.setSkillInteger( kCombat, kBasic, SkillTreeEditModel::kMaxRankAttribute, 1 ) ); // power 가 랭크 2 를 요구한다
+    SW_EXPECT_FALSE( model.setSkillInteger( kCombat, kBasic, XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), 1 ) ); // power 가 랭크 2 를 요구한다
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_REQUIRE_NOT_NULL( model.findSkill( kCombat, kBasic ) );
     SW_EXPECT_TRUE( model.findSkill( kCombat, kBasic )->_requirements.empty() );
@@ -180,11 +183,11 @@ SW_TEST_CASE( SkillTreeEditModelTest, AddedSkillTakesItsValues )
     SW_REQUIRE_TRUE( added.has_value() );
     SW_EXPECT_EQUAL( 1u, *added );
     SW_EXPECT_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._skillList.size() );
-    SW_REQUIRE_TRUE( model.setSkillInteger( kCraft, *added, SkillTreeEditModel::kMaxRankAttribute, 5 ) );
-    SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, SkillTreeEditModel::kNameAttribute, "Temper" ) );
+    SW_REQUIRE_TRUE( model.setSkillInteger( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), 5 ) );
+    SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_name ), "Temper" ) );
     SW_EXPECT_EQUAL( 5, model.findSkill( kCraft, *added )->_maxRank );
     SW_EXPECT_EQUAL( string( "Temper" ), model.findSkill( kCraft, *added )->_name );
-    SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, SkillTreeEditModel::kNameAttribute, "" ) );
+    SW_REQUIRE_TRUE( model.setSkillText( kCraft, *added, XMLFields::getFieldAttributeName( &SkillDef::_name ), "" ) );
     SW_EXPECT_TRUE( model.findSkill( kCraft, *added )->_name.empty() );
     SW_EXPECT_FALSE( model.addSkill( 9 ).has_value() );
 }

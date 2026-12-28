@@ -71,10 +71,6 @@ namespace sw::editor
     class AbilityCatalogEditModel
     {
     public:
-        /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운 속성 이름입니다(`AbilityCatalog` 가 읽는 철자). 참조 모으기 · 칸 더하기 · 창의 빈 칸 목록이 같은 낱말을 쓴다. */
-        static constexpr const utf8* kCostAttribute     = "cost";
-        static constexpr const utf8* kCooldownAttribute = "cooldown";
-
         /**
          * @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
          * @param pInheritanceSource 항목 `_base` 의 부모 파일을 읽는 곳입니다(창의 읽기 자리). 없으면 원문만 봅니다. 소유하지 않습니다.
@@ -101,6 +97,9 @@ namespace sw::editor
         const vector<AbilityCatalogIssue>&     getIssues() const { return _issues; }
         /** @brief 종류의 원소 이름입니다(`AbilityEffect` …). */
         static const utf8* getElementName( AbilityEntryType type );
+        /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운의 속성 이름입니다(`AbilityParams` 의 칸). 창은 그 런타임 헤더를 include 할 수 없어 여기서 받는다. */
+        [[nodiscard]] static string getCostAttributeName();
+        [[nodiscard]] static string getCooldownAttributeName();
         /** @brief 종류와 id 의 항목 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
         /** @brief @p entry 가 쓰는 참조 번호들입니다(먼저 비운다). */

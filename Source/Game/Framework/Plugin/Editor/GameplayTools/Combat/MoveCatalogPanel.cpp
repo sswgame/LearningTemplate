@@ -22,6 +22,7 @@
 #include "Editor/Shell/Widget/EditorTimeline.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Combat/Model/MoveEditModel.h"
@@ -380,35 +381,36 @@ namespace sw::editor
         /** @brief 정수 칸 하나(XML 칸 이름 · 지금 값)입니다. 이름표는 데이터 철자라 번역하지 않는다. */
         struct IntegerField
         {
-            const utf8* _pAttribute{ nullptr };
-            int32       _value{ 0 };
+            string _attribute{};
+            int32  _value{ 0 };
         };
         const MoveFrameData& data         = _model.getCatalog().getAt( move );
         const IntegerField   fieldArray[] = {
-            { MoveEditModel::kStartupAttribute,   data._startup},
-            {  MoveEditModel::kActiveAttribute,    data._active},
-            {MoveEditModel::kRecoveryAttribute,  data._recovery},
-            {                        "hitstun",   data._hitstun},
-            {                      "blockstun", data._blockstun},
-            {                        "hitstop",   data._hitstop},
+            {  XMLFields::getFieldAttributeName( &MoveFrameData::_startup ),   data._startup},
+            {   XMLFields::getFieldAttributeName( &MoveFrameData::_active ),    data._active},
+            { XMLFields::getFieldAttributeName( &MoveFrameData::_recovery ),  data._recovery},
+            {  XMLFields::getFieldAttributeName( &MoveFrameData::_hitstun ),   data._hitstun},
+            {XMLFields::getFieldAttributeName( &MoveFrameData::_blockstun ), data._blockstun},
+            {  XMLFields::getFieldAttributeName( &MoveFrameData::_hitstop ),   data._hitstop},
         };
         for ( const IntegerField& field : fieldArray )
         {
-            const ScopedEditorID idScope( field._pAttribute );
+            const ScopedEditorID idScope( field._attribute.c_str() );
             int32                value = field._value;
-            EditorWidgets::drawPropertyRowLabel( field._pAttribute );
+            EditorWidgets::drawPropertyRowLabel( field._attribute.c_str() );
             const bool bEntered = EditorWidgets::inputInt( SW_WIDGET_ID( "##moveField" ), &value, 1, EditorWidgets::kImGuiDefaultIntStepFast, ImGuiInputTextFlags_EnterReturnsTrue );
             if ( bEntered && value != field._value )
             {
-                reportEdit( _model.setMoveInteger( move, field._pAttribute, value ) );
+                reportEdit( _model.setMoveInteger( move, field._attribute, value ) );
                 return; // 명령이 카탈로그를 다시 읽어 위 값이 낡았다 — 남은 칸은 다음 프레임에 그린다
             }
         }
-        float32 damage = data._damage;
-        EditorWidgets::drawPropertyRowLabel( "damage" );
+        float32      damage     = data._damage;
+        const string damageName = XMLFields::getFieldAttributeName( &MoveFrameData::_damage );
+        EditorWidgets::drawPropertyRowLabel( damageName.c_str() );
         const bool bDamageEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##moveDamage" ), &damage, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
         if ( bDamageEntered && MoveEditModel::isNewEntry( damage, data._damage, kDamageDecimalCount ) )
-            reportEdit( _model.setMoveNumber( move, "damage", damage ) );
+            reportEdit( _model.setMoveNumber( move, damageName, damage ) );
     }
 
     void MoveCatalogPanel::drawHitboxCanvas( uint32 move )

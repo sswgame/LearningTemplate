@@ -2,16 +2,16 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Editor/Model/MatchModeEditModel.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct MatchModeEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`MatchModeCatalog::loadRoot`, 정의의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kModeElement             = "Mode";
-            static constexpr const utf8* kIDAttribute             = "id";
-            static constexpr const utf8* kMatchTimeLimitAttribute = "matchTimeLimit";
+            // 원소 이름은 런타임 로더(`MatchModeCatalog::loadRoot`)가 읽는 철자다.
+            static constexpr const utf8* kModeElement = "Mode";
 
             static constexpr const utf8* kNewModeID           = "mode";
             static constexpr int64       kNewMatchTimeLimitMs = 1800000; ///< 앞 모드가 없을 때의 경기 시한(30 분)
@@ -44,10 +44,11 @@ namespace sw::editor
             return false;
         const vector<MatchModeDef>& modes     = _runtime.getModes();
         const int64                 timeLimit = modes.empty() ? Internal::kNewMatchTimeLimitMs : modes.back()._matchTimeLimit.toMilliseconds();
+        const string                idName    = XMLFields::getFieldAttributeName( &MatchModeDef::_modeID );
         return addElement( getDocument().getParsed().getRootIndex(), Internal::kModeElement,
                            {
-                               CatalogXMLNewAttribute{ Internal::kIDAttribute, makeUniqueText( _modeElements, Internal::kIDAttribute, Internal::kNewModeID ) },
-                               makeInteger( Internal::kMatchTimeLimitAttribute, timeLimit ),
+                               CatalogXMLNewAttribute{ idName, makeUniqueText( _modeElements, idName, Internal::kNewModeID ) },
+                               makeInteger( XMLFields::getFieldAttributeName( &MatchModeDef::_matchTimeLimit ), timeLimit ),
         } );
     }
 

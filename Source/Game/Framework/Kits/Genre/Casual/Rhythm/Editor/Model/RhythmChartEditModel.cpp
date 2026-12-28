@@ -13,6 +13,7 @@
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -22,11 +23,8 @@ namespace sw::editor
     {
         struct RhythmChartEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`RhythmChart::loadRoot`, `RhythmNoteDef` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kNoteElement      = "Note";
-            static constexpr const utf8* kLaneAttribute    = "lane";
-            static constexpr const utf8* kBeatAttribute    = "beat";
-            static constexpr const utf8* kEndBeatAttribute = "endBeat";
+            // 원소 이름은 런타임 로더(`RhythmChart::loadRoot`)가 읽는 철자다.
+            static constexpr const utf8* kNoteElement = "Note";
 
             /** @brief 두 박을 같은 자리로 보는 차이입니다 — 셋잇단(1/3 박)처럼 float 로 딱 떨어지지 않는 맞춤 걸음의 오차보다 크고 가장 잔 걸음(1/8 박)보다 훨씬 작다. */
             static constexpr float32 kBeatTolerance = MathUtil::kCoarseEpsilon;
@@ -41,12 +39,14 @@ namespace sw::editor
                 using TypeFunction     = const TypeInfo* ( * )();
                 using DefaultsFunction = const void* ( * )();
                 using ValueFunction    = float32 ( * )( const RhythmChart& chart, float32 beat );
+                using NameFunction     = string ( * )();
 
                 RhythmTimingType _type;
                 TypeFunction     _pFindType;
                 DefaultsFunction _pFindDefaults;
-                const utf8*      _pValueAttribute; ///< 새 표지에 함께 적는 칸(필수 칸). 없으면 nullptr
-                ValueFunction    _pComputeValue;   ///< 그 칸의 값 — 놓는 것만으로 곡이 바뀌지 않는 값
+                NameFunction     _pFindBeatAttribute;  ///< 그 종류 정의의 `_beat` 속성 이름
+                NameFunction     _pFindValueAttribute; ///< 새 표지에 함께 적는 칸(필수 칸). 없으면 nullptr
+                ValueFunction    _pComputeValue;       ///< 그 칸의 값 — 놓는 것만으로 곡이 바뀌지 않는 값
             };
 
             template <typename TDef>
@@ -64,9 +64,12 @@ namespace sw::editor
             static span<const TimingTypeRow> getTimingTypeRows()
             {
                 static constexpr TimingTypeRow kTimingTypes[] = {
-                    {    RhythmTimingType::Bpm,     &RhythmBpmChange::StaticType,     &findDefaults<RhythmBpmChange>,     "bpm",          &computeBpm},
-                    {   RhythmTimingType::Stop,          &RhythmStop::StaticType,          &findDefaults<RhythmStop>, "seconds", &computeNewStopValue},
-                    {RhythmTimingType::Measure, &RhythmMeasureChange::StaticType, &findDefaults<RhythmMeasureChange>,   nullptr,              nullptr},
+                    {    RhythmTimingType::Bpm,     &RhythmBpmChange::StaticType,     &findDefaults<RhythmBpmChange>,&XMLFields::getMemberAttributeName<&RhythmBpmChange::_beat>,
+                     &XMLFields::getMemberAttributeName<&RhythmBpmChange::_bpm>,          &computeBpm                        },
+                    {   RhythmTimingType::Stop,          &RhythmStop::StaticType,          &findDefaults<RhythmStop>,      &XMLFields::getMemberAttributeName<&RhythmStop::_beat>,
+                     &XMLFields::getMemberAttributeName<&RhythmStop::_seconds>, &computeNewStopValue                         },
+                    {RhythmTimingType::Measure, &RhythmMeasureChange::StaticType, &findDefaults<RhythmMeasureChange>,
+                     &XMLFields::getMemberAttributeName<&RhythmMeasureChange::_beat>,           nullptr,              nullptr},
                 };
                 return span<const TimingTypeRow>( kTimingTypes );
             }
@@ -125,23 +128,27 @@ namespace sw::editor
         for ( const Internal::TimingTypeRow& typeRow : Internal::getTimingTypeRows() )
         {
             collectChildren( parsed.getRootIndex(), getEnumName( typeRow._type ), elements );
+            const string beatName = typeRow._pFindBeatAttribute();
             for ( const int32 element : elements )
             {
-                const optional<float32> beat = findNumber( parsed.getElement( element ), Internal::kBeatAttribute );
+                const optional<float32> beat = findNumber( parsed.getElement( element ), beatName );
                 if ( beat.has_value() )
                     _timings.push_back( RhythmTimingRow{ *beat, element, typeRow._type } ); // 로더가 읽은 문서라 `beat` 는 있다(Required)
             }
         }
         collectChildren( parsed.getRootIndex(), Internal::kNoteElement, elements );
         _notes.reserve( elements.size() );
+        const string laneName    = XMLFields::getFieldAttributeName( &RhythmNoteDef::_lane );
+        const string beatName    = XMLFields::getFieldAttributeName( &RhythmNoteDef::_beat );
+        const string endBeatName = XMLFields::getFieldAttributeName( &RhythmNoteDef::_endBeat );
         for ( const int32 element : elements )
         {
             const CatalogXMLElement& note = parsed.getElement( element );
-            const optional<float32>  lane = findNumber( note, Internal::kLaneAttribute );
-            const optional<float32>  beat = findNumber( note, Internal::kBeatAttribute );
+            const optional<float32>  lane = findNumber( note, laneName );
+            const optional<float32>  beat = findNumber( note, beatName );
             if ( lane.has_value() == false || beat.has_value() == false )
                 continue; // 로더가 읽은 문서라 두 칸은 있다(둘 다 Required) — 없으면 그 원소를 행으로 보이지 않는다
-            const optional<float32> endBeat = findNumber( note, Internal::kEndBeatAttribute );
+            const optional<float32> endBeat = findNumber( note, endBeatName );
             RhythmNoteRow           row;
             row._beat    = *beat;
             row._endBeat = endBeat.has_value() ? *endBeat : *beat;
@@ -189,7 +196,8 @@ namespace sw::editor
         const bool bInChart = 0 <= lane && lane < getLaneCount() && beat >= 0.0f;
         if ( bInChart == false || findNoteAt( lane, beat ).has_value() )
             return nullopt;
-        if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kNoteElement, { makeInteger( Internal::kLaneAttribute, lane ), makeNumber( Internal::kBeatAttribute, beat ) } ) == false )
+        if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kNoteElement,
+                         { makeInteger( XMLFields::getFieldAttributeName( &RhythmNoteDef::_lane ), lane ), makeNumber( XMLFields::getFieldAttributeName( &RhythmNoteDef::_beat ), beat ) } ) == false )
             return nullopt;
         // 새 노트는 문서의 마지막 `<Note>` 다
         return _notes.empty() ? nullopt : optional<uint32>{ static_cast<uint32>( _notes.size() ) - 1 };
@@ -202,7 +210,6 @@ namespace sw::editor
 
     bool RhythmChartEditModel::moveNoteEdge( uint32 note, EditorTimelineDragTarget target, float32 deltaBeat, float32 minLengthBeats )
     {
-        using Internal = RhythmChartEditModelInternal;
         if ( note >= _notes.size() )
             return false;
         const RhythmNoteRow& row     = _notes[note];
@@ -213,24 +220,25 @@ namespace sw::editor
         if ( row._bLong || bEdge == false )
             dragSpan( beat, endBeat, target, deltaBeat, 0.0f, MathUtil::kMaxFloat, minLengthBeats );
         // 바뀐 칸만 적는다 — 탭 노트에 `endBeat` 를 굳히지 않는다. `beat` 와 같은 `endBeat` 를 적어 둔 탭 노트는 두 칸이 함께 간다(남으면 끝이 시작보다 앞이라 로더가 거절한다).
-        const bool                     bHasEndBeat = getDocument().getParsed().getElement( row._element ).findAttributeValue( Internal::kEndBeatAttribute ) != nullptr;
+        const string                   endBeatName = XMLFields::getFieldAttributeName( &RhythmNoteDef::_endBeat );
+        const bool                     bHasEndBeat = getDocument().getParsed().getElement( row._element ).findAttributeValue( endBeatName ) != nullptr;
         vector<CatalogXMLNewAttribute> attributes;
         if ( beat != row._beat )
-            attributes.push_back( makeNumber( Internal::kBeatAttribute, beat ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &RhythmNoteDef::_beat ), beat ) );
         if ( bHasEndBeat && endBeat != row._endBeat )
-            attributes.push_back( makeNumber( Internal::kEndBeatAttribute, endBeat ) );
+            attributes.push_back( makeNumber( endBeatName, endBeat ) );
         return attributes.empty() == false && setAttributes( row._element, attributes );
     }
 
     bool RhythmChartEditModel::setLongNote( uint32 note, bool bLong )
     {
-        using Internal = RhythmChartEditModelInternal;
         if ( note >= _notes.size() || _notes[note]._bLong == bLong )
             return false;
-        const RhythmNoteRow& row = _notes[note];
+        const RhythmNoteRow& row         = _notes[note];
+        const string         endBeatName = XMLFields::getFieldAttributeName( &RhythmNoteDef::_endBeat );
         if ( bLong )
-            return setAttributes( row._element, { makeNumber( Internal::kEndBeatAttribute, row._beat + kNewLongNoteBeats ) } );
-        return removeAttribute( row._element, Internal::kEndBeatAttribute );
+            return setAttributes( row._element, { makeNumber( endBeatName, row._beat + kNewLongNoteBeats ) } );
+        return removeAttribute( row._element, endBeatName );
     }
 
     uint32 RhythmChartEditModel::getTimingTypeCount()
@@ -251,9 +259,9 @@ namespace sw::editor
         if ( pTypeRow == nullptr || bInChart == false )
             return nullopt;
         vector<CatalogXMLNewAttribute> attributes;
-        attributes.push_back( makeNumber( Internal::kBeatAttribute, beat ) );
-        if ( pTypeRow->_pValueAttribute != nullptr )
-            attributes.push_back( makeNumber( pTypeRow->_pValueAttribute, pTypeRow->_pComputeValue( _runtime, beat ) ) );
+        attributes.push_back( makeNumber( pTypeRow->_pFindBeatAttribute(), beat ) );
+        if ( pTypeRow->_pFindValueAttribute != nullptr )
+            attributes.push_back( makeNumber( pTypeRow->_pFindValueAttribute(), pTypeRow->_pComputeValue( _runtime, beat ) ) );
         if ( addElement( getDocument().getParsed().getRootIndex(), getEnumName( type ), attributes ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
@@ -274,9 +282,10 @@ namespace sw::editor
     {
         if ( timing >= _timings.size() )
             return false;
-        const RhythmTimingRow& row  = _timings[timing];
-        const float32          beat = MathUtil::max( 0.0f, row._beat + deltaBeat );
-        return beat != row._beat && setAttributes( row._element, { makeNumber( RhythmChartEditModelInternal::kBeatAttribute, beat ) } );
+        const RhythmTimingRow&                                   row      = _timings[timing];
+        const RhythmChartEditModelInternal::TimingTypeRow* const pTypeRow = RhythmChartEditModelInternal::findTimingTypeRow( row._type );
+        const float32                                            beat     = MathUtil::max( 0.0f, row._beat + deltaBeat );
+        return pTypeRow != nullptr && beat != row._beat && setAttributes( row._element, { makeNumber( pTypeRow->_pFindBeatAttribute(), beat ) } );
     }
 
     optional<CatalogFieldSource> RhythmChartEditModel::findTimingParams( uint32 timing ) const

@@ -111,6 +111,22 @@ namespace sw
         /** @brief `getFieldAttributeName` 의 몸통입니다. */
         [[nodiscard]] static string getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
+         * @brief 읽은 값 없이 멤버 포인터(`&TDef::_field`)로 받는 판입니다. 문서를 고치는 편집 모델이 속성 이름을 글자로 다시 적지 않으려고 쓴다.
+         * @details 부를 때마다 기본값 하나를 만든다. 정적 상수로 받지 않는다(정적 초기화 때는 타입이 아직 등록되지 않았다).
+         */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static string getFieldAttributeName( TField TDef::* pMember )
+        {
+            const TDef def{};
+            return getFieldAttributeName( def, def.*pMember );
+        }
+        /** @brief 표의 함수 칸에 담는 판입니다(`&XMLFields::getMemberAttributeName<&TDef::_field>`). */
+        template <auto Member>
+        [[nodiscard]] static string getMemberAttributeName()
+        {
+            return getFieldAttributeName( Member );
+        }
+        /**
          * @brief 원소 @p node 에 칸 @p field(@p def 의 멤버)를 적은 글입니다. 적지 않았으면 nullptr 입니다.
          * @details 문서를 고쳐 쓰는 가공 코드(에디터 편집 · 상속 펼치기)가 속성 이름을 글자로 다시 적지 않으려고 쓴다(칸 이름을 바꾸면 따라온다).
          *          로더는 쓰지 않는다 — 적었는지는 `optional<T>` 칸이나 적힌 칸 표(`PropertyWrittenSet`)로 묻는다(린트 `code-patterns` 의 로더 손 읽기 판정).

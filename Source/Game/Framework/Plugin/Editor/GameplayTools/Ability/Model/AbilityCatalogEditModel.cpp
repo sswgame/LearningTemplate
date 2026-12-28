@@ -11,6 +11,7 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
@@ -24,12 +25,14 @@ namespace sw::editor
     {
         struct AbilityCatalogEditModelInternal
         {
-            /** @brief 종류마다 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). 원소 이름은 열거자 옆 글이다(`AbilityEntryType`). */
-            static constexpr auto kNameAttributes = EnumArray<AbilityEntryType, const utf8*>::makeKeyed( {
-                {      AbilityEntryType::Effect,  "id"},
-                {     AbilityEntryType::Ability,  "id"},
-                {  AbilityEntryType::AbilitySet,  "id"},
-                {AbilityEntryType::Presentation, "tag"},
+            using NameFunction = string ( * )();
+
+            /** @brief 종류마다 이름 칸의 속성 이름입니다(그 원소를 읽는 칸 구조체의 멤버). 원소 이름은 열거자 옆 글이다(`AbilityEntryType`). */
+            static constexpr auto kNameAttributes = EnumArray<AbilityEntryType, NameFunction>::makeKeyed( {
+                {      AbilityEntryType::Effect, &XMLFields::getMemberAttributeName<&AbilityEffectParams::_id>},
+                {     AbilityEntryType::Ability,       &XMLFields::getMemberAttributeName<&AbilityParams::_id>},
+                {  AbilityEntryType::AbilitySet,     &XMLFields::getMemberAttributeName<&AbilityIDParams::_id>},
+                {AbilityEntryType::Presentation,   &XMLFields::getMemberAttributeName<&AbilityCueParams::_tag>},
             } );
         };
     } // namespace
@@ -97,6 +100,16 @@ namespace sw::editor
         return type == AbilityEntryType::Count ? "" : getEnumText( type );
     }
 
+    string AbilityCatalogEditModel::getCostAttributeName()
+    {
+        return XMLFields::getFieldAttributeName( &AbilityParams::_cost );
+    }
+
+    string AbilityCatalogEditModel::getCooldownAttributeName()
+    {
+        return XMLFields::getFieldAttributeName( &AbilityParams::_cooldown );
+    }
+
     void AbilityCatalogEditModel::rebuild()
     {
         _entryList.clear();
@@ -123,7 +136,7 @@ namespace sw::editor
             {
                 if ( row._name != getElementName( type ) )
                     continue;
-                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kNameAttributes[type] );
+                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kNameAttributes[type]() );
                 _entryList.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, type } );
                 // 겹친 id 는 처음 것이 남는다(`collectIssues` 가 둘째부터 알린다)
                 _entryByIDMaps[type].try_emplace( _entryList.back()._id, static_cast<int32>( _entryList.size() ) - 1 );
@@ -180,36 +193,39 @@ namespace sw::editor
                 addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._type, true );
             if ( entry._type == AbilityEntryType::Ability )
             {
-                addReference( entryIndex, entry._element, kCostAttribute, kCostAttribute, AbilityEntryType::Effect, true );
-                addReference( entryIndex, entry._element, kCooldownAttribute, kCooldownAttribute, AbilityEntryType::Effect, true );
+                const string costName     = getCostAttributeName();
+                const string cooldownName = getCooldownAttributeName();
+                addReference( entryIndex, entry._element, costName, costName, AbilityEntryType::Effect, true );
+                addReference( entryIndex, entry._element, cooldownName, cooldownName, AbilityEntryType::Effect, true );
             }
             for ( const int32 child : row._children )
             {
                 const CatalogXMLElement& childElement = parsed.getElement( child );
                 if ( entry._type == AbilityEntryType::AbilitySet && childElement._name == "Ability" )
                 {
-                    addReference( entryIndex, child, "id", "set ability", AbilityEntryType::Ability, true );
+                    addReference( entryIndex, child, XMLFields::getFieldAttributeName( &AbilitySetAbilityEntry::_abilityID ), "set ability", AbilityEntryType::Ability, true );
                 }
                 else if ( entry._type == AbilityEntryType::AbilitySet && childElement._name == "Effect" )
                 {
-                    addReference( entryIndex, child, "id", "set effect", AbilityEntryType::Effect, true );
+                    addReference( entryIndex, child, XMLFields::getFieldAttributeName( &AbilitySetEffectEntry::_effectID ), "set effect", AbilityEntryType::Effect, true );
                 }
                 else if ( entry._type == AbilityEntryType::Ability && childElement._name == "Param" )
                 {
                     // 클래스가 이름으로 읽는 값이다 — 이펙트 id 와 같을 때만 연결로 둔다(문제로 세지 않는다).
-                    const string* pText = childElement.findAttributeValue( "text" );
-                    const string* pName = childElement.findAttributeValue( "name" );
+                    const string        textName = XMLFields::getFieldAttributeName( &AbilityParamEntryParams::_text );
+                    const string* const pText    = childElement.findAttributeValue( textName );
+                    const string* const pName    = childElement.findAttributeValue( XMLFields::getFieldAttributeName( &AbilityParamEntryParams::_name ) );
                     if ( pText != nullptr && findEntry( AbilityEntryType::Effect, *pText ).has_value() )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "param %#", pName != nullptr ? *pName : string{} );
-                        addReference( entryIndex, child, "text", textBuilder.toString(), AbilityEntryType::Effect, false );
+                        addReference( entryIndex, child, textName, textBuilder.toString(), AbilityEntryType::Effect, false );
                     }
                 }
                 else if ( entry._type == AbilityEntryType::Effect && childElement._name == "Cue" )
                 {
                     const size_t countBefore = _references.size();
-                    addReference( entryIndex, child, "tag", "cue", AbilityEntryType::Presentation, false );
+                    addReference( entryIndex, child, XMLFields::getFieldAttributeName( &AbilityTagParams::_tag ), "cue", AbilityEntryType::Presentation, false );
                     if ( _references.size() == countBefore )
                         continue; // 빈 태그
                     // 큐는 가장 가까운 조상 태그의 연출로 간다 — 런타임 `AbilityCatalog::findCue` 와 같이 태그 표의 부모 사슬을 오른다.
@@ -244,7 +260,8 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _entryList[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
-                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._type ) ).addText( "attribute", AbilityCatalogEditModelInternal::kNameAttributes[entry._type] ) ), entryIndex } );
+                const string nameAttribute = AbilityCatalogEditModelInternal::kNameAttributes[entry._type]();
+                _issues.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._type, entry._id ) != entryIndex )
@@ -309,7 +326,7 @@ namespace sw::editor
     bool AbilityCatalogEditModel::setAbilityEffectSlot( int32 entry, string_view attribute, string_view effectID )
     {
         const bool bAbility    = VectorUtil::isValidIndex( _entryList, entry ) && _entryList[static_cast<size_t>( entry )]._type == AbilityEntryType::Ability;
-        const bool bEffectSlot = attribute == kCostAttribute || attribute == kCooldownAttribute;
+        const bool bEffectSlot = attribute == getCostAttributeName() || attribute == getCooldownAttributeName();
         if ( bAbility == false || bEffectSlot == false )
             return false;
         const bool bSet = _session.editDocument().setCell( _entryList[static_cast<size_t>( entry )]._element, attribute, effectID );
@@ -324,9 +341,11 @@ namespace sw::editor
         const bool bValidMember = bSet && bMember && id.empty() == false;
         if ( bValidMember == false )
             return false;
-        const bool bAdded = _session.editDocument().addChild( _entryList[static_cast<size_t>( entry )]._element, memberType == AbilityEntryType::Ability ? "Ability" : "Effect",
-                                                              {
-                                                                  CatalogXMLNewAttribute{ "id", string( id ) }
+        const bool   bAbility = memberType == AbilityEntryType::Ability;
+        const string idName   = bAbility ? XMLFields::getFieldAttributeName( &AbilitySetAbilityEntry::_abilityID ) : XMLFields::getFieldAttributeName( &AbilitySetEffectEntry::_effectID );
+        const bool   bAdded   = _session.editDocument().addChild( _entryList[static_cast<size_t>( entry )]._element, bAbility ? "Ability" : "Effect",
+                                                                  {
+                                                                      CatalogXMLNewAttribute{ idName, string( id ) }
         } );
         rebuild();
         return bAdded;

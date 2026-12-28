@@ -20,6 +20,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Progression/Model/SkillTreeEditModel.h"
@@ -181,49 +182,49 @@ namespace sw::editor
         // 이름표는 데이터 철자라 번역하지 않는다. Enter 로 확정한다 — 치는 동안의 값(빈 칸 · 0)을 로더에 넘기지 않는다.
         struct TextField
         {
-            const utf8*   _pAttribute;
+            string        _attribute;
             const string& _value;
         };
         const SkillRow& row     = *_model.findSkill( tree, skill );
         const TextField texts[] = {
-            {   SkillTreeEditModel::kNameAttribute,    row._name},
-            {  SkillTreeEditModel::kGroupAttribute,   row._group},
-            {SkillTreeEditModel::kAbilityAttribute, row._ability},
+            {   XMLFields::getFieldAttributeName( &SkillDef::_name ),    row._name},
+            {  XMLFields::getFieldAttributeName( &SkillDef::_group ),   row._group},
+            {XMLFields::getFieldAttributeName( &SkillDef::_ability ), row._ability},
         };
         for ( const TextField& field : texts )
         {
-            const ScopedEditorID idScope( field._pAttribute );
+            const ScopedEditorID idScope( field._attribute.c_str() );
             string               value = field._value;
-            EditorWidgets::drawPropertyRowLabel( field._pAttribute );
+            EditorWidgets::drawPropertyRowLabel( field._attribute.c_str() );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             if ( EditorWidgets::inputText( SW_WIDGET_ID( "##skillText" ), value, ImGuiInputTextFlags_EnterReturnsTrue ) && value != field._value )
             {
-                reportEdit( _model.setSkillText( tree, skill, field._pAttribute, value ) );
+                reportEdit( _model.setSkillText( tree, skill, field._attribute, value ) );
                 return false;
             }
         }
         struct IntegerField
         {
-            const utf8* _pAttribute;
+            string      _attribute;
             const utf8* _pMark; ///< 시나리오가 누를 표식. 없으면 nullptr
             int32       _value;
         };
         const IntegerField integers[] = {
-            {SkillTreeEditModel::kMaxRankAttribute, "skillTree.maxRank",       row._maxRank},
-            {   SkillTreeEditModel::kCostAttribute,             nullptr,          row._cost},
-            {  SkillTreeEditModel::kLevelAttribute,             nullptr, row._requiredLevel},
-            {  SkillTreeEditModel::kSpentAttribute,             nullptr, row._requiredSpent},
+            {      XMLFields::getFieldAttributeName( &SkillDef::_maxRank ), "skillTree.maxRank",       row._maxRank},
+            {         XMLFields::getFieldAttributeName( &SkillDef::_cost ),             nullptr,          row._cost},
+            {XMLFields::getFieldAttributeName( &SkillDef::_requiredLevel ),             nullptr, row._requiredLevel},
+            {XMLFields::getFieldAttributeName( &SkillDef::_requiredSpent ),             nullptr, row._requiredSpent},
         };
         for ( const IntegerField& field : integers )
         {
-            const ScopedEditorID idScope( field._pAttribute );
+            const ScopedEditorID idScope( field._attribute.c_str() );
             int32                value = field._value;
-            EditorWidgets::drawPropertyRowLabel( field._pAttribute );
+            EditorWidgets::drawPropertyRowLabel( field._attribute.c_str() );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             const bool bEntered = EditorWidgets::inputInt( SW_WIDGET_ID( "##skillInteger" ), &value, 1, EditorWidgets::kImGuiDefaultIntStepFast, ImGuiInputTextFlags_EnterReturnsTrue, field._pMark );
             if ( bEntered && value != field._value )
             {
-                reportEdit( _model.setSkillInteger( tree, skill, field._pAttribute, value ) );
+                reportEdit( _model.setSkillInteger( tree, skill, field._attribute, value ) );
                 return false;
             }
         }

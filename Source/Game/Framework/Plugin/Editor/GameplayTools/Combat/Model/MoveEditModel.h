@@ -43,11 +43,6 @@ namespace sw::editor
     class MoveEditModel final : public CatalogRuntimeEditModel<MoveCatalog>
     {
     public:
-        /** @brief 기술 원소의 수 칸 이름입니다(`MoveFrameData` 의 XML 철자). 창이 칸을 그릴 때와 모델이 적을 때 같은 낱말을 쓴다. */
-        static constexpr const utf8* kStartupAttribute  = "startup";
-        static constexpr const utf8* kActiveAttribute   = "active";
-        static constexpr const utf8* kRecoveryAttribute = "recovery";
-
         explicit MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 기술 표입니다. `getMoveCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
@@ -90,8 +85,8 @@ namespace sw::editor
         /** @brief 기술 @p move 의 원문 자리와 런타임 값입니다. 번호가 틀리면 nullptr 입니다. */
         const MoveElements*  findMoveElements( uint32 move ) const;
         const MoveFrameData* findMove( uint32 move ) const;
-        /** @brief 프레임 구간 `from` · `to` 를 원소 @p element 에 적습니다(@p toFrame 은 @p fromFrame 이상으로 자른다). */
-        [[nodiscard]] bool setFrameSpan( int32 element, int32 fromFrame, int32 toFrame );
+        /** @brief 프레임 구간을 원소 @p element 의 @p fromName · @p toName 속성에 적습니다(@p toFrame 은 @p fromFrame 이상으로 자른다). */
+        [[nodiscard]] bool setFrameSpan( int32 element, string_view fromName, string_view toName, int32 fromFrame, int32 toFrame );
 
     private:
         vector<MoveElements> _moveList; ///< 기술마다 원문 자리(`_runtime.getAll()` 과 같은 순서)

@@ -20,6 +20,7 @@
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -218,25 +219,25 @@ namespace sw::editor
         /** @brief 시점 수 칸 하나(XML 칸 이름 · 지금 값 · 시나리오 표식)입니다. 이름표는 데이터 철자라 번역하지 않는다. */
         struct ViewNumber
         {
-            const utf8* _pAttribute{ nullptr };
+            string      _attribute{};
             float32     _value{ 0.0f };
             const utf8* _pMark{ nullptr };
         };
         const ViewNumber numbers[] = {
-            {CameraPresetViewModel::kDistanceAttribute,        preset._view._distance, "camerapreset.distance"},
-            {   CameraPresetViewModel::kPitchAttribute, preset._view._pitch.degrees(),    "camerapreset.pitch"},
-            {     CameraPresetViewModel::kYawAttribute,   preset._view._yaw.degrees(),      "camerapreset.yaw"},
+            {XMLFields::getFieldAttributeName( &CameraViewDef::_distance ),        preset._view._distance, "camerapreset.distance"},
+            {   XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), preset._view._pitch.degrees(),    "camerapreset.pitch"},
+            {     XMLFields::getFieldAttributeName( &CameraViewDef::_yaw ),   preset._view._yaw.degrees(),      "camerapreset.yaw"},
         };
         for ( const ViewNumber& number : numbers )
         {
-            const ScopedEditorID idScope( number._pAttribute );
+            const ScopedEditorID idScope( number._attribute.c_str() );
             float32              value = number._value;
-            EditorWidgets::drawPropertyRowLabel( number._pAttribute );
+            EditorWidgets::drawPropertyRowLabel( number._attribute.c_str() );
             const bool bEntered = EditorWidgets::inputFloat( SW_WIDGET_ID( "##viewNumber" ), &value, 0.0f, 0.0f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue );
             EditorAutomationTags::record( number._pMark );
             if ( bEntered && CameraPresetViewModel::isNewEntry( value, number._value, kViewDecimalCount ) )
             {
-                _model.editSession().reportEdit( _model.setViewNumber( number._pAttribute, value ) );
+                _model.editSession().reportEdit( _model.setViewNumber( number._attribute, value ) );
                 return; // 명령이 카탈로그를 다시 읽어 `preset` 이 낡았다 — 남은 칸은 다음 프레임에 그린다
             }
         }

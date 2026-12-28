@@ -11,10 +11,10 @@ namespace sw::editor
         struct HapticEffectEditModelInternal
         {
             // 원소 · 칸 이름은 런타임 정의(`HapticEffectDef` · `HapticKeyDef`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kKeyContainer  = "_keys";
-            static constexpr const utf8* kTimeAttribute = "_time";
-            static constexpr const utf8* kLowAttribute  = "_low";
-            static constexpr const utf8* kHighAttribute = "_high";
+            static constexpr const utf8* kKeyContainer  = SW_PROPERTY_NAME_TEXT( HapticEffectDef, _keys );
+            static constexpr const utf8* kTimeAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _time );
+            static constexpr const utf8* kLowAttribute  = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _low );
+            static constexpr const utf8* kHighAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _high );
 
             static constexpr float32 kMiddle = 0.5f; ///< 두 키의 가운데
         };

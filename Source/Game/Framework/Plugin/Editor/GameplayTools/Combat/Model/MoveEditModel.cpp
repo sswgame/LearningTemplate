@@ -6,19 +6,18 @@
 
 #include "Editor/Base/EditorNaming.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct MoveEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`MoveCatalog::loadMove`, `MoveHitbox` · `MoveCancelWindow` 의 PROPERTY 이름)가 읽는 철자다.
+            // 원소 이름은 런타임 로더(`MoveCatalog::loadMove`)가 읽는 철자다.
             static constexpr const utf8* kMoveElement   = "Move";
             static constexpr const utf8* kHitboxElement = "Hitbox";
             static constexpr const utf8* kCancelElement = "Cancel";
-            static constexpr const utf8* kIDAttribute   = "id";
-            static constexpr const utf8* kFromAttribute = "from";
-            static constexpr const utf8* kToAttribute   = "to";
             static constexpr const utf8* kNewMoveID     = "new_move";
 
             /** @brief 히트박스가 없는 기술에 처음 더하는 상자입니다(몸 앞 가슴 높이의 한 변 1 인 상자 — 단위는 게임이 정한다). */
@@ -132,11 +131,11 @@ namespace sw::editor
         // 바뀐 칸만 적는다 — 적지 않아 기본값이던 칸을 같은 값으로 굳히지 않는다
         vector<CatalogXMLNewAttribute> attributes;
         if ( startup != pMove->_startup )
-            attributes.push_back( makeInteger( kStartupAttribute, startup ) );
+            attributes.push_back( makeInteger( XMLFields::getFieldAttributeName( &MoveFrameData::_startup ), startup ) );
         if ( active != pMove->_active )
-            attributes.push_back( makeInteger( kActiveAttribute, active ) );
+            attributes.push_back( makeInteger( XMLFields::getFieldAttributeName( &MoveFrameData::_active ), active ) );
         if ( recovery != pMove->_recovery )
-            attributes.push_back( makeInteger( kRecoveryAttribute, recovery ) );
+            attributes.push_back( makeInteger( XMLFields::getFieldAttributeName( &MoveFrameData::_recovery ), recovery ) );
         return attributes.empty() == false && setAttributes( pElements->_move, attributes );
     }
 
@@ -163,32 +162,33 @@ namespace sw::editor
         const float32                  height = MathUtil::max( size._y, 0.0f );
         vector<CatalogXMLNewAttribute> attributes;
         if ( center._x != box._x )
-            attributes.push_back( makeNumber( "x", center._x ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_x ), center._x ) );
         if ( center._y != box._y )
-            attributes.push_back( makeNumber( "y", center._y ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_y ), center._y ) );
         if ( width != box._width )
-            attributes.push_back( makeNumber( "w", width ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_width ), width ) );
         if ( height != box._height )
-            attributes.push_back( makeNumber( "h", height ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_height ), height ) );
         return attributes.empty() == false && setAttributes( pElements->_hitboxes[hitbox], attributes );
     }
 
-    bool MoveEditModel::setFrameSpan( int32 element, int32 fromFrame, int32 toFrame )
+    bool MoveEditModel::setFrameSpan( int32 element, string_view fromName, string_view toName, int32 fromFrame, int32 toFrame )
     {
-        using Internal = MoveEditModelInternal;
-        return setAttributes( element, { makeInteger( Internal::kFromAttribute, fromFrame ), makeInteger( Internal::kToAttribute, MathUtil::max( toFrame, fromFrame ) ) } );
+        return setAttributes( element, { makeInteger( fromName, fromFrame ), makeInteger( toName, MathUtil::max( toFrame, fromFrame ) ) } );
     }
 
     bool MoveEditModel::setHitboxFrames( uint32 move, uint32 hitbox, int32 fromFrame, int32 toFrame )
     {
         const MoveElements* pElements = findMoveElements( move );
-        return pElements != nullptr && hitbox < pElements->_hitboxes.size() && setFrameSpan( pElements->_hitboxes[hitbox], fromFrame, toFrame );
+        return pElements != nullptr && hitbox < pElements->_hitboxes.size() &&
+               setFrameSpan( pElements->_hitboxes[hitbox], XMLFields::getFieldAttributeName( &MoveHitbox::_fromFrame ), XMLFields::getFieldAttributeName( &MoveHitbox::_toFrame ), fromFrame, toFrame );
     }
 
     bool MoveEditModel::setCancelFrames( uint32 move, uint32 cancel, int32 fromFrame, int32 toFrame )
     {
         const MoveElements* pElements = findMoveElements( move );
-        return pElements != nullptr && cancel < pElements->_cancels.size() && setFrameSpan( pElements->_cancels[cancel], fromFrame, toFrame );
+        return pElements != nullptr && cancel < pElements->_cancels.size() &&
+               setFrameSpan( pElements->_cancels[cancel], XMLFields::getFieldAttributeName( &MoveCancelWindow::_fromFrame ), XMLFields::getFieldAttributeName( &MoveCancelWindow::_toFrame ), fromFrame, toFrame );
     }
 
     bool MoveEditModel::addHitbox( uint32 move )
@@ -206,7 +206,8 @@ namespace sw::editor
         if ( pMove->_hitboxes.empty() == false )
             box = pMove->_hitboxes.back();
         return addElement( pElements->_move, Internal::kHitboxElement,
-                           { makeNumber( "x", box._x ), makeNumber( "y", box._y ), makeNumber( "w", box._width ), makeNumber( "h", box._height ) } );
+                           { makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_x ), box._x ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_y ), box._y ),
+                             makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_width ), box._width ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_height ), box._height ) } );
     }
 
     bool MoveEditModel::removeHitbox( uint32 move, uint32 hitbox )
@@ -223,7 +224,7 @@ namespace sw::editor
         const hashed_string id = EditorNaming::makeUniqueInterned( Internal::kNewMoveID, "_", [this]( const hashed_string& name )
         { return _runtime.find( name ) != nullptr; } );
         if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, {
-                                                                                               CatalogXMLNewAttribute{ Internal::kIDAttribute, string( id.view() ) }
+                                                                                               CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &MoveFrameData::_id ), string( id.view() ) }
         } ) == false )
             return nullopt;
         // 새 기술은 문서의 마지막 `<Move>` 다

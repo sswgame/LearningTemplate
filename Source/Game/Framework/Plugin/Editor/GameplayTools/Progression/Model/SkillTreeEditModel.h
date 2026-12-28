@@ -64,15 +64,6 @@ namespace sw::editor
     class SkillTreeEditModel final : public CatalogRuntimeEditModel<SkillTreeCatalog>
     {
     public:
-        // `setSkillText` · `setSkillInteger` 가 받는 속성 이름 — 런타임 `SkillDef` 의 PROPERTY 이름이다
-        static constexpr const utf8* kNameAttribute    = "name";
-        static constexpr const utf8* kGroupAttribute   = "group";
-        static constexpr const utf8* kAbilityAttribute = "ability";
-        static constexpr const utf8* kMaxRankAttribute = "maxRank";
-        static constexpr const utf8* kCostAttribute    = "cost";
-        static constexpr const utf8* kLevelAttribute   = "level";
-        static constexpr const utf8* kSpentAttribute   = "spent";
-
         explicit SkillTreeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         const vector<SkillTreeRow>& getTreeRows() const { return _trees; }
@@ -89,9 +80,9 @@ namespace sw::editor
         [[nodiscard]] bool removeRequirements( uint32 tree, const vector<SkillRequirementLink>& links );
         /** @brief 선행 @p required 에 요구하는 랭크를 적습니다. 그 스킬의 최대 랭크보다 높으면 로더가 거절합니다. */
         [[nodiscard]] bool setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank );
-        /** @brief 스킬의 글 칸(`name` · `group` · `ability`)을 적습니다. 빈 글이면 칸을 뺀다. */
+        /** @brief 스킬의 글 칸(`SkillDef` 의 `_name` · `_group` · `_ability` 속성 이름)을 적습니다. 빈 글이면 칸을 뺀다. */
         [[nodiscard]] bool setSkillText( uint32 tree, uint32 skill, string_view attribute, string_view value );
-        /** @brief 스킬의 수 칸(`maxRank` · `cost` · `level` · `spent`)을 적습니다. 범위는 로더가 가린다. */
+        /** @brief 스킬의 수 칸(`SkillDef` 의 `_maxRank` · `_cost` · `_requiredLevel` · `_requiredSpent` 속성 이름)을 적습니다. 범위는 로더가 가린다. */
         [[nodiscard]] bool setSkillInteger( uint32 tree, uint32 skill, string_view attribute, int32 value );
 
     private:
