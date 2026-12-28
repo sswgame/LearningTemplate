@@ -14,8 +14,6 @@
 #include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 #include "Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.h"
 
-#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/Compression/ICompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
@@ -142,9 +140,8 @@ namespace sw::test
         template <typename FixtureType>
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
-            const bool            bZstd = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType::Zstd ) != nullptr;
             LocalStoreWriteParams params;
-            params._compressionCodec = bZstd ? CompressionCodecType::Zstd : CompressionCodecType::RLE;
+            params._compressionCodec = CompressionCodecType::Zstd;
             vector<uint8> repetitiveBytes( 20000, 'x' );
             SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;

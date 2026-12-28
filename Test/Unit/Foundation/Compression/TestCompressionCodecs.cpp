@@ -64,18 +64,6 @@ namespace
         result._bRoundTripOk = restoredSize == originalList.size() && sw::Memory::compare( restoredList.data(), originalList.data(), originalList.size() ) == 0;
         return result;
     }
-
-    /** @brief 내장 코덱 둘 + 엔진 코덱을 올린 이 케이스만의 레지스트리입니다(활성 슬롯 · 엔진의 레지스트리를 건드리지 않는다). */
-    struct EngineCodecRegistryFixture
-    {
-
-        sw::CompressionCodecRegistrySubsystem _registry;
-        sw::vector<sw::Subscription>          _codecSubscriptions; ///< 레지스트리 뒤에 선언해 먼저 사라진다
-        EngineCodecRegistryFixture()
-        {
-            _codecSubscriptions = sw::CompressionCodecInfo::registerAll( _registry );
-        }
-    };
 } // namespace
 
 /**
@@ -210,23 +198,24 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
 }
 
 /**
- * @brief [CompressionCodecTest] `CompressionCodecInfo::registerAll` 이 올린 코덱을 스트림이 전부 집어 쓴다
- * @details 등록 목록은 이 한 자리다. 하나가 빠지면(클래스도 열거값도 있는데 아무도 등록하지 않으면) 스트림이 그 코덱을 요청할 때 실패한다.
+ * @brief [CompressionCodecTest] 새로 만든 레지스트리의 라이브러리 코덱을 스트림이 전부 집어 쓴다
+ * @details 목록은 `CompressionCodecInfo::makeCodecs` 한 자리다. 하나가 빠지면(클래스도 열거값도 있는데 레지스트리에 없으면) 스트림이 그 코덱을 요청할 때 실패한다.
  */
-SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
+SW_TEST_CASE( CompressionCodecTest, ExternalCodecsAreReachableFromStream )
 {
+    const sw::CompressionCodecRegistrySubsystem registry; // 활성 슬롯 · 엔진의 레지스트리를 건드리지 않는다
     const sw::vector<uint8>          originalList = makeSampleBuffer( size_t{ 64 } * 1024 );
     const sw::CompressionCodecType externalArray[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
     for ( sw::CompressionCodecType type : externalArray )
     {
-        SW_EXPECT_TRUE( _registry.getCodec( type ) != nullptr );
+        SW_EXPECT_TRUE( registry.getCodec( type ) != nullptr );
 
         sw::vector<uint8> streams;
-        SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( originalList.data(), originalList.size(), streams, type, 0, &_registry ) );
+        SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( originalList.data(), originalList.size(), streams, type, 0, &registry ) );
         SW_EXPECT_TRUE( streams.size() < originalList.size() ); // 무압축으로 샜다면 줄지 않는다
 
         sw::vector<uint8> restoredList;
-        SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( streams.data(), streams.size(), restoredList, &_registry ) );
+        SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( streams.data(), streams.size(), restoredList, &registry ) );
         SW_REQUIRE_EQUAL( originalList.size(), restoredList.size() );
         SW_EXPECT_TRUE( sw::Memory::compare( restoredList.data(), originalList.data(), originalList.size() ) == 0 );
     }

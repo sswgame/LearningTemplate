@@ -57,7 +57,7 @@ namespace sw
 
         /**
          * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
-         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)도 레지스트리가 든다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)과 라이브러리 코덱(LZ4 · Zstd · Zlib)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
@@ -65,8 +65,8 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Compression", MemoryTag::Asset );
         /**
-         * @brief 기동 순서의 자리 — 슬롯에 겁니다(`bindActive`, 토큰은 이 객체가 쥐고 종료 · 소멸이 놓는다. 내장 코덱은 생성자가 갖춘다).맨 먼저 서므로 맨 나중에 소멸한다(팩을 내리는 Resource 해제까지 코덱이 산다).
-         * @details 종료는 코덱을 거두지 않는다 — 등록한 쪽이 든 구독이 거둔다(`registerCodec`). 외부 라이브러리 코덱은 호스트가 기동 전에 붙인다.
+         * @brief 기동 순서의 자리 — 슬롯에 겁니다(`bindActive`, 토큰은 이 객체가 쥐고 종료 · 소멸이 놓는다. 코덱은 생성자가 갖춘다). 맨 먼저 서므로 맨 나중에 소멸한다(팩을 내리는 Resource 해제까지 코덱이 산다).
+         * @details 종료는 코덱을 거두지 않는다 — 등록한 쪽이 든 구독이 거둔다(`registerCodec`). 생성자가 넣은 코덱은 레지스트리와 함께 사라진다.
          */
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override { _activeSubscription.reset(); }
@@ -92,7 +92,7 @@ namespace sw
         struct CodecEntry
         {
             shared_ptr<ICompressionCodec> _pCodec;
-            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호(내장은 0 — 구독이 없다)
+            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호(생성자가 넣은 것은 0 — 구독이 없다)
         };
 
         mutable mutex                                             _mutex;

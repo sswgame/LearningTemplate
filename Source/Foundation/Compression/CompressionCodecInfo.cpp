@@ -10,8 +10,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 
-#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-
 // 코덱 셋을 한 TU 에 둔다(Godot `core/io/compression.cpp` 와 같은 자리) — 외부 라이브러리 헤더는 이 파일만 include 한다.
 // ZSTD_customMem · ZSTD_createCCtx_advanced · ZSTD_createDCtx_advanced 는 zstd.h 의 정적 링크 전용 절에 있다(공유 라이브러리도 내보낸다).
 #define ZSTD_STATIC_LINKING_ONLY
@@ -26,15 +24,11 @@ static_assert( sw::CompressionCodecTypeInfo::kMaxZlibLevel == Z_BEST_COMPRESSION
 
 namespace sw
 {
-    vector<Subscription> CompressionCodecInfo::registerAll( CompressionCodecRegistrySubsystem& inoutRegistry )
+    vector<shared_ptr<ICompressionCodec>> CompressionCodecInfo::makeCodecs()
     {
         // zstd 는 상한을 함수(`ZSTD_maxCLevel`)로만 공개해 컴파일 때 맞추지 못한다. 어긋나도 zstd 가 넘는 레벨을 상한으로 깎으므로 Debug 단언으로 둔다.
         SW_ASSERT( ZSTD_maxCLevel() == CompressionCodecTypeInfo::kMaxZstdLevel );
-        vector<Subscription> subscriptions;
-        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<LZ4CompressionCodec>() ) );
-        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<ZstdCompressionCodec>() ) );
-        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
-        return subscriptions;
+        return { sw::make_shared<LZ4CompressionCodec>(), sw::make_shared<ZstdCompressionCodec>(), sw::make_shared<ZlibCompressionCodec>() };
     }
 
     namespace

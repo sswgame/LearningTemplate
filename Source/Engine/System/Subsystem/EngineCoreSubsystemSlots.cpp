@@ -8,13 +8,11 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
-#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
@@ -22,17 +20,8 @@ namespace sw
     SW_ENGINE_SUBSYSTEM_SLOT( EventDispatcherSubsystem );
     SW_ENGINE_SUBSYSTEM( EventDispatcherSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
-    // 엔진 코덱(LZ4 · Zstd · Zlib)은 레지스트리를 만들 때 등록하고, 레지스트리보다 먼저 내려가는 짝이 등록 구독을 놓는다. 구독은 이동 전용이고 델리게이트는
-    // 람다를 복사하므로 공유 포인터로 든다 — 짝이 사라질 때(정지를 부르지 못한 기동 실패 포함) 함께 풀린다.
     SW_ENGINE_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem );
-    SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
-    {
-        CompressionCodecRegistrySubsystem&     registry        = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
-        const shared_ptr<vector<Subscription>> pSubscription   = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
-        static constexpr const utf8*           kDependencies[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "CompressionCodecs", MemoryTag::Asset, kDependencies, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pSubscription]()
-        { pSubscription->clear(); } ) ) );
-    } );
+    SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 
     // 워커 수는 명령줄 `-workers=N` 이 정한다(없으면 코어 수). 명령줄은 등록 없이 코어 범위에 있어 받아도 의존을 적지 않는다(범위 수명이 보장한다).
     // 게임 모듈에도 보인다 — 키트(계정 서버의 비밀번호 해시 줄 · RTS 길찾기)가 작업 풀을 쓴다(언리얼 게임 모듈도 태스크 그래프를 그대로 쓴다).
