@@ -76,7 +76,7 @@ namespace sw
             /** @brief 옵션의 들여쓰기를 `JSONDocument::dump` 의 값으로 바꿉니다. 0 은 한 줄입니다. */
             [[nodiscard]] static int32 toDumpIndent( const SerializeWriteParams& params )
             {
-                return params.getIndentSpaces() == 0 ? JSONDocument::kSingleLineIndent : static_cast<int32>( params.getIndentSpaces() );
+                return params.getIndentSpaces() == 0 ? JSONValue::kCompactIndent : static_cast<int32>( params.getIndentSpaces() );
             }
 
             /**
@@ -439,8 +439,7 @@ namespace sw
                     // 모르는 이름 · 값이면 쓰지 않고 실패한다(XML 과 같다 — `EnumInfo::tryParseText`).
                     int64                 parsedValue{ 0 };
                     const optional<int64> number        = source.isNumber() ? source.read<int64>() : nullopt;
-                    const string          text          = source.isString() ? string( source.asString() ) : number.has_value() ? sw::to_string( *number )
-                                                                                                                               : source.describe(); // 아래 경고에만 쓰인다
+                    const string          text          = source.asString(); // 글이 아닌 값은 덤프한 글이다(정수는 그 수의 글)
                     const bool            bTextOrNumber = source.isString() || number.has_value();
                     if ( bTextOrNumber && pEnumInfo->tryParseText( text, parsedValue ) )
                     {
@@ -565,13 +564,16 @@ namespace sw
                     {
                         // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
                         bool bFlag = false;
-                        if ( field.isBool() || field.isNumber() )
+                        if ( field.isBool() )
                         {
-                            const optional<bool>  flag   = field.isBool() ? field.read<bool>() : nullopt;
-                            const optional<int64> number = field.isNumber() ? field.read<int64>() : nullopt;
-                            if ( flag.has_value() == false && number.has_value() == false )
+                            bFlag = field.read<bool>() == true;
+                        }
+                        else if ( field.isNumber() )
+                        {
+                            const optional<int64> number = field.read<int64>();
+                            if ( number.has_value() == false )
                                 return FieldReadResult::FieldFailed;
-                            bFlag = flag.has_value() ? *flag : *number != 0;
+                            bFlag = *number != 0;
                         }
                         else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
                         {
@@ -810,7 +812,7 @@ namespace sw
     {
         JSONDocument doc;
         writeObject( doc.makeObject(), pInstance, typeInfo, context );
-        expected<string> text = JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONDocument::kSingleLineIndent );
+        expected<string> text = JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONValue::kCompactIndent );
         if ( text.has_value() )
             return std::move( text ).value();
         // 잘못된 UTF-8 은 U+FFFD 로 바꿔 쓰고(JSONWriter 와 같은 규칙) 오류로 알린다 — 빈 글로 값을 지우지 않고, 조용히 넘기지도 않는다.

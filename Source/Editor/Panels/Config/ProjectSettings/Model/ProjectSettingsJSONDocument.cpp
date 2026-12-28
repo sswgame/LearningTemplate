@@ -22,15 +22,12 @@ namespace sw::editor
     {
         struct ProjectSettingsJSONDocumentInternal
         {
-            /** @brief 줄바꿈 없이 한 줄로 쓰는 들여쓰기 값입니다(`JSONWriter` 의 음수 들여쓰기). */
-            static constexpr int32 kSingleLineIndent = -1;
-
-            /** @brief 글의 첫 들여쓴 줄의 칸 수입니다(파이썬 `json.dump( indent )` · 저장소 JSON 의 모양). 줄바꿈이 없으면 한 줄(-1)입니다. */
+            /** @brief 글의 첫 들여쓴 줄의 칸 수입니다(파이썬 `json.dump( indent )` · 저장소 JSON 의 모양). 줄바꿈이 없으면 `JSONWriter::kCompactIndent` 입니다. */
             static int32 detectIndent( string_view text )
             {
                 const size_t lineBreak = text.find( '\n' );
                 if ( lineBreak == string_view::npos )
-                    return kSingleLineIndent;
+                    return JSONWriter::kCompactIndent;
                 int32 spaces = 0;
                 for ( size_t index = lineBreak + 1; index < text.size() && text[index] == ' '; ++index )
                 {
@@ -162,7 +159,7 @@ namespace sw::editor
         , _absolutePath{}
         , _state{ stack }
         , _onUndoApplied{}
-        , _indent{ ProjectSettingsJSONDocumentInternal::kSingleLineIndent }
+        , _indent{ JSONWriter::kCompactIndent }
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
         , _bTrailingNewLine{ 0 }
     {
@@ -616,7 +613,7 @@ namespace sw::editor
             }
             else if ( bObject )
             {
-                JSONWriter keyWriter( inoutText, Internal::kSingleLineIndent );
+                JSONWriter keyWriter( inoutText, JSONWriter::kCompactIndent );
                 keyWriter.valueString( child._key );
                 inoutText.append( colon );
             }

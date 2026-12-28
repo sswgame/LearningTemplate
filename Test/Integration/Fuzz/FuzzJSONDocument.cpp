@@ -10,7 +10,7 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     sw::JSONDocument      document;
     const bool            bAccepted = document.parse( text, "fuzz" );
     if ( bAccepted )
-        (void)document.dump( sw::JSONDocument::kSingleLineIndent );
+        (void)document.dump( sw::JSONValue::kCompactIndent );
     // 실패를 남기지 않는 입구도 같은 판정이어야 한다 — 다르면 크래시로 알린다.
     sw::JSONDocument probe;
     if ( probe.tryParse( text ) != bAccepted )

@@ -253,7 +253,7 @@ namespace sw
             /** @brief 로그 · 오류 세부에 넣을 한 줄 글입니다. 잘못된 UTF-8 은 U+FFFD 로 바꿔 던지지 않습니다(`JSONWriter` 와 같은 규칙). */
             static string describeValue( const JSONImpl& value )
             {
-                return fromJSONString( value.dump( JSONDocument::kSingleLineIndent, ' ', false, JSONImpl::error_handler_t::replace ) );
+                return fromJSONString( value.dump( JSONValue::kCompactIndent, ' ', false, JSONImpl::error_handler_t::replace ) );
             }
 
             /**
@@ -316,7 +316,7 @@ namespace sw
             }
         };
 
-        /** @brief 멤버 값 하나를 타입으로 읽습니다. 정수 칸은 실수 · 범위 밖을 받지 않는다(조용히 자르지 않는다). 결과는 0 읽음 · 1 없음 · 2 깨짐입니다. */
+        /** @brief 멤버 값 하나를 타입으로 읽습니다. 정수 칸은 실수 · 범위 밖을 받지 않는다(조용히 자르지 않는다). */
         struct JSONMemberReader
         {
             [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, int64& outValue )
@@ -388,19 +388,19 @@ namespace sw
             static const utf8* getTypeLabel( const bool& ) { return "boolean"; }
             static const utf8* getTypeLabel( const string& ) { return "string"; }
 
-            /** @brief 값 하나를 읽습니다. 결과는 0 읽음 · 1 없음(무효 · null) · 2 깨짐입니다. @p key 가 비면 키 없는 값(배열 원소 등)이다. */
+            /** @brief 값 하나를 읽습니다. 무효 · null 은 `Missing` 입니다. @p key 가 비면 키 없는 값(배열 원소 등)이다. */
             template <typename T>
-            static uint8 read( const JSONDocumentInternal::JSONImpl* pMember, string_view key, T& outValue )
+            static ReadResult read( const JSONDocumentInternal::JSONImpl* pMember, string_view key, T& outValue )
             {
                 if ( pMember == nullptr || pMember->is_null() )
-                    return 1;
+                    return ReadResult::Missing;
                 if ( parse( *pMember, outValue ) )
-                    return 0;
+                    return ReadResult::Read;
                 if ( key.empty() )
                     SW_LOG_ERROR_ID( "JSON.WrongType", "JSON value is not a %#: %#", getTypeLabel( outValue ), JSONDocumentInternal::describeValue( *pMember ) );
                 else
                     SW_LOG_ERROR_ID( "JSON.WrongType", "JSON member '%#' is not a %#: %#", key, getTypeLabel( outValue ), JSONDocumentInternal::describeValue( *pMember ) );
-                return 2;
+                return ReadResult::Invalid;
             }
         };
     } // namespace
@@ -479,7 +479,7 @@ namespace sw
     template <typename T>
     ReadResult JSONValue::readNode( string_view key, T& outValue ) const
     {
-        return static_cast<ReadResult>( JSONMemberReader::read( JSONDocumentInternal::asJSON( _pValue ), key, outValue ) );
+        return JSONMemberReader::read( JSONDocumentInternal::asJSON( _pValue ), key, outValue );
     }
 
     template <typename T>
@@ -733,23 +733,8 @@ namespace sw
 
     JSONDocument::~JSONDocument() = default;
 
-    JSONDocument::JSONDocument( JSONDocument&& other ) noexcept
-        : _impl{ std::move( other._impl ) }
-        , _lastError{ std::move( other._lastError ) }
-        , _keyCase{ other._keyCase }
-    {
-    }
-
-    JSONDocument& JSONDocument::operator=( JSONDocument&& other ) noexcept
-    {
-        if ( this != &other )
-        {
-            _impl      = std::move( other._impl );
-            _lastError = std::move( other._lastError );
-            _keyCase   = other._keyCase;
-        }
-        return *this;
-    }
+    JSONDocument::JSONDocument( JSONDocument&& ) noexcept            = default;
+    JSONDocument& JSONDocument::operator=( JSONDocument&& ) noexcept = default;
 
     void JSONDocument::clear()
     {
@@ -880,9 +865,7 @@ namespace sw
 
     expected<string> JSONDocument::dump( int32 indent ) const
     {
-        if ( _impl == nullptr )
-            return string( "null" );
-        return JSONDocumentInternal::dumpValue( _impl->root, indent );
+        return getRoot().dump( indent );
     }
 
     bool JSONDocument::saveToFile( const AbsolutePath& absPath, int32 indent ) const

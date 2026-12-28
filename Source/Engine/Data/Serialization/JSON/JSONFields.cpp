@@ -115,7 +115,6 @@ namespace sw
                         return true;
                     }
                 }
-                return true;
             }
 
             /** @brief 열린 이름 목록 칸 @p prop 의 원소마다 제 이름의 키를 씁니다(`readKeys` 가 선언하지 않은 키를 받는 자리의 짝). 값 칸이 원문(`RawJSON`)이면 원문, 아니면 글입니다. */
@@ -474,7 +473,7 @@ namespace sw
         // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 XML 속성 읽기와 한 함수다.
         PropertyConstraints::forEachMissingRequired( properties, [&object, &keyNames, &properties]( const size_t propIndex, string& outText, bool& bOutText )
         {
-            const JSONValue field = object.get( keyNames[propIndex].c_str() );
+            const JSONValue field = object.get( keyNames[propIndex] );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
             bOutText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( properties[propIndex]._typeName ) == false &&
                        properties[propIndex]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false;
