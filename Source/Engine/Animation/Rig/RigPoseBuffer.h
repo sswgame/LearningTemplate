@@ -17,8 +17,8 @@ namespace sw
      * @class RigPoseBuffer
      * @brief IK 와 제약 노드가 읽고 쓰는 포즈입니다. 로컬이 원본이고, 모델 공간은 읽을 때 더티한 본부터 다시 구합니다.
      * @details 행 벡터 규약(모델 = 로컬 × 부모 모델)을 쿼터니언으로 푼다. 모델 회전 = 부모 회전 * 로컬 회전(로컬을 먼저 적용),
-     *          모델 위치 = 부모 위치 + 부모 회전으로 돌린 (로컬 위치 ∘ 부모 스케일), 모델 스케일 = 로컬 스케일 ∘ 부모 스케일이다.
-     *          균등 스케일이면 `Pose::computeModelSpace` 의 행렬과 같다(비균등 스케일의 전단은 버린다).
+     *          모델 위치 = 부모 위치 + 부모 회전으로 돌린 (로컬 위치 ∘ 부모 스케일 ∘ 부모 마디 비율), 모델 스케일 = 로컬 스케일 ∘ 부모 스케일 ∘ 자기 마디 비율
+     *          (`Pose::setSegmentScale` — 자손은 물려받지 않는다)이다. 균등 스케일이면 `Pose::computeModelSpace` 의 행렬과 같다(비균등 스케일의 전단은 버린다).
      *          모델 공간에 쓰면(`setModelRotation`, `setModelPosition`) 그 본의 로컬을 바꾸고 자손을 더티로 표시한다. 부모가 자식보다 앞이라
      *          다음 읽기가 더티한 첫 본부터 한 번 훑는다.
      */
@@ -71,15 +71,18 @@ namespace sw
         /** @brief 더러운 본부터 모델 공간을 다시 구합니다. */
         void refreshModel();
         void markDirty( uint32 boneIndex );
+        /** @brief 본의 계층 스케일(`_modelScales`)에 그 본의 마디 비율을 곱한 값입니다 — 본 자기 모델 스케일이자 자식 자리에 곱하는 값입니다. */
+        float3 computeSegmentScaled( uint32 boneIndex ) const;
 
     private:
         vector<int32>      _parents;
         vector<float3>     _localTranslations;
         vector<quaternion> _localRotations;
         vector<float3>     _localScales;
+        vector<float3>     _segmentScales; ///< 마디 비율(비어 있으면 없다)
         vector<float3>     _modelPositions;
         vector<quaternion> _modelRotations;
-        vector<float3>     _modelScales;
+        vector<float3>     _modelScales; ///< 계층 스케일(마디 비율 뺌)
         vector<uint8>      _dirtyList;
         uint32             _firstDirty; ///< 더러운 첫 본(없으면 본 수)
     };

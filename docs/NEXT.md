@@ -58,10 +58,6 @@
 
 ## 3. 게임
 
-- `ubc.bodyshape.xml` 의 `Shoulder.Width` 넓은 쪽(3인칭 두 손 견착이 닿게 좁힌 2.5 cm)을 대상 `TwoHandHold` 를 체형 비로 당겨 되돌린다.
-- `ShooterViewComponent::computeLocomotionFootSpeed` 가 곱하는 다리 길이 비(`computeLegLengthRatio`)의 분모를 레퍼런스 스켈레톤이 아니라 클립의 뼈 길이로 맞춘다.
-- 1인칭 총의 팔 길이 비를 상태로 싣는다(3인칭에서 체형을 바꾸고 돌아온 첫 한두 프레임과 되살린 첫 프레임이 옛 비로 총을 둔다).
-- 체형 스케일이 겹쳐 `Arm.Length` 짧은 쪽이 8.8 % 줄어드는 것(`Leg.Length` 0.9 도 같은 꼴)이 데이터가 뜻한 값인지 정한다.
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 허브 월드 미니게임으로 게임 추가: 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight · SD건담 G 제네레이션 이터널 식. 조사 → 키트 대조 → 설계 → 구현. 이름 · 그림 · 음악은 새로 만든다.
@@ -182,6 +178,7 @@
 - 칸 이름 · 지역 id · 속성 이름 겹침(`w-localid2`)을 본다(`reports/w-localid2.md`): 리플렉션 생성 전체(파서가 한 형식 안의 속성 이름 겹침을 모두 거절한다 — 남은 겹침이 있으면 여기서 멈춘다)와 기동 로그의 `Reflection.PropertySharesDataName` 0 건, 파서 픽스처 `PropertyMemberKeyTwice.h`, 단위 테스트 `ReflectionTypeInfoTest.DerivedPropertySharingBaseAttributeNameIsReported` · `SceneAssemblyTest`(새 케이스 3 개 — `InstanceMemberPartsAreComparedWithTheInnerScene` 는 저장한 것을 다시 읽는 확인까지) · `PrefabOverridesTest` · `ObjectStateSerializerTest` · `BodyDataEditTest` · `PackEntryIDPropertiesTest` · `StreamingHLODCookTest`, 되돌리기 · 붙여 넣기 · 플레이 복원(스냅숏과 클립보드에 덮어쓰기 원문 칸이 늘었다), 로드봇 시나리오 읽기.
 - 목록 · 호출체 · 전역 변수 개명(`w-names2`)을 본다(`reports/w-names2.md`): **린트보다 생성 단계가 먼저다** — `build/Cache/AssetReferenceFields.generated.json` 의 키가 `fields` · `writeTargetFields` 로 바뀌어 낡은 표로는 린트가 `Config` 오류를 낸다. 생성 코드의 새 이름(`s_layoutFields` · `s_replicatedFields` · `s_layoutDependencies` · `kEnumTexts`)의 컴파일과 파서 통합 테스트, 전역 변수를 인자로 받는 시나리오(`-g_이름=값`), VS Code 확장 통합 테스트. 개인 `.vscode` 의 `launchArgs.json` 에 남은 옛 접두어 인자는 다시 고른다.
 - 동사 · Mode 개명(`w-verbs`)을 본다(`reports/w-verbs.md`): `UIGridTrack` 의 칸이 `_sizeMode` 로 바뀌어 쿠킹본을 다시 구워야 읽힌다(저장소 XML 에 이 칸을 적은 문서는 0 곳). Linux 전용 `Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp` 는 컴파일해 보지 못했다(호출 한 줄, 다음 Linux 검증에서 본다).
+- 체형 마디 비율(`w-body`)을 본다(`reports/w-body.md`): 단위 테스트 `PoseTest` · `BodyShapeChannelsTest` · `RigIKTest` · `LocomotionSpeedUtilTest` · `FirstPersonCameraTest`, 시나리오 `shooter_3d_body_shape_hands`(새 감시 값 `Shooter.ArmLengthRatio`). 화면: 팔 · 다리 길이 극값에서 손 · 발이 늘어나지 않고 굽힌 관절의 길이가 그대로인지, `Body.Weight` 극값의 몸통 · 넓적다리 · 정강이, 어깨 폭 슬라이더의 + 가 벌어지는지(이전과 반대로 보인다), 3인칭 두 손 견착(짧은 팔 · 어깨 폭 양 극값의 왼손과 개머리), 3인칭에서 체형을 바꾸고 1인칭으로 돌아온 첫 프레임의 시점 총 자리, 해골 전사의 어깨 · 다리 극값(가슴 비율을 팔 · 머리가 물려받지 않는다). 골든이 바뀔 수 있는 시나리오: `customize_body` · `customize_heels` · `harvest_valley_weight` · `body_dynamics` · 아바타 커스터마이즈. `_bodyArmRatio` 가 `RuntimeState` 가 돼 플레이어 상태 바이트가 바뀐다.
 - 저장소 밖 서버 설정을 옮긴다: Trade 의 `_inviteTimeout` · `_idleTimeout` 이 `_session` 아래로, `admin` 이 `_roleLimit` 꼴로 갔다(`Hub.online.json` · `LoadBot.online.json` 은 옮겼다).
 - 게임 기능(`w-feat7`)의 남은 확인: 적 상태 바이트의 SENM 칸 셋(호환), 에디터 UI PSO 의 다시 만들기 · 되돌리기(`imgui.hlsl` 을 고쳐 Ctrl+F8 한 번).
 - 대시 · 자기 몸 예측 · `imported` 제거 재임포트를 확인한다(시나리오 이름으로 통과 줄을 찾지 못했다).

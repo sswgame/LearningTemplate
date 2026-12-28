@@ -52,25 +52,23 @@ namespace
             add( "hand", kArm, float3{ 0.0f, 0.3f, 0.0f } );
         }
 
-        /** @brief 레퍼런스 포즈에서 @p bones 의 로컬 이동만 @p scale 배 한 포즈의 모델 공간입니다(본 비율이 마디를 늘인 몸). */
-        vector<float4x4> makeModel( const vector<uint32>& bones, float32 scale ) const
+        /** @brief 레퍼런스 포즈에서 @p bones 에 마디 비율 @p scale 을 건 포즈입니다(본 비율이 마디를 늘인 몸). */
+        Pose makeScaled( const vector<uint32>& bones, float32 scale ) const
         {
             Pose pose;
             pose.setToReference( _skeleton );
             for ( const uint32 bone : bones )
             {
-                BoneTransform transform = pose.getBoneTransform( bone );
-                transform._translation  = transform._translation * scale;
-                pose.setBoneTransform( bone, transform );
+                pose.setSegmentScale( bone, float3{ scale, scale, scale } );
             }
-            vector<float4x4> models;
-            pose.computeModelSpace( _skeleton.getParentIndices(), models );
-            return models;
+            return pose;
         }
 
-        float32 ratio( const vector<float4x4>& models ) const
+        float32 ratio( const Pose& pose, const utf8* pLeftFoot = "foot.l", const utf8* pRightFoot = "foot.r" ) const
         {
-            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, models, hashed_string( "foot.l" ), hashed_string( "foot.r" ) );
+            vector<float4x4> models;
+            pose.computeModelSpace( _skeleton.getParentIndices(), models );
+            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, pose, models, hashed_string( pLeftFoot ), hashed_string( pRightFoot ) );
         }
     };
 } // namespace
@@ -80,21 +78,29 @@ SW_TEST_CASE( LocomotionSpeedUtilTest, LongerLegsScaleTheFootSpeed )
 {
     const LocomotionLegBody body;
     const float32           referenceFootSpeed = 1.5f;
-    const float32           legRatio           = body.ratio( body.makeModel( { LocomotionLegBody::kKneeL, LocomotionLegBody::kFootL, LocomotionLegBody::kKneeR, LocomotionLegBody::kFootR }, 1.2f ) );
+    const float32           legRatio           = body.ratio( body.makeScaled( { LocomotionLegBody::kHipL, LocomotionLegBody::kKneeL, LocomotionLegBody::kHipR, LocomotionLegBody::kKneeR }, 1.2f ) );
     SW_EXPECT_NEAR( legRatio, 1.2f, 1.0e-4f );
     SW_EXPECT_NEAR( referenceFootSpeed * legRatio, 1.8f, 1.0e-4f );
     // 골반 자리를 옮겨도(마디 길이는 그대로) 비는 1.2 다 — 측정이 자리가 아니라 마디 길이다.
-    SW_EXPECT_NEAR( body.ratio( body.makeModel( { LocomotionLegBody::kKneeL, LocomotionLegBody::kFootL, LocomotionLegBody::kKneeR, LocomotionLegBody::kFootR, LocomotionLegBody::kPelvis }, 1.2f ) ),
+    SW_EXPECT_NEAR( body.ratio( body.makeScaled( { LocomotionLegBody::kPelvis, LocomotionLegBody::kHipL, LocomotionLegBody::kKneeL, LocomotionLegBody::kHipR, LocomotionLegBody::kKneeR }, 1.2f ) ),
                     1.2f, 1.0e-4f );
 }
 
-/** @brief [LocomotionSpeedUtilTest] 음성 대조: 레퍼런스 포즈 · 팔만 늘인 몸은 비가 1 이고, 발 본이 없으면 1 이다 */
+/** @brief [LocomotionSpeedUtilTest] 음성 대조: 레퍼런스 포즈 · 팔만 늘인 몸 · 클립이 다른 뼈 길이를 실은 몸은 비가 1 이고, 발 본이 없으면 1 이다 */
 SW_TEST_CASE( LocomotionSpeedUtilTest, OtherBonesLeaveTheLegRatio )
 {
     const LocomotionLegBody body;
-    SW_EXPECT_NEAR( body.ratio( body.makeModel( {}, 1.0f ) ), 1.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( body.ratio( body.makeModel( { LocomotionLegBody::kArm, LocomotionLegBody::kHand }, 1.5f ) ), 1.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( LocomotionSpeedUtil::computeLegLengthRatio( body._skeleton, body.makeModel( {}, 1.0f ), hashed_string( "paw.l" ), hashed_string( "paw.r" ) ), 1.0f, 1.0e-6f );
+    SW_EXPECT_NEAR( body.ratio( body.makeScaled( {}, 1.0f ) ), 1.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( body.ratio( body.makeScaled( { LocomotionLegBody::kArm }, 1.5f ) ), 1.0f, 1.0e-5f );
+    Pose clipBones = body.makeScaled( {}, 1.0f );
+    for ( const uint32 bone : { LocomotionLegBody::kKneeL, LocomotionLegBody::kFootL, LocomotionLegBody::kKneeR, LocomotionLegBody::kFootR } )
+    {
+        BoneTransform transform = clipBones.getBoneTransform( bone );
+        transform._translation  = transform._translation * 1.2f;
+        clipBones.setBoneTransform( bone, transform );
+    }
+    SW_EXPECT_NEAR( body.ratio( clipBones ), 1.0f, 1.0e-4f ); // 클립의 뼈 길이는 체형이 아니다
+    SW_EXPECT_NEAR( body.ratio( body.makeScaled( {}, 1.0f ), "paw.l", "paw.r" ), 1.0f, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

@@ -32,7 +32,7 @@
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.S"/>
-	<!-- ⑶ 어깨 폭 극값(짧은 팔 그대로 — 가장 멀다. 넓은 쪽 2.5 cm 가 이 조합에서 닿는 한도다) -->
+	<!-- ⑶ 어깨 폭 극값(짧은 팔 그대로 — 견착 자리를 팔 길이 비만큼 당겨 두 극값 모두 닿는다) -->
 	<DevCommand line="exec PlayerBody applySliderValue ShoulderWidth 1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ShoulderWidth" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
@@ -74,8 +74,8 @@
 	<DevCommand line="exec PlayerBody applySliderValue ArmLength -1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
-	<!-- 짧은 팔의 길이 비가 리그 출력에 닿았다 — 시점 총이 그 비만큼 눈 쪽으로 당겨진다(짧은 쪽 극값이 다시 좁혀지면 여기서 진다) -->
-	<WaitUntil watch="Rig.Output" target="PlayerBody" key="LeftHandView.length_ratio" atMost="0.95" timeoutFrames="30"/>
+	<!-- 짧은 팔의 길이 비를 몸에서 쟀다 — 시점 총이 그 비만큼 눈 쪽으로 당겨진다(짧은 쪽 극값이 다시 좁혀지면 여기서 진다) -->
+	<WaitUntil watch="Shooter.ArmLengthRatio" atMost="0.95" timeoutFrames="30"/>
 	<Press slot="Key.S"/>
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>

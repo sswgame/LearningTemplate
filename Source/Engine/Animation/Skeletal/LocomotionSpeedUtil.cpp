@@ -2,7 +2,6 @@
 
 #include "Engine/Animation/Skeletal/LocomotionSpeedUtil.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -64,30 +63,19 @@ namespace sw
         return ( plantedSeconds > 0.0f ) ? plantedDistance / plantedSeconds : 0.0f;
     }
 
-    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const vector<float4x4>& models, const hashed_string& leftFoot, const hashed_string& rightFoot )
+    float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const Pose& localPose, const vector<float4x4>& models, const hashed_string& leftFoot,
+                                                        const hashed_string& rightFoot )
     {
-        const vector<int32>&    parents    = skeleton.getParentIndices();
-        const vector<float4x4>& references = skeleton.getReferenceModel(); // 매 프레임 부르는 길이라 레퍼런스 포즈를 다시 만들지 않는다
-        const auto              legLength  = []( const vector<float4x4>& transforms, uint32 foot, uint32 knee, uint32 hip )
-        {
-            const float3 footPosition = transforms[foot].getTranslation();
-            const float3 kneePosition = transforms[knee].getTranslation();
-            return ( kneePosition - transforms[hip].getTranslation() ).getLength() + ( footPosition - kneePosition ).getLength();
-        };
         float32             ratioSum = 0.0f;
         uint32              legCount = 0;
         const hashed_string feet[]   = { leftFoot, rightFoot };
         for ( const hashed_string& footName : feet )
         {
-            const optional<uint32> foot = skeleton.findBoneIndex( footName );
-            const int32            knee = foot.has_value() ? parents[*foot] : static_cast<int32>( constant::invalid_index::kInt32 );
-            const int32            hip  = knee != constant::invalid_index::kInt32 ? parents[static_cast<uint32>( knee )] : static_cast<int32>( constant::invalid_index::kInt32 );
-            if ( hip == constant::invalid_index::kInt32 || *foot >= models.size() ) // 루트 가까이의 발(조상 둘이 없다) · 아직 포즈가 없는 유닛
+            const optional<uint32>  foot  = skeleton.findBoneIndex( footName );
+            const optional<float32> ratio = foot.has_value() ? localPose.findLimbLengthRatio( skeleton.getParentIndices(), models, *foot ) : nullopt;
+            if ( ratio.has_value() == false )
                 continue;
-            const float32 referenceLength = legLength( references, *foot, static_cast<uint32>( knee ), static_cast<uint32>( hip ) );
-            if ( referenceLength <= MathUtil::kEpsilon )
-                continue;
-            ratioSum += legLength( models, *foot, static_cast<uint32>( knee ), static_cast<uint32>( hip ) ) / referenceLength;
+            ratioSum += *ratio;
             ++legCount;
         }
         return legCount > 0 ? ratioSum / static_cast<float32>( legCount ) : 1.0f;

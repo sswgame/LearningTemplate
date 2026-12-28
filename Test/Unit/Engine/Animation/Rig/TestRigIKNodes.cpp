@@ -10,7 +10,6 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRigIKNodes )
@@ -153,12 +152,11 @@ namespace
             refreshModel();
         }
 
-        /** @brief 본 하나의 로컬 스케일을 정합니다 — 체형 비율이 거는 길(`BoneProportion::applyToPose`)과 같다. 자식의 로컬 이동은 그대로이고 모델 공간 길이만 늘어난다. */
-        void setBoneScale( uint32 bone, const float3& scale )
+        /** @brief 사슬의 두 마디에 마디 비율 @p ratio 를 겁니다 — 체형 비율이 거는 길(`BoneProportion::applyToPose`)과 같다. 로컬 이동은 그대로이고 모델 공간 길이만 늘어난다. */
+        void stretchSegments( uint32 root, uint32 mid, float32 ratio )
         {
-            BoneTransform transform = _pose.getBoneTransform( bone );
-            transform._scale        = scale;
-            _pose.setBoneTransform( bone, transform );
+            _pose.setSegmentScale( root, float3{ ratio, ratio, ratio } );
+            _pose.setSegmentScale( mid, float3{ ratio, ratio, ratio } );
             refreshModel();
         }
 
@@ -239,6 +237,31 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneReachesAndKeepsSegmentLengths )
     SW_EXPECT_NEAR( position( kFootR )._y, 0.1f, 1.0e-4f ); // 다른 다리는 건드리지 않는다
 }
 
+// `scale_reach` 를 켠 노드는 체형으로 짧아진 사슬의 목표를 뿌리 쪽으로 길이 비만큼 당긴다. 끈 노드는 목표 그대로이고, 길어진 사슬은 밀지 않는다.
+SW_TEST_CASE_F( RigIKTest, ScaleReachPullsTheTargetByTheShortLimbRatio )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" scale_reach="true" />)" ) );
+    const float3 goal{ -0.2f, 0.3f, 0.3f };
+    const float3 root = position( kHipL );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 0.9f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - ( root + ( goal - root ) * 0.9f ) ).getLength(), 0.0f, 1.0e-3f );
+
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 1.1f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, goal );
+    stretchSegments( kHipL, kKneeL, 0.9f );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - goal ).getLength(), 0.0f, 1.0e-3f );
+}
+
 // 점 대상(`point`)은 호스트 값이 없으면 노드가 쉬고, 값의 가중치만큼 애니메이션 끝 본에서 점으로 섞는다.
 SW_TEST_CASE_F( RigIKTest, PointTargetBlendsByTheHostWeight )
 {
@@ -284,7 +307,7 @@ SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
     refreshModel();
     run( nullptr, 0.05f, farState );
     SW_EXPECT_EQUAL( evaluationCount, RigInstanceTestAccess::getEvaluationCount( _instance ) ); // 꺼진 노드는 비용이 없다
-    SW_EXPECT_NEAR( position( kFootL )._y, 0.1f, 1.0e-4f );                   // 포즈를 건드리지 않았다
+    SW_EXPECT_NEAR( position( kFootL )._y, 0.1f, 1.0e-4f );                                     // 포즈를 건드리지 않았다
 
     run( nullptr, 0.05f, nearState );
     SW_EXPECT_NEAR( _instance.getNodeLODWeight( 0 ), 0.25f, 1.0e-5f );
@@ -327,37 +350,6 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "reach_error" ), value ) );
     SW_EXPECT_NEAR( value, expected, 1.0e-2f );
     SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
-}
-
-// 2 본 IK 의 출력 `length_ratio`: 체형이 본 스케일로 사슬에 준 길이 비다(1인칭 시점 총을 그만큼 당긴다). 평가 전에는 1 이고,
-// 클립이 실은 뼈 길이 차이는 체형이 아니라 1 이다(음성 대조 — 발 디딤 `FootPlacementIgnoresClipBoneLengths` 와 같은 재기).
-SW_TEST_CASE_F( RigIKTest, TwoBonePublishesTheShapeLengthRatio )
-{
-    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
-    float32 value = 0.0f;
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_EQUAL( 1.0f, value );
-
-    for ( uint32 frame = 0; frame < 2; ++frame ) // 애니메이션이 프레임마다 새 포즈를 내고, 출력은 다음 준비가 옮긴다
-    {
-        _pose.setToReference( _skeleton );
-        setBoneScale( kHipL, float3{ 0.94f, 0.94f, 0.94f } ); // 무릎 · 발목의 로컬 이동은 그대로 — 두 마디가 모두 0.94 배다
-        setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
-        run();
-    }
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_NEAR( value, 0.94f, 1.0e-3f );
-
-    for ( uint32 frame = 0; frame < 2; ++frame )
-    {
-        _pose.setToReference( _skeleton );
-        setBone( kKneeL, float3{ 0.0f, -0.54f, 0.024f } );
-        setBone( kFootL, float3{ 0.0f, -0.54f, -0.024f } );
-        setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
-        run();
-    }
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_NEAR( value, 1.0f, 1.0e-4f );
 }
 
 // 극점 대상이 무릎이 굽는 쪽을 정한다.
@@ -678,8 +670,8 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementPublishesOffsetsAfterThePrepare )
 SW_TEST_CASE( RigOutputPinTest, FindReadsTheWholeElementNumber )
 {
     static constexpr RigOutputPin kPins[] = {
-        {     "pelvis"},
-        {"foot_offset", true},
+        { "pelvis" },
+        { "foot_offset", true },
     };
     const optional<RigOutputPinRef> pelvis = RigOutputPin::find( kPins, "pelvis" );
     SW_REQUIRE_TRUE( pelvis.has_value() );
@@ -788,15 +780,15 @@ SW_TEST_CASE_F( RigIKTest, FootPlacementRaisesByTheHeelLift )
     SW_EXPECT_NEAR( position( kFootL )._y, 0.18f, 2.0e-3f );
 }
 
-// 체형이 다리를 1.2 배로 늘이면(허벅지 스케일, 체형 비율이 거는 길) 디딘 발이 땅 아래로 가므로 골반을 다리 길이 비만큼 올려 발목이 레퍼런스 높이(0.1)에 선다. 발바닥 틈은 0 이다.
+// 체형이 다리를 1.2 배로 늘이면(마디 비율, 체형 비율이 거는 길) 디딘 발이 땅 아래로 가므로 골반을 다리 길이 비만큼 올려 발목이 레퍼런스 높이(0.1)에 선다. 발바닥 틈은 0 이다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementLiftsThePelvisForLongerLegs )
 {
     SW_REQUIRE_TRUE( load( makeFootPlacement( R"(interp_speed="0")" ) ) );
     const auto stretchLegs = [this]()
     {
         _pose.setToReference( _skeleton );
-        setBoneScale( kHipL, float3{ 1.2f, 1.2f, 1.2f } ); // 무릎 · 발목의 로컬 이동은 그대로 — 두 마디가 모두 1.2 배다
-        setBoneScale( kHipR, float3{ 1.2f, 1.2f, 1.2f } );
+        stretchSegments( kHipL, kKneeL, 1.2f ); // 두 마디가 모두 1.2 배다
+        stretchSegments( kHipR, kKneeR, 1.2f );
     };
     FakeRigGround ground;
     stretchLegs();
@@ -1152,7 +1144,7 @@ SW_TEST_CASE( RigIKChainTest, SpringJointWithoutGravityUsesTheChainOverride )
 {
     const auto simulateTip = []( const utf8* pJoints )
     {
-        RigIKTest                                fixture;
+        RigIKTest                                 fixture;
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.appendFormat( R"(<item type="SpringChain" name="Arm" stiffness="0" gravity="20,0,0">%#%#</item>)", kArmBones, pJoints );
         SW_EXPECT_TRUE( fixture.load( xml.view() ) );
@@ -1248,7 +1240,11 @@ SW_TEST_CASE_F( RigIKTest, DistanceKeepsTheBoneInRange )
 SW_TEST_CASE_F( RigIKTest, LimitRotationClampsEachAxis )
 {
     SW_REQUIRE_TRUE( load( R"(<item type="LimitRotation" name="Wrist" bone="hand" min_degrees="-30,-30,-30" max_degrees="30,30,30" />)" ) );
-    for ( const float3& axis : { float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } } )
+    for ( const float3& axis : {
+              float3{1.0f, 0.0f, 0.0f},
+              float3{0.0f, 1.0f, 0.0f},
+              float3{0.0f, 0.0f, 1.0f}
+    } )
     {
         for ( const float32 sign : { 1.0f, -1.0f } )
         {

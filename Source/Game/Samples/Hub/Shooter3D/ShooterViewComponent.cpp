@@ -10,6 +10,8 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/LocomotionSpeedUtil.h"
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -37,7 +39,6 @@ namespace sw
                 hashed_string _strideScale{ RigStrideWarpingParams::kStrideScaleControl };
                 hashed_string _directionX{ RigStrideWarpingParams::kDirectionXControl };
                 hashed_string _directionZ{ RigStrideWarpingParams::kDirectionZControl };
-                hashed_string _lengthRatio{ "length_ratio" }; ///< 2 본 IK 노드의 출력(체형이 준 사슬 길이 비)
 
                 static const Names& get()
                 {
@@ -197,21 +198,27 @@ namespace sw
         }
     }
 
-    optional<float32> ShooterViewComponent::findViewArmLengthRatio() const
+    optional<float32> ShooterViewComponent::findArmLengthRatio() const
     {
-        const PoseModifierComponent* const pRig = getOwner().getComponent<PoseModifierComponent>();
-        // 슬롯을 적지 않은 몸은 슬롯 없는 노드(빈 이름)가 모두 걸리므로 보지 않는다.
-        const bool bNoViewHands = pRig == nullptr || pRig->isRigReady() == false || _firstPersonHandsSlot.empty();
-        if ( bNoViewHands )
+        const CharacterAppearanceComponent* const pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
+        const SkeletalMeshComponent* const        pUnit       = getOwner().getComponent<SkeletalMeshComponent>();
+        // 조립 전의 포즈에는 체형이 없다 — 되살린 값을 1 로 덮지 않는다.
+        const bool bNoBody = pAppearance == nullptr || pUnit == nullptr;
+        if ( bNoBody || pAppearance->getAssembleCount() == 0 )
             return nullopt;
-        const RigInstance& instance = pRig->getRigInstance();
-        optional<float32>  smallest;
-        for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
+        const Pose& pose = pUnit->getLocalPose();
+        // 체형이 있는데 아직 포즈에 실리기 전(비율 작업이 돌기 전 프레임)이다.
+        if ( pAppearance->getBodyProportion().getEntries().empty() == false && pose.getSegmentScales().empty() )
+            return nullopt;
+        const Skeleton&     skeleton = pUnit->getSkeleton();
+        optional<float32>   smallest;
+        const hashed_string hands[] = { _leftHandBone, _rightHandBone };
+        for ( const hashed_string& handName : hands )
         {
-            const RigNode& node  = instance.getNode( nodeIndex );
-            float32        ratio = 1.0f;
-            if ( node.getWeightSlot() == _firstPersonHandsSlot && node.getOutputValue( ShooterViewComponentInternal::Names::get()._lengthRatio, ratio ) )
-                smallest = smallest.has_value() ? MathUtil::min( *smallest, ratio ) : ratio;
+            const optional<uint32>  hand  = skeleton.findBoneIndex( handName );
+            const optional<float32> ratio = hand.has_value() ? pose.findLimbLengthRatio( skeleton.getParentIndices(), pUnit->getModelSpaceTransforms(), *hand ) : nullopt;
+            if ( ratio.has_value() )
+                smallest = smallest.has_value() ? MathUtil::min( *smallest, *ratio ) : *ratio;
         }
         return smallest;
     }
@@ -251,8 +258,8 @@ namespace sw
         }
         if ( found->second < _minLocomotionFootSpeed )
             return 0.0f;
-        // 캐시는 레퍼런스 스켈레톤의 발 속도다 — 체형(LegLength)이 다리를 늘이면 같은 클립의 보폭도 그만큼 길다. 지금 포즈의 다리 길이 비를 곱한다(클립을 다시 재지 않는다).
-        return found->second * LocomotionSpeedUtil::computeLegLengthRatio( pUnit->getSkeleton(), pUnit->getModelSpaceTransforms(), _leftFootBone, _rightFootBone );
+        // 캐시는 본 비율 없는 몸(클립의 뼈 길이)의 발 속도다 — 체형(LegLength)이 다리를 늘이면 같은 클립의 보폭도 그만큼 길다. 지금 포즈의 다리 길이 비를 곱한다(클립을 다시 재지 않는다).
+        return found->second * LocomotionSpeedUtil::computeLegLengthRatio( pUnit->getSkeleton(), pUnit->getLocalPose(), pUnit->getModelSpaceTransforms(), _leftFootBone, _rightFootBone );
     }
 
     void ShooterViewComponent::applyStrideWarping( float32 strideScale, const float2& localVelocity )

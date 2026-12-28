@@ -65,6 +65,7 @@ namespace sw
                 addArray( pose.getTranslations() );
                 addArray( pose.getRotations() );
                 addArray( pose.getScales() );
+                addArray( pose.getSegmentScales() );
                 addArray( morphWeights );
                 return hasher.finish();
             }
@@ -1109,6 +1110,8 @@ namespace sw
         const float3* const           pLeaderTranslation = leaderPose.getTranslations().data();
         const quaternion* const       pLeaderRotation    = leaderPose.getRotations().data();
         const float3* const           pLeaderScale       = leaderPose.getScales().data();
+        const vector<float3>&         leaderSegments     = leaderPose.getSegmentScales();
+        const float3* const           pLeaderSegment     = leaderSegments.empty() ? nullptr : leaderSegments.data();
         const optional<uint32>* const pLeaderBone        = _leaderBones.data();
         const uint32                  boneCount          = MathUtil::min( static_cast<uint32>( _leaderBones.size() ), _localPose.getBoneCount() );
         float3* const                 pTranslation       = _localPose.getTranslationData();
@@ -1122,6 +1125,8 @@ namespace sw
             pTranslation[boneIndex] = pLeaderTranslation[*leaderBone];
             pRotation[boneIndex]    = pLeaderRotation[*leaderBone];
             pScale[boneIndex]       = pLeaderScale[*leaderBone];
+            if ( pLeaderSegment != nullptr )
+                _localPose.setSegmentScale( boneIndex, pLeaderSegment[*leaderBone] );
         }
     }
 
