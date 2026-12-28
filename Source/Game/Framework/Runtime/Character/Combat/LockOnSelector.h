@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 180.0 )
         Radians _maxAngle{ Radians::fromDegrees( 60.0f ) }; ///< 앞에서 이 각 안만 새로 잡는다
         PROPERTY( Min = 0.0 )
-        float32 _angleWeight{ 1.0f }; ///< 점수는 거리 비 + 각 비 × 이 값 - 우선도다
+        float32 _centerWeight{ 1.0f }; ///< 점수는 거리 비 + 각 비 × 이 값 - 우선도다
         PROPERTY( Min = 0.0, Units = s )
         Duration _lostSightGrace{ Duration::fromSeconds( 1 ) }; ///< 가려진 뒤 이 시간까지는 유지
         bool     _bHiddenWhenNoneVisible{ false };              ///< 보이는 후보가 없으면 가려진 후보에서 고른다(AI 가 다가갈 대상)
@@ -56,7 +56,7 @@ namespace sw
             rules._maxDistance            = maxDistance;
             rules._breakDistance          = maxDistance;
             rules._maxAngle               = kAllAngles;
-            rules._angleWeight            = 0.0f;
+            rules._centerWeight           = 0.0f;
             rules._bHiddenWhenNoneVisible = true;
             return rules;
         }

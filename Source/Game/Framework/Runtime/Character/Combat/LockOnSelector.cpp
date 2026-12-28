@@ -57,7 +57,7 @@ namespace sw
                 continue;
             const float32 distance      = float3::getDistance( eye, candidate._position );
             const float32 angle         = LockOnSelectorInternal::computeAngle( eye, forward, candidate._position ).degrees();
-            const float32 score         = distance / rules._maxDistance + angle / MathUtil::max( 1.0f, rules._maxAngle.degrees() ) * rules._angleWeight - candidate._priority;
+            const float32 score         = distance / rules._maxDistance + angle / MathUtil::max( 1.0f, rules._maxAngle.degrees() ) * rules._centerWeight - candidate._priority;
             const bool    bFirstVisible = bCandidateVisible && bVisible == false;
             if ( bFirstVisible || score < bestScore )
             {
