@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.key_tables import ScriptMember
+from common.project_constants import FILE_CATALOG_REFERENCE_TABLE
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -45,28 +46,21 @@ def _make_lower_camel(name: str) -> str:
     return name[0].lower() + name[1:]
 
 
+def _make_manifest(name: str, category: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
+    def make_list(key: str, values: list[str]) -> str:
+        rows = ",\n".join(f'        "{value}"' for value in values)
+        return f'    "{key}": [\n{rows}\n    ]'
+
+    dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
+    return (f'{{\n    "_name": "{name}",\n    "_type": "{category}",\n    "_description": "{description}",\n'
+            f'    "_dependencies": [\n{dependency_rows}\n    ],\n' + make_list("_configurations", configurations) + ",\n" + make_list("_targets", targets) + "\n}\n")
+
+
 def make_online_files(name: str) -> dict[str, str]:
     lower = _make_lower_camel(name)
     files: dict[str, str] = {}
-    files[f"Runtime/Game_{name}.module.json"] = f'''{{
-    "_name": "Game_{name}",
-    "_type": "Kit",
-    "_description": "{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
-    "_dependencies": [
-        {{
-            "_name": "GameFramework"
-        }}
-    ],
-    "_configurations": [
-        "Dev",
-        "Shipping"
-    ],
-    "_targets": [
-        "Client",
-        "Server"
-    ]
-}}
-'''
+    files[f"Runtime/Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
+                                                            ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
     files[f"Runtime/{name}Protocol.h"] = f'''/**
  * @file {name}Protocol.h
  * @brief {name} 키트의 메서드 표 · 요청/응답 형식 · 등록 항목입니다.
@@ -175,30 +169,8 @@ namespace sw
     }};
 }} // namespace sw
 '''
-    files[f"Server/Game_Server_{name}.module.json"] = f'''{{
-    "_name": "Game_Server_{name}",
-    "_type": "Kit",
-    "_description": "{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
-    "_dependencies": [
-        {{
-            "_name": "GameFramework"
-        }},
-        {{
-            "_name": "Game_Server_OnlineCore"
-        }},
-        {{
-            "_name": "Game_{name}"
-        }}
-    ],
-    "_configurations": [
-        "Dev",
-        "Shipping"
-    ],
-    "_targets": [
-        "Server"
-    ]
-}}
-'''
+    files[f"Server/Game_Server_{name}.module.json"] = _make_manifest(f"Game_Server_{name}", "Kit", f"{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
+                                                                   ["GameFramework", "Game_Server_OnlineCore", f"Game_{name}"], ["Dev", "Shipping"], ["Server"])
     files[f"Server/{name}Service.h"] = f'''/**
  * @file {name}Service.h
  * @brief {name} 요청 처리기입니다. 서비스 스레드에서 씁니다.
@@ -363,19 +335,8 @@ LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))
 # 키트 뼈대를 만든다(`NewKitCommand`)
 # ------------------------------------------------------------------------------
 KIT_ROOT = KITS_ROOT
-REFERENCE_TABLE = "Content/engine/resource/settings/data_catalog_references.xml"
 REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = GROUP
-
-
-def _make_manifest(name: str, category: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
-    def make_list(key: str, values: list[str]) -> str:
-        rows = ",\n".join(f'        "{value}"' for value in values)
-        return f'    "{key}": [\n{rows}\n    ]'
-
-    dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
-    return (f'{{\n    "_name": "{name}",\n    "_type": "{category}",\n    "_description": "{description}",\n'
-            f'    "_dependencies": [\n{dependency_rows}\n    ],\n' + make_list("_configurations", configurations) + ",\n" + make_list("_targets", targets) + "\n}\n")
 
 
 def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
@@ -807,7 +768,7 @@ def add_reference_rows(text: str, name: str) -> str:
     if f'tag="{name}Def"' in text:
         return text
     if text.count(REFERENCE_TABLE_END) != 1:
-        raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {REFERENCE_TABLE}")
+        raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {FILE_CATALOG_REFERENCE_TABLE}")
     newline = "\r\n" if "\r\n" in text else "\n"
     rows = (f'\t<CatalogKey tag="{name}Def" catalog="{name}Catalog" entry="Entry"/>{newline}'
             f'\t<Field owner="{name}Component" field="_entry" tag="{name}Def"/>{newline}')
@@ -845,7 +806,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         kit_path, relative_map, table_list = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, relative_map, table_list = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((REFERENCE_TABLE, add_reference_rows),)
+        kit_path, relative_map, table_list = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in table_list:

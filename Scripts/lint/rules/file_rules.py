@@ -16,6 +16,7 @@ from typing import AbstractSet, Any, Callable, Iterable, Mapping, Sequence
 from common.config_file import DuplicateKeyError, reject_duplicate_keys, require_table
 from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
+from common.layer_rules import TARGET_FOLDER_FILE
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, NEXT_DOCUMENT, ONLINE_KIT_ROOT
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, list_repo_folders, open_facts, read_staged_renames, read_text
@@ -55,10 +56,9 @@ USING_ALIAS = re.compile(r"\busing\s+(\w+)\s*=")
 TRAILING_ALIAS = re.compile(r"\btypedef\b[^;]*?\b(\w+)\s*;")
 CONSTANT_NAMESPACE = re.compile(r"\bnamespace\s+(?:\w+::)*constant\b")
 MEMBER_OWNER = re.compile(r"\b(\w+)::")
-TARGET_FOLDER_TABLE = "Config/Build/TargetFolders.json"
 #: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table`(SourceFolderTable.cmake) 호출과 같은 넷
-SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
-                          (TARGET_FOLDER_TABLE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_TABLE, "_dedicatedServerOnlyFolders", "Headless"))
+SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_FILE, "_clientOnlyFolders", "Client"),
+                          (TARGET_FOLDER_FILE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_FILE, "_dedicatedServerOnlyFolders", "Headless"))
 ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
 PLATFORM_WRAPPER_FOLDER = "Platform"   # 플랫폼 폴더(`<OS>/`)를 한 겹 더 싸던 이름 — 구성은 경로 어디든 `/<OS>/` 로 걸러 깊이가 달라도 지어졌다
 SINGLE_FOLDER_SUFFIXES = (*ENGINE_CPP_SUFFIXES, ".java", ".js")   # 폴더 모양을 셀 때의 코드 파일 — 매니페스트 · CMakeLists 는 세지 않는다
@@ -288,8 +288,8 @@ def _find_folder_table_problems(source_list: Sequence[str], tables: Mapping[str,
         if check_rows:
             problem_list += [f"{table_path}: {section} 의 '{row}' 가 가리키는 `{name}/` 폴더가 없다 — 옮겼으면 줄도 고친다" for row in rows if row not in used_set]
     if check_rows:
-        problem_list += [f"{TARGET_FOLDER_TABLE}: {ENGINE_FOLDER_SECTION} 의 '{row}' 폴더가 없다 — 옮겼으면 줄도 고친다"
-                         for row in tables[TARGET_FOLDER_TABLE][ENGINE_FOLDER_SECTION] if not any(path.startswith(row) for path in source_list)]
+        problem_list += [f"{TARGET_FOLDER_FILE}: {ENGINE_FOLDER_SECTION} 의 '{row}' 폴더가 없다 — 옮겼으면 줄도 고친다"
+                         for row in tables[TARGET_FOLDER_FILE][ENGINE_FOLDER_SECTION] if not any(path.startswith(row) for path in source_list)]
     return problem_list
 
 
@@ -381,7 +381,7 @@ class FolderLayoutRule(LintRule):
 
     def find_folder_table_problems(self, scope: LintScope) -> list[str]:
         """자리 표 검사(5). 표 줄은 저장소 전체를 봐야 판정하므로 표를 고쳤거나 `Source/` 파일을 지운 커밋이면 git 이 아는 `Source/` 파일 전체로 본다."""
-        table_set = {DEV_FOLDERS_FILE, TARGET_FOLDER_TABLE}
+        table_set = {DEV_FOLDERS_FILE, TARGET_FOLDER_FILE}
         check_rows = (scope.whole_repo or any(path in table_set for path in (*scope.file_list, *scope.removed_list))
                       or any(path.startswith(SOURCE_ROOT) for path in scope.removed_list))
         if check_rows and not scope.whole_repo:
@@ -461,7 +461,7 @@ class FolderLayoutRule(LintRule):
 
         assert _find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and _find_named_folder("Source/A/Devices/x.h", "Dev") is None
         tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
-                  TARGET_FOLDER_TABLE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Network/Server/": ""},
+                  TARGET_FOLDER_FILE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Network/Server/": ""},
                                         "_dedicatedServerOnlyFolders": {"Source/Engine/Platform/Window/Headless/": ""}, ENGINE_FOLDER_SECTION: {"Source/Engine/Audio/": ""}}}
         good_list = ["Source/Dev/Tools/a.cpp", "Source/Game/Samples/Hub/Dev/b.cpp", "Source/Game/Kits/Chat/Client/Sub/Client/c.cpp", "Source/Engine/Network/Server/d.cpp",
                      "Source/Engine/Platform/Window/Headless/e.cpp", "Source/Engine/Audio/f.cpp"]

@@ -12,7 +12,8 @@ import re
 from pathlib import Path
 from typing import Callable, Mapping
 
-from common.cpp_text import BODY_OPEN, NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code, strip_comments_and_strings
+from common.cpp_text import NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
+from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, get_repo_digest, list_repo_files, open_facts
@@ -200,7 +201,7 @@ def _find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
     """switch 마다 본문 있는 case 의 (라벨 자리, 본문 시작, 중괄호인가, 문장 수) 목록입니다. 안쪽 블록(중첩 switch)의 라벨은 그 switch 가 센다."""
     switches = []
     for match in SWITCH_HEAD.finditer(code):
-        opening = BODY_OPEN.match(code, find_param_list_end(code, match.end()) + 1)
+        opening = match_body_open(code, match.end())
         if opening is None:
             continue
         open_brace = opening.end() - 1
@@ -328,7 +329,7 @@ def _find_hand_split_loops(code: str) -> list[int]:
         return []
     found = []
     for match in LOOP_HEAD.finditer(code):
-        opening = BODY_OPEN.match(code, find_param_list_end(code, match.end()) + 1)
+        opening = match_body_open(code, match.end())
         if opening is None:
             continue
         close = match_brace(code, opening.end() - 1)
@@ -553,14 +554,13 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
 FORWARD_PENDING = "_forwardDeclarationPending"   # 헤더의 `#include "…"` 자리. 판정은 `evaluate` 가 include 그래프와 색인으로
 FORWARD_USES = "_forwardDeclarationUses"         # 헤더가 낱말을 쓰는 꼴(JSON). 스테이지된 글에서 뽑아 `evaluate` 에 넘긴다
 FORWARD_SECTION = "_forwardDeclaration"
-QUOTED_INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 
 
 def _find_header_includes(text: str, relative: str) -> list[Finding]:
     """Source 헤더(`.h`)의 따옴표 include 자리와 낱말 쓰임. 규칙 28 은 `evaluate` 가 판정한다(include 한 파일이 주는 이름이 필요하다)."""
     if not (relative.startswith(SOURCE_ROOT) and relative.endswith(".h")):
         return []
-    findings = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE_LINE.finditer(text)]
+    findings = [(get_line_of(text, match.start()), match.group(1), FORWARD_PENDING, "") for match in QUOTED_INCLUDE.finditer(text)]
     if findings:
         findings.append((0, json.dumps(cpp_types.collect_header_uses(text)), FORWARD_USES, ""))
     return findings

@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping
 
+from common.cpp_text import BRACE
 from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path
 from common.repo_index import LintScope, read_staged_renames
@@ -57,7 +58,6 @@ TYPE_ALIAS = re.compile(r"^\s*using\s+\w+\s*=")
 # 밖이라 실행문일 수 없고 첫 인자들이 이름을 준다. 등록 줄이 이름 · 순서 · 기본값을 한 줄에 적는 표의 행이다. 매크로 목록을 두지 않고 자리로 가른다(매크로를 더해도 고칠 곳이 없다).
 SCOPE_MACRO = re.compile(r"^\s*SW_[A-Z0-9_]+\s*\(")
 NAMESPACE_HEAD = re.compile(r"\b(?:namespace|extern)\b[^;{}()=]*$")   # `extern "C"` 는 문자열이 지워져 `extern` 만 남는다
-BRACE = re.compile(r"[{}]")
 STATEMENT_BREAK = re.compile(r"[;{}]")
 # 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
 ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")

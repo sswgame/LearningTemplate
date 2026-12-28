@@ -102,6 +102,8 @@ DIR_SOURCE_EDITOR = "Source/Editor"
 # 게임 폴더(`<게임>/SWGame.module.json`)를 담는 폴더. 경로는 조각(`"Source" / "Games"`)으로 잇지 않고 여기 한 줄로 둔다(move-source 가 이 글을 고친다).
 DIR_SOURCE_GAMES = "Source/Game/Samples"
 
+#: 데이터 카탈로그 참조 표 — 쿠커 · 인스펙터 콤보 · 린트 · 키트 생성기가 읽는다
+FILE_CATALOG_REFERENCE_TABLE = "Content/engine/resource/settings/data_catalog_references.xml"
 FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
@@ -146,6 +148,7 @@ CPP_LAYERED_SUFFIXES: tuple[str, ...] = (*CPP_HEADER_SUFFIXES, ".cpp", ".c")   #
 CPP_TEXT_SUFFIXES: tuple[str, ...] = (".h", ".hpp", ".inl", ".cpp")           # 손으로 고치는 C++ 글(바뀐 파일 고르기 · 개명 · include 한도)
 ENGINE_CPP_SUFFIXES: tuple[str, ...] = (".h", ".cpp", ".inl")                # 엔진 코드의 꼴(서드파티 `.hpp` · 표 `.xxx` 는 뺀다) — 모양 · 이름 린트가 본다
 CPP_PAIR_SUFFIXES: tuple[str, ...] = (".h", ".cpp")                           # 주 형식 한 쌍(파일 = 형식)
+ENGINE_CPP_TABLE_SUFFIXES: tuple[str, ...] = (*ENGINE_CPP_SUFFIXES, ".xxx")   # 엔진 코드와 X-macro 표 — 코드가 이름을 적는 곳을 읽는다
 #: 셰이더 소스 확장자 — 셰이더를 고르는 스크립트는 모두 이것을 쓴다(파일마다 튜플을 따로 두면 갈라진다).
 #: clang-format 은 C++ 와 함께 이것도 건다(설정은 루트 `.clang-format` 하나, 셰이더 구문은 그 안의 매크로 이름).
 SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}

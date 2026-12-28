@@ -6,13 +6,14 @@ Scripts/common/tool_download.py
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
 import sys
 import sysconfig
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Iterator
 
 if TYPE_CHECKING:
     import tarfile
@@ -295,6 +296,20 @@ def extract_archive_safe(archive_path: Path, dest_path: Path, select: Callable[[
     return len(members)
 
 
+@contextlib.contextmanager
+def extracted_archive(archive_path: Path, staging: Path, select: Callable[[str], bool] | None = None) -> Iterator[Path]:
+    """
+    @p archive_path 를 비운 @p staging 에 `extract_archive_safe` 로 풀어 넘기고, 블록이 끝나면(예외 포함) 그 폴더를 지운다.
+    설치하는 쪽은 블록 안에서 검사한 뒤 필요한 것만 제자리로 옮긴다 — 제자리에 풀다 끊기면 반쪽 도구가 남아 다음 실행이 설치로 본다.
+    """
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        extract_archive_safe(archive_path, staging, select)
+        yield staging
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
 def require_sha256(value: Any, label: str) -> str:
     """설정의 고정 해시 값을 소문자 64 자리 16진수로 돌려준다. 비었거나 꼴이 틀리면 RuntimeError(폴백 없음)."""
     digest = str(value or "").strip().lower()
@@ -390,13 +405,11 @@ def install_python_packages() -> Path:
     if (folder / wheel_name).is_file():   # 다 푼 뒤에 옮기므로 이 표시가 있으면 온전하다
         return folder
     wheel = _download_pinned_wheel(wheel_name, hash_by_name[wheel_name], label="Numpy")
-    staging = folder.with_name(f"_{folder.name}_staging")
-    shutil.rmtree(staging, ignore_errors=True)
-    extract_archive_safe(wheel, staging)
-    (staging / wheel_name).touch()
-    if folder.exists():
-        shutil.rmtree(folder)
-    staging.rename(folder)
+    with extracted_archive(wheel, folder.with_name(f"_{folder.name}_staging")) as staging:
+        (staging / wheel_name).touch()
+        if folder.exists():
+            shutil.rmtree(folder)
+        staging.rename(folder)
     print(f"[Numpy] Installed {folder}")
     return folder
 

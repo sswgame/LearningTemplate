@@ -96,6 +96,11 @@ def find_param_list_end(code: str, index: int) -> int:
     return len(code)
 
 
+def match_body_open(code: str, index: int) -> re.Match[str] | None:
+    """인자 목록 안의 @p index 에서 그 목록을 닫는 `)` 뒤의 함수 본문 `{` 를 잇는다. 본문이 없는 선언 · 호출이면 None."""
+    return BODY_OPEN.match(code, find_param_list_end(code, index) + 1)
+
+
 SKIP_FOLDERS = ("ThirdParty", "Generated", ".gen.")
 
 

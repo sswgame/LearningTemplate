@@ -58,16 +58,12 @@ namespace sw
                 return ( FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex ) + FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex + 1 ) ) / 2;
             }
 
-            static constexpr uint32 kItemCountTextSize  = 24;   ///< 항목 수 글 칸(int64 열 자리 + 부호)
-            static constexpr uint64 kPermille           = 1000; ///< 적중률을 천분율로 셈한다
-            static constexpr uint64 kPermillePerPercent = 10;   ///< 천분율 → 백분율 소수 한 자리
+            static constexpr uint32 kItemCountTextSize = 24; ///< 항목 수 글 칸(int64 열 자리 + 부호)
 
             /**
              * @brief 캐시 계측(`CacheStats`)의 센 값과 `AssetManager` 의 캐시 목록을 합쳐 캐시마다 한 줄로 남기는 보고입니다.
              * @details 한 줄은 이름 · 항목 수 · 적중 · 실패 · 적중률 · 비우기 횟수입니다. 줄은 메모리 스냅숏의 캐시 시트와 같다(`MemorySnapshotSources::collectCacheRows`).
-             *          계측에 칸이 없는 캐시는 적중 · 실패 자리에 사유를 찍는다. 보고는 Info 로그라 Shipping 에서는 본문이 사라집니다.
-             *
-             *          `-gv_profileFrames=N` 측정 창 보고가 나온 프레임에 개발 도구의 측정 세션(`Dev/Tools/Profiling/FrameProfileSessionSubsystem`)이 GPU 메모리 표와 함께 부릅니다.
+             *          계측에 칸이 없는 캐시는 적중 · 실패 자리에 사유를 찍는다. `-gv_profileFrames=N` 측정 창 보고 프레임에 GPU 메모리 표와 함께 나온다.
              *          적중 · 실패는 창 시작(워밍업 뒤, `CacheStats::markWindowStart`)부터의 값입니다.
              * @param pTitle 첫 줄에 찍는 보고 이름입니다(문자열 상수).
              */
@@ -88,15 +84,15 @@ namespace sw
                                         row._uncountedReason.empty() ? "declared counted but has no counter slot" : row._uncountedReason.c_str() );
                         continue;
                     }
-                    const uint64 lookupCount  = row._hitCount + row._missCount;
-                    const uint64 ratePermille = lookupCount == 0 ? 0 : ( row._hitCount * kPermille ) / lookupCount;
+                    const uint64 lookupCount = row._hitCount + row._missCount;
                     if ( lookupCount == 0 )
                     {
                         SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate", "[CacheStats]   %#  items %#  hit %#  miss %#  rate -  clear %#", row._name, pItemCount, row._hitCount, row._missCount, row._clearCount );
                         continue;
                     }
-                    SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate2", "[CacheStats]   %#  items %#  hit %#  miss %#  rate %#.%#%%  clear %#", row._name, pItemCount, row._hitCount, row._missCount, ratePermille / kPermillePerPercent,
-                                    ratePermille % kPermillePerPercent, row._clearCount );
+                    const float64 ratePercent = constant::ratio::kPercent<float64> * static_cast<float64>( row._hitCount ) / static_cast<float64>( lookupCount );
+                    SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate2", "[CacheStats]   %#  items %#  hit %#  miss %#  rate %.1f%%  clear %#", row._name, pItemCount, row._hitCount, row._missCount, ratePercent,
+                                    row._clearCount );
                 }
             }
         };

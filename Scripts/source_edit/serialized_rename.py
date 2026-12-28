@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 
 from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY, find_macro_match, iter_property_list_macros, match_brace, match_paren, strip_comments_and_strings
+from common.include_graph import QUOTED_INCLUDE
+from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE
 from common.project_paths import CODE_ROOTS
 
 
@@ -394,7 +396,6 @@ def _read_declared_members(raw: str, code: str, body: tuple[int, int]) -> list[F
 DATA_SUFFIXES = (".xml", ".material", ".json")
 DATA_ROOTS = ("Content/", "Config/", "Test/")
 #: 손 읽기 원소의 읽기를 판정할 때 보는 코드.
-READER_SUFFIXES = (".h", ".cpp", ".xxx", ".inl")
 #: 파이썬 도구도 읽는 설정. 키를 조립해 읽는 것이 있어 형식이 안 정해진 원소의 `_` 이름은 읽는 곳을 판정할 수 없다.
 RULE_CONFIG_ROOTS = ("Config/Build/", "Config/Verify/")
 TOOL_CONFIG_ROOTS = ("Config/Dev/", *RULE_CONFIG_ROOTS)
@@ -403,7 +404,6 @@ QUALIFIED_MEMBER = re.compile(r"(?<![\w])([A-Za-z]\w*)\.(_[A-Za-z]\w*)")
 #: 어느 형식의 칸도 아닌 공용 머리 — `XMLFields::isCommonHeaderName` · `DataInheritance` 의 속성 · 판 번호.
 COMMON_NAMES = frozenset({"id", "type", "_base", "formatversion", "_schemaversion", "_op", "_before", "_after", "_if", "_when", "_comment"})
 CONTAINER_ITEMS = ("item", "entry")
-REFERENCE_TABLE = "data_catalog_references.xml"
 INHERITANCE_TABLE = "data_catalog_inheritance.xml"
 #: 값이 칸 이름인 속성 · 키(`Config/Engine/PackConfig.json` · `Config/Dev/*.json`). 상속 규칙 표는 `name` · `key` 도 그렇다.
 FIELD_VALUE_KEYS = frozenset({"_field", "_keyPath", "_withinKey"})
@@ -411,7 +411,6 @@ BINDING = re.compile(r"\{\s*(?:bind|poll)\s*:")
 BOUND_EXPRESSION = re.compile(BINDING.pattern + r"[^{}]*\}")
 BOUND_NAME = re.compile(r"(?<![\w.])_[A-Za-z]\w*")
 STRING_LITERAL = re.compile(r"""["']([A-Za-z_][\w.\-]*)["']""")
-QUOTED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 #: 값 속의 `이름=값` 토큰(`_params="speed=3"`). 주소의 질의(`?a=b&c=d`)는 뺀다.
 VALUE_TOKEN = re.compile(r"(?<![\w.\-?&/])([a-z]\w*)=(?=[^=])")
 LOCALIZATION_FOLDER = "/localization/"   # 화면 글에는 `이름=값` 꼴의 말이 든다
@@ -503,7 +502,7 @@ class DataMigration:
                  bind_map: Mapping[str, str] | None = None) -> None:
         self.schema = schema
         self.bind_map = dict(bind_map or {})   # `루트/원소` → 형식 이름(`-` 면 리플렉션 칸이 아니다)
-        self._source_map = {path: text for path, text in source_map.items() if path.endswith(READER_SUFFIXES)}
+        self._source_map = {path: text for path, text in source_map.items() if path.endswith(ENGINE_CPP_TABLE_SUFFIXES)}
         self._data_map = data_map or {}
         self._root_cache: dict[str, Element | None] = {}
         self._file_types: dict[str, frozenset[str]] = {}
@@ -513,7 +512,7 @@ class DataMigration:
         self._element_row_map: dict[tuple[str, str], str] = {}
         self._struct_row_map: dict[tuple[str, str], str] = {}
         for path, text in (data_map or {}).items():
-            if path.endswith(REFERENCE_TABLE) and (root := _parse_xml(text)) is not None:
+            if path.endswith(FILE_CATALOG_REFERENCE_TABLE) and (root := _parse_xml(text)) is not None:
                 self._read_reference_table(text, root)
 
     def _read_reference_table(self, text: str, root: Element) -> None:
@@ -716,7 +715,7 @@ class DataMigration:
             if element.tag in rename.names and not (parent.item_of is not None and element.tag in CONTAINER_ITEMS):
                 for span in element.tag_spans:
                     self._migrate_name(path, text, element.parent or element, parent, element.tag, span, rename, result)
-            if path.endswith(REFERENCE_TABLE):
+            if path.endswith(FILE_CATALOG_REFERENCE_TABLE):
                 self._migrate_table_row(text, element, rename, result)
         if not rename.enum:
             if path.endswith(INHERITANCE_TABLE):

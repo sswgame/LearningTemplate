@@ -16,13 +16,15 @@ from xml.etree import ElementTree
 
 from common import cpp_text, project_constants
 from common.config_file import read_json
+from common.include_graph import QUOTED_INCLUDE
 from common.key_tables import ScriptMember
 from common.content_layout import (AUTHORED, AssetIDParts, ContentLayout, DEVELOPMENT, LAYOUT, SOURCE, find_layout_of, find_scenario_uses, list_content_layouts,
                                    load_content_layout)
 from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, DevRegistration, REFLECTED_ENTRY, find_dev_registrations, find_reflected_dev_entries,
                              get_line_of, is_reflection_input, match_brace, match_paren, read_xml_catalog_roots, strip_code)
 from common.file_store import lock_shared_file
-from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME, SHADER_SOURCE_EXTENSIONS
+from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
+                                      SHADER_SOURCE_EXTENSIONS)
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, get_repo_digest, list_repo_files, open_facts,
                                read_staged_renames, read_text, write_json)
@@ -534,12 +536,11 @@ class LayerPart(RulePart):
             assert find_problem(source, target) is not None, (source, target)
 
 
-CATALOG_TABLE_FILE = "Content/engine/resource/settings/data_catalog_references.xml"
 
 
 def _find_repeated_cooked_rows(root_map: Mapping[str, list[str]], table_text: str) -> list[str]:
     cooked_set = set(re.findall(r'<Cooked root="(\w+)"', table_text))
-    return [f"{CATALOG_TABLE_FILE}: `<Cooked root=\"{root}\"/>` 줄을 지운다 — {path} 의 kXMLRootName 선언을 configure 가 쿠킹 루트로 굽는다(다시 적으면 겹친 줄이라 표가 읽히지 않는다)"
+    return [f"{FILE_CATALOG_REFERENCE_TABLE}: `<Cooked root=\"{root}\"/>` 줄을 지운다 — {path} 의 kXMLRootName 선언을 configure 가 쿠킹 루트로 굽는다(다시 적으면 겹친 줄이라 표가 읽히지 않는다)"
             for path, root_list in root_map.items() for root in root_list if root in cooked_set]
 
 
@@ -555,7 +556,7 @@ class CookedRootPart(RulePart):
         return read_xml_catalog_roots(file.text) or []   # 읽지 못한 선언은 configure 가 멈춘다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        return _find_repeated_cooked_rows(found, read_text(self.root / CATALOG_TABLE_FILE) or "") if found else []
+        return _find_repeated_cooked_rows(found, read_text(self.root / FILE_CATALOG_REFERENCE_TABLE) or "") if found else []
 
     def self_check(self) -> None:
         assert len(_find_repeated_cooked_rows({"a.h": ["A", "B"]}, '<Cooked root="A"/><Cooked root="Chart"/>')) == 1
@@ -990,7 +991,7 @@ class AssetsRule(LintRule):
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
-    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE, CATALOG_TABLE_FILE)
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", CONTENT_FOLDERS_FILE, FILE_CATALOG_REFERENCE_TABLE)
     parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart, CookedRootPart, StructurePart, PackManifestPart, ComponentKeyPart)
     caches_inspect = True   # inspect 하는 갈래는 헤더 글(cookedRoot)과 씬 · 프리팹 글(componentKeys)을 본다. 저장소 전체 실행이 같은 파일을 매번 다시 읽었다
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
@@ -1027,7 +1028,6 @@ class AssetsRule(LintRule):
 # ------------------------------------------------------------------------------
 RULE_ID = "feature-refs"
 SECTIONS = ("_folders", "_components", "_watches", "_devCommands", "_steps", "_hudSections", "_logIDs")
-CPP_EXTENSIONS = (".h", ".cpp", ".inl", ".xxx")
 CONTENT_EXTENSIONS = (".xml", ".json")
 SCRIPT_EXTENSIONS = (".py", ".cmake", ".sh", ".txt")
 
@@ -1057,9 +1057,9 @@ class Sources:
 def _classify_path(relative: str) -> str | None:
     """파일이 드는 묶음(`Sources` 의 칸 이름) — 훑지 않는 파일은 None."""
     suffix = os.path.splitext(relative)[1].lower()   # 저장소 파일 모두(약 1.7 만)를 커밋마다 고르므로 Path 를 만들지 않는다
-    if suffix in CPP_EXTENSIONS and is_test_path(relative):
+    if suffix in ENGINE_CPP_TABLE_SUFFIXES and is_test_path(relative):
         return "test_code_map"
-    if relative.startswith(CODE_ROOTS) and suffix in CPP_EXTENSIONS:
+    if relative.startswith(CODE_ROOTS) and suffix in ENGINE_CPP_TABLE_SUFFIXES:
         return "header_map"
     if suffix in CONTENT_EXTENSIONS and LAYOUT.is_asset_path(relative):
         return "content_map"
@@ -1637,7 +1637,6 @@ class KillOrderPart(RulePart):
         assert reads == ["p.hlsl"] and len(problem_list) == 1, (reads, problem_list)   # 미분 닫힘에서 빠진 이름을 부르는 함수의 파일만 다시 읽는다
 
 
-INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
 SHARED_FOLDER = "Content/engine/resource/shaders/shared/"
 SHARED_FLOOR = SHARED_FOLDER + "common/shader_shared.hlsli"
 
@@ -1646,7 +1645,7 @@ def _find_boundary_problems(path: str, text: str) -> list[str]:
     """include 줄 하나마다 경계를 본다. 주석 처리한 include 는 줄 머리가 `#` 이 아니라 걸리지 않는다."""
     is_shader = path.endswith(EXTENSIONS)
     problem_list: list[str] = []
-    for match in INCLUDE_PATTERN.finditer(text):
+    for match in QUOTED_INCLUDE.finditer(text):
         target = match.group(1)
         line = get_line_of(text, match.start())
         if target.endswith(".hlsli") and not target.startswith("shared/") and (not is_shader or path.startswith(SHARED_FOLDER)):

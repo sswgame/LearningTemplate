@@ -19,7 +19,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
-from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
+from common import HOOK_GIT_ENVIRONMENT, tool_download  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.project_constants import KEY_LLVM_VERSION  # noqa: E402
@@ -106,12 +106,12 @@ class SetupRenderDocTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def _extract_with(self, file_list: list[str]) -> contextlib.AbstractContextManager[object]:
-        def extract(_archive: Path, staging: Path) -> None:
+        def extract(_archive: Path, staging: Path, _select: object = None) -> None:
             unpacked = staging / Path(ARCHIVE).stem
             unpacked.mkdir(parents=True)
             for name in file_list:
                 (unpacked / name).write_bytes(b"")
-        return mock.patch.object(toolchain_detect, "extract_archive_safe", extract)
+        return mock.patch.object(tool_download, "extract_archive_safe", extract)
 
     def test_install_then_reuse(self) -> None:
         with self._extract_with(["renderdoc.dll", "renderdoccmd.exe"]):
