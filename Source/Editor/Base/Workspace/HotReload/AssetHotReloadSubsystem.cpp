@@ -301,7 +301,7 @@ namespace sw::editor
         Archive archive;
         archive.writeFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat );
         writeUndoArgument( archive, paths );
-        store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
+        store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, archive.releaseBytes() );
     }
 
     void AssetHotReloadSubsystem::takePendingPaths( IModuleStateTable& store, vector<string>& outPaths )

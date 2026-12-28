@@ -180,6 +180,15 @@ namespace sw
             outDestinations.insert( outDestinations.end(), pData, pData + _dataSize );
     }
 
+    vector<uint8> Archive::releaseBytes()
+    {
+        SW_ASSERT( _bSecret == 0 && "비밀 아카이브의 바이트는 지우지 않는 그릇으로 넘기지 않는다" );
+        copyBorrowedBytes();
+        vector<uint8> bytes = std::move( _bytes );
+        resetForWrite();
+        return bytes;
+    }
+
     bool Archive::setOffset( uint64 offset )
     {
         if ( offset > _dataSize )

@@ -307,7 +307,7 @@ namespace sw::editor
                 archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
                 writeUndoArgument( archive, selectedObjectIDs );
                 writeUndoArgument( archive, selection.getSelectedAssets() );
-                pStore->store( kSessionStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
+                pStore->store( kSessionStoreKey, archive.releaseBytes() );
             }
 
             /**

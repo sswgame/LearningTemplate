@@ -62,6 +62,6 @@ namespace sw::editor
             archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << string_view{ entry._prefabOverrideXML }
                     << entry._bRoot;
         }
-        pStore->store( ObjectClipboardSubsystemInternal::kStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
+        pStore->store( ObjectClipboardSubsystemInternal::kStoreKey, archive.releaseBytes() );
     }
 } // namespace sw::editor

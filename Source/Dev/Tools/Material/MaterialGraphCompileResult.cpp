@@ -1548,7 +1548,10 @@ namespace sw
             pSurfaceModel = "Hair";
         else if ( result._bEmissive && bLayered == false )
             pSurfaceModel = "Emissive";
-        text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetIndex::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
+        constexpr AssetFormatVersion            kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
+        StringBuilder<constant::buffer::kMax64> head;
+        head.appendFormat( "<MaterialDef formatVersion=\"%#\" name=\"", kFormatVersion );
+        text.append( head.view() ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetIndex::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
         for ( const MaterialGraphField& field : result._properties )
         {

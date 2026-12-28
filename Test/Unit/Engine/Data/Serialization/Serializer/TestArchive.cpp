@@ -47,6 +47,24 @@ SW_TEST_CASE( ArchiveTest, ReadCountRefusesCountsThatDoNotFit )
     }
 }
 
+/** @brief [ArchiveTest] 바이트를 넘겨준 아카이브는 비고 다시 쓸 수 있으며, 빌린 바이트는 복사해 넘겨 원본이 그대로다 */
+SW_TEST_CASE( ArchiveTest, ReleaseBytesHandsOverTheBufferAndEmptiesTheArchive )
+{
+    sw::Archive writer;
+    writer << uint32{ 7 } << uint32{ 9 };
+    sw::vector<uint8> expected;
+    writer.writeData( expected );
+    const sw::vector<uint8> released = writer.releaseBytes();
+    SW_EXPECT_TRUE( released == expected );
+    SW_EXPECT_EQUAL( uint64{ 0 }, writer.getSize() );
+    writer << uint8{ 1 };
+    SW_EXPECT_EQUAL( uint64{ 1 }, writer.getSize() );
+
+    sw::Archive borrowed( expected.data(), expected.size() );
+    SW_EXPECT_TRUE( borrowed.releaseBytes() == released );
+    SW_EXPECT_TRUE( expected == released );
+}
+
 /**
  * @brief [ArchiveTest] 잘린 아카이브의 값 읽기는 빈 값 · 0 을 돌려주고 실패가 끈적하게 남으며, 읽은 뒤에만 옮기는 자리(`StateIO::count`)는 대상을 건드리지 않는다
  */

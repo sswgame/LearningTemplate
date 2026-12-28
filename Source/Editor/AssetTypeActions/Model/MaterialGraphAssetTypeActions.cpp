@@ -11,6 +11,7 @@ namespace sw::editor
 {
     namespace
     {
+        static_assert( MaterialGraphDef::kAssetType._formatVersion == 0, "kNewGraphText 의 formatVersion 도 올린다 - 머티리얼 그래프는 판 올림 단계가 없다" );
         /** @brief 새 그래프의 틀입니다 — 출력 노드에 색 파라미터 하나가 이어진 가장 작은 그래프입니다. */
         constexpr const utf8* kNewGraphText = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialGraphDef formatVersion="0">

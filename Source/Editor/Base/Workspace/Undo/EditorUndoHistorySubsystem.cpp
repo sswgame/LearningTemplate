@@ -109,7 +109,7 @@ namespace sw::editor
         Archive archive;
         archive << pSceneManager->getSceneGeneration();
         _stack.save( archive );
-        pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
+        pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, archive.releaseBytes() );
         _stack.clear();
     }
 
