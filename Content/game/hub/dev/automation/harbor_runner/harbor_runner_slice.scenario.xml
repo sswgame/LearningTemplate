@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항구 심부름꾼 미니게임(harborrunner — 허브의 디렉터 HarborRunnerGameModeComponent)의 이기는 판과 지는 판. 플레이어와 같은 입력(공통 Move 의 W · A · S, Interact 의 E)만 쓰고, 지는 판에 다시 들어갈 때만 개발 명령(minigame.enter)을 쓴다.
-  이기는 판: 삼륜차에 타고 북으로 달려 3번 잔교(z 30) · 소금시장(z 62)에 닿는다(배달) → 세우고 내려 장부꾼을 길 끝까지 따라간다(미행) → 경보가 울리면 남쪽으로 달아나 그물 다락(x -10, z 50)에 숨는다(도주) → 결과 → 허브.
+  항구 심부름꾼 미니게임(harborrunner — 허브의 디렉터 HarborRunnerGameModeComponent)의 이기는 판과 지는 판. 플레이어와 같은 입력(공통 Move 의 W · A · S · D, Interact 의 E)만 쓰고, 지는 판에 다시 들어갈 때만 개발 명령(minigame.enter)을 쓴다.
+  이기는 판: 표식에서 심부름을 받아 삼륜차에 타고 북으로 달려 3번 잔교(z 30) · 소금시장(z 62)에 닿는다(배달) → 세우고 내려 장부꾼을 길 끝까지 따라간다(미행) → 경보가 울리면 남쪽으로 달아나 그물 다락(x -10, z 50)에 숨는다(도주) → 결과 → 허브.
   지는 판: 허브에서 다시 들어가 배달까지 하고 차에 앉은 채 장부꾼을 보낸다. 놓치면 시장에 닿은 자리에 내려서 다시 서고(다시 하기 1 번), 또 놓치면 한도를 넘어 진다.
   자리: 차고(0, 0), 장부꾼의 길 (0, 74) → (0, 98) → (-20, 98) 3 m/s, 초소 (-20, 118). 걷기 4.5 m/s, 삼륜차 12 m/s. 닿는 반경 5 m, 들킴 4 m 안 1 초, 놓침 22 m 밖 5 초, 수배는 4 초마다 하나씩 식는다.
   감시 값: Quest.Stage · Quest.Status(일지) · Match.Result · HarborRunner.Driving · .Wanted · .Retries · Pawn.Seat · Vehicle.ForwardSpeed · WalkTalk.Distance · LawPursuitComponent._sentCount.
@@ -12,7 +12,13 @@
 	<WaitUntil watch="Minigame.Active" is="harborrunner" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Pawn.Controller" target="Runner" is="PlayerController" timeoutFrames="60"/>
-	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="60"/>
+	<!-- 서쪽의 표식(-7, 0)에 올라서 본 심부름을 받고 삼륜차 곁으로 돌아온다 -->
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="180"/>
+	<Release slot="Key.A"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Object.X" target="Runner" atLeast="-2.5" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
 	<Expect watch="Quest.Status" target="harbor_errands" is="Active"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="HarborRunner.Driving" target="HarborErrands" equals="0"/>
@@ -77,7 +83,13 @@
 	<WaitUntil watch="Minigame.Active" is="harborrunner" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Pawn.Controller" target="Runner" is="PlayerController" timeoutFrames="60"/>
-	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="60"/>
+	<!-- 서쪽의 표식(-7, 0)에 올라서 본 심부름을 받고 삼륜차 곁으로 돌아온다 -->
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Quest.Stage" target="harbor_errands" is="load" timeoutFrames="180"/>
+	<Release slot="Key.A"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Object.X" target="Runner" atLeast="-2.5" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
 	<Expect watch="HarborRunner.Retries" target="HarborErrands" equals="0"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Pawn.Seat" target="Runner" is="Trike" timeoutFrames="60"/>

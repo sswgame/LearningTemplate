@@ -278,6 +278,14 @@
     </AttributeSet>
   </AbilitySet>
 
+  <!-- 항구 심부름꾼 미니게임(maps/harbor_runner)의 밀수꾼 — 권총(22) 두 발이면 쓰러진다. -->
+  <AbilitySet id="HarborRunner.Smuggler" _base="HubResident">
+    <AttributeSet class="Combat">
+      <Attribute name="Health" base="30"/>
+      <Attribute name="MaxHealth" base="30"/>
+    </AttributeSet>
+  </AbilitySet>
+
   <!-- ===================================================================== -->
   <!-- 장비 — 낀 동안 걸고 벗으면 거두는 이펙트(common.items.xml 의 wornEffects · appearance.equipmentsets.xml 의 Bonus).
        무한 지속 · 쌓지 않음이어야 한다. 어빌리티는 GrantAbility 로 준다. -->

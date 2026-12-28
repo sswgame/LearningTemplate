@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -128,6 +129,39 @@ SW_TEST_CASE( TrafficVehicleTest, PlacedCarBlocksTheRoadWhileStopped )
         manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
     }
     SW_EXPECT_TRUE( TrafficVehicleTestUtil::readDistance( *pBlock ) > 55.0f );
+}
+
+/** @brief [TrafficVehicleTest] 운전석에 누가 앉은 차는 차로를 떠나 선다 — 통행 AI 가 운전자와 다투지 않고, 내린 뒤에도 차로로 돌아가지 않는다 */
+SW_TEST_CASE( TrafficVehicleTest, CarWithADriverLeavesTheLane )
+{
+    GameObjectManager manager;
+    const GameObject* pRoad  = TrafficVehicleTestUtil::addLane( manager, "Road", float3{}, float3{ 200.0f, 0.0f, 0.0f }, nullptr );
+    const GameObject* pThief = manager.createGameObject( hashed_string( "Thief" ) );
+
+    TrafficVehicleComponent* pTaken = TrafficVehicleTestUtil::addCar( manager, "Taken", *pRoad, float3{ 30.0f, 0.0f, 0.0f }, 30.0f, 10.0f );
+    TrafficVehicleComponent* pNext  = TrafficVehicleTestUtil::addCar( manager, "Next", *pRoad, float3{}, 0.0f, 10.0f );
+    VehicleSeatComponent*    pSeat  = pTaken->getOwner().addComponent<VehicleSeatComponent>();
+    pSeat->setDriverSeat( true );
+    manager.beginPlay();
+    manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
+    SW_REQUIRE_FALSE( pTaken->isTaken() ); // 빈 운전석은 통행을 막지 않는다
+
+    test::ReflectedFieldRead::write( *pSeat, "_occupant", pThief->getHandle() );
+    manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
+    const float32 takenX = pTaken->getOwner().getPrimarySceneComponent()->getWorldPosition()._x;
+    SW_EXPECT_TRUE( pTaken->isTaken() );
+    SW_EXPECT_FALSE( TrafficVehicleTestUtil::readLane( *pTaken ).isValid() );
+
+    test::ReflectedFieldRead::write( *pSeat, "_occupant", GameObjectHandle{} );
+    for ( int32 frame = 0; frame < 300; ++frame )
+    {
+        manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
+    }
+    SW_EXPECT_NEAR( takenX, pTaken->getOwner().getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+    SW_EXPECT_TRUE( TrafficVehicleTestUtil::readDistance( *pNext ) > 60.0f ); // 떠난 차의 옛 거리에 막히지 않는다
+
+    SW_REQUIRE_TRUE( pTaken->placeOnLane( TrafficLaneSpot{ pRoad->getHandle(), 100.0f, float3{} }, 1 ) );
+    SW_EXPECT_FALSE( pTaken->isTaken() );
 }
 
 /** @brief [TrafficVehicleTest] 차를 올릴 자리는 가까운 차로에서만 고르고, 앞 자리는 다음 차로로 이어지며, 차가 선 자리는 비지 않았다 */

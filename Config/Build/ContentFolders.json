@@ -140,6 +140,7 @@
         },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
+            "city": "거리의 인구(보행자 · 통행 차) — 도시 시연과 항구 심부름꾼이 함께 쓴다",
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
             "poly_pizza": "원본 배포처의 모델 묶음 — 미니게임 스무 개 남짓이 쓴다",
             "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다",

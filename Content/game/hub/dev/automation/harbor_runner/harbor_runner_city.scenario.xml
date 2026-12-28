@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  항구 심부름꾼 미니게임의 거리 — 고르는 심부름(밀수꾼 소탕)과 돈, 도보 총격, 차 빼앗기와 수배, 벌금. 본 심부름의 이기는 판 · 지는 판은 harbor_runner_slice 가 본다.
+  ① 거리에 보행자와 통행 차가 선다 ② 표식 salt_debt(-7, 8)에서 심부름을 받아 밧줄 작업장(-24, 25)의 셋을 쏘아 쓰러뜨리고 200 을 받는다
+  ③ 차고 앞의 주차 차(-1, -8)를 빼앗아 서쪽으로 몬다. 통행 AI 가 놓고 수배 1 이 되어 초소에서 하나가 나선다 ④ 붙잡혀 현상금 40 을 벌금으로 물고 초소 앞(-12, 116)에서 다시 선다.
+  입력은 플레이어와 같다(Move 의 W · A · S · D, Interact 의 E, HarborRunner.Fire 의 F). 초소(z 118)의 감시대가 남쪽 끝까지 오는 데 40 초라 붙잡히는 자리만 개발 명령으로 당긴다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/harbor_runner/harbor_runner_city.scenario.xml -unattended
+-->
+<Scenario name="game.harbor_runner.harbor_runner_city" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harborrunner"/>
+	<WaitUntil watch="Minigame.Active" is="harborrunner" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Pawn.Controller" target="Runner" is="PlayerController" timeoutFrames="60"/>
+	<!-- ① 인구 -->
+	<WaitUntil watch="Population.Crowd" target="Street" atLeast="2" timeoutFrames="900"/>
+	<WaitUntil watch="Population.Traffic" target="Street" atLeast="1" timeoutFrames="900"/>
+	<Expect watch="Session.Money" equals="0"/>
+	<!-- ② 심부름 고르기 · 총격 · 돈 -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="7.8" timeoutFrames="300"/>
+	<Release slot="Key.W"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Quest.Stage" target="salt_debt" is="clear" timeoutFrames="180"/>
+	<WaitUntil watch="Object.X" target="Runner" atMost="-16" timeoutFrames="300"/>
+	<Release slot="Key.A"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="14" timeoutFrames="300"/>
+	<Release slot="Key.W"/>
+	<Press slot="Key.F"/>
+	<WaitUntil watch="Quest.Status" target="salt_debt" is="Completed" failIs="Failed" timeoutFrames="900"/>
+	<Release slot="Key.F"/>
+	<Expect watch="HarborGunner.Ammo" target="Runner" atMost="54"/> <!-- 두 발씩 셋이다 -->
+	<WaitUntil watch="Session.Money" equals="200" timeoutFrames="30"/>
+	<!-- ③ 차 빼앗기 · 수배 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Object.X" target="Runner" atLeast="-2.2" timeoutFrames="400"/>
+	<Release slot="Key.D"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="Object.Z" target="Runner" atMost="-5.6" timeoutFrames="400"/>
+	<Release slot="Key.S"/>
+	<Expect watch="HarborRunner.Wanted" target="HarborErrands" equals="0"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Pawn.Seat" target="Runner" is="CurbCar" timeoutFrames="60"/>
+	<WaitUntil watch="HarborRunner.Wanted" target="HarborErrands" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="WatchPost" key="LawPursuitComponent._sentCount" equals="1" timeoutFrames="30"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Object.X" target="CurbCar" atMost="-5" timeoutFrames="180"/> <!-- 주차 차로의 끝(-2.5)을 지났다 — 사람이 몬다 -->
+	<Release slot="Key.A"/>
+	<!-- ④ 붙잡힘 · 벌금 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Vehicle.ForwardSpeed" target="CurbCar" atMost="0.5" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
+	<DevCommand line="object.place WatchmanA -9 0 -9"/>
+	<WaitUntil watch="Session.Money" equals="160" timeoutFrames="180"/>
+	<WaitUntil watch="Object.Z" target="Runner" atLeast="110" timeoutFrames="30"/>
+	<Expect watch="HarborRunner.Driving" target="HarborErrands" equals="0"/>
+	<Expect watch="HarborRunner.Wanted" target="HarborErrands" equals="0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Pass/>
+</Scenario>

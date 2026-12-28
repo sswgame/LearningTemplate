@@ -80,6 +80,8 @@ namespace sw
         const KinematicVehicleInput& getLastInput() const { return _lastInput; }
         /** @brief 조종 의도 대신 이 운전 입력으로 몹니다(통행 AI). 다음에 부를 때까지 유지합니다. */
         void setAutoInput( const KinematicVehicleInput& input ) { _autoInput = input; }
+        /** @brief 통행 AI 의 입력을 거두고 다시 조종 의도로 몹니다. */
+        void clearAutoInput() { _autoInput.reset(); }
         /** @brief 부위 손상이 운전 입력에 먹이는 값을 정합니다(게임 스레드, 틱 밖). */
         void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
         FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )

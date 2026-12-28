@@ -17,4 +17,10 @@
 		<bind source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="X"/>
 	</action>
+	<!-- 걸어서 쏜다 — 누르고 있으면 가장 가까운 적을 겨눠 이어 쏜다(HarborGunnerComponent 의 _fireButton). -->
+	<action name="HarborRunner.Fire" layer="HarborRunner" trigger="Down">
+		<bind source="Keyboard" code="F"/>
+		<bind source="Mouse" code="Left"/>
+		<bind source="Gamepad" code="RightTrigger"/>
+	</action>
 </InputMap>

@@ -1,4 +1,4 @@
-// HarborMissionRulesTest — 항구 심부름꾼의 심부름 셋(배달 · 미행 · 도주) 판정(nogpu, 에셋 없음).
+// HarborMissionRulesTest — 항구 심부름꾼의 심부름 받기 · 심부름 셋(배달 · 미행 · 도주) 판정 · 벌금(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
@@ -18,6 +18,7 @@ namespace
     {
         HarborMissionRules rules;
         rules._reachRadius    = 5.0f;
+        rules._acceptRadius   = 1.5f;
         rules._detectDistance  = 4.0f;
         rules._loseDistance   = 20.0f;
         rules._detectGrace     = Duration::fromSeconds( 1 );
@@ -84,6 +85,23 @@ SW_TEST_CASE( HarborMissionRulesTest, EscapeEndsWhenTheWantedLevelClearsAndFails
     // 수배가 풀렸으면 곁에 보안관이 있어도 끝난 것이다(쫓을 까닭이 없다).
     SW_EXPECT_TRUE( rules.evaluateEscape( 0, optional<float32>{ 0.5f } ) == HarborMissionResult::Done );
     SW_EXPECT_TRUE( rules.evaluateEscape( 0, nullopt ) == HarborMissionResult::Done );
+}
+
+SW_TEST_CASE( HarborMissionRulesTest, ErrandIsTakenOnFootInsideTheMarker )
+{
+    const HarborMissionRules rules = makeRules();
+    SW_EXPECT_TRUE( rules.canAccept( 1.5f, false ) );
+    SW_EXPECT_FALSE( rules.canAccept( 1.6f, false ) );
+    // 차로 표식을 지나가는 것은 받는 것이 아니다.
+    SW_EXPECT_FALSE( rules.canAccept( 0.0f, true ) );
+}
+
+SW_TEST_CASE( HarborMissionRulesTest, FineNeverTakesMoreThanTheRunnerHas )
+{
+    SW_EXPECT_EQUAL( int64{ 40 }, HarborMissionRules::computeFine( 40, 200 ) );
+    SW_EXPECT_EQUAL( int64{ 15 }, HarborMissionRules::computeFine( 40, 15 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, HarborMissionRules::computeFine( 40, 0 ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, HarborMissionRules::computeFine( 0, 200 ) );
 }
 
 SW_TEST_FILE_END()

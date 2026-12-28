@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  도시 시연(maps/simulation/city_life)의 인구. 낮(10 ~ 14 시)은 붐비고 밤(22 ~ 4 시)은 한산하다. 광장(Plaza, 구역 볼륨 오브젝트의 이름)은 하루 종일 보행자만 넷이다.
+  거리의 인구 — 도시 시연(maps/simulation/city_life)과 항구 심부름꾼(maps/harbor_runner)이 함께 쓴다. 낮(10 ~ 14 시)은 붐비고 밤(22 ~ 4 시)은 한산하다. 도시 시연의 광장(Plaza, 구역 볼륨 오브젝트의 이름)은 하루 종일 보행자만 넷이다.
   거리는 시나리오가 빨리 보이게 작게 둔 값이다.
 -->
 <PopulationCatalog interval="0.2" spawnInner="15" spawnOuter="35" recycleDistance="45" maxDistance="70" wanderRadius="8" trafficSpacing="10" agentType="Humanoid">

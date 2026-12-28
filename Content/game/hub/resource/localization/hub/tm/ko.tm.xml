@@ -271,8 +271,12 @@
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Drawer" text="서랍" />
 		<entry source="Driftwood" text="유목" />
+		<entry source="Drive any car to the brine market and load the fish"
+		       text="아무 차나 몰고 소금시장에 가서 생선을 싣는다" />
 		<entry source="Drive the trike to pier 3 and load the crate"
 		       text="삼륜차를 몰아 3번 잔교에서 상자를 싣습니다" />
+		<entry source="Drop the three smugglers at the rope walk - hold F to shoot"
+		       text="밧줄 작업장의 밀수꾼 셋을 쓰러뜨린다 - F 를 누르고 있으면 쏜다" />
 		<entry source="Dropship" text="수송선" />
 		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Duelist" text="듀얼리스트" />
@@ -640,6 +644,7 @@
 		<entry source="Missile Turret" text="미사일 포탑" />
 		<entry source="Mixed Herbs" text="조합 허브" />
 		<entry source="Modest Homestead" text="수수한 농가" />
+		<entry source="Money" text="돈" />
 		<entry source="Monster" text="괴물" />
 		<entry source="Monthly payment limit" text="월 결제 한도" />
 		<entry source="Moonbell" text="달방울꽃" />
@@ -834,12 +839,14 @@
 		<entry source="Round Shield" text="둥근 방패" />
 		<entry source="Round Shield (Merged)" text="둥근 방패(병합)" />
 		<entry source="Round score" text="라운드 점수" />
+		<entry source="Rounds left" text="남은 탄" />
 		<entry source="Royale Kills" text="로열 처치 수" />
 		<entry source="Royale Matches" text="로열 경기 수" />
 		<entry source="Royale Wins" text="로열 승리 수" />
 		<entry source="Rubble" text="잔해" />
 		<entry source="Run (damages cargo)" text="달리기 (화물이 상한다)" />
 		<entry source="Runed Blade" text="룬 검" />
+		<entry source="Rush the fish to the net loft" text="생선이 상하기 전에 그물 다락에 나른다" />
 		<entry source="Rust" text="녹" />
 		<entry source="Rusted Helm" text="녹슨 투구" />
 		<entry source="S" text="스킵" />
@@ -1161,6 +1168,8 @@
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Waiting for a companion" text="동행을 기다리는 중" />
 		<entry source="Walk east into Fernwood" text="동쪽으로 걸어 펀우드에 들어간다" />
+		<entry source="Walk onto a marker to take an errand - E takes a car"
+		       text="표식에 올라서면 심부름을 받는다 - E 로 차를 빼앗는다" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />
 		<entry source="Walk {carrier}   route {percent} percent" text="걷기 {carrier}   경로 {percent}%" />
 		<entry source="Walker Level" text="보행자 레벨" />

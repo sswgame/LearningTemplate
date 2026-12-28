@@ -309,9 +309,15 @@
 		<entry key="Draw pile" text="뽑을 더미" sourceHash="73e96b4125f82831" />
 		<entry key="Drawer" text="서랍" sourceHash="cd0ddab5a7a0f930" />
 		<entry key="Driftwood" text="유목" sourceHash="e5f9a1eba176b099" />
+		<entry key="Drive any car to the brine market and load the fish"
+		       text="아무 차나 몰고 소금시장에 가서 생선을 싣는다"
+		       sourceHash="0414add6d99cc735" />
 		<entry key="Drive the trike to pier 3 and load the crate"
 		       text="삼륜차를 몰아 3번 잔교에서 상자를 싣습니다"
 		       sourceHash="67321357c36364be" />
+		<entry key="Drop the three smugglers at the rope walk - hold F to shoot"
+		       text="밧줄 작업장의 밀수꾼 셋을 쓰러뜨린다 - F 를 누르고 있으면 쏜다"
+		       sourceHash="2083d76df947dd75" />
 		<entry key="Dropship" text="수송선" sourceHash="28a472961f5ecbf6" />
 		<entry key="Dubious Food" text="수상한 음식" sourceHash="e42b8223b773fa8c" />
 		<entry key="Duelist" text="듀얼리스트" sourceHash="3743957c10da8991" />
@@ -861,6 +867,7 @@
 		<entry key="Missile Turret" text="미사일 포탑" sourceHash="4f0ed8b93b23144b" />
 		<entry key="Mixed Herbs" text="조합 허브" sourceHash="f44d828972e2c814" />
 		<entry key="Modest Homestead" text="수수한 농가" sourceHash="2536cc098030e117" />
+		<entry key="Money" text="돈" sourceHash="b443b5f9e193436f" />
 		<entry key="Monster" text="괴물" sourceHash="3ac88ea2efcb0d51" />
 		<entry key="Monthly payment limit" text="월 결제 한도" sourceHash="197d60087b65c78b" />
 		<entry key="Moonbell" text="달방울꽃" sourceHash="af92fba8f954d639" />
@@ -1021,11 +1028,15 @@
 		<entry key="Round Shield" text="둥근 방패" sourceHash="b63752b781a90fd4" />
 		<entry key="Round Shield (Merged)" text="둥근 방패(병합)" sourceHash="42c4611c12baf19f" />
 		<entry key="Round score" text="라운드 점수" sourceHash="2165bf46a71a4229" />
+		<entry key="Rounds left" text="남은 탄" sourceHash="49c9fdedf37fc139" />
 		<entry key="Royale Kills" text="로열 처치 수" sourceHash="cc509bbe029c3ac6" />
 		<entry key="Royale Matches" text="로열 경기 수" sourceHash="6fbf86a9447b8376" />
 		<entry key="Royale Wins" text="로열 승리 수" sourceHash="11a6fc03ab2c4736" />
 		<entry key="Rubble" text="잔해" sourceHash="25f636230296275f" />
 		<entry key="Runed Blade" text="룬 검" sourceHash="0f90846f3134eafd" />
+		<entry key="Rush the fish to the net loft"
+		       text="생선이 상하기 전에 그물 다락에 나른다"
+		       sourceHash="020fed411954b39a" />
 		<entry key="Rust" text="녹" sourceHash="ea8ce02b70d73b07" />
 		<entry key="Rusted Helm" text="녹슨 투구" sourceHash="e74fbfb19151f99e" />
 		<entry key="Sacrificed" text="희생되었습니다" sourceHash="5f73767320dd1e56" />
@@ -1380,6 +1391,9 @@
 		<entry key="Walk east into Fernwood"
 		       text="동쪽으로 걸어 펀우드에 들어간다"
 		       sourceHash="bd8e41e895b7d39b" />
+		<entry key="Walk onto a marker to take an errand - E takes a car"
+		       text="표식에 올라서면 심부름을 받는다 - E 로 차를 빼앗는다"
+		       sourceHash="bacca8984a25c917" />
 		<entry key="Walk the glade to meet wild monsters"
 		       text="풀밭을 걸어 야생 몬스터를 만나세요"
 		       sourceHash="a70f2a9658f6b001" />

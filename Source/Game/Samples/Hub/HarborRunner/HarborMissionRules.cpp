@@ -2,6 +2,8 @@
 
 #include "Game/Samples/Hub/HarborRunner/HarborMissionRules.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
     HarborMissionResult HarborMissionRules::evaluateArrival( float32 spotDistance, bool bDriving, bool bNeedsVehicle ) const
@@ -28,5 +30,10 @@ namespace sw
             return HarborMissionResult::Done;
         const bool bCaught = lawmanDistance.has_value() && *lawmanDistance <= _arrestDistance;
         return bCaught ? HarborMissionResult::Failed : HarborMissionResult::Ongoing;
+    }
+
+    int64 HarborMissionRules::computeFine( int32 bounty, int64 balance )
+    {
+        return MathUtil::clamp( static_cast<int64>( bounty ), int64{ 0 }, MathUtil::max( balance, int64{ 0 } ) );
     }
 } // namespace sw

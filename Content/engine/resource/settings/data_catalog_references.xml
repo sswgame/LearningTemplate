@@ -268,6 +268,7 @@
 	<Field owner="MetroidvaniaSitePlacement" field="_siteID" tag="MetroidvaniaSiteDef"/>
 	<CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
 	<Field owner="ShooterPlayerComponent" field="_weaponIDs" tag="WeaponDef"/>
+	<Field owner="HarborGunnerComponent" field="_weaponID" tag="WeaponDef"/>
 	<Field owner="ShooterPlayerComponent" field="_throwableIDs" tag="ProjectileDef"/>
 	<Field owner="BattleRoyaleGameModeComponent" field="_weaponIDs" tag="WeaponDef"/>
 	<CatalogKey tag="RTSUnitDef" catalog="RTSCatalog" entry="Unit"/>
