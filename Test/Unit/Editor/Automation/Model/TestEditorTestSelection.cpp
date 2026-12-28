@@ -27,7 +27,7 @@ namespace
             {
                 text.appendFormat( "%#%#", text.size() == 0 ? "" : ",", selection.getCases()[index] );
             }
-            return string( text.view() );
+            return text.toString();
         }
     };
     using Util = EditorTestSelectionTestUtil;

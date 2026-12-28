@@ -102,7 +102,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> key;
             key.appendFormat( "%#\t%#", static_cast<uint64>( offset ), name );
-            return string( key.view() );
+            return key.toString();
         }
 
         static size_t getOffset( const XMLNode& node ) { return node.getSourceOffset().value_or( string_view::npos ); }

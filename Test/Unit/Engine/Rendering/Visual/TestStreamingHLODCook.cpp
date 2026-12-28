@@ -38,7 +38,7 @@ namespace
             builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"%#><_components><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
                                   "_localScale=\"%#\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"%#\" _bVisible=\"%#\" /></_components></GameObject></node>",
                                   pID, pName, pName, pObjectFlags, pPosition, pScale, pMesh, pStatic, pVisible );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /**
@@ -309,7 +309,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         builder.appendFormat( "<node id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"%#\" "
                               "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_components></GameObject></node>",
                               pID, pID, pID, pPosition, bNoShadow ? "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" />" : "" );
-        return string( builder.view() );
+        return builder.toString();
     };
     for ( const uint32 mergeMaxInstanceCount : { 0u, 2u } )
     {

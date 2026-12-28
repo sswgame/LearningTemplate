@@ -90,7 +90,7 @@ namespace sw
             vector<string>                         rows;
             fixed_string<constant::buffer::kMax32> cell;
             formatstring( cell, "%#", sample );
-            rows.push_back( string( cell.view() ) );
+            rows.push_back( cell.toString() );
             for ( const Series& series : _seriesList )
             {
                 const optional<float32>& value = series._valueList[sample];
@@ -100,7 +100,7 @@ namespace sw
                     continue;
                 }
                 formatstring( cell, "%.3f", *value );
-                rows.push_back( string( cell.view() ) );
+                rows.push_back( cell.toString() );
             }
             table._rows.push_back( std::move( rows ) );
         }

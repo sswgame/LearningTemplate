@@ -199,7 +199,7 @@ namespace sw
 
         StringBuilder<constant::buffer::kMax256> title;
         title.appendFormat( "%#   %# %#   %#", _counterType.c_str(), getGold(), _currency.c_str(), _lastResult.c_str() );
-        addHeaderRow( string( title.view() ) );
+        addHeaderRow( title.toString() );
         if ( _counterType == hashed_string( CommerceDemoComponentInternal::kShopPanel ) )
             collectShopKioskRows( bag, *pCharacter );
         else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kStoragePanel ) )
@@ -247,7 +247,7 @@ namespace sw
                 if ( delta.empty() == false )
                     line.appendFormat( "   (%#)", delta.c_str() );
             }
-            addCommandRow( string( line.view() ), "pick", itemID, 1 );
+            addCommandRow( line.toString(), "pick", itemID, 1 );
         }
         int64 total = 0;
         for ( const ShopStockDef& stock : pShop->_stocks )

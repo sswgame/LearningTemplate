@@ -153,7 +153,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax128> place;
                 place.appendFormat( "(%#, %#, %#)", segment._target._position._x, segment._target._position._y, segment._target._position._z );
-                row._place = string( place.c_str() );
+                row._place = place.toString();
             }
             row._activity = string( segment._activity.c_str() );
             StringBuilder<constant::buffer::kMax256> source;
@@ -161,7 +161,7 @@ namespace sw::editor
                 source.append( getEnumName( segment._source ) );
             else
                 source.appendFormat( "%# '%#'", getEnumName( segment._source ), segment._sourceID.c_str() );
-            row._source       = string( source.c_str() );
+            row._source       = source.toString();
             row._segmentIndex = segmentIndex;
             row._startMinute  = segment._startMinute;
             row._endMinute    = segment._endMinute;

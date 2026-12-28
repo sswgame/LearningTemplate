@@ -184,7 +184,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         {
             fixed_string<constant::buffer::kMax64> define;
             formatTruncated( define, "MATERIAL_QUALITY=%#", quality );
-            qualityRequestCounts[quality] += VectorUtil::contains( request._permutations, string( define.view() ) ) ? 1u : 0u;
+            qualityRequestCounts[quality] += VectorUtil::contains( request._permutations, define.toString() ) ? 1u : 0u;
         }
         for ( const MeshPassDefine& meshPass : meshPassDefines )
         {

@@ -283,7 +283,7 @@ namespace sw
     {
         StringBuilder<constant::file::kMaxPathSize> nameBuilder;
         nameBuilder.append( moduleName ).append( '_' ).append( serial );
-        return string{ nameBuilder.c_str() };
+        return nameBuilder.toString();
     }
 
     AbsolutePath ModuleShadowCopy::getCopyFolder()

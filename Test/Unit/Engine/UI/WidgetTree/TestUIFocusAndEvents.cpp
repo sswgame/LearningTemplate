@@ -53,7 +53,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax128> entry;
             entry.appendFormat( "%#:%#", pName, pWhat );
-            _entryList.push_back( string( entry.view() ) );
+            _entryList.push_back( entry.toString() );
         }
 
         /** @brief 지금까지의 기록을 쉼표로 이어 돌려주고 비웁니다. */

@@ -66,7 +66,7 @@ namespace
             outIdentity._accountID = accountID;
             StringBuilder<constant::buffer::kMax32> displayName;
             displayName.appendFormat( "user%#", accountID );
-            outIdentity._displayName = string( displayName.view() );
+            outIdentity._displayName = displayName.toString();
             return true;
         }
         bool tryGetIdentityByDisplayName( string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override { return false; }

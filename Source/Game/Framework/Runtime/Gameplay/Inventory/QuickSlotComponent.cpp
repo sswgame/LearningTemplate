@@ -132,7 +132,7 @@ namespace sw
             return string( "(empty)" );
         StringBuilder<constant::buffer::kMax128> builder;
         builder.appendFormat( "%#:%#", getEnumName( entry._type ), entry._entryID.c_str() );
-        return string( builder.view() );
+        return builder.toString();
     }
 
     string QuickSlotComponent::describeLastResult() const

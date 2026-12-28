@@ -152,7 +152,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
     SW_EXPECT_TRUE( pComponent->getCPUAliveParticleCount() > 0u );
     sw::fixed_string<sw::constant::buffer::kMax32> particleText;
     sw::formatstring( particleText, "%#", pComponent->getCPUAliveParticleCount() );
-    SW_EXPECT_EQUAL( sw::string( particleText.view() ), readValue( writer, "CPU particles" ) );
+    SW_EXPECT_EQUAL( particleText.toString(), readValue( writer, "CPU particles" ) );
 }
 
 /** @brief [DebugSceneStatLinesTest] 네트워크 대역 · 복제 셈과 세션이 없을 때 */
@@ -249,7 +249,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, PhysicsLines )
     SW_EXPECT_TRUE( physics.getStepCount() > 0u );
     sw::fixed_string<sw::constant::buffer::kMax32> stepText;
     sw::formatstring( stepText, "%#", physics.getStepCount() );
-    SW_EXPECT_EQUAL( sw::string( stepText.view() ), readValue( writer, "steps" ) );
+    SW_EXPECT_EQUAL( stepText.toString(), readValue( writer, "steps" ) );
 
     const sw::AutomationWatchRegistration* const pAwake    = sw::AutomationWatchRegistry::find( "Physics.AwakeBodies" );
     const sw::AutomationWatchRegistration* const pSleeping = sw::AutomationWatchRegistry::find( "Physics.SleepingBodies" );

@@ -329,7 +329,7 @@ namespace sw::test
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#(%#): error: %#", string( location.file_name() ), location.line(), string( message ) );
-                addFailure( string( textBuilder.view() ), type );
+                addFailure( textBuilder.toString(), type );
             }
 
             /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`TestResultLine`). */
@@ -419,7 +419,7 @@ namespace sw::test
                     // 붙일 글을 그대로 낸다 — 이 로그가 케이스가 밟는 새 길의 사실이면 이 한 줄을 케이스에 붙인다.
                     if ( entry._pID != nullptr && state._pCase != nullptr )
                         failureBuilder.appendFormat( " - if it is expected, add SW_EXPECT_LOG( \"%#\" ) to %#(%#)", entry._pID, state._pCase->_location.file_name(), state._pCase->_location.line() );
-                    failure = string( failureBuilder.view() );
+                    failure = failureBuilder.toString();
                 }
                 addFailure( std::move( failure ), &TestFailureTypes::_pUndeclaredLog );
             }
@@ -529,13 +529,13 @@ namespace sw::test
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder2;
                 textBuilder2.appendFormat( "%#/%#", string( pBaseName ), string( pParamName != nullptr ? pParamName : "" ) );
-                _nameList.push_back( string( textBuilder2.view() ) );
+                _nameList.push_back( textBuilder2.toString() );
             }
             else
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#/%#", string( pBaseName ), index );
-                _nameList.push_back( string( textBuilder.view() ) );
+                _nameList.push_back( textBuilder.toString() );
             }
         }
         for ( size_t index = 0; index < count; ++index )
@@ -576,7 +576,7 @@ namespace sw::test
         textBuilder.appendFormat( "%# (%#(%#))", string( reason ), string( location.file_name() ), location.line() );
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
         ScopedLock<mutex>              lock{ state._mutex };
-        state._skipReason = string( textBuilder.view() );
+        state._skipReason = textBuilder.toString();
     }
 
     void expectLog( const utf8* pLogID, source_location location )
@@ -739,12 +739,12 @@ namespace sw::test
         logFileName.appendFormat( "%#.child.log", TestRunnerInternal::toFileName( roleName ) );
         StringBuilder<constant::buffer::kMax1024> logFileArgument;
         logFileArgument.appendFormat( "-log-file=%#", makeScratchPath( logFileName.view() ).str() );
-        vector<string> arguments{ "-test", string( roleArgument.view() ), "-unattended", string( logFileArgument.view() ), TestRunnerInternal::makeChildModuleArgument( *pRole ) };
+        vector<string> arguments{ "-test", roleArgument.toString(), "-unattended", logFileArgument.toString(), TestRunnerInternal::makeChildModuleArgument( *pRole ) };
         if ( argument.empty() == false )
         {
             StringBuilder<constant::buffer::kMax1024> childArgument;
             childArgument.appendFormat( "-test-child-arg=%#", argument );
-            arguments.push_back( string( childArgument.view() ) );
+            arguments.push_back( childArgument.toString() );
         }
         TestRunnerInternal::launchSelf( std::move( arguments ), timeout, result );
         return result;
@@ -754,7 +754,7 @@ namespace sw::test
     {
         StringBuilder<constant::buffer::kMax256> argument;
         argument.appendFormat( "-test-child-module=%#", DynamicLibrary::findImageNameContaining( testCase._location.file_name() ) );
-        return string( argument.view() );
+        return argument.toString();
     }
 
     void TestRunnerInternal::launchSelf( vector<string> arguments, Duration timeout, ChildRunResult& outResult )
@@ -818,7 +818,7 @@ namespace sw::test
         logFileName.appendFormat( "%#.isolated.log", toFileName( testCase._pName ) );
         StringBuilder<constant::buffer::kMax1024> logFileArgument;
         logFileArgument.appendFormat( "-log-file=%#", makeScratchPath( logFileName.view() ).str() );
-        vector<string> arguments{ "-test", string( caseArgument.view() ), "-unattended", string( logFileArgument.view() ), makeChildModuleArgument( testCase ) };
+        vector<string> arguments{ "-test", caseArgument.toString(), "-unattended", logFileArgument.toString(), makeChildModuleArgument( testCase ) };
         // 스냅숏 기록 범위를 자식에 넘긴다 — 넘기지 않으면 격리 케이스의 스냅숏은 기록 실행에서도 쓰이지 않고 진다.
         BaselineWriteMode recording = BaselineWriteMode::Off;
         {
@@ -849,7 +849,7 @@ namespace sw::test
         const TestFailureType type               = child._bTimedOut   ? &TestFailureTypes::_pTimeout
                                                  : bReachedResultLine ? &TestFailureTypes::_pAssertion
                                                                       : &TestFailureTypes::_pCrash;
-        reportFailureOfType( testCase._location, string( textBuilder.view() ), type );
+        reportFailureOfType( testCase._location, textBuilder.toString(), type );
     }
 
     bool isRunningIsolated()
@@ -921,7 +921,7 @@ namespace sw::test
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "--test-filter: '%#' is not a case pattern (name characters . * ? / or [tag], a leading - excludes) - separate patterns with a comma", pattern );
-                error = string( errorBuilder.view() );
+                error = errorBuilder.toString();
             }
         } );
         return error;
@@ -1285,7 +1285,7 @@ namespace sw::test
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder2;
                         textBuilder2.appendFormat( "%#(%#): error: the case made no assertion - a case that checks nothing is not a pass", string( pCase->_location.file_name() ), pCase->_location.line() );
-                        lateFailures.push_back( LateFailure{ string( textBuilder2.view() ), &TestFailureTypes::_pNoAssertion } );
+                        lateFailures.push_back( LateFailure{ textBuilder2.toString(), &TestFailureTypes::_pNoAssertion } );
                     }
                     for ( const TestRunnerInternal::ExpectedLog& expected : state._expectedLogs )
                     {
@@ -1295,7 +1295,7 @@ namespace sw::test
                             textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._location.file_name() ), expected._location.line(), expected._id );
                             if ( expected._bDeclaredAfterLog )
                                 textBuilder.append( " after the declaration - the log came before SW_EXPECT_LOG, move the declaration before the call that writes the log" );
-                            lateFailures.push_back( LateFailure{ string( textBuilder.view() ), &TestFailureTypes::_pExpectedLogMissing } );
+                            lateFailures.push_back( LateFailure{ textBuilder.toString(), &TestFailureTypes::_pExpectedLogMissing } );
                         }
                     }
                 }
@@ -1303,7 +1303,7 @@ namespace sw::test
                 {
                     StringBuilder<constant::buffer::kMax256> leakText;
                     leakText.appendFormat( "%#(%#): error: the case left process state behind - %#", string( pCase->_location.file_name() ), pCase->_location.line(), leak );
-                    lateFailures.push_back( LateFailure{ string( leakText.view() ), &TestFailureTypes::_pStateLeak } );
+                    lateFailures.push_back( LateFailure{ leakText.toString(), &TestFailureTypes::_pStateLeak } );
                 }
                 for ( LateFailure& failure : lateFailures )
                 {
@@ -1330,7 +1330,7 @@ namespace sw::test
                     {
                         StringBuilder<constant::buffer::kMax1024> failureLine;
                         failureLine.appendFormat( "%#: %#", pCase->_pName, failure );
-                        pOutFailures->push_back( string( failureLine.view() ) );
+                        pOutFailures->push_back( failureLine.toString() );
                     }
                 }
                 ++ranCount;

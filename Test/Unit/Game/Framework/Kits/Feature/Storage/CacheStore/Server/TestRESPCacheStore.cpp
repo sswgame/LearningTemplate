@@ -159,7 +159,7 @@ namespace
                     text.append( ' ' );
                 text.append( argument );
             }
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief 받은 명령들을 ` | ` 로 이은 글을 돌려주고 비웁니다. */
@@ -173,7 +173,7 @@ namespace
                 text.append( join( commands ) );
             }
             _server._commands.clear();
-            return string( text.view() );
+            return text.toString();
         }
 
         [[nodiscard]] static vector<uint8> bytes( string_view text ) { return vector<uint8>( text.begin(), text.end() ); }

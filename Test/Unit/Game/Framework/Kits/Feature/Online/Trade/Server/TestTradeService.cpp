@@ -471,7 +471,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
         LedgerAssetAmount&                      leg = tooMany._legs.emplace_back();
         StringBuilder<constant::buffer::kMax64> assetID;
         assetID.appendFormat( "cur.c%#", index );
-        leg._assetID = sw::LedgerAssetID::parseOrEmpty( string( assetID.view() ) );
+        leg._assetID = sw::LedgerAssetID::parseOrEmpty( assetID.toString() );
         leg._amount  = 1;
     }
     SW_EXPECT_TRUE( rig.call( kAliceSlot, TradeMethod::SetOffer::kID, tooMany )._result == TradeResult::TooManyLegs );

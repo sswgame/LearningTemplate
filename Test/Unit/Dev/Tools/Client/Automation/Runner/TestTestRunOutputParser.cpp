@@ -84,7 +84,7 @@ SW_TEST_CASE( TestRunOutputParserTest, DeclaredErrorLinesAreNotCounted )
 {
     StringBuilder<constant::buffer::kMax128> declaredLine;
     declaredLine.appendFormat( "%#2 error log line(s) declared with SW_EXPECT_LOG", sw::test::kDeclaredErrorLinesPrefix );
-    const vector<string> lines{ "12:00:00 [Error] Core - declared one", "12:00:00 [Error] Core - declared two", "12:00:01 [Error] Core - real", string( declaredLine.view() ) };
+    const vector<string> lines{ "12:00:00 [Error] Core - declared one", "12:00:00 [Error] Core - declared two", "12:00:01 [Error] Core - real", declaredLine.toString() };
     SW_EXPECT_EQUAL( 1u, TestRunOutputParser::countUndeclaredErrorLines( lines ) );
 }
 

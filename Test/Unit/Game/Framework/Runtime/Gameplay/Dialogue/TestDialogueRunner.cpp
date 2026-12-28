@@ -156,13 +156,13 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#:%#", speaker, text );
-            _lines.push_back( string( line.view() ) );
+            _lines.push_back( line.toString() );
             if ( _bAdvanceOnLine == SW_TRUE )
             {
                 (void)_pRunner->advance();
                 StringBuilder<constant::buffer::kMax256> afterLine;
                 afterLine.appendFormat( "after:%#", text ); // 받은 글은 그대로여야 한다
-                _lines.push_back( string( afterLine.view() ) );
+                _lines.push_back( afterLine.toString() );
             }
         }
 

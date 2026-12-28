@@ -24,7 +24,7 @@ namespace sw::test
             StringBuilder<constant::buffer::kMax512> xml;
             xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><SceneComponent _localPosition=\"%#\" %#/>%#</_components></GameObject>", name,
                               position, sceneAttributes, extraComponents );
-            node._embeddedXML = string( xml.view() );
+            node._embeddedXML = xml.toString();
             return node;
         }
     };

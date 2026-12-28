@@ -37,7 +37,7 @@ namespace sw::test
             builder.appendFormat( "><_cellGrid _cellSize=\"%#\" _loadingRadius=\"%#\" />", settings._cellSize, settings._loadingRadius );
             builder.append( settings._extraChildren );
             builder.append( "</SceneSettings>" );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /**
@@ -51,7 +51,7 @@ namespace sw::test
             builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\" %#>%#", name, rootExtraAttributes, makeSceneSettingsXML( settings ) );
             builder.append( body );
             builder.append( "</Scene>" );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 씬 오브젝트 글 @p gameObjects 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`SceneXMLTestUtil::makeMinimal` 과 같은 설정 · 루트 칸). */

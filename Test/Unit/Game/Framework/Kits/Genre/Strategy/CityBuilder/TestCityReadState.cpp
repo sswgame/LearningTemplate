@@ -707,7 +707,7 @@ namespace
   <HouseLevel name="Hut" population="5"/>
   <HouseLevel name="Shaded Hut" population="7" services="Shade"/>
 </CityCatalog>)" );
-            return sw::string( text.view() );
+            return text.toString();
         }
 
         /** @brief 도로 · 집 · 나무를 놓고 열 초를 돕니다. */

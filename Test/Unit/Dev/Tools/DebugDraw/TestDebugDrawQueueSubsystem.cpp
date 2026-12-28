@@ -57,7 +57,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
         queue.endFrame( GameSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
         SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleTexts().size() );
-        SW_EXPECT_EQUAL( string( "hp 10" ), string( queue.getVisibleTexts()[0]._text.c_str() ) );
+        SW_EXPECT_EQUAL( string( "hp 10" ), queue.getVisibleTexts()[0]._text );
     }
     // 0.2 초가 흘렀다. 일시정지 프레임은 시간을 흘리지 않는다.
     for ( uint32 frameIndex = 0; frameIndex < 5; ++frameIndex )

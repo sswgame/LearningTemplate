@@ -312,7 +312,7 @@ namespace sw
                 StringUtil::getLineAndColumn( string_view{ text.data(), text.size() }, recorder._position > 0 ? recorder._position - 1 : 0, line, column );
                 StringBuilder<constant::buffer::kMax1024> message;
                 message.appendFormat( "%#:%#:%#: %#", sourceName, line, column, string_view{ reason.data(), reason.size() } );
-                return sw::string( message.c_str() );
+                return message.toString();
             }
         };
 

@@ -67,7 +67,7 @@ namespace
                                   "<SplineRoadComponent _bActive=\"true\"><_shape _sampleSpacing=\"4\" _uvTileLength=\"4\"><_profile _width=\"%#\" /></_shape></SplineRoadComponent>"
                                   "</_components></GameObject>",
                                   pName, radius, radius, radius, radius, width );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 길 엔티티 하나입니다(`makeRoadObject` 를 씬 엔티티로 감싼다). @p pExtra 는 엔티티 원소에 더할 속성입니다. */
@@ -75,7 +75,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax2048> builder;
             builder.appendFormat( "<node id=\"%#\" name=\"%#\" %#>%#</node>", pID, pName, pExtra, makeRoadObject( pName, radius, width ) );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 구운 길 구간 @p section 이 같은 스플라인 · 단면으로 지은 미리보기 메시와 같은지 봅니다(정점 자리 · 인덱스 차례). */
@@ -120,7 +120,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( "%#/%#", test::ScopedScratchDomain::kDomain, pFile );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 이름이 @p name 인 구간입니다. 없으면 nullptr 입니다. */

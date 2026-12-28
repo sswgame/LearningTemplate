@@ -251,7 +251,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> tagBuilder;
             tagBuilder.appendFormat( "SELECT %#", rowCount );
-            return string( tagBuilder.view() );
+            return tagBuilder.toString();
         }
 
         void rejectUnknown( const string& sql, Result& outResult )
@@ -751,7 +751,7 @@ namespace
             StringBuilder<constant::buffer::kMax256> resultBuilder;
             resultBuilder.appendFormat( R"({ "_storeMap": { "main": { "_driver": "postgres", "_connection": "host=127.0.0.1 port=%# dbname=game user=game sslmode=disable gssencmode=disable", "_secretEnvironment": "%#" } }, "_cacheMap": { "local": { "_driver": "memory" } } })",
                                         port, kSecretEnv );
-            return string( resultBuilder.view() );
+            return resultBuilder.toString();
         }
 
         static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "main", "_cacheName": "local", "_kitMap": { "testLogin": {} } })";

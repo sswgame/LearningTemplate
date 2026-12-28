@@ -33,14 +33,14 @@ namespace
             builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"Base\"><GameObject _schemaVersion=\"0\" _name=\"Base\" _bActive=\"true\"><_components>"
                                   "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" _localScale=\"2,2,2\" _localPosition=\"%#\" /></_components></GameObject></Prefab>",
                                   pPosition );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static string makeVariant( const string& baseID, string_view overrides )
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "<Prefab formatVersion=\"0\" _base=\"%#\" name=\"Child\">%#</Prefab>", baseID, overrides );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static constexpr const utf8* kMoveRoot = "<PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,9,9\" /></Override></PrefabOverrides>";

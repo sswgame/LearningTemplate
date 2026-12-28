@@ -205,7 +205,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.
         StringBuilder<constant::buffer::kMax256> folder;
         folder.appendFormat( "common/%#", imported._folder );
-        const string sourceFolder = imported._bPackedSource ? string( folder.view() ) : AssetIdentityRules::makeImportSourceID( folder.view() );
+        const string sourceFolder = imported._bPackedSource ? folder.toString() : AssetIdentityRules::makeImportSourceID( folder.view() );
         for ( const string& extension : imported._sourceExtensions )
         {
             StringBuilder<constant::buffer::kMax256> path;

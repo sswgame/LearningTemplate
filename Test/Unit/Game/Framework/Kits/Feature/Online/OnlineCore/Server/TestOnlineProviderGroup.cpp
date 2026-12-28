@@ -106,7 +106,7 @@ namespace
             return sw::string{};
         sw::StringBuilder<sw::constant::buffer::kMax512> text;
         text.appendFormat( "%#", result.error() );
-        return sw::string( text.view() );
+        return text.toString();
     }
 
     sw::optional<sw::AbsolutePath> writeProviders( sw::string_view fileName, sw::string_view text )

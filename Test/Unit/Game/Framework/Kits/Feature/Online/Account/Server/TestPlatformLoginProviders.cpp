@@ -69,11 +69,11 @@ namespace
             SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
             StringBuilder<constant::buffer::kMax64> baseURL;
             baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
-            _baseURL = string( baseURL.view() );
+            _baseURL = baseURL.toString();
             SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, _issuerKeyPEM, _issuerKey ) );
             StringBuilder<constant::buffer::kMax2048> jwks;
             jwks.appendFormat( "{\"keys\":[%#]}", JWKSKeyCache::writeJWK( _issuerKey, "kid-1" ) );
-            _jwksBody = string( jwks.view() );
+            _jwksBody = jwks.toString();
         }
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -430,7 +430,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     ProfileAPILoginProvider                  provider( settings, &rig._client, "SECRETKEY" );
     StringBuilder<constant::buffer::kMax256> expectedURL;
     expectedURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480&key=SECRETKEY&ticket=AB12&identity=swlogin", rig._baseURL );
-    SW_EXPECT_EQUAL( string( expectedURL.view() ), provider.makeRequestURL( "AB12" ) );
+    SW_EXPECT_EQUAL( expectedURL.toString(), provider.makeRequestURL( "AB12" ) );
 
     rig._profileBody                             = R"({"response":{"params":{"result":"OK","steamid":"76561197960287930"}}})";
     const PlatformLoginVerification verification = rig.verify( provider, "AB12" );

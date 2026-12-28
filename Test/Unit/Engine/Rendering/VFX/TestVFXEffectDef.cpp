@@ -72,7 +72,7 @@ namespace
             // 키를 일부러 뒤집어 적는다 — 읽기가 정렬한다.
             StringBuilder<constant::buffer::kMax256> xml;
             xml.appendFormat( "<%#><_keys><FloatCurveKey _time=\"1\" _value=\"0\"/><FloatCurveKey _time=\"0\" _value=\"1\"/></_keys></%#>", pTag, pTag );
-            return string( xml.view() );
+            return xml.toString();
         }
 
         /** @brief 방출기 하나의 효과 문서입니다. @p attributes 를 방출기 원소에 그대로 넣습니다. */

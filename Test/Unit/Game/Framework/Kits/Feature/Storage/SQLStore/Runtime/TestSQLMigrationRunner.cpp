@@ -34,7 +34,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax128> folderID;
             folderID.appendFormat( "%#/sql", test::ScopedScratchDomain::kDomain );
-            _folderID = string( folderID.view() );
+            _folderID = folderID.toString();
         }
 
         void write( string_view fileName, string_view text ) const { SW_EXPECT_TRUE( FileUtil::writeFile( _diskFolder.join( fileName ), text ).has_value() ); }

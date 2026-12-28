@@ -47,7 +47,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> builder;
             builder.appendFormat( "store:%#%#", string( AssetSourceAddress::kContentHashLength, hashDigit ), tail );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 원본 자리 @p source 를 적은 서술 글입니다. */
@@ -55,7 +55,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "<AssetMeta _guid=\"0123456789abcdef0011223344556677\" _source=\"%#\">%#</AssetMeta>", source, children );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static bool hasIssue( const vector<AssetIdentityIssue>& issues, AssetIdentityIssueType type, string_view assetID )
@@ -165,7 +165,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
         {
             builder.clear();
             builder.appendFormat( "%#common/models/%#%#", pPrefix, pStem, pTail );
-            return string( builder.view() );
+            return builder.toString();
         };
         vector<AssetIdentityFile> files{
             { makeID( "raw/", ".glb" ), {} },

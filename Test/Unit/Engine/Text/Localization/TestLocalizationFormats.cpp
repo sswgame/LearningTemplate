@@ -63,7 +63,7 @@ namespace
             {
                 sw::StringBuilder<sw::constant::buffer::kMax256> builder;
                 builder.appendFormat( "<error: %#>", formatted.error().detail() );
-                text = sw::string( builder.view() );
+                text = builder.toString();
             }
             return text;
         }

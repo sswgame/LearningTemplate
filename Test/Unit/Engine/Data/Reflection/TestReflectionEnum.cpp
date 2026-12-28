@@ -337,7 +337,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     {
         sw::StringBuilder<sw::constant::buffer::kMax64> enumName;
         enumName.appendFormat( "swtest::GrowthEnum%#", index );
-        registry.registerEnum( makeEnum( sw::string( enumName.view() ), 1 ) );
+        registry.registerEnum( makeEnum( enumName.toString(), 1 ) );
     }
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "sw::CameraRole" ) ) == pRole );
 

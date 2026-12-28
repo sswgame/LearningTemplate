@@ -718,6 +718,6 @@ namespace sw::editor
     {
         fixed_string<constant::buffer::kMax64> label;
         formatstring( label, "%.2f / %.2f s", static_cast<float64>( time ), duration.toSeconds() );
-        return string( label.c_str() );
+        return label.toString();
     }
 } // namespace sw::editor

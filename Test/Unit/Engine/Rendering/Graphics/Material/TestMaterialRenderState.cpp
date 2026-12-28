@@ -441,7 +441,7 @@ SW_TEST_CASE( MaterialRenderStateTest, TextureCountAboveEmulatedSlotsIsLoadError
             body.appendFormat( "<item name=\"_map%#\" type=\"Texture2D\"/>", index );
         }
         body.append( "</_properties>" );
-        return string( body.view() );
+        return body.toString();
     };
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", makeTextures( shaderslot::kMaterialTextureCount ) ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", makeTextures( shaderslot::kMaterialTextureCount + 1 ) ) );

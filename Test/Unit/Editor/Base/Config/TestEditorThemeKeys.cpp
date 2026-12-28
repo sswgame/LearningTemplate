@@ -84,7 +84,7 @@ namespace
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#", ns, key );
-                outKeySet.insert( string( keyBuilder.view() ) );
+                outKeySet.insert( keyBuilder.toString() );
             }
         }
     }

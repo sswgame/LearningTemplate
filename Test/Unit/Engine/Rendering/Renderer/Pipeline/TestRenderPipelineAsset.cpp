@@ -287,7 +287,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, GraphCycleIsALoadError )
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" %#><_inputs><item>%#</item></_inputs><_outputs><item>A</item></_outputs></RenderGraphPassDesc>",
                           ComputePassTestUtil::withShader(), secondInput );
         xml.append( "</_passList></RenderPipelineDesc>" );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset chain; // 둘째는 C 를 읽는다 — 첫째가 둘째의 출력(A)을 읽는 간선 하나라 순서가 선다(둘째 → 첫째)
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( chain, makeTwoComputeXML( "C" ) ) );
@@ -673,7 +673,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
     }
     xml.append( "</_passList></RenderPipelineDesc>" );
     RenderPipelineAsset opaque;
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( opaque, string( xml.view() ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( opaque, xml.toString() ) );
 }
 
 /**
@@ -937,7 +937,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
         xml.appendFormat( "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %#><_inputs><item>A</item></_inputs><_outputs><item>Lut</item></_outputs>"
                           "</RenderGraphPassDesc></_passList></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader() );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset fixed;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( fixed, makeXML( "_width=\"32\" _height=\"16\"" ) ) );
@@ -976,7 +976,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     twoWriters.append( whole.substr( 0, listEnd ) );
     twoWriters.append( string_view( secondPass ) );
     twoWriters.append( whole.substr( listEnd ) );
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, string( twoWriters.view() ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, twoWriters.toString() ) );
 }
 
 /**
@@ -995,7 +995,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentHistoryChoosesItsBlend )
         xml.appendFormat( "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %#><_inputs><item>A</item></_inputs><_outputs><item>Out</item></_outputs>"
                           "</RenderGraphPassDesc></_passList></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader() );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset feedback;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( feedback, makeXML( "_history=\"Feedback\"" ) ) );
@@ -1037,7 +1037,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedComputeBindingTakesValues )
             xml.appendFormat( "<RenderPassValue _name=\"g_Value%#\" _value=\"0.5\"/>", index );
         }
         xml.append( "</_valueList></RenderGraphPassDesc></_passList></RenderPipelineDesc>" );
-        return string( xml.view() );
+        return xml.toString();
     };
     const string_view   threeInputs = "<item>A</item><item>B</item><item>D</item>";
     RenderPipelineAsset named;
@@ -1082,7 +1082,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
             xml.appendFormat( "<RenderPassValue _name=\"Value%#\" _value=\"0.25\" _space=\"%#\"/>", index, index == 1 ? "SRGB" : "Linear" ); // 둘째 값은 적는 색 채널
         }
         xml.append( "</_valueList></RenderGraphPassDesc></_passList></RenderPipelineDesc>" );
-        return string( xml.view() );
+        return xml.toString();
     };
     const string_view kShader = "_shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "Fullscreen" ).isViewPass() );
@@ -1128,7 +1128,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
                           "</_attachments><_passList><RenderGraphPassDesc _name=\"Shadow\" _type=\"Shadow\" _depthAttachment=\"CasterDepth\" %#>"
                           "<_inputs/><_outputs><item>CasterDepth</item></_outputs></RenderGraphPassDesc></_passList></RenderPipelineDesc>",
                           role, RenderPipelineTestUtil::kOpaqueState );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset cascade;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( cascade, makeXML( "ShadowMap" ) ) );
@@ -1219,7 +1219,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
                           "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"ContactShadow\" %# %#>"
                           "<_inputs><item>SceneDepth</item></_inputs><_outputs><item>Out</item></_outputs></RenderGraphPassDesc></_passList></RenderPipelineDesc>",
                           outputAttributes, ComputePassTestUtil::kNoState, passAttributes );
-        return string( xml.view() );
+        return xml.toString();
     };
     const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
@@ -1277,7 +1277,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
                           "</_attachments><_passList><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %# %#>"
                           "<_inputs><item>A</item></_inputs><_outputs><item>B</item></_outputs></RenderGraphPassDesc></_passList></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader(), passAttributes );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset accepted; // 기록 첨부를 쓰는 컴퓨트 패스 자체는 맞다
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( accepted, makeXML( "" ) ) );
@@ -1789,7 +1789,7 @@ namespace
             xml.appendFormat( "<RenderGraphPassDesc _name=\"Composite\" _type=\"Bloom\" %#><_inputs><item>Scene</item><item>Bright</item></_inputs><_outputs><item>Out</item></_outputs></RenderGraphPassDesc>",
                               kState );
             xml.append( "</_passList></RenderPipelineDesc>" );
-            return string( xml.view() );
+            return xml.toString();
         }
 
         /** @brief 이름이 @p passName 인 패스의 입력 @p inputName 이 해석된 역할입니다. 없으면 Invalid 입니다. */
@@ -1924,7 +1924,7 @@ namespace
                               "<_outputs><item>SceneColor</item></_outputs></RenderGraphPassDesc>",
                               kState, transparentAttributes );
             xml.append( "</_passList></RenderPipelineDesc>" );
-            return string( xml.view() );
+            return xml.toString();
         }
     };
 } // namespace
@@ -2036,7 +2036,7 @@ namespace
             xml.appendFormat( "<RenderGraphPassDesc _name=\"Read\" _type=\"Fullscreen\" _inputBinding=\"Name\" _shaderPath=\"dev/engine/shaders/custom/fullscreen_trail.hlsl\" %#><_inputs><item>%#</item></_inputs><_outputs><item>Output</item></_outputs></RenderGraphPassDesc>"
                               "</_passList></RenderPipelineDesc>",
                               ComputePassTestUtil::kNoState, readInput );
-            return string( xml.view() );
+            return xml.toString();
         }
     };
 } // namespace
@@ -2349,7 +2349,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowMomentPassReadsExactlyOneSource )
                           "<_inputs>%#</_inputs><_outputs><item>MomentV</item></_outputs></RenderGraphPassDesc>"
                           "</_passList></RenderPipelineDesc>",
                           RenderPipelineTestUtil::kOpaqueState, verticalInput );
-        return string( xml.view() );
+        return xml.toString();
     };
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, makeXML( "<item>MomentH</item>" ) ) );

@@ -94,7 +94,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "https://localhost:%#", static_cast<int32>( _server.getListenPort() ) );
-            return string( url.view() );
+            return url.toString();
         }
 
         void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -112,7 +112,7 @@ namespace
                 _steamKeys.push_back( pKey != nullptr ? pKey->_value : string() );
                 StringBuilder<constant::buffer::kMax256> bodyBuilder;
                 bodyBuilder.appendFormat( R"({"response":{"result":"OK","params":{"orderid":"%#","status":"Succeeded","time":"2023-11-14T22:13:20Z","items":[{"itemid":"100","qty":1}]}}})", kSteamOrder );
-                body = string( bodyBuilder.view() );
+                body = bodyBuilder.toString();
             }
             else if ( request._path.find( "/inApps/v1/transactions/" ) != string::npos )
             {
@@ -120,7 +120,7 @@ namespace
                 _appleAuthorizations.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
                 StringBuilder<constant::buffer::kMax4096> bodyBuilder;
                 bodyBuilder.appendFormat( R"({"signedTransactionInfo":"%#"})", _appleTransaction );
-                body = string( bodyBuilder.view() );
+                body = bodyBuilder.toString();
             }
             else if ( request._path.find( "voidedpurchases" ) != string::npos )
             {
@@ -160,7 +160,7 @@ namespace
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
             StringBuilder<constant::buffer::kMax4096> accountJSON;
             accountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::ProviderEndpointTestUtil::escapeJSONText( googleKey ) );
-            _googleAccountJSON = string( accountJSON.view() );
+            _googleAccountJSON = accountJSON.toString();
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
             SW_REQUIRE_TRUE( _appleSigner.make( security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
             _appleRootFile = test::ProviderEndpointTestUtil::writeScratchText( "apple-root.pem", _appleSigner.getRootPEM() );
@@ -352,7 +352,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( R"({"providers":[{"type":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
     const string providersFile =
-        test::ProviderEndpointTestUtil::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
+        test::ProviderEndpointTestUtil::writeScratchText( "kit-receipts.json", textBuilder.toString() );
 
     constexpr const utf8* kServerJSON    = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )

@@ -63,7 +63,7 @@ namespace
             StringBuilder<constant::buffer::kMax1024> builder;
             builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_components></GameObject></node>",
                                   pID, pName, pName, pPosition, pAttach );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 하위 레벨로 넣을 씬 — Box(파일 id 1)와 Box 에 붙은 Lid(2). 바깥 씬의 씬 오브젝트 1 과 id 가 같다. */

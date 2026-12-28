@@ -38,7 +38,7 @@ namespace sw::editor
                 }
                 row._label = EditorDataLocalization::localize( row._label );
                 shownLabel.append( row._label.c_str() );
-                shown._shownLabel = string( shownLabel.view() );
+                shown._shownLabel = shownLabel.toString();
                 shown._title      = std::move( row._title );
                 _rows.push_back( std::move( shown ) );
             }

@@ -68,7 +68,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( R"(<MaterialDef formatVersion="0" name="%#" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">%#</MaterialDef>)", pName, inner );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         static string makeScene( const utf8* pName, const string& inner )

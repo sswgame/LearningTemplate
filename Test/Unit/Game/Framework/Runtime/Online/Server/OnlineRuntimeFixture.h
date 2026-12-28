@@ -46,7 +46,7 @@ namespace sw::test
 "_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_trustedProxies": [], "_seatReservation": 30,)";
             StringBuilder<constant::buffer::kMax4096> text;
             text.appendFormat( "%#%# \"_storeWorkerCount\": %#, %#", onlineJSON.substr( 0, 1 ), kBaseJSON, storeWorkerCount, onlineJSON.substr( 1 ) );
-            return string( text.view() );
+            return text.toString();
         }
 
         /**
@@ -59,7 +59,7 @@ namespace sw::test
 "_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128,)";
             StringBuilder<constant::buffer::kMax1024> text;
             text.appendFormat( "%#%#%#", serverJSON.substr( 0, 1 ), kBaseJSON, serverJSON.substr( 1 ) );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief @p serverJSON(`ServerConfig`)과 @p onlineJSON(`OnlineServerConfig`)으로 유닉스 시각 @p serverNow 에 조립을 세웁니다. 실패하면 그 까닭입니다. */
@@ -80,7 +80,7 @@ namespace sw::test
                 return string{};
             StringBuilder<constant::buffer::kMax512> text;
             text.appendFormat( "%#", started.error() );
-            return string( text.view() );
+            return text.toString();
         }
 
         /** @brief 클라이언트 묶음과 조립을 번갈아 @p roundCount 번 돌립니다. 조립은 @p clock 의 유닉스 시각, 클라이언트는 단조 시각을 받는다. */

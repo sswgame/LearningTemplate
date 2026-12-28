@@ -191,7 +191,7 @@ namespace sw
                 GameplayDebugTarget::setTarget( object );
                 fixed_string<constant::buffer::kMax32> argument;
                 formatstring( argument, "#%#", object.objectID() );
-                return runGoto( vector<string>{ string( argument.view() ) } );
+                return runGoto( vector<string>{ argument.toString() } );
             }
 
             /**

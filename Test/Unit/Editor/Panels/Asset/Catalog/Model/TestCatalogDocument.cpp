@@ -1130,7 +1130,7 @@ namespace
                 if ( node._bRemoved == false )
                     keys.appendFormat( "%#,", node._path.back()._key );
             }
-            return string( keys.view() );
+            return keys.toString();
         }
     };
 } // namespace

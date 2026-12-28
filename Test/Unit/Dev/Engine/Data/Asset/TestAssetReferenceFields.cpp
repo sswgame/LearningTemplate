@@ -350,7 +350,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
                 continue;
             StringBuilder<constant::buffer::kMax512> line;
             line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference._line, reference._field, reference._offset, reference._length, reference._path );
-            actualList.push_back( string( line.view() ) );
+            actualList.push_back( line.toString() );
         }
         const JSONValue expected = testCase.get( "_references" );
         vector<string>  expectedList;
@@ -360,7 +360,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
             StringBuilder<constant::buffer::kMax512> line;
             line.appendFormat( "%#\t%#\t%#\t%#\t%#", reference.get( "_line" ).read<uint32>().value_or( 0 ), reference.get( "_field" ).asString(), reference.get( "_offset" ).read<uint64>().value_or( 0 ),
                                reference.get( "_length" ).read<uint64>().value_or( 0 ), reference.get( "_path" ).asString() );
-            expectedList.push_back( string( line.view() ) );
+            expectedList.push_back( line.toString() );
         }
         SW_EXPECT_TRUE_MSG( actualList == expectedList, syntax );
     }

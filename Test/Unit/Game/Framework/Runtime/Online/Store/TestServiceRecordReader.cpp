@@ -23,7 +23,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax32> key;
             key.appendFormat( "row/%#", 1000 + index );
-            ServiceStoreTestAccess::putBytes( transaction, kTable, string( key.view() ), vector<uint8>{ 1 } );
+            ServiceStoreTestAccess::putBytes( transaction, kTable, key.toString(), vector<uint8>{ 1 } );
         }
         SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
     }

@@ -148,7 +148,7 @@ SW_TEST_CASE( PoseRetargeterTest, IKGoalChainLongerThanTheSolverFailsToBind )
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "t%#", index );
-        targetNames.push_back( string( name.view() ) );
+        targetNames.push_back( name.toString() );
         targetLengths.push_back( index == 0 ? 0.0f : 0.05f );
         targetItems.appendFormat( "<item>t%#</item>", index );
     }

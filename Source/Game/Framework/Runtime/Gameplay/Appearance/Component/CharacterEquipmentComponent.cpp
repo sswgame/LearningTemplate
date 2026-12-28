@@ -229,7 +229,7 @@ namespace sw
                 text.append( ',' );
             text.append( item.empty() ? "-" : item.c_str() );
         }
-        return string( text.c_str() );
+        return text.toString();
     }
 
     optional<int32> CharacterEquipmentComponent::findWornTagCount( string_view tag ) const

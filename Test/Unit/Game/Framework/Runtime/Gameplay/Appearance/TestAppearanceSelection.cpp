@@ -68,7 +68,7 @@ namespace
                 </Schema>
             </CustomizationSchemaCatalog>)",
                                     pHeightSlider );
-            loadSection( database, string( schemaXML.view() ) );
+            loadSection( database, schemaXML.toString() );
             loadSection( database, R"(<CharacterAppearanceCatalog>
                 <CharacterAppearance id="Base" schema="Human" bodyType="Male" bodyShape="Average" body="body_visual">
                   <Equip slot="Head" item="iron_helm"/>

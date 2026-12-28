@@ -19,7 +19,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax512> line;
             line.appendFormat( "module\t%#\t%#\t1.2.3\t1\t-\t%#\t%#\t%#\tdesc\n", pName, pType, pDependencies, pClientReason, pServerReason );
-            return string( line.view() );
+            return line.toString();
         }
 
         /** @brief `makeLine` 줄들을 이어 표 하나로 만듭니다(`sw::string` 에는 `operator+` 가 없다). */

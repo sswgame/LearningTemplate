@@ -129,7 +129,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> bulk;
             bulk.appendFormat( "$%#\r\n%#\r\n", text.size(), text );
-            return string( bulk.view() );
+            return bulk.toString();
         }
 
         void handleCommand( StreamConnectionHandle handle, Peer& peer, const RESPValue& command )
@@ -199,7 +199,7 @@ namespace
             }
             StringBuilder<constant::buffer::kMax256> resultBuilder;
             resultBuilder.appendFormat( ":%#\r\n", receiverCount );
-            return string( resultBuilder.view() );
+            return resultBuilder.toString();
         }
 
     private:
@@ -218,7 +218,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder;
             resultBuilder.appendFormat( R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "valkey": { "_driver": "resp", "_endpoint": "127.0.0.1:%#?prefix=g:", "_secretEnvironment": "%#" } } })", port, kSecretEnv );
-            return string( resultBuilder.view() );
+            return resultBuilder.toString();
         }
 
         static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "valkey", "_kitMap": { "testLogin": {} } })";

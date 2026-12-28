@@ -40,7 +40,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax16> text;
                 formatstring( text, "%d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
-                return CatalogXMLNewAttribute{ pName, string( text.c_str() ) };
+                return CatalogXMLNewAttribute{ pName, text.toString() };
             }
 
             /** @brief 원소 속성 @p pName 의 시계 글을 분으로 읽습니다. 속성이 없거나 틀린 글이면 비어 있습니다. */

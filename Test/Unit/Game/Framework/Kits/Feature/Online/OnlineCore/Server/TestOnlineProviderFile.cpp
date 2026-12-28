@@ -57,7 +57,7 @@ namespace
             return sw::string{};
         sw::StringBuilder<sw::constant::buffer::kMax512> text;
         text.appendFormat( "%#", result.error() );
-        return sw::string( text.view() );
+        return text.toString();
     }
 
     /** @brief 케이스 폴더에 @p text 를 담은 파일을 쓰고 그 절대 경로를 돌려줍니다. */

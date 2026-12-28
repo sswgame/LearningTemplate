@@ -219,7 +219,7 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
         text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/live_link_face.xml\"><_expressions><LiveLinkFaceExpression _expression=\"Smile\"><_channelList>"
                            "<LiveLinkFaceChannelWeight _channel=\"%#\"/></_channelList></LiveLinkFaceExpression></_expressions></LiveLinkFaceMapping>",
                            channel );
-        return string( text.view() );
+        return text.toString();
     };
     LiveLinkFaceMapping mapping{};
     SW_REQUIRE_TRUE( mapping.loadFromDetachedText( makeMapping( "JawOpen" ), "known channel" ) );

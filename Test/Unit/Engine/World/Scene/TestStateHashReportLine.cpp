@@ -194,7 +194,7 @@ SW_TEST_CASE( StateHashReportLineTest, ALineOverTheLimitIsAnErrorOnBothSides )
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "Obj%#", 10000 + index );
-        objects.push_back( GameObjectHash{ string( textBuilder.view() ), index } );
+        objects.push_back( GameObjectHash{ textBuilder.toString(), index } );
     }
     string line = "stale";
     SW_EXPECT_FALSE( GameObjectHash::writeObjectReportLine( 1, objects, line ) );

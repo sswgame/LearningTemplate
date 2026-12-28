@@ -29,7 +29,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax128> path;
         path.appendFormat( "ShaderCacheSubsystem/%#_%08x_%08x_%016x.bin", prefix, vendorID, deviceID, driverVersion );
-        return string{ path.c_str() };
+        return path.toString();
     }
 
     RHIPipelineCacheFile::RHIPipelineCacheFile()

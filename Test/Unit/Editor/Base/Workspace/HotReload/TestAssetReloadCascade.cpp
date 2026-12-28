@@ -73,7 +73,7 @@ namespace
         if ( pRoughness != nullptr )
             text.appendFormat( "<item name=\"_roughness\" type=\"Range\" defaultValue=\"%#\" min=\"0.0\" max=\"1.0\" />", pRoughness );
         text.append( "</_properties></MaterialDef>" );
-        return sw::string( text.view() );
+        return text.toString();
     }
 
     sw::string readRoughness( const sw::Material& material )

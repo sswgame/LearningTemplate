@@ -18,7 +18,7 @@ SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
     {
         StringBuilder<constant::buffer::kMax1024> expectedPath;
         expectedPath.appendFormat( "%#%#.png", base.str(), pSuffix );
-        SW_EXPECT_EQUAL( string( expectedPath.view() ), FileUtil::reserveUniquePath( base, ".png", FileEntryType::File ).str() );
+        SW_EXPECT_EQUAL( expectedPath.toString(), FileUtil::reserveUniquePath( base, ".png", FileEntryType::File ).str() );
     }
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2.png", base.str() );
@@ -31,7 +31,7 @@ SW_TEST_CASE( ReserveUniquePathTest, DirectoriesTakeTheNextFreeSuffix )
     SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2", base.str() );
-    SW_EXPECT_EQUAL( string( secondPath.view() ), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
+    SW_EXPECT_EQUAL( secondPath.toString(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
     SW_EXPECT_TRUE( FileUtil::isFolder( FileUtil::toDiskPath( secondPath.view() ) ) );
 }
 

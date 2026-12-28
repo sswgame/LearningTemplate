@@ -581,7 +581,7 @@ namespace sw::editor
                 {
                     const ContentBrowserTypeFilter& typeFilter = _model.getTypeFilter();
                     const string                    typeLabel  = typeFilter.getSelectedIndex() == 0 ? string() : string( typeFilter.getSelectedLabel() );
-                    bChanged                                   = _collections.saveSearch( ContentBrowserSavedSearch{ string( _collectionNameBuffer.c_str() ), typeLabel, string( _searchBuffer.c_str() ), bSharedScope } );
+                    bChanged                                   = _collections.saveSearch( ContentBrowserSavedSearch{ _collectionNameBuffer, typeLabel, _searchBuffer.toString(), bSharedScope } );
                 }
                 else
                 {

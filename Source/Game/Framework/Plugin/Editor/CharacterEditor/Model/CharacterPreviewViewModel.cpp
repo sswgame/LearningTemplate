@@ -748,7 +748,7 @@ namespace sw::editor
         }
         if ( _document.validateThumbnailTarget() == false )
             return; // 까닭은 상태 줄에 남았다
-        const string                             presetName = string{ _document.getPaths()._presetName.c_str() };
+        const string                             presetName = _document.getPaths()._presetName;
         StringBuilder<constant::buffer::kMax128> requestName;
         requestName.appendFormat( "charactereditor.thumbnail.%#", presetName );
         const uint32 ticket = viewport.requestImagePNGBytes( requestName.view() );

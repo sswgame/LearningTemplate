@@ -48,7 +48,7 @@ namespace
                                    bedVersion, bedMinLoadVersion );
             }
             text.append( "</HousingPartCatalog>" );
-            return string( text.view() );
+            return text.toString();
         }
     };
 

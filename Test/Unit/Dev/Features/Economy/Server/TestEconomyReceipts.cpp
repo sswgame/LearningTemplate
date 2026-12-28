@@ -365,7 +365,7 @@ namespace
             result._itemList.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             StringBuilder<constant::buffer::kMax256> deliveryKey;
             deliveryKey.appendFormat( "key.%#", request._payload );
-            result._deliveryKey      = string( deliveryKey.view() );
+            result._deliveryKey      = deliveryKey.toString();
             result._deliveryDeadline = _deadline;
             result._storeBuyerID     = _storeBuyerID;
             result._buyerRule        = _buyerRule;

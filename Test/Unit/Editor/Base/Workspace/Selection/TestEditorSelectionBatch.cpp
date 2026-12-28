@@ -236,7 +236,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
     {
         sw::StringBuilder<sw::constant::buffer::kMax64> pathText;
         pathText.appendFormat( "Assets/Probe%#.xml", static_cast<uint64>( index ) );
-        paths.push_back( sw::string( pathText.view() ) );
+        paths.push_back( pathText.toString() );
     }
     uint32 notifyCount             = 0;
     selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()

@@ -52,7 +52,7 @@ namespace
             builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components>"
                                   "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" _localPosition=\"%#\" /></_components></GameObject>%#</Prefab>",
                                   pName, pName, pPosition, nested );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 오브젝트 상태 글(`<GameObject …>`)을 프리팹 파일 글로 감쌉니다. */
@@ -62,7 +62,7 @@ namespace
             SW_EXPECT_TRUE( bodyStart != string::npos );
             StringBuilder<constant::buffer::kMax4096> builder;
             builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\">%#</Prefab>", pName, string_view( stateXML ).substr( bodyStart ) );
-            return string( builder.view() );
+            return builder.toString();
         }
     };
     using Util = PrefabSpawnTemplateTestUtil;
@@ -134,7 +134,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, MissingComponentAndHandleSurviveTemplate 
     const string                             saved = Util::saveState( pAuthor );
     StringBuilder<constant::buffer::kMax128> keyBuilder;
     keyBuilder.appendFormat( "0:%#", ComponentStableKey::makeKey( pTarget ) );
-    const string                             key      = string( keyBuilder.view() );
+    const string                             key      = keyBuilder.toString();
     const string                             typeName = HandleTargetTestComponent::StaticType()->_name.c_str();
     StringBuilder<constant::buffer::kMax128> typeOpen;
     typeOpen.appendFormat( "<%#", typeName );

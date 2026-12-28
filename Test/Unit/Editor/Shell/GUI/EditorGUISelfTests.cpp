@@ -322,7 +322,7 @@ namespace sw::editor
                             // 실패 글은 진 패널에서만 짓는다 - 통과하는 패널마다(수십 개) 서식 · 문자열 할당을 하지 않는다
                             StringBuilder<constant::buffer::kMax256> whatBuilder;
                             whatBuilder.appendFormat( "panel did not draw when brought to the front: %#", shown._id );
-                            (void)context.expect( false, string( whatBuilder.view() ).c_str() );
+                            (void)context.expect( false, whatBuilder.toString().c_str() );
                         }
                         if ( shown._bWasOpen == false )
                             (void)panels.setPanelOpen( shown._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다

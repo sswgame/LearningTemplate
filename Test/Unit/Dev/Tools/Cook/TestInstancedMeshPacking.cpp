@@ -34,7 +34,7 @@ namespace
             builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><MeshComponent _localID=\"1\" _localPosition=\"%#\" _localRotation=\"0,0,0\" "
                                   "_localScale=\"1,1,1\" %# _meshID=\"Cube\" _bStatic=\"%#\">%#</MeshComponent></_components></GameObject></node>",
                                   pID, pName, pName, pPosition, pAttach, pStatic, pBody );
-            return string( builder.view() );
+            return builder.toString();
         }
 
         /** @brief 씬 오브젝트 글 @p gameObjects 를 차례로 담은 씬입니다. */

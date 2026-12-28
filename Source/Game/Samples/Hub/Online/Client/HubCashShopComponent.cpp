@@ -287,7 +287,7 @@ namespace sw
                 continue;
             line.clear();
             line.appendFormat( "%#   %#", balance._assetID.getText(), balance._amount ); // 자산 id 와 수라 문구가 아니다
-            addRow( string( line.view() ) );
+            addRow( line.toString() );
         }
         if ( _notification.empty() == false )
             addRow( _notification );

@@ -45,7 +45,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax128> line;
         line.appendFormat( "%#:%#", pName, pEvent );
-        getKitEventLog().push_back( string( line.view() ) );
+        getKitEventLog().push_back( line.toString() );
     }
 
     /** @brief 테스트 제공 키트가 내놓는 디렉터리입니다. 제공 키트 상수가 테스트 키트 이름이라 받는 쪽의 의존 이름이 그것이 된다. */
@@ -503,7 +503,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
-    SW_EXPECT_TRUE( sw::string( errorBuilder.view() ).find( "_linkDelay" ) != string::npos );
+    SW_EXPECT_TRUE( errorBuilder.toString().find( "_linkDelay" ) != string::npos );
     runtime.shutdown();
 }
 
@@ -816,7 +816,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_REQUIRE_FALSE( failed4.has_value() );
     StringBuilder<constant::buffer::kMax512> error4Builder;
     error4Builder.appendFormat( "%#", failed4.error() );
-    SW_EXPECT_TRUE( sw::string( error4Builder.view() ).find( "_linkDelay" ) != string::npos );
+    SW_EXPECT_TRUE( error4Builder.toString().find( "_linkDelay" ) != string::npos );
 }
 
 /** @brief [OnlineServerRuntimeTest] 게임 서버(공개 주소가 있다)는 기동 안에서 디렉터리에 자기 기록을 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭)가 이 서버를 본다.

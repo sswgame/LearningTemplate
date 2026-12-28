@@ -32,7 +32,7 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> text;
         formatstring( text, "_attribute%#", index );
-        names.push_back( sw::string( text.view() ) );
+        names.push_back( text.toString() );
         formatstring( text, "value_number_%#", index );
         child.setAttribute( names.back().c_str(), index == 7 ? sw::string_view( kTrickyValue ) : text.view() );
     }
@@ -47,7 +47,7 @@ SW_TEST_CASE( XMLDocumentTest, WrappedLinesRoundTrip )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> numbered;
         formatstring( numbered, "value_number_%#", index );
-        const sw::string expected = index == 7 ? sw::string( kTrickyValue ) : sw::string( numbered.view() );
+        const sw::string expected = index == 7 ? sw::string( kTrickyValue ) : numbered.toString();
         SW_EXPECT_EQUAL( expected, sw::string( readChild.getAttributeText( names[static_cast<size_t>( index )].c_str() ) ) );
     }
     SW_EXPECT_EQUAL( text, reread.saveToString() ); // 접은 글은 다시 저장해도 같다(diff 가 흔들리지 않는다)
