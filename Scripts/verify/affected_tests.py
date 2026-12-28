@@ -12,7 +12,9 @@ Scripts/verify/affected_tests.py
   소스   바뀐 .cpp · 헤더의 형식(같은 폴더 · 같은 이름의 헤더 · .inl · .cpp, `_read_type_text`)이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를
          시나리오가 `watch=` · `<단계` · `line="명령 …"` · `<ExpectLog | AllowLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
          글자 리터럴만 받으므로(`"" pType` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
-         보지 못하는 것: 다른 파일이 등록한 감시 값이 읽는 형식(Dev 의 감시 값 파일 → 런타임 형식), 도우미를 거쳐 나가는 로그 id, 씬에 놓인 컴포넌트 형식.
+         또 그 형식이 정의한 컴포넌트를 태그(`<…Component`)로 놓은 씬 · 프리팹을 여는 가장 가까운 시나리오(`_find_nearest_scenarios`)에도 닿는다. 키트 · 샘플 게임 폴더(`FEATURE_FOLDER`) 안의 파일은
+         규칙 · 뷰모델처럼 컴포넌트가 없어도 그 폴더의 컴포넌트가 놓인 곳에 닿는다.
+         보지 못하는 것: 다른 파일이 등록한 감시 값이 읽는 형식(Dev 의 감시 값 파일 → 런타임 형식), 도우미를 거쳐 나가는 로그 id, 코드가 붙이는 컴포넌트.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
   캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
@@ -65,6 +67,13 @@ SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 �
 LOG_USE = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*\bid="([^"]+)"')
 COMMAND_LINE_USE = re.compile(r'\bline="([^"]+)"')
 LOG = "log"
+COMPONENT = "component"
+#: 씬 · 프리팹은 컴포넌트를 클래스 이름 태그로 놓는다.
+COMPONENT_TAG = re.compile(r"<([A-Za-z0-9_]+Component)\b")
+#: 컴포넌트 클래스의 정의(상속 목록이 있는 것 — 앞 선언은 아니다).
+COMPONENT_CLASS = re.compile(r"\bclass\s+(?:SW_\w+\s+)?(\w+Component)\s*(?:final\s*)?:(?!:)")
+#: 키트(`Kits/<갈래>/<장르>/<키트>`) · 샘플 게임(`Samples/<게임 묶음>/<게임>`) 폴더. 그 안 파일은 폴더가 정의한 컴포넌트에 함께 닿는다.
+FEATURE_FOLDER = re.compile(r"Source/Game/(?:Framework/Kits/[^/]+/[^/]+|Samples/[^/]+)/[^/]+(?=/)")
 #: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 맞은 글의 낱말마다 이름 하나다(명령 줄 `line="exec Shop pickRow 2"` 은 낱말 넷 — 넘기는 줄 `netplay.command clients hud.print x` 의 뒤 낱말도 명령이다).
 USE_PATTERNS = ((DEV_WATCH, SCENARIO_WATCH_USE), (DEV_STEP, STEP_USE), (LOG, LOG_USE), (DEV_COMMAND, COMMAND_LINE_USE))
 #: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`USE_PATTERNS`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
@@ -90,7 +99,7 @@ class FileTokens:
     paths: tuple[str, ...]                # 주석 밖의 경로 낱말
     guids: tuple[str, ...]                # 주석 밖의 GUID 낱말. 메타는 원본 GUID 와 산출물 표의 GUID
     includes: tuple[str, ...]             # 셰이더의 따옴표 include
-    uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름) — `USE_PATTERNS`
+    uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름)(`USE_PATTERNS`), 다른 XML 은 놓은 컴포넌트(`COMPONENT`)
 
 
 def _strip_comments(text: str) -> str:
@@ -103,7 +112,10 @@ def extract_tokens(path: str, text: str) -> FileTokens:
         meta = parse_meta(text)
         return FileTokens((), () if meta is None else (meta[0], *(output_guid for _, output_guid in meta[3])), (), ())
     plain = _strip_comments(text)
-    list_use = [(kind, name) for kind, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()] if path.endswith(SCENARIO_SUFFIX) else []
+    if path.endswith(SCENARIO_SUFFIX):
+        list_use = [(kind, name) for kind, pattern in USE_PATTERNS for found in pattern.findall(plain) for name in found.split()]
+    else:
+        list_use = [(COMPONENT, name) for name in COMPONENT_TAG.findall(plain)] if path.endswith(".xml") else []
     return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
                       tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(list_use)))
 
@@ -173,6 +185,19 @@ def find_referrer_closure(asset: str, map_referrer: Mapping[str, set[str]]) -> s
     return set_seen
 
 
+def _find_nearest_scenarios(asset: str, map_referrer: Mapping[str, set[str]]) -> set[str]:
+    """@p asset 에서 참조를 거꾸로 한 걸음씩 가며 시나리오가 처음 나오는 거리의 시나리오들(@p asset 이 시나리오면 자신). 끝까지 따라가면 미니게임 목록을 지나 허브를 여는 시나리오 전부가 된다."""
+    set_seen = {asset}
+    set_level = {asset}
+    while set_level:
+        set_scenario = {path for path in set_level if path.endswith(SCENARIO_SUFFIX)}
+        if set_scenario:
+            return set_scenario
+        set_level = {referrer for path in set_level for referrer in map_referrer.get(path, ())} - set_seen
+        set_seen |= set_level
+    return set()
+
+
 def is_asset_change(content_path: str) -> bool:
     """시나리오가 아닌 Content 파일. 시나리오와 골든(Content 밖)은 제 시나리오를 바로 고른다(changed_tests.select_scenarios)."""
     return not find_asset_of(content_path).endswith(SCENARIO_SUFFIX)
@@ -192,22 +217,29 @@ def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, se
     return list_reach
 
 
-def find_source_reach(map_source: Mapping[str, str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
-    """바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를 쓰는 시나리오. @p map_scenario_use 는 시나리오 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`)이다."""
+def find_source_reach(map_source: Mapping[str, str], map_file_use: Mapping[str, Iterable[tuple[str, str]]], map_component: Mapping[str, Iterable[str]],
+                      map_reference: Mapping[str, set[str]]) -> list[Reach]:
+    """
+    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를 쓰는 시나리오와, @p map_component(경로 → 컴포넌트 이름)를
+    놓은 파일을 여는 시나리오. @p map_file_use 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p map_reference 는 참조 표다.
+    """
     map_use: dict[tuple[str, str], set[str]] = {}
-    for scenario, list_use in map_scenario_use.items():
+    for file, list_use in map_file_use.items():
         for use in list_use:
-            map_use.setdefault(use, set()).add(scenario)
+            map_use.setdefault(use, set()).add(file)
+    map_referrer = map_referrers(map_reference)
     list_reach: list[Reach] = []
     for path, text in map_source.items():
-        set_scenario: set[str] = set()
+        set_user: set[str] = set()
         # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
         list_name = [(REGISTRATION_USES[registration.kind], registration.name) for registration in find_dev_registrations(text)]
         list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
         list_name += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
         list_name += [(LOG, name) for name in LOG_DEFINITION.findall(text)]
-        for kind, name in list_name:
-            set_scenario |= map_use.get((kind, name), set())
+        list_name += [(COMPONENT, name) for name in map_component.get(path, ())]
+        for use in list_name:
+            set_user |= map_use.get(use, set())
+        set_scenario = {found for user in set_user for found in _find_nearest_scenarios(user, map_referrer)}
         if set_scenario:
             list_reach.append(Reach(path, tuple(sorted(set_scenario))))
     return list_reach
@@ -259,18 +291,35 @@ def _read_type_text(project_root: Path, path: str) -> str:
     return "\n".join(sibling.read_text(encoding="utf-8", errors="replace") for sibling in list_file)
 
 
-def read_source_reach(project_root: Path, list_changed: Sequence[str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
-    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스마다 그 형식(`_read_type_text`)이 정의한 이름을 쓰는 시나리오."""
+def _find_folder_components(folder: Path) -> list[str]:
+    """@p folder 아래 C++ 글이 정의한 컴포넌트 이름."""
+    return sorted({name for file in folder.rglob("*") if file.suffix in CPP_TEXT_SUFFIXES
+                   for name in COMPONENT_CLASS.findall(file.read_text(encoding="utf-8", errors="replace"))})
+
+
+def read_source_reach(project_root: Path, list_changed: Sequence[str], map_file_use: Mapping[str, Iterable[tuple[str, str]]],
+                      map_reference: Mapping[str, set[str]]) -> list[Reach]:
+    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스마다 그 형식(`_read_type_text`)이 정의한 이름을 쓰거나 컴포넌트를 놓은 시나리오."""
     map_source = {path: _read_type_text(project_root, path)
                   for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
-    return find_source_reach(map_source, map_scenario_use)
+    map_folder: dict[str, list[str]] = {}
+    map_component: dict[str, list[str]] = {}
+    for path, text in map_source.items():
+        folder = FEATURE_FOLDER.match(path)
+        if folder is None:
+            map_component[path] = COMPONENT_CLASS.findall(text)
+            continue
+        if folder.group(0) not in map_folder:
+            map_folder[folder.group(0)] = _find_folder_components(project_root / folder.group(0))
+        map_component[path] = map_folder[folder.group(0)]
+    return find_source_reach(map_source, map_file_use, map_component, map_reference)
 
 
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
-    map_scenario_use, map_reference = read_reference_map(project_root, list_content)
+    map_file_use, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
-    return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_scenario_use)
+    return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_file_use, map_reference)
 
 
 def find_token_cache(project_root: Path) -> Path:
@@ -311,7 +360,7 @@ def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Pat
 
 
 def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, tuple[tuple[str, str], ...]], dict[str, set[str]]]:
-    """(시나리오 → 그 글이 쓰는 (종류, 이름), 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
+    """(시나리오 · XML → 그 글이 쓰는 (종류, 이름), 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from assets.asset_guid import load_rules
     list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
@@ -319,7 +368,7 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
     map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
-    return {path: tokens.uses for path, tokens in map_tokens.items() if path.endswith(SCENARIO_SUFFIX)}, map_reference
+    return {path: tokens.uses for path, tokens in map_tokens.items() if tokens.uses}, map_reference
 
 
 # ------------------------------------------------------------------------------
