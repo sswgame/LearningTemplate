@@ -1,17 +1,30 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Audio/Spatial/AudioRoomGraph.h"
+#include "Engine/Audio/Component/AudioEmitterComponent.h"
+#include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
+#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
+#include "Engine/Audio/Spatial/AudioRoomGraph.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Audio/OfflineAudioEngine.h"
 #include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioOcclusion )
 
 // ------------------------------------------------------------------------------
-// AudioOcclusionTest — 2D 물리 레이 가림 · 방/포털 그래프 가림
+// AudioOcclusionTest — 2D 물리 레이 가림 · 방/포털 그래프 가림 · 씬 가림 광선이 보는 몸
 // ------------------------------------------------------------------------------
 
 namespace
@@ -185,6 +198,62 @@ SW_TEST_CASE( AudioOcclusionTest, NestedRoomsPreferTheSmallest )
     SW_EXPECT_NEAR( 0.15f, graph.computePropagation( sw::float3( 1.0f, 0.0f, 0.0f ), sw::float3( 10.0f, 0.0f, 0.0f ) )._occlusion, 1e-5f );
     graph.clear();
     SW_EXPECT_EQUAL( uint32( 0 ), graph.getRoomCount() );
+}
+
+/**
+ * @brief [AudioOcclusionTest] 씬 오디오의 가림 광선은 트레이스 채널 `Sound` 를 막는 몸만 본다(배포 설정) — 사이에 선 캐릭터는 소리를 가리지 않고 벽(Static)은 가린다
+ * @details 변이: `SceneAudioSubsystem::updateOcclusion` 이 모든 층을 보면 캐릭터만 선 첫 단언이 1 이 된다.
+ */
+SW_TEST_CASE( AudioOcclusionTest, SceneRaysSkipCharactersAndHitWalls )
+{
+    sw::EngineConfig        config{};
+    sw::SubsystemCollection scope{ sw::engine::getEngineSubsystems() };
+    config._audio._occlusionChecksPerFrame = 1; // 기본 생성한 설정은 0 이라 재지 않는다
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
+    sw::SceneEngineSubsystems services = sw::SceneEngineSubsystems::makeFromBoundEngine();
+    services._pEngineSubsystems        = &scope;
+
+    sw::test::OfflineAudioEngine offline;
+    sw::GameObjectManager        manager{ services };
+    sw::SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<sw::SceneAudioSubsystem>();
+    sceneAudio.setAudioEngine( &offline.getEngine() );
+
+    SW_REQUIRE_NOT_NULL( manager.createGameObject( sw::hashed_string( "Listener" ) )->addComponent<sw::AudioListenerComponent>() );
+    sw::AudioEmitterComponent* pEmitter = manager.createGameObject( sw::hashed_string( "Emitter" ) )->addComponent<sw::AudioEmitterComponent>();
+    pEmitter->setWorldPosition( sw::float3( 10.0f, 0.0f, 0.0f ) );
+    // 가운데 · 좌우(±0.4 m) 레이를 모두 덮는 정적 상자
+    const auto addBox = [&manager]( const utf8* pName, float32 x, const utf8* pProfile )
+    {
+        sw::RigidBodyComponent* pBody = manager.createGameObject( sw::hashed_string( pName ) )->addComponent<sw::RigidBodyComponent>();
+        sw::PhysicsShapeDesc3D  box;
+        box._type        = sw::PhysicsShapeType3D::Box;
+        box._halfExtents = sw::float3( 0.5f, 2.0f, 2.0f );
+        pBody->setShape( box );
+        pBody->setBodyType( sw::PhysicsBodyType::Static );
+        pBody->setLayer( sw::hashed_string( pProfile ) );
+        pBody->setLocalPosition( sw::float3( x, 0.0f, 0.0f ) );
+    };
+    addBox( "Bystander", 4.0f, "Character" );
+    manager.beginPlay();
+    manager.update( sw::GameSeconds{ 1.0f / 60.0f } );
+    offline.renderBlocks( 1 );
+
+    using EmitterMap              = sw::unordered_map<sw::AudioEmitterID, sw::AudioEngine::EmitterRecord>;
+    const auto readOcclusionTarget = [&offline, pEmitter]()
+    {
+        const EmitterMap& emitterMap = sw::test::ReflectedFieldRead::readReference<EmitterMap>( offline.getEngine(), "_emitterMap" );
+        const auto        it         = emitterMap.find( pEmitter->getEmitterID() );
+        return it != emitterMap.end() ? it->second._state._occlusionTarget : -1.0f;
+    };
+    SW_EXPECT_NEAR( 0.0f, readOcclusionTarget(), 1e-6f );
+
+    addBox( "Wall", 6.0f, "Static" );
+    manager.update( sw::GameSeconds{ 1.0f / 60.0f } );
+    manager.update( sw::GameSeconds{ 1.0f / 60.0f } );
+    offline.renderBlocks( 1 );
+    SW_EXPECT_NEAR( 1.0f, readOcclusionTarget(), 1e-6f );
+
+    sceneAudio.setAudioEngine( nullptr );
 }
 
 SW_TEST_FILE_END()

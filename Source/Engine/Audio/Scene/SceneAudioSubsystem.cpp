@@ -390,16 +390,21 @@ namespace sw
     {
         // 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다).
         PhysicsAudioOcclusionQuery  physicsQuery;
-        const IAudioOcclusionQuery* pQuery = _pOcclusionOverride;
-        if ( pQuery == nullptr && pScene3D != nullptr )
+        const IAudioOcclusionQuery* pQuery           = _pOcclusionOverride;
+        const bool                  bHasPhysicsScene = pScene3D != nullptr || pScene2D != nullptr;
+        if ( pQuery == nullptr && bHasPhysicsScene )
         {
-            physicsQuery.setScene( pScene3D, PhysicsLayerMask::makeAll() );
-            pQuery = &physicsQuery;
-        }
-        else if ( pQuery == nullptr && pScene2D != nullptr )
-        {
-            physicsQuery.setScene( pScene2D, PhysicsLayerMask::makeAll() );
-            pQuery = &physicsQuery;
+            // 어느 몸이 소리를 막는지는 트레이스 채널 `Sound` 의 프로필 응답이 정한다(언리얼 오디오 가림의 트레이스 채널). 채널이 없으면 오류를 남기고 재지 않는다
+            static const hashed_string         s_soundChannel( "Sound" );
+            const optional<PhysicsQueryFilter> filter = _manager.getSubsystem<ScenePhysicsSubsystem>().makeTraceFilter( s_soundChannel );
+            if ( filter.has_value() )
+            {
+                if ( pScene3D != nullptr )
+                    physicsQuery.setScene( pScene3D, filter->_layerMask );
+                else
+                    physicsQuery.setScene( pScene2D, filter->_layerMask );
+                pQuery = &physicsQuery;
+            }
         }
         const uint32 emitterCount = static_cast<uint32>( _emitterSnapshots.size() );
         if ( pQuery != nullptr && emitterCount > 0 )
