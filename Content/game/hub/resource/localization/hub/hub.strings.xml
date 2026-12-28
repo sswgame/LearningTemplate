@@ -2347,6 +2347,11 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="HubKiosk.ChannelRefused" source="Channel request refused: {result}">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="HubKiosk.CheckIn" source="Check in">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>

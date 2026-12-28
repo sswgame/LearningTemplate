@@ -28,7 +28,7 @@ namespace sw
     class CharacterAppearanceComponent;
     class EconomyClient;
     class OfferCatalog;
-    struct HubCashShopReplyState;
+    struct HubReplyState;
     struct OfferDef;
 
     /**
@@ -49,7 +49,7 @@ namespace sw
         /** @brief 입어 보는 동안만 돕니다. 화면이 닫히면 외형을 되돌립니다. */
         void onTick( TickContext& context ) override;
 
-        /** @brief 마지막 거래 요청의 결과 이름입니다. 거절도 남습니다. 비면 아직 답이 없습니다. 새로 고침의 거절은 화면 줄만 보입니다(`HubCashShopReplyState`). */
+        /** @brief 마지막 거래 요청의 결과 이름입니다. 거절도 남습니다. 비면 아직 답이 없습니다. 새로 고침의 거절은 화면 줄만 보입니다(`HubReplyState`). */
         FUNCTION( Watch = "Hub.CashShopLastReply", Tooltip = "Outcome name of the last trade request of this counter" )
         string getLastReply() const;
 
@@ -125,7 +125,7 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<const OfferCatalog> _offers;
         PROPERTY( Transient )
-        shared_ptr<HubCashShopReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다
+        shared_ptr<HubReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다
         PROPERTY( Transient )
         AppearanceSelection _baseline; ///< 입어 보기 전의 외형
         PROPERTY( Transient )

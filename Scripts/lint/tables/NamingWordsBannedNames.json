@@ -12113,6 +12113,7 @@
     "targetFqn": "targetFullyQualifiedName — abbreviation spelled out",
     "typeFqn": "typeFullyQualifiedName — abbreviation spelled out",
     "unknownFqn": "unknownFullyQualifiedName — abbreviation spelled out",
+    "HubCashShopReplyState": "HubReplyState — 캐시 상점과 채널 창구가 함께 쓰는 답 상태다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
