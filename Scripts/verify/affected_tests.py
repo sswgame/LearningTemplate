@@ -9,16 +9,19 @@ Scripts/verify/affected_tests.py
          커밋한 파일에 없는 임포트 산출물(아직 임포트하지 않은 자리)은 같은 콘텐츠 경로의 원본(`iterate_imported_sources`)으로 푼다(`Config/Dev/AssetIdentity.json`).
          산출물 GUID 는 원본 `.meta` 의 산출물 표 줄이라 임포트하지 않은 작업 트리에서도 원본으로 이어진다.
          엔진이 코드로 고르는 기본 에셋(패스 셰이더)과 이름으로 고르는 카탈로그 항목은 보지 못한다 — 모든 시나리오에 닿는 것이라 gpu-release 의 몫이다.
-  소스   바뀐 .cpp · 헤더의 형식(같은 폴더 · 같은 이름의 헤더 · .inl · .cpp, `_read_type_text`)이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를
-         시나리오가 `watch=` · `<단계` · `line="명령 …"` · `<ExpectLog | AllowLog id=` 로 쓰면 닿는다. 단계 · 감시 값 등록 매크로는 이름으로
-         글자 리터럴만 받으므로(`"" pType` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
+  소스   바뀐 .cpp · 헤더의 형식(`_read_type_text` — 같은 폴더 · 같은 이름의 헤더 · .inl · .cpp, 이름이 다른 파일에 둔 몸통이면 그 형식의 헤더)이 정의한 감시 값 · 단계 · 개발 명령 ·
+         HUD 섹션 · Exec 메서드를 시나리오가 `watch=` · `<단계` · `line="명령 …"` 으로 쓰면 닿는다. 로그 id 는 시나리오가 `<ExpectLog | AllowLog id=` 로 적은 글이 그 형식의 글에
+         글자 리터럴로 있으면 닿는다(`context.addError( "…"` 같은 도우미를 거쳐도). 단계 · 감시 값 등록 매크로는 이름으로 글자 리터럴만 받으므로(`"" pType` · `"" pName`,
+         상수 변수면 컴파일 오류) 정규식이 모든 등록 줄을 읽는다.
          또 그 형식이 정의한 컴포넌트를 태그(`<…Component`)로 놓은 씬 · 프리팹을 여는 가장 가까운 시나리오(`_find_nearest_scenarios`)에도 닿는다. 키트 · 샘플 게임 폴더(`FEATURE_FOLDER`) 안의 파일은
          규칙 · 뷰모델처럼 컴포넌트가 없어도 그 폴더의 컴포넌트가 놓인 곳에 닿는다.
-         보지 못하는 것: 다른 파일이 등록한 감시 값이 읽는 형식(Dev 의 감시 값 파일 → 런타임 형식), 도우미를 거쳐 나가는 로그 id, 코드가 붙이는 컴포넌트.
+         간접 닿음(파일마다 따로 센다 — 직접 닿음에 섞으면 넓어져 gpu-release 가 직접 닿는 것까지 표본만 돈다): 다른 파일의 등록 줄이 그 형식을 읽는 이름(`Dev` 의 감시 값 파일 → 런타임 형식,
+         `SourceUses.reads`), 그 형식의 컴포넌트를 코드로 붙이는 파일의 컴포넌트가 놓인 곳(`SourceUses.attaches`).
+         보지 못하는 것: 등록 콜백이 형식 이름을 적지 않고 읽는 값(다른 파일의 함수 · `auto` 로 받은 것), 두 번 건넌 부착(붙이는 컴포넌트도 코드가 붙인 것).
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
-  캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
-         changed · gpu-release 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
+  캐시   에셋 글에서 뽑은 낱말(`FileTokens`)과 소스에서 뽑은 낱말(`SourceUses`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`_read_by_stat`).
+         묶음 검증 한 번에 changed · gpu-release 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 
 바뀐 파일에 기대는 단위 테스트 TU 고르기. 갈래 병합 검사(`merge-branch`)와 묶음 검증의 `changed` 단계가 함께 쓴다.
 
@@ -34,13 +37,14 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import time
-from typing import Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence
 
 from assets import asset_guid
-from common import content_layout, include_graph
+from common import content_layout, cpp_text, include_graph
 from common.include_graph import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex
 from common.config_file import read_json
-from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_reflected_dev_entries
+from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATCH, find_dev_registrations, find_function_spans, find_reflected_dev_entries, strip_code,
+                             strip_comments_and_strings)
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES
@@ -59,7 +63,6 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
-LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 #: `FUNCTION( …, Exec )` 가 붙은 메서드의 이름 — 시나리오가 `exec <오브젝트> <이름> …` 으로 부른다(`ExecFunctionCommand::run` 이 메서드 이름으로 찾는다). 글 안의 `Exec` 은 건너뛴다.
 EXEC_FUNCTION = re.compile(r'\bFUNCTION\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\bExec\s*(?:,(?:[^()"]|"(?:[^"\\\n]|\\.)*")*)?\)[^;{(]*?\b(\w+)\s*\(')
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
@@ -71,12 +74,20 @@ COMPONENT_TAG = re.compile(r"<([A-Za-z0-9_]+Component)\b")
 COMPONENT_CLASS = re.compile(r"\bclass\s+(?:SW_\w+\s+)?(\w+Component)\s*(?:final\s*)?:(?!:)")
 #: 키트(`Kits/<갈래>/<장르>/<키트>`) · 샘플 게임(`Samples/<게임 묶음>/<게임>`) 폴더. 그 안 파일은 폴더가 정의한 컴포넌트에 함께 닿는다.
 FEATURE_FOLDER = re.compile(r"Source/Game/(?:Framework/Kits/[^/]+/[^/]+|Samples/[^/]+)/[^/]+(?=/)")
+#: 에디터 자체 테스트(`--test-editor`)는 App 에 지어 넣어 시나리오가 부른다 — 테스트 소스지만 닿음을 센다.
+EDITOR_SELF_TEST_ROOT = "Test/Unit/Editor/"
+#: 파일 위쪽(namespace 안 한 칸까지)에 적은 형식의 정의. 중첩 형식은 이름이 파일마다 겹쳐(`Record` · `Params`) 세지 않고, 앞 선언 · `enum class` 는 맞지 않는다.
+TYPE_DEFINITION = re.compile(r"^ {0,4}(?:template\s*<[^>\n]*>\s*)?(?:class|struct)\s+(?:alignas\([^)\n]*\)\s*)?(?:SW_\w+\s+)?(\w+)\s*(?:final\s*)?(?::(?!:)|\{|$)", re.M)
+#: 코드가 컴포넌트를 붙이는 줄 — `addComponent<T>` · 이름으로 붙이는 `addComponent…( … "XxxComponent"`.
+COMPONENT_ATTACH = re.compile(r'\b\w*[aA]ddComponent\w*(?:\s*<\s*(?:\w+::)*(\w+)|\s*\([^;()]*?"(\w+Component)")')
+#: 소스 낱말을 읽을 파일을 고르는 첫 거르기 — 등록 매크로의 머리나 컴포넌트 부착이 없는 글은 더 보지 않는다.
+SOURCE_USE_HINT = re.compile(r"SW_AUTOMATION_|SW_DEV_|SW_DEBUG_HUD_|ddComponent")
 #: 소스의 등록 종류 → 시나리오가 그 이름을 쓰는 종류(`extract_tokens`). 디버그 HUD 섹션 · 분류도 명령 줄의 낱말이다(`line="hud.print physics"`).
 REGISTRATION_USES = {DEV_WATCH: DEV_WATCH, DEV_STEP: DEV_STEP, DEV_COMMAND: DEV_COMMAND, DEV_HUD: DEV_COMMAND}
 SHADER_SUFFIXES = (".hlsl", ".hlsli")
-#: 글에서 낱말을 뽑는 코드(`extract_tokens` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 낱말 캐시의 지문에 든다. 메타 칸 이름은 `ScriptMember.<형식>.<칸>` 의
-#: 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
-TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, include_graph.__file__, content_layout.__file__))
+#: 글에서 낱말을 뽑는 코드(`extract_tokens` · `_extract_source_uses` 와 그것이 쓰는 메타 읽기 · 정규식)가 있는 파일. 내용이 캐시의 지문에 든다. 메타 칸 이름은
+#: `ScriptMember.<형식>.<칸>` 의 철자가 곧 값이라 바뀌면 asset_guid.py 도 바뀐다.
+TOKEN_CODE_FILES = tuple(Path(file) for file in (__file__, asset_guid.__file__, include_graph.__file__, content_layout.__file__, cpp_text.__file__))
 
 
 @dataclass(frozen=True)
@@ -95,6 +106,51 @@ class FileTokens:
     guids: tuple[str, ...]                # 주석 밖의 GUID 낱말. 메타는 원본 GUID 와 산출물 표의 GUID
     includes: tuple[str, ...]             # 셰이더의 따옴표 include
     uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름)(`content_layout.find_scenario_uses`), 다른 XML 은 놓은 컴포넌트(`COMPONENT`)
+
+
+@dataclass(frozen=True)
+class SourceUses:
+    """소스 파일 하나에서 뽑은 낱말 — 바뀐 형식의 간접 닿음에 쓴다."""
+
+    reads: tuple[tuple[str, str, tuple[str, ...]], ...]   # 등록 줄마다 (시나리오가 쓰는 종류, 이름, 등록 인자와 같은 파일의 콜백 몸통이 적은 형식 낱말)
+    attaches: tuple[str, ...]                              # 코드가 붙이는 컴포넌트 이름
+
+
+def _find_registration_reads(text: str) -> list[tuple[str, str, tuple[str, ...]]]:
+    """
+    등록 줄마다 그것이 읽는 형식 낱말 — 인자 목록과, 인자가 부르는 같은 파일의 함수(그 함수가 부르는 같은 파일의 함수까지)의 머리 · 몸통에 적은 대문자 낱말.
+    포함 관계로 넓히면 감시 값 파일 하나가 포함하는 헤더 전부에 닿아 지난 100 커밋에서 시나리오 7092 개를 더 골랐다.
+    """
+    list_registration = find_dev_registrations(text)
+    if not list_registration:
+        return []
+    code = strip_code(text)   # 같은 길이 — 등록 줄의 자리를 그대로 쓴다
+    map_body: dict[str, list[str]] = {}
+    for span in find_function_spans(code):
+        head = max(code.rfind(character, 0, span.open_index) for character in ";{}") + 1
+        map_body.setdefault(span.name.rsplit("::", 1)[-1], []).append(code[head:span.close_index])
+    list_read: list[tuple[str, str, tuple[str, ...]]] = []
+    for registration in list_registration:
+        set_name = set(CPP_IDENTIFIER.findall(code[registration.start:registration.end]))
+        list_open = [name for name in set_name if name in map_body]
+        set_called = set(list_open)
+        while list_open:
+            for body in map_body[list_open.pop()]:
+                for name in CPP_IDENTIFIER.findall(body):
+                    set_name.add(name)
+                    if name in map_body and name not in set_called:
+                        set_called.add(name)
+                        list_open.append(name)
+        list_read.append((REGISTRATION_USES[registration.category], registration.name, tuple(sorted(name for name in set_name if name[0].isupper()))))
+    return list_read
+
+
+def _extract_source_uses(text: str) -> SourceUses:
+    """@p text(C++ 글)에서 등록 줄이 읽는 형식과 코드가 붙이는 컴포넌트를 뽑는다."""
+    if SOURCE_USE_HINT.search(text) is None:
+        return SourceUses((), ())
+    attaches = (typed or named for typed, named in COMPONENT_ATTACH.findall(text))
+    return SourceUses(tuple(_find_registration_reads(text)), tuple(sorted({name for name in attaches if name.endswith("Component")})))
 
 
 def _strip_comments(text: str) -> str:
@@ -216,30 +272,34 @@ def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, se
 
 
 def find_source_reach(map_source: Mapping[str, str], map_file_use: Mapping[str, Iterable[tuple[str, str]]], map_component: Mapping[str, Iterable[str]],
-                      map_reference: Mapping[str, set[str]]) -> list[Reach]:
+                      map_reference: Mapping[str, set[str]], map_indirect: Mapping[str, Iterable[tuple[str, str]]] | None = None) -> list[Reach]:
     """
-    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드 · 로그 id 를 쓰는 시나리오와, @p map_component(경로 → 컴포넌트 이름)를
-    놓은 파일을 여는 시나리오. @p map_file_use 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p map_reference 는 참조 표다.
+    바뀐 소스(경로 → 글)마다 그 글이 정의한 감시 값 · 단계 · 개발 명령 · HUD 섹션 · Exec 메서드와 글자 리터럴로 적은 로그 id 를 쓰는 시나리오와, @p map_component(경로 → 컴포넌트 이름)를
+    놓은 파일을 여는 시나리오. @p map_indirect(경로 → (종류, 이름))의 이름이 닿는 시나리오는 직접 닿는 것을 뺀 뒤 그 파일의 둘째 `Reach` 다.
+    @p map_file_use 는 Content 글 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`), @p map_reference 는 참조 표다.
     """
     map_use: dict[tuple[str, str], set[str]] = {}
     for file, list_use in map_file_use.items():
         for use in list_use:
             map_use.setdefault(use, set()).add(file)
     map_referrer = map_referrers(map_reference)
+    set_log = {name for category, name in map_use if category == LOG}
+
+    def find_scenarios(list_name: Iterable[tuple[str, str]]) -> set[str]:
+        set_user = {user for use in list_name for user in map_use.get(use, ())}
+        return {found for user in set_user for found in _find_nearest_scenarios(user, map_referrer)}
+
     list_reach: list[Reach] = []
     for path, text in map_source.items():
-        set_user: set[str] = set()
         # 등록 줄은 린트 feature-refs 와 같은 읽기다(`common.cpp_text`). 반사 감시 값 · 개발 명령 · Exec 메서드는 런타임 헤더의 `PROPERTY | FUNCTION( … )` 메타데이터다.
         list_name = [(REGISTRATION_USES[registration.category], registration.name) for registration in find_dev_registrations(text)]
         list_name += [(DEV_WATCH, name) for name in find_reflected_dev_entries(text, "Watch")]
         list_name += [(DEV_COMMAND, name) for name in (*find_reflected_dev_entries(text, "DevCommand"), *EXEC_FUNCTION.findall(text))]
-        list_name += [(LOG, name) for name in LOG_DEFINITION.findall(text)]
+        list_name += [(LOG, name) for name in set_log if f'"{name}"' in text]
         list_name += [(COMPONENT, name) for name in map_component.get(path, ())]
-        for use in list_name:
-            set_user |= map_use.get(use, set())
-        set_scenario = {found for user in set_user for found in _find_nearest_scenarios(user, map_referrer)}
-        if set_scenario:
-            list_reach.append(Reach(path, tuple(sorted(set_scenario))))
+        set_direct = find_scenarios(list_name)
+        set_indirect = find_scenarios((map_indirect or {}).get(path, ())) - set_direct
+        list_reach += [Reach(path, tuple(sorted(found))) for found in (set_direct, set_indirect) if found]
     return list_reach
 
 
@@ -278,15 +338,32 @@ def select_source_scenarios(list_reach: Sequence[Reach], wide: int, sample: int)
     return {scenario for reach in list_reach for scenario in (reach.list_scenario if len(reach.list_scenario) <= wide else _sample(reach.list_scenario, sample))}
 
 
+def _list_type_files(file: Path) -> list[Path]:
+    """@p file 과 같은 폴더 · 같은 이름의 헤더 · .inl · .cpp(자신이 앞)."""
+    return [file, *(sibling for suffix in CPP_TEXT_SUFFIXES if (sibling := file.with_suffix(suffix)) != file and sibling.is_file())]
+
+
+def _read_texts(list_file: Iterable[Path]) -> str:
+    return "\n".join(file.read_text(encoding="utf-8", errors="replace") for file in list_file)
+
+
 def _read_type_text(project_root: Path, path: str) -> str:
     """
-    바뀐 소스 @p path 와 같은 형식의 파일(같은 폴더 · 같은 이름의 헤더 · .inl · .cpp)의 글을 이은 것 — 닿음은 파일이 아니라 형식 단위로 센다.
+    바뀐 소스 @p path 와 같은 형식의 파일의 글을 이은 것 — 닿음은 파일이 아니라 형식 단위로 센다.
     반사 감시 값 · 개발 명령은 헤더의 메타데이터 한 줄이고(`FUNCTION( Watch = "…" )`) 몸통은 .cpp 에 있어, 바뀐 파일의 글만 읽으면 몸통만 바꾼 커밋이 그 이름을 쓰는 시나리오에 닿지 않았다.
-    이름이 다른 파일(그 헤더를 포함하는 .cpp)로는 넓히지 않는다 — 공용 헤더 하나가 거의 모든 시나리오에 닿는다.
+    몸통을 이름이 다른 .cpp 에 나눠 두면(`Foo.h` 의 메서드를 `FooRows.cpp` 가 정의) 그 .cpp 가 정의한 메서드의 형식을 선언한 포함 헤더와 그 짝이 더 든다.
+    포함만 하는 헤더로는 넓히지 않는다 — 공용 헤더 하나가 거의 모든 시나리오에 닿는다.
     """
     file = project_root / path
-    list_file = [file, *(sibling for suffix in CPP_TEXT_SUFFIXES if (sibling := file.with_suffix(suffix)) != file and sibling.is_file())]
-    return "\n".join(sibling.read_text(encoding="utf-8", errors="replace") for sibling in list_file)
+    list_file = _list_type_files(file)
+    if file.suffix == ".cpp" and file.is_file():
+        text = _read_texts([file])
+        set_member_of = {span.name.split("::")[-2] for span in find_function_spans(strip_code(text)) if "::" in span.name and "#" not in span.name}
+        for include in QUOTED_INCLUDE.findall(text) if set_member_of else ():
+            header = project_root / "Source" / include
+            if header not in list_file and header.is_file() and set_member_of & set(TYPE_DEFINITION.findall(strip_comments_and_strings(_read_texts([header])))):
+                list_file += [found for found in _list_type_files(header) if found not in list_file]
+    return _read_texts(list_file)
 
 
 def _find_folder_components(folder: Path) -> list[str]:
@@ -295,22 +372,66 @@ def _find_folder_components(folder: Path) -> list[str]:
                    for name in COMPONENT_CLASS.findall(file.read_text(encoding="utf-8", errors="replace"))})
 
 
+def _find_components(project_root: Path, path: str, text: str, map_folder: dict[str, list[str]]) -> list[str]:
+    """소스 @p path(형식의 글 @p text)가 함께 닿는 컴포넌트 — 키트 · 샘플 게임 폴더면 그 폴더의 것(@p map_folder 에 기억), 아니면 그 형식이 정의한 것."""
+    folder = FEATURE_FOLDER.match(path)
+    if folder is None:
+        return COMPONENT_CLASS.findall(text)
+    if folder.group(0) not in map_folder:
+        map_folder[folder.group(0)] = _find_folder_components(project_root / folder.group(0))
+    return map_folder[folder.group(0)]
+
+
+def _read_source_uses(project_root: Path, cache_file: Path | None) -> dict[str, SourceUses]:
+    """`Source` 의 C++ 파일(저장소 기준) → 뽑은 낱말. 바뀌지 않은 파일은 @p cache_file 의 것을 쓴다(캐시 없이 파일 6900 개를 읽으면 7~15 초)."""
+    map_path = {file.relative_to(project_root).as_posix(): file for file in (project_root / "Source").rglob("*") if file.suffix in CPP_TEXT_SUFFIXES}
+
+    def extract(path: str, text: str) -> list:
+        uses = _extract_source_uses(text)
+        return [[[category, name, list(types)] for category, name, types in uses.reads], list(uses.attaches)]
+
+    return {path: SourceUses(tuple((category, name, tuple(types)) for category, name, types in reads), tuple(attaches))
+            for path, (reads, attaches) in _read_by_stat(map_path, cache_file, extract).items()}
+
+
+def _find_indirect_uses(project_root: Path, map_source: Mapping[str, str], map_folder: dict[str, list[str]]) -> dict[str, list[tuple[str, str]]]:
+    """
+    바뀐 소스(경로 → 형식의 글)마다 간접으로 닿는 (종류, 이름): 그 형식을 읽는 다른 파일의 등록 이름과, 그 형식의 컴포넌트를 코드로 붙이는 파일의 컴포넌트.
+    """
+    map_type = {path: set(TYPE_DEFINITION.findall(strip_comments_and_strings(text))) for path, text in map_source.items()}
+    if not any(map_type.values()):
+        return {}
+    map_source_uses = _read_source_uses(project_root, find_cache_file(project_root, "source-uses"))
+    map_reader: dict[str, set[tuple[str, str]]] = {}     # 형식 → 그것을 읽는 등록
+    map_attacher: dict[str, set[str]] = {}               # 컴포넌트 → 그것을 붙이는 파일
+    for path, uses in map_source_uses.items():
+        for category, name, list_type in uses.reads:
+            for type_name in list_type:
+                map_reader.setdefault(type_name, set()).add((category, name))
+        for component in uses.attaches:
+            map_attacher.setdefault(component, set()).add(path)
+    map_host: dict[str, list[str]] = {}                  # 붙이는 파일 → 그 파일의 컴포넌트
+    map_indirect: dict[str, list[tuple[str, str]]] = {}
+    for path, set_type in map_type.items():
+        list_use = [use for type_name in sorted(set_type) for use in sorted(map_reader.get(type_name, ()))]
+        for host_path in sorted({found for type_name in set_type for found in map_attacher.get(type_name, ())}):
+            if host_path not in map_host:
+                map_host[host_path] = _find_components(project_root, host_path, _read_texts(_list_type_files(project_root / host_path)), map_folder)
+            list_use += [(COMPONENT, name) for name in map_host[host_path]]
+        map_indirect[path] = list_use
+    return map_indirect
+
+
 def read_source_reach(project_root: Path, list_changed: Sequence[str], map_file_use: Mapping[str, Iterable[tuple[str, str]]],
                       map_reference: Mapping[str, set[str]]) -> list[Reach]:
-    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스마다 그 형식(`_read_type_text`)이 정의한 이름을 쓰거나 컴포넌트를 놓은 시나리오."""
-    map_source = {path: _read_type_text(project_root, path)
-                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
+    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스 · 에디터 자체 테스트마다 그 형식(`_read_type_text`)이 직접 · 간접으로 닿는 시나리오."""
+    map_source = {path: _read_type_text(project_root, path) for path in list_changed
+                  if path.endswith(CPP_TEXT_SUFFIXES) and (path.startswith(EDITOR_SELF_TEST_ROOT) or path.startswith("Source/") and not is_test_path(path))}
+    if not map_source:
+        return []
     map_folder: dict[str, list[str]] = {}
-    map_component: dict[str, list[str]] = {}
-    for path, text in map_source.items():
-        folder = FEATURE_FOLDER.match(path)
-        if folder is None:
-            map_component[path] = COMPONENT_CLASS.findall(text)
-            continue
-        if folder.group(0) not in map_folder:
-            map_folder[folder.group(0)] = _find_folder_components(project_root / folder.group(0))
-        map_component[path] = map_folder[folder.group(0)]
-    return find_source_reach(map_source, map_file_use, map_component, map_reference)
+    map_component = {path: _find_components(project_root, path, text, map_folder) for path, text in map_source.items()}
+    return find_source_reach(map_source, map_file_use, map_component, map_reference, _find_indirect_uses(project_root, map_source, map_folder))
 
 
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
@@ -320,19 +441,19 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
     return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_file_use, map_reference)
 
 
-def find_token_cache(project_root: Path) -> Path:
-    """@p project_root 의 낱말 캐시 파일(본 트리 `build/Cache/IncludeIndexCache` — 역 포함 표와 같은 꼴의 캐시라 그 폴더를 같이 쓰고 `clean-dev-caches` 가 정리한다).
+def find_cache_file(project_root: Path, stem: str) -> Path:
+    """@p project_root 의 캐시 파일(본 트리 `build/Cache/IncludeIndexCache` — 역 포함 표와 같은 꼴의 캐시라 그 폴더를 같이 쓰고 `clean-dev-caches` 가 정리한다).
     트리 자리와 낱말을 뽑는 코드(`TOKEN_CODE_FILES`)의 내용이 이름에 든다. 코드가 바뀌면 옛 파일을 믿지 않고 새 파일로 다시 뽑는다."""
     digest = hashlib.sha256(str(project_root).encode("utf-8"))
     for path in TOKEN_CODE_FILES:
         digest.update(hashlib.sha256(path.read_bytes()).digest())
-    return get_main_working_tree(project_root) / INCLUDE_INDEX_CACHE_DIR / f"content-tokens.{digest.hexdigest()[:16]}.json"
+    return get_main_working_tree(project_root) / INCLUDE_INDEX_CACHE_DIR / f"{stem}.{digest.hexdigest()[:16]}.json"
 
 
-def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
+def _read_by_stat(map_path: Mapping[str, Path], cache_file: Path | None, extract: Callable[[str, str], list]) -> dict[str, list]:
     """
-    에셋 id → 그 글에서 뽑은 낱말(@p list_id 차례). @p cache_file 을 주면 고친 시각 · 크기가 같은 파일은 열지 않고 지난번에 뽑은 것을 쓴다(`IncludeIndex` 와 같은 판정).
-    글 에셋 · 메타 7000 개를 모두 여는 데 25~40 초, stat 만은 1 초였다(2026-12-25, 다른 작업자와 디스크를 나눌 때).
+    열쇠 → `extract(열쇠, 파일 글)`(JSON 으로 쓸 수 있는 목록, @p map_path 차례). @p cache_file 을 주면 고친 시각 · 크기가 같은 파일은 열지 않고 지난번에 뽑은 것을 쓴다
+    (`IncludeIndex` 와 같은 판정).
     """
     map_cached: dict[str, list] = {}
     if cache_file is not None:
@@ -340,21 +461,30 @@ def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Pat
             map_cached = read_json(cache_file)
     racy_after = time.time_ns() - INCLUDE_CACHE_RACY_NS
     map_entry: dict[str, list] = {}
-    for asset_id in list_id:
-        path = project_root / make_source_disk_path(asset_id)
+    for key, path in map_path.items():
         stat = path.stat()
-        cached = map_cached.get(asset_id)
+        cached = map_cached.get(key)
         if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
-            map_entry[asset_id] = cached
+            map_entry[key] = cached
             continue
-        tokens = extract_tokens(asset_id, path.read_text(encoding="utf-8", errors="replace"))
-        map_entry[asset_id] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size,
-                               list(tokens.paths), list(tokens.guids), list(tokens.includes), [list(use) for use in tokens.uses]]
+        map_entry[key] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size, extract(key, path.read_text(encoding="utf-8", errors="replace"))]
     if cache_file is not None and map_entry != map_cached:
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         replace_text_atomically(cache_file, json.dumps(map_entry))
+    return {key: value for key, (_, _, value) in map_entry.items()}
+
+
+def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
+    """
+    에셋 id → 그 글에서 뽑은 낱말(@p list_id 차례, `_read_by_stat`). 글 에셋 · 메타 7000 개를 모두 여는 데 25~40 초, stat 만은 1 초였다(2026-12-25, 다른 작업자와 디스크를 나눌 때).
+    """
+    def extract(asset_id: str, text: str) -> list:
+        tokens = extract_tokens(asset_id, text)
+        return [list(tokens.paths), list(tokens.guids), list(tokens.includes), [list(use) for use in tokens.uses]]
+
+    map_value = _read_by_stat({asset_id: project_root / make_source_disk_path(asset_id) for asset_id in list_id}, cache_file, extract)
     return {asset_id: FileTokens(tuple(paths), tuple(guids), tuple(includes), tuple((category, name) for category, name in uses))
-            for asset_id, (_, _, paths, guids, includes, uses) in map_entry.items()}
+            for asset_id, (paths, guids, includes, uses) in map_value.items()}
 
 
 def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, tuple[tuple[str, str], ...]], dict[str, set[str]]]:
@@ -362,7 +492,7 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     from assets.asset_guid import load_rules
     list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
-    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_token_cache(project_root))
+    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], find_cache_file(project_root, "content-tokens"))
     map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
     map_reference = {path: resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
