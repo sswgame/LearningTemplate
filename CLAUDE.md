@@ -20,7 +20,7 @@
    - 과설계 · 과분할 · 공통화와 단일화가 안 된 코드는 지시를 기다리지 않고 `Source` 전체에서 찾아 고친다(사용자 결정 2026-12-19). 이름이 닮은 것만 보지 말고 같은 사실을 여러 번 적고 검사로 맞추는 구조까지 본다. 다른 갈래와 파일이 겹친다 · 지금은 쓰는 게임이 없다 · 고칠 양이 많다는 미룰 까닭이 아니다.
 2. **검증은 묶음 끝에 한 번.** 단계마다 코드 → 린트(`py -3 -m Scripts lint`) → 커밋만 하고, 빌드 · 검증 · 측정 · 병합 · push 는 묶음 끝에 한 번씩 한다.
    - 묶음은 작게 잡아 자주 push 한다(사용자 지적 2026-12-26: push 안 한 커밋 2,966 개에서 39 건이 한꺼번에 졌다).
-   - 묶음의 차례는 갈래를 모두 합친다 → 폴더별 `code-simplifier` → preflight → push 다. 고침 하나 · 갈래 하나마다 preflight 를 돌리지 않는다.
+   - 묶음의 차례는 갈래를 모두 합친다 → 연관된 것끼리 나눈 `code-simplifier`(폴더로 나누지 않는다, 기준은 Integration) → preflight → push 다. 고침 하나 · 갈래 하나마다 preflight 를 돌리지 않는다.
    - 검증한 커밋 뒤에 문서 · 스킬 · 훅 · 린트 표(`Scripts/verify/Verify.json` 의 `_nonInputPaths`)만 바뀐 커밋은 검증 없이 바로 push 한다(pre-push 게이트가 판정).
    - 병렬 작업자는 최신 main 에서 워크트리를 만들어 커밋하고 멈춘다. 통합 담당이 모아 검증한다.
 3. **상용 엔진(언리얼 · 유니티 · Godot)과 비교해 그 자리에서 정한다.** 이유는 코드 주석이나 계획 문서에 한 줄로 적는다.
@@ -58,7 +58,7 @@
 | 결함 | `superpowers:systematic-debugging`(가설 → 증거) · `test-driven-development`(회귀 테스트) · 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
 | 완료 보고 · 리뷰 | 보고 전 `superpowers:verification-before-completion` · 변경분 `/code-review` · 보안 변경분 `/security-review` · 받은 지적은 `superpowers:receiving-code-review` · 하루 요약을 청하면 `engineering:standup` |
 | 설계 · 계획 · 테스트 설계 | `superpowers:brainstorming` · `writing-plans` · `engineering:system-design` · `architecture` · `testing-strategy` |
-| 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 simplify) · `/simplify` |
+| 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 단일화는 연관된 것끼리 나눠 `code-simplifier`(작업 종류 simplify) · `/simplify` |
 | 맡길 때 | 나눌지 판단은 `superpowers:dispatching-parallel-agents`, 에이전트와 띄움은 `agent-dispatch` |
 | C++ 진단 보충 | `getDiagnostics`(편집기의 clangd)는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다(clangd 는 메인 폴더 하나만 색인해 워크트리 작업자에게는 없다) |
 | 결과 공유 | `claude-artifacts`(guide 먼저, 비공개로 올리고 공개는 사용자가 한다) · `dataviz` |

@@ -89,7 +89,7 @@
         "evidence": [{ "grades": ["haiku medium"], "name": "띄운 쪽이 바꿈을 정해 준 고침만(`옛 글` 과 `새 글`)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] }]
       },
       "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기. high 는 여러 층에 걸치거나 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)", "subagentTypes": ["implementer"], "grades": ["sonnet high", "opus medium", "opus high"], "edits": true },
-      "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화", "subagentTypes": ["code-simplifier:code-simplifier"], "grades": ["sonnet high", "opus high"], "edits": true },
+      "simplify": { "_comment": "병합 뒤 연관된 것 한 묶음의 단일화 · 공통화", "subagentTypes": ["code-simplifier:code-simplifier"], "grades": ["sonnet high", "opus high"], "edits": true },
       "restructure": {
         "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계",
         "subagentTypes": ["implementer", "integrator"], "grades": ["opus high", "opus xhigh"], "edits": true,
