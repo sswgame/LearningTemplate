@@ -65,6 +65,7 @@ namespace sw
         bool   _bStow{ false };          ///< 지닌 장비를 넣거나 꺼낸다(벼락 피하기)
         bool   _bSwapOrbReward{ false }; ///< 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다
         bool   _bSprint{ false };        ///< 누르고 있는 동안 질주한다(전투 중에는 대시가 대신한다)
+        bool   _bSense{ false };         ///< 누르고 있는 동안 변한 모습이 냄새 자국을 본다(`AdventureShadowFragmentDef::_trail`)
     };
 
     /**
@@ -81,6 +82,8 @@ namespace sw
      *          - 벼락: 폭풍 동안 가방의 `Metal` 태그 장비를 꺼내 두었거나 금속을 들었으면 불꽃이 튄 뒤 벼락이 플레이어를 친다. 장비를 넣으면 놓인 금속을 친다.
      *          - 겹세계: 거울 능력은 빛 세계의 틈 곁에서 어둠으로, 어둠에서는 그 자리의 빛 세계로 넘긴다(`AdventureShadowWorld`). 한쪽 겹에만 선 벽이 걷기를 막고, 어둠의 공기는 등불 밖에서 체력을 깎고,
      *            부적 깃발 없이 들어간 모습은 거울 말고는 능력을 쓰지 못한다. 쓰러지면 빛 세계에서 일어선다.
+     *            거울 없는 판은 `_bUseCrossesPortal` 로 틈에서 쓰기를 눌러 넘는다. 어둠의 조각(`_fragments`)을 걸어서 다 모으면 부적 깃발이 켜져 제 모습을 찾고,
+     *            변한 모습은 쓰기를 누르고 있는 동안 조각으로 이어지는 냄새 자국을 본다.
      *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
      *            증표는 야영지에서 쉴 때 하트 그릇이나 지구력 그릇(증표 보상 바꾸기 명령으로 고른다)으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
      *          - 던전: 전투를 깬 지역에서 쓰기를 누르면 같은 id 의 던전(`AdventureDungeonState`)의 닫힌 상자를 차례로 연다. 지도 상자는 던전 지역의 방을 드러내고 나머지는 보상이 된다.
@@ -242,6 +245,10 @@ namespace sw
         int32 getTransformedValue() const { return _shadowWorld.isTransformed() ? 1 : 0; }
         FUNCTION( Watch = "Adventure.ReturnPortal", Tooltip = "1 while the mirror left a portal back into the shadow world" )
         int32 getReturnPortalValue() const { return _shadowWorld.hasReturnPortal() ? 1 : 0; }
+        FUNCTION( Watch = "Adventure.Fragments", Tooltip = "Shadow world fragments collected this game" )
+        int32 getCollectedFragmentCount() const { return _shadowWorld.getFragmentCount(); }
+        /** @brief 변한 모습이 쓰기를 누르고 있어 냄새 자국을 보는 중이면 true 입니다(뷰가 자국을 그린다). */
+        bool isSenseActive() const { return _bSenseHeld == SW_TRUE && _shadowWorld.isTransformed(); }
 
         const hashed_string& getCurrentRegion() const { return _currentRegion; }
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
@@ -276,7 +283,7 @@ namespace sw
         void placePlayer( const float2& position );
         /** @brief 지금 자리의 지역이 바뀌었으면 진입을 처리합니다. */
         void updateRegion( const AdventureRegionCatalog& regions, GameStateComponent& state, QuestLog& questLog );
-        /** @brief 곁의 봉화를 켜거나 야영지에서 쉽니다. */
+        /** @brief 틈 곁이면(`_bUseCrossesPortal`) 겹을 넘고, 아니면 곁의 봉화를 켜거나 야영지에서 쉽니다. */
         void interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog );
         /** @brief 곁의 야영지 냄비에서 가방의 재료로 요리하고 바로 먹습니다(회복 + 효과). */
         void cookAtCamp( const AdventureRegionDef& region );
@@ -290,8 +297,10 @@ namespace sw
         void torchAhead();
         /** @brief 고른 유물 능력을 쓰고, 판 상태 밖에 미치는 결과(불 · 물 · 피해 · 귀환 · 겹 넘기)를 적용합니다. 부적 없이 어둠에 들어온 모습은 거울만 씁니다. */
         void usePower( const AdventureRegionCatalog& regions, GameStateComponent& state );
-        /** @brief 겹세계의 걸음 — 어둠의 공기 피해를 주고 어둠 깃발(`_shadowFlag`)을 지금 겹에 맞춥니다. */
+        /** @brief 겹세계의 걸음 — 닿은 조각을 모으고(다 모으면 부적 깃발), 어둠의 공기 피해를 주고, 어둠 깃발(`_shadowFlag`)을 지금 겹에 맞춥니다. */
         void updateShadowWorld( float32 deltaTime, GameStateComponent& state );
+        /** @brief 겹을 넘고 결과를 로그에 남깁니다(거울 능력 · 틈에서의 쓰기). */
+        void shiftWorld( const GameStateComponent& state );
         /** @brief 유물의 걸음(벼락 · 시간 순환)과 발판 퍼즐을 적용합니다. */
         void updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
         /** @brief 곁의 주민에게 말을 겁니다. 곁에 없으면 false 입니다. */
@@ -469,6 +478,8 @@ namespace sw
         uint8 _bSwapOrbRewardQueued : 1; ///< 다음 걸음이 쓸 증표 보상 바꾸기 누름
         PROPERTY( RuntimeState )
         uint8 _bSprintHeld : 1; ///< 마지막 입력 명령에서 질주를 누르고 있다
+        PROPERTY( RuntimeState )
+        uint8 _bSenseHeld : 1; ///< 마지막 입력 명령에서 감각(쓰기)을 누르고 있다
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

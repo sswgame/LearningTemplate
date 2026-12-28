@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="SunkenShrine">
-	<!-- 가라앉은 사원 — 앞뜰 → 유물고(개흙게 · 상자의 물결 소리굽쇠) → 수문실(수문 바퀴 · 물막이) → 지성소(수렁 우상). 지역 · 몬스터와 패턴 · 던전은 definitions/sunken_shrine 의 표다.
+	<!-- 가라앉은 사원 — 황혼의 틈(늑대 모습으로 조각을 모아 부적을 되찾는다) → 앞뜰 → 유물고(개흙게 · 상자의 물결 소리굽쇠) → 수문실(수문 바퀴 · 물막이) → 지성소(수렁 우상). 지역 · 몬스터와 패턴 · 던전은 definitions/sunken_shrine 의 표다.
 	     우상을 쓰러뜨리면 이기고 두 번 쓰러지면 진다(Shrine 의 MatchGoalGameModeComponent). 시나리오 automation/sunken_shrine/sunken_shrine_slice 가 두 판을 본다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
@@ -178,6 +178,36 @@
 							<entry key="PoiseRecovered"></entry>
 						</_eventSounds>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
+						<!-- 황혼 겹: 앞뜰 북쪽의 틈(0,3)에서 쓰기를 눌러 넘나든다. 부적 없이 들어가면 늑대가 되고, 쓰기를 누르고 있으면 조각으로 이어지는 냄새 자국이 보인다.
+						     조각 셋(앞뜰 둘 · 유물고 하나)을 다 밟으면 부적(_charmFlag)을 되찾아 제 모습이 되고, 그 부적이 지성소의 황혼 장막을 연다. -->
+						<_shadowRules _bUseCrossesPortal="true" _portalRadius="1" _drainQuarters="0" _fragmentRadius="0.8" _charmFlag="sunkenshrine.tool.dusk_charm" _shadowFlag="sunkenshrine.world.dusk">
+							<_portals>
+								<item>0,3</item>
+							</_portals>
+							<_fragments>
+								<AdventureShadowFragmentDef _id="shard_reeds" _at="-5,0">
+									<_trail>
+										<item>-1.5,0.3</item>
+										<item>-3,-0.3</item>
+										<item>-4.2,0.2</item>
+									</_trail>
+								</AdventureShadowFragmentDef>
+								<AdventureShadowFragmentDef _id="shard_steps" _at="5,-4">
+									<_trail>
+										<item>1.5,-0.8</item>
+										<item>3,-2</item>
+										<item>4.2,-3.2</item>
+									</_trail>
+								</AdventureShadowFragmentDef>
+								<AdventureShadowFragmentDef _id="shard_vault" _at="13,0">
+									<_trail>
+										<item>7,-0.5</item>
+										<item>9,0.3</item>
+										<item>11,-0.3</item>
+									</_trail>
+								</AdventureShadowFragmentDef>
+							</_fragments>
+						</_shadowRules>
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
 					                                   _bActive="true"
@@ -185,6 +215,8 @@
 					                                   _weaponItem="sword_iron"
 					                                   _bossDelayDuration="1">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
+						<!-- 늑대의 물기: 칼보다 빠르고 짧으며 넓다. 무기 내구도는 닳지 않는다. -->
+						<_transformedRoomSettings _dashCooldown="0.6" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.2" _playerAttackDamage="30" _playerRadius="0.32" _attackReach="0.8" _attackRadius="0.55" />
 						<_weaponWearRules _wearPerHit="1" _wearPerThrow="2" _breakMultiplier="1.5" _brokenDamageRatio="0.5" _warningRatio="0.25" />
 						<_targetingRules _deadZone="0.3" _backflipDuration="0.5" _sideHopDuration="0.4" _evadeInvulnerable="0.45" _evadeSpeed="4" />
 					</VelmoraEncounterGameModeComponent>
@@ -219,9 +251,10 @@
 					                        _playerColor="0.95,0.85,0.4,1"
 					                        _grassColor="0.2,0.5,0.45,1"
 					                        _burnColor="1,0.35,0.05,1"
-					                        _shadowColor="0.17,0.1,0.3,1"
+					                        _shadowColor="0.34,0.2,0.08,1"
 					                        _layerWallColor="0.75,0.8,1,1"
-					                        _portalColor="0.45,0.75,1,1" />
+					                        _portalColor="1,0.62,0.25,1"
+					                        _transformedPrefab="guid:c7a1e0b95f3d4a2e8d6b4f10a9c3e271" />
 					<VelmoraEncounterViewComponent _localID="5883340216079361947" _componentName="VelmoraEncounterViewComponent"
 					                               _bActive="true"
 					                               _attackAction="Velmora.Attack"

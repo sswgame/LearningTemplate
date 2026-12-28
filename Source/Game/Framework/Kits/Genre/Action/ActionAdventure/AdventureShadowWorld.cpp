@@ -2,6 +2,9 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureShadowWorld.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+
 namespace sw
 {
     namespace
@@ -25,6 +28,67 @@ namespace sw
         return false;
     }
 
+    bool AdventureShadowWorldRules::validate() const
+    {
+        if ( _fragments.empty() )
+            return true;
+        if ( _charmFlag.isValid() == false )
+        {
+            SW_LOG_ERROR_ID( "Adventure.FragmentsNeedCharm", "Adventure: 겹세계에 조각이 있는데 부적 깃발(_charmFlag)이 없다 - 다 모아도 되찾는 것이 없다" );
+            return false;
+        }
+        for ( size_t index = 1; index < _fragments.size(); ++index )
+        {
+            for ( size_t other = 0; other < index; ++other )
+            {
+                if ( _fragments[other]._id != _fragments[index]._id )
+                    continue;
+                SW_LOG_ERROR_ID( "Adventure.FragmentIDRepeated", "Adventure: 조각 id '%#' 가 둘이다 - 다 모을 수 없다", _fragments[index]._id.c_str() );
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool AdventureShadowWorld::isAtPortal( const AdventureShadowWorldRules& rules, const float2& position ) const
+    {
+        bool bAtPortal = _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
+        for ( const float2& portal : rules._portals )
+        {
+            bAtPortal = bAtPortal || isNear( position, portal, rules._portalRadius );
+        }
+        return bAtPortal;
+    }
+
+    const AdventureShadowFragmentDef* AdventureShadowWorld::collectFragment( const AdventureShadowWorldRules& rules, const float2& position )
+    {
+        if ( _layer != AdventureWorldLayer::Shadow )
+            return nullptr;
+        for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+        {
+            if ( hasFragment( fragment._id ) || isNear( position, fragment._at, rules._fragmentRadius ) == false )
+                continue;
+            _collectedFragments.push_back( fragment._id );
+            return &fragment;
+        }
+        return nullptr;
+    }
+
+    bool AdventureShadowWorld::hasFragment( const hashed_string& id ) const
+    {
+        return VectorUtil::contains( _collectedFragments, id );
+    }
+
+    bool AdventureShadowWorld::hasAllFragments( const AdventureShadowWorldRules& rules ) const
+    {
+        for ( const AdventureShadowFragmentDef& fragment : rules._fragments )
+        {
+            if ( hasFragment( fragment._id ) == false )
+                return false;
+        }
+        return rules._fragments.empty() == false;
+    }
+
     AdventureWorldShift AdventureShadowWorld::shift( const AdventureShadowWorldRules& rules, const float2& position, bool bHasCharm )
     {
         if ( _layer == AdventureWorldLayer::Shadow )
@@ -39,12 +103,7 @@ namespace sw
             _bHasReturnPortal = SW_TRUE;
             return AdventureWorldShift::Returned;
         }
-        bool bAtPortal = _bHasReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
-        for ( const float2& portal : rules._portals )
-        {
-            bAtPortal = bAtPortal || isNear( position, portal, rules._portalRadius );
-        }
-        if ( bAtPortal == false )
+        if ( isAtPortal( rules, position ) == false )
             return AdventureWorldShift::NoPortal;
         if ( rules.isBlocked( AdventureWorldLayer::Shadow, position ) )
             return AdventureWorldShift::Blocked;

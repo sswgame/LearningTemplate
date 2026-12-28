@@ -59,6 +59,7 @@ namespace sw
         , _bStowQueued{ SW_FALSE }
         , _bSwapOrbRewardQueued{ SW_FALSE }
         , _bSprintHeld{ SW_FALSE }
+        , _bSenseHeld{ SW_FALSE }
     {
     }
 
@@ -75,6 +76,8 @@ namespace sw
             return false; // 까닭은 받기가 남겼다
         if ( loadRequired( _villagerSchedulePath, _pVillagerCatalog ) == false || loadRequired( _elementTablePath, _pElementTable ) == false )
             return false;
+        if ( _shadowRules.validate() == false )
+            return false; // 까닭은 검증이 남겼다
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
         if ( _elements.has_value() == false )
@@ -129,6 +132,8 @@ namespace sw
         _bStowQueued          = SW_FALSE;
         _bSwapOrbRewardQueued = SW_FALSE;
         _bSprintHeld          = SW_FALSE;
+        _bSenseHeld           = SW_FALSE;
+        _shadowWorld          = AdventureShadowWorld{};
         _relicState.reset( *_pRegions, _relicRules );
         return restartVillagers();
     }
@@ -174,6 +179,7 @@ namespace sw
         if ( command._bSwapOrbReward )
             _bSwapOrbRewardQueued = SW_TRUE;
         _bSprintHeld = command._bSprint ? SW_TRUE : SW_FALSE;
+        _bSenseHeld  = command._bSense ? SW_TRUE : SW_FALSE;
         return true;
     }
 
@@ -607,6 +613,11 @@ namespace sw
 
     void AdventureGameModeComponent::interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog )
     {
+        if ( _shadowRules._bUseCrossesPortal && _shadowWorld.isAtPortal( _shadowRules, _playerPosition ) )
+        {
+            shiftWorld( state );
+            return;
+        }
         const float32 radiusSquared = _useRadius * _useRadius;
         const auto    isNear        = [this, radiusSquared]( const AdventureSiteDef& site )
         {
@@ -683,9 +694,7 @@ namespace sw
         SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", getEnumName( _relicState.getPower() ), getEnumName( useResult._result ), useResult._propID.c_str() );
         if ( useResult._result == AdventureRelicResult::MirrorRequested )
         {
-            const bool                bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
-            const AdventureWorldShift shift     = _shadowWorld.shift( _shadowRules, _playerPosition, bHasCharm );
-            SW_LOG_INFO_ID( "Adventure.WorldShift", "[Adventure] mirror - %# (now %#)", getEnumName( shift ), getEnumName( _shadowWorld.getLayer() ) );
+            shiftWorld( state );
             return;
         }
         if ( useResult._result == AdventureRelicResult::IceRequested )
@@ -717,8 +726,22 @@ namespace sw
         }
     }
 
+    void AdventureGameModeComponent::shiftWorld( const GameStateComponent& state )
+    {
+        const bool                bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
+        const AdventureWorldShift shift     = _shadowWorld.shift( _shadowRules, _playerPosition, bHasCharm );
+        SW_LOG_INFO_ID( "Adventure.WorldShift", "[Adventure] world shift - %# (now %#)", getEnumName( shift ), getEnumName( _shadowWorld.getLayer() ) );
+    }
+
     void AdventureGameModeComponent::updateShadowWorld( float32 deltaTime, GameStateComponent& state )
     {
+        if ( const AdventureShadowFragmentDef* const pFragment = _shadowWorld.collectFragment( _shadowRules, _playerPosition ) )
+        {
+            SW_LOG_INFO_ID( "Adventure.FragmentCollected", "[Adventure] 조각 '%#' 를 모았다 (%# / %#)", pFragment->_id.c_str(), _shadowWorld.getFragmentCount(),
+                            static_cast<int32>( _shadowRules._fragments.size() ) );
+            if ( _shadowWorld.hasAllFragments( _shadowRules ) )
+                state.getFlags().setFlag( _shadowRules._charmFlag ); // `validate` 가 깃발이 있음을 보았다
+        }
         const bool  bHasCharm = _shadowRules._charmFlag.isValid() == false || state.getFlags().hasFlag( _shadowRules._charmFlag );
         const int32 drained   = _shadowWorld.update( _shadowRules, _playerPosition, deltaTime, bHasCharm );
         if ( drained > 0 )

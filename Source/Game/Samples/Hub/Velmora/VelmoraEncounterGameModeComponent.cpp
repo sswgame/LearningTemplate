@@ -313,7 +313,7 @@ namespace sw
         const bool                bWeaponGone = pBag != nullptr && pBag->requireInventory().hasItem( _weaponItem.key() ) == false;
         if ( bWeaponGone && pBag->requireInventory().addItem( _weaponItem.key(), 1 ) != 1 )
             SW_LOG_ERROR_ID( "Velmora.WeaponNotRegranted", "Velmora: the weapon '%#' could not be given again - the bag is full", _weaponItem.c_str() );
-        _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다)
+        _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다). 변한 모습의 수치는 걸음이 덮는다
         _room.setSite( VelmoraEncounterGameModeComponentInternal::makeSite( region ) );
         _room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( region ) );
         if ( region._hallSpawns.empty() )
@@ -365,8 +365,12 @@ namespace sw
         }
         input._playerPosition = pDirector->getPlayerPosition();
         input._facing         = pDirector->getFacing();
+        // 겹세계의 변한 모습(늑대)은 무기를 쥐지 못해 그 수치를 적은 판에서만 몸의 수치로 싸운다
+        const bool bTransformed = pDirector->getShadowWorld().isTransformed() && _transformedRoomSettings._attackRadius > 0.0f;
+        _room.setSettings( bTransformed ? _transformedRoomSettings : _roomSettings );
         applyTargeting( frameTime, *pDirector, input );
-        applyWeaponStrike( frameTime, input );
+        if ( bTransformed == false )
+            applyWeaponStrike( frameTime, input );
         const ActionCombatRoomFrameResult result = _room.update( frameTime, input );
         payDrops( result, *pDirector );
         // 적의 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위다.

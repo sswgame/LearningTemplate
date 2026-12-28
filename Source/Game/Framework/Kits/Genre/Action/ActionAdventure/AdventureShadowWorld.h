@@ -54,6 +54,20 @@ namespace sw
         float2 _max{ 0.0f, 0.0f };
     };
 
+    /** @brief 어둠 겹에 흩어진 조각 하나입니다. 걸어서 닿으면 모으고, 변한 모습이 감각을 켜면 냄새 자국이 보입니다(젤다 황혼의 공주). */
+    REFLECT()
+    struct AdventureShadowFragmentDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Units = m )
+        float2 _at{ 0.0f, 0.0f };
+        PROPERTY( Tooltip = "Scent marks leading to the fragment, shown while the transformed player senses", Units = m )
+        vector<float2> _trail{};
+    };
+
     /** @brief 겹세계에 놓인 것과 수치입니다. 자리는 평면 (x, z) 입니다. */
     REFLECT()
     struct SW_KIT_API AdventureShadowWorldRules
@@ -62,6 +76,12 @@ namespace sw
 
         PROPERTY( Tooltip = "Portals of the light world that lead into the shadow world" )
         vector<float2> _portals{};
+        PROPERTY( Tooltip = "The use command at a portal crosses the layers too (into the shadow world and back), without the mirror relic" )
+        bool _bUseCrossesPortal{ false };
+        PROPERTY( Tooltip = "Fragments of the shadow world; collecting all of them sets Charm Flag" )
+        vector<AdventureShadowFragmentDef> _fragments{};
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _fragmentRadius{ 0.8f };
         PROPERTY( Tooltip = "Lamps of the shadow world; its air does not hurt within Lamp Radius of one" )
         vector<float2> _lamps{};
         PROPERTY( Tooltip = "Walls that stand in one layer only" )
@@ -83,6 +103,8 @@ namespace sw
         bool isBlocked( AdventureWorldLayer layer, const float2& position ) const;
         /** @brief 겹 @p layer 에서 @p from → @p to 걸음이 벽에 막히면 true 입니다. 이미 벽 안이면 막지 않는다 — 벽 데이터가 바뀐 옛 세이브의 플레이어가 걸어 나온다. */
         bool isMoveBlocked( AdventureWorldLayer layer, const float2& from, const float2& to ) const { return isBlocked( layer, to ) && isBlocked( layer, from ) == false; }
+        /** @brief 조각이 있는데 부적 깃발이 없거나 조각 id 가 겹치면(다 모을 수 없다) 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validate() const;
     };
 
     /**
@@ -105,6 +127,14 @@ namespace sw
         [[nodiscard]] int32 update( const AdventureShadowWorldRules& rules, const float2& position, float32 deltaTime, bool bHasCharm );
         /** @brief 쓰러져 일어설 때 빛 세계로 돌아갑니다(돌아갈 틈은 남는다). */
         void returnToLight();
+        /** @brief @p position 이 씬의 틈이나 돌아갈 틈 곁이면 true 입니다(겹은 보지 않는다). */
+        bool isAtPortal( const AdventureShadowWorldRules& rules, const float2& position ) const;
+        /** @brief 어둠 겹의 @p position 에서 닿는, 아직 모으지 않은 조각 하나를 모아 돌려줍니다. 빛 세계이거나 닿는 것이 없으면 nullptr 입니다. */
+        [[nodiscard]] const AdventureShadowFragmentDef* collectFragment( const AdventureShadowWorldRules& rules, const float2& position );
+        bool                                            hasFragment( const hashed_string& id ) const;
+        /** @brief 조각이 있는 규칙에서 모두 모았으면 true 입니다. */
+        bool  hasAllFragments( const AdventureShadowWorldRules& rules ) const;
+        int32 getFragmentCount() const { return static_cast<int32>( _collectedFragments.size() ); }
 
         AdventureWorldLayer getLayer() const { return _layer; }
         bool                isShadow() const { return _layer == AdventureWorldLayer::Shadow; }
@@ -114,6 +144,8 @@ namespace sw
         const float2& getReturnPortal() const { return _returnPortal; }
 
     private:
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _collectedFragments{}; ///< 모은 조각 id(`AdventureShadowFragmentDef::_id`)
         PROPERTY( RuntimeState )
         float2 _returnPortal{ 0.0f, 0.0f }; ///< 거울이 빛 세계에 남긴 틈
         PROPERTY( RuntimeState, Min = 0 )

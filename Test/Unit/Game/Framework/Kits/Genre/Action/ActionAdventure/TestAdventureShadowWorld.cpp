@@ -7,6 +7,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureShadowWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureShadowWorld )
 
@@ -146,6 +147,68 @@ SW_TEST_CASE( AdventureShadowWorldTest, ShadowAirDrainsOutsideTheLamps )
         drained += world.update( rules, dark, 0.1f, true ); // 등불을 떠난 뒤 1.9 초 — 아직이다
     }
     SW_EXPECT_EQUAL( 0, drained );
+}
+
+/** @brief [AdventureShadowWorldTest] 조각은 어둠 겹에서 밟을 때 한 번씩만 모이고, 모두 모아야 다 모은 것이다(조각이 없는 규칙은 다 모은 적이 없다) */
+SW_TEST_CASE( AdventureShadowWorldTest, FragmentsAreCollectedOnceAndOnlyInTheShadow )
+{
+    AdventureShadowWorldRules rules = makeRules();
+    AdventureShadowWorld      world;
+    SW_EXPECT_FALSE( world.hasAllFragments( rules ) );
+
+    AdventureShadowFragmentDef first;
+    first._id                         = hashed_string( "shard_one" );
+    first._at                         = float2{ 2.0f, 0.0f };
+    AdventureShadowFragmentDef second = first;
+    second._id                        = hashed_string( "shard_two" );
+    second._at                        = float2{ 8.0f, 0.0f };
+    rules._fragments.push_back( first );
+    rules._fragments.push_back( second );
+
+    SW_EXPECT_TRUE( world.collectFragment( rules, first._at ) == nullptr ); // 빛 세계에서는 보이지 않는다
+    SW_REQUIRE_TRUE( world.shift( rules, float2{ 0.0f, 0.0f }, false ) == AdventureWorldShift::Entered );
+    const AdventureShadowFragmentDef* const pFirst = world.collectFragment( rules, first._at );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    SW_EXPECT_TRUE( pFirst->_id == first._id );
+    SW_EXPECT_TRUE( world.collectFragment( rules, first._at ) == nullptr ); // 한 번만
+    SW_EXPECT_EQUAL( 1, world.getFragmentCount() );
+    SW_EXPECT_FALSE( world.hasAllFragments( rules ) );
+    SW_REQUIRE_TRUE( world.collectFragment( rules, second._at ) != nullptr );
+    SW_EXPECT_TRUE( world.hasAllFragments( rules ) );
+    world.returnToLight(); // 쓰러져도 모은 것은 남는다
+    SW_EXPECT_TRUE( world.hasAllFragments( rules ) );
+}
+
+/** @brief [AdventureShadowWorldTest] 틈 곁인지는 씬의 틈과 거울이 남긴 틈을 함께 본다(`_bUseCrossesPortal` 의 쓰기가 묻는다) */
+SW_TEST_CASE( AdventureShadowWorldTest, PortalCheckSeesSceneAndReturnPortals )
+{
+    const AdventureShadowWorldRules rules = makeRules();
+    AdventureShadowWorld            world;
+    SW_EXPECT_TRUE( world.isAtPortal( rules, float2{ 1.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( world.isAtPortal( rules, float2{ 8.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( world.shift( rules, float2{ 0.0f, 0.0f }, true ) == AdventureWorldShift::Entered );
+    SW_REQUIRE_TRUE( world.shift( rules, float2{ 8.0f, 0.0f }, true ) == AdventureWorldShift::Returned );
+    SW_EXPECT_TRUE( world.isAtPortal( rules, float2{ 8.0f, 0.0f } ) );
+}
+
+/** @brief [AdventureShadowWorldTest] 조각이 있는데 부적 깃발이 없거나 조각 id 가 겹치면 규칙을 받지 않는다 */
+SW_TEST_CASE( AdventureShadowWorldTest, FragmentRulesNeedACharmAndUniqueIDs )
+{
+    AdventureShadowWorldRules rules = makeRules();
+    SW_EXPECT_TRUE( rules.validate() ); // 조각 없는 규칙은 부적 깃발이 없어도 된다
+
+    AdventureShadowFragmentDef fragment;
+    fragment._id = hashed_string( "shard_one" );
+    rules._fragments.push_back( fragment );
+    SW_EXPECT_LOG( "Adventure.FragmentsNeedCharm" );
+    SW_EXPECT_FALSE( rules.validate() );
+
+    rules._charmFlag = test::declareTestFlag( "adventureTest.shadow.charm" );
+    SW_EXPECT_TRUE( rules.validate() );
+
+    rules._fragments.push_back( fragment );
+    SW_EXPECT_LOG( "Adventure.FragmentIDRepeated" );
+    SW_EXPECT_FALSE( rules.validate() );
 }
 
 /** @brief [AdventureShadowWorldTest] 거울은 유물 능력의 마지막 차례이고, 쓰면 겹을 넘을지 디렉터에게 묻는다 */
