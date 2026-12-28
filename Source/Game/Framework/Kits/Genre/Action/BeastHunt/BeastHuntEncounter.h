@@ -9,6 +9,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
@@ -100,24 +101,17 @@ namespace sw
         Duration _mealTime{}; ///< 시간제 식사의 남은 효과 시간(0 = 식사 데이터의 시간 그대로)
     };
 
-    /** @brief 방어구 · 세트 · 식사에서 온 스킬 효과입니다(0 = 없음). */
+    /** @brief 방어구 · 세트 · 식사에서 온 스킬 효과의 합입니다(0 = 없음). 칸은 `BeastHuntSkillEffect` 마다 하나다. */
     REFLECT()
     struct BeastHuntEffects
     {
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        float32 _attack{ 0.0f }; ///< 피해 증가 비율
-        PROPERTY( RuntimeState )
-        float32 _guard{ 0.0f }; ///< 받는 피해 감소 비율
-        PROPERTY( RuntimeState )
-        float32 _sharpness{ 0.0f }; ///< 예리도를 안 깎을 비율(0.5 = 두 번에 한 번)
-        PROPERTY( RuntimeState )
-        float32 _trapper{ 0.0f }; ///< 함정 지속 증가 비율
-        PROPERTY( RuntimeState )
-        float32 _health{ 0.0f }; ///< 최대 체력 증가
-        PROPERTY( RuntimeState )
-        int32 _carve{ 0 }; ///< 갈무리 추가 횟수
+        float32 _values[kEnumCount<BeastHuntSkillEffect>]{}; ///< `EnumArray` 는 리플렉션이 맵으로 보아 상태 칸이 되지 못한다 — 배열로 두고 열거자로만 읽고 더한다
+
+        float32 get( BeastHuntSkillEffect effect ) const { return _values[static_cast<size_t>( effect )]; }
+        void    add( BeastHuntSkillEffect effect, float32 value ) { _values[static_cast<size_t>( effect )] += value; }
     };
 
     /** @brief 동행 하나입니다. */
