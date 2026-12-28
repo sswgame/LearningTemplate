@@ -171,7 +171,8 @@ namespace sw
         BakedProbeData<LightProbeGrid> _probeData; ///< 읽은 베이크 데이터와 개정 번호(`getProbeDataRevision`)
         /// @brief 실시간 갱신의 복셀 장면 캐시입니다(`findRealtimeVoxelScene`). 게임 스레드의 수집 경로만 만진다.
         mutable shared_ptr<const SceneVoxelizeInput> _pRealtimeVoxelScene;
-        mutable RealtimeVoxelSceneVersion            _realtimeVoxelVersion; ///< 캐시를 만들 때의 세대 묶음
+        PROPERTY( Transient )
+        mutable RealtimeVoxelSceneVersion _realtimeVoxelVersion; ///< 캐시를 만들 때의 세대 묶음
         PROPERTY( Transient )
         mutable AABB _realtimeVoxelBounds; ///< 캐시를 만들 때의 상자
         PROPERTY( Transient )
