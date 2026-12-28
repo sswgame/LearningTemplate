@@ -142,7 +142,7 @@ namespace sw
         LockedSwapQueue<HashJob*>   _finishedQueue; ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
         vector<unique_ptr<HashJob>> _runningList;   ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
         deque<unique_ptr<HashJob>>  _waitingList;   ///< 돌 자리를 기다리는 일(맡긴 순서)
-        TaskGroupHandle             _stage;         ///< 맡긴 해시 전부 — 종료가 기다린다
+        TaskGroupHandle             _taskGroup;     ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*              _pTaskManager;
         IPasswordHasher*            _pHasher;
         PasswordHashQueueDesc       _settings;

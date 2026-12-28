@@ -162,7 +162,7 @@ namespace sw
         , _bucketMap{}
         , _scratchEvaluates{}
         , _vertexAnimationMap{}
-        , _vertexAnimationStage{}
+        , _vertexAnimationTaskGroup{}
         , _clock{ 0.0 }
         , _frameIndex{ 0 }
         , _evaluatedBucketCount{ 0 }
@@ -410,7 +410,7 @@ namespace sw
         }
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         bake._task                 = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
-        taskManager.addToTaskGroup( _vertexAnimationStage, bake._task, "VertexAnimationBake" );
+        taskManager.addToTaskGroup( _vertexAnimationTaskGroup, bake._task, "VertexAnimationBake" );
         bake._task.submit();
         return nullptr;
     }
@@ -433,7 +433,7 @@ namespace sw
     void AnimationCrowd::waitForVertexAnimations()
     {
         if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _vertexAnimationTaskGroup, "AnimationCrowd::waitForVertexAnimations" );
     }
 
     void AnimationCrowd::clear()

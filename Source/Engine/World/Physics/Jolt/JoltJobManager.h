@@ -88,7 +88,7 @@ namespace sw
         ConcurrentQueue<Job*, kRuntimeQueueCapacity> _queuedJob;
         TaskSubsystem*                               _pTaskManager; ///< 엔진 서비스가 묶여 있지 않으면 nullptr 이다(잡을 그 자리에서 실행한다)
         /** @brief 이 잡 시스템이 낸 엔진 태스크 전부입니다. 소멸이 `waitTaskGroup` 로 기다린다(따로 센 수를 양보하며 돌지 않는다 — 태스크 매니저의 대기 · 진단을 쓴다). */
-        TaskGroupHandle _jobTaskStage;
+        TaskGroupHandle _jobTaskGroup;
         uint32          _maxConcurrency;
     };
 } // namespace sw

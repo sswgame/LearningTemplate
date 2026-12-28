@@ -83,7 +83,7 @@ namespace sw
         Duration                          _saveInterval;
         MonotonicNanoseconds              _lastSave;       ///< 지난 저장(또는 읽기) 시각
         uint64                            _lastSavedBytes; ///< 지난 저장(또는 읽기) 때의 캐시 크기
-        TaskGroupHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
+        TaskGroupHandle                   _saveTaskGroup;  ///< 주기 저장 태스크(닫기 전에 기다린다)
     };
 
     /**

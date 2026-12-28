@@ -1,6 +1,6 @@
 /**
  * @file TaskHandle.h
- * @brief 만든 태스크 · 스테이지를 가리키는 핸들, 태스크 본문 델리게이트, 우선순위 · 실행 스레드 선택을 정의합니다.
+ * @brief 만든 태스크 · 태스크 그룹을 가리키는 핸들, 태스크 본문 델리게이트, 우선순위 · 실행 스레드 선택을 정의합니다.
  */
 #pragma once
 #include "Core/Base/AsyncLoadState.h"
@@ -138,8 +138,8 @@ namespace sw
 
     /**
      * @struct TaskGroupHandle
-     * @brief 여러 태스크를 하나의 논리적 단계(stage)로 묶어 관리하고 동기화하는 스테이지 핸들입니다.
-     * @details 스테이지 안의 모든 태스크가 끝날 때까지 `waitTaskGroup()` 로 블로킹 대기할 수 있습니다. 스테이지는 남은 수만
+     * @brief 여러 태스크를 하나의 그룹으로 묶어 관리하고 동기화하는 핸들입니다.
+     * @details 태스크 그룹 안의 모든 태스크가 끝날 때까지 `waitTaskGroup()` 로 블로킹 대기할 수 있습니다. 태스크 그룹은 남은 수만
      *          세고 태스크를 붙들지 않습니다. `addTask` 는 태스크를 제출하기 전에 부르십시오.
      */
     struct SW_API TaskGroupHandle
@@ -160,8 +160,8 @@ namespace sw
     private:
         /**
          * @brief 노드의 참조 하나를 넘겨받아 핸들을 만듭니다(매니저 전용).
-         * @details `TaskHandle` 처럼 침입형 참조 계수이고 노드는 매니저의 풀에서 옵니다(렌더 그래프는 프레임마다 레벨 수만큼 스테이지를
-         *          만듭니다). 그래서 프레임이 안정된 상태에서는 스테이지를 디스패치해도 힙을 건드리지 않습니다.
+         * @details `TaskHandle` 처럼 침입형 참조 계수이고 노드는 매니저의 풀에서 옵니다(렌더 그래프는 프레임마다 레벨 수만큼 태스크 그룹을
+         *          만듭니다). 그래서 프레임이 안정된 상태에서는 태스크 그룹을 디스패치해도 힙을 건드리지 않습니다.
          */
         explicit TaskGroupHandle( TaskGroup* pNode ) noexcept
             : _pNode{ pNode } {}

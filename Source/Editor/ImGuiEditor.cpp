@@ -745,7 +745,7 @@ namespace sw::editor
         // 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 에디터가 낸 잡만 기다린다. 엔진의 영구 태스크는 끝나지 않는다.
         TaskSubsystem* const pTaskManager = editor::findSubsystem<TaskSubsystem>();
         if ( pTaskManager != nullptr )
-            pTaskManager->waitTaskGroup( _editorScope->get<EditorBackgroundJobSubsystem>().getStage(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
+            pTaskManager->waitTaskGroup( _editorScope->get<EditorBackgroundJobSubsystem>().getTaskGroup(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
         ShutdownPhaseLog::write( "EditorScope", "backgroundWork" );
 
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점

@@ -1457,8 +1457,8 @@ namespace sw
         // 읽는 쪽이 dangling 을 잡는다. 디바이스가 규칙 위반을 감시할 수 있게 알려 준다.
         device.setParallelRecording( true );
 
-        // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 스테이지는 이미 TaskSubsystem 의 것이다.
-        TaskGroupHandle stage = taskManager.createTaskGroup( "RenderGraphLevel" );
+        // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 태스크 그룹은 이미 TaskSubsystem 의 것이다.
+        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphLevel" );
         BLOCK( "Submit pass record tasks" )
         {
             TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
@@ -1467,10 +1467,10 @@ namespace sw
                 TaskHandle handle = taskManager.emplaceTask( "RenderPassRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelPassEntry::record, &entry ) );
                 if ( handle.isValid() )
                 {
-                    // 렌더 스레드는 이 스테이지를 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
+                    // 렌더 스레드는 이 태스크 그룹을 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
                     // 뒤에 줄을 서면 그 줄이 그대로 프레임 지연이다. High 레인은 모든 워커가 자기 덱보다 먼저 본다.
                     handle.setPriority( Priority::High );
-                    stage.addTask( handle );
+                    taskGroup.addTask( handle );
                     batch.submit( handle );
                 }
                 else
@@ -1482,7 +1482,7 @@ namespace sw
             }
         }
 
-        taskManager.joinTaskGroup( stage, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
+        taskManager.joinTaskGroup( taskGroup, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
         device.setParallelRecording( false );
 
         for ( ParallelPassEntry& entry : passEntries )

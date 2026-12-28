@@ -286,9 +286,9 @@ namespace sw
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
 
     private:
-        Scene*                       _pScene;    ///< 하위 레벨을 받은 씬(빌림). 첫 더하기 · 복원이 정하고 `endScene` 이 놓는다
-        GameObjectManager*           _pManager;  ///< 이 서비스의 매니저(빌림)
-        TaskGroupHandle              _readStage; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
+        Scene*                       _pScene;        ///< 하위 레벨을 받은 씬(빌림). 첫 더하기 · 복원이 정하고 `endScene` 이 놓는다
+        GameObjectManager*           _pManager;      ///< 이 서비스의 매니저(빌림)
+        TaskGroupHandle              _readTaskGroup; ///< 이 서비스가 낸 문서 읽기 전부(결정적 실행 · 소멸이 기다린다)
         vector<unique_ptr<SubLevel>> _subLevels;
         vector<HeldSubLevel>         _heldSubLevels;   ///< 내려가 상태만 남은 것(이름마다 하나)
         GameObjectGroupTable<uint64> _objectSubLevels; ///< 앵커 · 멤버 오브젝트 id → 앵커 오브젝트 id(`isSubLevelObject`)

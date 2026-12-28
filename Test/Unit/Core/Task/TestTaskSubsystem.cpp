@@ -1,4 +1,4 @@
-// TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 스테이지 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할 · 초기화 중 다른 스레드의 질의 · future 후속 여럿 · 값 타입 검사(스케줄러가 지킬 약속만 본다).
+// TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 태스크 그룹 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할 · 초기화 중 다른 스레드의 질의 · future 후속 여럿 · 값 타입 검사(스케줄러가 지킬 약속만 본다).
 // 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll( owner )` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
@@ -61,8 +61,8 @@ namespace
         } ) );
     }
 
-    /** @brief 누수 탐침이 한 번에 붙드는 스테이지 수. 풀이 재사용하지 못하게 전부 동시에 쥔다. */
-    constexpr uint32 kLeakProbeStageCount = 32;
+    /** @brief 누수 탐침이 한 번에 붙드는 태스크 그룹 수. 풀이 재사용하지 못하게 전부 동시에 쥔다. */
+    constexpr uint32 kLeakProbeGroupCount = 32;
 
     /** @brief 모두 깨우기 탐침의 워커 수. 워커가 많을수록 다시 잠든 워커를 쫓는 결함이 잘 드러난다. */
     constexpr uint32 kWakeProbeWorkerCount = 12;
@@ -74,20 +74,20 @@ namespace
     constexpr int64 kWakeProbeLimitMilli = 5000;
 
     /**
-     * @brief 매니저를 하나 세워 스테이지를 @p stageCount 개 동시에 쥐었다 놓고 부숩니다.
+     * @brief 매니저를 하나 세워 태스크 그룹을 @p groupCount 개 동시에 쥐었다 놓고 부숩니다.
      * @details 동시에 쥐는 것이 핵심이다 — 하나씩 쥐었다 놓으면 풀이 같은 노드를 돌려써서 한 개만 난다.
      */
-    void runStageLifetimeCycle( uint32 stageCount )
+    void runTaskGroupLifetimeCycle( uint32 groupCount )
     {
         sw::TaskSubsystem manager;
         if ( manager.initialize( kWorkerCount ) == false )
             return;
         {
-            sw::vector<sw::TaskGroupHandle> stages;
-            stages.reserve( stageCount );
-            for ( uint32 index = 0; index < stageCount; ++index )
+            sw::vector<sw::TaskGroupHandle> taskGroups;
+            taskGroups.reserve( groupCount );
+            for ( uint32 index = 0; index < groupCount; ++index )
             {
-                stages.push_back( manager.createTaskGroup() );
+                taskGroups.push_back( manager.createTaskGroup() );
             }
         }
         manager.shutdown();
@@ -212,7 +212,7 @@ namespace
         sw::atomic<uint32> _maxBodyDepth{ 0 };
         sw::atomic<uint32> _ranCount{ 0 };
 
-        /** @brief @p level 의 본문입니다. 다음 고리를 스테이지 하나에 넣고 그 스테이지를 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
+        /** @brief @p level 의 본문입니다. 다음 고리를 태스크 그룹 하나에 넣고 그 태스크 그룹을 기다린다. 기다리는 스레드는 다음 고리를 도와 스택에 쌓는다. */
         void runLevel( uint32 level )
         {
             ++t_nestedWaitBodyDepth;
@@ -224,12 +224,12 @@ namespace
             if ( level + 1 < kDepth )
             {
                 DeepNestedWaitTestState* pProbe = this;
-                sw::TaskGroupHandle  stage  = _pManager->createTaskGroup();
+                sw::TaskGroupHandle  taskGroup  = _pManager->createTaskGroup();
                 sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
                         { pProbe->runLevel( level + 1 ); } ) );
-                stage.addTask( next );
+                taskGroup.addTask( next );
                 next.submit();
-                _pManager->waitTaskGroup( stage );
+                _pManager->waitTaskGroup( taskGroup );
             }
             --t_nestedWaitBodyDepth;
         }
@@ -521,9 +521,9 @@ SW_TEST_CASE( TaskManagerTest, ParallelBlockCoversTheWholeRangeExactlyOnce )
 }
 
 /**
- * @brief 스테이지 대기는 그 스테이지의 일이 모두 끝난 뒤에 돌아온다
+ * @brief 태스크 그룹 대기는 그 태스크 그룹의 일이 모두 끝난 뒤에 돌아온다
  */
-SW_TEST_CASE( TaskManagerTest, WaitStageReturnsOnlyAfterEveryStageTaskIsDone )
+SW_TEST_CASE( TaskManagerTest, WaitTaskGroupReturnsOnlyAfterEveryTaskIsDone )
 {
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
@@ -531,23 +531,23 @@ SW_TEST_CASE( TaskManagerTest, WaitStageReturnsOnlyAfterEveryStageTaskIsDone )
     constexpr int32   kTaskCount = 24;
     sw::atomic<int32> doneCount{ 0 };
 
-    sw::TaskGroupHandle stage = manager.createTaskGroup();
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
     for ( int32 index = 0; index < kTaskCount; ++index )
     {
-        sw::TaskHandle handle = manager.emplaceTask( "StageJob", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&doneCount]()
+        sw::TaskHandle handle = manager.emplaceTask( "GroupJob", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&doneCount]()
         {
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
             doneCount.fetch_add( 1, std::memory_order_release );
         } ) );
-        stage.addTask( handle );
+        taskGroup.addTask( handle );
         handle.submit();
     }
 
-    manager.waitTaskGroup( stage );
+    manager.waitTaskGroup( taskGroup );
 
     // 돌아온 시점에 이미 다 끝나 있어야 한다 — 여기서 더 기다리지 않는다.
     SW_EXPECT_EQUAL( kTaskCount, doneCount.load( std::memory_order_acquire ) );
-    SW_EXPECT_TRUE( manager.isTaskGroupComplete( stage ) );
+    SW_EXPECT_TRUE( manager.isTaskGroupComplete( taskGroup ) );
 
     manager.waitAll( "TaskManagerTest" );
     manager.shutdown();
@@ -565,42 +565,42 @@ SW_TEST_CASE( TaskManagerTest, TooManyWorkersIsRefusedNotCut )
 }
 
 /**
- * @brief 태스크는 스테이지 하나에만 완료를 알린다 — 다른 스테이지에 또 넣으면 거절하고, 두 스테이지가 기다려야 하면 뒤에 도는 빈 태스크를 쓴다
- * @details 예전에는 두 번째 스테이지가 첫 번째를 덮어 첫 스테이지의 남은 수가 영영 줄지 않았다(에디터 백그라운드 잡 — 정지 대기가 끝나지 않았다).
+ * @brief 태스크는 태스크 그룹 하나에만 완료를 알린다 — 다른 태스크 그룹에 또 넣으면 거절하고, 두 태스크 그룹이 기다려야 하면 뒤에 도는 빈 태스크를 쓴다
+ * @details 예전에는 두 번째 태스크 그룹이 첫 번째를 덮어 첫 태스크 그룹의 남은 수가 영영 줄지 않았다(에디터 백그라운드 잡 — 정지 대기가 끝나지 않았다).
  */
-SW_TEST_CASE( TaskManagerTest, TaskReportsToOneStageOnly )
+SW_TEST_CASE( TaskManagerTest, TaskReportsToOneTaskGroupOnly )
 {
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    sw::TaskGroupHandle firstStage  = manager.createTaskGroup();
-    sw::TaskGroupHandle secondStage = manager.createTaskGroup();
-    sw::TaskHandle      job         = manager.emplaceTask( "StageJob", sw::TaskDelegate{} );
-    firstStage.addTask( job );
-    firstStage.addTask( job ); // 같은 스테이지에 두 번 — 남은 수는 하나다
+    sw::TaskGroupHandle firstGroup  = manager.createTaskGroup();
+    sw::TaskGroupHandle secondGroup = manager.createTaskGroup();
+    sw::TaskHandle      job         = manager.emplaceTask( "GroupJob", sw::TaskDelegate{} );
+    firstGroup.addTask( job );
+    firstGroup.addTask( job ); // 같은 태스크 그룹에 두 번 — 남은 수는 하나다
     {
-        SW_EXPECT_LOG( "Task.StageAlreadySet" ); // a task already in a stage must not be moved to another
-        secondStage.addTask( job );
+        SW_EXPECT_LOG( "Task.GroupAlreadySet" ); // a task already in a group must not be moved to another
+        secondGroup.addTask( job );
     }
-    sw::TaskHandle marker = manager.emplaceTask( "StageMarker", sw::TaskDelegate{} );
+    sw::TaskHandle marker = manager.emplaceTask( "GroupMarker", sw::TaskDelegate{} );
     SW_REQUIRE_TRUE( marker.runAfter( job ) );
-    secondStage.addTask( marker );
+    secondGroup.addTask( marker );
     marker.submit();
     job.submit();
 
-    manager.waitTaskGroup( firstStage );
-    manager.waitTaskGroup( secondStage );
-    SW_EXPECT_TRUE( manager.isTaskGroupComplete( firstStage ) );
-    SW_EXPECT_TRUE( manager.isTaskGroupComplete( secondStage ) );
+    manager.waitTaskGroup( firstGroup );
+    manager.waitTaskGroup( secondGroup );
+    SW_EXPECT_TRUE( manager.isTaskGroupComplete( firstGroup ) );
+    SW_EXPECT_TRUE( manager.isTaskGroupComplete( secondGroup ) );
 
     manager.waitAll( "TaskManagerTest" );
     manager.shutdown();
 }
 
 /**
- * @brief 이미 끝난 태스크는 스테이지에 넣지 않는다 — 넣으면 남은 수가 내려가지 않아 그 스테이지 대기가 끝나지 않는다
+ * @brief 이미 끝난 태스크는 태스크 그룹에 넣지 않는다 — 넣으면 남은 수가 내려가지 않아 그 태스크 그룹 대기가 끝나지 않는다
  */
-SW_TEST_CASE( TaskManagerTest, FinishedTaskIsNotAddedToAStage )
+SW_TEST_CASE( TaskManagerTest, FinishedTaskIsNotAddedToATaskGroup )
 {
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
@@ -609,18 +609,18 @@ SW_TEST_CASE( TaskManagerTest, FinishedTaskIsNotAddedToAStage )
     job.submit();
     manager.waitAll( "TaskManagerTest" );
 
-    sw::TaskGroupHandle stage = manager.createTaskGroup();
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
     {
-        SW_EXPECT_LOG( "Task.StageAfterSchedule" );
-        stage.addTask( job );
+        SW_EXPECT_LOG( "Task.GroupAfterSchedule" );
+        taskGroup.addTask( job );
     }
-    SW_EXPECT_EQUAL( 0u, manager.getTaskGroupPendingCount( stage ) );
-    manager.waitTaskGroup( stage, "TaskManagerTest" ); // 넣었다면 여기서 끝나지 않는다
+    SW_EXPECT_EQUAL( 0u, manager.getTaskGroupPendingCount( taskGroup ) );
+    manager.waitTaskGroup( taskGroup, "TaskManagerTest" ); // 넣었다면 여기서 끝나지 않는다
     manager.shutdown();
 }
 
 /**
- * @brief 제출했지만 선행을 기다려 아직 큐에 없는 태스크도 스테이지에 넣지 않고, 두 번째 제출은 선행보다 먼저 돌게 하지 않는다
+ * @brief 제출했지만 선행을 기다려 아직 큐에 없는 태스크도 태스크 그룹에 넣지 않고, 두 번째 제출은 선행보다 먼저 돌게 하지 않는다
  */
 SW_TEST_CASE( TaskManagerTest, SubmittedTaskWaitingOnAPrerequisiteIsNotAddedOrSubmittedAgain )
 {
@@ -636,12 +636,12 @@ SW_TEST_CASE( TaskManagerTest, SubmittedTaskWaitingOnAPrerequisiteIsNotAddedOrSu
     SW_REQUIRE_TRUE( prerequisite.runBefore( follower ) );
     follower.submit(); // 선행이 남아 큐에 들어가지 않는다
 
-    sw::TaskGroupHandle stage = manager.createTaskGroup();
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
     {
-        SW_EXPECT_LOG( "Task.StageAfterSchedule" );
-        stage.addTask( follower );
+        SW_EXPECT_LOG( "Task.GroupAfterSchedule" );
+        taskGroup.addTask( follower );
     }
-    SW_EXPECT_EQUAL( 0u, manager.getTaskGroupPendingCount( stage ) );
+    SW_EXPECT_EQUAL( 0u, manager.getTaskGroupPendingCount( taskGroup ) );
     {
         SW_EXPECT_LOG( "Task.SubmittedTwice" );
         follower.submit(); // 풀었다면 선행 몫까지 내려 지금 돈다
@@ -676,25 +676,25 @@ SW_TEST_CASE( TaskManagerTest, WhenAnyOnAStoppedManagerReturnsAnEmptyHandle )
 }
 
 /**
- * @brief 워커가 태스크 안에서 waitTaskGroup( owner ) 로 잠든 뒤 밖에서 그 스테이지의 일을 넣으면 워커가 곧 깨어 그 일을 돕는다
+ * @brief 워커가 태스크 안에서 waitTaskGroup( owner ) 로 잠든 뒤 밖에서 그 태스크 그룹의 일을 넣으면 워커가 곧 깨어 그 일을 돕는다
  * @details 브로드캐스트로 잠든 워커는 유휴 비트를 올리지 않아, 워커 하나 구성에서 넣은 일이 진단 간격(10 초)이 지나야 돌았다. 메인은 매니저 대기를 쓰지 않는다(쓰면 메인이 그 일을 돕는다).
  *          워커가 잠들기 전에 일이 들어가면 결함을 놓칠 수는 있어도 옳은 구현이 지지는 않는다.
  */
-SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
+SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnATaskGroupWakesForJobSubmittedLater )
 {
     constexpr sw::Duration kFinish = sw::Duration::fromSeconds( 5 ); // 진단 간격(10 초)보다 짧다
     sw::TaskSubsystem      manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
-    sw::TaskGroupHandle stage = manager.createTaskGroup();
-    sw::TaskHandle      inner = manager.emplaceTask( "StageInner", sw::TaskDelegate{} );
-    stage.addTask( inner );
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
+    sw::TaskHandle      inner = manager.emplaceTask( "GroupInner", sw::TaskDelegate{} );
+    taskGroup.addTask( inner );
     sw::atomic<bool> bWaiting{ false };
     sw::atomic<bool> bOuterDone{ false };
-    sw::TaskHandle   outer = manager.emplaceTask( "StageOuter", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+    sw::TaskHandle   outer = manager.emplaceTask( "GroupOuter", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
       {
         bWaiting.store( true );
-        manager.waitTaskGroup( stage, "TaskManagerTest" );
+        manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
         bOuterDone.store( true );
     } ) );
     outer.submit();
@@ -817,7 +817,7 @@ SW_TEST_CASE( TaskManagerTest, WhenAllRunsOnceAfterEveryDependency )
 }
 
 /**
- * @brief 태스크 안에서 다른 스테이지를 기다려도 멈추지 않는다
+ * @brief 태스크 안에서 다른 태스크 그룹을 기다려도 멈추지 않는다
  * @details 워커가 대기에 들어가면 그 워커가 처리했어야 할 작업이 갈 곳을 잃는다 — 그래서
  *          `waitTaskGroup` 는 자면서 기다리지 않고 다른 일을 도와 실행한다(work helping).
  *          그 장치가 빠지면 워커 수보다 깊게 중첩되는 순간 전부 서로를 기다린다.
@@ -830,28 +830,28 @@ SW_TEST_CASE( TaskManagerTest, NestedWaitInsideATaskDoesNotStall )
     constexpr int32   kOuterCount = 4;
     sw::atomic<int32> innerDoneCount{ 0 };
 
-    sw::TaskGroupHandle outerStage = manager.createTaskGroup();
+    sw::TaskGroupHandle outerGroup = manager.createTaskGroup();
     for ( int32 outerIndex = 0; outerIndex < kOuterCount; ++outerIndex )
     {
         sw::TaskHandle outer = manager.emplaceTask( "Outer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &innerDoneCount]()
         {
-            sw::TaskGroupHandle innerStage = manager.createTaskGroup();
+            sw::TaskGroupHandle innerGroup = manager.createTaskGroup();
             for ( int32 innerIndex = 0; innerIndex < 3; ++innerIndex )
             {
                 sw::TaskHandle inner = manager.emplaceTask( "Inner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&innerDoneCount]()
                 {
                     innerDoneCount.fetch_add( 1, std::memory_order_release );
                 } ) );
-                innerStage.addTask( inner );
+                innerGroup.addTask( inner );
                 inner.submit();
             }
-            manager.waitTaskGroup( innerStage );
+            manager.waitTaskGroup( innerGroup );
         } ) );
-        outerStage.addTask( outer );
+        outerGroup.addTask( outer );
         outer.submit();
     }
 
-    manager.waitTaskGroup( outerStage );
+    manager.waitTaskGroup( outerGroup );
     SW_EXPECT_EQUAL( kOuterCount * 3, innerDoneCount.load( std::memory_order_acquire ) );
 
     manager.waitAll( "TaskManagerTest" );
@@ -901,40 +901,40 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
 }
 
 /**
- * @brief 부서진 매니저는 자기 스테이지 노드를 돌려놓는다
- * @details 풀 소멸자가 스테이지를 지워야 한다. 스테이지는 재사용되므로 돌고 있는 동안에는 새지 않고, 새는 것은
+ * @brief 부서진 매니저는 자기 태스크 그룹 노드를 돌려놓는다
+ * @details 풀 소멸자가 태스크 그룹을 지워야 한다. 태스크 그룹은 재사용되므로 돌고 있는 동안에는 새지 않고, 새는 것은
  *          프로세스가 끝날 때다 — 그래서 빠뜨려도 윈도우에서는 아무 테스트도 지지 않고 리눅스 CI 의 LeakSanitizer 만
  *          보고한다(`TaskGroup` + 태스크 목록 + 조건변수의 뮤텍스).
  *
- *          여기서는 살아 있는 할당 수로 같은 것을 본다: 매니저를 세워 스테이지를 여럿 동시에 쥐었다 부수는
+ *          여기서는 살아 있는 할당 수로 같은 것을 본다: 매니저를 세워 태스크 그룹을 여럿 동시에 쥐었다 부수는
  *          한 바퀴를 돌고, 그 전후의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 첫 바퀴는 워밍업이다 —
  *          로거·스레드 런타임이 한 번만 잡는 것들을 측정하지 않기 위해서다.
  */
-SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsStageNodes )
+SW_TEST_CASE( TaskManagerTest, DestroyedManagerReturnsItsTaskGroupNodes )
 {
     sw::MemoryProfiler* pMemory = sw::test::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
 
-    runStageLifetimeCycle( kLeakProbeStageCount ); // 워밍업
+    runTaskGroupLifetimeCycle( kLeakProbeGroupCount ); // 워밍업
 
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true );
     const uint64 before = pMemory->getLiveAllocationCount();
-    runStageLifetimeCycle( kLeakProbeStageCount );
+    runTaskGroupLifetimeCycle( kLeakProbeGroupCount );
     const uint64 after = pMemory->getLiveAllocationCount();
     pMemory->setTrackingEnabled( bWasTracking );
 
-    // 스테이지 하나가 새면 그 안의 목록·뮤텍스까지 따라 남으므로 새면 스테이지 수보다 크게 벌어진다.
-    // 임계값을 스테이지 수로 둔 것은 로거가 아직 안 비운 메시지 같은 잡음을 결함으로 읽지 않기 위해서다.
+    // 태스크 그룹 하나가 새면 그 안의 목록·뮤텍스까지 따라 남으므로 새면 태스크 그룹 수보다 크게 벌어진다.
+    // 임계값을 태스크 그룹 수로 둔 것은 로거가 아직 안 비운 메시지 같은 잡음을 결함으로 읽지 않기 위해서다.
     const uint64                                     leaked = after > before ? after - before : 0;
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
-    textBuilder.appendFormat( "%# live allocations remain after the manager is destroyed - %# stages were not returned", leaked, kLeakProbeStageCount );
-    SW_EXPECT_TRUE_MSG( leaked < kLeakProbeStageCount,
+    textBuilder.appendFormat( "%# live allocations remain after the manager is destroyed - %# taskGroups were not returned", leaked, kLeakProbeGroupCount );
+    SW_EXPECT_TRUE_MSG( leaked < kLeakProbeGroupCount,
                         textBuilder.toString() );
 }
 
 /**
- * @brief 매니저보다 오래 산 태스크 · 스테이지 핸들은 그 뒤에도 노드를 읽고 놓을 수 있고, 마지막 핸들이 풀을 돌려놓는다
+ * @brief 매니저보다 오래 산 태스크 · 태스크 그룹 핸들은 그 뒤에도 노드를 읽고 놓을 수 있고, 마지막 핸들이 풀을 돌려놓는다
  * @details 핸들의 노드는 매니저의 풀에 있다. 풀이 매니저와 함께 사라지면 뒤늦게 놓이는 핸들이 해제된 메모리의 참조 수를 내린다
  *          (핸들을 든 씬이 매니저보다 늦게 내려가는 순서). 그래서 풀은 핸들이 남아 있는 동안 살고, 마지막 핸들이 놓일 때 사라져야 한다 —
  *          매니저가 사라질 때 풀이 사라지면 "핸들을 놓을 때 줄어드는 할당" 이 0 이다.
@@ -947,16 +947,16 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
     pMemory->setTrackingEnabled( true );
 
     sw::TaskHandle      task;
-    sw::TaskGroupHandle stage;
+    sw::TaskGroupHandle taskGroup;
     {
         sw::TaskSubsystem manager;
         SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
         task = manager.emplaceTask( "OutlivesManager", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
         task.setPriority( sw::Priority::High );
-        stage = manager.createTaskGroup();
-        stage.addTask( task );
+        taskGroup = manager.createTaskGroup();
+        taskGroup.addTask( task );
         task.submit();
-        manager.waitTaskGroup( stage );
+        manager.waitTaskGroup( taskGroup );
         manager.waitAll( "TaskManagerTest" );
         SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     }
@@ -965,11 +965,11 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
     SW_EXPECT_TRUE_MSG( task.getPriority() == sw::Priority::High, "매니저가 사라진 뒤 핸들의 노드를 읽을 수 없습니다" );
     const uint64 heldCount     = pMemory->getLiveAllocationCount();
     task                       = sw::TaskHandle{};
-    stage                      = sw::TaskGroupHandle{};
+    taskGroup                      = sw::TaskGroupHandle{};
     const uint64 releasedCount = pMemory->getLiveAllocationCount();
     pMemory->setTrackingEnabled( bWasTracking );
 
-    // 풀 하나 · 태스크 슬랩 하나 · 스테이지 하나가 마지막 핸들과 함께 돌아가야 한다.
+    // 풀 하나 · 태스크 슬랩 하나 · 태스크 그룹 하나가 마지막 핸들과 함께 돌아가야 한다.
     const uint64                                     returnedCount = heldCount > releasedCount ? heldCount - releasedCount : 0;
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "only %# allocations were returned with the last handle - the pool went away with the manager", returnedCount );
@@ -978,9 +978,9 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
 }
 
 /**
- * @brief 스테이지를 기다리다 잠든 메인 스레드는 메인 전용 작업이 생기면 깨어난다
- * @details 메인은 자기 워드 하나에 잠든다. 그 스테이지의 워커 태스크가 뒤늦게 `MainThread` 친화도 태스크를 같은
- *          스테이지에 넣으면, 그 작업은 메인만 돌릴 수 있으므로 메인을 깨우지 않으면 둘 다 영원히 기다린다.
+ * @brief 태스크 그룹을 기다리다 잠든 메인 스레드는 메인 전용 작업이 생기면 깨어난다
+ * @details 메인은 자기 워드 하나에 잠든다. 그 태스크 그룹의 워커 태스크가 뒤늦게 `MainThread` 친화도 태스크를 같은
+ *          태스크 그룹에 넣으면, 그 작업은 메인만 돌릴 수 있으므로 메인을 깨우지 않으면 둘 다 영원히 기다린다.
  *          조건 변수 하나에 `notify_one` 을 쓰면 엉뚱한 스레드가 깨어 멈춘다 — 그래서 메인이 잠들기 전에
  *          자기 슬롯을 적어 두고 메인 작업을 넣는 쪽이 그 슬롯을 깨운다. 그 길이 끊기면 이 케이스는 CTest 타임아웃으로 진다.
  */
@@ -991,17 +991,17 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
 
     sw::atomic<bool>    bMainTaskRan{ false };
     sw::atomic<bool>    bMainTaskRanOnMain{ false };
-    sw::TaskGroupHandle stage = manager.createTaskGroup( "ParkedMainStage" ); // 이름이 있어야 대기 구간 훅이 불린다
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup( "ParkedMainGroup" ); // 이름이 있어야 대기 구간 훅이 불린다
 
     s_startedZoneTypeMask.store( 0, std::memory_order_relaxed );
     const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
-    sw::TaskHandle worker = manager.emplaceTask( "LateMainSpawner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &stage, &bMainTaskRan, &bMainTaskRanOnMain]()
+    sw::TaskHandle worker = manager.emplaceTask( "LateMainSpawner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &taskGroup, &bMainTaskRan, &bMainTaskRanOnMain]()
     {
-        // 메인이 스테이지 대기에 들어간 뒤에(사건 — 대기 구간 훅) 메인 작업을 만든다. 예전에는 20 ms 를 자며 메인이 이미 기다린다고 가정해, 부하에서 메인이
+        // 메인이 태스크 그룹 대기에 들어간 뒤에(사건 — 대기 구간 훅) 메인 작업을 만든다. 예전에는 20 ms 를 자며 메인이 이미 기다린다고 가정해, 부하에서 메인이
         // 늦으면 대기 전에 넣은 쉬운 길만 돌았다. 대기에 든 뒤 스핀(수 us)을 지나 잠들었는지는 사건으로 볼 수 없어 짧은 잠을 더한다 — 옳은 구현은 잠의 길이와
         // 무관하게 통과하고, 잠은 잠든 길을 덮을 확률만 높인다.
-        waitUntilZoneStarted( sw::TaskProfileZoneType::WaitStage );
+        waitUntilZoneStarted( sw::TaskProfileZoneType::WaitTaskGroup );
         sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 5 ) );
         sw::TaskHandle mainTask = manager.emplaceTask( "LateMain",
                                                        SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bMainTaskRan, &bMainTaskRanOnMain]()
@@ -1010,15 +1010,15 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
             bMainTaskRan.store( true, std::memory_order_release );
         } ),
                                                        sw::TaskThreadAffinity::MainThread );
-        stage.addTask( mainTask );
+        taskGroup.addTask( mainTask );
         mainTask.submit();
     } ) );
-    stage.addTask( worker );
+    taskGroup.addTask( worker );
     worker.submit();
 
-    manager.waitTaskGroup( stage );
+    manager.waitTaskGroup( taskGroup );
 
-    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileZoneType::WaitStage ) );
+    SW_EXPECT_TRUE( isZoneStarted( sw::TaskProfileZoneType::WaitTaskGroup ) );
     SW_EXPECT_TRUE( bMainTaskRan.load( std::memory_order_acquire ) );
     SW_EXPECT_TRUE( bMainTaskRanOnMain.load( std::memory_order_acquire ) );
 
@@ -1134,10 +1134,10 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
 
 /**
  * @brief 워커가 모두 바쁠 때 joinTaskGroup 는 Low 일을 집지 않는다
- * @details 하나뿐인 워커는 스테이지 태스크에 묶여 있어 Low 일을 돌릴 수 있는 스레드는 합류 중인 메인뿐이다. 태스크는 메인이 합류에 든 뒤에도 잠깐 머문다.
- *          변이: joinTaskGroup 가 Low 를 도우면 메인이 첫 걸음에 Low 를 돌린다. 스테이지 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.
+ * @details 하나뿐인 워커는 태스크 그룹 태스크에 묶여 있어 Low 일을 돌릴 수 있는 스레드는 합류 중인 메인뿐이다. 태스크는 메인이 합류에 든 뒤에도 잠깐 머문다.
+ *          변이: joinTaskGroup 가 Low 를 도우면 메인이 첫 걸음에 Low 를 돌린다. 태스크 그룹 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.
  */
-SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
+SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
 {
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
@@ -1147,7 +1147,7 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
     sw::atomic<uint32> lowOnMainCount{ 0 };
     sw::atomic<uint32> lowRunCount{ 0 };
 
-    sw::TaskGroupHandle stage   = manager.createTaskGroup();
+    sw::TaskGroupHandle taskGroup   = manager.createTaskGroup();
     sw::TaskHandle      blocker = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
          {
         bBlockerStarted.store( true );
@@ -1156,7 +1156,7 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
              { return bJoining.load(); } ) )
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 20 ) );
     } ) );
-    stage.addTask( blocker );
+    taskGroup.addTask( blocker );
     blocker.submit();
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlockerStarted]()
     { return bBlockerStarted.load(); } ) );
@@ -1171,7 +1171,7 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
     low.submit();
 
     bJoining.store( true );
-    manager.joinTaskGroup( stage, "TaskManagerTest" );
+    manager.joinTaskGroup( taskGroup, "TaskManagerTest" );
     // waitAll 은 Low 를 돕는다 — 그 전에 읽는다. 합류가 끝난 뒤 워커가 Low 를 돌리는 것은 정상이다.
     SW_EXPECT_EQUAL( 0u, lowOnMainCount.load() );
 
@@ -1183,7 +1183,7 @@ SW_TEST_CASE( TaskManagerTest, JoinStageLeavesLowTasksWhenWorkersAreBusy )
 /**
  * @brief 메인 친화도의 병렬 부모는 청크가 워커에서 다 돈 뒤 메인에서만 완료된다
  * @details 청크는 워커가 돌고(티켓), 부모 노드만 `MainThread` 다. 부모는 그룹이 끝나야 준비되고, 준비돼도 워커가
- *          집어가면 안 된다 — `dispatchMainThreadTasks` 를 부르기 전에는 스테이지가 끝나지 않아야 한다.
+ *          집어가면 안 된다 — `dispatchMainThreadTasks` 를 부르기 전에는 태스크 그룹이 끝나지 않아야 한다.
  */
 SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly )
 {
@@ -1194,17 +1194,17 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
     sw::vector<sw::atomic<int32>> hits( kCount );
     sw::atomic<int32>*            pHit = hits.data();
 
-    sw::TaskGroupHandle stage  = manager.createTaskGroup();
+    sw::TaskGroupHandle taskGroup  = manager.createTaskGroup();
     sw::TaskHandle      handle = manager.emplaceParallel( "MainParentGroup", kCount,
                                                           SW_DELEGATE_LAMBDA( sw::ParallelTaskDelegate, [pHit]( uint32 index )
          {
         pHit[index].fetch_add( 1, std::memory_order_relaxed );
     } ),
                                                           sw::TaskThreadAffinity::MainThread );
-    stage.addTask( handle );
+    taskGroup.addTask( handle );
     handle.submit();
 
-    // 청크는 워커가 끝내지만 부모는 메인 큐에서 기다린다 — 여기서 스테이지가 끝나 있으면 워커가 부모를 집어간 것이다.
+    // 청크는 워커가 끝내지만 부모는 메인 큐에서 기다린다 — 여기서 태스크 그룹이 끝나 있으면 워커가 부모를 집어간 것이다.
     SW_EXPECT_TRUE( sw::test::waitUntil( [pHit]()
     {
         for ( uint32 index = 0; index < kCount; ++index )
@@ -1215,12 +1215,12 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
         return true;
     }, kWaitTimeout ) );
     sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 5 ) );
-    SW_EXPECT_FALSE( manager.isTaskGroupComplete( stage ) );
+    SW_EXPECT_FALSE( manager.isTaskGroupComplete( taskGroup ) );
 
     manager.dispatchMainThreadTasks();
-    SW_EXPECT_TRUE( manager.isTaskGroupComplete( stage ) );
+    SW_EXPECT_TRUE( manager.isTaskGroupComplete( taskGroup ) );
 
-    manager.waitTaskGroup( stage );
+    manager.waitTaskGroup( taskGroup );
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     manager.shutdown();
@@ -2708,12 +2708,12 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     DeepNestedWaitTestState  testState;
     DeepNestedWaitTestState* pProbe   = &testState;
     testState._pManager               = &manager;
-    sw::TaskGroupHandle rootStage = manager.createTaskGroup();
+    sw::TaskGroupHandle rootGroup = manager.createTaskGroup();
     sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
               { pProbe->runLevel( 0 ); } ) );
-    rootStage.addTask( root );
+    rootGroup.addTask( root );
     root.submit();
-    manager.waitTaskGroup( rootStage );
+    manager.waitTaskGroup( rootGroup );
 
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, testState._ranCount.load() );

@@ -33,7 +33,7 @@ namespace sw
 {
     enum class MemoryTag : uint8; // 할당 태그(Core/Memory/MemoryTag.h) — 이 층 위라 이름만 안다. 읽고 거는 것은 thread.cpp 다
 
-    // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지).
+    // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 태스크 그룹).
     class TaskSubsystem;        // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
     class AsyncLogBackend;      // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
     class StandardInputReader;  // 표준 입력의 막히는 읽기
@@ -205,7 +205,7 @@ namespace sw
     /**
      * @struct ThreadUtil
      * @brief 지금 스레드를 재우거나 양보하고 그 식별자를 줍니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
-     * @details 기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 스테이지)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
+     * @details 기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 그룹)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
      */
     struct ThreadUtil
     {

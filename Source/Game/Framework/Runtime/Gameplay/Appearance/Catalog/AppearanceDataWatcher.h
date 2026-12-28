@@ -52,10 +52,10 @@ namespace sw
         void startRead();
 
     private:
-        Subscription           _watch;        ///< 콘텐츠 폴더 감시 구독(창구가 없으면 비었다)
-        string                 _folder;       ///< 다시 읽을 에셋 경로
-        shared_ptr<FolderRead> _pRead;        ///< 도는 읽기(없으면 비었다)
-        TaskGroupHandle        _readStage;    ///< 낸 읽기 잡 — 종료가 기다린다
-        uint8                  _bChanged : 1; ///< 지난 읽기 시작 뒤로 .xml 이 바뀌었다
+        Subscription           _watch;         ///< 콘텐츠 폴더 감시 구독(창구가 없으면 비었다)
+        string                 _folder;        ///< 다시 읽을 에셋 경로
+        shared_ptr<FolderRead> _pRead;         ///< 도는 읽기(없으면 비었다)
+        TaskGroupHandle        _readTaskGroup; ///< 낸 읽기 잡 — 종료가 기다린다
+        uint8                  _bChanged : 1;  ///< 지난 읽기 시작 뒤로 .xml 이 바뀌었다
     };
 } // namespace sw

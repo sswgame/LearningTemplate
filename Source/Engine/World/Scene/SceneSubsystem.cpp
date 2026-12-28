@@ -125,7 +125,7 @@ namespace sw
         , _queuedPromise{}
         , _bLoadInFlight{ false }
         , _loadHandle{}
-        , _loadStage{}
+        , _loadTaskGroup{}
         , _saveBlockReason{}
         , _onGameObjectsInvalidated{}
         , _onSceneLoadRequested{}
@@ -428,7 +428,7 @@ namespace sw
             SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubsystem::loadSceneAsyncJob ),
             TaskArgs::make( loadState, string( path ), _asyncLoad->_stop.getToken() ) );
 
-        _services._pTaskManager->addToTaskGroup( _loadStage, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
+        _services._pTaskManager->addToTaskGroup( _loadTaskGroup, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
         _loadHandle.submit();
         if ( _loadHandle.isValid() == false )
         {
@@ -652,7 +652,7 @@ namespace sw
         // 로드 잡은 워커에서 파싱 · 인스턴스화만 하고 게임 스레드 일을 기다리지 않는다. 그래도 멈춤이 매달림으로 숨지 않게 시간으로 끊고 알린다.
         // 기다리는 동안 다른 일을 돕는다(양보 루프가 아니다). 로드를 두고 이어 가지 않는다 — 타입 표가 바뀌는 동안 로드가 옛 타입으로 짓는다.
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadStage, "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
+            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
     }
 
     void SceneSubsystem::requestAsyncLoadStop()
@@ -673,7 +673,7 @@ namespace sw
         _asyncLoad->_stop.requestStop();
         _asyncLoad->_bAccepting.store( false, std::memory_order_release );
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadStage, "SceneSubsystem::suspendPendingLoad" );
+            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::suspendPendingLoad" );
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex };
             _asyncLoad->_scene.reset(); // 내릴 모듈의 컴포넌트로 지은 씬이다 — 코드가 있는 지금 없앤다
@@ -702,7 +702,7 @@ namespace sw
         // 이 매니저가 띄운 로드(`dispatchLoad`)만 기다린다. 엔진 전체를 기다리면 영구 태스크(오디오 등)가 취소를 막는다. 로드 잡은 `_bAccepting` 이 꺼진 것을
         // 보면 씬을 스스로 내리고 돌아와 약속을 건드리지 않는다 — 약속은 아래에서 한 번만 채운다(이중 해제 없음).
         if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadStage, "SceneSubsystem::cancelPendingAsyncLoads" );
+            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::cancelPendingAsyncLoads" );
 
         _bLoadInFlight.store( false, std::memory_order_release );
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다

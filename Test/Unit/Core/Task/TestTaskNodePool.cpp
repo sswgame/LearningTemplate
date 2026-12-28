@@ -1,4 +1,4 @@
-// TaskNodePoolTest — 노드 풀의 재사용과 수명: 슬랩 경계, 돌려줄 때의 비우기(후속 참조 · 호출 대상), 스테이지 재사용과 강제 정리, 매니저가 먼저 사라질 때의 소유 넘김(다른 스레드가 놓는 도중 포함),병렬 그룹의 힙 폴백 경로, 미완료 태스크 진단.
+// TaskNodePoolTest — 노드 풀의 재사용과 수명: 슬랩 경계, 돌려줄 때의 비우기(후속 참조 · 호출 대상), 태스크 그룹 재사용과 강제 정리, 매니저가 먼저 사라질 때의 소유 넘김(다른 스레드가 놓는 도중 포함),병렬 그룹의 힙 폴백 경로, 미완료 태스크 진단.
 // 풀의 주인 매니저는 nullptr 로 둔다 - 노드는 그때 매니저 없이 곧바로 풀로 돌아간다(`TaskNode::release`). 풀은 큐와 그룹 저장소를 품어 크므로 힙에 둔다.
 #include "pch.h"
 
@@ -24,11 +24,11 @@ namespace
         static constexpr uint32 kSlabSize = 64; ///< 풀의 슬랩 크기(`TaskNodePool::kSlabSize`, 비공개)
 
         /** @brief 제출된(`_bScheduled`) 이름 있는 노드를 꺼냅니다. */
-        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, TaskGroup* pStage = nullptr )
+        static TaskNode* allocateSubmitted( TaskNodePool& pool, string_view name, TaskGroup* pTaskGroup = nullptr )
         {
             TaskNode* pNode = pool.allocate();
             pNode->_name.assign( name );
-            pNode->_pParentStage = pStage;
+            pNode->_pParentTaskGroup = pTaskGroup;
             pNode->_bScheduled.store( true, std::memory_order_release );
             return pNode;
         }
@@ -207,47 +207,47 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateReleasesParentReference )
 }
 
 /**
- * @brief [TaskNodePoolTest] 마지막 참조가 놓인 스테이지를 다음 할당이 다시 내주고, 조인 수와 참조를 처음 상태로 되돌린다
+ * @brief [TaskNodePoolTest] 마지막 참조가 놓인 태스크 그룹을 다음 할당이 다시 내주고, 조인 수와 참조를 처음 상태로 되돌린다
  */
-SW_TEST_CASE( TaskNodePoolTest, StageIsReusedWithFreshState )
+SW_TEST_CASE( TaskNodePoolTest, TaskGroupIsReusedWithFreshState )
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    TaskGroup*               pStage = pool.allocateStage();
-    SW_REQUIRE_NOT_NULL( pStage );
-    SW_EXPECT_TRUE( pStage->_pPool == &pool );
-    SW_EXPECT_EQUAL( 1, pStage->_refCount.load() );
-    (void)pStage->_join.addPending( 3 );
+    TaskGroup*               pTaskGroup = pool.allocateTaskGroup();
+    SW_REQUIRE_NOT_NULL( pTaskGroup );
+    SW_EXPECT_TRUE( pTaskGroup->_pPool == &pool );
+    SW_EXPECT_EQUAL( 1, pTaskGroup->_refCount.load() );
+    (void)pTaskGroup->_join.addPending( 3 );
 
-    TaskGroup* pOther = pool.allocateStage();
-    SW_EXPECT_TRUE( pOther != pStage );
+    TaskGroup* pOther = pool.allocateTaskGroup();
+    SW_EXPECT_TRUE( pOther != pTaskGroup );
     pOther->release();
 
-    pStage->release();
-    SW_EXPECT_EQUAL( 0, pStage->_refCount.load() );
-    TaskGroup* pReused = pool.allocateStage();
-    SW_EXPECT_TRUE( pReused == pStage ); // 자유 목록은 나중에 돌아온 것부터 내준다
+    pTaskGroup->release();
+    SW_EXPECT_EQUAL( 0, pTaskGroup->_refCount.load() );
+    TaskGroup* pReused = pool.allocateTaskGroup();
+    SW_EXPECT_TRUE( pReused == pTaskGroup ); // 자유 목록은 나중에 돌아온 것부터 내준다
     SW_EXPECT_EQUAL( 0u, pReused->_join.getPending() );
     SW_EXPECT_EQUAL( 1, pReused->_refCount.load() );
     pReused->release();
 }
 
 /**
- * @brief [TaskNodePoolTest] 강제 정리는 남은 태스크가 있는 스테이지의 자기 참조만 놓는다 - 핸들의 참조는 그대로이고, 남은 것 없는 스테이지는 건드리지 않는다
+ * @brief [TaskNodePoolTest] 강제 정리는 남은 태스크가 있는 태스크 그룹의 자기 참조만 놓는다 - 핸들의 참조는 그대로이고, 남은 것 없는 태스크 그룹은 건드리지 않는다
  */
-SW_TEST_CASE( TaskNodePoolTest, ResetAllStagesReleasesOnlyPendingSelfReference )
+SW_TEST_CASE( TaskNodePoolTest, ResetAllTaskGroupsReleasesOnlyPendingSelfReference )
 {
     unique_ptr<TaskNodePool> pPool    = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool     = *pPool;
-    TaskGroup*               pPending = pool.allocateStage();
-    TaskGroup*               pIdle    = pool.allocateStage();
-    pPending->retain(); // 남은 태스크가 있는 동안 스테이지가 스스로 잡는 참조
+    TaskGroup*               pPending = pool.allocateTaskGroup();
+    TaskGroup*               pIdle    = pool.allocateTaskGroup();
+    pPending->retain(); // 남은 태스크가 있는 동안 태스크 그룹이 스스로 잡는 참조
     (void)pPending->_join.addPending( 2 );
 
-    pool.resetAllStages();
+    pool.resetAllTaskGroups();
 
     SW_EXPECT_EQUAL( 0u, pPending->_join.getPending() );
-    SW_EXPECT_EQUAL( 1, pPending->_refCount.load() ); // 핸들 몫이 남는다 - 0 으로 덮으면 핸들이 나중에 재사용된 스테이지의 수를 내린다
+    SW_EXPECT_EQUAL( 1, pPending->_refCount.load() ); // 핸들 몫이 남는다 - 0 으로 덮으면 핸들이 나중에 재사용된 태스크 그룹의 수를 내린다
     SW_EXPECT_EQUAL( 1, pIdle->_refCount.load() );
 
     pPending->release();
@@ -255,19 +255,19 @@ SW_TEST_CASE( TaskNodePoolTest, ResetAllStagesReleasesOnlyPendingSelfReference )
 }
 
 /**
- * @brief [TaskNodePoolTest] 남은 참조가 없으면 `detachOwner` 가 true 다 - 돌아온 노드와 스테이지는 세지 않으며 소유자가 지운다
+ * @brief [TaskNodePoolTest] 남은 참조가 없으면 `detachOwner` 가 true 다 - 돌아온 노드와 태스크 그룹은 세지 않으며 소유자가 지운다
  */
 SW_TEST_CASE( TaskNodePoolTest, DetachWithNoReferencesLeavesPoolToOwner )
 {
     unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
     pPool->allocate()->release();
-    pPool->allocateStage()->release();
+    pPool->allocateTaskGroup()->release();
     SW_EXPECT_TRUE( pPool->detachOwner() );
     SW_EXPECT_NULL( pPool->getOwner() );
 }
 
 /**
- * @brief [TaskNodePoolTest] 참조가 남은 채 떼면 풀이 마지막 참조까지 산다 - 노드 · 스테이지가 돌아올 때마다 수를 내리고, 마지막이 풀을 지운다
+ * @brief [TaskNodePoolTest] 참조가 남은 채 떼면 풀이 마지막 참조까지 산다 - 노드 · 태스크 그룹이 돌아올 때마다 수를 내리고, 마지막이 풀을 지운다
  * @details 풀의 소멸 자체는 메모리 추적기와 새니타이저가 본다(마지막 뒤에는 풀을 만질 수 없다).
  */
 SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
@@ -275,7 +275,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     unique_ptr<TaskNodePool> pPool      = make_unique<TaskNodePool>( nullptr );
     TaskNode*                pNode      = pPool->allocate();
     TaskNode*                pSuccessor = pPool->allocate();
-    TaskGroup*               pStage     = pPool->allocateStage();
+    TaskGroup*               pTaskGroup     = pPool->allocateTaskGroup();
     pPool->allocate()->release(); // 돌아온 노드는 세지 않는다
 
     pSuccessor->retain();
@@ -286,7 +286,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWithReferencesHandsPoolToLastReference )
     TaskNodePool* const pOrphan = pPool.release(); // 소유가 핸들에 넘어갔다(`~TaskSubsystem` 와 같다)
     SW_EXPECT_NULL( pOrphan->getOwner() );
 
-    pStage->release();
+    pTaskGroup->release();
     SW_EXPECT_NULL( pOrphan->getOwner() ); // 노드 둘이 남아 풀이 살아 있다
     pNode->release();                      // 후속까지 함께 돌아와 수가 0 이 되고, 앞 노드의 몫이 끝난 뒤에 풀이 지워진다
 }
@@ -387,14 +387,14 @@ SW_TEST_CASE( TaskNodePoolTest, GroupsOverflowToHeapAndReturn )
 }
 
 /**
- * @brief [TaskNodePoolTest] 진단은 제출됐고 본문이 안 끝난 이름 있는 노드만 잡고, 스테이지를 주면 그 스테이지 안에서만 찾으며, 참조 수를 그대로 둔다
+ * @brief [TaskNodePoolTest] 진단은 제출됐고 본문이 안 끝난 이름 있는 노드만 잡고, 태스크 그룹을 주면 그 태스크 그룹 안에서만 찾으며, 참조 수를 그대로 둔다
  */
 SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNodes )
 {
     unique_ptr<TaskNodePool> pPool  = make_unique<TaskNodePool>( nullptr );
     TaskNodePool&            pool   = *pPool;
-    TaskGroup*               pStage = pool.allocateStage();
-    TaskGroup*               pOther = pool.allocateStage();
+    TaskGroup*               pTaskGroup = pool.allocateTaskGroup();
+    TaskGroup*               pOther = pool.allocateTaskGroup();
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() ); // 노드가 없다
 
     TaskNode* pNotSubmitted = pool.allocate();
@@ -405,19 +405,19 @@ SW_TEST_CASE( TaskNodePoolTest, DescribeFirstUnfinishedFindsOnlySubmittedNamedNo
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() );
     SW_EXPECT_EQUAL( 1, pUnnamed->_refCount.load() ); // 잡았다가 거른 노드의 참조를 놓았다
 
-    TaskNode* pInStage = TaskNodePoolTestUtil::allocateSubmitted( pool, "inStage", pStage );
-    SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ) == "inStage" );
-    SW_EXPECT_TRUE( pool.describeFirstUnfinished( pStage ) == "inStage" );
+    TaskNode* pInGroup = TaskNodePoolTestUtil::allocateSubmitted( pool, "inGroup", pTaskGroup );
+    SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ) == "inGroup" );
+    SW_EXPECT_TRUE( pool.describeFirstUnfinished( pTaskGroup ) == "inGroup" );
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( pOther ).empty() );
-    SW_EXPECT_EQUAL( 1, pInStage->_refCount.load() );
+    SW_EXPECT_EQUAL( 1, pInGroup->_refCount.load() );
 
-    pInStage->release(); // 돌아온 노드는 이름이 지워지고 참조가 없어 잡히지 않는다
+    pInGroup->release(); // 돌아온 노드는 이름이 지워지고 참조가 없어 잡히지 않는다
     SW_EXPECT_TRUE( pool.describeFirstUnfinished( nullptr ).empty() );
 
     pNotSubmitted->release();
     pUnnamed->release();
     pDone->release();
-    pStage->release();
+    pTaskGroup->release();
     pOther->release();
 }
 

@@ -31,7 +31,7 @@ namespace sw
     SceneSubLevelSubsystem::SceneSubLevelSubsystem( GameObjectManager& manager )
         : _pScene{ nullptr }
         , _pManager{ &manager }
-        , _readStage{}
+        , _readTaskGroup{}
         , _subLevels{}
         , _heldSubLevels{}
         , _objectSubLevels{}
@@ -41,10 +41,10 @@ namespace sw
 
     SceneSubLevelSubsystem::~SceneSubLevelSubsystem()
     {
-        // 빼거나 씬을 내려 놓은 읽기도 스테이지에 남아 있을 수 있다 — 낸 적이 있으면 기다린다(이미 끝났으면 바로 돌아온다).
-        TaskSubsystem* const pTaskManager = _readStage.isValid() ? engine::findSubsystem<TaskSubsystem>() : nullptr;
+        // 빼거나 씬을 내려 놓은 읽기도 태스크 그룹에 남아 있을 수 있다 — 낸 적이 있으면 기다린다(이미 끝났으면 바로 돌아온다).
+        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? engine::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
-            pTaskManager->waitTaskGroup( _readStage, "SceneSubLevelSubsystem" );
+            pTaskManager->waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem" );
     }
 
     uint64 SceneSubLevelSubsystem::computeAnchorFileID( string_view name )
@@ -306,7 +306,7 @@ namespace sw
             return;
         }
         TaskHandle task = pTaskManager->emplaceTask( "SubLevelRead", SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubLevelSubsystem::readDocumentJob ), std::move( args ) );
-        pTaskManager->addToTaskGroup( _readStage, task, "SubLevelRead" ); // 제출 전에 넣는다
+        pTaskManager->addToTaskGroup( _readTaskGroup, task, "SubLevelRead" ); // 제출 전에 넣는다
         task.submit();
     }
 
@@ -441,8 +441,8 @@ namespace sw
             SubLevel& subLevel = *pSubLevel;
             if ( subLevel._state == SubLevelState::Loading && takeHeldState( subLevel ) == false )
             {
-                if ( bWaitRead && _readStage.isValid() )
-                    engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _readStage, "SceneSubLevelSubsystem (wait for document read)" );
+                if ( bWaitRead && _readTaskGroup.isValid() )
+                    engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem (wait for document read)" );
                 collectDocument( subLevel );
             }
             if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )

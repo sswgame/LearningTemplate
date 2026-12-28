@@ -314,7 +314,7 @@ namespace sw
         , _roots{}
         , _watches{}
         , _idAllocator{}
-        , _scanStage{}
+        , _scanTaskGroup{}
     {
     }
 
@@ -324,7 +324,7 @@ namespace sw
         , _roots{}
         , _watches{}
         , _idAllocator{}
-        , _scanStage{}
+        , _scanTaskGroup{}
     {
     }
 
@@ -336,8 +336,8 @@ namespace sw
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
         }
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
-        if ( pTaskManager != nullptr && _scanStage.isValid() )
-            pTaskManager->waitTaskGroup( _scanStage, "FileChangeWatcher::~FileChangeWatcher" );
+        if ( pTaskManager != nullptr && _scanTaskGroup.isValid() )
+            pTaskManager->waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::~FileChangeWatcher" );
     }
 
     Subscription FileChangeWatcher::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& extensions, const FileChangeDelegate& onMatch )
@@ -461,8 +461,8 @@ namespace sw
 
     void FileChangeWatcher::waitForScan()
     {
-        if ( _scanStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanStage, "FileChangeWatcher::waitForScan" );
+        if ( _scanTaskGroup.isValid() )
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::waitForScan" );
     }
 
     void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
@@ -524,7 +524,7 @@ namespace sw
         TaskSubsystem&             taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle                 handle      = taskManager.emplaceTask( "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
         { pScan->run(); } ) );
-        taskManager.addToTaskGroup( _scanStage, handle, "FileWatchScan" ); // 제출 전에 넣는다
+        taskManager.addToTaskGroup( _scanTaskGroup, handle, "FileWatchScan" ); // 제출 전에 넣는다
         handle.submit();
     }
 

@@ -201,7 +201,7 @@ namespace sw
         void waitIdle() const;
         /**
          * @brief 태스크로 실은 완료 전달이 모두 끝날 때까지 기다린 뒤 모든 요청이 끝나기를 기다립니다(종료 경로 — 백엔드를 멈춘 뒤 부른다).
-         * @details 전달 태스크는 큐(`this`)를 쥔다. 기한을 두고 포기하지 않는다 — `waitTaskGroup( stage, owner )` 가 오래 걸리면 남은 태스크를 주기적으로 남긴다.
+         * @details 전달 태스크는 큐(`this`)를 쥔다. 기한을 두고 포기하지 않는다 — `waitTaskGroup( taskGroup, owner )` 가 오래 걸리면 남은 태스크를 주기적으로 남긴다.
          */
         void waitDeliveriesForShutdown() const;
         /**
@@ -236,7 +236,7 @@ namespace sw
         bool _bStopping                                                          SW_GUARDED_BY( _mutex );
         AsyncIOStatus _stopStatus                                                SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
-        TaskGroupHandle _deliveryStage;
+        TaskGroupHandle _deliveryTaskGroup;
     };
 
     /**

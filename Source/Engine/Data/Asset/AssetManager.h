@@ -264,9 +264,9 @@ namespace sw
         void onDiskDomainUnmounted( string_view domain );
 
     private:
-        mutable mutex                      _loadStageMutex;
-        TaskGroupHandle _loadStage         SW_GUARDED_BY( _loadStageMutex ); ///< 워커 로드 태스크의 단계(처음 낼 때 만들고 다시 쓴다 — `addLoadTask`)
-        vector<unique_ptr<AssetCacheBase>> _ownedAssetCaches;                ///< 기능 폴더가 등록한 소유 캐시(`SW_BUILT_IN_ASSET_CACHE`)다. 매니저마다 하나씩 가진다
+        mutable mutex                      _loadTaskGroupMutex;
+        TaskGroupHandle _loadTaskGroup     SW_GUARDED_BY( _loadTaskGroupMutex ); ///< 워커 로드 태스크를 묶는 그룹(처음 낼 때 만들고 다시 쓴다 — `addLoadTask`)
+        vector<unique_ptr<AssetCacheBase>> _ownedAssetCaches;                    ///< 기능 폴더가 등록한 소유 캐시(`SW_BUILT_IN_ASSET_CACHE`)다. 매니저마다 하나씩 가진다
         unique_ptr<PackManager>            _pPackManager;
         unique_ptr<PackChunkLoader>        _pPackChunks;        ///< 기동 팩을 올린 뒤 만든다(`mountStartupPacks`) — 씬 청크를 받고 마운트한다
         vector<AssetCacheBase*>            _builtInAssetCaches; ///< 내장 캐시 전부다(`_ownedAssetCaches` 의 것)를 종류 이름 순으로 올린다

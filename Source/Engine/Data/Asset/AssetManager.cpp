@@ -102,8 +102,8 @@ namespace sw
     void AssetManager::addLoadTask( const TaskHandle& task )
     {
         const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _loadStageMutex };
-        engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadStage, task, "AssetLoad" );
+        ScopedLock<mutex>       lock{ _loadTaskGroupMutex };
+        engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadTaskGroup, task, "AssetLoad" );
     }
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
@@ -125,13 +125,13 @@ namespace sw
 
     void AssetManager::waitLoadTasks( const utf8* pOwner )
     {
-        TaskGroupHandle loadStage;
+        TaskGroupHandle loadTaskGroup;
         {
-            ScopedLock<mutex> lock{ _loadStageMutex };
-            loadStage = _loadStage;
+            ScopedLock<mutex> lock{ _loadTaskGroupMutex };
+            loadTaskGroup = _loadTaskGroup;
         }
-        if ( loadStage.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadStage, pOwner );
+        if ( loadTaskGroup.isValid() )
+            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadTaskGroup, pOwner );
     }
 
     void AssetManager::finishPendingAssetJobs()
@@ -143,15 +143,15 @@ namespace sw
         AsyncFileIOSubsystem&         asyncIO     = engine::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
-            TaskGroupHandle loadStage;
+            TaskGroupHandle loadTaskGroup;
             {
-                ScopedLock<mutex> lock{ _loadStageMutex };
-                loadStage = _loadStage;
+                ScopedLock<mutex> lock{ _loadTaskGroupMutex };
+                loadTaskGroup = _loadTaskGroup;
             }
-            taskManager.waitTaskGroup( loadStage, kOwner );
+            taskManager.waitTaskGroup( loadTaskGroup, kOwner );
             streaming.waitForOwnTasks( kOwner );
             asyncIO.waitIdle();
-            const bool bTasksDone = taskManager.getTaskGroupPendingCount( loadStage ) == 0 && streaming.getOwnTaskPendingCount() == 0;
+            const bool bTasksDone = taskManager.getTaskGroupPendingCount( loadTaskGroup ) == 0 && streaming.getOwnTaskPendingCount() == 0;
             if ( bTasksDone && asyncIO.getOutstandingCount() == 0 )
                 return;
         }

@@ -32,7 +32,7 @@ namespace sw
         : _watch{}
         , _folder{}
         , _pRead{}
-        , _readStage{}
+        , _readTaskGroup{}
         , _bChanged{ SW_FALSE }
     {
     }
@@ -60,9 +60,9 @@ namespace sw
     {
         _watch.reset();
         // 도는 읽기는 기다리고 버린다 — 모듈이 내려가기 전에 워커가 이 코드를 떠나게 한다(결과는 다음 감시가 다시 읽는다).
-        TaskSubsystem* const pTaskManager = _readStage.isValid() ? game::findSubsystem<TaskSubsystem>() : nullptr;
+        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? game::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
-            pTaskManager->waitTaskGroup( _readStage, "AppearanceDataWatcher::shutdown" );
+            pTaskManager->waitTaskGroup( _readTaskGroup, "AppearanceDataWatcher::shutdown" );
         _pRead.reset();
     }
 
@@ -84,7 +84,7 @@ namespace sw
         }
         TaskHandle handle = pTaskManager->emplaceTask( "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead]()
         { pRead->run(); } ) );
-        pTaskManager->addToTaskGroup( _readStage, handle, "AppearanceDataRead" ); // 제출 전에 넣는다
+        pTaskManager->addToTaskGroup( _readTaskGroup, handle, "AppearanceDataRead" ); // 제출 전에 넣는다
         handle.submit();
     }
 

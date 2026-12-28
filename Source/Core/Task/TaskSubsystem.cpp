@@ -63,11 +63,11 @@ namespace sw
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> s_instanceIDs{};
         thread_local TaskNode*                         t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
-        /// @brief 태스크 · 스테이지 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
+        /// @brief 태스크 · 태스크 그룹 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
         ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
-        /// @brief 대기 함수(waitStage/waitAll/parallelFor)가 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
+        /// @brief 대기 함수(waitTaskGroup/waitAll/parallelFor)가 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
         constexpr uint32 kIdleSpinCount = 64;
         /**
          * @brief 워커가 잠들기 전에 작업을 기다리며 스핀하는 시간(마이크로초)입니다. 짧게 둡니다(측정해 본 결과입니다).
@@ -93,7 +93,7 @@ namespace sw
         constexpr uint32 kChunksPerThread = 4;
         /** @brief 줄에 워커마다 이만큼 넘게 쌓였으면 `parallelFor` 이 티켓을 더 내지 않는다(`limitTicketCount`). 짧은 태스크가 잠깐 몰린 것과 구별할 만큼 넉넉하다. */
         constexpr uint32 kMaxQueuedItemPerWorker = 8;
-        /** @brief 같은 스테이지를 두 번째로 기다리는 스레드가 브로드캐스트를 기다리며 잠들 때의 폴링 간격(밀리초)입니다. 드문 경로입니다. */
+        /** @brief 같은 태스크 그룹을 두 번째로 기다리는 스레드가 브로드캐스트를 기다리며 잠들 때의 폴링 간격(밀리초)입니다. 드문 경로입니다. */
         constexpr uint32 kSecondWaiterPollMilli = 1;
         /** @brief 큐 항목의 태그 비트입니다. 켜져 있으면 `ParallelGroup*` 티켓, 아니면 `TaskNode*` 입니다. 둘 다 8바이트 정렬이라 하위 비트가 비어 있습니다. */
         constexpr uintptr_t kTicketTagBit = 1;
@@ -289,7 +289,7 @@ namespace sw
     TaskSubsystem::~TaskSubsystem()
     {
         shutdown();
-        // 아직 핸들이 쥔 노드 · 스테이지가 있으면 풀은 그 핸들들이 책임지고, 마지막 핸들이 놓일 때 스스로 소멸한다.
+        // 아직 핸들이 쥔 노드 · 태스크 그룹이 있으면 풀은 그 핸들들이 책임지고, 마지막 핸들이 놓일 때 스스로 소멸한다.
         if ( _nodePool->detachOwner() == false )
             (void)_nodePool.release(); // 소유를 핸들에 넘겼다 — 여기서 지우면 뒤늦게 놓이는 핸들이 해제된 노드를 만진다
     }
@@ -410,8 +410,8 @@ namespace sw
         }
         _activeTaskCount.store( 0, std::memory_order_release );
         _clearEpoch.fetch_add( 1, std::memory_order_acq_rel );
-        // 큐를 모두 비웠으니 실행 중인 태스크가 없다. 살아 있는 스테이지를 모두 돌려준다.
-        _nodePool->resetAllStages();
+        // 큐를 모두 비웠으니 실행 중인 태스크가 없다. 살아 있는 태스크 그룹을 모두 돌려준다.
+        _nodePool->resetAllTaskGroups();
         _completionBroadcast.notifyAll();
     }
 
@@ -502,7 +502,7 @@ namespace sw
     void TaskSubsystem::freeTaskNode( TaskNode* pNode )
     {
         // 한 번도 큐에 들어가지 않고 마지막 핸들이 놓였다 — 만들기만 하고 제출하지 않은 태스크다. 취소된 태스크처럼 완료 처리한다: 활성 수를 내리고
-        // 부모 · 스테이지 · 후속을 해제한다. 그러지 않으면 `waitAll` · 부모 · 후속이 영영 기다린다. `clear()` 뒤라면 그 수는 이미 0 으로 놓였으니
+        // 부모 · 태스크 그룹 · 후속을 해제한다. 그러지 않으면 `waitAll` · 부모 · 후속이 영영 기다린다. `clear()` 뒤라면 그 수는 이미 0 으로 놓였으니
         // 건드리지 않는다.
         const bool bNeverScheduled = pNode->_bScheduled.load( std::memory_order_acquire ) == false;
         const bool bSameEpoch      = pNode->_clearEpoch == _clearEpoch.load( std::memory_order_acquire );
@@ -664,7 +664,7 @@ namespace sw
     {
         if ( pNode == nullptr )
             return false;
-        // 제출은 노드마다 한 번이다. 두 번 내리면 선행 몫까지 내려 선행보다 먼저 돈다. 스테이지 넣기(`addTask`)도 이 표시로 제출 뒤를 가린다.
+        // 제출은 노드마다 한 번이다. 두 번 내리면 선행 몫까지 내려 선행보다 먼저 돈다. 태스크 그룹 넣기(`addTask`)도 이 표시로 제출 뒤를 가린다.
         if ( pNode->_bSubmitted.exchange( true, std::memory_order_acq_rel ) )
         {
             SW_LOG_ERROR_ID( "Task.SubmittedTwice", "Task '%#' was already submitted - a task is submitted once, so the second submit was ignored.", pNode->_name.c_str() );
@@ -697,7 +697,7 @@ namespace sw
         if ( end <= start )
             return emplaceTask( name, TaskDelegate{}, affinity );
 
-        // 사용자에게 보이는 태스크는 부모 노드다. 핸들 · 스테이지 · 후속 태스크 · 활성 수가 모두 이 노드 하나에 연결된다.
+        // 사용자에게 보이는 태스크는 부모 노드다. 핸들 · 태스크 그룹 · 후속 태스크 · 활성 수가 모두 이 노드 하나에 연결된다.
         TaskHandle parentTask = emplaceTask( name, TaskDelegate{}, affinity );
         if ( parentTask.isValid() == false )
             return parentTask;
@@ -1048,7 +1048,7 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 5) 스테이지
+    // 5) 태스크 그룹
     // ------------------------------------------------------------------------------
 #if !defined( SW_SHIPPING )
     TaskProfileHook::Binding TaskProfileHook::bind( const TaskProfileHook* pHook )
@@ -1076,60 +1076,60 @@ namespace sw
     TaskGroupHandle TaskSubsystem::createTaskGroup( string_view debugName )
     {
         // 풀에서 가져온다. 프레임마다 레벨 수만큼 만드는 곳이라 힙을 쓰면 그 수만큼 할당과 해제가 반복된다(churn).
-        TaskGroup* pStage = _nodePool->allocateStage();
-        pStage->_name.assign( debugName );
-        return TaskGroupHandle{ pStage };
+        TaskGroup* pTaskGroup = _nodePool->allocateTaskGroup();
+        pTaskGroup->_name.assign( debugName );
+        return TaskGroupHandle{ pTaskGroup };
     }
 
-    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& stage )
+    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& taskGroup )
     {
-        if ( stage._pNode == nullptr )
+        if ( taskGroup._pNode == nullptr )
             return;
-        // 이미 끝난 스테이지는 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
-        const TaskProfileZone zone = ( TaskProfileHook::kCompiled && stage._pNode->_join.getPending() > 0 )
-                                       ? TaskProfileHook::beginZone( stage._pNode->_name.c_str(), TaskProfileZoneType::WaitStage )
+        // 이미 끝난 태스크 그룹은 구간을 열지 않는다. 배포는 남은 수를 읽지도 않는다(`kCompiled`).
+        const TaskProfileZone zone = ( TaskProfileHook::kCompiled && taskGroup._pNode->_join.getPending() > 0 )
+                                       ? TaskProfileHook::beginZone( taskGroup._pNode->_name.c_str(), TaskProfileZoneType::WaitTaskGroup )
                                        : TaskProfileZone{};
-        waitForJoin( stage._pNode->_join, true );
+        waitForJoin( taskGroup._pNode->_join, true );
         TaskProfileHook::endZone( zone );
     }
 
-    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& stage, const string_view owner )
+    void TaskSubsystem::waitTaskGroup( const TaskGroupHandle& taskGroup, const string_view owner )
     {
-        waitStageReporting( stage, owner, true );
+        waitTaskGroupReporting( taskGroup, owner, true );
     }
 
-    void TaskSubsystem::joinTaskGroup( const TaskGroupHandle& stage, const string_view owner )
+    void TaskSubsystem::joinTaskGroup( const TaskGroupHandle& taskGroup, const string_view owner )
     {
-        waitStageReporting( stage, owner, false );
+        waitTaskGroupReporting( taskGroup, owner, false );
     }
 
-    void TaskSubsystem::waitStageReporting( const TaskGroupHandle& stage, const string_view owner, const bool bHelpLowQueue )
+    void TaskSubsystem::waitTaskGroupReporting( const TaskGroupHandle& taskGroup, const string_view owner, const bool bHelpLowQueue )
     {
-        if ( stage._pNode == nullptr )
+        if ( taskGroup._pNode == nullptr )
             return;
-        // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
-        const JoinCounter& join   = stage._pNode->_join;
-        TaskGroup* const   pStage = stage._pNode;
+        // 대기자 칸(태스크 그룹마다 하나)에 적지 않고 브로드캐스트로 잔다. 진단 간격마다 깨어야 하고, 같은 태스크 그룹을 둘이 기다릴 수 있다. 태스크 그룹 완료는 늘 브로드캐스트를 보낸다.
+        const JoinCounter& join       = taskGroup._pNode->_join;
+        TaskGroup* const   pTaskGroup = taskGroup._pNode;
         (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
-        { return join.getPending(); }, [this, pStage]
-        { return _nodePool->describeFirstUnfinished( pStage ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
+        { return join.getPending(); }, [this, pTaskGroup]
+        { return _nodePool->describeFirstUnfinished( pTaskGroup ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
     }
 
-    bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& stage ) const
+    bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& taskGroup ) const
     {
-        return stage._pNode == nullptr || stage._pNode->_join.getPending() == 0;
+        return taskGroup._pNode == nullptr || taskGroup._pNode->_join.getPending() == 0;
     }
 
-    void TaskSubsystem::addToTaskGroup( TaskGroupHandle& inoutStage, const TaskHandle& task, const string_view stageName )
+    void TaskSubsystem::addToTaskGroup( TaskGroupHandle& inoutTaskGroup, const TaskHandle& task, const string_view taskGroupName )
     {
-        if ( inoutStage.isValid() == false )
-            inoutStage = createTaskGroup( stageName );
-        inoutStage.addTask( task );
+        if ( inoutTaskGroup.isValid() == false )
+            inoutTaskGroup = createTaskGroup( taskGroupName );
+        inoutTaskGroup.addTask( task );
     }
 
-    uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& stage ) const
+    uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& taskGroup ) const
     {
-        return stage._pNode == nullptr ? 0u : stage._pNode->_join.getPending();
+        return taskGroup._pNode == nullptr ? 0u : taskGroup._pNode->_join.getPending();
     }
 
     // ------------------------------------------------------------------------------
@@ -1208,17 +1208,17 @@ namespace sw
             if ( helpOrSpin( spinState, bHelpLowQueue ) )
                 continue;
             const Duration elapsed = reportWatch.getElapsed();
-            if ( elapsed >= kStageWaitReport )
+            if ( elapsed >= kTaskGroupWaitReport )
             {
                 // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
                 // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `gv_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
-                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, pendingCount(), kStageWaitReport.toMilliseconds(),
+                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, pendingCount(), kTaskGroupWaitReport.toMilliseconds(),
                                 describeUnfinished() );
                 reportWatch = Stopwatch{};
                 continue;
             }
             // 진단 주기와 기한 가운데 이른 쪽에 깬다.
-            Duration parkTime = kStageWaitReport - elapsed;
+            Duration parkTime = kTaskGroupWaitReport - elapsed;
             if ( pDeadline != nullptr && pDeadline->getRemaining() < parkTime )
                 parkTime = pDeadline->getRemaining();
             // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
@@ -1417,7 +1417,7 @@ namespace sw
 
     void TaskSubsystem::completeTask( TaskNode* pNode, TaskNode** ppContinuation )
     {
-        // 활성 수는 스테이지 · 부모보다 먼저 내린다. 맨 끝(후속 트리거 뒤)에서 내리면 `waitTaskGroup` 가 스테이지 완료 통지를 받고
+        // 활성 수는 태스크 그룹 · 부모보다 먼저 내린다. 맨 끝(후속 트리거 뒤)에서 내리면 `waitTaskGroup` 가 태스크 그룹 완료 통지를 받고
         // 돌아온 순간에도 이 태스크는 아직 활성으로 세어져 있다. 그 직후 `clear()` 가 수를 0 으로 놓으면 뒤늦은 fetch_sub 가
         // 0xFFFFFFFF 로 돌아가 이후의 `waitAll` 이 영원히 기다린다(스케줄링에 따라 CTest 아래에서만 드러난다). 후속 태스크는 만들 때
         // 이미 세어져 있으므로 여기서 내려도 `waitAll` 이 일찍 돌아오지 않는다.
@@ -1427,7 +1427,7 @@ namespace sw
         TaskNode* pLastCompleted = pNode;
         BLOCK( "Count Completed Ancestors" )
         {
-            // 끝나는 조상마다 활성 수를 먼저 내린다(위 까닭 — 어느 스테이지의 완료 통지보다도 앞선다).
+            // 끝나는 조상마다 활성 수를 먼저 내린다(위 까닭 — 어느 태스크 그룹의 완료 통지보다도 앞선다).
             for ( TaskNode* pCompleted = pNode; pCompleted != nullptr; )
             {
                 if ( _activeTaskCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
@@ -1439,7 +1439,7 @@ namespace sw
             }
         }
 
-        // 자식부터 조상 차례로 스테이지 · 후속을 처리한다. 이어 실행 칸은 맨 처음 태스크의 후속만 받는다(조상의 후속은 큐로 간다).
+        // 자식부터 조상 차례로 태스크 그룹 · 후속을 처리한다. 이어 실행 칸은 맨 처음 태스크의 후속만 받는다(조상의 후속은 큐로 간다).
         TaskNode** ppReadySlot = ppContinuation;
         for ( TaskNode* pCompleted = pNode; pCompleted != nullptr; )
         {
@@ -1447,13 +1447,13 @@ namespace sw
             const bool      bParentIsDone = pCompleted != pLastCompleted; // 위에서 함께 끝난 것으로 센 부모다
             pCompleted->_pParent          = nullptr;
 
-            BLOCK( "Update Stage" )
+            BLOCK( "Update TaskGroup" )
             {
-                TaskGroup* pStage         = pCompleted->_pParentStage;
-                pCompleted->_pParentStage = nullptr;
-                if ( pStage != nullptr )
+                TaskGroup* pTaskGroup         = pCompleted->_pParentTaskGroup;
+                pCompleted->_pParentTaskGroup = nullptr;
+                if ( pTaskGroup != nullptr )
                 {
-                    const uint64 joinBefore = pStage->_join.finish( 1 );
+                    const uint64 joinBefore = pTaskGroup->_join.finish( 1 );
                     if ( JoinCounter::isLastFinish( joinBefore, 1 ) )
                     {
                         // 마지막 태스크가 끝났다. 적혀 있던 대기자만 깨우고(두 번째 대기자는 브로드캐스트로), addTask 에서 잡은 자기 참조를 놓는다.
@@ -1461,7 +1461,7 @@ namespace sw
                         if ( waiterPlusOne != 0 )
                             unparkSlot( waiterPlusOne - 1 );
                         _completionBroadcast.notifyAll();
-                        pStage->release();
+                        pTaskGroup->release();
                     }
                 }
             }

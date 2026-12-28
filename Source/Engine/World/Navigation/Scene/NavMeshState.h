@@ -59,7 +59,7 @@ namespace sw
         shared_ptr<const NavMeshGeometry>         _pGeometry;
         shared_ptr<const vector<NavConvexVolume>> _pVolume;
         NavTileData                               _result;
-        TaskHandle                                _task; ///< 비어 있으면 인라인으로 이미 돌았다(`isCompleted()` 가 true). 기다림은 줄의 `_bakeStage` 로 한다.
+        TaskHandle                                _task; ///< 비어 있으면 인라인으로 이미 돌았다(`isCompleted()` 가 true). 기다림은 줄의 `_bakeTaskGroup` 로 한다.
         int32                                     _tileX{ 0 };
         int32                                     _tileZ{ 0 };
         bool                                      _bSucceeded{ false };
@@ -110,8 +110,8 @@ namespace sw
         vector<int2>                              _dirtyTiles;   ///< 재베이크할 타일(알린 차례)
         unordered_set<uint64>                     _dirtyTileSet; ///< `_dirtyTiles` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
         vector<unique_ptr<NavTileBakeJob>>        _jobs;
-        /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 스테이지를 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
-        TaskGroupHandle                _bakeStage;
+        /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 태스크 그룹을 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
+        TaskGroupHandle                _bakeTaskGroup;
         vector<NavCacheObstacleEntry>  _cacheObstacles; ///< 장애물 캐시에 든 장애물(캐시 모드에서만 — 다시 베이크 모드는 `_pVolume` 이다)
         NavQueryFilter                 _filter{};
         NavMeshBakeStats               _bakeStats{};
@@ -144,7 +144,7 @@ namespace sw
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
-                engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeStage, "NavMeshState" );
+                engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeTaskGroup, "NavMeshState" );
                 return;
             }
         }

@@ -29,18 +29,18 @@ namespace sw::editor
 {
     /**
      * @class EditorBackgroundJobSubsystem
-     * @brief 에디터가 낸 백그라운드 잡의 스테이지와 협조 중단 신호의 주인입니다. 에디터 범위에 하나 — 컨텍스트 종료가 이 스테이지만 기다린다(엔진 전체 대기는 영구 태스크까지 기다린다).
+     * @brief 에디터가 낸 백그라운드 잡의 태스크 그룹과 협조 중단 신호의 주인입니다. 에디터 범위에 하나 — 컨텍스트 종료가 이 태스크 그룹만 기다린다(엔진 전체 대기는 영구 태스크까지 기다린다).
      */
     class EditorBackgroundJobSubsystem final : public EditorSubsystem
     {
     public:
         SW_SUBSYSTEM_NAME( "EditorBackgroundJobSubsystem", MemoryTag::Editor );
 
-        void resetToFreshEditor() override {} // 도는 잡은 종료가 기다려야 한다 — 스테이지를 새로 만들면 기다릴 잡을 잃는다
+        void resetToFreshEditor() override {} // 도는 잡은 종료가 기다려야 한다 — 태스크 그룹을 새로 만들면 기다릴 잡을 잃는다
 
-        /** @brief 낸 잡의 스테이지입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToTaskGroup`). */
-        TaskGroupHandle&       getStage() { return _stage; }
-        const TaskGroupHandle& getStage() const { return _stage; }
+        /** @brief 낸 잡의 태스크 그룹입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToTaskGroup`). */
+        TaskGroupHandle&       getTaskGroup() { return _taskGroup; }
+        const TaskGroupHandle& getTaskGroup() const { return _taskGroup; }
         /** @brief 중단 신호입니다. `EditorBackgroundJobSubsystem::requestStop` 이 올린다(내리지 않는다). */
         StopSource&       getStopSource() { return _stop; }
         const StopSource& getStopSource() const { return _stop; }
@@ -52,14 +52,14 @@ namespace sw::editor
          */
         [[nodiscard]] static TaskHandle submitAfter( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, const TaskHandle& after );
 
-        /** @brief 잡을 바로 내되 @p inoutJobStage 에도 넣습니다(잡 객체 하나의 스테이지 — `EditorBackgroundJobSubsystem::wait` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
-        static void submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobStage );
+        /** @brief 잡을 바로 내되 @p inoutJobGroup 에도 넣습니다(잡 객체 하나의 태스크 그룹 — `EditorBackgroundJobSubsystem::wait` 이 그 잡만 기다린다). 게임 스레드에서 부른다. */
+        static void submit( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle& inoutJobGroup );
 
         /**
          * @brief 잡 객체 하나가 낸 잡이 모두 끝날 때까지 기다립니다(기다리는 동안 다른 태스크를 돕는다). 작업 시스템이 없으면(테스트 — 제출 자리에서 이미 돌았다) 바로 돌아갑니다.
          * @details 결과를 주기적으로 묻고 잠드는 대기(`take` + 잠자기)를 대신한다 — 끝나는 순간 돌아온다.
          */
-        static void wait( const TaskGroupHandle& jobStage, string_view owner );
+        static void wait( const TaskGroupHandle& jobGroup, string_view owner );
 
         /**
          * @brief 에디터가 낸 모든 잡에게 "종료가 시작됐다"는 협조 신호를 올립니다. 잡 본문(긴 스캔 · 파싱)이 `getStopSignal` 로 받은 신호를 읽고 일찍 끝낸다.
@@ -72,7 +72,7 @@ namespace sw::editor
         [[nodiscard]] static StopToken getStopSignal();
 
     private:
-        TaskGroupHandle _stage{};
+        TaskGroupHandle _taskGroup{};
         StopSource      _stop{};
     };
 
@@ -118,7 +118,7 @@ namespace sw::editor
         void start( string_view name, TInput input )
         {
             const uint32 generation = beginRequest( std::move( input ) );
-            EditorBackgroundJobSubsystem::submit( name, SW_DELEGATE_FUNCTION( TaskArgsDelegate, &runJob<Job> ), TaskArgs::make( _pState, generation ), _jobStage );
+            EditorBackgroundJobSubsystem::submit( name, SW_DELEGATE_FUNCTION( TaskArgsDelegate, &runJob<Job> ), TaskArgs::make( _pState, generation ), _jobGroup );
         }
 
         /**
@@ -151,7 +151,7 @@ namespace sw::editor
          */
         EditorJobPoll waitAndTake( TResult& outResult )
         {
-            EditorBackgroundJobSubsystem::wait( _jobStage, "EditorBackgroundJob::waitAndTake" );
+            EditorBackgroundJobSubsystem::wait( _jobGroup, "EditorBackgroundJob::waitAndTake" );
             return take( outResult );
         }
 
@@ -280,6 +280,6 @@ namespace sw::editor
 
     protected:
         shared_ptr<State> _pState;
-        TaskGroupHandle   _jobStage; ///< 이 객체가 낸 잡(게임 스레드가 `start` 로 넣는다). 오래 사는 주인이라 한 스테이지를 계속 쓴다
+        TaskGroupHandle   _jobGroup; ///< 이 객체가 낸 잡(게임 스레드가 `start` 로 넣는다). 오래 사는 주인이라 한 태스크 그룹을 계속 쓴다
     };
 } // namespace sw::editor

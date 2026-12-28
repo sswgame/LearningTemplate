@@ -83,9 +83,9 @@ namespace sw
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
                 static constexpr EnumArray<TaskProfileZoneType, const utf8*> kFunctions = EnumArray<TaskProfileZoneType, const utf8*>::makeKeyed( {
-                    {  TaskProfileZoneType::Execute,      "TaskSubsystem::executeTask"},
-                    {TaskProfileZoneType::WaitStage,        "TaskSubsystem::waitStage"},
-                    { TaskProfileZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
+                    {      TaskProfileZoneType::Execute,      "TaskSubsystem::executeTask"},
+                    {TaskProfileZoneType::WaitTaskGroup,    "TaskSubsystem::waitTaskGroup"},
+                    {     TaskProfileZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
                 } );
                 entry._key                                                              = key;
                 entry._pSite                                                            = ProfilerBackend::registerZoneSite( zoneName.c_str(), kFunctions[type], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );

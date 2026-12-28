@@ -335,7 +335,7 @@ namespace sw
         unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _bucketMap;
         vector<AnimationCrowdBucket*>                                 _scratchEvaluates;
         unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _vertexAnimationMap;
-        TaskGroupHandle                                               _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
+        TaskGroupHandle                                               _vertexAnimationTaskGroup; ///< VAT 읽기 · 베이크 태스크
         float64                                                       _clock;
         uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)
         uint32                                                        _evaluatedBucketCount;

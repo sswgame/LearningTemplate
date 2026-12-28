@@ -319,7 +319,7 @@ namespace sw
                 {
                     TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
                     pRaw->_task                = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &NavTileBakeJob::run, pRaw ) );
-                    taskManager.addToTaskGroup( pRuntime->_bakeStage, pRaw->_task, "NavTileBake" );
+                    taskManager.addToTaskGroup( pRuntime->_bakeTaskGroup, pRaw->_task, "NavTileBake" );
                     pRaw->_task.submit();
                 }
                 else
