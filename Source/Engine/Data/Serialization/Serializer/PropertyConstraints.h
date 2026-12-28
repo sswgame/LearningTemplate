@@ -9,6 +9,8 @@
 #include "Engine/Data/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
+#include "Foundation/Reflection/IContainerWrapper.h"
+
 namespace sw
 {
     /** @brief 필수 판정의 범위입니다 — 원소가 부모를 가리키면(`PROPERTY( InheritParent )` 칸이 적힘) `RequiredAtRoot` 칸은 물려받은 값이다. */
@@ -117,7 +119,10 @@ namespace sw
                 }
                 const bool      bContainer = prop._bIsContainer == SW_TRUE;
                 const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._container._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context );
-                if ( bContainer == false )
+                // optional 은 원소 목록이 아니라 값 하나다 — 적힌 몸통이 곧 그 구조체다.
+                const ISequenceContainerWrapper* const pSequence = bContainer ? prop.findFlatSequence() : nullptr;
+                const bool                             bOptional = pSequence != nullptr && pSequence->isOptional();
+                if ( bContainer == false || bOptional )
                 {
                     if ( pNested != nullptr && TSource::isObject( child ) )
                         collectMissingRequiredIn<TSource>( child, *pNested, outPaths, path );

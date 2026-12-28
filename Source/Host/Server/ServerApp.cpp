@@ -557,12 +557,12 @@ namespace sw
 
     int32 ServerApp::countDrainBlockers() const
     {
-        // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
+        // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어, 끊김 처리가 아직 돌지 않은 것까지) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
         const int32                serviceConnections = getServiceConnectionCount();
         const int32                openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
         const NetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
         const bool                 bListening         = pNetSession != nullptr && pNetSession->isListening();
-        const int32                gameConnections    = bListening ? pNetSession->getConnectedCount() : 0;
+        const int32                gameConnections    = bListening ? pNetSession->getUnfinishedConnectionCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
 

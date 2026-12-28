@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Transformed Room", Tooltip = "Room rules while the player is transformed in the shadow world: the weapon is not used and does not wear. Not written: no change" )
-        ActionCombatRoomRules _transformedRoomSettings{}; ///< 적었는지는 `_attackRadius` 가 0 보다 큰지로 안다(적는 값은 `Min=0.01`)
+        optional<ActionCombatRoomRules> _transformedRoomSettings{};
 
         PROPERTY( Required, Category = "Player", DisplayName = "Weapon Wear", Tooltip = "Durability rules of the player's weapon: wear per hit, break damage multiplier, warning ratio" )
         AdventureWeaponWearRules _weaponWearRules{};

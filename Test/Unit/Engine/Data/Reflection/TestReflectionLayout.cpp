@@ -1519,6 +1519,38 @@ SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRule
 }
 
 /**
+ * @brief [ReflectionContainersTest] 구조체를 담은 optional 칸은 씬 XML 에 자식 원소로 쓰이고 되읽힌다 — 빈 값은 적지 않고, 읽으면 옛 값이 남지 않는다. 빠진 필수 칸은 XML · JSON 이 같이 거절한다
+ * @details 결함이면 구조체가 JSON 글 속성 하나로 적혀, 씬을 쓰는 사람이 "적지 않음" 을 0 인 구조체로 대신한다(그 0 이 칸의 `Min` 밖이라 세이브 되읽기가 컴포넌트째 거절됐다).
+ */
+SW_TEST_CASE( ReflectionContainersTest, OptionalStructIsAChildElementInXML )
+{
+    const sw::TypeInfo&  type = *sw::StructMapSubject::StaticType();
+    sw::StructMapSubject written;
+    const sw::string     blank = sw::XMLSerializer::serialize( &written, type );
+    SW_EXPECT_TRUE_MSG( blank.find( "_choice" ) == sw::string::npos, blank.c_str() );
+    written._choice.emplace();
+    written._choice->_count = 3;
+    written._choice->_label = "x";
+    const sw::string xml    = sw::XMLSerializer::serialize( &written, type );
+    SW_EXPECT_TRUE_MSG( xml.find( "<_choice " ) != sw::string::npos, xml.c_str() );
+
+    sw::StructMapSubject read;
+    SW_REQUIRE_TRUE_MSG( sw::XMLSerializer::deserialize( &read, type, xml ).isRead(), xml.c_str() );
+    SW_REQUIRE_TRUE( read._choice.has_value() );
+    SW_EXPECT_EQUAL( 3, read._choice->_count );
+    SW_EXPECT_EQUAL( sw::string( "x" ), read._choice->_label );
+    SW_REQUIRE_TRUE( sw::XMLSerializer::deserialize( &read, type, "<StructMapSubject><_choice _count=\"5\"/></StructMapSubject>" ).isRead() );
+    SW_REQUIRE_TRUE( read._choice.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "none" ), read._choice->_label );
+    SW_REQUIRE_TRUE( sw::XMLSerializer::deserialize( &read, type, blank ).isRead() );
+    SW_EXPECT_FALSE( read._choice.has_value() );
+
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_FALSE( sw::XMLSerializer::deserialize( &read, type, "<StructMapSubject><_choice _label=\"x\"/></StructMapSubject>" ).isRead() );
+    SW_EXPECT_FALSE( sw::JSONSerializer::deserialize( &read, type, R"({ "_choice": { "_label": "x" } })" ).isRead() );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 칸 쓰기(`JSONFields::writeProperties`)는 읽기와 같은 키 규칙이라, 쓴 객체를 `readProperties` 가 같은 값으로 읽는다 — 구조체 맵 · optional · 열린 이름 목록 · 바깥 키
  * @details 결함이면 구조체 원소가 칸 이름(`_count`)으로 적혀 읽기가 모르는 키로 거절하거나, 쓰는 코드가 키를 글자로 다시 적어야 한다(읽는 형식의 칸을 고쳐도 쓰기가 따라오지 않는다).
  *          기본값과 같은 칸은 필수가 아니면 적지 않고, `writeEveryField` 는 모두 적는다. 이미 있는 다른 키(주인이 쓰는 키)는 남는다.

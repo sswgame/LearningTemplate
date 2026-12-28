@@ -129,8 +129,8 @@ namespace sw
     ENUM()
     enum class PlayDirection : uint8
     {
-        Forward = 0, /**< 처음에서 끝으로 갑니다. */
-        Reverse = 1, /**< 끝에서 처음으로 갑니다. */
+        Forward, /**< 처음에서 끝으로 갑니다. */
+        Reverse, /**< 끝에서 처음으로 갑니다. */
         Count,
     };
 

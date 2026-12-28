@@ -1066,7 +1066,7 @@ namespace sw
         ++_mailListCount;
         if ( result.isOk() )
             SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._mails.size() );
-        else
+        else if ( result._bConnectionLost == SW_FALSE ) // 새 우편마다 스스로 다시 읽는 목록이다. 로그아웃이 날아가던 읽기를 끊는 것은 정상이다
             SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
     }
 

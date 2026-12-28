@@ -93,7 +93,7 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // define 을 내는 차례와 종류가 늘면 여기가 먼저 진다
     assert.deepEqual(Array.from(readBody(materialText, 'void Material::computeShaderDefines(').matchAll(/MaterialPermutation::(append\w+)\(/g), (match) => match[1]),
-        ['appendUniqueDefine', 'appendSurfaceModelDefines', 'appendQualityDefines', 'appendShaderLODDefine', 'appendUsageDefines', ...Array(7).fill('appendUniqueDefine')]);
+        ['appendUniqueDefine', 'appendSurfaceModelDefines', 'appendQualityDefines', 'appendShaderLODDefine', 'appendUsageDefines', ...Array(6).fill('appendUniqueDefine')]);
     assert.deepEqual(['kMaterialForwardOnlyDefine', 'kMaterialAlphaCutoffDefine', 'kMaterialTwoSidedDefine', 'kMaterialTextureCountDefine'].map(readConstant),
         [define.kDefine.ForwardOnly, define.kDefine.AlphaCutoff, define.kDefine.TwoSided, define.kDefine.TextureCount]);
     for (const format of [`${define.kDefine.SurfaceModelPrefix}%#`, `${define.kDefine.Quality}=%#`, `${define.kDefine.QualityPrefix}%#`, `${define.kDefine.ShaderLOD}=%#`, `${define.kDefine.UsagePrefix}%#`])

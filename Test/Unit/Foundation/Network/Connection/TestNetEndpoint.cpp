@@ -309,11 +309,14 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     // 끊기 — 클라이언트가 끊으면 서버가 알고, 자리가 빈다.
     first.disconnect( 0, NetLinger::none() );
     runAll( 0.2, true, true );
+    // 서버를 내려도 되는지는 `_occupiedCount` 로 본다 — 붙은 수는 이미 0 이지만 끊김 처리(점수 저장)는 사건을 꺼낸 뒤에 돈다.
+    SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
+    SW_EXPECT_EQUAL( 1, server.getCounters()._occupiedCount );
     events.clear();
     server.pollEvents( events );
     SW_REQUIRE_TRUE( events.empty() == false );
     SW_EXPECT_TRUE( events.back()._type == NetEndpointEvent::Type::Disconnected && events.back()._reason == NetDisconnectReason::Remote );
-    SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
+    SW_EXPECT_EQUAL( 0, server.getCounters()._occupiedCount );
 
     // 타임아웃 — 서버가 멈추면 클라이언트는 1 초 뒤 끊긴 것으로 안다.
     SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );

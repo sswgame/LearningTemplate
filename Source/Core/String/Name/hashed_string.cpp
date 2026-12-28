@@ -193,16 +193,16 @@ namespace sw
         return result;
     }
 
-    hashed_string::InternedIndex hashed_string::intern( const value_type* pText, const size_type length ) noexcept
+    hashed_string::InternedIndex hashed_string::intern( const value_type* pStr, const size_type length ) noexcept
     {
-        if ( pText == nullptr || length == 0 )
+        if ( pStr == nullptr || length == 0 )
             return {};
-        return intern( pText, length, computeHash( { pText, length } ) );
+        return intern( pStr, length, computeHash( { pStr, length } ) );
     }
 
-    hashed_string::InternedIndex hashed_string::intern( const value_type* pText, const size_type length, const hash_type hash ) noexcept
+    hashed_string::InternedIndex hashed_string::intern( const value_type* pStr, const size_type length, const hash_type hash ) noexcept
     {
-        return internInStorage( HashedStringPool::getPoolStorage(), pText, length, hash );
+        return internInStorage( HashedStringPool::getPoolStorage(), pStr, length, hash );
     }
 
     /**
@@ -212,13 +212,13 @@ namespace sw
      *          (FName 에서 DisplayIndex 가 다른 철자를, ComparisonIndex 가 같은 이름을 가리키는 것과 같다).
      *          미리 정의된 이름을 적재하는 동안에는 @p storage 가 아직 전역 풀이 아니라서 엔트리를 @p storage 에서 찾는다.
      */
-    hashed_string::InternedIndex hashed_string::internInStorage( HashedStringPoolStorage& storage, const value_type* pText, size_type length, const hash_type hash ) noexcept
+    hashed_string::InternedIndex hashed_string::internInStorage( HashedStringPoolStorage& storage, const value_type* pStr, size_type length, const hash_type hash ) noexcept
     {
-        if ( pText == nullptr || length == 0 )
+        if ( pStr == nullptr || length == 0 )
             return {};
 
         HashedStringPoolStorage::Shard&          shard = storage.getShard( hash );
-        const HashedStringPoolStorage::StringKey lookupKey{ hash, pText, length };
+        const HashedStringPoolStorage::StringKey lookupKey{ hash, pStr, length };
 
         // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
         {
@@ -256,7 +256,7 @@ namespace sw
 
         HashedStringPoolStorage::Entry* const pEntry = storage._entryTable.getOrCreate( newIndex ); // 청크가 없으면 풀 메모리 태그로 만든다
 
-        const value_type* pInternedString = storage.allocateString( pText, length );
+        const value_type* pInternedString = storage.allocateString( pStr, length );
         const uint32      nameIndex       = bKnownName ? knownNameIndex : newIndex;
         pEntry->_pStr                     = pInternedString;
         pEntry->_stringLength             = length;

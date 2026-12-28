@@ -164,6 +164,7 @@ namespace
         NetIdempotencyKey _idempotencyKey{};
         uint64            _requestID{ 0 };
         uint16            _errorCode{ OnlineError::kOk };
+        uint8             _bConnectionLost{ SW_FALSE };
         EconomyResult     _result{ EconomyResult::Ok }; ///< 결과 칸이 없는 응답(지갑 · 내역)은 Ok 이다
     };
 
@@ -179,6 +180,7 @@ namespace
             recorded._idempotencyKey       = reply._idempotencyKey;
             recorded._requestID            = reply._requestID;
             recorded._errorCode            = reply._errorCode;
+            recorded._bConnectionLost      = reply._bConnectionLost;
             if constexpr ( OnlineReplyHasResult<TReply>::value )
                 recorded._result = reply._reply._result;
         }
@@ -369,6 +371,20 @@ SW_TEST_CASE( EconomyClientTest, RequestBeforeInitializeFailsAtOnce )
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_EQUAL( requestID, recorder._replies[0]._requestID );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._replies[0]._errorCode );
+    SW_EXPECT_EQUAL( SW_FALSE, recorder._replies[0]._bConnectionLost );
+}
+
+/** @brief [EconomyClientTest] 답을 기다리던 요청이 연결과 함께 끊기면(로그아웃) 저장소 장애와 같은 코드라도 끊김이었음을 안다. 구분이 없으면 정상 로그아웃이 화면마다 경고를 남긴다 */
+SW_TEST_CASE( EconomyClientTest, RequestLostWithTheConnectionSaysSo )
+{
+    EconomyClientFixture fixture;
+    EconomyReplyRecorder recorder;
+    (void)fixture._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
+    fixture._rig._clients.drop( fixture._clientIndex );
+    fixture.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._replies[0]._errorCode );
+    SW_EXPECT_EQUAL( SW_TRUE, recorder._replies[0]._bConnectionLost );
 }
 
 /** @brief [EconomyClientTest] 잔액 변경 알림은 캐시를 덮고, 다른 알림은 무시한다. 캐시는 지갑으로 비친다 */
