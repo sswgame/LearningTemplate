@@ -40,7 +40,6 @@ namespace sw
 
             /** @brief 요 @p heading(라디안)의 수평 앞쪽과 오른쪽을 반환합니다. */
             static float3 getForwardOf( float32 heading ) { return OrientationUtil::computeLookDirection( heading, 0.0f ); }
-            static float3 getRightOf( float32 heading ) { return float3{ MathUtil::cos( heading ), 0.0f, -MathUtil::sin( heading ) }; }
         };
 
         /** @brief 조각 종류마다의 모양입니다. 방향 · 높이 부호가 0 이 아니거나 깃발이 서면 그 모양이고, 모두 아니면 수평 직선입니다. */
@@ -306,14 +305,14 @@ namespace sw
         const float32 rise         = piece._height;
         const float3  start        = _position;
         const float32 startHeading = _heading;
-        const float3  center       = start + CoasterTrackInternal::getRightOf( startHeading ) * ( radius * directionSign );
+        const float3  center       = start + OrientationUtil::computeRight( startHeading ) * ( radius * directionSign );
         const uint32  stepCount    = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( ( radius * totalAngle + MathUtil::abs( rise ) ) / kSampleSpacing ) );
 
         for ( uint32 stepIndex = 1; stepIndex <= stepCount; ++stepIndex )
         {
             const float32 u       = static_cast<float32>( stepIndex ) / static_cast<float32>( stepCount );
             const float32 heading = startHeading + directionSign * totalAngle * u;
-            const float3  flat    = center - CoasterTrackInternal::getRightOf( heading ) * ( radius * directionSign );
+            const float3  flat    = center - OrientationUtil::computeRight( heading ) * ( radius * directionSign );
             const float32 y       = rise * MathUtil::smoothstep( 0.0f, 1.0f, u );
             // 접선(각도에 대한 미분)은 수평은 반지름 x 앞쪽이고, 수직은 높이 곡선의 기울기이다.
             const float3 tangent = CoasterTrackInternal::getForwardOf( heading ) * radius +
@@ -324,7 +323,7 @@ namespace sw
             appendPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::None );
         }
         _heading  = startHeading + directionSign * totalAngle;
-        _position = center - CoasterTrackInternal::getRightOf( _heading ) * ( radius * directionSign ) + float3{ 0.0f, rise, 0.0f };
+        _position = center - OrientationUtil::computeRight( _heading ) * ( radius * directionSign ) + float3{ 0.0f, rise, 0.0f };
     }
 
     void CoasterTrackBuilder::appendLoop( const CoasterTrackPiece& piece )
@@ -337,7 +336,7 @@ namespace sw
         const float32 width        = piece._width;
         const float3  start        = _position;
         const float3  forward      = computeForward();
-        const float3  right        = CoasterTrackInternal::getRightOf( _heading );
+        const float3  right        = OrientationUtil::computeRight( _heading );
         const float3  worldUp{ 0.0f, 1.0f, 0.0f };
         const float32 fullTurn  = 2.0f * MathUtil::kPi;
         const uint32  stepCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( fullTurn * radius * CoasterTrackInternal::kLoopArcMargin / kSampleSpacing ) ) * 2u; // 적분 간격이다. 점은 이보다 성기게 둔다

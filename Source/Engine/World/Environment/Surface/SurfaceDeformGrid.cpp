@@ -10,6 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -638,19 +639,19 @@ namespace sw
         const TexelRect stamped = computeReachRect( centerX, centerZ, def.computeInfluenceRadius( length ) );
         if ( stamped.isEmpty() )
             return;
-        // 요 규칙(OrientationUtil): 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin).
-        const float32 sinYaw  = MathUtil::sin( yaw );
-        const float32 cosYaw  = MathUtil::cos( yaw );
-        const float2  origin  = getOrigin();
-        bool          bChange = false;
+        const float2 forwardAxis = OrientationUtil::computeForwardXZ( yaw );
+        const float2 rightAxis   = forwardAxis.perpendicularRight();
+        const float2 origin      = getOrigin();
+        bool         bChange     = false;
         for ( uint32 z = stamped._minZ; z < stamped._maxZ; ++z )
         {
             const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * _texelSize - centerZ;
             for ( uint32 x = stamped._minX; x < stamped._maxX; ++x )
             {
                 const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * _texelSize - centerX;
-                const float32 right   = offsetX * cosYaw - offsetZ * sinYaw;
-                const float32 forward = offsetX * sinYaw + offsetZ * cosYaw;
+                const float2  offset{ offsetX, offsetZ };
+                const float32 right   = offset.dot( rightAxis );
+                const float32 forward = offset.dot( forwardAxis );
                 const float32 height  = def.computeHeight( right, forward, length, phase );
                 Texel&        texel   = _texels[toIndex( x, z )];
                 // 꺼짐은 더 깊은 쪽, 솟음은 꺼지지 않은 칸에서만 더 높은 쪽 — 다른 자국의 테두리가 자국을 메우지 않는다.
@@ -691,19 +692,19 @@ namespace sw
         const TexelRect stamped = computeReachRect( centerX, centerZ, MathUtil::max( halfWidth, halfLength ) );
         if ( stamped.isEmpty() )
             return;
-        // 요 규칙은 applyStamp 와 같다: 앞 = (sin, 0, cos), 오른쪽 = (cos, 0, -sin).
-        const float32 sinYaw  = MathUtil::sin( yaw );
-        const float32 cosYaw  = MathUtil::cos( yaw );
-        const float2  origin  = getOrigin();
-        bool          bChange = false;
+        const float2 forwardAxis = OrientationUtil::computeForwardXZ( yaw );
+        const float2 rightAxis   = forwardAxis.perpendicularRight();
+        const float2 origin      = getOrigin();
+        bool         bChange     = false;
         for ( uint32 z = stamped._minZ; z < stamped._maxZ; ++z )
         {
             const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * _texelSize - centerZ;
             for ( uint32 x = stamped._minX; x < stamped._maxX; ++x )
             {
                 const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * _texelSize - centerX;
-                const float32 right   = ( offsetX * cosYaw - offsetZ * sinYaw ) / halfWidth;
-                const float32 forward = ( offsetX * sinYaw + offsetZ * cosYaw ) / halfLength;
+                const float2  offset{ offsetX, offsetZ };
+                const float32 right   = offset.dot( rightAxis ) / halfWidth;
+                const float32 forward = offset.dot( forwardAxis ) / halfLength;
                 const float32 inside  = 1.0f - ( right * right + forward * forward );
                 if ( inside <= 0.0f )
                     continue;

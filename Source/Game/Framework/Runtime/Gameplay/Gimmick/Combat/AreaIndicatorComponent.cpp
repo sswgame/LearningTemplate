@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -38,7 +39,7 @@ namespace sw
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
         if ( bInRing == false || _type == AreaShapeType::Circle )
             return bInRing;
-        return MathUtil::abs( MathUtil::atan2( x, z ) ) <= _halfAngle.radians();
+        return MathUtil::abs( OrientationUtil::computeYaw( float3{ x, 0.0f, z } ) ) <= _halfAngle.radians();
     }
 
     bool AreaShape::containsAt( const float2& origin, const float2& forward, const float2& point ) const
@@ -54,7 +55,7 @@ namespace sw
         const float32 halfAngle = _type == AreaShapeType::Circle ? MathUtil::kPi : _halfAngle.radians();
         const float32 angle     = ( u * 2.0f - 1.0f ) * halfAngle;
         const float32 distance  = _innerRadius + ( _radius - _innerRadius ) * v;
-        return float2{ MathUtil::sin( angle ) * distance, MathUtil::cos( angle ) * distance };
+        return OrientationUtil::computeForwardXZ( angle ) * distance;
     }
 
     AreaIndicatorComponent::AreaIndicatorComponent( GameObject& owner )

@@ -1113,6 +1113,8 @@ SW_TEST_CASE( MathTest, RepeatPingPongAndDeltaAngle )
     SW_EXPECT_EQUAL( 0.0, MathUtil::repeat( 3.0, 1.0 ) );
     const float64 tinyDouble = MathUtil::repeat( -1e-20, 1.0 ); // 반올림으로 길이가 나오면 0 으로 감는다
     SW_EXPECT_TRUE( 0.0 <= tinyDouble && tinyDouble < 1.0 );
+    const float32 large = MathUtil::repeat( 15000005.0f, MathUtil::kTwoPi ); // 몫을 floor 로 곱해 빼던 식은 -1 을 냈다
+    SW_EXPECT_TRUE( 0.0f <= large && large < MathUtil::kTwoPi );
     SW_EXPECT_NEAR( 1.0f, MathUtil::pingPong( 1.0f, 2.0f ), 1e-6 );
     SW_EXPECT_NEAR( 1.5f, MathUtil::pingPong( 2.5f, 2.0f ), 1e-6 );
     SW_EXPECT_NEAR( 0.0f, MathUtil::pingPong( 4.0f, 2.0f ), 1e-6 );

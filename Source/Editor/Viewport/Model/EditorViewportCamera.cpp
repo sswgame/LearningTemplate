@@ -63,8 +63,7 @@ namespace sw::editor
 
     float3 EditorViewportCamera::computeRight( const float3& rotation )
     {
-        const float32 yawRad = MathUtil::toRadian( rotation._y );
-        return float3{ MathUtil::cos( yawRad ), 0.0f, -MathUtil::sin( yawRad ) };
+        return OrientationUtil::computeRight( MathUtil::toRadian( rotation._y ) );
     }
 
     float3 EditorViewportCamera::computeUp( const float3& rotation )

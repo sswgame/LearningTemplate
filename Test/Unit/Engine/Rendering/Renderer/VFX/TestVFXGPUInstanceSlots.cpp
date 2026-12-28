@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "shared/effects/vfx_simulate.hlsli"
@@ -14,15 +16,6 @@ SW_TEST_FILE_BEGIN( TestVFXGPUInstanceSlots )
 // GPU 메시 입자의 인스턴스 칸(dead list) 계약 — 인자 버퍼의 구간이 겹치지 않고, 빈 칸 플래그를 메시 쓰기가 켜고 컬링이 빼며, C++ 인스턴스 원소의 플래그 칸이 셰이더와 같은 자리다.
 
 using namespace sw;
-
-namespace
-{
-    struct VFXGPUInstanceSlotsTestUtil
-    {
-        static bool contains( const string& text, const utf8* pNeedle ) { return text.find( pNeedle ) != string::npos; }
-    };
-    using Util = VFXGPUInstanceSlotsTestUtil;
-} // namespace
 
 /**
  * @brief [VFXGPUInstanceSlotsTest] 인자 버퍼의 고정 단어 · 빈 칸 스택 · 살아 있는 칸 목록 · 다중 그룹 칸이 풀 크기마다 겹치지 않고 차례로 놓인다
@@ -55,15 +48,15 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     const string cullText     = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
     const string simulateText = test::EngineShaderText::read( "effects/vfx_simulate.hlsl" );
     SW_REQUIRE_FALSE( instanceText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
-    SW_EXPECT_TRUE( Util::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
-    SW_EXPECT_TRUE( Util::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );
-    SW_EXPECT_TRUE( Util::contains( meshText, "instance._instanceFlags |= kInstanceFlagEmpty;" ) );
-    SW_EXPECT_TRUE( Util::contains( meshText, "instance._instanceFlags &= ~kInstanceFlagEmpty;" ) );
-    SW_EXPECT_TRUE( Util::contains( cullText, "( instance._instanceFlags & kInstanceFlagEmpty ) != 0u" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( meshText, "instance._instanceFlags |= kInstanceFlagEmpty;" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( meshText, "instance._instanceFlags &= ~kInstanceFlagEmpty;" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( cullText, "( instance._instanceFlags & kInstanceFlagEmpty ) != 0u" ) );
     // 시뮬레이션은 재생 시작에 스택을 채우고, 생성이 꺼내고, 두 경로(그룹 하나 · 다중 그룹)가 죽은 칸을 돌려주며, 렌더 입력 순서로 살아 있는 칸을 적는다.
-    SW_EXPECT_TRUE( Util::contains( simulateText, "resetDeadSlots(" ) );
-    SW_EXPECT_TRUE( Util::contains( simulateText, "popDeadSlot(" ) );
-    SW_EXPECT_TRUE( Util::contains( simulateText, "storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( simulateText, "resetDeadSlots(" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( simulateText, "popDeadSlot(" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( simulateText, "storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex" ) );
 }
 
 SW_TEST_FILE_END()

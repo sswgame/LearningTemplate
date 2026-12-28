@@ -40,12 +40,10 @@ namespace sw
                 return shape;
             }
 
-            static float32 dot( const float2& a, const float2& b ) { return a._x * b._x + a._y * b._y; }
-
             /** @brief 상자 @p box 를 축 @p axis 에 투영한 반 길이입니다. */
             static float32 projectRadius( const BoxCollider2DShape& box, const float2& axis )
             {
-                return MathUtil::abs( dot( box._axisX, axis ) ) * box._halfExtents._x + MathUtil::abs( dot( box._axisY, axis ) ) * box._halfExtents._y;
+                return MathUtil::abs( box._axisX.dot( axis ) ) * box._halfExtents._x + MathUtil::abs( box._axisY.dot( axis ) ) * box._halfExtents._y;
             }
 
             /** @brief 상자 둘의 분리축 넷입니다(각 상자의 두 축). */
@@ -91,9 +89,8 @@ namespace sw
 
     bool BoxCollider2DShape::containsPoint( const float2& point ) const
     {
-        using Internal      = BoxCollider2DComponentInternal;
         const float2 offset = point - _center;
-        return MathUtil::abs( Internal::dot( offset, _axisX ) ) <= _halfExtents._x && MathUtil::abs( Internal::dot( offset, _axisY ) ) <= _halfExtents._y;
+        return MathUtil::abs( offset.dot( _axisX ) ) <= _halfExtents._x && MathUtil::abs( offset.dot( _axisY ) ) <= _halfExtents._y;
     }
 
     bool BoxCollider2DShape::overlaps( const BoxCollider2DShape& other ) const
@@ -104,7 +101,7 @@ namespace sw
         const float2 offset = other._center - _center;
         for ( const float2& axis : axes )
         {
-            if ( MathUtil::abs( Internal::dot( offset, axis ) ) > Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis ) )
+            if ( MathUtil::abs( offset.dot( axis ) ) > Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis ) )
                 return false; // 이 축에서 갈린다
         }
         return true;
@@ -120,9 +117,9 @@ namespace sw
         float32 leave = 1.0f;
         for ( const float2& axis : axes )
         {
-            const float32 gap      = Internal::dot( other._center - _center, axis );
+            const float32 gap      = ( other._center - _center ).dot( axis );
             const float32 reach    = Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis );
-            const float32 velocity = Internal::dot( delta, axis );
+            const float32 velocity = delta.dot( axis );
             if ( MathUtil::abs( velocity ) <= Internal::kMinAxisLength )
             {
                 if ( MathUtil::abs( gap ) > reach )

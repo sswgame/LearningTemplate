@@ -20,15 +20,6 @@ namespace sw
             static constexpr float32 kMinAlpha             = 0.1f;
             static constexpr float32 kMinAlphaAngleRadians = 150.0f * MathUtil::kDegreeToRadian;
 
-            /** @brief 두 각 사이(0 ~ π)의 차이입니다. */
-            static float32 computeAngleBetween( float32 fromRadians, float32 toRadians )
-            {
-                float32 difference = MathUtil::abs( fromRadians - toRadians );
-                if ( difference > MathUtil::kPi )
-                    difference = MathUtil::kTwoPi - difference;
-                return difference;
-            }
-
             /** @brief 지연선(가득 찬 링, 끝이 이번 입력)에서 @p delayFrames 앞의 값을 선형 보간으로 읽습니다. 지연은 `kDelayLineLength - 2` 프레임 이하입니다(가장 큰 ITD 는 약 33). */
             static float32 readDelayed( const RingBuffer<float32, AudioBinauralFilter::kDelayLineLength>& ringHistory, float32 delayFrames )
             {
@@ -79,10 +70,10 @@ namespace sw
 
     void AudioBinauralFilter::setDirection( const AudioPanDirection& direction )
     {
-        // 방위: 앞 0, 오른쪽 +π/2. 오른쪽 귀 축은 +π/2, 왼쪽 귀 축은 −π/2 다.
+        // 방위: 앞 0, 오른쪽 +π/2. 오른쪽 귀 축은 +π/2, 왼쪽 귀 축은 −π/2 다. 귀 축에서 잰 각은 0 ~ π 다.
         const float32 azimuth     = MathUtil::atan2( direction._right, direction._front );
-        const float32 leftAngle   = AudioBinauralFilterInternal::computeAngleBetween( azimuth, -MathUtil::kHalfPi );
-        const float32 rightAngle  = AudioBinauralFilterInternal::computeAngleBetween( azimuth, MathUtil::kHalfPi );
+        const float32 leftAngle   = MathUtil::abs( MathUtil::deltaAngle( -MathUtil::kHalfPi, azimuth ) );
+        const float32 rightAngle  = MathUtil::abs( MathUtil::deltaAngle( MathUtil::kHalfPi, azimuth ) );
         _left._targetDelayFrames  = computeDelayFrames( leftAngle );
         _right._targetDelayFrames = computeDelayFrames( rightAngle );
         computeShadow( leftAngle, _left );

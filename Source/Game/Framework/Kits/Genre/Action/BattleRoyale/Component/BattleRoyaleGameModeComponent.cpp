@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
@@ -519,7 +520,7 @@ namespace sw
         WeaponShot    shot;
         if ( weapon.pullTrigger( ray, bTriggerJustPressed, shot ) != WeaponFireResult::Fired )
             return;
-        entry._yaw = BattleRoyaleField::computeYaw( aim );
+        entry._yaw = OrientationUtil::computeYaw( float3::fromHorizontal( aim ) );
         reportShotNoise( person );
         const optional<int32> targetVehicle = findVehicleOf( *target );
         for ( size_t pellet = 0; pellet < shot._rays.size() && requireMatch().findPlayer( *target )->isAlive(); ++pellet )
@@ -927,12 +928,12 @@ namespace sw
         if ( _bFirstPerson == SW_FALSE )
         {
             if ( moveLength >= Internal::kMinDirection ) // 차 안에서도 요는 돈다
-                entry._yaw = BattleRoyaleField::computeYaw( _command._move );
+                entry._yaw = OrientationUtil::computeYaw( float3::fromHorizontal( _command._move ) );
             return _command._move;
         }
         // 1인칭: 좌우 축이 돌고 앞뒤 축이 보는 쪽으로 걷는다.
         entry._yaw += _command._move._x * stance._turnRate * deltaTime;
-        return BattleRoyaleField::computeForward( entry._yaw ) * _command._move._y;
+        return OrientationUtil::computeForwardXZ( entry._yaw ) * _command._move._y;
     }
 
     float32 BattleRoyaleGameModeComponent::computeMoveSpeed( int32 person, float32 baseSpeed ) const
@@ -977,7 +978,7 @@ namespace sw
                                   float2::getDistance( from, other._position ) > _pCatalog->getStanceSettings()._proneSightRange;
         if ( bHiddenProne || _people[static_cast<size_t>( viewer )]._blind > 0.0f )
             return false;
-        return BattleRoyaleField::isSightBlocked( _hazards, from, other._position ) == false && _terrain.hasLineOfSight( from, other._position );
+        return BattleRoyaleHazard::isSightBlocked( _hazards, from, other._position ) == false && _terrain.hasLineOfSight( from, other._position );
     }
 
     void BattleRoyaleGameModeComponent::handlePlayerActions()
@@ -1001,9 +1002,9 @@ namespace sw
             if ( player._inventory.consumeItem( throwable._id, 1 ) == false )
                 continue;
             const optional<int32> enemy  = findVisibleEnemy( person, throwable._range );
-            const float2          ahead  = player._position + BattleRoyaleField::computeForward( _people[static_cast<size_t>( person )]._yaw ) * throwable._range;
+            const float2          ahead  = player._position + OrientationUtil::computeForwardXZ( _people[static_cast<size_t>( person )]._yaw ) * throwable._range;
             const float2          target = enemy.has_value() ? requireMatch().findPlayer( *enemy )->_position : ahead;
-            _hazards.push_back( BattleRoyaleField::makeThrown( throwable, target, person ) );
+            _hazards.push_back( BattleRoyaleHazard::makeThrown( throwable, target, person ) );
             SW_LOG_INFO_ID( "BattleRoyale.Thrown", "[BattleRoyale] %# 번이 '%#' 를 던진다", person, throwable._id.c_str() );
             return;
         }
@@ -1121,7 +1122,7 @@ namespace sw
         }
 
         vector<BattleRoyaleBlast> blasts;
-        BattleRoyaleField::step( _hazards, deltaTime, _fieldRandom, blasts );
+        BattleRoyaleHazard::step( _hazards, deltaTime, _fieldRandom, blasts );
         for ( const BattleRoyaleBlast& blast : blasts )
         {
             applyRadialDamage( blast );
@@ -1167,7 +1168,7 @@ namespace sw
                 continue;
             }
             Person&       entry     = _people[static_cast<size_t>( person )];
-            const float2  forward   = BattleRoyaleField::computeForward( entry._yaw );
+            const float2  forward   = OrientationUtil::computeForwardXZ( entry._yaw );
             const float2  toBlast   = ( blast._position - player._position ).normalizedOr( forward, Internal::kMinDirection );
             const float32 cosine    = forward._x * toBlast._x + forward._y * toBlast._y;
             const bool    bHidden   = _terrain.hasLineOfSight( blast._position, player._position ) == false;
@@ -1285,7 +1286,7 @@ namespace sw
             return AbsolutePosition{};
         const Person& entry = _people[static_cast<size_t>( person )];
         outYaw              = entry._yaw;
-        const float2 side   = BattleRoyaleField::computeRight( entry._yaw ) * ( entry._handling.getLeanBlend() * _pCatalog->getStanceSettings()._leanOffset );
+        const float2 side   = OrientationUtil::computeForwardXZ( entry._yaw ).perpendicularRight() * ( entry._handling.getLeanBlend() * _pCatalog->getStanceSettings()._leanOffset );
         float3       eye    = getPersonPosition( person )._value;
         eye._x += side._x;
         eye._y += entry._bProne == SW_TRUE ? BattleRoyaleGameModeComponentInternal::kProneEyeHeight : _eyeHeight;
@@ -1321,7 +1322,7 @@ namespace sw
     {
         using Internal      = BattleRoyaleGameModeComponentInternal;
         const float2 origin = requireMatch().findPlayer( kPlayer )->_position;
-        float2       target = origin + BattleRoyaleField::computeForward( _people[kPlayer]._yaw ) * Internal::kPingRange;
+        float2       target = origin + OrientationUtil::computeForwardXZ( _people[kPlayer]._yaw ) * Internal::kPingRange;
         outType             = PingType::Move;
 
         const optional<int32> enemy = findVisibleEnemy( kPlayer, Internal::kPingRange );
@@ -1599,7 +1600,7 @@ namespace sw
     {
         if ( _phase != BattleRoyalePhase::Battle )
             return false;
-        _hazards.push_back( BattleRoyaleField::makeBombing( _pCatalog->getBombingSettings(), float2{ x, y } ) );
+        _hazards.push_back( BattleRoyaleHazard::makeBombing( _pCatalog->getBombingSettings(), float2{ x, y } ) );
         SW_LOG_INFO_ID( "BattleRoyale.Bombing", "[BattleRoyale] 폭격 구역이 (%#, %#) 에 잡힌다", x, y );
         return true;
     }

@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Container/string.h"
+#include "Core/String/StringUtil.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
@@ -98,14 +99,6 @@ namespace
 #else
     #error "Unsupported platform"
 #endif
-        }
-
-        static bool contains( const string& text, const utf8* pPart ) { return text.find( pPart ) != string::npos; }
-
-        static bool endsWith( const string& text, const utf8* pSuffix )
-        {
-            const size_t suffixLength = std::strlen( pSuffix );
-            return text.size() >= suffixLength && text.compare( text.size() - suffixLength, suffixLength, pSuffix ) == 0;
         }
 
         static uint32 countOf( const string& text, const utf8* pPart )
@@ -205,11 +198,11 @@ SW_TEST_CASE( LowLevelReportTest, WarningReachesReporterWithSiteAndText )
     SW_EXPECT_EQUAL( 1u, received._count );
     SW_EXPECT_TRUE( received._level == internal::LowLevelReportLevel::Warning );
     SW_EXPECT_EQUAL( expectedLine, received._line );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::endsWith( received._file, "TestLowLevelReport.cpp" ), received._file );
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( received._file, "TestLowLevelReport.cpp" ), received._file );
     SW_EXPECT_EQUAL( string( "value 7 of units" ), received._message );
 
     const string stderrText = capture.readStderr();
-    SW_EXPECT_FALSE_MSG( LowLevelReportTestInternal::contains( stderrText, "value 7 of units" ), stderrText );
+    SW_EXPECT_FALSE_MSG( StringUtil::contains( stderrText, "value 7 of units" ), stderrText );
 }
 
 /**
@@ -230,9 +223,9 @@ SW_TEST_CASE( LowLevelReportTest, ErrorIsWrittenToStderrBeforeReporter )
     SW_EXPECT_TRUE_MSG( received._bStderrHadTextAtCall, "stderr was still empty when the reporter ran" );
 
     const string stderrText = capture.readStderr();
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "[Error] " ), stderrText );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "TestLowLevelReport.cpp:" ), stderrText );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "failed to allocate 4096 bytes" ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "[Error] " ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "TestLowLevelReport.cpp:" ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "failed to allocate 4096 bytes" ), stderrText );
 }
 
 /**
@@ -251,8 +244,8 @@ SW_TEST_CASE( LowLevelReportTest, FatalIsWrittenToStderrBeforeReporter )
     SW_EXPECT_TRUE_MSG( received._bStderrHadTextAtCall, "stderr was still empty when the reporter ran" );
 
     const string stderrText = capture.readStderr();
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "[Error] " ), stderrText );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "fatal probe" ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "[Error] " ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "fatal probe" ), stderrText );
 }
 
 /**
@@ -273,9 +266,9 @@ SW_TEST_CASE( LowLevelReportTest, AssertReportsExpressionMessageAndSite )
     SW_EXPECT_EQUAL( 1u, received._count );
     SW_EXPECT_TRUE( received._level == internal::LowLevelReportLevel::Error );
     SW_EXPECT_EQUAL( expectedLine, received._line );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::endsWith( received._file, "TestLowLevelReport.cpp" ), received._file );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( received._message, "Expression : value == 3" ), received._message );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( received._message, "Message    : value was 2, not three" ), received._message );
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( received._file, "TestLowLevelReport.cpp" ), received._file );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( received._message, "Expression : value == 3" ), received._message );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( received._message, "Message    : value was 2, not three" ), received._message );
     SW_EXPECT_TRUE_MSG( received._bStderrHadTextAtCall, "stderr was still empty when the reporter ran" );
 }
 
@@ -292,9 +285,9 @@ SW_TEST_CASE( LowLevelReportTest, WithoutReporterWarningGoesToStderr )
     utf8 expectedSites[constant::buffer::kMax64];
     (void)std::snprintf( expectedSites, sizeof( expectedSites ), "TestLowLevelReport.cpp:%u", expectedLine );
     const string stderrText = capture.readStderr();
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "[Warning] " ), stderrText );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, expectedSites ), stderrText );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "no reporter 5" ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "[Warning] " ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, expectedSites ), stderrText );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( stderrText, "no reporter 5" ), stderrText );
 }
 
 /**
@@ -331,7 +324,7 @@ SW_TEST_CASE( LowLevelReportTest, OverflowIsMarkedTruncated )
     SW_LOW_LEVEL_WARNING( "%s", overflowing.c_str() );
     const string& message = LowLevelReportTestInternal::s_received._message;
     SW_EXPECT_EQUAL( fittingLength, message.size() );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::endsWith( message, "..." ), message );
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( message, "..." ), message );
     SW_EXPECT_TRUE( message.compare( 0, 8, "xxxxxxxx" ) == 0 );
 }
 
@@ -351,7 +344,7 @@ SW_TEST_CASE( LowLevelReportTest, MissingRequiredServiceReportsOneErrorBeforeSto
     const LowLevelReceived& received = LowLevelReportTestInternal::s_received;
     SW_EXPECT_EQUAL( 1u, received._count );
     SW_EXPECT_TRUE( received._level == internal::LowLevelReportLevel::Error );
-    SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( received._message, "MissingProbeService" ), received._message );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( received._message, "MissingProbeService" ), received._message );
     SW_EXPECT_TRUE_MSG( received._bStderrHadTextAtCall, "stderr was still empty when the reporter ran" );
 }
 #endif

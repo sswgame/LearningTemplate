@@ -5,6 +5,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
@@ -37,7 +38,7 @@ namespace sw::editor
         const auto pointAt = [&]( uint32 step )
         {
             const float32 yaw = startYaw + sweep * static_cast<float32>( step ) / static_cast<float32>( segmentCount );
-            return float3{ center._x + MathUtil::sin( yaw ) * radius, center._y, center._z + MathUtil::cos( yaw ) * radius };
+            return center + OrientationUtil::computeForward( yaw ) * radius;
         };
         for ( uint32 step = 0; step < segmentCount; ++step )
         {

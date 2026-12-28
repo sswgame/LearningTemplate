@@ -4,6 +4,7 @@
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -249,9 +250,9 @@ namespace sw
             }
             // 시야 밖이거나 벽에 가린 산 봇은 보이지 않는다.
             if ( run.isBotVisible( index ) )
-                (void)_fighterViews.show( manager, _fighterPrefab, place( bot._position, 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, MathUtil::atan2( bot._facing._x, bot._facing._y ), bot._bAlerted ? _alertedColor : _botColor );
+                (void)_fighterViews.show( manager, _fighterPrefab, place( bot._position, 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, OrientationUtil::computeYaw( float3::fromHorizontal( bot._facing ) ), bot._bAlerted ? _alertedColor : _botColor );
         }
-        (void)_fighterViews.show( manager, _fighterPrefab, place( run.getPosition(), 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, MathUtil::atan2( run.getFacing()._x, run.getFacing()._y ), _playerColor );
+        (void)_fighterViews.show( manager, _fighterPrefab, place( run.getPosition(), 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, OrientationUtil::computeYaw( float3::fromHorizontal( run.getFacing() ) ), _playerColor );
         showConeEdge( manager, run, rules._visionRange, rules._visionHalfAngle.radians() );
         showConeEdge( manager, run, rules._visionRange, -rules._visionHalfAngle.radians() );
     }

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Radians.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
@@ -20,7 +21,7 @@ namespace sw
         };
     } // namespace
 
-    BattleRoyaleHazard BattleRoyaleField::makeThrown( const BattleRoyaleThrowableDef& def, const float2& target, int32 owner )
+    BattleRoyaleHazard BattleRoyaleHazard::makeThrown( const BattleRoyaleThrowableDef& def, const float2& target, int32 owner )
     {
         BattleRoyaleHazard hazard;
         hazard._type     = def._type;
@@ -33,7 +34,7 @@ namespace sw
         return hazard;
     }
 
-    BattleRoyaleHazard BattleRoyaleField::makeBombing( const BattleRoyaleBombingDef& def, const float2& center )
+    BattleRoyaleHazard BattleRoyaleHazard::makeBombing( const BattleRoyaleBombingDef& def, const float2& center )
     {
         BattleRoyaleHazard hazard;
         hazard._type        = BattleRoyaleHazardType::Bombing;
@@ -47,7 +48,7 @@ namespace sw
         return hazard;
     }
 
-    void BattleRoyaleField::step( vector<BattleRoyaleHazard>& inoutHazards, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outBlasts )
+    void BattleRoyaleHazard::step( vector<BattleRoyaleHazard>& inoutHazards, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outBlasts )
     {
         const Duration elapsed = Duration::fromSeconds( deltaTime );
         for ( BattleRoyaleHazard& hazard : inoutHazards )
@@ -76,7 +77,7 @@ namespace sw
                 hazard._sinceBlast -= hazard._interval;
                 const float32 angle    = random.nextRange( 0.0f, MathUtil::kTwoPi );
                 const float32 distance = hazard._radius * MathUtil::sqrt( random.nextRange( 0.0f, 1.0f ) ); // 원 안에 고르게
-                const float2  point    = hazard._position + computeForward( angle ) * distance;
+                const float2  point    = hazard._position + OrientationUtil::computeForwardXZ( angle ) * distance;
                 outBlasts.push_back( BattleRoyaleBlast{ point, hazard._blastRadius, hazard._damage, Duration::zero(), hazard._owner, hazard._type } );
             }
         }
@@ -84,7 +85,7 @@ namespace sw
         { return hazard.isWaiting() == false && hazard._lifetime <= Duration::zero(); } );
     }
 
-    bool BattleRoyaleField::isSightBlocked( const vector<BattleRoyaleHazard>& hazards, const float2& from, const float2& to )
+    bool BattleRoyaleHazard::isSightBlocked( const vector<BattleRoyaleHazard>& hazards, const float2& from, const float2& to )
     {
         for ( const BattleRoyaleHazard& hazard : hazards )
         {
@@ -94,21 +95,6 @@ namespace sw
                 return true;
         }
         return false;
-    }
-
-    float2 BattleRoyaleField::computeForward( float32 yaw )
-    {
-        return float2{ MathUtil::sin( yaw ), MathUtil::cos( yaw ) };
-    }
-
-    float2 BattleRoyaleField::computeRight( float32 yaw )
-    {
-        return float2{ MathUtil::cos( yaw ), -MathUtil::sin( yaw ) };
-    }
-
-    float32 BattleRoyaleField::computeYaw( const float2& direction )
-    {
-        return MathUtil::atan2( direction._x, direction._y );
     }
 
     float32 BattleRoyaleField::computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, Radians aimError, bool bTargetProne )
@@ -129,7 +115,7 @@ namespace sw
         static constexpr const utf8* kNames[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
         const int32                  count    = static_cast<int32>( SW_COUNT_OF( kNames ) );
         const float32                sector   = MathUtil::kTwoPi / static_cast<float32>( count );
-        const int32                  index    = static_cast<int32>( MathUtil::floor( computeYaw( to - from ) / sector + 0.5f ) );
+        const int32                  index    = static_cast<int32>( MathUtil::floor( OrientationUtil::computeYaw( float3::fromHorizontal( to - from ) ) / sector + 0.5f ) );
         return kNames[MathUtil::wrapIndex( index, count )];
     }
 } // namespace sw

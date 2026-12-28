@@ -42,6 +42,29 @@ namespace sw
         /** @brief 방향 @p direction 의 피치(라디안, 위가 +)입니다. 길이는 상관없습니다. */
         [[nodiscard]] static float32 computePitch( const float3& direction ) { return MathUtil::atan2( direction._y, MathUtil::sqrt( direction._x * direction._x + direction._z * direction._z ) ); }
 
+        /** @brief 요 @p yaw 의 지면(XZ) 앞 방향 `{ sin, cos }` 입니다. `computeYaw` 의 역이고 앞 · 오른쪽 · 돌리기가 모두 이 규칙을 씁니다. */
+        [[nodiscard]] static float2 computeForwardXZ( float32 yaw ) { return float2{ MathUtil::sin( yaw ), MathUtil::cos( yaw ) }; }
+
+        /** @brief 요 @p yaw 의 수평 앞(+Z) 단위 방향입니다. 피치가 있으면 `computeLookDirection` 입니다. */
+        [[nodiscard]] static float3 computeForward( float32 yaw ) { return float3::fromHorizontal( computeForwardXZ( yaw ) ); }
+
+        /** @brief 요 @p yaw 의 수평 오른쪽(+X) 단위 방향입니다. */
+        [[nodiscard]] static float3 computeRight( float32 yaw ) { return float3::fromHorizontal( computeForwardXZ( yaw ).perpendicularRight() ); }
+
+        /** @brief 몸 기준(x 오른쪽, z 앞) 벡터를 요 @p yaw 만큼 돌려 월드로 옮깁니다(Y 축 회전). y 는 그대로입니다. */
+        [[nodiscard]] static float3 rotateByYaw( const float3& local, float32 yaw )
+        {
+            const float2 forward = computeForwardXZ( yaw );
+            return float3{ local._x * forward._y + local._z * forward._x, local._y, -local._x * forward._x + local._z * forward._y };
+        }
+
+        /** @brief `rotateByYaw` 의 역(월드 → 몸 기준)입니다. */
+        [[nodiscard]] static float3 rotateByInverseYaw( const float3& world, float32 yaw )
+        {
+            const float2 forward = computeForwardXZ( yaw );
+            return float3{ world._x * forward._y - world._z * forward._x, world._y, world._x * forward._x + world._z * forward._y };
+        }
+
         /** @brief 회전이 +Z 를 돌린 방향의 요(라디안)입니다. */
         [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation ) { return computeYaw( rotation.getForwardVector() ); }
 

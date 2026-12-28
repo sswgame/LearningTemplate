@@ -35,8 +35,6 @@ namespace sw
             static constexpr float32  kStartSpacing      = 2.0f;
             static constexpr float32  kPartyCenter       = 1.5f; ///< 공격대 번호의 가운데(좌우로 벌려 세운다)
             static constexpr float2   kStartFacing{ 0.0f, -1.0f };
-
-            static float2 clampToRadius( const float2& point, float32 radius ) { return point.clampedToLength( radius ); }
         };
     } // namespace
 
@@ -474,7 +472,7 @@ namespace sw
             };
             for ( const float2& candidate : candidates )
             {
-                const float2 clamped = Internal::clampToRadius( candidate, kArenaRadius );
+                const float2 clamped = candidate.clampedToLength( kArenaRadius );
                 if ( isInPattern( clamped ) == false )
                 {
                     goal = clamped;
@@ -508,7 +506,7 @@ namespace sw
     {
         const BossRaidMember&   member   = _members[static_cast<size_t>( memberIndex )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
-        const float2            next     = BossRaidEncounterInternal::clampToRadius( position + move.clampedToLength( 1.0f ) * ( classDef._speed * seconds ), kArenaRadius );
+        const float2            next     = ( position + move.clampedToLength( 1.0f ) * ( classDef._speed * seconds ) ).clampedToLength( kArenaRadius );
         const float2            fromBoss = next - _bossPosition;
         if ( fromBoss.getLength() < kBossRadius )
             return _bossPosition + fromBoss.normalizedOr( -_bossFacing, MathUtil::kLooseEpsilon ) * kBossRadius;
@@ -685,7 +683,7 @@ namespace sw
         const float2 wanted   = toTarget.normalized();
         _bossFacing           = gate.turnFacing( _bossFacing, wanted, deltaTime );
         if ( toTarget.getLength() > Internal::kBossReach )
-            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( kBossSpeed * deltaTime ), Internal::kBossRoam );
+            _bossPosition = ( _bossPosition + wanted * ( kBossSpeed * deltaTime ) ).clampedToLength( Internal::kBossRoam );
 
         (void)_interval.update( frameTime );
         if ( _interval.isActive() == false )

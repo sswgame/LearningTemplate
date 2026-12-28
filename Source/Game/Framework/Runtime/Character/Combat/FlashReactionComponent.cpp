@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
@@ -141,7 +142,7 @@ namespace sw
         if ( const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>() )
         {
             const float32 yaw = pPawn->getIntent()._controlYaw;
-            return float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+            return OrientationUtil::computeForward( yaw );
         }
         const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )

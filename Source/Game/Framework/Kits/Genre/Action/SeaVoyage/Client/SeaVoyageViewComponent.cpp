@@ -299,7 +299,7 @@ namespace sw
         }
         else
         {
-            position = frame->_origin - float3{ MathUtil::sin( yaw ) * kCameraBack, -kCameraUp, MathUtil::cos( yaw ) * kCameraBack };
+            position = frame->_origin - ( OrientationUtil::computeForward( yaw ) * kCameraBack - float3{ 0.0f, kCameraUp, 0.0f } );
         }
         pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( AbsolutePosition{ position } ) );
         pRoot->setLocalRotation( float3{ pitch, yaw, 0.0f } );
@@ -334,7 +334,7 @@ namespace sw
             if ( simulation.isCharted( index ) == false || bCloser == false )
                 continue;
             nearest             = distance;
-            const int32 bearing = static_cast<int32>( MathUtil::atan2( dx, dz ) * kDegreesPerRadian + kFullTurnDegrees ) % static_cast<int32>( kFullTurnDegrees );
+            const int32 bearing = static_cast<int32>( OrientationUtil::computeYaw( float3{ dx, 0.0f, dz } ) * kDegreesPerRadian + kFullTurnDegrees ) % static_cast<int32>( kFullTurnDegrees );
             chart               = SW_LOCALIZED_MESSAGE( "SeaVoyage", "Chart" ).addKey( "site", site._name ).addInteger( "bearing", bearing ).addInteger( "distance", static_cast<int32>( distance ) ).str();
         }
 

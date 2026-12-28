@@ -70,17 +70,15 @@ namespace sw
             bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override
             {
                 const float2  start{ from._x, from._y };
-                const float2  segment       = float2{ to._x, to._y } - start;
-                const float32 lengthSquared = segment.getLengthSquared();
-                const float32 radius        = MetroidvaniaGameModeComponentInternal::kEnemyRadius + projectile._radius;
-                float32       nearest       = 2.0f; // 선분 매개변수(0..1) 밖의 값이면 맞은 적이 없다
+                const float2  end{ to._x, to._y };
+                const float32 radius  = MetroidvaniaGameModeComponentInternal::kEnemyRadius + projectile._radius;
+                float32       nearest = 2.0f; // 선분 매개변수(0..1) 밖의 값이면 맞은 적이 없다
                 for ( const MetroidvaniaToolTarget& target : _targets )
                 {
                     if ( projectile.hasHit( ProjectileTargetID::fromIndex( target._index ) ) )
                         continue;
-                    const float2  offset = target._position - start;
-                    const float32 ratio  = lengthSquared > 0.0f ? MathUtil::clamp( ( offset._x * segment._x + offset._y * segment._y ) / lengthSquared, 0.0f, 1.0f ) : 0.0f;
-                    const float2  point  = start + segment * ratio;
+                    const float32 ratio = float2::getClosestRatioOnSegment( target._position, start, end );
+                    const float2  point = start + ( end - start ) * ratio;
                     if ( float2::getDistanceSquared( point, target._position ) > radius * radius || ratio >= nearest )
                         continue;
                     nearest          = ratio;
@@ -89,16 +87,16 @@ namespace sw
                     outHit._type     = ProjectileHitType::Target;
                 }
                 // 벽은 선분이 지나는 칸을 차례로 본다(끝 칸만 보면 한 걸음에 칸보다 멀리 가는 도구가 얇은 벽을 건너뛴다). 벽이 적보다 앞이면 벽에서 멈춘다.
-                const optional<PlatformTileHit> wall = _terrain.findSolidOnSegment( start, float2{ to._x, to._y } );
+                const optional<PlatformTileHit> wall = _terrain.findSolidOnSegment( start, end );
                 if ( wall.has_value() == false )
                     return nearest <= 1.0f;
-                const float32 wallRatio = lengthSquared > 0.0f ? MathUtil::clamp( ( wall->_position - start ).dot( segment ) / lengthSquared, 0.0f, 1.0f ) : 0.0f;
+                const float32 wallRatio = float2::getClosestRatioOnSegment( wall->_position, start, end );
                 if ( nearest <= wallRatio )
                     return true;
                 const bool bEnteredFace = wall->_normal.getLengthSquared() > 0.0f; // 벽 안에서 출발했으면 들어선 면이 없다
                 outHit                  = ProjectileHit{};
                 outHit._position        = float3::fromPlanar( wall->_position );
-                outHit._normal          = bEnteredFace ? float3{ wall->_normal._x, wall->_normal._y, 0.0f } : float3{ segment._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
+                outHit._normal          = bEnteredFace ? float3{ wall->_normal._x, wall->_normal._y, 0.0f } : float3{ end._x > start._x ? -1.0f : 1.0f, 0.0f, 0.0f };
                 outHit._type            = ProjectileHitType::Surface;
                 return true;
             }

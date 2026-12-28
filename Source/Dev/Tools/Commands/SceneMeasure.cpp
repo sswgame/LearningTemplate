@@ -3,6 +3,7 @@
 #include "Dev/Tools/Commands/SceneMeasure.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 namespace sw
 {
@@ -11,9 +12,9 @@ namespace sw
         const float3 delta = to - from;
         SceneMeasure result{};
         result._distance           = delta.getLength();
-        result._horizontalDistance = MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z );
-        result._headingDegrees     = MathUtil::atan2( delta._x, delta._z ) * MathUtil::kRadianToDegree;
-        result._pitchDegrees       = MathUtil::atan2( delta._y, result._horizontalDistance ) * MathUtil::kRadianToDegree;
+        result._horizontalDistance = float3::getHorizontalDistance( from, to );
+        result._headingDegrees     = OrientationUtil::computeYaw( delta ) * MathUtil::kRadianToDegree;
+        result._pitchDegrees       = OrientationUtil::computePitch( delta ) * MathUtil::kRadianToDegree;
         return result;
     }
 

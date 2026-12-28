@@ -189,9 +189,7 @@ namespace sw
     float32 IESProfile::foldHorizontal( float32 horizontalDegrees ) const
     {
         using Internal = IESProfileInternal;
-        float32 angle  = MathUtil::fmod( horizontalDegrees, Internal::kFullTurn );
-        if ( angle < 0.0f )
-            angle += Internal::kFullTurn;
+        float32 angle  = MathUtil::repeat( horizontalDegrees, Internal::kFullTurn );
         if ( _horizontalAngles.size() < 2 )
             return angle; // 축 대칭 — 줄이 하나라 각을 보지 않는다
         const float32 first = _horizontalAngles.front();

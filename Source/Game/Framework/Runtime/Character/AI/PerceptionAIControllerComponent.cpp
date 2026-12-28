@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -105,8 +106,8 @@ namespace sw
 
         const float3  feet = pRoot->getWorldPosition();
         const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };
-        const float32 yaw = pawn.getIntent()._controlYaw;
-        const float3  forward{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        const float32 yaw     = pawn.getIntent()._controlYaw;
+        const float3  forward = OrientationUtil::computeForward( yaw );
         FlashReactionComponent::applyTo( _perception, pawn.getOwner() );
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 

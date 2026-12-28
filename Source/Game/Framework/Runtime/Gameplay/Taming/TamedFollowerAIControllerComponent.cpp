@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Taming/TamedFollowerAIControllerComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -47,7 +48,7 @@ namespace sw
             const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };
             _perception.setSettings( _perceptionSettings );
             FlashReactionComponent::applyTo( _perception, pawn.getOwner() );
-            _perception.sense( *pManager, pStimulus->getTeam(), eye, float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) }, nullptr, context._deltaTime.count() );
+            _perception.sense( *pManager, pStimulus->getTeam(), eye, OrientationUtil::computeForward( yaw ), nullptr, context._deltaTime.count() );
             float32 nearestDistance = MathUtil::kMaxFloat;
             for ( const AIPerceivedTarget& target : _perception.getTargets() )
             {

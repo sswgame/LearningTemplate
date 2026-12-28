@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Transport/WebSocketProtocol.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -125,20 +126,12 @@ namespace sw
             static constexpr size_t kMaxHostFieldSize = 261; ///< 이름 255 + `:` + 포트 5 자리
             static constexpr size_t kMaxPortDigits    = 5;
 
-            static bool isAlphaNumeric( utf8 character )
-            {
-                const bool bDigit = '0' <= character && character <= '9';
-                const bool bLower = 'a' <= character && character <= 'z';
-                const bool bUpper = 'A' <= character && character <= 'Z';
-                return bDigit || bLower || bUpper;
-            }
-
             /** @brief @p text 의 글자가 모두 영숫자이거나 @p extraCharacters 안에 있으면 true 입니다(빈 글은 false). */
             static bool hasOnly( string_view text, string_view extraCharacters )
             {
                 for ( const utf8 character : text )
                 {
-                    if ( isAlphaNumeric( character ) == false && extraCharacters.find( character ) == string_view::npos )
+                    if ( CharUtil::isAlphaNumeric( character ) == false && extraCharacters.find( character ) == string_view::npos )
                         return false;
                 }
                 return text.empty() == false;

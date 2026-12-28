@@ -175,11 +175,7 @@ namespace sw
             return 0.0f;
         const float32 length = keys.back()._time;
         if ( length > 0.0f )
-        {
-            time = MathUtil::fmod( time, length );
-            if ( time < 0.0f )
-                time += length;
-        }
+            time = MathUtil::repeat( time, length );
         if ( time <= keys.front()._time )
             return keys.front()._sway;
         for ( size_t index = 1; index < keys.size(); ++index )

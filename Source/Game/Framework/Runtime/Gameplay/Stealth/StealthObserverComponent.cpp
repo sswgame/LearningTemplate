@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -44,7 +45,7 @@ namespace sw
                 const float3 position = scene.getWorldPosition();
                 const float3 toTarget{ target._x - position._x, 0.0f, target._z - position._z };
                 if ( toTarget.getLength() > MathUtil::kLooseEpsilon )
-                    scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );
+                    scene.setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( toTarget ), 0.0f } );
             }
 
             static bool isDown( const GameObject& object ) { return object.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ); }

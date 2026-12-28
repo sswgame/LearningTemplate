@@ -174,8 +174,6 @@ namespace
         }
     };
 
-    /** @brief xz 평면의 거리입니다(높이는 중력이 정한다). */
-    float32 getFlatDistance( const float3& left, const float3& right ) { return float3{ left._x - right._x, 0.0f, left._z - right._z }.getLength(); }
 } // namespace
 
 /** @brief [CoopPawnNetSimulationTest] 연결의 입력은 자기 자리의 서버 폰만 걷게 하고, 늦게 들어온 클라이언트에도 두 자리의 몸이 서며, 떠난 자리의 몸은 남는다 */
@@ -219,7 +217,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, SeatInputDrivesItsOwnPawnAndBodiesReach
 
     const float3 start = CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn0" );
     harness.stepTicks( kMoveTicks );
-    SW_EXPECT_TRUE( getFlatDistance( start, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn0" ) ) > kMovedDistance );
+    SW_EXPECT_TRUE( float3::getHorizontalDistance( start, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn0" ) ) > kMovedDistance );
 
     const expected<int32> second = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( second.has_value() );
@@ -232,10 +230,10 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, SeatInputDrivesItsOwnPawnAndBodiesReach
     const float3 secondStart = CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn1" );
     const float3 shownStart  = CoopPawnNetSimulationGame::getPosition( *pSecondClient, "CoopPawn0" );
     harness.stepTicks( kMoveTicks );
-    SW_EXPECT_TRUE( getFlatDistance( secondStart, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn1" ) ) < kStill );
+    SW_EXPECT_TRUE( float3::getHorizontalDistance( secondStart, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn1" ) ) < kStill );
     const float3 shown = CoopPawnNetSimulationGame::getPosition( *pSecondClient, "CoopPawn0" );
-    SW_EXPECT_TRUE( getFlatDistance( shownStart, shown ) > kMovedDistance );
-    SW_EXPECT_TRUE( getFlatDistance( shown, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn0" ) ) < kShown );
+    SW_EXPECT_TRUE( float3::getHorizontalDistance( shownStart, shown ) > kMovedDistance );
+    SW_EXPECT_TRUE( float3::getHorizontalDistance( shown, CoopPawnNetSimulationGame::getPosition( harness.getServer(), "CoopPawn0" ) ) < kShown );
 
     harness.removeClient( firstIndex );
     harness.stepTicks( kLeaveTicks );

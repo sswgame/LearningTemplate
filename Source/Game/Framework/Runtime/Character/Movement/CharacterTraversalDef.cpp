@@ -92,10 +92,7 @@ namespace sw
                 float32                      _deltaTime;
             };
 
-            static float3 makeForward( float32 yaw ) { return float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) }; }
-            static float3 makeRight( float32 yaw ) { return float3{ MathUtil::cos( yaw ), 0.0f, -MathUtil::sin( yaw ) }; }
             static float3 makeUp( float32 height ) { return float3{ 0.0f, height, 0.0f }; }
-            static float3 flatten( const float3& value ) { return float3{ value._x, 0.0f, value._z }; }
             /** @brief 벽 · 모서리를 더듬는 광선이 나가는 가슴 자리(손 높이의 절반)입니다. */
             static float3 makeChest( const Context& context ) { return context._body._position + makeUp( context._tuning._handHeight * kHalf ); }
 
@@ -108,7 +105,7 @@ namespace sw
 
             static void face( Context& context, const float3& direction )
             {
-                if ( flatten( direction ).getLengthSquared() <= MathUtil::kEpsilon )
+                if ( direction.getHorizontal().getLengthSquared() <= MathUtil::kEpsilon )
                     return;
                 context._output._facingYaw = OrientationUtil::computeYaw( direction );
                 context._output._bFaceYaw  = true;
@@ -135,21 +132,21 @@ namespace sw
             static bool tryLedge( const Context& context, float32 yaw, float32 wallDistance, float3& outLedge )
             {
                 const CharacterTraversalDef& tuning = context._tuning;
-                const float3                 above  = context._body._position + makeUp( tuning._ledgeReach + kLedgeMargin ) + makeForward( yaw ) * ( wallDistance + kLedgeMargin );
+                const float3                 above  = context._body._position + makeUp( tuning._ledgeReach + kLedgeMargin ) + OrientationUtil::computeForward( yaw ) * ( wallDistance + kLedgeMargin );
                 TraversalHit                 top;
                 if ( tryGround( context, above, tuning._ledgeReach, top ) == false )
                     return false;
                 const float32 height = top._point._y - context._body._position._y;
                 if ( height < tuning._handHeight - kLedgeMargin || tuning._ledgeReach < height )
                     return false;
-                outLedge = top._point - makeForward( yaw ) * kLedgeMargin; // 광선은 면 안쪽을 짚는다 — 모서리로 당긴다
+                outLedge = top._point - OrientationUtil::computeForward( yaw ) * kLedgeMargin; // 광선은 면 안쪽을 짚는다 — 모서리로 당긴다
                 return true;
             }
 
             /** @brief 벽 속으로 향하는 수평 속도 몫을 지웁니다. */
             static float3 clipAgainstWall( const Context& context, const float3& velocity )
             {
-                const float3  flat  = flatten( velocity );
+                const float3  flat  = velocity.getHorizontal();
                 const float32 speed = flat.getLength();
                 if ( speed <= MathUtil::kEpsilon )
                     return velocity;
@@ -173,8 +170,7 @@ namespace sw
                     {
                         const float32 pitch = MathUtil::clamp( context._input._pitch + pitchOffset, -kMaxAimPitch, kMaxAimPitch );
                         const float32 yaw   = aimYaw + yawOffset;
-                        const float3  flat  = makeForward( yaw ) * MathUtil::cos( pitch );
-                        const float3  aim{ flat._x, MathUtil::sin( pitch ), flat._z };
+                        const float3  aim   = OrientationUtil::computeLookDirection( yaw, pitch );
                         TraversalHit  hit;
                         if ( context._world.tryRaycast( origin, aim, tuning._ropeRange, hit ) && hit._point._y >= origin._y + kMinAnchorRise )
                         {
@@ -211,12 +207,12 @@ namespace sw
                 if ( context._tuning._bSkyline == false || context._input._bRopePressed == false )
                     return false;
                 const float32 yaw = context._body._facingYaw;
-                for ( const float3& direction : { makeForward( yaw ), makeRight( yaw ) } )
+                for ( const float3& direction : { OrientationUtil::computeForward( yaw ), OrientationUtil::computeRight( yaw ) } )
                 {
                     float3 point{};
                     if ( tryOverheadRail( context, direction, point ) == false )
                         continue;
-                    const float3 velocity = flatten( context._state._mode == TraversalMode::None ? context._body._velocity : context._state._velocity );
+                    const float3 velocity = ( context._state._mode == TraversalMode::None ? context._body._velocity : context._state._velocity ).getHorizontal();
                     context._state.enter( TraversalMode::Skyline );
                     context._state._anchor   = point;
                     context._state._normal   = velocity.dot( direction ) < 0.0f ? direction * -1.0f : direction;
@@ -232,7 +228,7 @@ namespace sw
                 const TraversalInput&        input     = context._input;
                 CharacterTraversalState&     state     = context._state;
                 const float3                 direction = state._normal;
-                float32                      speed     = flatten( state._velocity ).dot( direction );
+                float32                      speed     = state._velocity.getHorizontal().dot( direction );
                 if ( MathUtil::abs( input._localMove._y ) > kMoveInput )
                     speed += input._localMove._y * tuning._skylineAcceleration * context._deltaTime;
                 speed                 = MathUtil::clamp( speed, -tuning._skylineSpeed, tuning._skylineSpeed );
@@ -294,7 +290,7 @@ namespace sw
                 }
                 const float3 pivot = context._body._position + makeUp( tuning._handHeight );
                 velocity._y -= context._body._gravity * context._deltaTime;
-                velocity += flatten( input._worldMove ) * ( tuning._swingAcceleration * context._deltaTime );
+                velocity += input._worldMove.getHorizontal() * ( tuning._swingAcceleration * context._deltaTime );
                 state._length          = MathUtil::clamp( state._length - input._worldMove._y * tuning._reelSpeed * context._deltaTime, kMinRopeLength, MathUtil::max( kMinRopeLength, tuning._ropeRange ) );
                 float3        next     = pivot + velocity * context._deltaTime;
                 const float3  offset   = next - state._anchor;
@@ -348,7 +344,7 @@ namespace sw
                 const float32 reach = context._tuning._zipLedgeReach;
                 if ( reach <= 0.0f )
                     return false;
-                const float3  flat   = flatten( toAnchor );
+                const float3  flat   = toAnchor.getHorizontal();
                 const float32 length = flat.getLength();
                 const float3  inward = length > MathUtil::kEpsilon ? flat * ( kLedgeMargin / length ) : float3{};
                 const float3  above  = context._state._anchor + inward + makeUp( reach );
@@ -367,7 +363,7 @@ namespace sw
                 const float3             to       = state._anchor - context._body._position;
                 if ( state._elapsed >= duration || to.getLengthSquared() <= kArrivedDistanceSquared )
                 {
-                    leave( context, makeForward( context._body._facingYaw ) * kMantleExitSpeed, context._tuning._releaseCooldown );
+                    leave( context, OrientationUtil::computeForward( context._body._facingYaw ) * kMantleExitSpeed, context._tuning._releaseCooldown );
                     return;
                 }
                 // 앞 절반은 위로만(모서리를 걸치지 않게), 뒤 절반은 목표로.
@@ -411,10 +407,10 @@ namespace sw
                 const float3                 chest  = makeChest( context );
                 TraversalHit                 wall;
                 const bool                   bWall   = tryWall( context, chest, state._normal * -1.0f, context._body._radius + kWallReach, wall );
-                const float3                 flat    = flatten( state._velocity );
+                const float3                 flat    = state._velocity.getHorizontal();
                 const float3                 along   = flat - state._normal * flat.dot( state._normal );
                 const float32                speed   = along.getLength();
-                const float3                 tangent = speed > MathUtil::kEpsilon ? along * ( 1.0f / speed ) : makeForward( context._body._facingYaw );
+                const float3                 tangent = speed > MathUtil::kEpsilon ? along * ( 1.0f / speed ) : OrientationUtil::computeForward( context._body._facingYaw );
                 if ( context._input._bJumpPressed )
                 {
                     context._output._bConsumedJump = true;
@@ -470,7 +466,7 @@ namespace sw
                     return;
                 }
                 state._normal   = wall._normal;
-                float3 velocity = makeRight( yaw ) * ( context._input._localMove._x * tuning._wallClimbSpeed ) - state._normal * kStickSpeed;
+                float3 velocity = OrientationUtil::computeRight( yaw ) * ( context._input._localMove._x * tuning._wallClimbSpeed ) - state._normal * kStickSpeed;
                 velocity._y     = climb * tuning._wallClimbSpeed;
                 drive( context, velocity );
                 face( context, state._normal * -1.0f );
@@ -481,7 +477,7 @@ namespace sw
             {
                 const float3 gravity{ 0.0f, -context._body._gravity, 0.0f };
                 const float3 pull = gravity - normal * gravity.dot( normal );
-                return flatten( velocity ) + flatten( pull ) * ( slopeScale * context._deltaTime );
+                return velocity.getHorizontal() + pull.getHorizontal() * ( slopeScale * context._deltaTime );
             }
 
             static float32 computeFollowSpeed( const float3& velocity, const float3& normal )
@@ -530,7 +526,7 @@ namespace sw
                 float32                      slipScale{ 1.0f };
                 const bool                   bOnSlip  = tryGetSlipFriction( tuning, normal, surface, slipScale );
                 const float32                drag     = tuning._slideFriction * slipScale * context._body._friction * context._deltaTime;
-                const float3                 slowed   = slowDown( flatten( context._state._velocity ), drag );
+                const float3                 slowed   = slowDown( context._state._velocity.getHorizontal(), drag );
                 float3                       velocity = applySlope( context, slowed, normal, 1.0f );
                 velocity                              = clipAgainstWall( context, velocity );
                 if ( context._input._bJumpPressed )
@@ -567,7 +563,7 @@ namespace sw
                 TraversalHit middle;
                 if ( tryGround( context, origin, kRailProbe, middle ) == false )
                     return false;
-                const float3 side = makeRight( yaw ) * kRailSide;
+                const float3 side = OrientationUtil::computeRight( yaw ) * kRailSide;
                 for ( const float32 sign : { -1.0f, 1.0f } )
                 {
                     TraversalHit edge;
@@ -585,7 +581,7 @@ namespace sw
                 CharacterTraversalState& state = context._state;
                 if ( input._bRidePressed )
                 {
-                    leave( context, flatten( state._velocity ), Duration::zero() );
+                    leave( context, state._velocity.getHorizontal(), Duration::zero() );
                     return;
                 }
                 const float32 steer = input._localMove._x;
@@ -599,7 +595,7 @@ namespace sw
                     state._trickSpin += steer * gear._spinRate * context._deltaTime;
                     velocity._y -= context._body._gravity * context._deltaTime;
                     velocity                  = clipAgainstWall( context, velocity );
-                    const float32 heading     = flatten( velocity ).getLengthSquared() > MathUtil::kEpsilon ? OrientationUtil::computeYaw( velocity ) : context._body._facingYaw;
+                    const float32 heading     = velocity.getHorizontal().getLengthSquared() > MathUtil::kEpsilon ? OrientationUtil::computeYaw( velocity ) : context._body._facingYaw;
                     float32       top         = 0.0f;
                     const bool    bDescending = gear._bCanGrind && velocity._y <= 0.0f;
                     if ( bDescending && tryRail( context, heading, top ) )
@@ -619,7 +615,7 @@ namespace sw
                     const float32 off    = MathUtil::min( turned, MathUtil::kPi - turned );
                     if ( off > gear._landingTolerance || -state._velocity._y > gear._fallImpactSpeed )
                     {
-                        fall( context, flatten( velocity ) );
+                        fall( context, velocity.getHorizontal() );
                         return;
                     }
                     if ( MathUtil::abs( state._trickSpin ) >= MathUtil::kPi - gear._landingTolerance )
@@ -631,9 +627,9 @@ namespace sw
                 const float3  normal  = readGroundNormal( context, surface );
                 state._normal         = normal;
                 const float32 yaw     = MathUtil::wrapAngle( context._body._facingYaw + steer * gear._turnRate * context._deltaTime );
-                const float3  heading = makeForward( yaw );
-                float32       speed   = flatten( velocity ).dot( heading );
-                const float3  lateral = ( flatten( velocity ) - heading * speed ) * MathUtil::max( 0.0f, 1.0f - gear._gripRate * context._deltaTime );
+                const float3  heading = OrientationUtil::computeForward( yaw );
+                float32       speed   = velocity.getHorizontal().dot( heading );
+                const float3  lateral = ( velocity.getHorizontal() - heading * speed ) * MathUtil::max( 0.0f, 1.0f - gear._gripRate * context._deltaTime );
                 const float32 drag    = gear._friction * gear.computeSurfaceFriction( surface ) * context._body._friction * context._deltaTime;
                 speed                 = speed > 0.0f ? MathUtil::max( 0.0f, speed - drag ) : MathUtil::min( 0.0f, speed + drag );
                 if ( input._localMove._y > kMoveInput && speed < gear._pushSpeed )
@@ -670,10 +666,10 @@ namespace sw
             {
                 const RideGearDef&       gear     = context._tuning.getRideGear( context._state._gearIndex );
                 CharacterTraversalState& state    = context._state;
-                const float3             flat     = flatten( state._velocity );
+                const float3             flat     = state._velocity.getHorizontal();
                 const float32            speed    = flat.getLength();
                 const float32            yaw      = speed > MathUtil::kEpsilon ? OrientationUtil::computeYaw( flat ) : context._body._facingYaw;
-                float3                   velocity = makeForward( yaw ) * MathUtil::max( kGrindMinSpeed, speed - gear._friction * kGrindFrictionRatio * context._deltaTime );
+                float3                   velocity = OrientationUtil::computeForward( yaw ) * MathUtil::max( kGrindMinSpeed, speed - gear._friction * kGrindFrictionRatio * context._deltaTime );
                 state._balance += ( MathUtil::sin( state._elapsed * kWobbleRate ) * kWobbleStrength - context._input._localMove._x * kBalanceControl ) * context._deltaTime;
                 if ( MathUtil::abs( state._balance ) > 1.0f )
                 {
@@ -701,11 +697,11 @@ namespace sw
             static void stepFallen( Context& context )
             {
                 const float3 velocity = context._state._velocity;
-                float3       next     = flatten( velocity ) * MathUtil::max( 0.0f, 1.0f - kFallenDrag * context._deltaTime );
+                float3       next     = velocity.getHorizontal() * MathUtil::max( 0.0f, 1.0f - kFallenDrag * context._deltaTime );
                 next._y               = context._body._bGrounded ? -kStickSpeed : velocity._y - context._body._gravity * context._deltaTime;
                 if ( context._state._elapsed >= context._tuning._fallenTime )
                 {
-                    leave( context, flatten( next ), Duration::zero() );
+                    leave( context, next.getHorizontal(), Duration::zero() );
                     return;
                 }
                 drive( context, next );
@@ -724,7 +720,7 @@ namespace sw
                 CharacterTraversalState&     state  = context._state;
                 if ( context._body._bGrounded )
                 {
-                    leave( context, flatten( state._velocity ), Duration::zero() );
+                    leave( context, state._velocity.getHorizontal(), Duration::zero() );
                     return;
                 }
                 const bool bFreeFall = state._mode == TraversalMode::FreeFall;
@@ -793,7 +789,7 @@ namespace sw
                 const float3                 chest    = makeChest( context );
                 const bool                   bGrab    = tuning._bParkour && state._releaseLeft <= 0.0f && state._staminaSpent < tuning._stamina;
                 TraversalHit                 wall;
-                if ( bGrab && tryWall( context, chest, makeForward( yaw ), context._body._radius + kWallReach, wall ) )
+                if ( bGrab && tryWall( context, chest, OrientationUtil::computeForward( yaw ), context._body._radius + kWallReach, wall ) )
                 {
                     float3 ledge{};
                     if ( velocity._y <= 0.0f && tryLedge( context, yaw, wall._distance, ledge ) )
@@ -804,7 +800,7 @@ namespace sw
                         drive( context, float3{} );
                         return;
                     }
-                    if ( input._localMove._y > kMoveInput && -makeForward( yaw ).dot( wall._normal ) >= kHeadOnDot )
+                    if ( input._localMove._y > kMoveInput && -OrientationUtil::computeForward( yaw ).dot( wall._normal ) >= kHeadOnDot )
                     {
                         state.enter( TraversalMode::WallClimb );
                         state._normal = wall._normal;
@@ -812,11 +808,11 @@ namespace sw
                         return;
                     }
                 }
-                const float32 speed     = flatten( velocity ).getLength();
+                const float32 speed     = velocity.getHorizontal().getLength();
                 const bool    bRunInput = bGrab && input._localMove._y > kMoveInput;
                 if ( bRunInput && speed >= tuning._wallRunSpeed * kWallRunMinRatio )
                 {
-                    const float3 right = makeRight( yaw );
+                    const float3 right = OrientationUtil::computeRight( yaw );
                     for ( const float32 sign : { -1.0f, 1.0f } )
                     {
                         if ( tryWall( context, chest, right * sign, context._body._radius + kWallReach, wall ) )
@@ -836,7 +832,7 @@ namespace sw
                     state.enter( tuning._bParachute ? TraversalMode::Parachute : TraversalMode::Glide );
                     float3 start = velocity;
                     if ( state._mode == TraversalMode::Glide && speed < tuning._glideAero._stallSpeed )
-                        start = makeForward( yaw ) * tuning._glideAero._stallSpeed + makeUp( velocity._y );
+                        start = OrientationUtil::computeForward( yaw ) * tuning._glideAero._stallSpeed + makeUp( velocity._y );
                     drive( context, start );
                     return;
                 }
@@ -852,7 +848,7 @@ namespace sw
                 const CharacterTraversalDef& tuning = context._tuning;
                 const TraversalInput&        input  = context._input;
                 CharacterTraversalState&     state  = context._state;
-                const float3                 flat   = flatten( context._body._velocity );
+                const float3                 flat   = context._body._velocity.getHorizontal();
                 const float32                speed  = flat.getLength();
                 if ( input._bRidePressed )
                 {
@@ -884,7 +880,7 @@ namespace sw
                 }
                 if ( input._localMove._y <= kMoveInput || speed < context._body._walkSpeed * kVaultSpeedRatio )
                     return;
-                const float3 forward = makeForward( context._body._facingYaw );
+                const float3 forward = OrientationUtil::computeForward( context._body._facingYaw );
                 TraversalHit low;
                 if ( tryWall( context, context._body._position + makeUp( kVaultProbeHeight ), forward, context._body._radius + kVaultDistance, low ) == false )
                     return;
@@ -1098,8 +1094,8 @@ namespace sw
     {
         using Internal = CharacterTraversalDefInternal;
         TraversalContacts contacts;
-        const float3      right    = Internal::makeRight( facingYaw );
-        const float3      forward  = Internal::makeForward( facingYaw );
+        const float3      right    = OrientationUtil::computeRight( facingYaw );
+        const float3      forward  = OrientationUtil::computeForward( facingYaw );
         const auto        setHands = [&contacts, &right]( const float3& center, float32 spread )
         {
             contacts._leftHand  = center - right * spread;
