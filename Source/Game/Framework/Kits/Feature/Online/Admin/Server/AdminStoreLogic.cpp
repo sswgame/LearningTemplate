@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <limits>
 
 namespace sw
@@ -96,8 +98,11 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._untilArray[ServiceSanctionType::ChatMute].count(), state._untilArray[ServiceSanctionType::Suspend].count(), state._untilArray[ServiceSanctionType::Ban].count(), state._untilArray[ServiceSanctionType::MatchBan].count(),
-                                   state._reasonCode );
+                for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
+                {
+                    text.appendFormat( "%#=%# ", getEnumText( type ), state._untilArray[type].count() );
+                }
+                text.appendFormat( "reason=%#", state._reasonCode );
                 return text.toString();
             }
 
