@@ -32,16 +32,19 @@ namespace sw
     class XMLCatalogRoot;
     class XMLNode;
 
-    /** @brief 자동 저장을 부른 까닭입니다. 슬롯 정보에 함께 적히며, 목록 UI 와 체크포인트 되돌리기가 이것으로 슬롯을 고릅니다. */
+    /**
+     * @brief 자동 저장을 부른 까닭입니다. 슬롯 정보에 함께 적히며, 목록 UI 와 체크포인트 되돌리기가 이것으로 슬롯을 고릅니다.
+     * @details 적은 차례가 중요도다 — 한 프레임에 겹치면 뒤에 적은 까닭이 남는다. 까닭을 더할 때는 중요도에 맞는 자리에 한 줄만 넣는다.
+     */
     ENUM()
     enum class AutosaveTrigger : uint8
     {
         Interval = 0, ///< 정한 간격이 지났다
         AreaChanged,  ///< 지역 · 맵을 옮겼다
-        Checkpoint,   ///< 체크포인트에 닿았다(되돌리기의 기준)
         BeforeBoss,   ///< 보스 방 · 큰 싸움 앞
-        Quit,         ///< 게임을 끈다
+        Checkpoint,   ///< 체크포인트에 닿았다(되돌리기의 기준)
         Manual,       ///< 게임 코드가 직접 불렀다
+        Quit,         ///< 게임을 끈다
         Count,
     };
 
@@ -49,8 +52,7 @@ namespace sw
      * @struct AutosaveRules
      * @brief 자동 저장 정책의 수치입니다. 빠진 속성은 기본값을 씁니다.
      * @code
-     *     <Autosave interval="300" minimumGap="30" slots="3" group="autosave" prefix="slot"
-     *               areaChange="true" checkpoint="true" beforeBoss="true" quit="true"/>
+     *     <Autosave interval="300" minimumGap="30" slots="3" group="autosave" prefix="slot" skippedTriggers="AreaChanged,Quit"/>
      * @endcode
      */
     REFLECT()
@@ -74,16 +76,8 @@ namespace sw
         Duration _minimumGap{ Duration::fromSeconds( 30 ) }; ///< 두 자동 저장 사이의 최소 간격(초). 종료 · 직접 부른 것은 이 간격을 무시한다
         PROPERTY( Name = "slots", Min = 1, Max = 64 )
         int32 _slotCount{ 3 }; ///< 순환해 쓰는 슬롯 수(1..64). 새 저장은 가장 새 슬롯을 건드리지 않는다
-        PROPERTY( Name = "areaChange" )
-        uint8 _bOnAreaChange : 1; ///< 지역 이동에 저장한다
-        PROPERTY( Name = "checkpoint" )
-        uint8 _bOnCheckpoint : 1; ///< 체크포인트에 저장한다
-        PROPERTY( Name = "beforeBoss" )
-        uint8 _bOnBeforeBoss : 1; ///< 보스 앞에 저장한다
-        PROPERTY( Name = "quit" )
-        uint8 _bOnQuit : 1; ///< 종료에 저장한다
-
-        AutosaveRules();
+        PROPERTY()
+        vector<AutosaveTrigger> _skippedTriggers{}; ///< 저장하지 않을 까닭. 적지 않은 까닭은 모두 저장한다
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
@@ -116,7 +110,7 @@ namespace sw
      *          슬롯 읽기 · 쓰기는 이 관리자가 로컬 저장소(`LocalStoreSubsystem`)에 맡긴다 - 게임 스레드는 디스크를 기다리지 않는다.
      *          언리얼과 유니티에는 자동 저장 정책이 없어서 게임마다 만든다. 이 클래스는 그 정책을 장르와 무관하게 줄인 것이다.
      *          - 요청(`requestSave`, `reachCheckpoint`)은 쌓였다가 `update` 에서 하나로 합쳐 저장한다.
-     *            한 프레임에 지역 이동과 체크포인트가 겹쳐도 저장은 한 번이며, 더 중요한 까닭(체크포인트, 보스, 지역, 간격 순)이 슬롯 기록에 남는다.
+     *            한 프레임에 지역 이동과 체크포인트가 겹쳐도 저장은 한 번이며, 더 중요한 까닭(`AutosaveTrigger` 에서 뒤에 적은 것)이 슬롯 기록에 남는다.
      *          - 세이브 막기 문(`SaveBlockList` — 씬 전환, 연출, 깨진 복원이 범위형으로 건다)이 막혀 있으면 요청은 기다렸다가 풀린 뒤 저장한다.
      *            종료(`notifyQuit`)는 기다리지 않으므로 막혀 있으면 저장하지 않는다 — 반쯤 선 씬을 쓰느니 마지막 좋은 슬롯을 남긴다.
      *          - 순환 슬롯: 새 저장은 가장 새 슬롯의 다음 슬롯에 쓴다. 슬롯 쓰기가 원자적이고 가장 새 슬롯은 건드리지 않으므로, 저장 도중 꺼져도 마지막 좋은 저장이 남는다.
@@ -223,7 +217,6 @@ namespace sw
         void                      onRestoreCompleted( bool bRestored );
         [[nodiscard]] static bool writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes );
         [[nodiscard]] static bool readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo );
-        static int32              getTriggerPriority( AutosaveTrigger trigger );
 
     private:
         AutosaveRules              _settings;

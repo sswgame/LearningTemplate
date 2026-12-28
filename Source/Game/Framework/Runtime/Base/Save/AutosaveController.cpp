@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -38,43 +37,8 @@ namespace sw
         {
             static constexpr StateFormatDesc kInfoFormat{ "ASAV" };
             static constexpr const utf8*     kInfoExtension = ".info";
-
-            /** @brief 자동 저장 까닭 하나의 성질입니다. 까닭을 더하면 표의 한 줄만 더한다. */
-            struct TriggerRow
-            {
-                int32 _priority; ///< 같은 때 겹치면 큰 쪽이 남는다
-                bool ( *_pIsEnabled )( const AutosaveRules& rules );
-            };
-
-            static bool isAlwaysEnabled( const AutosaveRules& /*rules*/ ) { return true; }
-            static bool isIntervalEnabled( const AutosaveRules& rules ) { return rules._interval > Duration::zero(); }
-            static bool isAreaChangeEnabled( const AutosaveRules& rules ) { return rules._bOnAreaChange == SW_TRUE; }
-            static bool isCheckpointEnabled( const AutosaveRules& rules ) { return rules._bOnCheckpoint == SW_TRUE; }
-            static bool isBeforeBossEnabled( const AutosaveRules& rules ) { return rules._bOnBeforeBoss == SW_TRUE; }
-            static bool isQuitEnabled( const AutosaveRules& rules ) { return rules._bOnQuit == SW_TRUE; }
-
-            static const TriggerRow& getTriggerRow( AutosaveTrigger trigger )
-            {
-                static constexpr auto kRows = EnumArray<AutosaveTrigger, TriggerRow>::makeKeyed( {
-                    {   AutosaveTrigger::Interval,   { 0, &isIntervalEnabled }},
-                    {AutosaveTrigger::AreaChanged, { 1, &isAreaChangeEnabled }},
-                    { AutosaveTrigger::Checkpoint, { 3, &isCheckpointEnabled }},
-                    { AutosaveTrigger::BeforeBoss, { 2, &isBeforeBossEnabled }},
-                    {       AutosaveTrigger::Quit,       { 5, &isQuitEnabled }},
-                    {     AutosaveTrigger::Manual,     { 4, &isAlwaysEnabled }},
-                } );
-                return kRows[trigger];
-            }
         };
     } // namespace
-
-    AutosaveRules::AutosaveRules()
-        : _bOnAreaChange{ SW_TRUE }
-        , _bOnCheckpoint{ SW_TRUE }
-        , _bOnBeforeBoss{ SW_TRUE }
-        , _bOnQuit{ SW_TRUE }
-    {
-    }
 
     // ------------------------------------------------------------------------------
     // 정책 수치
@@ -218,7 +182,7 @@ namespace sw
         if ( isTriggerEnabled( trigger ) == false )
             return;
         // 쌓인 요청은 하나다. 더 중요한 까닭이 칸 기록에 남는다(같으면 나중 이름).
-        if ( _bPending == SW_TRUE && getTriggerPriority( trigger ) < getTriggerPriority( _pendingTrigger ) )
+        if ( _bPending == SW_TRUE && trigger < _pendingTrigger )
             return;
         _pendingTrigger = trigger;
         _pendingLabel   = label;
@@ -235,7 +199,7 @@ namespace sw
 
     bool AutosaveController::notifyQuit()
     {
-        if ( _settings._bOnQuit == SW_FALSE || isBusy() )
+        if ( isTriggerEnabled( AutosaveTrigger::Quit ) == false || isBusy() )
             return false;
         // 종료는 기다릴 수 없다 — 막혀 있으면(씬 전환 · 연출 · 깨진 복원) 쓰지 않고 마지막 좋은 슬롯을 남긴다.
         if ( isBlocked() )
@@ -350,12 +314,7 @@ namespace sw
 
     bool AutosaveController::isTriggerEnabled( AutosaveTrigger trigger ) const
     {
-        return AutosaveControllerInternal::getTriggerRow( trigger )._pIsEnabled( _settings );
-    }
-
-    int32 AutosaveController::getTriggerPriority( AutosaveTrigger trigger )
-    {
-        return AutosaveControllerInternal::getTriggerRow( trigger )._priority;
+        return VectorUtil::contains( _settings._skippedTriggers, trigger ) == false;
     }
 
     bool AutosaveController::saveCaptured( AutosaveTrigger trigger, const hashed_string& label, SaveEnvelope&& envelope )

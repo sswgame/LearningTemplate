@@ -254,6 +254,29 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::BeforeBoss );
 }
 
+/** @brief [AutosaveTest] 정책 데이터의 skippedTriggers 에 적은 까닭만 저장하지 않고, 없는 까닭 이름은 읽기 실패다 */
+SW_TEST_CASE( AutosaveTest, SkipsOnlyListedTriggers )
+{
+    sw::AutosaveRules settings;
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<Autosave interval="0" skippedTriggers="AreaChanged,Quit"/>)", "AutosaveTest" ) );
+    sw::MemoryLocalStoreBackend                   database;
+    const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    FakeGame                                      game;
+    sw::AutosaveController                        manager;
+    SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
+    step( manager, *store, 0.0f );
+
+    manager.requestSave( sw::AutosaveTrigger::AreaChanged );
+    SW_EXPECT_FALSE( manager.hasPendingRequest() );
+    SW_EXPECT_FALSE( manager.notifyQuit() );
+    manager.requestSave( sw::AutosaveTrigger::BeforeBoss );
+    SW_EXPECT_TRUE( manager.hasPendingRequest() );
+
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<Autosave skippedTriggers="NoSuchTrigger"/>)", "AutosaveTest" ) );
+}
+
 /**
  * @brief [AutosaveTest] 체크포인트 되돌리기는 가장 새 체크포인트 슬롯을 불러오고, 되돌린 체크포인트에 다시 서도 저장하지 않는다
  */
