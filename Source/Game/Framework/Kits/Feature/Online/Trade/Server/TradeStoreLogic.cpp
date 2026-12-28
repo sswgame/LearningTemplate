@@ -198,24 +198,23 @@ namespace sw
             uint64             closedTradeID   = 0;
             for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
             {
-                const TradeActiveKey     linkKey{ parties[sideIndex] };
-                ServiceRecord            linkRaw;
-                const ServiceStoreResult linkRead = attempt.readRecord( getActiveTable(), linkKey.view(), linkRaw );
+                uint64                   linkedTradeID = 0;
+                const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ parties[sideIndex] }.view(), linkedTradeID, &linkVersions[sideIndex] );
                 if ( linkRead == ServiceStoreResult::NotFound )
                     continue;
                 if ( linkRead != ServiceStoreResult::Ok )
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 // 남은 링크가 있고 그 거래가 닫혔거나 시한이 지났으면 정리하고 이어 간다. 지연 만료이다.
-                uint64 linkedTradeID = 0;
-                if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
-                    return TradeServiceResult::fail( OnlineError::kUnavailable );
                 SessionRead              stale;
                 const TradeServiceResult staleRead = readSession( attempt, linkedTradeID, stale );
                 const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
                 const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || isIdleExpired( stale._snapshot, _settings, now ) );
                 if ( bOrphan == false && bExpired == false )
-                    return staleRead == TradeResult::Ok ? ( sideIndex == 0 ? TradeResult::AlreadyTrading : TradeResult::PeerBusy ) : TradeServiceResult::fail( OnlineError::kUnavailable );
-                linkVersions[sideIndex]           = linkRaw._version;
+                {
+                    if ( staleRead != TradeResult::Ok )
+                        return TradeServiceResult::fail( OnlineError::kUnavailable );
+                    return sideIndex == 0 ? TradeResult::AlreadyTrading : TradeResult::PeerBusy;
+                }
                 const bool bAlreadyClosedHere     = closedTradeID != 0 && closedTradeID == stale._snapshot._tradeID; // 두 사람의 이전 거래가 같은 것이다
                 const bool bShouldCloseStaleTrade = bExpired && stale._snapshot.isClosed() == false && bAlreadyClosedHere == false;
                 if ( bShouldCloseStaleTrade )
@@ -370,15 +369,11 @@ namespace sw
     {
         return ServiceCommitRunner::run<TradeServiceResult>( _connection, "Trade.CloseForAccount", [&]( ServiceCommitAttempt& attempt ) -> optional<TradeServiceResult>
         {
-            const TradeActiveKey     linkKey{ accountID };
-            ServiceRecord            linkRaw;
-            const ServiceStoreResult linkRead = attempt.readRecord( getActiveTable(), linkKey.view(), linkRaw );
+            uint64                   linkedTradeID = 0;
+            const ServiceStoreResult linkRead      = getActiveTable().read( attempt, TradeActiveKey{ accountID }.view(), linkedTradeID );
             if ( linkRead == ServiceStoreResult::NotFound )
                 return TradeServiceResult::fail( OnlineError::kNotFound );
             if ( linkRead != ServiceStoreResult::Ok )
-                return TradeServiceResult::fail( OnlineError::kUnavailable );
-            uint64 linkedTradeID = 0;
-            if ( getActiveTable().decode( linkKey.view(), linkRaw, linkedTradeID ) == false )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             SessionRead              session;
             const TradeServiceResult read = readSession( attempt, linkedTradeID, session );

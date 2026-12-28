@@ -27,7 +27,6 @@ namespace
 SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
 {
     test::OfflineAudioEngine offline;
-    offline.getEngine().releaseAudioThread();
     AudioRenderThread renderThread{ offline.getEngine() };
     renderThread.start( kChannelCount, kBurstFrameCount );
 
@@ -43,7 +42,6 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
     }
     SW_EXPECT_EQUAL( uint64{ 0 }, renderThread.getUnderrunCount() );
     renderThread.stop();
-    offline.getEngine().releaseAudioThread();
 }
 
 /**
@@ -52,7 +50,6 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
 SW_TEST_CASE( AudioRenderThreadTest, ShortReadIsSilenceAndCounted )
 {
     test::OfflineAudioEngine offline;
-    offline.getEngine().releaseAudioThread();
     AudioRenderThread renderThread{ offline.getEngine() };
     renderThread.start( kChannelCount, kBurstFrameCount );
     renderThread.stop(); // 채우는 쪽을 멈춰 모자람을 만든다
@@ -66,7 +63,6 @@ SW_TEST_CASE( AudioRenderThreadTest, ShortReadIsSilenceAndCounted )
     renderThread.read( outputs.data(), AudioRenderThread::kRenderFrameCount );
     SW_EXPECT_EQUAL( uint64{ 2 }, renderThread.getUnderrunCount() );
     SW_EXPECT_EQUAL( 0.0f, outputs[0] );
-    offline.getEngine().releaseAudioThread();
 }
 
 SW_TEST_FILE_END()

@@ -127,4 +127,21 @@ SW_TEST_CASE( ChatModerationTest, IgnoredCharacterFileRejectsBadLines )
     SW_EXPECT_EQUAL( uint32( 'a' ), normalizer.normalize( 'A' ) );
 }
 
+/** @brief [ChatModerationTest] 금칙어 파일에 UTF-8 이 아닌 줄이 있으면 읽지 않는다 — 그 낱말만 빠진 채 거르는 서버가 서지 않는다 */
+SW_TEST_CASE( ChatModerationTest, BannedWordFileRejectsBadEncoding )
+{
+    const AbsolutePath folder = test::makeScratchPath( "ChatBanned" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    const AbsolutePath path = folder.join( "banned.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bad\n\xB0\xA1\n" ).has_value() ); // 둘째 줄은 CP949 "가"
+    ChatWordFilter filter;
+    SW_EXPECT_LOG( "ChatWordFilter.BadLine" );
+    SW_EXPECT_FALSE( filter.loadFromFile( path, ChatFilterMode::Mask, getNormalizer() ) );
+    string out;
+    SW_EXPECT_TRUE( filter.apply( "bad", out ) == ChatFilterResult::Clean );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bad\n" ).has_value() );
+    SW_REQUIRE_TRUE( filter.loadFromFile( path, ChatFilterMode::Mask, getNormalizer() ) );
+    SW_EXPECT_TRUE( filter.apply( "bad", out ) == ChatFilterResult::Masked );
+}
+
 SW_TEST_FILE_END()

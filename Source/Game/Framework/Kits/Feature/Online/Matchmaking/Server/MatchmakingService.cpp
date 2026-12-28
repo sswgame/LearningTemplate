@@ -12,8 +12,6 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 
-#include <algorithm>
-
 namespace sw
 {
     MatchmakingService::MatchmakingService()

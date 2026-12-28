@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace sw
 {

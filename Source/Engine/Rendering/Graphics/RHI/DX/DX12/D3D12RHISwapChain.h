@@ -89,14 +89,8 @@ namespace sw
          */
         void setBarrierValidator( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
 
-        /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 놓습니다. */
-        void attachRenderThread( thread::id owner )
-        {
-            if ( owner == thread::id{} )
-                _renderThread.detach();
-            else
-                _renderThread.attachToThread( owner );
-        }
+        /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 스레드를 확인하지 않습니다. */
+        void attachRenderThread( thread::id owner ) { _renderThread.attachToThread( owner ); }
         /** @brief 렌더 스레드 역할입니다 — 렌더 스레드를 세운 뒤 다른 스레드가 백 버퍼를 다시 만들 때 빌린다(`ScopedThreadRoleBorrow`). */
         ThreadRole& getRenderThreadRole() { return _renderThread; }
 

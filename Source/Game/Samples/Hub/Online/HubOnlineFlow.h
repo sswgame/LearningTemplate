@@ -91,7 +91,7 @@ namespace sw
         /** @brief 받은 친구 신청을 모두 받습니다. */
         void requestAcceptFriends( OnlineSessionSubsystem& session );
         /** @brief 친구 신청 · 거래 요청이 거절된 수입니다. */
-        int32 getSocialRefusedCount() const { return _peopleRefusedCount; }
+        int32 getSocialRefusedCount() const { return _socialRefusedCount; }
         /** @brief 마지막으로 거절된 거래 요청의 결과입니다(업무 결과 또는 공통 범주). 거절된 적이 없으면 Ok 입니다. */
         const TradeServiceResult& getLastTradeRefusal() const { return _lastTradeRefusal; }
         /** @brief 정산된 거래 수입니다(서버 원장이 한 번에 옮겼다). */
@@ -124,9 +124,7 @@ namespace sw
         /** @brief 마지막 줄 서기의 결과입니다(업무 결과 또는 공통 범주). */
         const MatchmakingServiceResult& getLastQueueResult() const { return _lastQueueResult; }
 
-        // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
-        void requestSanctions( OnlineSessionSubsystem& session );
-        void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionType type, string_view text );
+        // 계정 요청의 답(`update` 가 꺼낸다). 요청은 계정 클라이언트로 바로 낸다(`Dev/HubOnlineDevCommands.cpp`).
         /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
         const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
         /** @brief 마지막으로 답을 받은 계정 요청의 종류입니다. */
@@ -304,7 +302,7 @@ namespace sw
         uint32                                  _accountRevision;     ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
-        int32                                   _peopleRefusedCount;
+        int32                                   _socialRefusedCount;
         int32                                   _tradeSettledCount;
         int32                                   _selfMailSentCount;
         int32                                   _parcelSentCount;

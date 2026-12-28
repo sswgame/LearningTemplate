@@ -164,6 +164,8 @@ namespace sw
         PROPERTY( Name = "_enqueuedMs" )
         UnixMilliseconds _enqueued{};
 
+        /** @brief 대표 계정(첫 멤버)입니다. 배정할 서버의 샤드를 정합니다. 멤버가 없으면 `kInvalidAccountID` 입니다. */
+        AccountID getLeaderID() const { return _members.empty() ? kInvalidAccountID : _members.front()._accountID; }
         /** @brief 멤버 실력의 평균입니다. 멤버가 없으면 0입니다. */
         int32 computeAverageRating() const;
     };

@@ -52,12 +52,10 @@ namespace sw
             static LedgerTransferRequest makeRequest( const CurrencyCatalog& currencies, const EconomyMarketInput& input, const utf8* pReason, string_view memo )
             {
                 LedgerTransferRequest request{ currencies.getLedgerPolicy() };
-                request._journalKey     = input._journalKey;
-                request._reason         = pReason;
-                request._memo           = string( memo );
-                request._time           = input._now;
-                request._instigatorID   = input._accountID;
-                request._instigatorType = LedgerInstigatorType::Player;
+                request._journalKey = input._journalKey;
+                request._reason     = pReason;
+                request._memo       = string( memo );
+                request.setPlayerInstigator( input._accountID, input._now );
                 return request;
             }
 
@@ -65,8 +63,7 @@ namespace sw
             static void stageListingRemoval( const string& listingKey, const EconomyListingRecord& listing, uint64 listingVersion, EconomySellerRecord& inoutSeller, uint64 sellerVersion,
                                              ServiceTransaction& inoutTransaction )
             {
-                VectorUtil::removeIf( inoutSeller._keys, [&listingKey]( const string& key )
-                { return key == listingKey; } );
+                VectorUtil::removeValue( inoutSeller._keys, listingKey );
                 inoutTransaction.erase( EconomyMarketLogic::getListingTable(), listingKey, listingVersion );
                 inoutTransaction.erase( EconomyMarketLogic::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( listing._expires, listingKey ) );
                 if ( sellerVersion != ServiceRecord::kAbsentVersion ) // 탈퇴 정리가 먼저 지운 판 사람 레코드를 다시 만들지 않는다

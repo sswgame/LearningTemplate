@@ -51,6 +51,14 @@ namespace sw
         string              _familiarKey{};        ///< 이 (이름, 주소) 의 낯익은 곳 표지 키. 규칙 밖 이름이면 비어 있다. 로그인이 되면 쓴다
         uint8               _bUpdateRecommended{ SW_FALSE };
 
+        /** @brief 이 요청의 완료 틀입니다(작업 종류 · 요청 태그). */
+        LoginCompletion makeCompletion() const
+        {
+            LoginCompletion completion;
+            completion._operation  = _operation;
+            completion._requestTag = _requestTag;
+            return completion;
+        }
         /** @brief 빌드 확인 결과 @p buildGrant 의 권장 표시와 상점 주소를 싣습니다. */
         void setBuildGrant( const LoginGrant& buildGrant )
         {
@@ -177,8 +185,7 @@ namespace sw
             {
                 LoginCallInput& input = inoutInput;
                 LoginCallResult done;
-                done._completion._operation  = input._operation;
-                done._completion._requestTag = input._requestTag;
+                done._completion = input.makeCompletion();
                 runOperation( connection, context, input, done );
                 // 워커를 떠나면 비밀번호, 장치 비밀, 외부 주체를 보관하지 않는다. 별도로 지우기(secureZero)는 하지 않으며 서버의 관례를 따른다.
                 input._credential._password.secureZero();
@@ -303,15 +310,6 @@ namespace sw
                 return serviceResult;
             }
 
-            /** @brief 비밀번호 요청의 완료 틀입니다(작업 종류 · 요청 태그). */
-            static LoginCompletion makePasswordCompletion( const LoginPasswordCall& call )
-            {
-                LoginCompletion completion;
-                completion._operation  = call._input._operation;
-                completion._requestTag = call._input._requestTag;
-                return completion;
-            }
-
             /** @brief 비밀번호를 확인하는 요청의 읽기 단계입니다(저장소 스레드). 로그인은 @p loginName, 재인증(탈퇴 · 외부 연동)은 @p token 의 세션으로 계정을 찾는다. 비밀번호는 오지 않는다. */
             static LoginChallengeReadResult runReadChallenge( IServiceStoreConnection& connection, const LoginStoreContext& context, LoginOperation operation, const string& loginName, const LoginSessionToken& token,
                                                               UnixMilliseconds now )
@@ -327,8 +325,7 @@ namespace sw
             static LoginCallResult runPasswordRegisterOrLink( IServiceStoreConnection& connection, const LoginStoreContext& context, const LoginCallInput& input, const PasswordHashRecord& prepared )
             {
                 LoginCallResult done;
-                done._completion._operation  = input._operation;
-                done._completion._requestTag = input._requestTag;
+                done._completion = input.makeCompletion();
                 LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, done._serviceResult };
                 if ( input._operation == LoginOperation::Register )
                 {
@@ -342,57 +339,23 @@ namespace sw
                 return done;
             }
 
-            /** @brief 비밀번호 로그인의 커밋 단계입니다(저장소 스레드). */
-            static PasswordLoginResult runPasswordLogin( IServiceStoreConnection& connection, const LoginStoreContext& context,
-                                                         const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
-            {
-                PasswordLoginResult commit;
-                commit._done._completion._operation  = input._operation;
-                commit._done._completion._requestTag = input._requestTag;
-                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
-                bool            bHashStale       = false;
-                commit._done._completion._result = logic.passwordLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
-                commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
-                return commit;
-            }
-
-            /** @brief 탈퇴 재인증의 커밋 단계입니다(저장소 스레드). 해시를 마친 @p hashResult 가 맞으면 탈퇴를 예약한다. */
-            static PasswordLoginResult runPasswordDeletion( IServiceStoreConnection& connection, const LoginStoreContext& context,
-                                                            const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
-            {
-                PasswordLoginResult commit;
-                commit._done._completion._operation  = input._operation;
-                commit._done._completion._requestTag = input._requestTag;
-                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
-                bool            bHashStale       = false;
-                commit._done._completion._result = logic.requestDeletion( input._token, PasswordProof{ &challenge, &hashResult }, input._now, commit._done._completion._grant._deletionDue, bHashStale );
-                commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
-                return commit;
-            }
-
-            /** @brief 외부 연동 앞의 비밀번호 확인의 커밋 단계입니다(저장소 스레드). 상태를 바꾸지 않고 맞는지만 본다 — 맞으면 서비스가 제공자 확인으로 잇는다. */
-            static PasswordLoginResult runPasswordConfirm( IServiceStoreConnection& connection, const LoginStoreContext& context,
+            /** @brief 이미 있는 비밀번호를 확인하는 요청(`isVerifyOperation`)의 커밋 단계입니다(저장소 스레드). 로그인, 탈퇴 예약, 외부 연동 앞의 확인을 작업 종류로 가릅니다. */
+            static PasswordLoginResult runVerifyOperation( IServiceStoreConnection& connection, const LoginStoreContext& context,
                                                            const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
             {
                 PasswordLoginResult commit;
-                commit._done._completion._operation  = input._operation;
-                commit._done._completion._requestTag = input._requestTag;
-                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
-                bool            bHashStale       = false;
-                commit._done._completion._result = logic.confirmPassword( input._token, PasswordProof{ &challenge, &hashResult }, input._now, bHashStale );
-                commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
-                return commit;
-            }
-
-            /** @brief 이미 있는 비밀번호를 확인하는 요청(`isVerifyOperation`)의 커밋 단계를 작업 종류대로 고릅니다. */
-            static PasswordLoginResult runPasswordCommit( IServiceStoreConnection& connection, const LoginStoreContext& context,
-                                                          const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
-            {
+                commit._done._completion    = input.makeCompletion();
+                LoginCompletion& completion = commit._done._completion;
+                LoginStoreLogic  logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
+                bool             bHashStale = false;
                 if ( input._operation == LoginOperation::RequestDeletion )
-                    return runPasswordDeletion( connection, context, input, challenge, hashResult );
-                if ( input._operation == LoginOperation::LinkPlatform )
-                    return runPasswordConfirm( connection, context, input, challenge, hashResult );
-                return runPasswordLogin( connection, context, input, challenge, hashResult );
+                    completion._result = logic.requestDeletion( input._token, PasswordProof{ &challenge, &hashResult }, input._now, completion._grant._deletionDue, bHashStale );
+                else if ( input._operation == LoginOperation::LinkPlatform )
+                    completion._result = logic.confirmPassword( input._token, PasswordProof{ &challenge, &hashResult }, input._now, bHashStale ); // 상태를 바꾸지 않고 맞는지만 본다 — 맞으면 서비스가 제공자 확인으로 잇는다
+                else
+                    completion._result = logic.passwordLogin( challenge, hashResult, input._now, completion._grant, bHashStale );
+                commit._bHashStale = bHashStale ? SW_TRUE : SW_FALSE;
+                return commit;
             }
         };
     } // namespace
@@ -1092,10 +1055,19 @@ namespace sw
         return onlineIt == _accountToSession.end() ? 0 : onlineIt->second;
     }
 
+    void LoginLogic::takeCompletions( vector<LoginCompletion>& outCompletions )
+    {
+        _completionBuffer.takeAll( outCompletions );
+        for ( const LoginCompletion& completion : outCompletions )
+        {
+            _abandonedTagSet.erase( completion._requestTag ); // 답을 낸 요청은 더 볼 일이 없다 — 여기 한 곳에서 빼야 쌓인 뒤 끊긴 연결의 태그도 남지 않는다
+        }
+    }
+
     void LoginLogic::abandonRequest( uint64 requestTag )
     {
         if ( requestTag != 0 )
-            _abandonedTagSet.insert( requestTag ); // 완료를 쌓을 때 뺀다(`pushImmediate` · `applyCompletion`)
+            _abandonedTagSet.insert( requestTag ); // 그 완료를 가져갈 때 뺀다(`takeCompletions`)
     }
 
     void LoginLogic::submitCall( LoginCallInput&& input )
@@ -1169,7 +1141,7 @@ namespace sw
             LoginPasswordCall& call = *readIt->second;
             if ( read._result != LoginResult::Ok || isAbandoned( call._input._requestTag ) )
             {
-                LoginCompletion completion = LoginStoreJobs::makePasswordCompletion( call );
+                LoginCompletion completion = call._input.makeCompletion();
                 completion._result         = read._result != LoginResult::Ok ? read._result : LoginServiceResult::fail( OnlineError::kUnavailable );
                 finishPasswordCall( callID, std::move( completion ), LoginStoreResult{} );
                 return;
@@ -1211,7 +1183,7 @@ namespace sw
         if ( bSaltFilled == false )
         {
             request._password.secureZero();
-            LoginCompletion completion = LoginStoreJobs::makePasswordCompletion( call );
+            LoginCompletion completion = call._input.makeCompletion();
             completion._result         = LoginServiceResult::fail( OnlineError::kUnavailable );
             finishPasswordCall( callID, std::move( completion ), LoginStoreResult{} );
             return;
@@ -1235,7 +1207,7 @@ namespace sw
         // 연결이 닫힌 요청은 커밋하지 않는다 — 커밋은 앞 세션 철회와 새 세션을 한 트랜잭션에 쓰므로, 받을 사람이 없는 로그인이 멀쩡한 세션을 밀어낸다.
         if ( completion._bComputed == SW_FALSE || isAbandoned( call._input._requestTag ) )
         {
-            LoginCompletion failed = LoginStoreJobs::makePasswordCompletion( call );
+            LoginCompletion failed = call._input.makeCompletion();
             failed._result         = LoginServiceResult::fail( OnlineError::kUnavailable );
             finishPasswordCall( callID, std::move( failed ), LoginStoreResult{} );
             return;
@@ -1261,7 +1233,7 @@ namespace sw
             hashResult._bHasRehash = SW_TRUE;
         }
         _store.submit( [context = makeStoreContext(), input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
-        { return LoginStoreJobs::runPasswordCommit( connection, context, input, challenge, hashResult ); }, [this, callID]( PasswordLoginResult& commit )
+        { return LoginStoreJobs::runVerifyOperation( connection, context, input, challenge, hashResult ); }, [this, callID]( PasswordLoginResult& commit )
         {
             const auto commitIt = _passwordCallMap.find( callID );
             if ( commitIt == _passwordCallMap.end() )
@@ -1277,7 +1249,7 @@ namespace sw
                     submitLoginRead( callID );
                     return;
                 }
-                LoginCompletion busy = LoginStoreJobs::makePasswordCompletion( pending );
+                LoginCompletion busy = pending._input.makeCompletion();
                 busy._result         = LoginServiceResult::fail( OnlineError::kBusy );
                 finishPasswordCall( callID, std::move( busy ), LoginStoreResult{} );
                 return;
@@ -1435,10 +1407,7 @@ namespace sw
         if ( bRegisterGrant )
             removeIdentityIfOffline( completion._grant._identity._accountID );
         if ( completion._requestTag != 0 )
-        {
-            _abandonedTagSet.erase( completion._requestTag );
             _completionBuffer.push( std::move( completion ) );
-        }
     }
 
     void LoginLogic::pushImmediate( LoginOperation operation, uint64 requestTag, LoginServiceResult result, const LoginGrant& grant )
@@ -1448,7 +1417,6 @@ namespace sw
         completion._requestTag = requestTag;
         completion._result     = result;
         completion._grant      = grant;
-        _abandonedTagSet.erase( requestTag );
         _completionBuffer.push( std::move( completion ) );
     }
 

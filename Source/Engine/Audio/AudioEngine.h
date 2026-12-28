@@ -278,8 +278,6 @@ namespace sw
          * @details 안에서는 블록(`AudioBlockView::kBlockFrameCount`) 단위로 평면 렌더하고, 블록을 시작할 때 쌓인 명령을 적용한다. 장치 경계에서 교차로 바꾼다. 초기화 전이면 0 을 쓴다.
          */
         void render( float32* pOutput, uint32 frameCount );
-        /** @brief 오디오 스레드 역할을 놓습니다. 출력을 닫거나 열기 직전에 부른다 — 다음에 `render` 를 부르는 스레드(새 장치 스레드 · 오프라인 렌더)가 역할을 받는다. */
-        void releaseAudioThread() { _audioThread.detach(); }
         /** @brief 파라미터의 현재 값(seek 이후)을 반환합니다. 오디오 스레드와 테스트가 씁니다. 모르는 파라미터면 0 입니다. */
         float32 getParameterValue( const hashed_string& name ) const;
         /** @brief 반납 큐가 차서 오디오 스레드가 직접 놓은 명령 수입니다(감시 값 — 개발 전용 칸, 배포는 0). 0 이 아니면 큐 크기(`kRetireQueueCapacity`)를 키운다. */
@@ -518,7 +516,7 @@ namespace sw
         unique_ptr<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pCommandQueue;
         /** @brief 반납 큐입니다(오디오 스레드 → 게임 스레드, 잠금 없음). */
         unique_ptr<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>> _pRetireQueue;
-        ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        ThreadRole                                                                                                 _audioThread;                   ///< 오디오 스레드 역할 — 꺼내 온 명령은 믹스를 도는 스레드만 만진다(분석용 능력. 렌더를 부르는 스레드가 오프라인 · 장치로 바뀌어 소유자를 정하지 않는다)
         Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread );  /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
         DevCounter                                                                                                 _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다. */
         LibraryMap _gameLibraryMap                                                                                 SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */

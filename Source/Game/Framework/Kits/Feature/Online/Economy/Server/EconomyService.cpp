@@ -414,17 +414,17 @@ namespace sw
     {
         if ( _settings._pReceiptRegistry == nullptr || _settings._pReceiptRegistry->usesDeliveryConfirmation() == false )
             return;
-        vector<ReceiptDeliveryResult> serviceResults;
-        _settings._pReceiptRegistry->pollDeliveryResults( serviceResults );
-        for ( ReceiptDeliveryResult& serviceResult : serviceResults )
+        vector<ReceiptDeliveryResult> deliveries;
+        _settings._pReceiptRegistry->pollDeliveryResults( deliveries );
+        for ( const ReceiptDeliveryResult& delivery : deliveries )
         {
-            _deliveryInFlightSet.erase( serviceResult._recordKey );
-            if ( serviceResult._status == ReceiptDeliveryStatus::Retry )
+            _deliveryInFlightSet.erase( delivery._recordKey );
+            if ( delivery._status == ReceiptDeliveryStatus::Retry )
                 continue; // 레코드가 남아 다음 훑기가 다시 보낸다
-            _deliveryAlarmedSet.erase( serviceResult._recordKey );
-            _store.submit( [recordKey = serviceResult._recordKey]( IServiceStoreConnection& connection )
+            _deliveryAlarmedSet.erase( delivery._recordKey );
+            _store.submit( [recordKey = delivery._recordKey]( IServiceStoreConnection& connection )
             { return EconomyStoreLogic::removeDelivery( connection, recordKey ); },
-                           [this, recordKey = serviceResult._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
+                           [this, recordKey = delivery._recordKey]( ServiceStoreResult result, ServiceStoreCompletion completion )
             { completeDeliveryRemoval( recordKey, result, completion ); } );
         }
         if ( _deliveryJob.tryStart( now ) == false )
@@ -984,8 +984,13 @@ namespace sw
             if ( _settings._pReceiptRegistry != nullptr )
                 _settings._pReceiptRegistry->removeRefund( notification );
         }
+        const utf8* pResultLabel = "failed";
+        if ( result == EconomyResult::Ok )
+            pResultLabel = "revoked";
+        else if ( result == EconomyResult::AlreadyRefunded )
+            pResultLabel = "duplicate";
         const vector<MetricLabel> labels = {
-            { "result", result == EconomyResult::Ok ? "revoked" : ( result == EconomyResult::AlreadyRefunded ? "duplicate" : "failed" ) }
+            { "result", pResultLabel }
         };
         MetricCounter* pCounter = _metricRegistry.registerCounter( "economy_refund_total", "Store refunds revoked from accounts", labels );
         if ( pCounter != nullptr )

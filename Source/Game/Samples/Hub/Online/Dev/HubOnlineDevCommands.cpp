@@ -221,7 +221,7 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if ( arguments.size() == 1 && arguments[0] == "read" )
                 {
-                    pFlow->requestSanctions( *pSession );
+                    (void)pSession->get<AccountClient>().readSanctions();
                     return DevCommandReply::ok( "hub.online.appeal: read sent" );
                 }
                 const bool bSubmit = arguments.size() == 3 && arguments[0] == "submit";
@@ -230,7 +230,7 @@ namespace sw
                 const optional<ServiceSanctionType> type = tryParseEnum<ServiceSanctionType>( arguments[1] );
                 if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
-                pFlow->requestSubmitAppeal( *pSession, *type, arguments[2] );
+                (void)pSession->get<AccountClient>().submitAppeal( *type, arguments[2] );
                 return DevCommandReply::ok( "hub.online.appeal: submit sent" );
             }
 

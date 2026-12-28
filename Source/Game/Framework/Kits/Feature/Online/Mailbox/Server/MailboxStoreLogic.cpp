@@ -155,11 +155,9 @@ namespace sw
                     LedgerTransferRequest request{ ledgerPolicy };
                     if ( LedgerJournalKey::tryMakeFromToken( "mail.campaign", claimKey.view(), request._journalKey ) == false )
                         return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
-                    request._reason         = "mail.campaign";
-                    request._memo           = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                    request._time           = input._now;
-                    request._instigatorID   = input._accountID;
-                    request._instigatorType = LedgerInstigatorType::Player;
+                    request._reason = "mail.campaign";
+                    request._memo   = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                    request.setPlayerInstigator( input._accountID, input._now );
                     if ( ServiceMailStore::addAttachmentLegs( campaign._attachments, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
                         return toResult( LedgerResult::Invalid );
                     if ( request.issueInstances( ledgerPolicy, input._issueSeed ) == false )
@@ -234,8 +232,7 @@ namespace sw
                 const bool bEscrowed = mail._message._fundingHolder._type != LedgerHolderType::Mint && mail._message._attachments.empty() == false;
                 if ( bEscrowed == false )
                     return true;
-                bOutReturned  = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
-                bOutDiscarded = bOutReturned == false;
+                bOutReturned = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
                 if ( stageEscrowRelease( connection, mail, mailKey, bOutReturned, now, inoutTransaction, outChanges ) == false )
                     return false;
                 bOutDiscarded = bOutReturned == false; // 돌려줄 계정이 지워졌으면 소각으로 바뀐다
@@ -408,11 +405,9 @@ namespace sw
                 const LedgerHolder funding = mail._message._fundingHolder._type == LedgerHolderType::Mint ? LedgerHolder::makeMint() : escrow;
                 if ( LedgerJournalKey::tryMakeFromToken( "mail.claim", escrow._escrowToken, request._journalKey ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
-                request._reason         = "mail.claim";
-                request._memo           = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                request._time           = input._now;
-                request._instigatorID   = input._accountID;
-                request._instigatorType = LedgerInstigatorType::Player;
+                request._reason = "mail.claim";
+                request._memo   = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                request.setPlayerInstigator( input._accountID, input._now );
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._attachments, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
                     return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
                 const LedgerAssetAmount& due = mail._message._feeDue;
@@ -598,18 +593,9 @@ namespace sw
             const int64              day      = input._now.count() / kMillisecondsPerDay;
             MailboxParcelQuotaRecord quota;
             uint64                   quotaVersion = ServiceRecord::kAbsentVersion;
-            ServiceRecord            quotaRaw;
-            const ServiceStoreResult quotaRead = attempt.readRecord( getParcelQuotaTable(), quotaKey, quotaRaw );
-            if ( quotaRead == ServiceStoreResult::Ok )
-            {
-                if ( getParcelQuotaTable().decode( quotaRaw, quota ) == false )
-                    return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                quotaVersion = quotaRaw._version;
-            }
-            else if ( quotaRead != ServiceStoreResult::NotFound )
-            {
+            const ServiceStoreResult quotaRead    = getParcelQuotaTable().read( attempt, quotaKey, quota, &quotaVersion );
+            if ( quotaRead != ServiceStoreResult::Ok && quotaRead != ServiceStoreResult::NotFound )
                 return MailboxServiceResult::fail( OnlineError::kUnavailable );
-            }
             if ( quota._day != day )
             {
                 quota._day   = day;
@@ -635,10 +621,8 @@ namespace sw
                 LedgerTransferRequest burn = LedgerTransferRequest::makeWithoutPolicy();
                 if ( LedgerJournalKey::tryMakeFromToken( "mail.lost", token, burn._journalKey ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
-                burn._reason         = "mail.lost";
-                burn._time           = input._now;
-                burn._instigatorID   = input._accountID;
-                burn._instigatorType = LedgerInstigatorType::Player;
+                burn._reason = "mail.lost";
+                burn.setPlayerInstigator( input._accountID, input._now );
                 if ( ServiceMailStore::addAttachmentLegs( request._attachments, sender, LedgerHolder::makeSink(), burn ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                 if ( bDue == false && fee > 0 )

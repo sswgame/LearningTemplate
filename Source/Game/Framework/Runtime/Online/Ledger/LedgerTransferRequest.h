@@ -390,6 +390,8 @@ namespace sw
          * @details 글을 받는 판은 두지 않는다. 틀린 글이 빈 id 로 바뀌어 원장 거절로만 드러났다. 글을 든 쪽은 읽는 경계에서 `LedgerAssetID::tryParse` 로 바꾸고 틀리면 오류로 멈춘다.
          */
         void addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, int64 amount );
+        /** @brief 플레이어 @p accountID 가 @p now 에 요청한 이동으로 적습니다(`_instigatorID` · `_instigatorType` · `_time`). */
+        void setPlayerInstigator( uint64 accountID, UnixMilliseconds now );
         /**
          * @brief 발행 다리 중 @p policy 가 개체로만 발행하는 자산(장비)을 한 개마다 새 개체 다리로 바꾸고 그 상태를 `_mintItems` 에 싣습니다.
          * @details @p seed 는 서버 보안 난수이고 커밋 재시도 바깥에서 한 번 뽑는다(충돌 재시도가 같은 개체를 짠다). 0 은 뽑지 않은 것이라 발행할 장비가 있으면 거절한다 — 같은 id 를 다시 내지 않게. 같은 키의 다음 요청은 다른 개체를 뽑으므로 부르는 쪽이 저장된 답으로 재생한다.

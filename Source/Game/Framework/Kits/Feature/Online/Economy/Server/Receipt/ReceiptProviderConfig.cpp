@@ -111,7 +111,7 @@ namespace sw
                     Error error{ ErrorType::InvalidArgument, "the receipt provider needs buyerLoginProvider exactly when buyerBinding is linkedLogin", outConfig._type };
                     return unexpected( error );
                 }
-                outConfig._buyerRule._binding = bLinked ? ReceiptBuyerBinding::LinkedLogin : ( bToken ? ReceiptBuyerBinding::AccountToken : ReceiptBuyerBinding::None );
+                outConfig._buyerRule._binding = bStoreBinding ? allowedBinding : ReceiptBuyerBinding::None;
                 return {};
             }
 

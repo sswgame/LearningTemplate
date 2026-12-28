@@ -195,17 +195,25 @@ namespace sw
 
     bool ChatWordFilter::loadFromFile( const AbsolutePath& path, ChatFilterMode mode, const ChatTextNormalizer& normalizer )
     {
-        string content;
-        if ( FileUtil::readTextFile( path, content ).has_value() == false )
-        {
-            initialize( vector<string>{}, mode, normalizer );
-            return false;
-        }
+        string         content;
+        bool           bValid = FileUtil::readTextFile( path, content ).has_value();
         vector<string> words;
+        vector<uint32> codepoints;
         ChatWordFilterInternal::forEachEntryLine( content, [&]( string_view line )
-        { words.emplace_back( line ); } );
+        {
+            codepoints.clear();
+            if ( ChatWordFilterInternal::decode( line, codepoints ) == false )
+            {
+                SW_LOG_ERROR_ID( "ChatWordFilter.BadLine", "금칙어 파일 '%#' 에 UTF-8 이 아닌 줄이 있다", path.str() );
+                bValid = false;
+                return;
+            }
+            words.emplace_back( line );
+        } );
+        if ( bValid == false )
+            words.clear(); // 일부만 거르는 채로 두지 않는다
         initialize( words, mode, normalizer );
-        return true;
+        return bValid;
     }
 
     ChatFilterResult ChatWordFilter::apply( string_view text, string& outText ) const

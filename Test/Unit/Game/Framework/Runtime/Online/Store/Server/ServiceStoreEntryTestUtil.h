@@ -40,20 +40,24 @@ namespace sw
         }
     };
 
-    /** @brief 앞 @p _conflictCount 번의 커밋은 쓰지 않고 `Conflict`, 그 뒤 @p _lostReplyCount 번은 쓰고도 `Unavailable`(응답을 잃었다)을 돌려주는 연결입니다. */
+    /** @brief 앞 @p _conflictCount 번의 커밋은 쓰지 않고 `Conflict`, 그 뒤 @p _lostReplyCount 번은 쓰고도 `Unavailable`(응답을 잃었다)을 돌려주는 연결입니다. @p _unreadableTable 표의 낱개 읽기도 `Unavailable` 입니다. */
     class UnreliableStoreConnection final : public IServiceStoreConnection
     {
     public:
-        int32 _conflictCount{ 0 };
-        int32 _lostReplyCount{ 0 };
-        int32 _commitCount{ 0 }; ///< 지금까지 받은 커밋 수
+        hashed_string _unreadableTable{};
+        int32         _conflictCount{ 0 };
+        int32         _lostReplyCount{ 0 };
+        int32         _commitCount{ 0 }; ///< 지금까지 받은 커밋 수
 
         explicit UnreliableStoreConnection( IServiceStoreConnection& inner )
             : _inner{ inner }
         {
         }
 
-        [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _inner.readRecord( table, key, outRecord ); }
+        [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
+        {
+            return table == _unreadableTable ? ServiceStoreResult::Unavailable : _inner.readRecord( table, key, outRecord );
+        }
 
     protected:
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override

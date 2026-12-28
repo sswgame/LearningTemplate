@@ -388,6 +388,25 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( accountIDs[0] ), tombstone ) == ServiceStoreResult::NotFound );
 }
 
+/** @brief [LoginStoreLogicTest] 계정의 세션 연결을 읽지 못하는 동안은 탈퇴 계정을 지우지 않고 대기열에 남긴다 — 지우면 세션 레코드가 남는다 */
+SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsWhileTheSessionLinkCannotBeRead )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Ken_13", "correct horse" ) == LoginResult::Ok );
+    LoginGrant grant;
+    SW_REQUIRE_TRUE( fixture.login( "Ken_13", "correct horse", grant ) == LoginResult::Ok );
+    UnixMilliseconds due{ 0 };
+    SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) == LoginResult::Ok );
+
+    UnreliableStoreConnection connection( fixture.database );
+    connection._unreadableTable = hashed_string( "login_account_session" );
+    LoginStoreResult result;
+    LoginStoreLogic  logic( connection, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, {} ) );
+    connection._unreadableTable = hashed_string{};
+    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, {} ) );
+}
+
 /**
  * @brief [LoginStoreLogicTest] 비밀번호가 있는 계정의 탈퇴는 세션 토큰만으로 되지 않는다. 증명이 없거나 틀리면 WrongCredentials 이고 세션 · 예약은 그대로이며, 맞는 비밀번호만 예약한다
  * @details 변이: 저장 규칙이 `profile._nameKey` 를 보지 않으면 증명 없는 호출이 Ok 가 된다. 틀린 해시를 견주지 않으면 틀린 비밀번호가 Ok 가 된다.

@@ -222,7 +222,7 @@ namespace sw
         /** @brief 접속해 있는 세션 @p maxCount 개를 돌아가며 다시 읽습니다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아냅니다. */
         void refreshOnlineSessions( UnixMilliseconds now, int32 maxCount );
 
-        void takeCompletions( vector<LoginCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void takeCompletions( vector<LoginCompletion>& outCompletions );
         void pollEvents( vector<LoginEvent>& outEvents ) { _eventBuffer.takeAll( outEvents ); }
         /** @brief 이 프로세스에 접속해 있지 않은 세션을 끊은 기록입니다. 밀려남과 운영 조치가 해당하며, 바인딩이 버스로 다른 서버에 알립니다. */
         void pollRemoteRevocations( vector<LoginEvent>& outEvents ) { _remoteRevokeBuffer.takeAll( outEvents ); }
@@ -392,7 +392,7 @@ namespace sw
         unordered_map<uint64, unique_ptr<LoginPasswordCall>> _passwordCallMap;         ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
         unordered_map<uint64, uint64>                        _hashJobToCall;           ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                       _hashCompletionScratchList;
-        unordered_set<uint64>                                _abandonedTagSet; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
+        unordered_set<uint64>                                _abandonedTagSet; ///< 연결이 닫혀 커밋하지 않을 요청 태그(그 완료를 가져갈 때 뺀다)
         IDAllocator<uint64>                                  _passwordCallIDAllocator;
     };
 } // namespace sw

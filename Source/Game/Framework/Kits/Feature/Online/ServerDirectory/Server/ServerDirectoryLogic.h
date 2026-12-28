@@ -176,9 +176,7 @@ namespace sw
         void                   markStatusIfChanged( UnixMilliseconds now );
         uint64                 computeVisibleHash( UnixMilliseconds now ) const;
         ServerDirectoryReader* findReader( string_view type ) const;
-        /** @brief 아는 종류 · 맞는 지역의 배정입니다(`assignServer` 가 먼저 가린다). */
-        ServerAssignment pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now );
-        void             submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
+        void                   submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
         vector<unique_ptr<ServerDirectoryReader>>       _readers;

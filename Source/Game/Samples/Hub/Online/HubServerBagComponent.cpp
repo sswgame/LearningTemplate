@@ -9,7 +9,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -24,11 +23,8 @@ namespace sw
             /** @brief 로그인해 지갑까지 받은 경제 클라이언트입니다. 아니면 nullptr 입니다 — 빈 캐시를 비추면 저장해 둔 서버 장비가 사라진다. */
             static EconomyClient* findLoadedEconomy()
             {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
-                if ( pAccount == nullptr || pAccount->isLoggedIn() == false )
-                    return nullptr;
-                EconomyClient* const pEconomy = pSession->find<EconomyClient>();
+                OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
+                EconomyClient* const          pEconomy = pSession != nullptr ? pSession->find<EconomyClient>() : nullptr;
                 return pEconomy != nullptr && pEconomy->getMonthPaid().has_value() ? pEconomy : nullptr;
             }
 
