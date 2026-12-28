@@ -1721,7 +1721,7 @@ SW_TEST_CASE( StringTest, UTF8ToUTF16ReplacesInvalidBytesWithoutSwallowing )
 
 namespace
 {
-    enum class SignedCodeInternal : int32
+    enum class SignedCode : int32
     {
         Negative = -1,
         Positive = 3
@@ -1758,7 +1758,7 @@ SW_TEST_CASE( StringTest, FormatSignPaddingSignedEnumAndUTF8Truncation )
     formatstring( text, "%05d", -42 );
     SW_EXPECT_EQUAL( sw::string_view( "-0042" ), sw::string_view( text.c_str() ) );
 
-    formatstring( text, "%#", SignedCodeInternal::Negative );
+    formatstring( text, "%#", SignedCode::Negative );
     SW_EXPECT_EQUAL( sw::string_view( "-1" ), sw::string_view( text.c_str() ) );
 
     // 버퍼 5 바이트(글자 4 바이트 + 종료) 에 "가나"(6 바이트) — "가" 3 바이트만 남아야 한다.

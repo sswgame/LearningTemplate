@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestVulkanOwnedInternal
+    struct VulkanOwnedTestInternal
     {
         /** @brief 놓인 핸들 번호를 놓인 순서로 적습니다. 부모 핸들 자리에 이 기록기를 넘깁니다. */
         struct Log
@@ -43,9 +43,9 @@ namespace
         static constexpr uint32 kChildID  = 2;
     };
 
-    static_assert( std::is_copy_constructible_v<TestVulkanOwnedInternal::Owned> == false, "VulkanOwned must not be copyable" );
-    static_assert( std::is_copy_assignable_v<TestVulkanOwnedInternal::Owned> == false, "VulkanOwned must not be copy-assignable" );
-    static_assert( std::is_nothrow_move_constructible_v<TestVulkanOwnedInternal::Owned>, "VulkanOwned must move without throwing (vector growth moves it)" );
+    static_assert( std::is_copy_constructible_v<VulkanOwnedTestInternal::Owned> == false, "VulkanOwned must not be copyable" );
+    static_assert( std::is_copy_assignable_v<VulkanOwnedTestInternal::Owned> == false, "VulkanOwned must not be copy-assignable" );
+    static_assert( std::is_nothrow_move_constructible_v<VulkanOwnedTestInternal::Owned>, "VulkanOwned must move without throwing (vector growth moves it)" );
 } // namespace
 
 /**
@@ -54,16 +54,16 @@ namespace
  */
 SW_TEST_CASE( VulkanOwnedTest, ReleasesHeldHandleOnce )
 {
-    TestVulkanOwnedInternal::Log log;
+    VulkanOwnedTestInternal::Log log;
     {
-        TestVulkanOwnedInternal::Owned owned;
+        VulkanOwnedTestInternal::Owned owned;
         SW_EXPECT_FALSE( owned.isValid() );
         owned.reset(); // 빈 객체는 놓을 것이 없다
         SW_EXPECT_EQUAL( size_t{ 0 }, log._releasedList.size() );
 
-        owned.attach( &log, &TestVulkanOwnedInternal::kParentID );
+        owned.attach( &log, &VulkanOwnedTestInternal::kParentID );
         SW_EXPECT_TRUE( owned.isValid() );
-        SW_EXPECT_TRUE( owned.get() == &TestVulkanOwnedInternal::kParentID );
+        SW_EXPECT_TRUE( owned.get() == &VulkanOwnedTestInternal::kParentID );
         owned.reset();
         SW_EXPECT_FALSE( owned.isValid() );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._releasedList.size() );
@@ -77,28 +77,28 @@ SW_TEST_CASE( VulkanOwnedTest, ReleasesHeldHandleOnce )
  */
 SW_TEST_CASE( VulkanOwnedTest, MoveTransfersOwnership )
 {
-    TestVulkanOwnedInternal::Log log;
+    VulkanOwnedTestInternal::Log log;
     {
-        TestVulkanOwnedInternal::Owned source;
-        source.attach( &log, &TestVulkanOwnedInternal::kParentID );
-        TestVulkanOwnedInternal::Owned moved{ std::move( source ) };
+        VulkanOwnedTestInternal::Owned source;
+        source.attach( &log, &VulkanOwnedTestInternal::kParentID );
+        VulkanOwnedTestInternal::Owned moved{ std::move( source ) };
         SW_EXPECT_FALSE( source.isValid() ); // NOLINT(bugprone-use-after-move): 이동 뒤 빈 상태가 계약이다
         SW_EXPECT_TRUE( moved.isValid() );
         SW_EXPECT_EQUAL( size_t{ 0 }, log._releasedList.size() );
 
-        TestVulkanOwnedInternal::Owned target;
-        target.attach( &log, &TestVulkanOwnedInternal::kChildID );
+        VulkanOwnedTestInternal::Owned target;
+        target.attach( &log, &VulkanOwnedTestInternal::kChildID );
         target = std::move( moved );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._releasedList.size() );
-        SW_EXPECT_EQUAL( TestVulkanOwnedInternal::kChildID, log._releasedList[0] );
-        SW_EXPECT_TRUE( target.get() == &TestVulkanOwnedInternal::kParentID );
+        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[0] );
+        SW_EXPECT_TRUE( target.get() == &VulkanOwnedTestInternal::kParentID );
 
-        target.attach( &log, &TestVulkanOwnedInternal::kChildID );
+        target.attach( &log, &VulkanOwnedTestInternal::kChildID );
         SW_REQUIRE_EQUAL( size_t{ 2 }, log._releasedList.size() );
-        SW_EXPECT_EQUAL( TestVulkanOwnedInternal::kParentID, log._releasedList[1] );
+        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._releasedList[1] );
     }
     SW_REQUIRE_EQUAL( size_t{ 3 }, log._releasedList.size() );
-    SW_EXPECT_EQUAL( TestVulkanOwnedInternal::kChildID, log._releasedList[2] );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[2] );
 }
 
 /**
@@ -107,15 +107,15 @@ SW_TEST_CASE( VulkanOwnedTest, MoveTransfersOwnership )
  */
 SW_TEST_CASE( VulkanOwnedTest, MembersReleaseChildBeforeParent )
 {
-    TestVulkanOwnedInternal::Log    log;
-    TestVulkanOwnedInternal::HandlePair owner;
-    owner._parent.attach( &log, &TestVulkanOwnedInternal::kParentID );
-    owner._child.attach( &log, &TestVulkanOwnedInternal::kChildID );
+    VulkanOwnedTestInternal::Log    log;
+    VulkanOwnedTestInternal::HandlePair owner;
+    owner._parent.attach( &log, &VulkanOwnedTestInternal::kParentID );
+    owner._child.attach( &log, &VulkanOwnedTestInternal::kChildID );
 
     VulkanHandleRelease::destroyMembers( owner );
     SW_REQUIRE_EQUAL( size_t{ 2 }, log._releasedList.size() );
-    SW_EXPECT_EQUAL( TestVulkanOwnedInternal::kChildID, log._releasedList[0] );
-    SW_EXPECT_EQUAL( TestVulkanOwnedInternal::kParentID, log._releasedList[1] );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._releasedList[0] );
+    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._releasedList[1] );
     SW_EXPECT_FALSE( owner._parent.isValid() );
     SW_EXPECT_FALSE( owner._child.isValid() );
 

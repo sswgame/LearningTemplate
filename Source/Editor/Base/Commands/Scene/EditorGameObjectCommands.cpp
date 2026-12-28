@@ -244,6 +244,69 @@ namespace sw::editor
             static bool canMoveComponentDown( const EditorCommandTarget& target ) { return canMoveComponent( target, kMoveDown ); }
             static void runMoveComponentUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, kMoveUp ); }
             static void runMoveComponentDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveComponent( target, kMoveDown ); }
+
+            static DevCommandResult runSelectType( const vector<string>& arguments )
+            {
+                GameObjectManager* pManager               = editor::EditorSceneUtil::getActiveObjectManager();
+                const bool         bInvalidSpawnArguments = pManager == nullptr;
+                if ( bInvalidSpawnArguments )
+                    return DevCommandFailure::invalidArguments();
+                const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( arguments[0] ) );
+                if ( pType == nullptr )
+                    return DevCommandFailure::makeFormat( "unknown type '%#'", arguments[0] );
+                vector<GameObject*> objects;
+                EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, objects );
+                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( objects ) );
+            }
+
+            /** @brief 고른 오브젝트가 저마다 자신을 넣어 `count` 개가 되게 복제하고(되돌리기 한 단계) 원본과 사본을 모두 고릅니다. 큰 씬을 명령으로 짓는 부하 시나리오의 입력입니다. */
+            static DevCommandResult runSelectMultiply( const vector<string>& arguments )
+            {
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                int32              count    = 0;
+                if ( pManager == nullptr || DevCommandRegistrySubsystem::readIntArgument( arguments[0], 2, MathUtil::kMaxInt32, count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                vector<GameObject*> sources;
+                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( sources );
+                vector<GameObject*> objects = sources;
+                vector<GameObject*> createdList;
+                EditorTransaction   transaction;
+                for ( int32 copyIndex = 1; copyIndex < count; ++copyIndex )
+                {
+                    EditorSceneCommands::duplicateObjects( transaction, pManager, sources, createdList );
+                    objects.insert( objects.end(), createdList.begin(), createdList.end() );
+                }
+                return DevCommandReply::okOrFailureFormat( objects.size() > sources.size(), "selected %#", EditorSceneCommands::selectObjects( objects ) );
+            }
+
+            /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
+            static DevCommandResult runAddComponent( const vector<string>& arguments )
+            {
+                // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
+                uint32            addedCount{ 0 };
+                EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것). 고른 것이 없으면 0 개라 실패로 답한다
+                for ( GameObject* pObject : editor::EditorFocusUtil::getFocusedSelectedObjects() )
+                {
+                    if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( arguments[0] ) ) != nullptr )
+                        ++addedCount;
+                }
+                return DevCommandReply::okOrFailureFormat( addedCount != 0, "added %# to %# object(s)", arguments[0], addedCount );
+            }
+
+            static DevCommandResult runSelectTag( const vector<string>& arguments )
+            {
+                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::invalidArguments();
+                // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
+                const optional<TagID> tag = TagRegistry::find( arguments[0] );
+                vector<GameObject*>   objects;
+                if ( tag.has_value() )
+                    EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, objects );
+                if ( tag.has_value() == false )
+                    return DevCommandReply::okFormat( "selected %# (tag '%#' is not declared in the tag table)", EditorSceneCommands::selectObjects( objects ), arguments[0] );
+                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( objects ) );
+            }
         };
     } // namespace
 
@@ -380,80 +443,12 @@ namespace sw::editor
     SW_EDITOR_COMMAND( ComponentRemove, "scene.component.remove", &EditorGameObjectCommandsInternal::runRemoveComponent, &EditorGameObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
-    namespace
-    {
-        struct EditorGameObjectConsoleInternal
-        {
-            static DevCommandResult runSelectType( const vector<string>& arguments )
-            {
-                GameObjectManager* pManager               = editor::EditorSceneUtil::getActiveObjectManager();
-                const bool         bInvalidSpawnArguments = pManager == nullptr;
-                if ( bInvalidSpawnArguments )
-                    return DevCommandFailure::invalidArguments();
-                const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( arguments[0] ) );
-                if ( pType == nullptr )
-                    return DevCommandFailure::makeFormat( "unknown type '%#'", arguments[0] );
-                vector<GameObject*> objects;
-                EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, objects );
-                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( objects ) );
-            }
-
-            /** @brief 고른 오브젝트가 저마다 자신을 넣어 `count` 개가 되게 복제하고(되돌리기 한 단계) 원본과 사본을 모두 고릅니다. 큰 씬을 명령으로 짓는 부하 시나리오의 입력입니다. */
-            static DevCommandResult runSelectMultiply( const vector<string>& arguments )
-            {
-                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                int32              count    = 0;
-                if ( pManager == nullptr || DevCommandRegistrySubsystem::readIntArgument( arguments[0], 2, MathUtil::kMaxInt32, count ) == false )
-                    return DevCommandFailure::invalidArguments();
-                vector<GameObject*> sources;
-                editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( sources );
-                vector<GameObject*> objects = sources;
-                vector<GameObject*> createdList;
-                EditorTransaction   transaction;
-                for ( int32 copyIndex = 1; copyIndex < count; ++copyIndex )
-                {
-                    EditorSceneCommands::duplicateObjects( transaction, pManager, sources, createdList );
-                    objects.insert( objects.end(), createdList.begin(), createdList.end() );
-                }
-                return DevCommandReply::okOrFailureFormat( objects.size() > sources.size(), "selected %#", EditorSceneCommands::selectObjects( objects ) );
-            }
-
-            /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
-            static DevCommandResult runAddComponent( const vector<string>& arguments )
-            {
-                // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
-                uint32            addedCount{ 0 };
-                EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것). 고른 것이 없으면 0 개라 실패로 답한다
-                for ( GameObject* pObject : editor::EditorFocusUtil::getFocusedSelectedObjects() )
-                {
-                    if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( arguments[0] ) ) != nullptr )
-                        ++addedCount;
-                }
-                return DevCommandReply::okOrFailureFormat( addedCount != 0, "added %# to %# object(s)", arguments[0], addedCount );
-            }
-
-            static DevCommandResult runSelectTag( const vector<string>& arguments )
-            {
-                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                if ( pManager == nullptr )
-                    return DevCommandFailure::invalidArguments();
-                // 선언되지 않은 태그는 어느 오브젝트에도 붙을 수 없다 — 아무것도 고르지 않고(고른 것을 비운다) 답에 그 까닭을 적는다.
-                const optional<TagID> tag = TagRegistry::find( arguments[0] );
-                vector<GameObject*>   objects;
-                if ( tag.has_value() )
-                    EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, objects );
-                if ( tag.has_value() == false )
-                    return DevCommandReply::okFormat( "selected %# (tag '%#' is not declared in the tag table)", EditorSceneCommands::selectObjects( objects ), arguments[0] );
-                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( objects ) );
-            }
-        };
-    } // namespace
 
     SW_DEV_COMMAND( SelectType, "select.type", "select.type <ComponentType>", "Select every object with that component type (or a derived one)",
-                    &EditorGameObjectConsoleInternal::runSelectType );
+                    &EditorGameObjectCommandsInternal::runSelectType );
     SW_DEV_COMMAND( SelectMultiply, "select.multiply", "select.multiply <count>", "Duplicate every selected object until each has count copies (itself included) and select them all",
-                    &EditorGameObjectConsoleInternal::runSelectMultiply );
+                    &EditorGameObjectCommandsInternal::runSelectMultiply );
     SW_DEV_COMMAND( AddComponent, "component.add", "component.add <ComponentType>", "Add a component to every selected object (hidden test types too)",
-                    &EditorGameObjectConsoleInternal::runAddComponent );
-    SW_DEV_COMMAND( SelectTag, "select.tag", "select.tag <Tag>", "Select every object with that tag (or a child tag)", &EditorGameObjectConsoleInternal::runSelectTag );
+                    &EditorGameObjectCommandsInternal::runAddComponent );
+    SW_DEV_COMMAND( SelectTag, "select.tag", "select.tag <Tag>", "Select every object with that tag (or a child tag)", &EditorGameObjectCommandsInternal::runSelectTag );
 } // namespace sw::editor

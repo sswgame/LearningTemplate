@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestMeshImpostorInternal
+    struct MeshImpostorTestInternal
     {
         /** @brief +Z 를 보는 사각형(반 변 @p halfExtent, XY 평면에 나란하고 z = @p depth)을 @p inoutData 에 덧붙입니다. */
         static void appendQuad( MeshAssetData& inoutData, float32 halfExtent, float32 depth )
@@ -106,7 +106,7 @@ SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
  */
 SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
 {
-    const MeshImpostor impostor = TestMeshImpostorInternal::makeImpostor( 8 );
+    const MeshImpostor impostor = MeshImpostorTestInternal::makeImpostor( 8 );
     for ( uint32 frameY = 0; frameY < impostor._framesPerAxis; ++frameY )
     {
         for ( uint32 frameX = 0; frameX < impostor._framesPerAxis; ++frameX )
@@ -138,12 +138,12 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
  */
 SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
 {
-    const MeshAssetData         quad = TestMeshImpostorInternal::makeQuad();
+    const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
     vector<MeshImpostorSurface> surfaces( 1 );
     surfaces[0]._baseColor = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
     MeshImpostor      impostor{};
     MeshImpostorAtlas atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
     SW_EXPECT_EQUAL( 64u, atlas._size );
     SW_EXPECT_NEAR( MathUtil::sqrt( 0.5f ), impostor._radius, 1.0e-5f );
 
@@ -174,12 +174,12 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
     // 작은 판이 앞(z = +0.3), 큰 판이 뒤(z = -0.3) — 경계 상자 중심은 원점이라 +Z 프레임의 그림 면이 z = 0 이다.
     constexpr float32 kPlaneOffset = 0.3f;
     MeshAssetData     data{};
-    TestMeshImpostorInternal::appendQuad( data, 0.25f, kPlaneOffset );
-    TestMeshImpostorInternal::appendQuad( data, 0.5f, -kPlaneOffset );
+    MeshImpostorTestInternal::appendQuad( data, 0.25f, kPlaneOffset );
+    MeshImpostorTestInternal::appendQuad( data, 0.5f, -kPlaneOffset );
     vector<MeshImpostorSurface> surfaces( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), data, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), data, surfaces, 4, 16, impostor, atlas ) );
 
     const MeshImpostor::FrameBlend front = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
     SW_REQUIRE_TRUE( front._weights[0] > 0.9999f );
@@ -199,12 +199,12 @@ SW_TEST_CASE( MeshImpostorTest, BakedDepthDecodesToSurfaceHeight )
  */
 SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
 {
-    MeshAssetData quad = TestMeshImpostorInternal::makeQuad();
+    MeshAssetData quad = MeshImpostorTestInternal::makeQuad();
     quad._indexList    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
     vector<MeshImpostorSurface> surfaces( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_REQUIRE_TRUE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
+    SW_REQUIRE_TRUE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 16, impostor, atlas ) );
     const MeshImpostor::FrameBlend front  = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
     const size_t                   center = ( ( static_cast<size_t>( front._frameYs[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._frameXs[0] ) * 16u + 8u ) * 4u;
     SW_EXPECT_EQUAL( 255u, static_cast<uint32>( atlas._albedos[center + 3] ) );
@@ -216,25 +216,25 @@ SW_TEST_CASE( MeshImpostorTest, BakeRefusesOutOfRangeSettings )
 {
     SW_EXPECT_LOG( "MeshImpostor.BakeSettings" );
     SW_EXPECT_LOG( "MeshImpostor.BakeInput" );
-    const MeshAssetData         quad = TestMeshImpostorInternal::makeQuad();
+    const MeshAssetData         quad = MeshImpostorTestInternal::makeQuad();
     vector<MeshImpostorSurface> surfaces( 1 );
     MeshImpostor                impostor{};
     MeshImpostorAtlas           atlas{};
-    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, surfaces, 5, 16, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, surfaces, 4, 24, impostor, atlas ) );
-    SW_EXPECT_FALSE( MeshImpostor::bake( TestMeshImpostorInternal::makeBakeKey(), quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 5, 16, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, surfaces, 4, 24, impostor, atlas ) );
+    SW_EXPECT_FALSE( MeshImpostor::bake( MeshImpostorTestInternal::makeBakeKey(), quad, vector<MeshImpostorSurface>( 2 ), 4, 16, impostor, atlas ) );
     SW_EXPECT_FALSE( impostor.isValid() );
 }
 
 /** @brief [MeshImpostorTest] 임포스터 서술은 `.mesh` 의 `IMPO` 덩어리로 비트 그대로 돌아오고, 없는 메시는 덩어리를 쓰지 않는다 */
 SW_TEST_CASE( MeshImpostorTest, ChunkRoundTrips )
 {
-    MeshAssetData plain = TestMeshImpostorInternal::makeQuad();
+    MeshAssetData plain = MeshImpostorTestInternal::makeQuad();
     vector<uint8> plainBytes;
     MeshAssetFormat::makeBytes( plain, plainBytes );
 
     MeshAssetData withImpostor     = plain;
-    withImpostor._impostor         = TestMeshImpostorInternal::makeImpostor( 8 );
+    withImpostor._impostor         = MeshImpostorTestInternal::makeImpostor( 8 );
     withImpostor._impostor._center = float3{ 0.0f, 0.25f, 0.0f };
     vector<uint8> bytes;
     MeshAssetFormat::makeBytes( withImpostor, bytes );

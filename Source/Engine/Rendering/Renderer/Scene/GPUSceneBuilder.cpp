@@ -48,7 +48,7 @@ namespace sw
 {
     namespace
     {
-        struct GPUSkinPaletteCollectorInternal
+        struct GPUSceneBuilderInternal
         {
             /**
              * @brief 팔레트 한 벌(과 모프 가중치)을 @p entry 가 정한 자리에 씁니다. 병렬 본문입니다 — 원본은 읽기만 하고 제 항목의 행 · 가중치 · 원본 칸에만 씁니다.
@@ -91,6 +91,54 @@ namespace sw
                 // GPU 로 가기 전 마지막 자리 — 실은 행을 한 번에 훑는다(듀얼 쿼터니언 변환이 낸 NaN 도 여기서 걸린다). 로그는 부른 스레드가 항목 차례로 남긴다.
                 source._nonFiniteRow = NanDiagnostic::findFirstNonFinite( pRow + entry._firstRow, static_cast<size_t>( entry._boneCount ) * 3 );
 #endif
+            }
+
+            /** @brief 카메라 가림 값을 셰이더 칸(`GPUInstance::_cameraFade`, binding_slots.hlsli)으로 담습니다. 처리하지 않는 값(None · 불투명도 1)은 0 입니다. */
+            static uint32 packCameraFade( const InstanceCameraFade& fade )
+            {
+                if ( fade.isActive() == false )
+                    return 0u;
+                const float32 removed = 1.0f - MathUtil::saturate( fade._opacity );
+                const uint32  amount  = MathUtil::roundToInt<uint32>( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) );
+                return amount | ( fade._mode == CameraOcclusionMode::Hole ? SW_INSTANCE_CAMERA_FADE_HOLE : 0u );
+            }
+
+            /**
+             * @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다.
+             * @details 바뀜 판정은 옮긴 뒤 인스턴스 전체를 발행본과 비트 단위로 견준다(칸 목록을 두 번 적지 않게). 엡실론 비교는 매 프레임 엡실론 미만으로
+             *          움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에 오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유).
+             */
+            static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
+            {
+                // 칸 목록을 따로 적지 않는다(셰이더 구조체 `InstanceData` 에 칸이 늘면 같이 옮겨진다). 배치가 정하는 두 칸만 되돌린다.
+                const uint32 meshBatchIndex = outInstance._meshBatchIndex;
+                const uint32 materialIndex  = outInstance._materialIndex;
+                outInstance                 = raw;
+                outInstance._meshBatchIndex = meshBatchIndex;
+                outInstance._materialIndex  = materialIndex;
+            }
+
+            /**
+             * @brief 월드 행렬이 거울 변환(위 3x3 의 행렬식이 음수)인지 판정합니다. 그런 인스턴스는 컬 모드를 뒤집어 그립니다.
+             * @details 언리얼은 프리미티브의 LocalToWorld 행렬식 부호로 `bReverseCulling` 을 정하고, 유니티도 음수 스케일에서 와인딩을 뒤집는다.
+             *          이동 행은 감김과 무관하므로 3x3 만 본다(원소 아홉 개의 곱이라 수집 경로에서 후보마다 불러도 된다).
+             */
+            static uint8 computeReverseCulling( const float4x4& world )
+            {
+                const float32 determinant = world._11 * ( world._22 * world._33 - world._23 * world._32 ) -
+                                            world._12 * ( world._21 * world._33 - world._23 * world._31 ) +
+                                            world._13 * ( world._21 * world._32 - world._22 * world._31 );
+                return ( determinant < 0.0f ) ? SW_TRUE : SW_FALSE;
+            }
+
+            /**
+             * @brief 원시 포인터로 받은 머티리얼의 소유권을 빌립니다.
+             * @details Material 은 create() 로만 생성되므로(패스키 생성자) 언제나 shared_ptr 이 소유하고 있다.
+             *          shared_from_this 가 실패하는 경우는 타입상 없으므로 "빌릴 수 없으면 그리지 않는다" 분기를 두지 않는다.
+             */
+            static shared_ptr<Material> shareMaterial( Material* pMaterial )
+            {
+                return ( pMaterial != nullptr ) ? pMaterial->shared_from_this() : nullptr;
             }
         };
     } // namespace
@@ -144,7 +192,7 @@ namespace sw
         PaletteSource* const pSource = _fillSources.data();
         for ( uint32 index = begin; index < end; ++index )
         {
-            GPUSkinPaletteCollectorInternal::fillPalette( _pJobEntry[index], pSource[index], _pJobRow, _pJobWeight );
+            GPUSceneBuilderInternal::fillPalette( _pJobEntry[index], pSource[index], _pJobRow, _pJobWeight );
         }
     }
 
@@ -206,60 +254,6 @@ namespace sw
         }
         publish( _sources, inoutSnapshot );
     }
-
-    namespace
-    {
-        struct GPUSceneBuilderInternal
-        {
-            /** @brief 카메라 가림 값을 셰이더 칸(`GPUInstance::_cameraFade`, binding_slots.hlsli)으로 담습니다. 처리하지 않는 값(None · 불투명도 1)은 0 입니다. */
-            static uint32 packCameraFade( const InstanceCameraFade& fade )
-            {
-                if ( fade.isActive() == false )
-                    return 0u;
-                const float32 removed = 1.0f - MathUtil::saturate( fade._opacity );
-                const uint32  amount  = MathUtil::roundToInt<uint32>( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) );
-                return amount | ( fade._mode == CameraOcclusionMode::Hole ? SW_INSTANCE_CAMERA_FADE_HOLE : 0u );
-            }
-
-            /**
-             * @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다.
-             * @details 바뀜 판정은 옮긴 뒤 인스턴스 전체를 발행본과 비트 단위로 견준다(칸 목록을 두 번 적지 않게). 엡실론 비교는 매 프레임 엡실론 미만으로
-             *          움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에 오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유).
-             */
-            static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
-            {
-                // 칸 목록을 따로 적지 않는다(셰이더 구조체 `InstanceData` 에 칸이 늘면 같이 옮겨진다). 배치가 정하는 두 칸만 되돌린다.
-                const uint32 meshBatchIndex = outInstance._meshBatchIndex;
-                const uint32 materialIndex  = outInstance._materialIndex;
-                outInstance                 = raw;
-                outInstance._meshBatchIndex = meshBatchIndex;
-                outInstance._materialIndex  = materialIndex;
-            }
-
-            /**
-             * @brief 월드 행렬이 거울 변환(위 3x3 의 행렬식이 음수)인지 판정합니다. 그런 인스턴스는 컬 모드를 뒤집어 그립니다.
-             * @details 언리얼은 프리미티브의 LocalToWorld 행렬식 부호로 `bReverseCulling` 을 정하고, 유니티도 음수 스케일에서 와인딩을 뒤집는다.
-             *          이동 행은 감김과 무관하므로 3x3 만 본다(원소 아홉 개의 곱이라 수집 경로에서 후보마다 불러도 된다).
-             */
-            static uint8 computeReverseCulling( const float4x4& world )
-            {
-                const float32 determinant = world._11 * ( world._22 * world._33 - world._23 * world._32 ) -
-                                            world._12 * ( world._21 * world._33 - world._23 * world._31 ) +
-                                            world._13 * ( world._21 * world._32 - world._22 * world._31 );
-                return ( determinant < 0.0f ) ? SW_TRUE : SW_FALSE;
-            }
-
-            /**
-             * @brief 원시 포인터로 받은 머티리얼의 소유권을 빌립니다.
-             * @details Material 은 create() 로만 생성되므로(패스키 생성자) 언제나 shared_ptr 이 소유하고 있다.
-             *          shared_from_this 가 실패하는 경우는 타입상 없으므로 "빌릴 수 없으면 그리지 않는다" 분기를 두지 않는다.
-             */
-            static shared_ptr<Material> shareMaterial( Material* pMaterial )
-            {
-                return ( pMaterial != nullptr ) ? pMaterial->shared_from_this() : nullptr;
-            }
-        };
-    } // namespace
 
     void GPUSceneBuilder::invalidateBuildCache()
     {

@@ -10,7 +10,7 @@ SW_TEST_FILE_BEGIN( TestFractureNetworkSync )
 
 namespace
 {
-    struct TestFractureNetworkSyncInternal
+    struct FractureNetworkSyncTestInternal
     {
         static sw::FractureGroupPose makePose( uint32 groupID, float32 x, bool bGone )
         {
@@ -39,7 +39,7 @@ namespace
  */
 SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
 {
-    using Internal                               = TestFractureNetworkSyncInternal;
+    using Internal                               = FractureNetworkSyncTestInternal;
     const sw::vector<uint8>           stateBytes = Internal::makeStateBytes();
     sw::vector<sw::FractureGroupPose> poses;
     poses.push_back( Internal::makePose( 3, 1.25f, false ) );
@@ -66,7 +66,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotRoundTripsStateBytesAndPoses )
 // 결함: 네트워크로 온 스냅샷 크기에 상한이 없어 받은 바이트가 곧 상태 바이트 길이였다. 상한을 넘는 바이트는 머리를 읽기 전에 거절한다.
 SW_TEST_CASE( FractureNetworkSyncTest, SnapshotOverTheByteLimitIsRejected )
 {
-    using Internal                     = TestFractureNetworkSyncInternal;
+    using Internal                     = FractureNetworkSyncTestInternal;
     sw::vector<uint8>                 bytes;
     sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), {}, bytes );
     bytes.resize( sw::FractureNetworkSync::kMaxSnapshotBytes + 1, 0 );
@@ -81,7 +81,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, SnapshotOverTheByteLimitIsRejected )
  */
 SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
 {
-    using Internal = TestFractureNetworkSyncInternal;
+    using Internal = FractureNetworkSyncTestInternal;
     sw::vector<sw::FractureGroupPose> poses;
     poses.push_back( Internal::makePose( 3, 1.25f, false ) );
     sw::vector<uint8> bytes;
@@ -112,7 +112,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
  */
 SW_TEST_CASE( FractureNetworkSyncTest, PoseOrderAndCountAreEnforced )
 {
-    using Internal = TestFractureNetworkSyncInternal;
+    using Internal = FractureNetworkSyncTestInternal;
     sw::vector<uint8>                 bytes;
     sw::vector<uint8>                 readStateBytes;
     sw::vector<sw::FractureGroupPose> readPoses;
@@ -137,7 +137,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, PoseOrderAndCountAreEnforced )
  */
 SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )
 {
-    using Internal = TestFractureNetworkSyncInternal;
+    using Internal = FractureNetworkSyncTestInternal;
     for ( const sw::quaternion& rotation : {
               sw::quaternion{   0.0f, 0.0f, 0.0f, 0.0f},
               sw::quaternion{1000.0f, 0.0f, 0.0f, 0.0f}
@@ -161,7 +161,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )
  */
 SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )
 {
-    using Internal = TestFractureNetworkSyncInternal;
+    using Internal = FractureNetworkSyncTestInternal;
     sw::FractureNetworkSync sync;
     SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 4, 1.0f, false ) ) );
     SW_EXPECT_TRUE( sync.queueDriveTarget( Internal::makePose( 7, 2.0f, false ) ) );
@@ -182,7 +182,7 @@ SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetReplacesSameGroupInPlace )
  */
 SW_TEST_CASE( FractureNetworkSyncTest, DriveTargetsStopAtTheGroupLimit )
 {
-    using Internal = TestFractureNetworkSyncInternal;
+    using Internal = FractureNetworkSyncTestInternal;
     sw::FractureNetworkSync sync;
     for ( uint32 groupID = 0; groupID < static_cast<uint32>( sw::FractureNetworkSync::kMaxDriveTargets ); ++groupID )
     {

@@ -34,6 +34,27 @@ namespace
             }
             return false;
         }
+
+        static GPULight makeTyped( uint32 lightType, const float3& position, float32 radius )
+        {
+            GPULight light       = test::GPUTestLight::makePoint( position, radius );
+            light._directionType = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( lightType ) };
+            return light;
+        }
+
+        /** @brief 방향광 · 가까운 점광 · 카메라 뒤 점광 · 먼 점광 · 자유 모양 2D 빛(변 둘)의 목록입니다(원소 7). */
+        static vector<GPULight> makeList()
+        {
+            vector<GPULight> lights;
+            lights.push_back( makeTyped( shaderslot::kLightTypeDirectional, float3{}, 0.0f ) );
+            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 10.0f }, 5.0f ) );
+            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, -50.0f }, 5.0f ) );
+            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 200.0f }, 5.0f ) );
+            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2D, float3{ 0.0f, 2.0f, 20.0f }, 5.0f ) );
+            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
+            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
+            return lights;
+        }
     };
 } // namespace
 
@@ -147,39 +168,12 @@ SW_TEST_CASE( LightGridTest, OrthographicViewUsesLinearSlices )
     SW_EXPECT_FALSE( Internal::containsLight( foundList, 0u ) );
 }
 
-namespace
-{
-    struct FrameLightCullTestInternal
-    {
-        static GPULight makeTyped( uint32 lightType, const float3& position, float32 radius )
-        {
-            GPULight light       = test::GPUTestLight::makePoint( position, radius );
-            light._directionType = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( lightType ) };
-            return light;
-        }
-
-        /** @brief 방향광 · 가까운 점광 · 카메라 뒤 점광 · 먼 점광 · 자유 모양 2D 빛(변 둘)의 목록입니다(원소 7). */
-        static vector<GPULight> makeList()
-        {
-            vector<GPULight> lights;
-            lights.push_back( makeTyped( shaderslot::kLightTypeDirectional, float3{}, 0.0f ) );
-            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 10.0f }, 5.0f ) );
-            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, -50.0f }, 5.0f ) );
-            lights.push_back( test::GPUTestLight::makePoint( float3{ 0.0f, 2.0f, 200.0f }, 5.0f ) );
-            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2D, float3{ 0.0f, 2.0f, 20.0f }, 5.0f ) );
-            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
-            lights.push_back( makeTyped( shaderslot::kLightTypeFreeform2DEdge, float3{}, 0.0f ) );
-            return lights;
-        }
-    };
-} // namespace
-
 /**
  * @brief [LightGridTest] 상한 안이면 빛 목록과 번호가 그대로다
  */
 SW_TEST_CASE( LightGridTest, FrameLightCullKeepsListWithinLimit )
 {
-    using Internal                           = FrameLightCullTestInternal;
+    using Internal                           = LightGridTestInternal;
     sw::vector<sw::GPULight>       lights = Internal::makeList();
     sw::vector<uint32>             maps{ 9u };
     sw::GPULightBuffer::LightCullScratch scratch;
@@ -196,7 +190,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsListWithinLimit )
  */
 SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
 {
-    using Internal                       = FrameLightCullTestInternal;
+    using Internal                       = LightGridTestInternal;
     const uint32                   kNone = sw::constant::invalid_index::kUint32;
     const sw::vector<sw::float4x4> viewProjs{ LightGridTestInternal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } ) };
 
@@ -230,7 +224,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
  */
 SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks )
 {
-    using Internal = FrameLightCullTestInternal;
+    using Internal = LightGridTestInternal;
     sw::vector<sw::GPULight> lights;
     lights.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 0.0f }, 0.5f ) ); // 약해서 빠진다
     sw::GPULight spot = Internal::makeTyped( sw::shaderslot::kLightTypeSpot, sw::float3{ 0.0f, 0.0f, 5.0f }, 8.0f );

@@ -23,7 +23,7 @@ namespace
      * @details 도메인 덮어쓰기는 콘텐츠 트리의 도메인(common · game)에서만 일어난다 — 붙인 디스크 도메인은 검색 순서에 들지 않아 케이스 폴더로 흉내 낼 수 없다.
      *          그래서 트리 안에 시험 전용 폴더를 만들고, 앞 실행이 남긴 것까지 시작과 끝에 지운다.
      */
-    struct DomainRoundTripInternal
+    struct DomainRoundTripTestInternal
     {
         static constexpr const utf8* kFolder   = "tests_domain_roundtrip";
         static constexpr const utf8* kRelative = "tests_domain_roundtrip/shared.txt";
@@ -51,9 +51,9 @@ namespace
         ScopedSharedFiles()
         {
             removeAll();
-            for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
+            for ( const string& domain : { string( "common" ), string( DomainRoundTripTestInternal::kGamePack ) } )
             {
-                const AbsolutePath folder = DomainRoundTripInternal::makeDomainFolder( domain );
+                const AbsolutePath folder = DomainRoundTripTestInternal::makeDomainFolder( domain );
                 if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( folder.join( "shared.txt" ), domain ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> text;
@@ -69,9 +69,9 @@ namespace
     private:
         static void removeAll()
         {
-            for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
+            for ( const string& domain : { string( "common" ), string( DomainRoundTripTestInternal::kGamePack ) } )
             {
-                (void)FileUtil::removeFolder( DomainRoundTripInternal::makeDomainFolder( domain ) );
+                (void)FileUtil::removeFolder( DomainRoundTripTestInternal::makeDomainFolder( domain ) );
             }
         }
     };
@@ -84,7 +84,7 @@ namespace
  */
 SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
 {
-    using Internal = DomainRoundTripInternal;
+    using Internal = DomainRoundTripTestInternal;
     const ScopedSharedFiles files;
     const AssetPaths&       paths = engine::getSubsystem<AssetPaths>();
     const string            game{ Internal::kGamePack };

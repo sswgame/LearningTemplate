@@ -29,7 +29,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestTileMapCollisionInternal
+    struct TileMapCollisionTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -127,7 +127,7 @@ namespace
  */
 SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 4, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
@@ -160,7 +160,7 @@ SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
  */
 SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 64, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
@@ -192,7 +192,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
  */
 SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 64, 2, { 1 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
@@ -248,7 +248,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
  */
 SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 8, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
@@ -297,7 +297,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
  */
 SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 3, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     vector<uint8> costs;
@@ -313,7 +313,7 @@ SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 /** @brief [TileMapCollisionTest] 플레이 중에 칠한 칸은 상태로 남는다 — 같은 맵을 다시 읽고 되살리면 충돌이 같고, 브러시가 사라진 세이브는 통째로 거절한다 */
 SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
 {
-    using Internal = TestTileMapCollisionInternal;
+    using Internal = TileMapCollisionTestInternal;
     Internal::Fixture rig( 8, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     Archive untouched;

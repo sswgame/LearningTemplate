@@ -13,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestFilePosix )
 
 namespace
 {
-    struct TestFilePosixInternal
+    struct FilePosixTestInternal
     {
         static bool makeSymlink( const sw::AbsolutePath& link, const sw::AbsolutePath& target ) { return ::symlink( target.c_str(), link.c_str() ) == 0; }
 
@@ -39,7 +39,7 @@ SW_TEST_CASE( FilePosixTest, RemovingASymlinkKeepsTheTarget )
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( keep, "keep" ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( link, target ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( link, target ) );
 
     SW_EXPECT_TRUE( sw::FileUtil::isFolder( link ) ); // 종류는 따라간 쪽이다
     const sw::optional<sw::AbsolutePath> canonicalLink   = sw::FileUtil::makeCanonicalPath( link );
@@ -48,26 +48,26 @@ SW_TEST_CASE( FilePosixTest, RemovingASymlinkKeepsTheTarget )
     SW_EXPECT_EQUAL( canonicalTarget->str(), canonicalLink->str() );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( link ).has_value() );
-    SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( link ) );
+    SW_EXPECT_FALSE( FilePosixTestInternal::hasEntry( link ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
 
     const sw::AbsolutePath holder = root.join( "holder" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( holder ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( holder.join( "inner" ), target ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( holder.join( "inner" ), target ) );
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( holder ).has_value() );
-    SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( holder ) );
+    SW_EXPECT_FALSE( FilePosixTestInternal::hasEntry( holder ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
 
     const sw::AbsolutePath brokenLink = root.join( "brokenLink" );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( brokenLink, root.join( "gone" ) ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( brokenLink, root.join( "gone" ) ) );
     SW_EXPECT_TRUE( sw::FileUtil::removeFolder( brokenLink ).has_value() );
-    SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( brokenLink ) );
+    SW_EXPECT_FALSE( FilePosixTestInternal::hasEntry( brokenLink ) );
 
     const sw::AbsolutePath fileLink = root.join( "file-link.txt" );
     const sw::AbsolutePath moved    = root.join( "moved-link.txt" );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( fileLink, keep ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( fileLink, keep ) );
     SW_REQUIRE_TRUE( sw::FileUtil::renamePath( fileLink, moved ).has_value() );
-    SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( fileLink ) );
+    SW_EXPECT_FALSE( FilePosixTestInternal::hasEntry( fileLink ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( moved, text ).has_value() );
@@ -86,7 +86,7 @@ SW_TEST_CASE( FilePosixTest, MissingPathUnderASymlinkToOutsideIsNotInside )
     const sw::AbsolutePath outside = root.join( "outside" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( folder.join( "link" ), outside ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( folder.join( "link" ), outside ) );
 
     const sw::AbsolutePath throughLink = folder.join( "link/new/file.txt" );
     SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, throughLink ) );
@@ -96,7 +96,7 @@ SW_TEST_CASE( FilePosixTest, MissingPathUnderASymlinkToOutsideIsNotInside )
     SW_EXPECT_FALSE( linked->isUnder( folder, sw::RootInclusion::ExcludeRoot ) );
     SW_EXPECT_TRUE( sw::FileUtil::isPathUnderFolder( folder, folder.join( "new/file.txt" ) ) );
 
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( folder.join( "broken" ), root.join( "gone" ) ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( folder.join( "broken" ), root.join( "gone" ) ) );
     SW_EXPECT_FALSE( sw::FileUtil::resolveRealPath( folder.join( "broken/file.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::isPathUnderFolder( folder, folder.join( "broken/file.txt" ) ) );
     SW_EXPECT_FALSE( sw::FileWriteTarget::open( folder.join( "broken/file.txt" ) ).has_value() );
@@ -117,7 +117,7 @@ SW_TEST_CASE( FilePosixTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outside ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( inside.join( "victim.txt" ), "inside" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( outside.join( "victim.txt" ), "outside" ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( link, inside ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( link, inside ) );
 
     const sw::expected<sw::FileWriteTarget> removal  = sw::FileWriteTarget::open( link.join( "victim.txt" ) );
     const sw::expected<sw::FileWriteTarget> creation = sw::FileWriteTarget::open( link.join( "new.txt" ) );
@@ -129,7 +129,7 @@ SW_TEST_CASE( FilePosixTest, SwappingASymlinkAfterTheCheckKeepsChangesInside )
 
     // 판정이 끝난 뒤 링크를 밖으로 바꾼다
     SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( link ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( link, outside ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( link, outside ) );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( *removal ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::exists( inside.join( "victim.txt" ) ) );
@@ -163,7 +163,7 @@ SW_TEST_CASE( FilePosixTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside
 
     // 판정이 끝난 뒤 쥔 폴더를 옮기고 옛 이름이 밖을 가리키게 한다
     SW_REQUIRE_TRUE( sw::FileUtil::renamePath( inside, moved ).has_value() );
-    SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( inside, outside ) );
+    SW_REQUIRE_TRUE( FilePosixTestInternal::makeSymlink( inside, outside ) );
 
     FILE* const pFile = sw::PlatformFileSystem::createChildFile( target->getFolder(), target->getName(), sw::PlatformFileSystem::kDefaultFileMode );
     SW_REQUIRE_TRUE( pFile != nullptr );

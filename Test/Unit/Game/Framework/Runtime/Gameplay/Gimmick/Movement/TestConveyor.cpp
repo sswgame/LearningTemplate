@@ -25,7 +25,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestConveyorInternal
+    struct ConveyorTestInternal
     {
         static constexpr float32 kSpeed    = 2.0f;
         static constexpr float32 kBeltTop  = 0.3f;
@@ -74,13 +74,13 @@ namespace
         static constexpr bool k2D   = false;
         static Body*          add( GameObjectManager& manager, float32 x )
         {
-            constexpr float32 kHalf = TestConveyorInternal::kBoxHalf;
-            return test::PhysicsTestBodies::addBox( manager, "Crate", float3{ x, TestConveyorInternal::kRestingY, 0.0f }, float3{ kHalf, kHalf, kHalf }, PhysicsBodyType::Dynamic );
+            constexpr float32 kHalf = ConveyorTestInternal::kBoxHalf;
+            return test::PhysicsTestBodies::addBox( manager, "Crate", float3{ x, ConveyorTestInternal::kRestingY, 0.0f }, float3{ kHalf, kHalf, kHalf }, PhysicsBodyType::Dynamic );
         }
         static void addWall( GameObjectManager& manager )
         {
             GameObject* pWall = manager.createGameObject( hashed_string( "Wall" ) );
-            (void)TestConveyorInternal::addStatic3D( *pWall, float3{ 0.0f, 1.3f, 0.0f }, float3{ 0.25f, 1.0f, 1.0f }, false );
+            (void)ConveyorTestInternal::addStatic3D( *pWall, float3{ 0.0f, 1.3f, 0.0f }, float3{ 0.25f, 1.0f, 1.0f }, false );
         }
     };
 
@@ -91,7 +91,7 @@ namespace
         static Body*          add( GameObjectManager& manager, float32 x )
         {
             GameObject* pCrate = manager.createGameObject( hashed_string( "Crate" ) );
-            Body*       pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ x, TestConveyorInternal::kRestingY, 0.0f }, TestConveyorInternal::kBoxHalf,
+            Body*       pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ x, ConveyorTestInternal::kRestingY, 0.0f }, ConveyorTestInternal::kBoxHalf,
                                                                     PhysicsBodyType::Dynamic, false );
             if ( pBody != nullptr )
                 pBody->setGravityFactor( 1.0f ); // 무게가 없으면 마찰이 없어 벨트가 옮기지 못한다
@@ -108,22 +108,22 @@ namespace
     void expectCarried()
     {
         GameObjectManager manager;
-        SW_REQUIRE_NOT_NULL( TestConveyorInternal::addConveyor( manager, TBox::k2D, 5.0f, true ) );
+        SW_REQUIRE_NOT_NULL( ConveyorTestInternal::addConveyor( manager, TBox::k2D, 5.0f, true ) );
         typename TBox::Body* pBody = TBox::add( manager, -3.0f );
         SW_REQUIRE_NOT_NULL( pBody );
         manager.beginPlay();
         test::PhysicsTestBodies::runFrames( manager,90 );
 
-        SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pBody->getLinearVelocity()._x, 0.2f );
+        SW_EXPECT_NEAR( ConveyorTestInternal::kSpeed, pBody->getLinearVelocity()._x, 0.2f );
         SW_EXPECT_TRUE( pBody->getWorldPosition()._x > -1.0f );
-        SW_EXPECT_NEAR( TestConveyorInternal::kBeltTop + TestConveyorInternal::kBoxHalf, pBody->getWorldPosition()._y, 0.05f );
+        SW_EXPECT_NEAR( ConveyorTestInternal::kBeltTop + ConveyorTestInternal::kBoxHalf, pBody->getWorldPosition()._y, 0.05f );
     }
 
     template <typename TBox>
     void expectStoppedByWall()
     {
         GameObjectManager manager;
-        SW_REQUIRE_NOT_NULL( TestConveyorInternal::addConveyor( manager, TBox::k2D, 5.0f, true ) );
+        SW_REQUIRE_NOT_NULL( ConveyorTestInternal::addConveyor( manager, TBox::k2D, 5.0f, true ) );
         TBox::addWall( manager );
         typename TBox::Body* pBody = TBox::add( manager, -2.0f );
         SW_REQUIRE_NOT_NULL( pBody );
@@ -137,7 +137,7 @@ namespace
     void expectLeavesWithVelocity()
     {
         GameObjectManager manager;
-        SW_REQUIRE_NOT_NULL( TestConveyorInternal::addConveyor( manager, TBox::k2D, 2.0f, true ) );
+        SW_REQUIRE_NOT_NULL( ConveyorTestInternal::addConveyor( manager, TBox::k2D, 2.0f, true ) );
         typename TBox::Body* pBody = TBox::add( manager, 0.0f );
         SW_REQUIRE_NOT_NULL( pBody );
         manager.beginPlay();
@@ -157,16 +157,16 @@ namespace
     void expectSleepingBoxMovesAgain()
     {
         GameObjectManager manager;
-        Component*        pConveyor = TestConveyorInternal::addConveyor( manager, TBox::k2D, 5.0f, true );
+        Component*        pConveyor = ConveyorTestInternal::addConveyor( manager, TBox::k2D, 5.0f, true );
         SW_REQUIRE_NOT_NULL( pConveyor );
-        TestConveyorInternal::setVelocity( *pConveyor, float3{} );
+        ConveyorTestInternal::setVelocity( *pConveyor, float3{} );
         typename TBox::Body* pBody = TBox::add( manager, -2.0f );
         SW_REQUIRE_NOT_NULL( pBody );
         manager.beginPlay();
         test::PhysicsTestBodies::runFrames( manager,180 );
         SW_REQUIRE_TRUE( pBody->isSleeping() );
 
-        TestConveyorInternal::setVelocity( *pConveyor, float3{ TestConveyorInternal::kSpeed, 0.0f, 0.0f } );
+        ConveyorTestInternal::setVelocity( *pConveyor, float3{ ConveyorTestInternal::kSpeed, 0.0f, 0.0f } );
         test::PhysicsTestBodies::runFrames( manager,60 );
         SW_EXPECT_TRUE( pBody->getWorldPosition()._x > -1.0f );
     }
@@ -224,14 +224,14 @@ SW_TEST_CASE( ConveyorTest, SleepingBoxMovesAgain2D )
 SW_TEST_CASE( ConveyorTest, TriggerOnlyFlowDrivesFloatingBox )
 {
     GameObjectManager manager;
-    SW_REQUIRE_NOT_NULL( TestConveyorInternal::addConveyor( manager, true, 5.0f, false ) );
+    SW_REQUIRE_NOT_NULL( ConveyorTestInternal::addConveyor( manager, true, 5.0f, false ) );
     GameObject*           pCrate = manager.createGameObject( hashed_string( "Crate" ) );
-    RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ -2.0f, 0.8f, 0.0f }, TestConveyorInternal::kBoxHalf, PhysicsBodyType::Dynamic, false );
+    RigidBody2DComponent* pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ -2.0f, 0.8f, 0.0f }, ConveyorTestInternal::kBoxHalf, PhysicsBodyType::Dynamic, false );
     SW_REQUIRE_NOT_NULL( pBody );
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,30 );
 
-    SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pBody->getLinearVelocity()._x, 1e-3f );
+    SW_EXPECT_NEAR( ConveyorTestInternal::kSpeed, pBody->getLinearVelocity()._x, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, pBody->getLinearVelocity()._y, 1e-3f );
 }
 
@@ -239,7 +239,7 @@ SW_TEST_CASE( ConveyorTest, TriggerOnlyFlowDrivesFloatingBox )
 SW_TEST_CASE( ConveyorTest, BeltTravelFollowsVelocity )
 {
     GameObjectManager manager;
-    Component*        pConveyor = TestConveyorInternal::addConveyor( manager, false, 5.0f, true );
+    Component*        pConveyor = ConveyorTestInternal::addConveyor( manager, false, 5.0f, true );
     SW_REQUIRE_NOT_NULL( pConveyor );
     MeshComponent* pMesh = pConveyor->getOwner().addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pMesh );
@@ -249,11 +249,11 @@ SW_TEST_CASE( ConveyorTest, BeltTravelFollowsVelocity )
     test::PhysicsTestBodies::runFrames( manager,60 ); // 2 m/s 로 1 초
     SW_EXPECT_NEAR( 2.0f, *pTravel, 0.05f );
 
-    TestConveyorInternal::setVelocity( *pConveyor, float3{} );
+    ConveyorTestInternal::setVelocity( *pConveyor, float3{} );
     test::PhysicsTestBodies::runFrames( manager,30 );
     SW_EXPECT_NEAR( 2.0f, *pTravel, 0.05f );
 
-    TestConveyorInternal::setVelocity( *pConveyor, float3{ -3.0f, 0.0f, 0.0f } );
+    ConveyorTestInternal::setVelocity( *pConveyor, float3{ -3.0f, 0.0f, 0.0f } );
     test::PhysicsTestBodies::runFrames( manager,60 ); // 2 - 3 = -1 → 10 m 로 감아 9
     SW_EXPECT_NEAR( 9.0f, *pTravel, 0.1f );
 }
@@ -266,13 +266,13 @@ namespace
         static WheeledVehicleComponent* add( GameObjectManager& manager )
         {
             GameObject* pBelt = manager.createGameObject( hashed_string( "Belt" ) );
-            (void)TestConveyorInternal::addStatic3D( *pBelt, float3{}, float3{ 2.0f, TestConveyorInternal::kBeltTop, 40.0f }, false );
-            (void)TestConveyorInternal::addStatic3D( *pBelt, float3{ 0.0f, 1.5f, 0.0f }, float3{ 2.0f, 1.2f, 40.0f }, true );
+            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{}, float3{ 2.0f, ConveyorTestInternal::kBeltTop, 40.0f }, false );
+            (void)ConveyorTestInternal::addStatic3D( *pBelt, float3{ 0.0f, 1.5f, 0.0f }, float3{ 2.0f, 1.2f, 40.0f }, true );
             (void)pBelt->addComponent<GimmickTriggerComponent>();
             Component* pConveyor = manager.addComponentByName( pBelt, hashed_string( "ConveyorComponent" ) );
             if ( pConveyor == nullptr )
                 return nullptr;
-            TestConveyorInternal::setVelocity( *pConveyor, float3{ 0.0f, 0.0f, TestConveyorInternal::kSpeed } );
+            ConveyorTestInternal::setVelocity( *pConveyor, float3{ 0.0f, 0.0f, ConveyorTestInternal::kSpeed } );
 
             GameObject* pCar = manager.createGameObject( hashed_string( "Car" ) );
             (void)test::PhysicsTestBodies::addBox( *pCar, float3{ 0.0f, 1.25f, -20.0f }, float3{ 0.9f, 0.3f, 2.0f }, PhysicsBodyType::Dynamic );
@@ -290,7 +290,7 @@ SW_TEST_CASE( ConveyorTest, CarriesParkedWheeledVehicle )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,240 );
 
-    SW_EXPECT_NEAR( TestConveyorInternal::kSpeed, pCar->getVehicleState()._forwardSpeed, 0.2f );
+    SW_EXPECT_NEAR( ConveyorTestInternal::kSpeed, pCar->getVehicleState()._forwardSpeed, 0.2f );
 }
 
 /** @brief [ConveyorTest] 벨트 위의 차는 벨트를 거슬러 운전할 수 있다 */
@@ -306,7 +306,7 @@ SW_TEST_CASE( ConveyorTest, WheeledVehicleDrivesAgainstBelt )
     pCar->setDriverInput( input );
     test::PhysicsTestBodies::runFrames( manager,180 );
 
-    SW_EXPECT_TRUE( pCar->getVehicleState()._forwardSpeed < TestConveyorInternal::kSpeed - 1.0f );
+    SW_EXPECT_TRUE( pCar->getVehicleState()._forwardSpeed < ConveyorTestInternal::kSpeed - 1.0f );
 }
 
 SW_TEST_FILE_END()

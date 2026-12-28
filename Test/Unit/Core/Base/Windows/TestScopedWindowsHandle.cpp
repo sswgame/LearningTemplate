@@ -13,7 +13,7 @@ SW_TEST_FILE_BEGIN( TestScopedWindowsHandle )
 
 namespace
 {
-    struct TestScopedWindowsHandleInternal
+    struct ScopedWindowsHandleTestInternal
     {
         /** @brief 이름 없는 이벤트를 하나 만듭니다(닫힘을 볼 실제 커널 핸들). */
         static HANDLE makeEvent() { return CreateEventW( nullptr, TRUE, FALSE, nullptr ); }
@@ -33,7 +33,7 @@ namespace
 /** @brief [ScopedWindowsHandleTest] 소멸자가 닫고, 빈 객체는 아무것도 닫지 않는다. */
 SW_TEST_CASE( ScopedWindowsHandleTest, DestructorClosesTheHandle )
 {
-    using Internal    = TestScopedWindowsHandleInternal;
+    using Internal    = ScopedWindowsHandleTestInternal;
     const HANDLE hRaw = Internal::makeEvent();
     SW_REQUIRE_TRUE( hRaw != nullptr );
     {
@@ -52,7 +52,7 @@ SW_TEST_CASE( ScopedWindowsHandleTest, DestructorClosesTheHandle )
 /** @brief [ScopedWindowsHandleTest] 이동 생성 뒤 옮긴 쪽은 비고, 받은 쪽이 사라질 때 닫는다. */
 SW_TEST_CASE( ScopedWindowsHandleTest, MoveConstructionTransfersOwnership )
 {
-    using Internal    = TestScopedWindowsHandleInternal;
+    using Internal    = ScopedWindowsHandleTestInternal;
     const HANDLE hRaw = Internal::makeEvent();
     SW_REQUIRE_TRUE( hRaw != nullptr );
 
@@ -69,7 +69,7 @@ SW_TEST_CASE( ScopedWindowsHandleTest, MoveConstructionTransfersOwnership )
 /** @brief [ScopedWindowsHandleTest] 이동 대입은 받는 쪽이 들던 핸들을 닫고 새것을 받는다. 자기 대입은 핸들을 그대로 둔다. */
 SW_TEST_CASE( ScopedWindowsHandleTest, MoveAssignmentClosesTheOldHandle )
 {
-    using Internal    = TestScopedWindowsHandleInternal;
+    using Internal    = ScopedWindowsHandleTestInternal;
     const HANDLE hOld = Internal::makeEvent();
     const HANDLE hNew = Internal::makeEvent();
     SW_REQUIRE_TRUE( hOld != nullptr && hNew != nullptr );
@@ -93,7 +93,7 @@ SW_TEST_CASE( ScopedWindowsHandleTest, MoveAssignmentClosesTheOldHandle )
 /** @brief [ScopedWindowsHandleTest] `reset` 은 들던 것을 닫고, `release` 는 닫지 않고 내놓는다. */
 SW_TEST_CASE( ScopedWindowsHandleTest, ResetClosesAndReleaseDoesNot )
 {
-    using Internal      = TestScopedWindowsHandleInternal;
+    using Internal      = ScopedWindowsHandleTestInternal;
     const HANDLE hFirst = Internal::makeEvent();
     const HANDLE hNext  = Internal::makeEvent();
     SW_REQUIRE_TRUE( hFirst != nullptr && hNext != nullptr );

@@ -28,7 +28,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPhysicsScene3DInternal
+    struct PhysicsScene3DTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -113,6 +113,278 @@ namespace
             }
             quaternion crateRotation{};
             return pScene->getBodyTransform( crateBody, outCratePosition, crateRotation );
+        }
+
+        static constexpr uint32  kBoxCount   = 4;
+        static constexpr uint64  kFloorID    = 100;
+        static constexpr uint64  kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
+
+        /** @brief 처음 실행의 사용자 값 @p userData 가 이 실행에서 받는 값입니다. 다른 실행의 옮김은 제 역함수라 되돌릴 때도 같은 함수를 쓴다. */
+        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return bOtherRun ? kOtherRunID - userData : userData; }
+
+        /** @brief 처음 실행의 사용자 값 → 이 실행의 사용자 값 표입니다(`restoreSimulationState` 인자 — 씬 스냅숏 복원이 내는 오브젝트 id 표 자리). */
+        static unordered_map<uint64, uint64> makeStackUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> userDataMap;
+            userDataMap[kFloorID] = toRunUserData( kFloorID, bOtherRun );
+            for ( uint64 userData = 1; userData <= kBoxCount; ++userData )
+            {
+                userDataMap[userData] = toRunUserData( userData, bOtherRun );
+            }
+            return userDataMap;
+        }
+
+        /**
+         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓고 모든 바디의 유지 이벤트를 듣습니다(처음 실행의 사용자 값: 바닥 100, 상자 1 ~ 4).
+         * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
+         *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
+         */
+        static bool createStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            if ( bOtherRun )
+                scene.destroyBody( scene.createBody( floor ) );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            scene.setContactStayListener( floor._userData, true );
+            outBoxes.assign( kBoxCount, PhysicsBodyHandle{} );
+            for ( uint32 order = 0; order < kBoxCount; ++order )
+            {
+                const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
+                PhysicsBodyDesc3D box          = floor;
+                box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
+                box._type                      = PhysicsBodyType::Dynamic;
+                box._mass                      = 1.0f;
+                box._userData                  = toRunUserData( index + 1, bOtherRun );
+                outBoxes[index]              = scene.createBody( box );
+                if ( outBoxes[index].isValid() == false )
+                    return false;
+                scene.setContactStayListener( box._userData, true );
+            }
+            return true;
+        }
+
+        /** @brief 접촉 이벤트 하나를 실행과 무관하게 적은 것입니다(스텝 · 단계 · 처음 실행의 사용자 값 쌍, 작은 값이 앞). */
+        struct ContactKey
+        {
+            uint32              _step{ 0 };
+            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
+            uint64              _userDataLow{ 0 };
+            uint64              _userDataHigh{ 0 };
+
+            bool operator==( const ContactKey& other ) const
+            {
+                return _step == other._step && _phase == other._phase && _userDataLow == other._userDataLow && _userDataHigh == other._userDataHigh;
+            }
+            bool operator<( const ContactKey& other ) const
+            {
+                if ( _step != other._step )
+                    return _step < other._step;
+                if ( _phase != other._phase )
+                    return static_cast<uint8>( _phase ) < static_cast<uint8>( other._phase );
+                return _userDataLow != other._userDataLow ? _userDataLow < other._userDataLow : _userDataHigh < other._userDataHigh;
+            }
+        };
+
+        /**
+         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outPositions 끝에, 접촉 이벤트를 @p outContacts 끝에 붙입니다.
+         * @details 이벤트 순서는 바디 핸들 차례라 다시 지은 씬에서 다를 수 있다. 처음 실행의 사용자 값으로 적어 스텝 안에서 정렬한다.
+         */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& boxes, bool bOtherRun, uint32 stepCount, vector<float3>& outPositions,
+                                   vector<ContactKey>& outContacts )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                scene.step( kFrame );
+                for ( const PhysicsBodyHandle box : boxes )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( box, position, rotation );
+                    outPositions.push_back( position );
+                }
+                const size_t firstContact = outContacts.size();
+                for ( const PhysicsContactEvent3D& event : scene.getContactEvents() )
+                {
+                    const uint64 userDataA = toRunUserData( event._userDataA, bOtherRun );
+                    const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
+                    outContacts.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
+                }
+                VectorUtil::sortRange( outContacts.begin() + static_cast<std::ptrdiff_t>( firstContact ), outContacts.end() );
+            }
+        }
+
+        /** @brief 두 자리 목록에서 비트까지 같지 않은 칸 수입니다. */
+        static uint32 countDiffering( const vector<float3>& actualList, const vector<float3>& expectedList )
+        {
+            uint32 differingCount = 0;
+            for ( size_t index = 0; index < actualList.size(); ++index )
+            {
+                const bool bSame = actualList[index]._x == expectedList[index]._x && actualList[index]._y == expectedList[index]._y && actualList[index]._z == expectedList[index]._z;
+                differingCount += bSame ? 0u : 1u;
+            }
+            return differingCount;
+        }
+
+        static constexpr uint32  kColumnCount = 4;
+        static constexpr uint32  kLevelCount  = 6;
+
+        /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
+        static bool createPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = kFloorID;
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outCrates.clear();
+            for ( uint32 column = 0; column < kColumnCount; ++column )
+            {
+                for ( uint32 level = 0; level < kLevelCount; ++level )
+                {
+                    PhysicsBodyDesc3D crate          = floor;
+                    crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    crate._position                  = float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
+                    crate._type                      = PhysicsBodyType::Dynamic;
+                    crate._mass                      = 1.0f;
+                    crate._userData                  = outCrates.size() + 1;
+                    outCrates.push_back( scene.createBody( crate ) );
+                    if ( outCrates.back().isValid() == false )
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리와 회전 성분을 @p outValues 끝에 붙입니다. */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& crates, uint32 stepCount, vector<float32>& outValues )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                scene.step( kFrame );
+                for ( const PhysicsBodyHandle crate : crates )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( crate, position, rotation );
+                    for ( const float32 value : { position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w } )
+                    {
+                        outValues.push_back( value );
+                    }
+                }
+            }
+        }
+
+        static unordered_map<uint64, uint64> makePileUserDataMap()
+        {
+            unordered_map<uint64, uint64> userDataMap;
+            userDataMap[kFloorID] = kFloorID;
+            for ( uint64 userData = 1; userData <= kColumnCount * kLevelCount; ++userData )
+            {
+                userDataMap[userData] = userData;
+            }
+            return userDataMap;
+        }
+
+        static constexpr uint32  kLinkCount   = 3;
+        static constexpr uint64  kCharacterID = 50;
+        static constexpr float32 kWalkSpeed   = 1.5f;
+
+        static unordered_map<uint64, uint64> makeChainUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> userDataMap;
+            for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
+            {
+                userDataMap[userData] = PhysicsScene3DTestInternal::toRunUserData( userData, bOtherRun );
+            }
+            return userDataMap;
+        }
+
+        /**
+         * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
+         * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
+         */
+        static bool createChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
+            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
+            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = PhysicsScene3DTestInternal::toRunUserData( kFloorID, bOtherRun );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outLinks.assign( kLinkCount, PhysicsBodyHandle{} );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                PhysicsBodyDesc3D link          = floor;
+                link._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+                link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
+                link._type                      = PhysicsBodyType::Dynamic;
+                link._mass                      = 1.0f;
+                link._userData                  = PhysicsScene3DTestInternal::toRunUserData( index + 1, bOtherRun );
+                outLinks[index]              = scene.createBody( link );
+                if ( outLinks[index].isValid() == false )
+                    return false;
+            }
+            vector<PhysicsJointDesc3D> joints( kLinkCount );
+            joints[0]._bodyA   = outLinks[0];
+            joints[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
+            joints[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
+            joints[0]._type    = PhysicsJointType::Hinge;
+            joints[1]          = joints[0];
+            joints[1]._bodyA   = outLinks[0];
+            joints[1]._bodyB   = outLinks[1];
+            joints[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
+            joints[2]._bodyA   = outLinks[1];
+            joints[2]._bodyB   = outLinks[2];
+            joints[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
+            joints[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
+            joints[2]._type    = PhysicsJointType::Distance;
+            if ( bOtherRun )
+                VectorUtil::reverse( joints );
+            for ( const PhysicsJointDesc3D& joint : joints )
+            {
+                if ( scene.createJoint( joint ).isValid() == false )
+                    return false;
+            }
+            PhysicsCharacterDesc3D character;
+            character._position = float3{ -3.0f, 0.0f, 0.0f };
+            character._userData = PhysicsScene3DTestInternal::toRunUserData( kCharacterID, bOtherRun );
+            outCharacter        = scene.createCharacter( character );
+            return outCharacter.isValid();
+        }
+
+        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outPositions 끝에 붙입니다. */
+        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& links, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outPositions )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+                scene.step( PhysicsScene3DTestInternal::kFrame );
+                for ( const PhysicsBodyHandle link : links )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( link, position, rotation );
+                    outPositions.push_back( position );
+                }
+                PhysicsCharacterState3D state{};
+                (void)scene.getCharacterState( character, state );
+                outPositions.push_back( state._position );
+            }
         }
     };
 
@@ -220,7 +492,7 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     SW_REQUIRE_EQUAL( descs.size(), bodies.size() );
     for ( uint32 step = 0; step < 10; ++step )
     {
-        pScene->step( TestPhysicsScene3DInternal::kFrame );
+        pScene->step( PhysicsScene3DTestInternal::kFrame );
     }
     SW_EXPECT_EQUAL( static_cast<uint32>( descs.size() ), pScene->getBodyCount() );
     float3     position{};
@@ -265,7 +537,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
         pScene->createBodies( descs, bodies );
         for ( uint32 step = 0; step < 120; ++step )
         {
-            pScene->step( TestPhysicsScene3DInternal::kFrame );
+            pScene->step( PhysicsScene3DTestInternal::kFrame );
         }
         for ( const PhysicsBodyHandle body : bodies )
         {
@@ -298,13 +570,13 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
 {
     vector<float3> references;
     float3         crateReference{};
-    SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( 1, references, crateReference ) );
+    SW_REQUIRE_TRUE( PhysicsScene3DTestInternal::runCrowd( 1, references, crateReference ) );
     SW_EXPECT_TRUE( MathUtil::abs( crateReference._x - 0.5f ) + MathUtil::abs( crateReference._z ) > 0.01f ); // 무리가 상자를 밀었다(바디 쓰기 경로를 탔다)
     for ( const uint32 chunkCount : { 4u, 8u } )
     {
         vector<float3> positions;
         float3         cratePosition{};
-        SW_REQUIRE_TRUE( TestPhysicsScene3DInternal::runCrowd( chunkCount, positions, cratePosition ) );
+        SW_REQUIRE_TRUE( PhysicsScene3DTestInternal::runCrowd( chunkCount, positions, cratePosition ) );
         SW_REQUIRE_EQUAL( references.size(), positions.size() );
         for ( size_t index = 0; index < positions.size(); ++index )
         {
@@ -334,9 +606,9 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     };
     for ( uint32 step = 0; step < 30; ++step )
     {
-        (void)pSingle->moveCharacter( singleA, velocityA, TestPhysicsScene3DInternal::kFrame );
-        (void)pSingle->moveCharacter( singleB, velocityB, TestPhysicsScene3DInternal::kFrame );
-        pBatch->moveCharacters( moveArray, TestPhysicsScene3DInternal::kFrame );
+        (void)pSingle->moveCharacter( singleA, velocityA, PhysicsScene3DTestInternal::kFrame );
+        (void)pSingle->moveCharacter( singleB, velocityB, PhysicsScene3DTestInternal::kFrame );
+        pBatch->moveCharacters( moveArray, PhysicsScene3DTestInternal::kFrame );
     }
     PhysicsCharacterState3D single{};
     PhysicsCharacterState3D batch{};
@@ -373,7 +645,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
         pScene->setCharacterPosition( walker, float3{} );
         for ( uint32 step = 0; step < 120; ++step )
         {
-            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
         }
         PhysicsCharacterState3D state{};
         SW_EXPECT_TRUE( pScene->getCharacterState( walker, state ) );
@@ -430,7 +702,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
         pScene->setCharacterPosition( walker, float3{} );
         for ( uint32 step = 0; step < 120; ++step )
         {
-            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
         }
         PhysicsCharacterState3D state{};
         SW_EXPECT_TRUE( pScene->getCharacterState( walker, state ) );
@@ -465,7 +737,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
  */
 SW_TEST_CASE( PhysicsScene3DTest, CharactersWalkingTowardKeepApart )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     CharacterControllerComponent* pLeft  = Internal::addWalker( manager, "Left", float3{ -1.5f, 0.05f, 0.0f } );
@@ -490,7 +762,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharactersWalkingTowardKeepApart )
  */
 SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     GameObject* pZone = manager.createGameObject( hashed_string( "Zone" ) );
@@ -548,7 +820,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
     };
     for ( uint32 step = 0; step < 90; ++step )
     {
-        pScene->moveCharacters( moveArray, TestPhysicsScene3DInternal::kFrame );
+        pScene->moveCharacters( moveArray, PhysicsScene3DTestInternal::kFrame );
     }
     PhysicsCharacterState3D leftState{};
     PhysicsCharacterState3D rightState{};
@@ -584,7 +856,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
 
     for ( uint32 step = 0; step < 120; ++step ) // 2 초 — 막는 것이 없으면 4 m 를 걷는다
     {
-        (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
     PhysicsCharacterState3D state{};
     SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
@@ -595,7 +867,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     pScene->setCharacterPosition( walker, float3{ 1.0f, 0.6f, 0.0f } );
     for ( uint32 step = 0; step < 60; ++step )
     {
-        (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
     SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._y > 0.2f ); // 바닥까지 지나치지 않고 상대 위에 섰다
@@ -603,7 +875,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     // 아래로 미는 속도 없이 걸어 내려온다 — 바닥에 붙지 않으면 상대 윗면 높이에 뜬 채 남는다.
     for ( uint32 step = 0; step < 60; ++step )
     {
-        (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, TestPhysicsScene3DInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
     }
     SW_REQUIRE_TRUE( pScene->getCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._x > 1.5f );
@@ -616,7 +888,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
  */
 SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Sinker", float3{ 0.0f, 0.05f, 0.0f } );
@@ -643,7 +915,7 @@ SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
  */
 SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     float32 distances[2]{};
     for ( uint32 run = 0; run < 2; ++run )
     {
@@ -672,7 +944,7 @@ SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
  */
 SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     float3  finalPositions[3]{};
     float32 finalYaws[3]{};
     for ( uint32 run = 0; run < 3; ++run )
@@ -712,7 +984,7 @@ SW_TEST_CASE( PhysicsScene3DTest, PartialTransformWritesKeepTheSimulatedRest )
  */
 SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox( manager, "Wall", float3{ 2.0f, 1.0f, 0.0f }, float3{ 0.5f, 1.0f, 2.0f }, PhysicsBodyType::Static ) );
@@ -747,7 +1019,7 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
  */
 SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChange )
 {
-    using Internal                           = TestPhysicsScene3DInternal;
+    using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
@@ -824,7 +1096,7 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
 /** @brief [PhysicsCharacterTest] 천장에 머리를 부딪히면 오르던 속도가 끊겨 바로 떨어진다(2D 와 같다). 예전 3D 는 속도가 요청 그대로라 중력이 다 깎을 때까지 천장에 붙어 있었다 */
 SW_TEST_CASE( PhysicsCharacterTest, CeilingStopsTheJump )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     CharacterControllerComponent* pWalker = Internal::addWalker( manager, "Jumper", float3{ 0.0f, 0.05f, 0.0f } );
@@ -850,7 +1122,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CeilingStopsTheJump )
 /** @brief [PhysicsCharacterTest] 빈 자리 찾기 — 서 있는 캐릭터의 자리는 비지 않았고, 곁의 빈 자리를 준다. 제 몸은 막는 것으로 보지 않는다 */
 SW_TEST_CASE( PhysicsCharacterTest, FreeSpotAvoidsStandingCharacters )
 {
-    using Internal = TestPhysicsScene3DInternal;
+    using Internal = PhysicsScene3DTestInternal;
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( Internal::addFloor( manager ) );
     CharacterControllerComponent* pStanding = Internal::addWalker( manager, "Standing", float3{ 0.0f, 0.0f, 0.0f } );
@@ -1060,131 +1332,6 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     SW_EXPECT_FALSE( flat.isSliderValid() );
 }
 
-namespace
-{
-    struct PhysicsSimulationStateTestInternal
-    {
-        static constexpr uint32  kBoxCount   = 4;
-        static constexpr uint64  kFloorID    = 100;
-        static constexpr uint64  kOtherRunID = 1000; ///< 다른 실행은 오브젝트 id 를 `kOtherRunID - 처음 id` 로 받는다(크기 차례도 뒤집힌다)
-        static constexpr float32 kFrame      = 1.0f / 60.0f;
-
-        /** @brief 처음 실행의 사용자 값 @p userData 가 이 실행에서 받는 값입니다. 다른 실행의 옮김은 제 역함수라 되돌릴 때도 같은 함수를 쓴다. */
-        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return bOtherRun ? kOtherRunID - userData : userData; }
-
-        /** @brief 처음 실행의 사용자 값 → 이 실행의 사용자 값 표입니다(`restoreSimulationState` 인자 — 씬 스냅숏 복원이 내는 오브젝트 id 표 자리). */
-        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
-        {
-            unordered_map<uint64, uint64> userDataMap;
-            userDataMap[kFloorID] = toRunUserData( kFloorID, bOtherRun );
-            for ( uint64 userData = 1; userData <= kBoxCount; ++userData )
-            {
-                userDataMap[userData] = toRunUserData( userData, bOtherRun );
-            }
-            return userDataMap;
-        }
-
-        /**
-         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓고 모든 바디의 유지 이벤트를 듣습니다(처음 실행의 사용자 값: 바닥 100, 상자 1 ~ 4).
-         * @param bOtherRun 참이면 다른 실행을 흉내 낸다. 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓고 사용자 값도 다르다(`toRunUserData`).
-         *        Jolt 번호 · 엔진 핸들 · 오브젝트 id 가 모두 처음 씬과 달라 되돌리기가 사용자 값을 옮기고 바디를 다시 짓는다.
-         */
-        static bool createStack( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outBoxes )
-        {
-            PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
-            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
-            floor._type                      = PhysicsBodyType::Static;
-            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
-            if ( bOtherRun )
-                scene.destroyBody( scene.createBody( floor ) );
-            if ( scene.createBody( floor ).isValid() == false )
-                return false;
-            scene.setContactStayListener( floor._userData, true );
-            outBoxes.assign( kBoxCount, PhysicsBodyHandle{} );
-            for ( uint32 order = 0; order < kBoxCount; ++order )
-            {
-                const uint32      index        = bOtherRun ? kBoxCount - 1 - order : order;
-                PhysicsBodyDesc3D box          = floor;
-                box._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
-                box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
-                box._type                      = PhysicsBodyType::Dynamic;
-                box._mass                      = 1.0f;
-                box._userData                  = toRunUserData( index + 1, bOtherRun );
-                outBoxes[index]              = scene.createBody( box );
-                if ( outBoxes[index].isValid() == false )
-                    return false;
-                scene.setContactStayListener( box._userData, true );
-            }
-            return true;
-        }
-
-        /** @brief 접촉 이벤트 하나를 실행과 무관하게 적은 것입니다(스텝 · 단계 · 처음 실행의 사용자 값 쌍, 작은 값이 앞). */
-        struct ContactKey
-        {
-            uint32              _step{ 0 };
-            PhysicsContactPhase _phase{ PhysicsContactPhase::Begin };
-            uint64              _userDataLow{ 0 };
-            uint64              _userDataHigh{ 0 };
-
-            bool operator==( const ContactKey& other ) const
-            {
-                return _step == other._step && _phase == other._phase && _userDataLow == other._userDataLow && _userDataHigh == other._userDataHigh;
-            }
-            bool operator<( const ContactKey& other ) const
-            {
-                if ( _step != other._step )
-                    return _step < other._step;
-                if ( _phase != other._phase )
-                    return static_cast<uint8>( _phase ) < static_cast<uint8>( other._phase );
-                return _userDataLow != other._userDataLow ? _userDataLow < other._userDataLow : _userDataHigh < other._userDataHigh;
-            }
-        };
-
-        /**
-         * @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outPositions 끝에, 접촉 이벤트를 @p outContacts 끝에 붙입니다.
-         * @details 이벤트 순서는 바디 핸들 차례라 다시 지은 씬에서 다를 수 있다. 처음 실행의 사용자 값으로 적어 스텝 안에서 정렬한다.
-         */
-        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& boxes, bool bOtherRun, uint32 stepCount, vector<float3>& outPositions,
-                                   vector<ContactKey>& outContacts )
-        {
-            for ( uint32 step = 0; step < stepCount; ++step )
-            {
-                scene.step( kFrame );
-                for ( const PhysicsBodyHandle box : boxes )
-                {
-                    float3     position{};
-                    quaternion rotation{};
-                    (void)scene.getBodyTransform( box, position, rotation );
-                    outPositions.push_back( position );
-                }
-                const size_t firstContact = outContacts.size();
-                for ( const PhysicsContactEvent3D& event : scene.getContactEvents() )
-                {
-                    const uint64 userDataA = toRunUserData( event._userDataA, bOtherRun );
-                    const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
-                    outContacts.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
-                }
-                VectorUtil::sortRange( outContacts.begin() + static_cast<std::ptrdiff_t>( firstContact ), outContacts.end() );
-            }
-        }
-
-        /** @brief 두 자리 목록에서 비트까지 같지 않은 칸 수입니다. */
-        static uint32 countDiffering( const vector<float3>& actualList, const vector<float3>& expectedList )
-        {
-            uint32 differingCount = 0;
-            for ( size_t index = 0; index < actualList.size(); ++index )
-            {
-                const bool bSame = actualList[index]._x == expectedList[index]._x && actualList[index]._y == expectedList[index]._y && actualList[index]._z == expectedList[index]._z;
-                differingCount += bSame ? 0u : 1u;
-            }
-            return differingCount;
-        }
-    };
-} // namespace
-
 /**
  * @brief [PhysicsScene3DTest] 뜬 시뮬레이션 상태를 다른 실행처럼 지은 새 씬(다른 차례 · 다른 오브젝트 id)에 되돌리면 다음 300 스텝의 자리와 접촉 이벤트가 기록과 같다
  * @details 상자가 쌓여 닿은 뒤에 뜬다. 접촉 캐시(웜스타트)가 빠지면 첫 스텝의 충격량이 달라 자리가 갈리고, 접촉 추적기의 쌍이 빠지면 이어지는 접촉의 유지가
@@ -1192,7 +1339,7 @@ namespace
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
 {
-    using Internal                              = PhysicsSimulationStateTestInternal;
+    using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
@@ -1218,7 +1365,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
         SW_REQUIRE_TRUE( pReplay != nullptr );
         vector<PhysicsBodyHandle> replayBoxes;
         SW_REQUIRE_TRUE( Internal::createStack( *pReplay, true, replayBoxes ) );
-        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( true ) ) );
         vector<float3>               actualList;
         vector<Internal::ContactKey> actualContacts;
         Internal::stepAndRecord( *pReplay, replayBoxes, true, 300, actualList, actualContacts );
@@ -1234,7 +1381,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
-    using Internal                           = PhysicsSimulationStateTestInternal;
+    using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
@@ -1243,7 +1390,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( boxes[0] );
-    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( false ) ) );
 }
 
 /**
@@ -1253,7 +1400,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateNotRestored" );
-    using Internal                         = PhysicsSimulationStateTestInternal;
+    using Internal                         = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&      system    = engine::getSubsystem<PhysicsSubsystem>();
     vector<float3>               expectedList;
     vector<float3>               actualList;
@@ -1274,7 +1421,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
         if ( bRestore )
         {
             state.resize( state.size() - 8 );
-            SW_EXPECT_FALSE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+            SW_EXPECT_FALSE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( false ) ) );
         }
         Internal::stepAndRecord( *pScene, boxes, false, 60, bRestore ? actualList : expectedList, bRestore ? actualContacts : expectedContacts );
     }
@@ -1332,7 +1479,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     trailer._drivenAxles.clear();
     const PhysicsVehicleHandle trailerVehicle = pScene->createWheeledVehicle( body, trailer );
     SW_REQUIRE_TRUE( trailerVehicle.isValid() );
-    pScene->step( TestPhysicsScene3DInternal::kFrame );
+    pScene->step( PhysicsScene3DTestInternal::kFrame );
     pScene->destroyVehicle( trailerVehicle );
 
     PhysicsWheeledVehicleDesc motorcycle;
@@ -1345,7 +1492,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     motorcycle._maxLeanAngle   = 0.7f;
     const PhysicsVehicleHandle motorcycleVehicle = pScene->createWheeledVehicle( body, motorcycle );
     SW_REQUIRE_TRUE( motorcycleVehicle.isValid() );
-    pScene->step( TestPhysicsScene3DInternal::kFrame );
+    pScene->step( PhysicsScene3DTestInternal::kFrame );
     SW_REQUIRE_TRUE( pScene->getVehicleState( motorcycleVehicle, state ) );
     SW_EXPECT_EQUAL( state._wheelCount, 2u );
 }
@@ -1357,7 +1504,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
 {
-    using Internal                              = PhysicsSimulationStateTestInternal;
+    using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
@@ -1394,7 +1541,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     SW_REQUIRE_TRUE( hingeJoint.isValid() );
     vector<PhysicsBodyHandle> replayBoxes;
     SW_REQUIRE_TRUE( Internal::createStack( *pReplay, true, replayBoxes ) );
-    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( true ) ) );
     SW_EXPECT_TRUE( pReplay->isBodyValid( hingeBody ) );
     SW_EXPECT_TRUE( pReplay->isJointValid( hingeJoint ) );
 
@@ -1415,7 +1562,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateUserDataUnmapped" );
-    using Internal                           = PhysicsSimulationStateTestInternal;
+    using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
@@ -1423,82 +1570,10 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
     SW_REQUIRE_TRUE( Internal::createStack( *pSaved, false, boxes ) );
     vector<uint8> state;
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
-    unordered_map<uint64, uint64> userDataMap = Internal::makeUserDataMap( false );
+    unordered_map<uint64, uint64> userDataMap = Internal::makeStackUserDataMap( false );
     userDataMap.erase( Internal::kFloorID );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, userDataMap ) );
 }
-
-namespace
-{
-    struct PhysicsSleepingStateTestInternal
-    {
-        static constexpr uint32  kColumnCount = 4;
-        static constexpr uint32  kLevelCount  = 6;
-        static constexpr uint64  kFloorID     = 100;
-        static constexpr float32 kFrame       = 1.0f / 60.0f;
-
-        /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
-        static bool createPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outCrates )
-        {
-            PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
-            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
-            floor._type                      = PhysicsBodyType::Static;
-            floor._userData                  = kFloorID;
-            if ( scene.createBody( floor ).isValid() == false )
-                return false;
-            outCrates.clear();
-            for ( uint32 column = 0; column < kColumnCount; ++column )
-            {
-                for ( uint32 level = 0; level < kLevelCount; ++level )
-                {
-                    PhysicsBodyDesc3D crate          = floor;
-                    crate._shapeList[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
-                    crate._position                  = float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
-                    crate._type                      = PhysicsBodyType::Dynamic;
-                    crate._mass                      = 1.0f;
-                    crate._userData                  = outCrates.size() + 1;
-                    outCrates.push_back( scene.createBody( crate ) );
-                    if ( outCrates.back().isValid() == false )
-                        return false;
-                }
-            }
-            return true;
-        }
-
-        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리와 회전 성분을 @p outValues 끝에 붙입니다. */
-        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& crates, uint32 stepCount, vector<float32>& outValues )
-        {
-            for ( uint32 step = 0; step < stepCount; ++step )
-            {
-                scene.step( kFrame );
-                for ( const PhysicsBodyHandle crate : crates )
-                {
-                    float3     position{};
-                    quaternion rotation{};
-                    (void)scene.getBodyTransform( crate, position, rotation );
-                    for ( const float32 value : { position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w } )
-                    {
-                        outValues.push_back( value );
-                    }
-                }
-            }
-        }
-
-        static unordered_map<uint64, uint64> makeUserDataMap()
-        {
-            unordered_map<uint64, uint64> userDataMap;
-            userDataMap[kFloorID] = kFloorID;
-            for ( uint64 userData = 1; userData <= kColumnCount * kLevelCount; ++userData )
-            {
-                userDataMap[userData] = userData;
-            }
-            return userDataMap;
-        }
-    };
-} // namespace
 
 /**
  * @brief [PhysicsScene3DTest] 무너진 상자 더미를 200 스텝 돌려 일부가 잠든 뒤 뜨고, 같은 차례로 새로 지은 씬에 되돌리면 다음 100 스텝의 자리 · 회전이 비트까지 같다
@@ -1508,7 +1583,7 @@ namespace
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactly )
 {
-    using Internal                              = PhysicsSleepingStateTestInternal;
+    using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
@@ -1531,7 +1606,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     SW_REQUIRE_TRUE( pReplay != nullptr );
     vector<PhysicsBodyHandle> replayCrates;
     SW_REQUIRE_TRUE( Internal::createPile( *pReplay, replayCrates ) );
-    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap() ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makePileUserDataMap() ) );
     vector<float32> actualList;
     Internal::stepAndRecord( *pReplay, replayCrates, 100, actualList );
     SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
@@ -1543,103 +1618,6 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
     SW_EXPECT_EQUAL( actualList.size(), firstDiffering ); // 다르면 첫 칸 ÷ (상자 수 × 7) 이 갈린 스텝이다
 }
 
-namespace
-{
-    struct PhysicsJointStateTestInternal
-    {
-        static constexpr uint32  kLinkCount   = 3;
-        static constexpr uint64  kFloorID     = 100;
-        static constexpr uint64  kCharacterID = 50;
-        static constexpr float32 kWalkSpeed   = 1.5f;
-
-        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
-        {
-            unordered_map<uint64, uint64> userDataMap;
-            for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
-            {
-                userDataMap[userData] = PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun );
-            }
-            return userDataMap;
-        }
-
-        /**
-         * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
-         * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
-         */
-        static bool createChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outLinks, PhysicsCharacterHandle& outCharacter )
-        {
-            PhysicsBodyDesc3D floor;
-            floor._shapeList.push_back( PhysicsShapeDesc3D{} );
-            floor._shapeList[0]._type        = PhysicsShapeType3D::Box;
-            floor._shapeList[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
-            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
-            floor._type                      = PhysicsBodyType::Static;
-            floor._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( kFloorID, bOtherRun );
-            if ( scene.createBody( floor ).isValid() == false )
-                return false;
-            outLinks.assign( kLinkCount, PhysicsBodyHandle{} );
-            for ( uint32 index = 0; index < kLinkCount; ++index )
-            {
-                PhysicsBodyDesc3D link          = floor;
-                link._shapeList[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
-                link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
-                link._type                      = PhysicsBodyType::Dynamic;
-                link._mass                      = 1.0f;
-                link._userData                  = PhysicsSimulationStateTestInternal::toRunUserData( index + 1, bOtherRun );
-                outLinks[index]              = scene.createBody( link );
-                if ( outLinks[index].isValid() == false )
-                    return false;
-            }
-            vector<PhysicsJointDesc3D> joints( kLinkCount );
-            joints[0]._bodyA   = outLinks[0];
-            joints[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
-            joints[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
-            joints[0]._type    = PhysicsJointType::Hinge;
-            joints[1]          = joints[0];
-            joints[1]._bodyA   = outLinks[0];
-            joints[1]._bodyB   = outLinks[1];
-            joints[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
-            joints[2]._bodyA   = outLinks[1];
-            joints[2]._bodyB   = outLinks[2];
-            joints[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
-            joints[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
-            joints[2]._type    = PhysicsJointType::Distance;
-            if ( bOtherRun )
-                VectorUtil::reverse( joints );
-            for ( const PhysicsJointDesc3D& joint : joints )
-            {
-                if ( scene.createJoint( joint ).isValid() == false )
-                    return false;
-            }
-            PhysicsCharacterDesc3D character;
-            character._position = float3{ -3.0f, 0.0f, 0.0f };
-            character._userData = PhysicsSimulationStateTestInternal::toRunUserData( kCharacterID, bOtherRun );
-            outCharacter        = scene.createCharacter( character );
-            return outCharacter.isValid();
-        }
-
-        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outPositions 끝에 붙입니다. */
-        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& links, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outPositions )
-        {
-            for ( uint32 step = 0; step < stepCount; ++step )
-            {
-                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsSimulationStateTestInternal::kFrame );
-                scene.step( PhysicsSimulationStateTestInternal::kFrame );
-                for ( const PhysicsBodyHandle link : links )
-                {
-                    float3     position{};
-                    quaternion rotation{};
-                    (void)scene.getBodyTransform( link, position, rotation );
-                    outPositions.push_back( position );
-                }
-                PhysicsCharacterState3D state{};
-                (void)scene.getCharacterState( character, state );
-                outPositions.push_back( state._position );
-            }
-        }
-    };
-} // namespace
-
 /**
  * @brief [PhysicsScene3DTest] 관절 · 캐릭터가 있는 씬도 뜬 상태를 다른 실행처럼 지은 씬(관절을 거꾸로 짓고 오브젝트 id 가 다르다)에 되돌리면 다음 300 스텝이 비트까지 같다
  * @details 사슬은 비스듬히 매달려 흔들리고, 캐릭터가 걸어와 아래 고리를 민다. 관절의 누적 충격량(웜스타트)이 빠지거나 Jolt 의 구속 차례로 짝지으면 첫 스텝부터 고리 자리가 갈리고,
@@ -1647,7 +1625,7 @@ namespace
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysExactly )
 {
-    using Internal                              = PhysicsJointStateTestInternal;
+    using Internal                              = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
@@ -1666,18 +1644,18 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysEx
     vector<PhysicsBodyHandle> replayLinks;
     PhysicsCharacterHandle    replayCharacter{};
     SW_REQUIRE_TRUE( Internal::createChain( *pReplay, true, replayLinks, replayCharacter ) );
-    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeChainUserDataMap( true ) ) );
     vector<float3> actualList;
     Internal::walkAndRecord( *pReplay, replayLinks, replayCharacter, 300, actualList );
     SW_REQUIRE_TRUE( actualList.size() == expectedList.size() );
-    SW_EXPECT_EQUAL( PhysicsSimulationStateTestInternal::countDiffering( actualList, expectedList ), 0u );
+    SW_EXPECT_EQUAL( PhysicsScene3DTestInternal::countDiffering( actualList, expectedList ), 0u );
 }
 
 /** @brief [PhysicsScene3DTest] 관절 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(구속 상태를 엇갈린 관절에 얹지 않는다) */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateConstraintCount" );
-    using Internal                           = PhysicsJointStateTestInternal;
+    using Internal                           = PhysicsScene3DTestInternal;
     const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
@@ -1691,7 +1669,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
     extra._anchor = float3{ 0.9f, 1.0f, 0.0f };
     extra._type   = PhysicsJointType::Fixed;
     SW_REQUIRE_TRUE( pSaved->createJoint( extra ).isValid() );
-    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeChainUserDataMap( false ) ) );
 }
 
 /**
@@ -1702,7 +1680,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
 {
     const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
     {
-        using Internal                           = PhysicsSimulationStateTestInternal;
+        using Internal                           = PhysicsScene3DTestInternal;
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> boxes;
@@ -1713,13 +1691,13 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         SW_REQUIRE_TRUE( contacts.empty() == false ); // 닿은 쌍이 있어야 접촉 쌍 칸을 본다
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
-        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( false ) ) );
         vector<uint8> stateAgain;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
         SW_EXPECT_TRUE( stateAgain == state );
     }
     {
-        using Internal                           = PhysicsJointStateTestInternal;
+        using Internal                           = PhysicsScene3DTestInternal;
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
         SW_REQUIRE_TRUE( pScene != nullptr );
         vector<PhysicsBodyHandle> links;
@@ -1729,7 +1707,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         Internal::walkAndRecord( *pScene, links, character, 30, ignoredList );
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
-        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( false ) ) );
         vector<uint8> stateAgain;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
         SW_EXPECT_TRUE( stateAgain == state );
@@ -1771,7 +1749,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
 
     for ( uint32 step = 0; step < 120; ++step )
     {
-        pScene->step( TestPhysicsScene3DInternal::kFrame );
+        pScene->step( PhysicsScene3DTestInternal::kFrame );
     }
     float3     position{};
     quaternion rotation{};

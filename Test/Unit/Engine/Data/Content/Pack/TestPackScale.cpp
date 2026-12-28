@@ -35,7 +35,7 @@ using namespace sw;
  */
 namespace
 {
-    struct PackScaleInternal
+    struct PackScaleTestInternal
     {
         static constexpr uint32 kIndexEntryCount  = 300000;
         static constexpr uint32 kFolderFanOut     = 20;
@@ -138,7 +138,7 @@ using namespace sw;
  */
 SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 900 ) )
 {
-    using Internal              = PackScaleInternal;
+    using Internal              = PackScaleTestInternal;
     const AbsolutePath packPath = test::makeScratchPath( "index300k.pack" );
     vector<uint64>     hashes;
     SW_REQUIRE_TRUE( Internal::writeIndexPack( packPath, hashes ) );
@@ -193,7 +193,7 @@ SW_TEST_CASE( PackScaleTest, Index300k, ._tags = "bench", ._disabledReason = "be
  */
 SW_TEST_CASE( PackScaleTest, Patch1g, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 900 ) )
 {
-    using Internal                        = PackScaleInternal;
+    using Internal                        = PackScaleTestInternal;
     const AbsolutePath          packPath  = test::makeScratchPath( "patch1g.pack" );
     INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
     PackWriterDesc              desc      = PackTestUtil::makeDesc( "" );

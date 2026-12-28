@@ -20,7 +20,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestCrumblePlatformInternal
+    struct CrumblePlatformTestInternal
     {
         static constexpr float32 kPlatformTop   = 0.3f;
         static constexpr float32 kSensorCenterY = 0.55f; // 윗면(0.3)부터 0.8 까지 — 올라선 것의 발이 든다
@@ -45,20 +45,20 @@ namespace
         using Body = RigidBodyComponent;
         static Body* addSolid( GameObject& platform )
         {
-            return test::PhysicsTestBodies::addBox( platform, float3{}, float3{ 1.0f, TestCrumblePlatformInternal::kPlatformTop, 1.0f }, PhysicsBodyType::Static );
+            return test::PhysicsTestBodies::addBox( platform, float3{}, float3{ 1.0f, CrumblePlatformTestInternal::kPlatformTop, 1.0f }, PhysicsBodyType::Static );
         }
         static Body* addSensor( GameObject& platform )
         {
-            Body* pSensor = test::PhysicsTestBodies::addBox( platform, float3{ 0.0f, TestCrumblePlatformInternal::kSensorCenterY, 0.0f },
-                                                             float3{ 1.0f, TestCrumblePlatformInternal::kSensorHalfY, 1.0f }, PhysicsBodyType::Static );
+            Body* pSensor = test::PhysicsTestBodies::addBox( platform, float3{ 0.0f, CrumblePlatformTestInternal::kSensorCenterY, 0.0f },
+                                                             float3{ 1.0f, CrumblePlatformTestInternal::kSensorHalfY, 1.0f }, PhysicsBodyType::Static );
             if ( pSensor != nullptr )
                 pSensor->setTrigger( true );
             return pSensor;
         }
         static Body* addCrate( GameObjectManager& manager )
         {
-            constexpr float32 kHalf = TestCrumblePlatformInternal::kBoxHalf;
-            return test::PhysicsTestBodies::addBox( manager, "Crate", float3{ 0.0f, TestCrumblePlatformInternal::kRestingY, 0.0f }, float3{ kHalf, kHalf, kHalf }, PhysicsBodyType::Dynamic );
+            constexpr float32 kHalf = CrumblePlatformTestInternal::kBoxHalf;
+            return test::PhysicsTestBodies::addBox( manager, "Crate", float3{ 0.0f, CrumblePlatformTestInternal::kRestingY, 0.0f }, float3{ kHalf, kHalf, kHalf }, PhysicsBodyType::Dynamic );
         }
     };
 
@@ -67,17 +67,17 @@ namespace
         using Body = RigidBody2DComponent;
         static Body* addSolid( GameObject& platform )
         {
-            return test::PhysicsTestBodies::addBox2D( platform, float3{}, float2{ 1.0f, TestCrumblePlatformInternal::kPlatformTop }, PhysicsBodyType::Static, false );
+            return test::PhysicsTestBodies::addBox2D( platform, float3{}, float2{ 1.0f, CrumblePlatformTestInternal::kPlatformTop }, PhysicsBodyType::Static, false );
         }
         static Body* addSensor( GameObject& platform )
         {
-            return test::PhysicsTestBodies::addBox2D( platform, float3{ 0.0f, TestCrumblePlatformInternal::kSensorCenterY, 0.0f }, float2{ 1.0f, TestCrumblePlatformInternal::kSensorHalfY },
+            return test::PhysicsTestBodies::addBox2D( platform, float3{ 0.0f, CrumblePlatformTestInternal::kSensorCenterY, 0.0f }, float2{ 1.0f, CrumblePlatformTestInternal::kSensorHalfY },
                                                       PhysicsBodyType::Static, true );
         }
         static Body* addCrate( GameObjectManager& manager )
         {
             GameObject* pCrate = manager.createGameObject( hashed_string( "Crate" ) );
-            Body*       pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ 0.0f, TestCrumblePlatformInternal::kRestingY, 0.0f }, TestCrumblePlatformInternal::kBoxHalf,
+            Body*       pBody  = test::PhysicsTestBodies::addBox2D( *pCrate, float3{ 0.0f, CrumblePlatformTestInternal::kRestingY, 0.0f }, CrumblePlatformTestInternal::kBoxHalf,
                                                                     PhysicsBodyType::Dynamic, false );
             if ( pBody != nullptr )
                 pBody->setGravityFactor( 1.0f ); // 무게가 없으면 발판이 꺼져도 떨어지지 않는다
@@ -94,18 +94,18 @@ namespace
         typename TRig::Body* pSolid = TRig::addSolid( *pPlatform );
         SW_REQUIRE_NOT_NULL( pSolid );
         SW_REQUIRE_NOT_NULL( TRig::addSensor( *pPlatform ) );
-        SW_REQUIRE_NOT_NULL( TestCrumblePlatformInternal::addCrumble( manager, *pPlatform, true ) );
+        SW_REQUIRE_NOT_NULL( CrumblePlatformTestInternal::addCrumble( manager, *pPlatform, true ) );
         typename TRig::Body* pCrate = TRig::addCrate( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
         manager.beginPlay();
         SW_EXPECT_TRUE( pSolid->isActiveSelf() );
 
-        test::PhysicsTestBodies::runFrames( manager, TestCrumblePlatformInternal::kCrumbleFrames );
+        test::PhysicsTestBodies::runFrames( manager, CrumblePlatformTestInternal::kCrumbleFrames );
         SW_EXPECT_FALSE( pSolid->isActiveSelf() ); // 윗면 위 트리거가 상자를 세어 몸이 꺼졌다
-        test::PhysicsTestBodies::runFrames( manager, TestCrumblePlatformInternal::kCrumbleFrames );
+        test::PhysicsTestBodies::runFrames( manager, CrumblePlatformTestInternal::kCrumbleFrames );
         SW_EXPECT_TRUE( pCrate->getWorldPosition()._y < 0.0f ); // 받치던 몸이 없어 떨어진다
 
-        test::PhysicsTestBodies::runFrames( manager, TestCrumblePlatformInternal::kRespawnFrames );
+        test::PhysicsTestBodies::runFrames( manager, CrumblePlatformTestInternal::kRespawnFrames );
         SW_EXPECT_TRUE( pSolid->isActiveSelf() ); // 돌아온 발판은 떠난 상자를 겹친 것으로 들고 있지 않아 다시 무너지지 않는다
     }
 } // namespace
@@ -130,7 +130,7 @@ SW_TEST_CASE( CrumblePlatformTest, SolidBodyAloneIsReportedAtBeginPlay )
     GameObject*       pPlatform = manager.createGameObject( hashed_string( "Platform" ) );
     SW_REQUIRE_NOT_NULL( pPlatform );
     SW_REQUIRE_NOT_NULL( CrumbleRig2D::addSolid( *pPlatform ) );
-    SW_REQUIRE_NOT_NULL( TestCrumblePlatformInternal::addCrumble( manager, *pPlatform, true ) );
+    SW_REQUIRE_NOT_NULL( CrumblePlatformTestInternal::addCrumble( manager, *pPlatform, true ) );
     manager.beginPlay();
 }
 
@@ -142,7 +142,7 @@ SW_TEST_CASE( CrumblePlatformTest, MissingTriggerIsReportedAtBeginPlay )
     GameObject*       pPlatform = manager.createGameObject( hashed_string( "Platform" ) );
     SW_REQUIRE_NOT_NULL( pPlatform );
     SW_REQUIRE_NOT_NULL( CrumbleRig3D::addSensor( *pPlatform ) );
-    SW_REQUIRE_NOT_NULL( TestCrumblePlatformInternal::addCrumble( manager, *pPlatform, false ) );
+    SW_REQUIRE_NOT_NULL( CrumblePlatformTestInternal::addCrumble( manager, *pPlatform, false ) );
     manager.beginPlay();
 }
 

@@ -63,7 +63,7 @@ SW_TEST_FILE_BEGIN( TestLootGrants )
 
 using namespace sw;
 
-struct TestLootGrantsInternal
+struct LootGrantsTestInternal
 {
     /** @brief 데이터가 적는 상자 칸 @p pName 을 씁니다(운영 코드는 칸을 데이터로만 정해 setter 가 없다). */
     template <typename T>
@@ -108,8 +108,8 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
     pPlayer->possess( *pPawn );
 
     const hashed_string gem( "Gem" );
-    TestLootGrantsInternal::setSingleChoice( *pBoxA, gem, 3 );
-    TestLootGrantsInternal::setSingleChoice( *pBoxB, gem, 3 );
+    LootGrantsTestInternal::setSingleChoice( *pBoxA, gem, 3 );
+    LootGrantsTestInternal::setSingleChoice( *pBoxB, gem, 3 );
 
     SW_EXPECT_TRUE( pBoxA->open( *pStranger ).empty() ); // 받을 가방이 없으면 열지 않는다 — 아이템을 버리지 않는다
     SW_EXPECT_TRUE( pBoxA->isAvailable() );
@@ -134,8 +134,8 @@ SW_TEST_CASE( LootGrantTest, ItemBoxUsesTheItemContract )
     SW_REQUIRE_NOT_NULL( pBoxA );
     SW_REQUIRE_NOT_NULL( pBoxB );
     const hashed_string ore( "Ore" );
-    TestLootGrantsInternal::setSingleChoice( *pBoxA, ore, 2 );
-    TestLootGrantsInternal::setSingleChoice( *pBoxB, ore, 2 );
+    LootGrantsTestInternal::setSingleChoice( *pBoxA, ore, 2 );
+    LootGrantsTestInternal::setSingleChoice( *pBoxB, ore, 2 );
     pReceiver->_room = 3;
 
     SW_EXPECT_TRUE( pBoxA->open( *pCart ) == ore );
@@ -159,9 +159,9 @@ SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
     InteractionDef         def;
     def._id = hashed_string( "open" );
     pInteractable->setDefinition( def );
-    TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Gem" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
-    TestLootGrantsInternal::setBoxField( *pBox, "_maxOpenCount", int32{ 1 } );
+    LootGrantsTestInternal::setSingleChoice( *pBox, hashed_string( "Gem" ), 2 );
+    LootGrantsTestInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
+    LootGrantsTestInternal::setBoxField( *pBox, "_maxOpenCount", int32{ 1 } );
     manager.beginPlay();
 
     pInteractable->completeInteraction( *pWho );
@@ -215,9 +215,9 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
     GameObject*       pTree                                 = manager.createGameObject( hashed_string( "Tree" ) );
     SceneComponent*   pRoot                                 = pTree->addComponent<SceneComponent>();
     ItemBoxComponent* pBox                                  = pTree->addComponent<ItemBoxComponent>();
-    TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Log" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_fallDuration", Duration::fromMilliseconds( 500 ) );
-    TestLootGrantsInternal::setBoxField( *pBox, "_respawnDelay", Duration::fromSeconds( 60 ) ); // 아래 스텝 동안 다시 서지 않는다
+    LootGrantsTestInternal::setSingleChoice( *pBox, hashed_string( "Log" ), 2 );
+    LootGrantsTestInternal::setBoxField( *pBox, "_fallDuration", Duration::fromMilliseconds( 500 ) );
+    LootGrantsTestInternal::setBoxField( *pBox, "_respawnDelay", Duration::fromSeconds( 60 ) ); // 아래 스텝 동안 다시 서지 않는다
     manager.beginPlay();
 
     SW_EXPECT_FALSE( pBox->open( *pWho ).empty() );
@@ -241,9 +241,9 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
     GameObject*            pHerb          = manager.createGameObject( hashed_string( "Herb" ) );
     InteractableComponent* pInteractable  = pHerb->addComponent<InteractableComponent>();
     ItemBoxComponent*      pBox           = pHerb->addComponent<ItemBoxComponent>();
-    TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 2 } );
+    LootGrantsTestInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
+    LootGrantsTestInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
+    LootGrantsTestInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 2 } );
     InteractionDef def;
     def._id = hashed_string( "gather" );
     pInteractable->setDefinition( def );
@@ -272,9 +272,9 @@ SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
     GameObject*            pHerb                = manager.createGameObject( hashed_string( "Herb" ) );
     InteractableComponent* pInteractable        = pHerb->addComponent<InteractableComponent>();
     ItemBoxComponent*      pBox                 = pHerb->addComponent<ItemBoxComponent>();
-    TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
-    TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 3 } );
+    LootGrantsTestInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
+    LootGrantsTestInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenMode::Use );
+    LootGrantsTestInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 3 } );
     InteractionDef def;
     def._id = hashed_string( "gather" );
     pInteractable->setDefinition( def );

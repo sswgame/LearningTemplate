@@ -19,16 +19,14 @@ namespace sw
 {
     namespace
     {
-        struct CameraShakeInternal
+
+        struct CameraPresetCatalogInternal
         {
             /** @brief 채널마다 시드를 이만큼 떨어뜨린다 — 여섯 채널이 같은 잡음을 따라가지 않게. */
             static constexpr uint32 kChannelSeedStride = RandomMix::kGoldenRatio32;
             /** @brief 채널마다 시간을 조금씩 어긋나게 한다 — 시드만 다르면 정수 자리(값 0)가 모든 채널에서 같은 때 온다. */
             static constexpr float32 kChannelTimeOffset = 17.31f;
-        };
 
-        struct CameraPresetInternal
-        {
             static constexpr const utf8* kAnyPreset = "*";
 
             /**
@@ -247,8 +245,8 @@ namespace sw
         float32       values[6]{};
         for ( uint32 channel = 0; channel < 6; ++channel )
         {
-            const uint32  seed    = noise._seed + ( channel + 1u ) * CameraShakeInternal::kChannelSeedStride;
-            const float32 shifted = position + static_cast<float32>( channel ) * CameraShakeInternal::kChannelTimeOffset;
+            const uint32  seed    = noise._seed + ( channel + 1u ) * CameraPresetCatalogInternal::kChannelSeedStride;
+            const float32 shifted = position + static_cast<float32>( channel ) * CameraPresetCatalogInternal::kChannelTimeOffset;
             values[channel]       = Noise::samplePerlin1D( shifted, seed );
         }
         offset._position = float3{ values[0] * noise._positionAmplitude._x, values[1] * noise._positionAmplitude._y, values[2] * noise._positionAmplitude._z };
@@ -306,7 +304,7 @@ namespace sw
     {
         if ( _contexts.empty() || activeList.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
             return selected;
-        const hashed_string     any( CameraPresetInternal::kAnyPreset );
+        const hashed_string     any( CameraPresetCatalogInternal::kAnyPreset );
         const CameraContextDef* pWinner = nullptr;
         const hashed_string*    pTo     = nullptr;
         for ( const CameraContextDef& context : _contexts )
@@ -332,7 +330,7 @@ namespace sw
 
     const BlendCurveDef& CameraPresetCatalog::getBlend( const hashed_string& from, const hashed_string& to ) const
     {
-        const hashed_string  any( CameraPresetInternal::kAnyPreset );
+        const hashed_string  any( CameraPresetCatalogInternal::kAnyPreset );
         const BlendCurveDef* pFromAny = nullptr;
         const BlendCurveDef* pToAny   = nullptr;
         for ( const CameraBlendRule& rule : _blendRules )
@@ -384,7 +382,7 @@ namespace sw
 
     bool CameraPresetCatalog::loadDefaultBlend( const XMLNode& node, ValidationContext& context )
     {
-        if ( CameraPresetInternal::readBlend( node, _defaultBlend, context ) )
+        if ( CameraPresetCatalogInternal::readBlend( node, _defaultBlend, context ) )
             return true;
         context.addError( "CameraPreset.DefaultBlendInvalidParams", "<DefaultBlend> has invalid fields" );
         return false;
@@ -399,7 +397,7 @@ namespace sw
         CameraPresetDef   def;
         def._id      = head._id;
         def._blendIn = _defaultBlend;
-        if ( CameraPresetInternal::readPreset( node, source, def, context ) == false )
+        if ( CameraPresetCatalogInternal::readPreset( node, source, def, context ) == false )
         {
             // 틀린 값으로 반쯤 읽은 프리셋을 쓰지 않는다 — 켜려는 쪽이 없는 id 로 알게 된다.
             context.addError( "CameraPreset.PresetInvalidFieldsSkipped", "preset '%#' has invalid fields - skipped", pID );
@@ -412,7 +410,7 @@ namespace sw
     {
         CameraBlendRuleParams row;
         static_cast<BlendCurveDef&>( row ) = _defaultBlend;
-        const bool bRowRead                = CameraPresetInternal::readBlend( node, row, context );
+        const bool bRowRead                = CameraPresetCatalogInternal::readBlend( node, row, context );
         if ( row._from.empty() || row._to.empty() )
         {
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
@@ -465,7 +463,7 @@ namespace sw
 
     bool CameraPresetCatalog::validateContextList( ValidationContext& issues ) const
     {
-        const hashed_string any( CameraPresetInternal::kAnyPreset );
+        const hashed_string any( CameraPresetCatalogInternal::kAnyPreset );
         bool                bValid = true;
         for ( const CameraContextDef& context : _contexts )
         {

@@ -617,12 +617,12 @@ SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
 
 namespace
 {
-    struct alignas( 64 ) CacheLineAlignedInternal
+    struct alignas( 64 ) CacheLineAligned
     {
         uint8 _value{ 7 };
     };
 
-    struct alignas( 16 ) SixteenAlignedInternal
+    struct alignas( 16 ) SixteenAligned
     {
         float32 _valueArray[4]{ 1.f, 2.f, 3.f, 4.f };
     };
@@ -630,7 +630,7 @@ namespace
     /**
      * @brief 할당 관찰자 테스트의 기록입니다. 다른 스레드(로거 등)도 같은 관찰자를 지나므로 테스트가 고른 크기의 블록만 셉니다.
      */
-    struct AllocationObserverRecordInternal
+    struct MemoryTestInternal
     {
         static constexpr size_t kProbeSize = 777773; ///< 다른 코드가 우연히 잡지 않을 크기
 
@@ -654,10 +654,10 @@ namespace
         }
     };
 
-    sw::atomic<const void*> AllocationObserverRecordInternal::s_pLastAllocated{ nullptr };
-    sw::atomic<uint32>      AllocationObserverRecordInternal::s_allocateCount{ 0 };
-    sw::atomic<uint32>      AllocationObserverRecordInternal::s_freeCount{ 0 };
-    sw::atomic<const void*> AllocationObserverRecordInternal::s_pWatchedFree{ nullptr };
+    sw::atomic<const void*> MemoryTestInternal::s_pLastAllocated{ nullptr };
+    sw::atomic<uint32>      MemoryTestInternal::s_allocateCount{ 0 };
+    sw::atomic<uint32>      MemoryTestInternal::s_freeCount{ 0 };
+    sw::atomic<const void*> MemoryTestInternal::s_pWatchedFree{ nullptr };
 } // namespace
 
 /**
@@ -669,18 +669,18 @@ SW_TEST_CASE( MemoryTest, MakeUniqueHonoursOverAlignmentAndFreesWithTheSameHeap 
 {
     for ( uint32 repeat = 0; repeat < 32; ++repeat )
     {
-        sw::unique_ptr<CacheLineAlignedInternal> pLine = sw::make_unique<CacheLineAlignedInternal>();
+        sw::unique_ptr<CacheLineAligned> pLine = sw::make_unique<CacheLineAligned>();
         SW_REQUIRE_NOT_NULL( pLine.get() );
         SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pLine.get() ) % 64 ) );
         SW_EXPECT_EQUAL( 7u, static_cast<uint32>( pLine->_value ) );
 
-        sw::unique_ptr<SixteenAlignedInternal> pSixteen = sw::make_unique<SixteenAlignedInternal>();
+        sw::unique_ptr<SixteenAligned> pSixteen = sw::make_unique<SixteenAligned>();
         SW_REQUIRE_NOT_NULL( pSixteen.get() );
         SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pSixteen.get() ) % 16 ) );
     }
 
     // 컨테이너(`sw::Allocator`)도 원소 정렬을 지킨다.
-    sw::vector<CacheLineAlignedInternal> lines;
+    sw::vector<CacheLineAligned> lines;
     lines.resize( 5 );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( lines.data() ) % 64 ) );
 }
@@ -688,14 +688,14 @@ SW_TEST_CASE( MemoryTest, MakeUniqueHonoursOverAlignmentAndFreesWithTheSameHeap 
 namespace
 {
     /** @brief 기본 정렬 기반 형식입니다(과정렬 파생을 기반 포인터로 지우는 테스트). */
-    struct DefaultAlignedBaseInternal
+    struct DefaultAlignedBase
     {
         int32 _baseValue{ 3 };
-        virtual ~DefaultAlignedBaseInternal() = default;
+        virtual ~DefaultAlignedBase() = default;
     };
 
     /** @brief 64 바이트 정렬 파생 형식입니다. 정렬 할당으로 잡히고 기반 해제자로 풀린다. */
-    struct alignas( 64 ) OverAlignedDerivedInternal final : public DefaultAlignedBaseInternal
+    struct alignas( 64 ) OverAlignedDerived final : public DefaultAlignedBase
     {
         int32 _derivedValue{ 9 };
     };
@@ -709,7 +709,7 @@ SW_TEST_CASE( MemoryTest, OverAlignedDerivedFreesThroughBaseOwner )
 {
     for ( uint32 repeat = 0; repeat < 16; ++repeat )
     {
-        sw::unique_ptr<DefaultAlignedBaseInternal> pBase = sw::make_unique<OverAlignedDerivedInternal>();
+        sw::unique_ptr<DefaultAlignedBase> pBase = sw::make_unique<OverAlignedDerived>();
         SW_REQUIRE_NOT_NULL( pBase.get() );
         SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pBase.get() ) % 64 ) );
         SW_EXPECT_EQUAL( 3, pBase->_baseValue );
@@ -726,7 +726,7 @@ SW_TEST_CASE( MemoryTest, OverAlignedDerivedFreesThroughBaseOwner )
  */
 SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
 {
-    sw::FixedCountArray<CacheLineAlignedInternal, 5> alignedArray = sw::makeFixedCountArray<CacheLineAlignedInternal, 5>();
+    sw::FixedCountArray<CacheLineAligned, 5> alignedArray = sw::makeFixedCountArray<CacheLineAligned, 5>();
     SW_REQUIRE_NOT_NULL( alignedArray.get() );
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -750,7 +750,7 @@ SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
  */
 SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached )
 {
-    using Record = AllocationObserverRecordInternal;
+    using Record = MemoryTestInternal;
     static constexpr sw::MemoryAllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
     // 센 값은 정적이다 — 회차(`--test-repeat`)마다 0 에서 시작한다
     Record::s_allocateCount.store( 0 );
@@ -795,7 +795,7 @@ SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached
  */
 SW_TEST_CASE( MemoryTest, MemoryBlockMovesOwnershipAndFreesEachBlockOnce )
 {
-    using Record = AllocationObserverRecordInternal;
+    using Record = MemoryTestInternal;
     static constexpr sw::MemoryAllocationHook kObserver{ &Record::onAllocate, &Record::onFree };
     static constexpr size_t                   kAlignment = 64;
     Record::s_allocateCount.store( 0 );
@@ -875,33 +875,33 @@ SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
 namespace
 {
     /** @brief 놓인 횟수를 셉니다. */
-    struct SmartProbeInternal
+    struct DestroyCounter
     {
         sw::atomic<uint32>* _pDestroyCount;
-        explicit SmartProbeInternal( sw::atomic<uint32>* pDestroyCount )
+        explicit DestroyCounter( sw::atomic<uint32>* pDestroyCount )
             : _pDestroyCount{ pDestroyCount }
         {
         }
-        ~SmartProbeInternal() { _pDestroyCount->fetch_add( 1 ); }
+        ~DestroyCounter() { _pDestroyCount->fetch_add( 1 ); }
     };
 
-    struct SmartSelfInternal : public sw::enable_shared_from_this<SmartSelfInternal>
+    struct SmartSelf : public sw::enable_shared_from_this<SmartSelf>
     {
         int32 _value{ 5 };
     };
 
-    struct alignas( 64 ) SmartThrowingInternal
+    struct alignas( 64 ) SmartThrowing
     {
-        SmartThrowingInternal() { throw std::bad_alloc(); }
+        SmartThrowing() { throw std::bad_alloc(); }
     };
 
     static_assert( sizeof( sw::unique_ptr<int32> ) == sizeof( void* ) );
     static_assert( std::is_nothrow_move_constructible_v<sw::unique_ptr<int32>> && std::is_nothrow_move_constructible_v<sw::shared_ptr<int32>> );
     static_assert( std::is_copy_constructible_v<sw::unique_ptr<int32>> == false );
     static_assert( sw::is_bitwise_relocatable_v<sw::unique_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::shared_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::weak_ptr<int32>> );
-    static_assert( std::is_convertible_v<sw::unique_ptr<OverAlignedDerivedInternal>, sw::unique_ptr<DefaultAlignedBaseInternal>> );
-    static_assert( std::is_convertible_v<sw::unique_ptr<DefaultAlignedBaseInternal>, sw::unique_ptr<OverAlignedDerivedInternal>> == false );
-    static_assert( std::is_convertible_v<sw::shared_ptr<DefaultAlignedBaseInternal>, sw::shared_ptr<OverAlignedDerivedInternal>> == false );
+    static_assert( std::is_convertible_v<sw::unique_ptr<OverAlignedDerived>, sw::unique_ptr<DefaultAlignedBase>> );
+    static_assert( std::is_convertible_v<sw::unique_ptr<DefaultAlignedBase>, sw::unique_ptr<OverAlignedDerived>> == false );
+    static_assert( std::is_convertible_v<sw::shared_ptr<DefaultAlignedBase>, sw::shared_ptr<OverAlignedDerived>> == false );
 } // namespace
 
 /**
@@ -910,14 +910,14 @@ namespace
 SW_TEST_CASE( MemoryTest, SharedAndWeakCountsExpireAndSurviveSelfAssignment )
 {
     sw::atomic<uint32>               destroyCount{ 0 };
-    sw::weak_ptr<SmartProbeInternal> weak;
+    sw::weak_ptr<DestroyCounter> weak;
     {
-        sw::shared_ptr<SmartProbeInternal> first  = sw::make_shared<SmartProbeInternal>( &destroyCount );
-        sw::shared_ptr<SmartProbeInternal> second = first;
+        sw::shared_ptr<DestroyCounter> first  = sw::make_shared<DestroyCounter>( &destroyCount );
+        sw::shared_ptr<DestroyCounter> second = first;
         weak                                      = first;
         SW_EXPECT_EQUAL( 2, static_cast<int32>( first.use_count() ) ); // 약한 참조는 세지 않는다
 
-        sw::shared_ptr<SmartProbeInternal>& self = first;
+        sw::shared_ptr<DestroyCounter>& self = first;
         first                                    = self;
         first                                    = std::move( self );
         SW_REQUIRE_TRUE( first != nullptr );
@@ -944,12 +944,12 @@ SW_TEST_CASE( MemoryTest, UniqueOwnershipDeletersAndSharedFromThis )
 {
     sw::atomic<uint32> destroyCount{ 0 };
     {
-        sw::unique_ptr<SmartProbeInternal>  owner = sw::make_unique<SmartProbeInternal>( &destroyCount );
-        sw::unique_ptr<SmartProbeInternal>& self  = owner;
+        sw::unique_ptr<DestroyCounter>  owner = sw::make_unique<DestroyCounter>( &destroyCount );
+        sw::unique_ptr<DestroyCounter>& self  = owner;
         owner                                     = std::move( self );
         SW_REQUIRE_TRUE( owner != nullptr );
 
-        const sw::shared_ptr<SmartProbeInternal> shared = std::move( owner );
+        const sw::shared_ptr<DestroyCounter> shared = std::move( owner );
         SW_EXPECT_TRUE( owner == nullptr );
         SW_EXPECT_EQUAL( 1, static_cast<int32>( shared.use_count() ) );
         SW_EXPECT_EQUAL( 0u, destroyCount.load() );
@@ -967,10 +967,10 @@ SW_TEST_CASE( MemoryTest, UniqueOwnershipDeletersAndSharedFromThis )
     }
     SW_EXPECT_TRUE( pDeletedWith == &value ); // 해제자는 받은 형식 그대로의 포인터를 받는다
 
-    sw::weak_ptr<SmartSelfInternal> weakSelf;
+    sw::weak_ptr<SmartSelf> weakSelf;
     {
-        const sw::shared_ptr<SmartSelfInternal> object = sw::make_shared<SmartSelfInternal>();
-        const sw::shared_ptr<SmartSelfInternal> again  = object->shared_from_this();
+        const sw::shared_ptr<SmartSelf> object = sw::make_shared<SmartSelf>();
+        const sw::shared_ptr<SmartSelf> again  = object->shared_from_this();
         SW_EXPECT_TRUE( again == object );
         SW_EXPECT_EQUAL( 2, static_cast<int32>( object.use_count() ) );
         weakSelf = again;
@@ -980,7 +980,7 @@ SW_TEST_CASE( MemoryTest, UniqueOwnershipDeletersAndSharedFromThis )
     bool bThrew = false;
     try
     {
-        (void)sw::make_shared<SmartThrowingInternal>();
+        (void)sw::make_shared<SmartThrowing>();
     }
     catch ( const std::bad_alloc& )
     {
@@ -1000,15 +1000,15 @@ SW_TEST_CASE( MemoryTest, SharedPointerReleasesOnceAcrossThreads )
     sw::atomic<uint32> destroyCount{ 0 };
     for ( uint32 round = 0; round < kRoundCount; ++round )
     {
-        sw::shared_ptr<SmartProbeInternal>     object = sw::make_shared<SmartProbeInternal>( &destroyCount );
-        const sw::weak_ptr<SmartProbeInternal> weak   = object;
+        sw::shared_ptr<DestroyCounter>     object = sw::make_shared<DestroyCounter>( &destroyCount );
+        const sw::weak_ptr<DestroyCounter> weak   = object;
         sw::vector<sw::thread>                workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             workers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [pHeld = object, weak]() mutable
             {
                 pHeld.reset();
-                const sw::shared_ptr<SmartProbeInternal> pLocked = weak.lock(); // 마지막 해제와 겹친다
+                const sw::shared_ptr<DestroyCounter> pLocked = weak.lock(); // 마지막 해제와 겹친다
             } );
         }
         object.reset();

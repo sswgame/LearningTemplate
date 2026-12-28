@@ -19,7 +19,7 @@ static_assert( std::is_invocable_v<decltype( &FileUtil::setCurrentPath ), string
 
 namespace
 {
-    struct TestFileSystemInternal
+    struct FileSystemTestInternal
     {
         static bool countEntry( void* pContext, const FolderEntry& entry )
         {
@@ -46,11 +46,11 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
     SW_EXPECT_TRUE( FileUtil::ensureFolderExists( root.join( "a/b/c" ) ).has_value() ); // 이미 있으면 성공
 
     uint32 fileCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, TestFileSystemInternal::countEntry, &fileCount ) );
+    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, FileSystemTestInternal::countEntry, &fileCount ) );
     SW_EXPECT_EQUAL( 2u, fileCount );
 
     uint32 visitCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, TestFileSystemInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
+    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, FileSystemTestInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
     SW_EXPECT_EQUAL( 1u, visitCount );
 
     FileStat stat{};

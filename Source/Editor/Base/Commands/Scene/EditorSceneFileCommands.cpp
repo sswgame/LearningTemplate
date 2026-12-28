@@ -98,6 +98,65 @@ namespace sw::editor
                         pWindow->forceClose();
                 }
             }
+
+            static DevCommandResult runSaveSceneAs( const vector<string>& arguments )
+            {
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error() );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
+                if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
+                    return DevCommandFailure::makeFormat( "could not save the active scene to '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "saved %#", absolutePath.str() );
+            }
+
+            static DevCommandResult runOpenScene( const vector<string>& arguments )
+            {
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( arguments[0] );
+                if ( readAbsolutePath.has_value() == false )
+                    return DevCommandFailure::make( readAbsolutePath.error() );
+                const AbsolutePath& absolutePath = *readAbsolutePath;
+                // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
+                const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
+                if ( sceneID.empty() )
+                    return DevCommandFailure::makeFormat( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
+                // 미저장 씬이 있어도 대화상자를 띄우는 경로(tryOpenScene)를 쓰지 않고 바로 연다. 무인 실행에서는 대화상자를 아무도 닫지 않는다.
+                if ( EditorSceneFileCommands::loadSceneWithoutPrompt( sceneID ) == false )
+                    return DevCommandFailure::makeFormat( "could not open '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
+            }
+
+            /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
+            static void run( const EditorPlaySessionWriteKey& key )
+            {
+                vector<EditorSceneFileRequest> requests;
+                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( requests ) == false )
+                    return;
+                for ( const EditorSceneFileRequest& request : requests )
+                {
+                    switch ( request._type )
+                    {
+                        case EditorSceneFileRequestType::Open:
+                        {
+                            (void)EditorSceneFileCommands::tryOpenScene( request._path ); // 실패는 tryOpenScene 이 알린다
+                            break;
+                        }
+                        case EditorSceneFileRequestType::SaveAs:
+                        {
+                            EditorSceneFileCommandsInternal::saveSceneAsRequested( request._path );
+                            break;
+                        }
+                        case EditorSceneFileRequestType::UnsavedChoice:
+                        {
+                            // 저장 · 버리기 · 이어지는 동작(열기 · 새 씬 · 종료)은 모두 편집 씬의 일이다 — 플레이 중(창을 띄운 뒤의 Play, 플레이 중 종료)이면 먼저 멈춰 되돌린다.
+                            if ( EditorSessionPolicy::shouldProceedWithAction( request._choice ) )
+                                EditorPlaySessionSubsystem::stop( key );
+                            EditorSceneFileCommands::applyUnsavedSceneChoice( request._choice );
+                            break;
+                        }
+                    }
+                }
+            }
         };
     } // namespace
 
@@ -312,82 +371,12 @@ namespace sw::editor
     }
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
-    namespace
-    {
-        struct EditorSceneFileConsoleInternal
-        {
-            static DevCommandResult runSaveSceneAs( const vector<string>& arguments )
-            {
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
-                if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error() );
-                const AbsolutePath& absolutePath = *readAbsolutePath;
-                if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
-                    return DevCommandFailure::makeFormat( "could not save the active scene to '%#'", absolutePath.str() );
-                return DevCommandReply::okFormat( "saved %#", absolutePath.str() );
-            }
-
-            static DevCommandResult runOpenScene( const vector<string>& arguments )
-            {
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( arguments[0] );
-                if ( readAbsolutePath.has_value() == false )
-                    return DevCommandFailure::make( readAbsolutePath.error() );
-                const AbsolutePath& absolutePath = *readAbsolutePath;
-                // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
-                const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
-                if ( sceneID.empty() )
-                    return DevCommandFailure::makeFormat( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
-                // 미저장 씬이 있어도 대화상자를 띄우는 경로(tryOpenScene)를 쓰지 않고 바로 연다. 무인 실행에서는 대화상자를 아무도 닫지 않는다.
-                if ( EditorSceneFileCommands::loadSceneWithoutPrompt( sceneID ) == false )
-                    return DevCommandFailure::makeFormat( "could not open '%#'", absolutePath.str() );
-                return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
-            }
-        };
-    } // namespace
 
     SW_DEV_COMMAND( SaveSceneAs, "scene.saveAs", "scene.saveAs <absolute path>", "Save the active scene to a file (an absolute path - scenarios use {out}/...)",
-                    &EditorSceneFileConsoleInternal::runSaveSceneAs );
+                    &EditorSceneFileCommandsInternal::runSaveSceneAs );
     SW_DEV_COMMAND( OpenScene, "scene.open", "scene.open <path>",
                     "Open a scene file without the unsaved-changes prompt (an asset id, or a path relative to the working folder)",
-                    &EditorSceneFileConsoleInternal::runOpenScene );
+                    &EditorSceneFileCommandsInternal::runOpenScene );
 
-    namespace
-    {
-        struct EditorSceneSessionStepInternal
-        {
-            /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
-            static void run( const EditorPlaySessionWriteKey& key )
-            {
-                vector<EditorSceneFileRequest> requests;
-                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( requests ) == false )
-                    return;
-                for ( const EditorSceneFileRequest& request : requests )
-                {
-                    switch ( request._type )
-                    {
-                        case EditorSceneFileRequestType::Open:
-                        {
-                            (void)EditorSceneFileCommands::tryOpenScene( request._path ); // 실패는 tryOpenScene 이 알린다
-                            break;
-                        }
-                        case EditorSceneFileRequestType::SaveAs:
-                        {
-                            EditorSceneFileCommandsInternal::saveSceneAsRequested( request._path );
-                            break;
-                        }
-                        case EditorSceneFileRequestType::UnsavedChoice:
-                        {
-                            // 저장 · 버리기 · 이어지는 동작(열기 · 새 씬 · 종료)은 모두 편집 씬의 일이다 — 플레이 중(창을 띄운 뒤의 Play, 플레이 중 종료)이면 먼저 멈춰 되돌린다.
-                            if ( EditorSessionPolicy::shouldProceedWithAction( request._choice ) )
-                                EditorPlaySessionSubsystem::stop( key );
-                            EditorSceneFileCommands::applyUnsavedSceneChoice( request._choice );
-                            break;
-                        }
-                    }
-                }
-            }
-        };
-    } // namespace
-
-    SW_EDITOR_GAME_STEP( SceneSession, "sceneSession", EditorGameStepOrder::kSceneSession, &EditorSceneSessionStepInternal::run );
+    SW_EDITOR_GAME_STEP( SceneSession, "sceneSession", EditorGameStepOrder::kSceneSession, &EditorSceneFileCommandsInternal::run );
 } // namespace sw::editor

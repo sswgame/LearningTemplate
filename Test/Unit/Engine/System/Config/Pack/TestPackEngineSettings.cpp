@@ -19,7 +19,7 @@ SW_TEST_FILE_BEGIN( TestPackEngineSettings )
 
 namespace
 {
-    struct TestPackEngineSettingsInternal
+    struct PackEngineSettingsTestInternal
     {
         /** @brief 필수 UI 칸 셋(엔진 판 파일)입니다. 앞에 공백이 있어 다른 속성 뒤에 그대로 잇는다. */
         static constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/settings/ui_scale.xml\" _uiThemes=\"engine/settings/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/screens/options.ui.xml\"";
@@ -45,7 +45,7 @@ namespace
  */
 SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 {
-    using Internal             = TestPackEngineSettingsInternal;
+    using Internal             = PackEngineSettingsTestInternal;
     const sw::string       xml = Internal::makeText( "_windowTitle=\"Probe Game\" _uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"",
                                                      "<_userSettingDefaultMap><entry key=\"gameplay.fieldOfView\">80</entry></_userSettingDefaultMap>",
                                                      "<inputMap path=\"game/probe/data/probe.input.xml\" />" );
@@ -76,7 +76,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
 {
     sw::PackEngineSettings pack;
-    SW_REQUIRE_TRUE( pack.loadFromDetachedText( TestPackEngineSettingsInternal::makeText( "_windowTitle=\"T\"" ), "pack" ) );
+    SW_REQUIRE_TRUE( pack.loadFromDetachedText( PackEngineSettingsTestInternal::makeText( "_windowTitle=\"T\"" ), "pack" ) );
     const sw::string& chosen = pack._uiThemes.get();
     SW_REQUIRE_EQUAL( sw::string( "engine/settings/ui_themes.xml" ), chosen );
 
@@ -105,7 +105,7 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
  */
 SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
 {
-    using Internal = TestPackEngineSettingsInternal;
+    using Internal = PackEngineSettingsTestInternal;
     sw::PackEngineSettings settings;
     SW_EXPECT_LOG( "PackSettings.ElementMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"x\" />", "no element" ) );

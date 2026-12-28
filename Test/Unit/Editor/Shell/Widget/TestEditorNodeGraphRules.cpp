@@ -15,7 +15,7 @@ using namespace sw::editor;
 
 namespace
 {
-    struct TestEditorNodeGraphRulesInternal
+    struct EditorNodeGraphRulesTestInternal
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
@@ -89,16 +89,16 @@ namespace
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, AlignLeftAndTopUseOuterEdge )
 {
-    vector<EditorGraphNodeRect> rects = TestEditorNodeGraphRulesInternal::makeThreeNodes();
+    vector<EditorGraphNodeRect> rects = EditorNodeGraphRulesTestInternal::makeThreeNodes();
     SW_REQUIRE_TRUE( EditorNodeGraphRules::alignNodes( rects, EditorGraphAlign::Left ) );
     for ( const EditorGraphNodeRect& rect : rects )
     {
-        SW_EXPECT_NEAR( 10.0f, rect._position._x, TestEditorNodeGraphRulesInternal::kTolerance );
+        SW_EXPECT_NEAR( 10.0f, rect._position._x, EditorNodeGraphRulesTestInternal::kTolerance );
     }
     SW_REQUIRE_TRUE( EditorNodeGraphRules::alignNodes( rects, EditorGraphAlign::Top ) );
     for ( const EditorGraphNodeRect& rect : rects )
     {
-        SW_EXPECT_NEAR( 0.0f, rect._position._y, TestEditorNodeGraphRulesInternal::kTolerance );
+        SW_EXPECT_NEAR( 0.0f, rect._position._y, EditorNodeGraphRulesTestInternal::kTolerance );
     }
 
     vector<EditorGraphNodeRect> singleList{
@@ -112,12 +112,12 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, AlignLeftAndTopUseOuterEdge )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, DistributeKeepsEndsAndEqualGaps )
 {
-    vector<EditorGraphNodeRect> rects = TestEditorNodeGraphRulesInternal::makeThreeNodes();
+    vector<EditorGraphNodeRect> rects = EditorNodeGraphRulesTestInternal::makeThreeNodes();
     SW_REQUIRE_TRUE( EditorNodeGraphRules::alignNodes( rects, EditorGraphAlign::DistributeHorizontal ) );
     // 가로 범위 10 ~ 360, 폭 합 200 → 빈칸 (350 - 200) / 2 = 75. 순서: 1(10) → 3(185) → 2(300)
-    SW_EXPECT_NEAR( 10.0f, rects[0]._position._x, TestEditorNodeGraphRulesInternal::kTolerance );
-    SW_EXPECT_NEAR( 185.0f, rects[2]._position._x, TestEditorNodeGraphRulesInternal::kTolerance );
-    SW_EXPECT_NEAR( 300.0f, rects[1]._position._x, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( 10.0f, rects[0]._position._x, EditorNodeGraphRulesTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 185.0f, rects[2]._position._x, EditorNodeGraphRulesTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 300.0f, rects[1]._position._x, EditorNodeGraphRulesTestInternal::kTolerance );
 
     vector<EditorGraphNodeRect> twoList{ rects[0], rects[1] };
     SW_EXPECT_FALSE( EditorNodeGraphRules::alignNodes( twoList, EditorGraphAlign::DistributeVertical ) );
@@ -128,15 +128,15 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, DistributeKeepsEndsAndEqualGaps )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
 {
-    const vector<EditorGraphNodeRect> rects = TestEditorNodeGraphRulesInternal::makeThreeNodes();
+    const vector<EditorGraphNodeRect> rects = EditorNodeGraphRulesTestInternal::makeThreeNodes();
     EditorGraphMinimapTransform       transform{};
     SW_REQUIRE_TRUE( EditorNodeGraphRules::fitMinimap( rects, float2{ 0.0f, 0.0f }, float2{ 100.0f, 100.0f }, float2{ 180.0f, 120.0f }, transform ) );
     // 범위 0 ~ 360 × 0 ~ 280 → 배율 min(180/360, 120/280)
-    SW_EXPECT_NEAR( 120.0f / 280.0f, transform._scale, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( 120.0f / 280.0f, transform._scale, EditorNodeGraphRulesTestInternal::kTolerance );
     const float2 mapPoint = EditorNodeGraphRules::canvasToMinimap( transform, float2{ 150.0f, 200.0f } );
     const float2 back     = EditorNodeGraphRules::minimapToCanvas( transform, mapPoint );
-    SW_EXPECT_NEAR( 150.0f, back._x, TestEditorNodeGraphRulesInternal::kTolerance );
-    SW_EXPECT_NEAR( 200.0f, back._y, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( 150.0f, back._x, EditorNodeGraphRulesTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 200.0f, back._y, EditorNodeGraphRulesTestInternal::kTolerance );
     SW_EXPECT_TRUE( EditorNodeGraphRules::findNearestNode( rects, float2{ 170.0f, 240.0f } ) == 3 );
     SW_EXPECT_FALSE( EditorNodeGraphRules::fitMinimap( rects, float2{}, float2{}, float2{ 0.0f, 120.0f }, transform ) );
 }
@@ -146,7 +146,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
 {
-    TestEditorNodeGraphRulesInternal::ClipboardProbePolicy policy{};
+    EditorNodeGraphRulesTestInternal::ClipboardProbePolicy policy{};
     policy._positionList = {
         float2{100.0f, 50.0f},
         float2{ 40.0f, 80.0f},
@@ -162,14 +162,14 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
     SW_EXPECT_EQUAL( 2u, policy._insertedCount );
     SW_EXPECT_TRUE( policy._lastCommand == EditorGraphEditCommand::Paste );
     // 조각 0 · 2 의 왼쪽 위는 (100, 10) 이고 마우스 (500, 500) 까지의 거리만큼 옮긴다
-    SW_EXPECT_NEAR( 400.0f, policy._lastOffset._x, TestEditorNodeGraphRulesInternal::kTolerance );
-    SW_EXPECT_NEAR( 490.0f, policy._lastOffset._y, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( 400.0f, policy._lastOffset._x, EditorNodeGraphRulesTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 490.0f, policy._lastOffset._y, EditorNodeGraphRulesTestInternal::kTolerance );
 
     EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ 1 } );
     SW_EXPECT_EQUAL( 3u, policy._insertedCount );
     SW_EXPECT_TRUE( policy._lastCommand == EditorGraphEditCommand::Duplicate );
-    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._x, TestEditorNodeGraphRulesInternal::kTolerance );
-    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._y, TestEditorNodeGraphRulesInternal::kTolerance );
+    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._x, EditorNodeGraphRulesTestInternal::kTolerance );
+    SW_EXPECT_NEAR( EditorNodeGraphRules::kDuplicateOffset, policy._lastOffset._y, EditorNodeGraphRulesTestInternal::kTolerance );
 
     EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ 9 } ); // 없는 노드만 고르면 넣지 않는다
     SW_EXPECT_FALSE( EditorNodeGraphRules::pasteNodes( policy, "x", float2{} ) );

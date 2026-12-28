@@ -26,7 +26,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestGimmickDamageHealthInternal
+    struct GimmickDamageHealthTestInternal
     {
         /** @brief 체력 100, 방어 0 인 전투 세트를 가진 유닛을 @p position 에 세웁니다. */
         static AbilitySystemComponent* addUnit( GameObjectManager& manager, const float3& position )
@@ -46,7 +46,7 @@ namespace
  */
 SW_TEST_CASE( GimmickDamageHealthTest, HealthSourceAndTriggerBothReceive )
 {
-    using Internal = TestGimmickDamageHealthInternal;
+    using Internal = GimmickDamageHealthTestInternal;
     GameObjectManager        manager;
     AbilitySystemComponent*  pStats   = Internal::addUnit( manager, float3{} );
     GameObject*              pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
@@ -69,7 +69,7 @@ SW_TEST_CASE( GimmickDamageHealthTest, HealthSourceAndTriggerBothReceive )
  */
 SW_TEST_CASE( GimmickDamageHealthTest, ExplosionReachesHealthSourceInRadius )
 {
-    using Internal = TestGimmickDamageHealthInternal;
+    using Internal = GimmickDamageHealthTestInternal;
     GameObjectManager manager;
     GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
     pBarrel->addComponent<SceneComponent>();

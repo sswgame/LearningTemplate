@@ -199,7 +199,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
 /**
  * @brief [GameStateSnapshotTest] 세이브 본문 하나를 칸 스택만 달리 감싼 봉투 둘은 머리의 칸 스택만 다르고 본문 바이트가 같으며, 둘 다 머리 읽기가 읽는다
  * @details 미니게임 앞의 자동 저장 · 넷 세션 앞 저장이 씬을 다시 직렬화하지 않고 본문을 다시 감싼다(`GameStateSnapshot::writeSaveBody` · `wrapSaveEnvelope`).
- *          머리 쓰기와 읽기가 같은 한 쌍(`StateEnvelopeInternal`)이라 칸 하나를 더해도 이 테스트가 같이 본다.
+ *          머리 쓰기와 읽기가 같은 한 쌍(`GameStateSnapshotInternal`)이라 칸 하나를 더해도 이 테스트가 같이 본다.
  */
 SW_TEST_CASE( GameStateSnapshotTest, WrappedSaveBodiesDifferOnlyInMinigameSection )
 {

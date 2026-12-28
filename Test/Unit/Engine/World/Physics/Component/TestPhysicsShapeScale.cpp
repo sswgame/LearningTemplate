@@ -26,7 +26,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPhysicsShapeScaleInternal
+    struct PhysicsShapeScaleTestInternal
     {
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
@@ -85,7 +85,7 @@ namespace
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DFollowsScale )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Crate" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -158,7 +158,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RotatedWorldPoseReadsExactScale )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsVelocity )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Ball" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -194,7 +194,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsVelocity )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DFollowsScale )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Crate2D" ) );
     SW_REQUIRE_NOT_NULL( pObject );
@@ -226,7 +226,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DFollowsScale )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager  manager;
     PhysicsShapeDesc3D box;
     box._type                  = PhysicsShapeType3D::Box;
@@ -271,7 +271,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsContact )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager  manager;
     PhysicsShapeDesc2D box;
     box._type                    = PhysicsShapeType2D::Box;
@@ -316,7 +316,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody2DRescaleKeepsContact )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, ZeroScaleSkipsBody )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     SW_EXPECT_LOG( "PhysicsComponent.ZeroWorldScale" );
     GameObjectManager  manager;
     PhysicsShapeDesc3D box;
@@ -344,7 +344,7 @@ SW_TEST_CASE( PhysicsShapeScaleTest, ZeroScaleSkipsBody )
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, CharacterRescaleKeepsCharacter )
 {
-    using Internal = TestPhysicsShapeScaleInternal;
+    using Internal = PhysicsShapeScaleTestInternal;
     GameObjectManager manager;
     GameObject*       pWalker   = manager.createGameObject( hashed_string( "Walker" ) );
     GameObject*       pWalker2D = manager.createGameObject( hashed_string( "Walker2D" ) );

@@ -36,9 +36,12 @@ namespace sw
 
     namespace
     {
-        /** @brief 개발 명령과 감시 값입니다. 허브 컴포넌트는 활성 씬에서 찾습니다. */
-        struct HubSimulationComponentDevInternal
+
+        /** @brief 카드 탁자 개발 명령입니다. 탁자는 활성 씬에서 찾습니다. */
+        struct HubDevCommandsInternal
         {
+            /** @brief 개발 명령과 감시 값입니다. 허브 컴포넌트는 활성 씬에서 찾습니다. */
+
             /** @brief 허브 컴포넌트가 없을 때의 명령 답입니다. */
             static constexpr const utf8* kNoHubReply    = "hub: no connected hub client in the active scene";
             static constexpr uint32      kMaxFloodCount = 200; ///< 신뢰 창(256) 안 — 넘으면 상한이 아니라 연결이 끊긴다
@@ -148,11 +151,7 @@ namespace sw
                 outValue                             = bReady ? 1.0 : 0.0;
                 return true;
             }
-        };
 
-        /** @brief 카드 탁자 개발 명령입니다. 탁자는 활성 씬에서 찾습니다. */
-        struct HubCardTableDevInternal
-        {
             [[nodiscard]] static HubCardTableComponent* findTable()
             {
                 GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
@@ -194,21 +193,21 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubAttack, "hub.attack", "hub.attack <creatureID>", "Ask the hub server to strike a creature (ids start at 100000 in spawn order)", &HubSimulationComponentDevInternal::runAttack );
-    SW_DEV_COMMAND( HubGather, "hub.gather", "hub.gather <herbID>", "Ask the hub server to gather a herb", &HubSimulationComponentDevInternal::runGather );
-    SW_DEV_COMMAND( HubInvite, "hub.invite", "hub.invite <avatarID>", "Invite another avatar to this avatar's party", &HubSimulationComponentDevInternal::runInvite );
-    SW_DEV_COMMAND( HubAccept, "hub.accept", "hub.accept <leaderAvatarID>", "Accept the party invite of an avatar", &HubSimulationComponentDevInternal::runAccept );
-    SW_DEV_COMMAND( HubLeave, "hub.leave", "hub.leave", "Leave the party", &HubSimulationComponentDevInternal::runLeave );
-    SW_DEV_COMMAND( HubFlood, "hub.flood", "hub.flood <count>", "Call the hub server many times in one frame to go over its call rate limit", &HubSimulationComponentDevInternal::runFlood );
-    SW_DEV_COMMAND( HubStatus, "hub.status", "hub.status", "Show the progress the hub server last sent", &HubSimulationComponentDevInternal::runStatus );
+    SW_DEV_COMMAND( HubAttack, "hub.attack", "hub.attack <creatureID>", "Ask the hub server to strike a creature (ids start at 100000 in spawn order)", &HubDevCommandsInternal::runAttack );
+    SW_DEV_COMMAND( HubGather, "hub.gather", "hub.gather <herbID>", "Ask the hub server to gather a herb", &HubDevCommandsInternal::runGather );
+    SW_DEV_COMMAND( HubInvite, "hub.invite", "hub.invite <avatarID>", "Invite another avatar to this avatar's party", &HubDevCommandsInternal::runInvite );
+    SW_DEV_COMMAND( HubAccept, "hub.accept", "hub.accept <leaderAvatarID>", "Accept the party invite of an avatar", &HubDevCommandsInternal::runAccept );
+    SW_DEV_COMMAND( HubLeave, "hub.leave", "hub.leave", "Leave the party", &HubDevCommandsInternal::runLeave );
+    SW_DEV_COMMAND( HubFlood, "hub.flood", "hub.flood <count>", "Call the hub server many times in one frame to go over its call rate limit", &HubDevCommandsInternal::runFlood );
+    SW_DEV_COMMAND( HubStatus, "hub.status", "hub.status", "Show the progress the hub server last sent", &HubDevCommandsInternal::runStatus );
 
     // 서버가 알린 값 · 바닥 자리 감시 값은 그 컴포넌트의 `FUNCTION( Watch )` 다. 아래 둘은 감시 값만 쓰는 계산이라 여기 둔다.
     // 첫 짐승 체력은 복제 바이트를 풀어 읽고, 공격 준비는 서버 시계 추정의 앞섬을 뺀다.
     SW_AUTOMATION_COMPONENT_WATCH( hubFirstCreatureHealth, "Hub.FirstCreatureHealth", "Replicated health of creature 100000 (no value while felled or unseen)", HubSimulationComponent,
-                                   &HubSimulationComponentDevInternal::readFirstCreatureHealth, Simulation );
+                                   &HubDevCommandsInternal::readFirstCreatureHealth, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent", HubSimulationComponent,
-                                   &HubSimulationComponentDevInternal::readAttackReady, Simulation );
+                                   &HubDevCommandsInternal::readAttackReady, Simulation );
 
     SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join [Shedding|Matgo|Poker] | leave | play | draw | choose <Go|Stop|Fold|Check|Call|Raise|AllIn> | auto",
-                    "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), take the alternate (draw, Stop, fold), choose one offered action, or play the default action every turn until the game is over", &HubCardTableDevInternal::runCards );
+                    "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), take the alternate (draw, Stop, fold), choose one offered action, or play the default action every turn until the game is over", &HubDevCommandsInternal::runCards );
 } // namespace sw

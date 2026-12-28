@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestServiceManagerChannelSocketInternal
+    struct ServiceManagerChannelSocketTestInternal
     {
         /** @brief 이 프로세스만 쓰는 추상 주소입니다(나란히 도는 테스트 프로세스와 겹치지 않는다). */
         static string makeAddress( string_view prefix )
@@ -62,7 +62,7 @@ namespace
 /** @brief 준비됨 · 생존 · 내려감이 차례로 닿고, 생존은 간격 안에서 한 번만 나간다. */
 SW_TEST_CASE( ServiceManagerChannelSocketTest, MessagesReachTheServiceManager )
 {
-    const string                          socketAddress = TestServiceManagerChannelSocketInternal::makeAddress( "@sw-notify-test-" );
+    const string                          socketAddress = ServiceManagerChannelSocketTestInternal::makeAddress( "@sw-notify-test-" );
     NotifySocket                          serviceManager{ socketAddress };
     const test::ScopedEnvironmentVariable address{ "NOTIFY_SOCKET", socketAddress };
     const test::ScopedEnvironmentVariable timeout{ "WATCHDOG_USEC", "20000000" };
@@ -89,7 +89,7 @@ SW_TEST_CASE( ServiceManagerChannelSocketTest, MessagesReachTheServiceManager )
 SW_TEST_CASE( ServiceManagerChannelSocketTest, ReadyFailsWithoutAReceiver )
 {
     SW_EXPECT_LOG( "ServiceManager.ReadyNotSent" );
-    const string                          socketAddress = TestServiceManagerChannelSocketInternal::makeAddress( "@sw-notify-nobody-" );
+    const string                          socketAddress = ServiceManagerChannelSocketTestInternal::makeAddress( "@sw-notify-nobody-" );
     const test::ScopedEnvironmentVariable address{ "NOTIFY_SOCKET", socketAddress };
     const test::ScopedEnvironmentVariable timeout{ "WATCHDOG_USEC", "" };
     ServiceManagerChannel                 channel;

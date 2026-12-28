@@ -13,7 +13,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPhysicsOverlapTrackerInternal
+    struct PhysicsOverlapTrackerTestInternal
     {
         static constexpr uint64 kTrigger = 10;
         static constexpr uint64 kHero    = 20;
@@ -50,7 +50,7 @@ namespace
 /** @brief [PhysicsOverlapTrackerTest] 몸이 셋인 오브젝트(래그돌)가 트리거에 들면 진입 한 번, 둘이 나가도 이탈 없음, 마지막이 나갈 때 이탈 한 번 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, ManyBodiesEnterAndExitOnce )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;
@@ -78,7 +78,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ManyBodiesEnterAndExitOnce )
 /** @brief [PhysicsOverlapTrackerTest] 같은 프레임에 한 대상이 나가고 다른 대상이 들면 이탈이 먼저다 — 알림이 진입 먼저 와도 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, ExitComesBeforeEnterInOneFrame )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;
@@ -98,7 +98,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, ExitComesBeforeEnterInOneFrame )
 /** @brief [PhysicsOverlapTrackerTest] 한 프레임에 들었다 난 것(큰 dt · 빠른 공)은 진입과 이탈을 둘 다 낸다. 안에 있다 나갔다 다시 든 것(바디 다시 짓기 · 트리거 껐다 켬)은 아무것도 내지 않는다 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, PassThroughAndRebuildInOneFrame )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;
@@ -123,7 +123,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, PassThroughAndRebuildInOneFrame )
 /** @brief [PhysicsOverlapTrackerTest] 상대의 감지 범위(트리거)와 몸은 따로 센다 — 범위가 먼저 들어 있어도 몸이 들면 진입이 온다(받는 쪽이 `_bOtherTrigger` 로 가른다) */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, TriggerAndBodyAreCountedApart )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;
@@ -143,7 +143,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, TriggerAndBodyAreCountedApart )
 /** @brief [PhysicsOverlapTrackerTest] 지금 겹친 몸만 작은 id 부터 모은다 — 상대의 감지 범위와 나간 몸은 빠지고, 몸이 여럿이어도 한 번이다 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, CollectsTheBodiesInside )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker tracker;
     tracker.record( Internal::makeEvent( Internal::kCrate, 3, 100, PhysicsContactPhase::Begin ) );
     tracker.record( Internal::makeEvent( Internal::kHero, 1, 100, PhysicsContactPhase::Begin ) );
@@ -166,7 +166,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, CollectsTheBodiesInside )
 /** @brief [PhysicsOverlapTrackerTest] 유지는 안에 있는 오브젝트 쌍마다 프레임 한 번(진입 프레임 포함, 몸이 여럿이어도 한 번), 듣는 쪽이 없으면 만들지 않는다. 모르는 쌍의 끝 · 유지 알림은 무시한다 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, StayOncePerPairPerFrame )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;
@@ -198,7 +198,7 @@ SW_TEST_CASE( PhysicsOverlapTrackerTest, StayOncePerPairPerFrame )
 /** @brief [PhysicsOverlapTrackerTest] 진입 결과의 스텝은 그 쌍이 이번 프레임에 처음 시작한 스텝이다 — 같은 프레임의 뒤 바디가 덮지 않고, 다음 진입은 새로 잰다 */
 SW_TEST_CASE( PhysicsOverlapTrackerTest, EntryCarriesTheFirstBeginStep )
 {
-    using Internal = TestPhysicsOverlapTrackerInternal;
+    using Internal = PhysicsOverlapTrackerTestInternal;
     PhysicsOverlapTracker       tracker;
     vector<PhysicsOverlapEvent> transitions;
     vector<PhysicsOverlapEvent> stays;

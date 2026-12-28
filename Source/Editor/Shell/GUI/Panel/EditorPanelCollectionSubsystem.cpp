@@ -76,13 +76,75 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorPanelRegistrySubsystemInternal
+        struct EditorPanelCollectionSubsystemInternal
         {
             /** @brief 그 등록 줄로 만든 항목입니다. 없으면 nullptr 입니다. */
             static EditorPanelEntry* findEntryByRegistration( vector<EditorPanelEntry>& panels, const EditorPanelRegistration* pRegistration )
             {
                 return VectorUtil::findIf( panels, [&]( EditorPanelEntry& entry )
                 { return entry._pRegistration == pRegistration && entry._pInstance != nullptr; } );
+            }
+
+            /** @brief 감시 값이 읽는 칸입니다 — `-gv_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
+            ENUM()
+            enum class PanelTimeField : uint8
+            {
+                DrawMicroseconds,
+                GatherMicroseconds,
+                SkippedGatherCount,
+            };
+
+            /** @brief 감시 대상 패널(`-gv_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
+            template <PanelTimeField kField>
+            [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                uint64                                      drawNanos{ 0 };
+                uint64                                      gatherNanos{ 0 };
+                uint64                                      skippedCount{ 0 };
+                if ( pPanels == nullptr || pPanels->findWatchedPanelTimes( drawNanos, gatherNanos, skippedCount ) == false )
+                    return false;
+                const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
+                if constexpr ( kField == PanelTimeField::DrawMicroseconds )
+                    outValue = static_cast<float64>( drawNanos ) / static_cast<float64>( nanosPerMicro );
+                else if constexpr ( kField == PanelTimeField::GatherMicroseconds )
+                    outValue = static_cast<float64>( gatherNanos ) / static_cast<float64>( nanosPerMicro );
+                else
+                    outValue = static_cast<float64>( skippedCount );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                if ( pPanels == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
+                    return false;
+                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                if ( pPanels == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pPanels->getDocumentAutosave().getWrittenCount() );
+                return true;
+            }
+
+            static DevCommandResult runNow( const vector<string>& /*arguments*/ )
+            {
+                getInEditorScope<EditorPanelCollectionSubsystem>().getDocumentAutosave().requestNow();
+                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
             }
         };
     } // namespace
@@ -231,7 +293,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < PanelRegistry::getCount(); ++index )
         {
             const EditorPanelRegistration& registration = PanelRegistry::getAt( index );
-            EditorPanelEntry*              pExisting    = EditorPanelRegistrySubsystemInternal::findEntryByRegistration( _panels, &registration );
+            EditorPanelEntry*              pExisting    = EditorPanelCollectionSubsystemInternal::findEntryByRegistration( _panels, &registration );
             if ( pExisting != nullptr )
             {
                 sortedList.push_back( std::move( *pExisting ) );
@@ -527,95 +589,21 @@ namespace sw::editor
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPanelRegistration )
 
-    namespace
-    {
-        struct EditorPanelTimeWatchInternal
-        {
-            /** @brief 감시 값이 읽는 칸입니다 — `-gv_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
-            ENUM()
-            enum class PanelTimeField : uint8
-            {
-                DrawMicroseconds,
-                GatherMicroseconds,
-                SkippedGatherCount,
-            };
-
-            /** @brief 감시 대상 패널(`-gv_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
-            template <PanelTimeField kField>
-            [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                uint64                                      drawNanos{ 0 };
-                uint64                                      gatherNanos{ 0 };
-                uint64                                      skippedCount{ 0 };
-                if ( pPanels == nullptr || pPanels->findWatchedPanelTimes( drawNanos, gatherNanos, skippedCount ) == false )
-                    return false;
-                const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
-                if constexpr ( kField == PanelTimeField::DrawMicroseconds )
-                    outValue = static_cast<float64>( drawNanos ) / static_cast<float64>( nanosPerMicro );
-                else if constexpr ( kField == PanelTimeField::GatherMicroseconds )
-                    outValue = static_cast<float64>( gatherNanos ) / static_cast<float64>( nanosPerMicro );
-                else
-                    outValue = static_cast<float64>( skippedCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                if ( pPanels == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
-                    return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
-                return true;
-            }
-        };
-    } // namespace
-
     SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
-                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds>, Simulation );
+                         &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::DrawMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by gv_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
-                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds>, Simulation );
+                         &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::GatherMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by gv_editorWatchPanel skipped because its view model generation did not change",
-                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount>, Simulation );
+                         &EditorPanelCollectionSubsystemInternal::tryGetWatchedPanel<EditorPanelCollectionSubsystemInternal::PanelTimeField::SkippedGatherCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelCreateMs, "Editor.PanelCreateMs", "Milliseconds the editor spent creating every registered panel (closed ones included) the last time it synced the panel list",
-                         &EditorPanelTimeWatchInternal::tryGetPanelCreate, Simulation );
+                         &EditorPanelCollectionSubsystemInternal::tryGetPanelCreate, Simulation );
     SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
-                         &EditorPanelTimeWatchInternal::tryGetPanelsDraw, Simulation );
-
-    namespace
-    {
-        struct EditorDocumentAutosaveInternal
-        {
-            [[nodiscard]] static bool tryGetCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                if ( pPanels == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanels->getDocumentAutosave().getWrittenCount() );
-                return true;
-            }
-
-            static DevCommandResult runNow( const vector<string>& /*arguments*/ )
-            {
-                getInEditorScope<EditorPanelCollectionSubsystem>().getDocumentAutosave().requestNow();
-                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
-            }
-        };
-    } // namespace
+                         &EditorPanelCollectionSubsystemInternal::tryGetPanelsDraw, Simulation );
 
     SW_AUTOMATION_WATCH( editorAutosaveDocumentCopyCount, "Editor.AutosaveDocumentCopyCount", "Document autosave copies the writer finished this session",
-                         &EditorDocumentAutosaveInternal::tryGetCopyCount, Simulation );
+                         &EditorPanelCollectionSubsystemInternal::tryGetCopyCount, Simulation );
     SW_DEV_COMMAND( AutosaveDocumentsNow, "autosave.documentsNow", "autosave.documentsNow",
-                    "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorDocumentAutosaveInternal::runNow );
+                    "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorPanelCollectionSubsystemInternal::runNow );
 
     void EditorDocumentAutosaveScheduler::confirmWrittenCopies( const vector<EditorPanelEntry>& panels, const vector<EditorDocumentAutosaveEntry>& writtenList )
     {

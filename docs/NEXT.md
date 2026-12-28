@@ -35,7 +35,6 @@
   - `fn…` 매개변수 31 개 · `…List` / `…Array` 110 개와 `fieldList` · `optionList` 36 개 · `gv_` 접두어 · `PROPERTY( Name = "_arrUntilMs" )` 한 곳을 고친다.
   - 범위 밖에 남은 옛 습관을 고친다: `Scripts` 파이썬의 지역 이름 · Tools 의 JS · 생성 코드가 내는 `s_arr…` · `kArr…`.
   - 이름 계약(`NamingContractsBaseline` — try-out · mutable-query · failing-require, 목록 `reports/w-baseline-naming-contracts.tsv`)을 0 으로 줄인다. `DevMacrosBaseline`(허용 꼴 등록부) · `HeaderIncludeLimitsBaseline`(상한 표)은 줄이는 대상이 아니다. `NetFlowLog.cpp` 를 Dev 모듈로 옮길지 본다.
-- TU 이름과 다른 `XxxInternal` 219 개를 맞춘다: Test 159 개는 `<대상>TestInternal` 꼴을 규칙 문서에 적고, Source 60 개는 한 TU 의 도우미 구조체를 합친다.
 - 고친 테스트 형식의 지역 변수 `rig` · `bench` · `probe`(ImGui 창 id `##EditorSelfTestProbe` · `kProbeWindowName` 포함)와 줄임말 `Fqn`(`typeFqn` · `findEnumByTypeFqn` · `_pTypeFqn`)을 고친다.
 - `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
 - 테스트하는 형식과 다른 폴더에 있는 테스트 파일 46 개를 옮긴다(모듈이 바뀌는 13 · `Test/Unit/Game` 24 등 — `reports/consistency-folders.md` 남긴 것 2).

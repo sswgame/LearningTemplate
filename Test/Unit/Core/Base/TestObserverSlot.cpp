@@ -18,14 +18,12 @@ SW_TEST_FILE_BEGIN( TestObserverSlot )
 
 namespace
 {
+
+    /** @brief 할당 알림을 세는 관찰자입니다(다른 스레드의 할당도 알림을 받는다). */
     struct ObserverSlotTestInternal
     {
         int32 _value{ 0 };
-    };
 
-    /** @brief 할당 알림을 세는 관찰자입니다(다른 스레드의 할당도 알림을 받는다). */
-    struct ObserverSlotAllocationCounterInternal
-    {
         static void                      onAllocate( const void*, size_t, sw::MemoryTag ) { s_allocateCount.fetch_add( 1 ); }
         static void                      onFree( const void*, sw::MemoryTag ) {}
         static inline sw::atomic<uint32> s_allocateCount{ 0 };
@@ -105,7 +103,7 @@ SW_TEST_CASE( ObserverSlotTest, MovedAndStaleRegistrationsReleaseOnlyTheirOwnVal
  */
 SW_TEST_CASE( ObserverSlotTest, AllocationCounterLeavesObserverBound )
 {
-    using Counter = ObserverSlotAllocationCounterInternal;
+    using Counter = ObserverSlotTestInternal;
     static constexpr sw::MemoryAllocationHook kObserver{ &Counter::onAllocate, &Counter::onFree };
     Counter::s_allocateCount.store( 0 );
 

@@ -36,7 +36,7 @@ namespace sw
         /** @brief 타입 테이블의 세대입니다(`TypeRegistry::getGeneration`). 타입 · 열거형의 등록, 별칭, 모듈 해제, 레지스트리 파괴마다 오릅니다. */
         atomic<uint32> s_typeTableGeneration{ 0 };
 
-        struct ReflectionInternal
+        struct TypeRegistryInternal
         {
             /** @brief `describeType` 의 인자 목록입니다. `타입 이름 = 기본값` 형태입니다. */
             template <typename TBuilder>
@@ -114,10 +114,7 @@ namespace sw
                 qualified.append( alias.data(), alias.size() );
                 return qualified;
             }
-        };
 
-        struct TypeRegistryInternal
-        {
             /** @brief @p suffix 가 @p name 과 같거나 @p name 의 뒤쪽 범위 마디(`b::C` 는 `a::b::C` 의)이면 true 입니다. */
             static bool isScopeSuffix( const string_view name, const string_view suffix )
             {
@@ -428,7 +425,7 @@ namespace sw
         hashed_string       clashSecond;
         int64               clashFirstValue{ 0 };
         int64               clashSecondValue{ 0 };
-        const bool          bNameClash = ReflectionInternal::tryGetNameHashClash( info, clashFirst, clashFirstValue, clashSecond, clashSecondValue );
+        const bool          bNameClash = TypeRegistryInternal::tryGetNameHashClash( info, clashFirst, clashFirstValue, clashSecond, clashSecondValue );
         const hashed_string enumName   = info._fullyQualifiedName;
         const hashed_string shortName  = info._name;
 
@@ -795,13 +792,13 @@ namespace sw
             for ( const FunctionInfo& method : level._methods )
             {
                 out.appendFormat( "    FUNCTION %#(", method._name.c_str() );
-                ReflectionInternal::appendParameterList( out, method._parameterList );
+                TypeRegistryInternal::appendParameterList( out, method._parameterList );
                 out.appendFormat( ") -> %#\n", method._returnTypeName.empty() ? "void" : method._returnTypeName.c_str() );
             }
             for ( const EventInfo& event : level._events )
             {
                 out.appendFormat( "    EVENT %#(", event._name.c_str() );
-                ReflectionInternal::appendParameterList( out, event._parameterList );
+                TypeRegistryInternal::appendParameterList( out, event._parameterList );
                 out.append( ")\n" );
             }
         }
@@ -973,7 +970,7 @@ namespace sw
         // 별칭이 생기면 같은 이름의 답이 nullptr 에서 타입으로 바뀔 수 있다.
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );
 
-        const string qualified = ReflectionInternal::qualifyAliasWithNamespace( pAliasName, pCanonicalName );
+        const string qualified = TypeRegistryInternal::qualifyAliasWithNamespace( pAliasName, pCanonicalName );
         if ( qualified.empty() == false )
         {
             const hashed_string qualifiedHash{ qualified.c_str() };
@@ -1029,7 +1026,7 @@ namespace sw
         _nameToEnum.insert_or_assign( aliasName, pEnumInfo );
         assignWireTypeNameLocked( aliasName, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
 
-        const string qualified = ReflectionInternal::qualifyAliasWithNamespace( pAliasName, pCanonicalName );
+        const string qualified = TypeRegistryInternal::qualifyAliasWithNamespace( pAliasName, pCanonicalName );
         if ( qualified.empty() == false )
         {
             const hashed_string qualifiedName{ qualified.c_str() };

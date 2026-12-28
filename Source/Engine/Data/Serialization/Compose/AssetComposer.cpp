@@ -57,9 +57,10 @@ namespace sw
             string _baseText;
         };
 
-        /** @brief 조건 원소(`_when`) 읽기입니다. 푸는 단계와 되돌리는 저장이 같은 판정을 쓴다. */
-        struct AssetWhenInternal
+        struct AssetComposerInternal
         {
+            /** @brief 조건 원소(`_when`) 읽기입니다. 푸는 단계와 되돌리는 저장이 같은 판정을 쓴다. */
+
             /** @brief 조건의 시험(`if`) · 동작(`op`) 속성이면 true 입니다. 나머지 속성은 조건이 바꾸는 값이다. */
             [[nodiscard]] static bool isConditionAttribute( const XMLAttribute& attribute )
             {
@@ -77,11 +78,9 @@ namespace sw
                 }
                 return AssetTags::compileTest( pTest, id, outTest );
             }
-        };
 
-        /** @brief 조건 단계입니다. 원소마다 자기 `_when` 을 풀어 속성을 바꾸거나 원소를 빼고, 자식은 위에서 아래로 같은 일을 합니다. */
-        struct AssetConditionStageInternal
-        {
+            /** @brief 조건 단계입니다. 원소마다 자기 `_when` 을 풀어 속성을 바꾸거나 원소를 빼고, 자식은 위에서 아래로 같은 일을 합니다. */
+
             /** @brief 원소 하나의 조건을 푼 결과입니다. */
             struct Decision
             {
@@ -124,7 +123,7 @@ namespace sw
                         }
                     }
                     AssetTagTest test;
-                    if ( AssetWhenInternal::readTest( when, element, id, test ) == false )
+                    if ( AssetComposerInternal::readTest( when, element, id, test ) == false )
                         return false;
                     const string_view op      = when.getAttributeText( DataInheritance::kOpAttribute );
                     const bool        bRemove = op == DataInheritance::kOpRemove;
@@ -137,7 +136,7 @@ namespace sw
                     bool bSetsValue = false;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        bSetsValue = bSetsValue || AssetWhenInternal::isConditionAttribute( attribute ) == false;
+                        bSetsValue = bSetsValue || AssetComposerInternal::isConditionAttribute( attribute ) == false;
                     }
                     if ( bSetsValue == false && bRemove == false )
                     {
@@ -162,7 +161,7 @@ namespace sw
                         outDecision._bRemoved = SW_TRUE;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( AssetWhenInternal::isConditionAttribute( attribute ) == false )
+                        if ( AssetComposerInternal::isConditionAttribute( attribute ) == false )
                             setOverride( outDecision, attribute.getName(), attribute.getValue() );
                     }
                 }
@@ -201,11 +200,9 @@ namespace sw
                 }
                 return true;
             }
-        };
 
-        /** @brief 저장할 글에 원본의 조건을 되돌리는 일입니다(`AssetComposer::restoreConditions`). */
-        struct AssetConditionRestoreInternal
-        {
+            /** @brief 저장할 글에 원본의 조건을 되돌리는 일입니다(`AssetComposer::restoreConditions`). */
+
             /** @brief 원소에 적힌 조건 하나입니다. */
             struct When
             {
@@ -227,7 +224,7 @@ namespace sw
                 for ( const XMLNode node : element.children( DataInheritance::kWhenElement ) )
                 {
                     AssetTagTest test;
-                    if ( AssetWhenInternal::readTest( node, element, id, test ) == false )
+                    if ( AssetComposerInternal::readTest( node, element, id, test ) == false )
                         return false;
                     When& when    = outWhenList.emplace_back();
                     when._node    = node;
@@ -422,7 +419,7 @@ namespace sw
                     const XMLNode clone = outValue.appendClone( whenList[index]._node );
                     for ( XMLAttribute attribute = whenList[index]._node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( AssetWhenInternal::isConditionAttribute( attribute ) || findWinner( whenList, attribute.getName() ) != static_cast<uint32>( index ) )
+                        if ( AssetComposerInternal::isConditionAttribute( attribute ) || findWinner( whenList, attribute.getName() ) != static_cast<uint32>( index ) )
                             continue;
                         // 사본이 칸을 뺐으면(기본값 · 부모와 같다) 빼지 않은 글의 값이 편집한 값이다 — 기본값으로 되돌린 편집도 조건에 든다.
                         const utf8* pEdited = target.findAttribute( attribute.getName() );
@@ -491,10 +488,7 @@ namespace sw
                 writeUnpairedBefore( sources.size() );
                 return true;
             }
-        };
 
-        struct AssetComposerInternal
-        {
             /** @brief 루트 이름으로 합치기 규칙을 찾을 표와 차례입니다. 읽는 문맥마다 볼 표가 다르다(쿠커는 리플렉션을 보지 않는다). */
             enum class MergeRuleOrder : uint8
             {
@@ -876,7 +870,7 @@ namespace sw
     bool AssetComposer::resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
                                            vector<string>& inoutLoadTags )
     {
-        using Internal = AssetConditionStageInternal;
+        using Internal = AssetComposerInternal;
         bOutChanged    = false;
         // 조건을 적지 않은 파일(거의 전부)은 글 검색 한 번으로 끝난다 — 런타임 읽기마다 지나는 자리다.
         if ( text.find( DataInheritance::kWhenElement ) == string_view::npos || DataInheritance::isLikelyXMLText( text ) == false )
@@ -911,7 +905,7 @@ namespace sw
 
     bool AssetComposer::restoreConditions( const AssetSaveText& text, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText )
     {
-        using Internal              = AssetConditionRestoreInternal;
+        using Internal              = AssetComposerInternal;
         const string_view savedText = text.getText();
         outText                     = string{ savedText };
         if ( sourceText.find( DataInheritance::kWhenElement ) == string_view::npos || DataInheritance::isLikelyXMLText( sourceText ) == false )

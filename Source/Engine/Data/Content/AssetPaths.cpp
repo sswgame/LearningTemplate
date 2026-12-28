@@ -138,7 +138,7 @@ namespace sw
     namespace
     {
         /** @brief 콘텐츠 배치 표(생성 헤더 `ContentRoots.gen.h` — `ContentFolders.json`)와, 에셋 id ↔ 콘텐츠 뿌리 기준 경로를 바꾸는 규칙입니다. 파이썬 짝은 `Scripts/common/content_layout.py` 의 `ContentLayout` 이다. */
-        struct AssetPathsLayoutInternal
+        struct AssetPathsInternal
         {
             struct TypeRow
             {
@@ -318,16 +318,7 @@ namespace sw
                 }
                 return names;
             }
-        };
-        static_assert( AssetPathsLayoutInternal::isOrderedByType(), "SW_CONTENT_TYPE_TABLE needs one row per ContentRootType in enum order (ContentFolders.json _typeFolders)" );
-        static_assert( AssetPathsLayoutInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
-        static_assert( AssetPathsLayoutInternal::kRoleRows[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsLayoutInternal::getTypeRow( ContentRootType::Source )._prefix,
-                       "the ImportSource role must name the source kind of ContentFolders.json _typeFolders" );
-        // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
-        static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
 
-        struct AssetPathsInternal
-        {
             using State = AssetPaths::State;
 
             /** @brief 경로 캐시의 할당 태그입니다 — 캐시는 에셋 색인의 몫이라 부르는 쪽(스플래시 · 모듈 · 워커)의 태그가 아니다(재해시가 어디서 일어나든). */
@@ -403,7 +394,7 @@ namespace sw
             /** @brief @p root 와 우선순위 @p priorities 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). 도메인을 이름으로 풀고 `dlc` · `dev/dlc` 는 디스크의 DLC 전부로 펼친다. */
             static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& priorities )
             {
-                using Layout = AssetPathsLayoutInternal;
+                using Layout = AssetPathsInternal;
                 vector<AbsolutePath> folders;
                 if ( root.empty() )
                     return folders;
@@ -583,12 +574,12 @@ namespace sw
                 if ( bAssetID && key.isAtOrUnderComponent( scratchDomain ) )
                     return DomainLocation{ AssetPaths::getScratchFolderPath(), key.getSuffixAfterComponent( scratchDomain ) };
 
-                const AbsolutePath&                               contentRoot = getTable( state )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
-                const optional<AssetPathsLayoutInternal::IDParts> parts       = AssetPathsLayoutInternal::splitAssetID( lowerRel );
+                const AbsolutePath&                         contentRoot = getTable( state )._contentRootFolderPath; // 표는 놓지 않으므로 참조가 유효하다
+                const optional<AssetPathsInternal::IDParts> parts       = AssetPathsInternal::splitAssetID( lowerRel );
                 if ( contentRoot.empty() || parts.has_value() == false )
                     return nullopt;
                 // 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키).
-                DomainLocation location{ contentRoot.join( AssetPathsLayoutInternal::makeTypeFolder( *parts ) ), string( parts->_relative ) };
+                DomainLocation location{ contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts ) ), string( parts->_relative ) };
                 return FileUtil::isFolder( location._root ) ? optional<DomainLocation>{ std::move( location ) } : nullopt;
             }
 
@@ -694,6 +685,13 @@ namespace sw
                 return {};
             }
         };
+        static_assert( AssetPathsInternal::isOrderedByType(), "SW_CONTENT_TYPE_TABLE needs one row per ContentRootType in enum order (ContentFolders.json _typeFolders)" );
+        static_assert( AssetPathsInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
+        static_assert( AssetPathsInternal::kRoleRows[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsInternal::getTypeRow( ContentRootType::Source )._prefix,
+                       "the ImportSource role must name the source kind of ContentFolders.json _typeFolders" );
+        // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
+        static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
+
     } // namespace
 
     AssetPaths::AssetPaths()
@@ -780,7 +778,7 @@ namespace sw
 
     AssetDomainParts AssetPaths::parseDomain( string_view assetID )
     {
-        const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+        const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
         if ( parts.has_value() )
             return parts->_relative.empty() ? AssetDomainParts{ {}, assetID } : AssetDomainParts{ parts->_domain, parts->_relative };
         const size_t firstSlash = assetID.find( '/' );
@@ -791,8 +789,8 @@ namespace sw
 
     string_view AssetPaths::getDomainName( AssetDomainRole role )
     {
-        SW_ASSERT( static_cast<size_t>( role ) < SW_COUNT_OF( AssetPathsLayoutInternal::kRoleRows ) );
-        return AssetPathsLayoutInternal::kRoleRows[static_cast<size_t>( role )]._name;
+        SW_ASSERT( static_cast<size_t>( role ) < SW_COUNT_OF( AssetPathsInternal::kRoleRows ) );
+        return AssetPathsInternal::kRoleRows[static_cast<size_t>( role )]._name;
     }
 
     bool AssetPaths::isScratchAssetID( string_view assetID )
@@ -809,7 +807,7 @@ namespace sw
             return PathUtil::joinPath( getDomainName( AssetDomainRole::Scratch ), relative );
         if ( contentRoot.empty() || PathUtil::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false )
             return {};
-        return AssetPathsLayoutInternal::makeAssetID( relative );
+        return AssetPathsInternal::makeAssetID( relative );
     }
 
     optional<AbsolutePath> AssetPaths::findContentRootOf( const AbsolutePath& diskPath )
@@ -840,7 +838,7 @@ namespace sw
 
     ContentRootType AssetPaths::findRootType( string_view assetID )
     {
-        using Layout                             = AssetPathsLayoutInternal;
+        using Layout                             = AssetPathsInternal;
         const string_view            scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
         string_view                  rest        = scratchRest.empty() ? assetID : scratchRest;
         const string_view            head        = Layout::popComponent( rest );
@@ -852,24 +850,24 @@ namespace sw
     vector<string> AssetPaths::collectReferenceDomains()
     {
         vector<string> domains;
-        for ( const AssetPathsLayoutInternal::DomainRow& row : AssetPathsLayoutInternal::kDomainRows )
+        for ( const AssetPathsInternal::DomainRow& row : AssetPathsInternal::kDomainRows )
         {
             domains.emplace_back( row._name );
         }
         domains.emplace_back( SW_CONTENT_DLC_DOMAIN );
-        domains.emplace_back( AssetPathsLayoutInternal::getTypeRow( ContentRootType::Development )._prefix );
+        domains.emplace_back( AssetPathsInternal::getTypeRow( ContentRootType::Development )._prefix );
         return domains;
     }
 
     bool AssetPaths::isSearchDomain( string_view domain )
     {
-        const string_view name = AssetPathsLayoutInternal::stripDevelopmentPrefix( domain );
-        return AssetPathsLayoutInternal::findDomainRow( name ) != nullptr || AssetPathsLayoutInternal::isMark( name, SW_CONTENT_DLC_DOMAIN );
+        const string_view name = AssetPathsInternal::stripDevelopmentPrefix( domain );
+        return AssetPathsInternal::findDomainRow( name ) != nullptr || AssetPathsInternal::isMark( name, SW_CONTENT_DLC_DOMAIN );
     }
 
     string AssetPaths::findDLCDomain( string_view assetID )
     {
-        const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+        const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
         if ( parts.has_value() == false || parts->_dlcName.empty() )
             return {};
         return PathUtil::joinPath( SW_CONTENT_DLC_DOMAIN, StringUtil::toLower( parts->_dlcName ) );
@@ -885,10 +883,10 @@ namespace sw
     {
         if ( isScratchAssetID( assetID ) )
             return getScratchFolderPath().join( findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) ) );
-        const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+        const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
         if ( contentRoot.empty() || parts.has_value() == false )
             return {};
-        return contentRoot.join( AssetPathsLayoutInternal::makeTypeFolder( *parts ) ).join( parts->_relative );
+        return contentRoot.join( AssetPathsInternal::makeTypeFolder( *parts ) ).join( parts->_relative );
     }
 
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )
@@ -900,10 +898,10 @@ namespace sw
         }
         else
         {
-            const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
+            const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
             if ( parts.has_value() == false )
                 return nullopt;
-            tail = PathUtil::joinPath( AssetPathsLayoutInternal::makeTypeFolder( *parts ), parts->_relative );
+            tail = PathUtil::joinPath( AssetPathsInternal::makeTypeFolder( *parts ), parts->_relative );
         }
         const string_view path = diskPath.str();
         if ( path.size() <= tail.size() + 1 )
@@ -1356,7 +1354,7 @@ namespace sw
 
     vector<string> AssetPaths::collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootType>& types )
     {
-        using Layout = AssetPathsLayoutInternal;
+        using Layout = AssetPathsInternal;
         vector<string> layers;
         for ( const Layout::DomainRow& row : Layout::kDomainRows )
         {

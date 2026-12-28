@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestObjectGameActionsInternal
+    struct ObjectGameActionsTestInternal
     {
         /** @brief 컴파일한 @p call 을 @p target 을 대상으로 부릅니다. */
         static ActionResult invokeOn( const GameActionCall& call, GameObject& target )
@@ -34,7 +34,7 @@ namespace
  */
 SW_TEST_CASE( ObjectGameActionsTest, TeleportToObjectWithoutPositionFails )
 {
-    using Internal = TestObjectGameActionsInternal;
+    using Internal = ObjectGameActionsTestInternal;
     GameObjectManager     manager;
     GameObject* const     pKey      = manager.createGameObject( hashed_string( "Key" ) );
     SceneComponent* const pKeyScene = pKey->addComponent<SceneComponent>();

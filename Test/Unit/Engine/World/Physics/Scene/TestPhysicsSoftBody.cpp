@@ -23,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPhysicsSoftBodyInternal
+    struct PhysicsSoftBodyTestInternal
     {
         static constexpr float32 kFrame       = 1.0f / 60.0f;
         static constexpr uint32  kColumnCount = 3;
@@ -100,7 +100,7 @@ namespace
             }
         }
     };
-    using Internal = TestPhysicsSoftBodyInternal;
+    using Internal = PhysicsSoftBodyTestInternal;
 } // namespace
 
 /** @brief [PhysicsSoftBodyTest] 정점이 없거나, 삼각형이 온전하지 않거나, 없는 정점을 가리키거나, 질량 · 반복 수가 0 이면 오류와 함께 무효 핸들이다 — 반쯤 만든 바디를 남기지 않는다 */

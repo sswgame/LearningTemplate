@@ -25,7 +25,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestGimmickFrameRateInternal
+    struct GimmickFrameRateTestInternal
     {
         /** @brief 고정 걸음(60 Hz) 열 개가 어느 쪽에서나 정수 프레임이다. */
         static constexpr int32 kFrameRates[] = { 30, 60, 144 };
@@ -49,7 +49,7 @@ namespace
  */
 SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
 {
-    using Internal = TestGimmickFrameRateInternal;
+    using Internal = GimmickFrameRateTestInternal;
     // 틱 안에서 낸 소리 신호 이벤트는 큐에 쌓인다. 이 사례의 디스패처에 받아 사례와 함께 버린다(프로세스 디스패처에 남기지 않는다).
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
@@ -77,7 +77,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
  */
 SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
 {
-    using Internal = TestGimmickFrameRateInternal;
+    using Internal = GimmickFrameRateTestInternal;
     EventDispatcherSubsystem dispatcher; // 폭발 신호 이벤트도 틱 안에서 큐에 쌓인다(위 사례와 같다)
     SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );

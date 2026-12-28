@@ -96,6 +96,101 @@ namespace sw
                 }
                 return true;
             }
+
+            static constexpr int32 kCardsPerMonth = 4;
+
+            static HwatuCardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
+            {
+                HwatuCardInfo info;
+                info._month   = static_cast<uint8>( month );
+                info._type    = type;
+                info._ribbon  = ribbon;
+                info._piValue = type == HwatuType::Pi ? ( piValue > 0 ? piValue : 1 ) : 0;
+                return info;
+            }
+
+            /** @brief 한 장에만 붙는 표시입니다(고도리 새 · 9 월 열끗 · 비광). */
+            enum class Mark : uint8
+            {
+                None,
+                Godori,
+                SeptemberYeol,
+                RainGwang,
+            };
+
+            /** @brief 피가 아닌 장 하나입니다 — 월, 월 안의 자리, 종류, 띠, 피 값, 표시. */
+            struct SpecialCard
+            {
+                int32       _month;
+                int32       _indexInMonth;
+                HwatuType   _type;
+                HwatuRibbon _ribbon;
+                uint8       _piValue;
+                Mark        _mark;
+            };
+
+            // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
+            static constexpr SpecialCard kSpecialCards[] = {
+                { 1, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 1, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 2, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 2, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 3, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 3, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
+                { 4, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 4, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 5, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 5, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 6, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 6, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                { 7, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                { 7, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
+                { 8, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                { 8, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
+                { 9, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0, Mark::SeptemberYeol},
+                { 9, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                {10, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                {10, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
+                {11, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
+                {11, 1,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
+                {12, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,     Mark::RainGwang},
+                {12, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
+                {12, 2,   HwatuType::Tti,   HwatuRibbon::None, 0,          Mark::None},
+                {12, 3,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
+            };
+
+            struct Table
+            {
+                HwatuCardInfo _infos[HwatuDeck::kCardCount]{};
+
+                Table()
+                {
+                    for ( int32 month = 1; month <= HwatuDeck::kMonthCount; ++month )
+                    {
+                        set( month, 2, makeInfo( month, HwatuType::Pi ) );
+                        set( month, 3, makeInfo( month, HwatuType::Pi ) );
+                    }
+                    for ( const SpecialCard& card : kSpecialCards )
+                    {
+                        HwatuCardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
+                        if ( card._mark == Mark::Godori )
+                            info._bGodori = SW_TRUE;
+                        else if ( card._mark == Mark::SeptemberYeol )
+                            info._bSeptemberYeol = SW_TRUE;
+                        else if ( card._mark == Mark::RainGwang )
+                            info._bRainGwang = SW_TRUE;
+                        set( card._month, card._indexInMonth, info );
+                    }
+                }
+
+                void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _infos[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
+            };
+
+            static const Table& getTable()
+            {
+                static const Table s_table;
+                return s_table;
+            }
         };
     } // namespace
 
@@ -514,113 +609,12 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    namespace
-    {
-        struct HwatuDeckInternal
-        {
-            static constexpr int32 kCardsPerMonth = 4;
-
-            static HwatuCardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
-            {
-                HwatuCardInfo info;
-                info._month   = static_cast<uint8>( month );
-                info._type    = type;
-                info._ribbon  = ribbon;
-                info._piValue = type == HwatuType::Pi ? ( piValue > 0 ? piValue : 1 ) : 0;
-                return info;
-            }
-
-            /** @brief 한 장에만 붙는 표시입니다(고도리 새 · 9 월 열끗 · 비광). */
-            enum class Mark : uint8
-            {
-                None,
-                Godori,
-                SeptemberYeol,
-                RainGwang,
-            };
-
-            /** @brief 피가 아닌 장 하나입니다 — 월, 월 안의 자리, 종류, 띠, 피 값, 표시. */
-            struct SpecialCard
-            {
-                int32       _month;
-                int32       _indexInMonth;
-                HwatuType   _type;
-                HwatuRibbon _ribbon;
-                uint8       _piValue;
-                Mark        _mark;
-            };
-
-            // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
-            static constexpr SpecialCard kSpecialCards[] = {
-                { 1, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
-                { 1, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
-                { 2, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
-                { 2, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
-                { 3, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
-                { 3, 1,   HwatuType::Tti,   HwatuRibbon::Hong, 0,          Mark::None},
-                { 4, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
-                { 4, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
-                { 5, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
-                { 5, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
-                { 6, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
-                { 6, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
-                { 7, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
-                { 7, 1,   HwatuType::Tti,    HwatuRibbon::Cho, 0,          Mark::None},
-                { 8, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
-                { 8, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,        Mark::Godori},
-                { 9, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0, Mark::SeptemberYeol},
-                { 9, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
-                {10, 0,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
-                {10, 1,   HwatuType::Tti, HwatuRibbon::Cheong, 0,          Mark::None},
-                {11, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,          Mark::None},
-                {11, 1,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
-                {12, 0, HwatuType::Gwang,   HwatuRibbon::None, 0,     Mark::RainGwang},
-                {12, 1,  HwatuType::Yeol,   HwatuRibbon::None, 0,          Mark::None},
-                {12, 2,   HwatuType::Tti,   HwatuRibbon::None, 0,          Mark::None},
-                {12, 3,    HwatuType::Pi,   HwatuRibbon::None, 2,          Mark::None},
-            };
-
-            struct Table
-            {
-                HwatuCardInfo _infos[HwatuDeck::kCardCount]{};
-
-                Table()
-                {
-                    for ( int32 month = 1; month <= HwatuDeck::kMonthCount; ++month )
-                    {
-                        set( month, 2, makeInfo( month, HwatuType::Pi ) );
-                        set( month, 3, makeInfo( month, HwatuType::Pi ) );
-                    }
-                    for ( const SpecialCard& card : kSpecialCards )
-                    {
-                        HwatuCardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
-                        if ( card._mark == Mark::Godori )
-                            info._bGodori = SW_TRUE;
-                        else if ( card._mark == Mark::SeptemberYeol )
-                            info._bSeptemberYeol = SW_TRUE;
-                        else if ( card._mark == Mark::RainGwang )
-                            info._bRainGwang = SW_TRUE;
-                        set( card._month, card._indexInMonth, info );
-                    }
-                }
-
-                void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _infos[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
-            };
-
-            static const Table& getTable()
-            {
-                static const Table s_table;
-                return s_table;
-            }
-        };
-    } // namespace
-
     void HwatuDeck::makeDeck( CardPile& outPile )
     {
         outPile.clear();
         for ( int32 month = 1; month <= kMonthCount; ++month )
         {
-            for ( int32 indexInMonth = 0; indexInMonth < HwatuDeckInternal::kCardsPerMonth; ++indexInMonth )
+            for ( int32 indexInMonth = 0; indexInMonth < MatgoGameInternal::kCardsPerMonth; ++indexInMonth )
             {
                 outPile.push( makeCard( month, indexInMonth ) );
             }
@@ -632,19 +626,19 @@ namespace sw
         static const HwatuCardInfo s_emptyInfo{};
         if ( cardID >= kCardCount )
             return s_emptyInfo;
-        return HwatuDeckInternal::getTable()._infos[cardID];
+        return MatgoGameInternal::getTable()._infos[cardID];
     }
 
     bool HwatuDeck::isDeckCard( const Card& card )
     {
         if ( card._id >= kCardCount )
             return false;
-        return card == makeCard( card._id / HwatuDeckInternal::kCardsPerMonth + 1, card._id % HwatuDeckInternal::kCardsPerMonth );
+        return card == makeCard( card._id / MatgoGameInternal::kCardsPerMonth + 1, card._id % MatgoGameInternal::kCardsPerMonth );
     }
 
     Card HwatuDeck::makeCard( int32 month, int32 indexInMonth )
     {
-        const uint16         cardID = static_cast<uint16>( ( month - 1 ) * HwatuDeckInternal::kCardsPerMonth + indexInMonth );
+        const uint16         cardID = static_cast<uint16>( ( month - 1 ) * MatgoGameInternal::kCardsPerMonth + indexInMonth );
         const HwatuCardInfo& info   = getInfo( cardID );
         return Card{ cardID, static_cast<uint8>( info._type ), info._month };
     }

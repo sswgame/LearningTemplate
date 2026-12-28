@@ -33,9 +33,11 @@ namespace sw
 {
     namespace
     {
-        /** @brief 시연 명령이 함께 쓰는 대상 찾기입니다. */
-        struct FeatureDemoCommandInternal
+
+        struct FeatureDemoDevCommandsInternal
         {
+            /** @brief 시연 명령이 함께 쓰는 대상 찾기입니다. */
+
             /** @brief 활성 씬에서 이름 @p objectName 의 열린 시연(@p TDemo)입니다. 없으면 까닭을 담은 실패입니다. */
             template <typename TDemo>
             [[nodiscard]] static expected<TDemo*, DevCommandFailure> findStarted( const string& objectName )
@@ -45,11 +47,9 @@ namespace sw
                     return DevCommandFailure::make( demo.error() );
                 return *demo;
             }
-        };
 
-        /** @brief `hero.shooter <demo object> <verb> …` 하나가 시연의 모든 조작을 받습니다. */
-        struct HeroShooterDemoDevCommandsInternal
-        {
+            /** @brief `hero.shooter <demo object> <verb> …` 하나가 시연의 모든 조작을 받습니다. */
+
             /** @brief `<verb>` 뒤의 인자를 정수로 읽습니다. 없거나 정수가 아니면 false 입니다. */
             [[nodiscard]] static bool readInt( const vector<string>& arguments, size_t index, int32& outValue )
             {
@@ -58,7 +58,7 @@ namespace sw
 
             static DevCommandResult run( const vector<string>& arguments )
             {
-                const expected<HeroShooterDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<HeroShooterDemoComponent>( arguments[0] );
+                const expected<HeroShooterDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<HeroShooterDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 HeroShooterDemoComponent& target = **demo;
@@ -114,16 +114,13 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 return DevCommandReply::okFormat( "%# / %#", target.getHeroText(), target.getEventText() );
             }
-        };
 
-        struct TurnOrderDemoDevCommandsInternal
-        {
             /** @brief 명령 인자 `<demo object> <combatant> …` 의 앞 둘을 읽습니다. 시연이 없거나 없는 행위자면 까닭을 담은 실패입니다. */
             [[nodiscard]] static expected<TurnOrderDemoComponent*, DevCommandFailure> findTurnCombatant( const vector<string>& arguments, int32& outCombatantID )
             {
                 if ( StringUtil::parseInt( arguments[1], outCombatantID ) == false )
                     return DevCommandFailure::invalidArguments();
-                expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
+                expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false || ( *demo )->hasCombatant( outCombatantID ) )
                     return demo;
                 return DevCommandFailure::makeFormat( "no actor %# in the turn order", outCombatantID );
@@ -136,7 +133,7 @@ namespace sw
 
             static DevCommandResult runNext( const vector<string>& arguments )
             {
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
+                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<TurnOrderDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceTurn();
@@ -178,13 +175,10 @@ namespace sw
                 ( *demo )->removeCombatant( combatantID );
                 return describeTurn( **demo );
             }
-        };
 
-        struct GuardDemoDevCommandsInternal
-        {
             static DevCommandResult runLock( const vector<string>& arguments )
             {
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoDevCommandsInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 (void)( *guard )->lockOnBestTarget(); // 잡을 것이 없으면 풀린 채다 — 답과 상태 칸이 알린다
@@ -197,7 +191,7 @@ namespace sw
                 const bool bLeft  = StringUtil::equals( arguments[1], "left", TextCase::IgnoreCase );
                 if ( bRight == false && bLeft == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoDevCommandsInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 ( *guard )->cycleLockOnTarget( bRight ? 1 : -1 );
@@ -206,7 +200,7 @@ namespace sw
 
             static DevCommandResult runRelease( const vector<string>& arguments )
             {
-                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( arguments[0] );
+                const expected<GuardDemoComponent*, DevCommandFailure> guard = FeatureDemoDevCommandsInternal::findStarted<GuardDemoComponent>( arguments[0] );
                 if ( guard.has_value() == false )
                     return DevCommandFailure::make( guard.error() );
                 ( *guard )->clearLockOn();
@@ -239,17 +233,14 @@ namespace sw
                 SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
                 return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, arguments[0] );
             }
-        };
 
-        struct CraftingDemoDevCommandsInternal
-        {
             static DevCommandResult runEnqueue( const vector<string>& arguments )
             {
                 int32      count     = 1;
                 const bool bBadCount = arguments.size() == 3 && StringUtil::parseInt( arguments[2], count ) == false;
                 if ( bBadCount )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 if ( ( *demo )->enqueue( hashed_string( arguments[1] ), count ).has_value() == false )
@@ -262,7 +253,7 @@ namespace sw
                 int32 index = 0;
                 if ( StringUtil::parseInt( arguments[1], index ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 if ( ( *demo )->cancel( index ).has_value() == false )
@@ -272,7 +263,7 @@ namespace sw
 
             static DevCommandResult runLearn( const vector<string>& arguments )
             {
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->learn( hashed_string( arguments[1] ) );
@@ -284,16 +275,13 @@ namespace sw
                 int32 level = 0;
                 if ( StringUtil::parseInt( arguments[1], level ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<CraftingDemoComponent>( arguments[0] );
+                const expected<CraftingDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<CraftingDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->setLevel( level );
                 return DevCommandReply::okFormat( "crafting level %#", level );
             }
-        };
 
-        struct SmartObjectDemoDevCommandsInternal
-        {
             static constexpr float32 kMaxHour = 24.0f; ///< 첫날의 끝
 
             /** @brief `schedule.advance <demo object> <hour>` — 첫날 그 시각(소수 시간)까지 일정을 흘립니다. */
@@ -302,16 +290,13 @@ namespace sw
                 float32 hour = 0.0f;
                 if ( DevCommandRegistrySubsystem::readFloatArgument( arguments[1], 0.0f, kMaxHour, hour ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<SmartObjectDemoComponent>( arguments[0] );
+                const expected<SmartObjectDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<SmartObjectDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->advanceToMinute( static_cast<int32>( hour * static_cast<float32>( constant::time::kMinutesPerHour ) ) );
                 return DevCommandReply::okFormat( "schedule at hour %#", hour );
             }
-        };
 
-        struct SurvivalDemoDevCommandsInternal
-        {
             /** @brief `survival.act <object> <action>` — 그 오브젝트의 욕구 행동(붕대 · 항생제)을 합니다. */
             static DevCommandResult runAct( const vector<string>& arguments )
             {
@@ -358,10 +343,7 @@ namespace sw
                 ( *threat )->damage( *pManager, static_cast<float32>( amount ), static_cast<float32>( legAmount ) );
                 return DevCommandReply::okFormat( "%# hit", arguments[0] );
             }
-        };
 
-        struct StealthDemoDevCommandsInternal
-        {
             /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
             [[nodiscard]] static DevCommandResult reply( bool bDone, const char* pRefusal )
             {
@@ -372,7 +354,7 @@ namespace sw
 
             static DevCommandResult runCrime( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 const hashed_string regionID = arguments.size() > 2 ? hashed_string{ arguments[2] } : hashed_string{};
@@ -381,7 +363,7 @@ namespace sw
 
             static DevCommandResult runSurrender( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->surrender(), "no bounty to answer for" );
@@ -389,7 +371,7 @@ namespace sw
 
             static DevCommandResult runEscort( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->escort( hashed_string{ arguments[1] } ), "not arrested, or no such cell" );
@@ -397,7 +379,7 @@ namespace sw
 
             static DevCommandResult runConfine( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->confine( hashed_string{ arguments[1] }, hashed_string{ arguments[2] } ), "already held, or the cell is full" );
@@ -405,7 +387,7 @@ namespace sw
 
             static DevCommandResult runEscape( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->escape( hashed_string{ arguments[1] } ), "not in custody" );
@@ -416,7 +398,7 @@ namespace sw
                 int32 days = 0;
                 if ( StringUtil::parseInt( arguments[1], days ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 ( *demo )->serveDays( days, hashed_string{ arguments[2] } );
@@ -425,7 +407,7 @@ namespace sw
 
             static DevCommandResult runBail( const vector<string>& arguments )
             {
-                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( arguments[0] );
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoDevCommandsInternal::findStarted<StealthDemoComponent>( arguments[0] );
                 if ( demo.has_value() == false )
                     return DevCommandFailure::make( demo.error() );
                 return reply( ( *demo )->payBail( hashed_string{ arguments[1] } ), "no bail or not enough money" );
@@ -468,34 +450,34 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime> [region]", "Commit a crime at the player in a stealth demo (region defaults to the demo's)", &StealthDemoDevCommandsInternal::runCrime );
-    SW_DEV_COMMAND( StealthSurrender, "stealth.surrender", "stealth.surrender <demo object>", "Surrender (arrest)", &StealthDemoDevCommandsInternal::runSurrender );
-    SW_DEV_COMMAND( StealthEscort, "stealth.escort", "stealth.escort <demo object> <cell object>", "Walk the arrested player to the cell, jail there and confiscate the bag", &StealthDemoDevCommandsInternal::runEscort );
-    SW_DEV_COMMAND( StealthConfine, "stealth.confine", "stealth.confine <demo object> <captive object> <cell object>", "Capture a character or a monster into a cell", &StealthDemoDevCommandsInternal::runConfine );
-    SW_DEV_COMMAND( StealthEscape, "stealth.escape", "stealth.escape <demo object> <cell object>", "Break out of the cell", &StealthDemoDevCommandsInternal::runEscape );
-    SW_DEV_COMMAND( StealthServe, "stealth.serve", "stealth.serve <demo object> <days> <cell object>", "Serve days of the sentence", &StealthDemoDevCommandsInternal::runServe );
-    SW_DEV_COMMAND( StealthBail, "stealth.bail", "stealth.bail <demo object> <cell object>", "Pay bail and leave the cell", &StealthDemoDevCommandsInternal::runBail );
-    SW_DEV_COMMAND( StealthUse, "stealth.use", "stealth.use <object> <user>", "Finish the interaction of an object (hacking a camera)", &StealthDemoDevCommandsInternal::runUse );
-    SW_DEV_COMMAND( StealthGive, "stealth.give", "stealth.give <object> <item>", "Put one item into the bag of an object", &StealthDemoDevCommandsInternal::runGive );
-    SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &StealthDemoDevCommandsInternal::runHide );
-    SW_DEV_COMMAND( SurvivalAct, "survival.act", "survival.act <object> <action>", "Apply a needs action (bandage, antibiotic) to an object", &SurvivalDemoDevCommandsInternal::runAct );
-    SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &SurvivalDemoDevCommandsInternal::runRepair );
-    SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &SurvivalDemoDevCommandsInternal::runDamage );
-    SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &SurvivalDemoDevCommandsInternal::runHit );
-    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, execute, down, revive)", &HeroShooterDemoDevCommandsInternal::run );
-    SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
-    SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
-    SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );
-    SW_DEV_COMMAND( TurnRemove, "turn.remove", "turn.remove <demo object> <actor>", "Take an actor out of a turn order demo", &TurnOrderDemoDevCommandsInternal::runRemove );
-    SW_DEV_COMMAND( GuardLock, "guard.lock", "guard.lock <guard object>", "Lock on to the best target the guard sees", &GuardDemoDevCommandsInternal::runLock );
-    SW_DEV_COMMAND( GuardCycle, "guard.cycle", "guard.cycle <guard object> <left|right>", "Move the guard's lock to the next target on that side", &GuardDemoDevCommandsInternal::runCycle );
-    SW_DEV_COMMAND( GuardRelease, "guard.release", "guard.release <guard object>", "Release the guard's lock", &GuardDemoDevCommandsInternal::runRelease );
-    SW_DEV_COMMAND( NoiseReport, "noise.report", "noise.report <object> <radius>", "Set the noise radius of a stimulus source (0 clears it)", &GuardDemoDevCommandsInternal::runNoise );
-    SW_DEV_COMMAND( SmokeHoleBlast, "smoke.hole", "smoke.hole <smoke object> <radius>", "Blow a blast hole into the middle of a smoke cloud", &GuardDemoDevCommandsInternal::runSmokeHole );
-    SW_DEV_COMMAND( CraftEnqueue, "craft.enqueue", "craft.enqueue <demo object> <recipe> [count]", "Queue a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runEnqueue );
-    SW_DEV_COMMAND( CraftCancel, "craft.cancel", "craft.cancel <demo object> <job index>", "Cancel a queued job of a crafting demo and return its inputs", &CraftingDemoDevCommandsInternal::runCancel );
-    SW_DEV_COMMAND( CraftLearn, "craft.learn", "craft.learn <demo object> <recipe>", "Learn a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runLearn );
-    SW_DEV_COMMAND( CraftLevel, "craft.level", "craft.level <demo object> <level>", "Set the crafting level of a crafting demo", &CraftingDemoDevCommandsInternal::runLevel );
+    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime> [region]", "Commit a crime at the player in a stealth demo (region defaults to the demo's)", &FeatureDemoDevCommandsInternal::runCrime );
+    SW_DEV_COMMAND( StealthSurrender, "stealth.surrender", "stealth.surrender <demo object>", "Surrender (arrest)", &FeatureDemoDevCommandsInternal::runSurrender );
+    SW_DEV_COMMAND( StealthEscort, "stealth.escort", "stealth.escort <demo object> <cell object>", "Walk the arrested player to the cell, jail there and confiscate the bag", &FeatureDemoDevCommandsInternal::runEscort );
+    SW_DEV_COMMAND( StealthConfine, "stealth.confine", "stealth.confine <demo object> <captive object> <cell object>", "Capture a character or a monster into a cell", &FeatureDemoDevCommandsInternal::runConfine );
+    SW_DEV_COMMAND( StealthEscape, "stealth.escape", "stealth.escape <demo object> <cell object>", "Break out of the cell", &FeatureDemoDevCommandsInternal::runEscape );
+    SW_DEV_COMMAND( StealthServe, "stealth.serve", "stealth.serve <demo object> <days> <cell object>", "Serve days of the sentence", &FeatureDemoDevCommandsInternal::runServe );
+    SW_DEV_COMMAND( StealthBail, "stealth.bail", "stealth.bail <demo object> <cell object>", "Pay bail and leave the cell", &FeatureDemoDevCommandsInternal::runBail );
+    SW_DEV_COMMAND( StealthUse, "stealth.use", "stealth.use <object> <user>", "Finish the interaction of an object (hacking a camera)", &FeatureDemoDevCommandsInternal::runUse );
+    SW_DEV_COMMAND( StealthGive, "stealth.give", "stealth.give <object> <item>", "Put one item into the bag of an object", &FeatureDemoDevCommandsInternal::runGive );
+    SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &FeatureDemoDevCommandsInternal::runHide );
+    SW_DEV_COMMAND( SurvivalAct, "survival.act", "survival.act <object> <action>", "Apply a needs action (bandage, antibiotic) to an object", &FeatureDemoDevCommandsInternal::runAct );
+    SW_DEV_COMMAND( SurvivalRepair, "survival.repair", "survival.repair <object> <amount>", "Repair a barricade", &FeatureDemoDevCommandsInternal::runRepair );
+    SW_DEV_COMMAND( SurvivalDamage, "survival.damage", "survival.damage <object> <amount>", "Damage a barricade", &FeatureDemoDevCommandsInternal::runDamage );
+    SW_DEV_COMMAND( SurvivalHit, "survival.hit", "survival.hit <object> <damage> <legDamage>", "Damage a threat and its legs", &FeatureDemoDevCommandsInternal::runHit );
+    SW_DEV_COMMAND( HeroShooter, "hero.shooter", "hero.shooter <demo object> <verb> [args...]", "Drive the hero shooter demo (pick, hit, ultimate, event, contribute, bonus, pause, order, stranger, ping, dash, claim, strike, execute, down, revive)", &FeatureDemoDevCommandsInternal::run );
+    SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &FeatureDemoDevCommandsInternal::runNext );
+    SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &FeatureDemoDevCommandsInternal::runDelay );
+    SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &FeatureDemoDevCommandsInternal::runPriority );
+    SW_DEV_COMMAND( TurnRemove, "turn.remove", "turn.remove <demo object> <actor>", "Take an actor out of a turn order demo", &FeatureDemoDevCommandsInternal::runRemove );
+    SW_DEV_COMMAND( GuardLock, "guard.lock", "guard.lock <guard object>", "Lock on to the best target the guard sees", &FeatureDemoDevCommandsInternal::runLock );
+    SW_DEV_COMMAND( GuardCycle, "guard.cycle", "guard.cycle <guard object> <left|right>", "Move the guard's lock to the next target on that side", &FeatureDemoDevCommandsInternal::runCycle );
+    SW_DEV_COMMAND( GuardRelease, "guard.release", "guard.release <guard object>", "Release the guard's lock", &FeatureDemoDevCommandsInternal::runRelease );
+    SW_DEV_COMMAND( NoiseReport, "noise.report", "noise.report <object> <radius>", "Set the noise radius of a stimulus source (0 clears it)", &FeatureDemoDevCommandsInternal::runNoise );
+    SW_DEV_COMMAND( SmokeHoleBlast, "smoke.hole", "smoke.hole <smoke object> <radius>", "Blow a blast hole into the middle of a smoke cloud", &FeatureDemoDevCommandsInternal::runSmokeHole );
+    SW_DEV_COMMAND( CraftEnqueue, "craft.enqueue", "craft.enqueue <demo object> <recipe> [count]", "Queue a recipe at a crafting demo", &FeatureDemoDevCommandsInternal::runEnqueue );
+    SW_DEV_COMMAND( CraftCancel, "craft.cancel", "craft.cancel <demo object> <job index>", "Cancel a queued job of a crafting demo and return its inputs", &FeatureDemoDevCommandsInternal::runCancel );
+    SW_DEV_COMMAND( CraftLearn, "craft.learn", "craft.learn <demo object> <recipe>", "Learn a recipe at a crafting demo", &FeatureDemoDevCommandsInternal::runLearn );
+    SW_DEV_COMMAND( CraftLevel, "craft.level", "craft.level <demo object> <level>", "Set the crafting level of a crafting demo", &FeatureDemoDevCommandsInternal::runLevel );
     SW_DEV_COMMAND( ScheduleAdvance, "schedule.advance", "schedule.advance <demo object> <hour>", "Advance the schedule of a smart object demo to an hour of day 0",
-                    &SmartObjectDemoDevCommandsInternal::runAdvance );
+                    &FeatureDemoDevCommandsInternal::runAdvance );
 } // namespace sw

@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestTeleportTriggerInternal
+    struct TeleportTriggerTestInternal
     {
         static TeleportTriggerComponent* addPortal( GameObjectManager& manager, const utf8* pName, const float3& position, float32 yaw )
         {
@@ -61,7 +61,7 @@ namespace
 /** @brief [TeleportTriggerTest] 짝 포털 A → B: 자리와 몸 요가 B 의 것이 되고, B 는 도착 진입을 세지 않으며, 다시 들어가면 A 로 돌아온다 */
 SW_TEST_CASE( TeleportTriggerTest, PairedPortalsMoveOnceAndDoNotBounce )
 {
-    using Internal = TestTeleportTriggerInternal;
+    using Internal = TeleportTriggerTestInternal;
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, MathUtil::kHalfPi );
@@ -90,7 +90,7 @@ SW_TEST_CASE( TeleportTriggerTest, PairedPortalsMoveOnceAndDoNotBounce )
 /** @brief [TeleportTriggerTest] 짝 포털이 꺼져 있는 동안 도착한 것은 기억하지 않는다 — 다시 켠 뒤 걸어 들어온 것을 삼키지 않는다 */
 SW_TEST_CASE( TeleportTriggerTest, DisabledPairDoesNotSwallowTheNextEntry )
 {
-    using Internal = TestTeleportTriggerInternal;
+    using Internal = TeleportTriggerTestInternal;
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, 0.0f );
@@ -107,7 +107,7 @@ SW_TEST_CASE( TeleportTriggerTest, DisabledPairDoesNotSwallowTheNextEntry )
 /** @brief [TeleportTriggerTest] 짝 포털의 볼륨 밖(거리 판정)에 도착하면 기다림이 남지 않는다 — 나중에 걸어 들어가면 옮긴다 */
 SW_TEST_CASE( TeleportTriggerTest, ArrivalOutsideThePairIsForgotten )
 {
-    using Internal = TestTeleportTriggerInternal;
+    using Internal = TeleportTriggerTestInternal;
     GameObjectManager         manager;
     TeleportTriggerComponent* pA = Internal::addPortal( manager, "PortalA", float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
     TeleportTriggerComponent* pB = Internal::addPortal( manager, "PortalB", float3{ 10.0f, 2.0f, 0.0f }, 0.0f );
@@ -134,7 +134,7 @@ SW_TEST_CASE( TeleportTriggerTest, MissingDestinationDoesNotFire )
 {
     SW_EXPECT_LOG( "TeleportTrigger.CannotMove" );
     GameObjectManager         manager;
-    TeleportTriggerComponent* pPortal = TestTeleportTriggerInternal::addPortal( manager, "Portal", float3{}, 0.0f );
+    TeleportTriggerComponent* pPortal = TeleportTriggerTestInternal::addPortal( manager, "Portal", float3{}, 0.0f );
     GameObject*               pRider  = manager.createGameObject( hashed_string( "Rider" ) );
     (void)pRider->addComponent<SceneComponent>();
     SW_EXPECT_FALSE( pPortal->activate( pRider ) );
@@ -144,7 +144,7 @@ SW_TEST_CASE( TeleportTriggerTest, MissingDestinationDoesNotFire )
 /** @brief [TeleportTriggerTest] 링크 포털: 들어온 것만으로는 옮기지 않고, 사각형 안으로 면을 넘으면 옮긴다. 짝은 도착한 것을 되돌려 보내지 않고 다시 넘으면 돌려보낸다 */
 SW_TEST_CASE( TeleportTriggerTest, LinkPortalMovesOnCrossingThePlane )
 {
-    using Internal = TestTeleportTriggerInternal;
+    using Internal = TeleportTriggerTestInternal;
     GameObjectManager   manager;
     SceneLinkComponent* pA = Internal::addLinkPortal( manager, "GateA", float3{ 0.0f, 0.0f, 5.0f }, MathUtil::kPi );
     SceneLinkComponent* pB = Internal::addLinkPortal( manager, "GateB", float3{ 20.0f, 0.0f, 0.0f }, MathUtil::kHalfPi );

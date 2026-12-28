@@ -21,7 +21,7 @@ using namespace sw;
 namespace
 {
     /** @brief 이 TU 전용 도우미 모음입니다 — 순서 기록의 낱말과 기록을 채우는 순서 · 기록 대조. */
-    struct TestDeviceChangeSequenceInternal
+    struct DeviceChangeSequenceTestInternal
     {
         static constexpr const utf8* kSuspendEvent  = "suspend";
         static constexpr const utf8* kDeviceEvent   = "device";
@@ -81,7 +81,7 @@ namespace
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {
-            _events.push_back( TestDeviceChangeSequenceInternal::kDeviceEvent );
+            _events.push_back( DeviceChangeSequenceTestInternal::kDeviceEvent );
             _bPending = SW_FALSE;
             return _result;
         }
@@ -105,7 +105,7 @@ namespace
 /** @brief [DeviceChangeSequenceTest] 예약이 없으면 모듈도 장치도 건드리지 않고 성공이다 */
 SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
 {
-    using Util = TestDeviceChangeSequenceInternal;
+    using Util = DeviceChangeSequenceTestInternal;
     vector<const utf8*>        events;
     FakeDeviceRenderer         renderer{ events, false, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
@@ -118,7 +118,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NothingPendingTouchesNothing )
 /** @brief [DeviceChangeSequenceTest] 모듈 인스턴스를 내린 뒤 장치를 다시 만들고, 그 뒤 모듈을 다시 세운다 — 순서를 어기면 모듈이 옛 장치의 자원을 쥔 채 장치가 바뀐다 */
 SW_TEST_CASE( DeviceChangeSequenceTest, SuspendsThenRecreatesTheDeviceThenTheModules )
 {
-    using Util = TestDeviceChangeSequenceInternal;
+    using Util = DeviceChangeSequenceTestInternal;
     vector<const utf8*>        events;
     FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
     QuitRequestSubsystem       quit;
@@ -131,7 +131,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, SuspendsThenRecreatesTheDeviceThenTheMod
 /** @brief [DeviceChangeSequenceTest] 쓸 장치가 없으면 모듈을 다시 세우지 않고 종료(DeviceLost)를 요청한다 — 장치 없이 돌지 않는다 */
 SW_TEST_CASE( DeviceChangeSequenceTest, NoUsableDeviceQuitsWithoutRecreatingModules )
 {
-    using Util = TestDeviceChangeSequenceInternal;
+    using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.NoUsableDevice" );
     vector<const utf8*>        events;
     FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Failed };
@@ -146,7 +146,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, NoUsableDeviceQuitsWithoutRecreatingModu
 /** @brief [DeviceChangeSequenceTest] 장치는 섰지만 모듈(게임 · 에디터)을 다시 세우지 못하면 종료(DeviceLost)를 요청한다 — 예전에는 로그만 남기고 게임 인스턴스 없이 돌았다 */
 SW_TEST_CASE( DeviceChangeSequenceTest, ModuleRecreateFailureQuits )
 {
-    using Util = TestDeviceChangeSequenceInternal;
+    using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.ModulesNotRecreated" );
     vector<const utf8*>        events;
     FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Applied };
@@ -161,7 +161,7 @@ SW_TEST_CASE( DeviceChangeSequenceTest, ModuleRecreateFailureQuits )
 /** @brief [DeviceChangeSequenceTest] 요청한 백엔드를 못 만들어 앞 백엔드로 되돌렸으면 모듈은 다시 세우고 실패로 답하되 끝내지 않는다(개발 구성의 백엔드 교체 실패) */
 SW_TEST_CASE( DeviceChangeSequenceTest, RestoredBackendRecreatesModulesWithoutQuitting )
 {
-    using Util = TestDeviceChangeSequenceInternal;
+    using Util = DeviceChangeSequenceTestInternal;
     SW_EXPECT_LOG( "DeviceChangeSequence.RestoredPreviousBackend" );
     vector<const utf8*>        events;
     FakeDeviceRenderer         renderer{ events, true, BackendChangeResult::Restored };

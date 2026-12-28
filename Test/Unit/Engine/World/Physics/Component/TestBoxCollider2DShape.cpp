@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestBoxCollider2DShapeInternal
+    struct BoxCollider2DShapeTestInternal
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
@@ -42,7 +42,7 @@ namespace
  */
 SW_TEST_CASE( BoxCollider2DShapeTest, UnrotatedHalfExtentsMatchTheFormerFullSize )
 {
-    using Internal = TestBoxCollider2DShapeInternal;
+    using Internal = BoxCollider2DShapeTestInternal;
     GameObjectManager       manager;
     BoxCollider2DComponent* pCollider = Internal::addCollider( manager, "Platform", float3{ 2.0f, 3.0f, 0.0f }, float2{ 1.0f, 0.5f } );
     SW_REQUIRE_NOT_NULL( pCollider );
@@ -69,7 +69,7 @@ SW_TEST_CASE( BoxCollider2DShapeTest, UnrotatedHalfExtentsMatchTheFormerFullSize
  */
 SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
 {
-    using Internal = TestBoxCollider2DShapeInternal;
+    using Internal = BoxCollider2DShapeTestInternal;
     GameObjectManager       manager;
     BoxCollider2DComponent* pBar = Internal::addCollider( manager, "Bar", float3{ 0.0f, 0.0f, 0.0f }, float2{ 2.0f, 0.25f } );
     SW_REQUIRE_NOT_NULL( pBar );
@@ -100,7 +100,7 @@ SW_TEST_CASE( BoxCollider2DShapeTest, RotatedBoxFollowsTheOwnerRotation )
  */
 SW_TEST_CASE( BoxCollider2DShapeTest, SweepFindsTheFirstContactFraction )
 {
-    using Internal = TestBoxCollider2DShapeInternal;
+    using Internal = BoxCollider2DShapeTestInternal;
     BoxCollider2DShape mover;
     mover._halfExtents = float2{ 0.5f, 0.5f };
     BoxCollider2DShape target;

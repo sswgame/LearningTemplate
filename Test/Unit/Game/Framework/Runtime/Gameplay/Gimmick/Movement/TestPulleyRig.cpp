@@ -23,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestPulleyRigInternal
+    struct PulleyRigTestInternal
     {
         static constexpr float32 kHalf     = 0.25f;
         static constexpr float32 kPulleyY  = 5.0f;
@@ -60,7 +60,7 @@ namespace
 /** @brief [PulleyRigTest] 무거운 짐이 내려가며 가벼운 짐을 올리고, 로프 길이(양쪽의 합)는 그대로다 */
 SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
 {
-    using Internal = TestPulleyRigInternal;
+    using Internal = PulleyRigTestInternal;
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
     SW_REQUIRE_NOT_NULL( pJoint );
@@ -80,7 +80,7 @@ SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
 /** @brief [PulleyRigTest] 짐이 하나면 윈치다 — 로프를 줄이면 짐이 올라온다 */
 SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
 {
-    using Internal = TestPulleyRigInternal;
+    using Internal = PulleyRigTestInternal;
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
     SW_REQUIRE_NOT_NULL( pJoint );
@@ -102,7 +102,7 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
 /** @brief [PulleyRigTest] 정적 바디는 도르래의 짐이 될 수 없다 — 관절을 짓지 않고 까닭을 남긴다(Jolt 5.7.0 은 정적 짐 쪽의 채우지 않은 칸을 읽어 다른 짐의 자리가 NaN 이 될 수 있다) */
 SW_TEST_CASE( PulleyRigTest, StaticLoadIsRefused )
 {
-    using Internal = TestPulleyRigInternal;
+    using Internal = PulleyRigTestInternal;
     SW_EXPECT_LOG( "PhysicsScene.JointPulleyStaticLoad" );
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
@@ -121,7 +121,7 @@ SW_TEST_CASE( PulleyRigTest, StaticLoadIsRefused )
 /** @brief [PulleyRigTest] 윈치 갈고리: 범위 안의 가장 가까운 동적 강체를 걸어 감아 올리고, 다시 부르면 놓는다 */
 SW_TEST_CASE( PulleyRigTest, WinchHooksAndReleasesTheNearestLooseBody )
 {
-    using Internal = TestPulleyRigInternal;
+    using Internal = PulleyRigTestInternal;
     GameObjectManager manager;
     JointComponent*   pJoint = Internal::addPulley( manager );
     SW_REQUIRE_NOT_NULL( pJoint );

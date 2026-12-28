@@ -56,7 +56,7 @@ namespace sw::editor
 
     namespace
     {
-        struct EditorDevToolsSelfTestsTestInternal
+        struct EditorDevToolsSelfTestsInternal
         {
             static constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
             static constexpr const utf8* kGameViewPanelID  = GameViewPanel::kPanelID;
@@ -505,13 +505,13 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( sceneView, debugDraw, &EditorDevToolsSelfTestsTestInternal::runDebugDrawReachesTheSceneView )
-    SW_EDITOR_SELF_TEST( hierarchy, selectAllWith, &EditorDevToolsSelfTestsTestInternal::runSelectAllWithTag )
-    SW_EDITOR_SELF_TEST( layout, namedRoundTrip, &EditorDevToolsSelfTestsTestInternal::runNamedLayoutRoundTrip )
-    SW_EDITOR_SELF_TEST( sceneView, gizmoMovesTheSelection, &EditorDevToolsSelfTestsTestInternal::GizmoTestState::runGizmoMovesTheSelection )
-    SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorDevToolsSelfTestsTestInternal::OverlayTestState::runGridAndGizmoDraw )
-    SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorDevToolsSelfTestsTestInternal::OverlayTestState::runGameViewHidesEditorOverlays )
-    SW_EDITOR_SELF_TEST( gameView, pointerOriginReachesTheGame, &EditorDevToolsSelfTestsTestInternal::runGameViewPointerOriginReachesTheGame )
+    SW_EDITOR_SELF_TEST( sceneView, debugDraw, &EditorDevToolsSelfTestsInternal::runDebugDrawReachesTheSceneView )
+    SW_EDITOR_SELF_TEST( hierarchy, selectAllWith, &EditorDevToolsSelfTestsInternal::runSelectAllWithTag )
+    SW_EDITOR_SELF_TEST( layout, namedRoundTrip, &EditorDevToolsSelfTestsInternal::runNamedLayoutRoundTrip )
+    SW_EDITOR_SELF_TEST( sceneView, gizmoMovesTheSelection, &EditorDevToolsSelfTestsInternal::GizmoTestState::runGizmoMovesTheSelection )
+    SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorDevToolsSelfTestsInternal::OverlayTestState::runGridAndGizmoDraw )
+    SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorDevToolsSelfTestsInternal::OverlayTestState::runGameViewHidesEditorOverlays )
+    SW_EDITOR_SELF_TEST( gameView, pointerOriginReachesTheGame, &EditorDevToolsSelfTestsInternal::runGameViewPointerOriginReachesTheGame )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

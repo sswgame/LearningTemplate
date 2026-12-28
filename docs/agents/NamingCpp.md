@@ -14,6 +14,7 @@
 | 클래스 · 구조체 · 열거 | `PascalCase`, 인터페이스는 `I` + `PascalCase`. 형식 종류를 말하는 접두(`F` · `U` · `E` · `T` · `C`)는 붙이지 않는다(유니티 · Godot 꼴. 언리얼 접두는 UHT 가 요구해서 쓰는 것이다) |
 | std 를 대신하는 컨테이너 · 문자열 · 스마트 포인터 | std 철자 그대로 `snake_case`(`vector` · `fixed_string` · `hashed_string` — EA 의 EASTL 꼴), 파일도 같은 철자(`fixed_string.h`). 엔진 고유 컨테이너는 `PascalCase`(`RingBuffer`) |
 | 소스 파일 | 대표 형식 이름과 같은 `PascalCase`(언리얼은 접두를 뗀 클래스 이름, 유니티는 클래스 이름이 파일 이름이다). 별칭 · 등록 매크로가 대표면 그 이름, 정적 함수 묶음은 `XxxUtil.h`, 형식 여럿을 담으면 `XxxTypes.h` · `XxxParams.h`(강제: 린트 `folder-layout` 의 main-type). 테스트는 `Test<대상>.cpp`, 벤치마크는 `Test<대상>Bench.cpp`, 에디터 자체 테스트는 `<대상>SelfTests.cpp` |
+| TU 도우미 구조체(`Internal`) | TU 이름 + `Internal`(`Foo.cpp` → `FooInternal`), 한 TU 에 하나. 테스트 파일은 `Test<대상>.cpp` → `<대상>TestInternal`, `Test<대상>Bench.cpp` → `<대상>BenchInternal`(`Test/Framework` 는 TU 이름 그대로). `Internal` 꼬리는 이 구조체만 쓴다 |
 | 함수 · 지역 · 매개변수 | `camelCase` |
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |

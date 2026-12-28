@@ -31,7 +31,7 @@ using namespace sw;
 
 namespace
 {
-    struct TestMeshLODSystemInternal
+    struct MeshLODSubsystemTestInternal
     {
         /** @brief 단계 셋(원본 + 오차 @p firstError · @p secondError 의 거친 단계 둘)을 가진 메시입니다. */
         static shared_ptr<Mesh> makeLODMesh( float32 firstError, float32 secondError )
@@ -85,6 +85,29 @@ namespace
             }
             return mesh->setLODs( std::move( levelList ) ) ? mesh : nullptr;
         }
+
+        static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
+
+        /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p currentArray 입니다. */
+        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &currentArray )[3] )
+        {
+            const float32                                 hysteresis   = getRefineHysteresis();
+            const float32                                 allowedArray[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
+            vector<MeshLODSubsystem::SkinBudgetCandidate> candidates;
+            for ( size_t index = 0; index < SW_COUNT_OF( allowedArray ); ++index )
+            {
+                // 들어오는 단계는 `update` 가 화면 오차로 고른 것과 같다.
+                candidates.push_back( MeshLODSubsystem::SkinBudgetCandidate{ &levels, allowedArray[index], currentArray[index], MeshLODSubsystem::selectNextLOD( levels, allowedArray[index], currentArray[index], hysteresis ) } );
+            }
+            return candidates;
+        }
+
+        static void expectLevels( const vector<MeshLODSubsystem::SkinBudgetCandidate>& candidates, uint32 nearLOD, uint32 middleLOD, uint32 farLOD )
+        {
+            SW_EXPECT_EQUAL( nearLOD, candidates[0]._lodIndex );
+            SW_EXPECT_EQUAL( middleLOD, candidates[1]._lodIndex );
+            SW_EXPECT_EQUAL( farLOD, candidates[2]._lodIndex );
+        }
     };
 } // namespace
 
@@ -95,7 +118,7 @@ namespace
  */
 SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 {
-    using Internal                  = TestMeshLODSystemInternal;
+    using Internal                  = MeshLODSubsystemTestInternal;
     const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
     const LODView          view     = test::LODTestView::make();
     constexpr float32      kDepth   = 30.0f;
@@ -130,7 +153,7 @@ SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
 {
     constexpr uint32       kMeshCount = 512;
-    const shared_ptr<Mesh> mesh       = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh       = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_TRUE( mesh->getLODCount() > 1 );
 
@@ -181,7 +204,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
  */
 SW_TEST_CASE( MeshLODSystemTest, LODListSurvivesRemovalFromTheMiddle )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
 
     GameObjectManager      manager;
@@ -232,7 +255,7 @@ SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
  */
 SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -266,7 +289,7 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
  */
 SW_TEST_CASE( MeshLODSystemTest, OutOfViewPickMarksTheSkinResultOptional )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -286,7 +309,7 @@ SW_TEST_CASE( MeshLODSystemTest, OutOfViewPickMarksTheSkinResultOptional )
     SW_EXPECT_FALSE( pMesh->isSkinResultOptional() );
 
     pMesh->setSkinResultOptional( true );
-    pMesh->setMesh( TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f ) );
+    pMesh->setMesh( MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f ) );
     SW_EXPECT_FALSE( pMesh->isSkinResultOptional() );
 }
 
@@ -296,7 +319,7 @@ SW_TEST_CASE( MeshLODSystemTest, OutOfViewPickMarksTheSkinResultOptional )
  */
 SW_TEST_CASE( MeshLODSystemTest, PickIsAppliedAtTheNextJoinExceptFreshSlots )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -332,7 +355,7 @@ SW_TEST_CASE( MeshLODSystemTest, PickIsAppliedAtTheNextJoinExceptFreshSlots )
  */
 SW_TEST_CASE( MeshLODSystemTest, ViewCutPicksStrictLevelInTheSameCall )
 {
-    using Internal                 = TestMeshLODSystemInternal;
+    using Internal                 = MeshLODSubsystemTestInternal;
     const shared_ptr<Mesh> boundsMesh = Internal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( boundsMesh.get() );
     GameObjectManager manager;
@@ -369,7 +392,7 @@ SW_TEST_CASE( MeshLODSystemTest, ViewCutPicksStrictLevelInTheSameCall )
  */
 SW_TEST_CASE( MeshLODSystemTest, TakeoverFromGPUAndForcedChangePickInTheSameUpdate )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -401,8 +424,8 @@ SW_TEST_CASE( MeshLODSystemTest, TakeoverFromGPUAndForcedChangePickInTheSameUpda
  */
 SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForReusedSlotMeshSwapAndSceneClear )
 {
-    const shared_ptr<Mesh> mesh  = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
-    const shared_ptr<Mesh> other = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh  = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> other = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_NOT_NULL( other.get() );
     GameObjectManager manager;
@@ -450,7 +473,7 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForReusedSlotMeshSwapAndSce
  */
 SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -496,7 +519,7 @@ SW_TEST_CASE( MeshLODSystemTest, IncrementalCopyFollowsMovesAcrossConsumeDirty )
  */
 SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
@@ -533,7 +556,7 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace
  */
 SW_TEST_CASE( MeshLODSystemTest, SectionFollowsSourceMeshRegardlessOfApplyOrder )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeLODMesh( 0.05f, 0.3f );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "LODOwner" ) );
@@ -565,35 +588,6 @@ SW_TEST_CASE( MeshLODSystemTest, SectionFollowsSourceMeshRegardlessOfApplyOrder 
     SW_EXPECT_EQUAL( 2u, pSection->getLODIndex() );
 }
 
-namespace
-{
-    struct TestSkinBudgetInternal
-    {
-        static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
-
-        /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p currentArray 입니다. */
-        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &currentArray )[3] )
-        {
-            const float32                                 hysteresis   = getRefineHysteresis();
-            const float32                                 allowedArray[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
-            vector<MeshLODSubsystem::SkinBudgetCandidate> candidates;
-            for ( size_t index = 0; index < SW_COUNT_OF( allowedArray ); ++index )
-            {
-                // 들어오는 단계는 `update` 가 화면 오차로 고른 것과 같다.
-                candidates.push_back( MeshLODSubsystem::SkinBudgetCandidate{ &levels, allowedArray[index], currentArray[index], MeshLODSubsystem::selectNextLOD( levels, allowedArray[index], currentArray[index], hysteresis ) } );
-            }
-            return candidates;
-        }
-
-        static void expectLevels( const vector<MeshLODSubsystem::SkinBudgetCandidate>& candidates, uint32 nearLOD, uint32 middleLOD, uint32 farLOD )
-        {
-            SW_EXPECT_EQUAL( nearLOD, candidates[0]._lodIndex );
-            SW_EXPECT_EQUAL( middleLOD, candidates[1]._lodIndex );
-            SW_EXPECT_EQUAL( farLOD, candidates[2]._lodIndex );
-        }
-    };
-} // namespace
-
 /**
  * @brief [MeshLODSystemTest] 스킨 정점 합이 변형 풀 예산을 넘으면 다음 단계 오차 / 허용이 작은 캐릭터부터 한 단계씩 내려 예산 안에 넣고, 가장 가까운 캐릭터는 마지막까지 그대로 둔다
  * @details 예산이 남으면 바꾸지 않는다. 가장 거친 단계로도 넘으면 모두 가장 거친 단계이고 합은 예산보다 크다(풀이 넘친 캐릭터를 빼고 오류를 남긴다).
@@ -601,8 +595,8 @@ namespace
  */
 SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
 {
-    using Internal                          = TestSkinBudgetInternal;
-    const shared_ptr<Mesh> mesh             = TestMeshLODSystemInternal::makeCountedLODMesh();
+    using Internal                          = MeshLODSubsystemTestInternal;
+    const shared_ptr<Mesh> mesh             = MeshLODSubsystemTestInternal::makeCountedLODMesh();
     const uint32           starts[3]      = { 0, 0, 0 };
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
@@ -635,8 +629,8 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
  */
 SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
 {
-    using Internal                          = TestSkinBudgetInternal;
-    const shared_ptr<Mesh> mesh             = TestMeshLODSystemInternal::makeCountedLODMesh();
+    using Internal                          = MeshLODSubsystemTestInternal;
+    const shared_ptr<Mesh> mesh             = MeshLODSubsystemTestInternal::makeCountedLODMesh();
     const uint32           starts[3]      = { 0, 0, 0 };
     const float32          refineHysteresis = Internal::getRefineHysteresis();
     SW_REQUIRE_NOT_NULL( mesh.get() );
@@ -666,11 +660,11 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
  */
 SW_TEST_CASE( MeshLODSystemTest, SkinBudgetTieFollowsPrimitiveIndexNotListOrder )
 {
-    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeCountedLODMesh();
+    const shared_ptr<Mesh> mesh = MeshLODSubsystemTestInternal::makeCountedLODMesh();
     SW_REQUIRE_NOT_NULL( mesh.get() );
     constexpr float32 kAllowed = 0.16f;
     const MeshLODTable levels{ *mesh };
-    const float32      refineHysteresis = TestSkinBudgetInternal::getRefineHysteresis();
+    const float32      refineHysteresis = MeshLODSubsystemTestInternal::getRefineHysteresis();
     const uint32       startLOD         = MeshLODSubsystem::selectNextLOD( levels, kAllowed, 0, refineHysteresis );
     SW_REQUIRE_EQUAL( 1u, startLOD );
     const MeshLODSubsystem::SkinBudgetCandidate lateSlot{ &levels, kAllowed, 0, startLOD, 7 };

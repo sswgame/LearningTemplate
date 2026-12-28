@@ -26,7 +26,7 @@ static_assert( std::is_move_constructible_v<PackManager> == false && std::is_mov
 
 namespace
 {
-    struct TestPackManagerInternal
+    struct PackManagerTestInternal
     {
         /** @brief @p packPath 에 항목들을 담은 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
         static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& entries )
@@ -44,7 +44,7 @@ namespace
 
 SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys )
 {
-    using Internal           = TestPackManagerInternal;
+    using Internal           = PackManagerTestInternal;
     const AbsolutePath root  = test::makeScratchPath( "Packs" );
     const AbsolutePath base  = root.join( "engine.pack" );
     const AbsolutePath patch = root.join( "patch_1.pack" );
@@ -72,7 +72,7 @@ SW_TEST_CASE( PackManagerTest, PatchReplacesAndRemovesForDomainAndDomainlessKeys
 
 SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
 {
-    using Internal          = TestPackManagerInternal;
+    using Internal          = PackManagerTestInternal;
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     const AbsolutePath dlc  = root.join( "seasonal.pack" ); // 이름은 도메인을 말하지 않는다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -93,7 +93,7 @@ SW_TEST_CASE( PackManagerTest, FindsDLCDomainPacks )
 /** @brief [PackManagerTest] 임포트 산출물은 원본과 같은 도메인 팩에 담기고, 소스 실행과 같은 id 로 읽히고 폴더로 나열된다 */
 SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
 {
-    using Internal          = TestPackManagerInternal;
+    using Internal          = PackManagerTestInternal;
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     const AbsolutePath game = root.join( "game_x.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -116,7 +116,7 @@ SW_TEST_CASE( PackManagerTest, ImportOutputsAreFoundInTheirDomainPack )
 SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 {
     // 도메인 팩을 패치로, 패치 팩을 도메인 팩으로 붙이면 항목 경로의 뜻이 어긋난다 — 붙이지 않는다.
-    using Internal            = TestPackManagerInternal;
+    using Internal            = PackManagerTestInternal;
     const AbsolutePath root   = test::makeScratchPath( "Packs" );
     const AbsolutePath domain = root.join( "engine.pack" );
     const AbsolutePath patch  = root.join( "patch_1.pack" );
@@ -138,7 +138,7 @@ SW_TEST_CASE( PackManagerTest, RejectsPackMountedAgainstItsDomain )
 // 팩은 콘텐츠 소스로만 읽는다 — 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길로 훑고 마운트하고 읽는다.
 SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
 {
-    using Internal              = TestPackManagerInternal;
+    using Internal              = PackManagerTestInternal;
     const AbsolutePath diskRoot = test::makeScratchPath( "Packs" );
     const AbsolutePath diskPack = diskRoot.join( "engine.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( diskRoot ).has_value() );
@@ -169,7 +169,7 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
  */
 SW_TEST_CASE( PackManagerTest, MissingRequiredDomainFailsTheFolderMount )
 {
-    using Internal          = TestPackManagerInternal;
+    using Internal          = PackManagerTestInternal;
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( Internal::writePack( root.join( "engine" ).join( "engine.pack" ), "engine", {
@@ -250,7 +250,7 @@ SW_TEST_CASE( PackManagerTest, SearchOrderGivesPackPriorities )
 // 도메인 팩이 하나도 없는 구성(소스 구성의 모드)에서도 패치 팩의 전체 경로 항목을 찾는다 — 예전에는 붙은 도메인 팩이 없는 도메인의 키를 도메인 없는 키로만 다뤄 놓쳤다.
 SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
 {
-    using Internal          = TestPackManagerInternal;
+    using Internal          = PackManagerTestInternal;
     const AbsolutePath root = test::makeScratchPath( "Packs" );
     const AbsolutePath mod  = root.join( "mod.pack" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -305,7 +305,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackNeedsAnEntitlementValidator )
     packs.setDLCEntitlementValidator( SW_DELEGATE_LAMBDA( DLCEntitlementDelegate, []( uint32 appID )
     { return appID == 4242; } ) );
     SW_EXPECT_TRUE( packs.mountPack( dlc, 1 ) );
-    SW_EXPECT_EQUAL( string( "gold" ), TestPackManagerInternal::read( packs, "dlc/paid/maps/gold.txt" ) );
+    SW_EXPECT_EQUAL( string( "gold" ), PackManagerTestInternal::read( packs, "dlc/paid/maps/gold.txt" ) );
 }
 
 /**
@@ -343,8 +343,8 @@ SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
         SW_EXPECT_EQUAL( param._bMounted, packs.mountPack( dlc, 2 ) );
         SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "dlc/paid/maps/gold.txt" ) );
         SW_EXPECT_EQUAL( param._bMounted, packs.hasFile( "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
-        SW_EXPECT_EQUAL( string( "base" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
-        SW_EXPECT_EQUAL( string( param._bMounted ? "ice" : "<missing>" ), TestPackManagerInternal::read( packs, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
+        SW_EXPECT_EQUAL( string( "base" ), PackManagerTestInternal::read( packs, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+        SW_EXPECT_EQUAL( string( param._bMounted ? "ice" : "<missing>" ), PackManagerTestInternal::read( packs, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ) );
     }
 }
 
@@ -354,7 +354,7 @@ SW_TEST_CASE( PackManagerTest, DedicatedServerMountsEveryInstalledDLC )
  */
 SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
 {
-    using Internal                 = TestPackManagerInternal;
+    using Internal                 = PackManagerTestInternal;
     const AbsolutePath root        = test::makeScratchPath( "Packs" );
     const AbsolutePath dlc         = root.join( "paid.pack" );
     const AbsolutePath development = root.join( "paid_dev.pack" );
@@ -386,7 +386,7 @@ SW_TEST_CASE( PackManagerTest, DLCPackWithoutAnAppIDIsNotMounted )
  */
 SW_TEST_CASE( PackManagerTest, SiblingPacksOverlapIsAnError )
 {
-    using Internal            = TestPackManagerInternal;
+    using Internal            = PackManagerTestInternal;
     const AbsolutePath root   = test::makeScratchPath( "SplitPacks" );
     const AbsolutePath first  = root.join( "game_split.pack" );
     const AbsolutePath second = root.join( "game_split.1.pack" );

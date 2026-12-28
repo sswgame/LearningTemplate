@@ -77,6 +77,50 @@ namespace sw
                     return sourceTypeName == target.getLeafTypeName();
                 return UIBindingValue::canConvert( sourceType, target._type );
             }
+
+            /** @brief 종류 이름을 소스로 읽습니다. 식 문법의 낱말(`{bind:…}`, WPF `{Binding}` 자리)이라 열거자 이름과 철자가 달라 이 표가 정본이다. */
+            [[nodiscard]] static bool tryParseSource( string_view type, UIBindingSource& outSource )
+            {
+                if ( type == "bind" )
+                    outSource = UIBindingSource::ViewModel;
+                else if ( type == "poll" )
+                    outSource = UIBindingSource::Poll;
+                else if ( type == "setting" )
+                    outSource = UIBindingSource::Setting;
+                else
+                    return false;
+                return true;
+            }
+
+            /** @brief `키=값` 하나를 식에 적습니다. */
+            [[nodiscard]] static expected<void> applyOption( string_view option, UIBindingExpression& outExpression )
+            {
+                string_view key;
+                string_view value;
+                if ( StringUtil::trySplitKeyValue( option, key, value ) == false )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option is not key=value", option } );
+                if ( value.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option has no value", key } );
+                if ( key == "mode" )
+                {
+                    const optional<UIBindingMode> mode = tryParseEnum<UIBindingMode>( value );
+                    if ( mode.has_value() == false )
+                        return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
+                    outExpression._mode = *mode;
+                    return {};
+                }
+                if ( key == "format" )
+                {
+                    outExpression._format = hashed_string( value );
+                    return {};
+                }
+                if ( key == "converter" )
+                {
+                    outExpression._converter = hashed_string( value );
+                    return {};
+                }
+                return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
+            }
         };
     } // namespace
 
@@ -563,56 +607,6 @@ namespace sw
         }
     }
 
-    namespace
-    {
-        struct UIBindingExpressionInternal
-        {
-            /** @brief 종류 이름을 소스로 읽습니다. 식 문법의 낱말(`{bind:…}`, WPF `{Binding}` 자리)이라 열거자 이름과 철자가 달라 이 표가 정본이다. */
-            [[nodiscard]] static bool tryParseSource( string_view type, UIBindingSource& outSource )
-            {
-                if ( type == "bind" )
-                    outSource = UIBindingSource::ViewModel;
-                else if ( type == "poll" )
-                    outSource = UIBindingSource::Poll;
-                else if ( type == "setting" )
-                    outSource = UIBindingSource::Setting;
-                else
-                    return false;
-                return true;
-            }
-
-            /** @brief `키=값` 하나를 식에 적습니다. */
-            [[nodiscard]] static expected<void> applyOption( string_view option, UIBindingExpression& outExpression )
-            {
-                string_view key;
-                string_view value;
-                if ( StringUtil::trySplitKeyValue( option, key, value ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option is not key=value", option } );
-                if ( value.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option has no value", key } );
-                if ( key == "mode" )
-                {
-                    const optional<UIBindingMode> mode = tryParseEnum<UIBindingMode>( value );
-                    if ( mode.has_value() == false )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
-                    outExpression._mode = *mode;
-                    return {};
-                }
-                if ( key == "format" )
-                {
-                    outExpression._format = hashed_string( value );
-                    return {};
-                }
-                if ( key == "converter" )
-                {
-                    outExpression._converter = hashed_string( value );
-                    return {};
-                }
-                return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
-            }
-        };
-    } // namespace
-
     expected<void> UIBindingExpression::parse( string_view text, UIBindingExpression& outExpression )
     {
         outExpression                  = UIBindingExpression{};
@@ -625,7 +619,7 @@ namespace sw
         if ( colon == string_view::npos )
             return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no kind (bind:, poll:, setting:)", whole } );
         const string_view type = StringUtil::trim( body.substr( 0, colon ) );
-        if ( UIBindingExpressionInternal::tryParseSource( type, outExpression._source ) == false )
+        if ( UIBindingManagerInternal::tryParseSource( type, outExpression._source ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding kind (bind, poll, setting)", type } );
         if ( outExpression._source == UIBindingSource::Setting )
             outExpression._mode = UIBindingMode::TwoWay;
@@ -640,7 +634,7 @@ namespace sw
             rest                      = rest.substr( comma + 1 );
             comma                     = rest.find( ',' );
             const string_view option  = StringUtil::trim( rest.substr( 0, comma ) );
-            expected<void>    applied = UIBindingExpressionInternal::applyOption( option, outExpression );
+            expected<void>    applied = UIBindingManagerInternal::applyOption( option, outExpression );
             if ( applied.has_value() == false )
                 return applied;
         }

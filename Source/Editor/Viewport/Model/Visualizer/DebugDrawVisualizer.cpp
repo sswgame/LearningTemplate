@@ -64,17 +64,7 @@ namespace sw::editor
                     outDrawList._texts.push_back( EditorVisualizerText{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
                 }
             }
-        };
-    } // namespace
 
-    SW_EDITOR_VISUALIZER_GATHER( DebugDraw, "debug_draw", 300, SW_EDITOR_ICON_NAME( "Bug" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawLabel" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawTip" ),
-                                 true, &DebugDrawVisualizerInternal::gather );
-
-    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
-    namespace
-    {
-        struct DebugDrawDemoConsoleInternal
-        {
             /**
              * @brief 씬 뷰 카메라 앞 6 m 에 디버그 도형 네 개(상자, 화살표, 구, 글자)와 오버레이 값 하나를 둡니다. 씬 뷰 시각화와 게임 뷰 HUD 가 동작하는지 눈으로 확인할 때 씁니다.
              */
@@ -103,6 +93,11 @@ namespace sw::editor
         };
     } // namespace
 
+    SW_EDITOR_VISUALIZER_GATHER( DebugDraw, "debug_draw", 300, SW_EDITOR_ICON_NAME( "Bug" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawLabel" ), SW_LOCKEYREF( "EdVisualizer", "DebugDrawTip" ),
+                                 true, &DebugDrawVisualizerInternal::gather );
+
+    // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
+
     SW_DEV_COMMAND( DebugDrawDemo, "debugdraw.demo", "debugdraw.demo [seconds]", "Draw a box, sphere, arrow and text in front of the scene view camera",
-                    &DebugDrawDemoConsoleInternal::runDebugDrawDemo );
+                    &DebugDrawVisualizerInternal::runDebugDrawDemo );
 } // namespace sw::editor

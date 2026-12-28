@@ -63,6 +63,44 @@ namespace
             }
             return referrers;
         }
+
+        /** @brief 폴더 하나에 담는 파일 수입니다(실제 콘텐츠 폴더와 비슷하게 넓게 나눈다). */
+        static constexpr uint32 kFilePerFolder = 100;
+        /** @brief 파일 하나가 적는 참조 수입니다(설계의 평균 4). */
+        static constexpr uint32 kReferencePerFile = 4;
+
+        static string makeAssetID( uint32 fileIndex )
+        {
+            StringBuilder<constant::buffer::kMax256> builder;
+            builder.appendFormat( "game/bench/d%#/f%#.prefab.xml", fileIndex / kFilePerFolder, fileIndex );
+            return builder.toString();
+        }
+
+        /** @brief 파일 @p fileIndex 의 글입니다 — 앞 파일 넷을 경로로 적는다(맨 앞 파일들은 뒤를 감아 적는다). */
+        static string makeText( uint32 fileIndex, uint32 fileCount )
+        {
+            StringBuilder<constant::buffer::kMax1024> text;
+            text.append( "<Prefab formatVersion=\"0\">\n" );
+            for ( uint32 referenceIndex = 1; referenceIndex <= kReferencePerFile; ++referenceIndex )
+            {
+                const uint32 target = ( fileIndex + fileCount - referenceIndex ) % fileCount;
+                text.appendFormat( "  <Child _prefab=\"%#\"/>\n", makeAssetID( target ) );
+            }
+            text.append( "</Prefab>\n" );
+            return text.toString();
+        }
+
+        /** @brief @p root 아래 @p fileCount 개의 합성 트리를 씁니다. */
+        static bool writeTree( const AbsolutePath& root, uint32 fileCount )
+        {
+            for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
+            {
+                const AbsolutePath absPath = root.join( makeAssetID( fileIndex ) );
+                if ( FileUtil::writeFile( absPath, makeText( fileIndex, fileCount ) ).has_value() == false )
+                    return false;
+            }
+            return true;
+        }
     };
 } // namespace
 
@@ -478,49 +516,6 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
 // 비용 — 합성 트리 크기별 전체 스캔과 파일 하나 바뀜(UI 스레드)의 ns. 전체 스캔은 캐시 없는 첫 스캔이다(다음부터는 훑기 캐시 `AssetScanCache`).
 // 재는 법: `App --test --test-filter=EditorAssetIndexTest.ScanCostBySize` 를 Release 로 5 번 돌려 로그 `EditorAssetIndexTest.ScanCost` 의 크기별 중앙값을 본다.
 // ------------------------------------------------------------------------------
-namespace
-{
-    struct EditorAssetIndexCostTestInternal
-    {
-        /** @brief 폴더 하나에 담는 파일 수입니다(실제 콘텐츠 폴더와 비슷하게 넓게 나눈다). */
-        static constexpr uint32 kFilePerFolder = 100;
-        /** @brief 파일 하나가 적는 참조 수입니다(설계의 평균 4). */
-        static constexpr uint32 kReferencePerFile = 4;
-
-        static string makeAssetID( uint32 fileIndex )
-        {
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "game/bench/d%#/f%#.prefab.xml", fileIndex / kFilePerFolder, fileIndex );
-            return builder.toString();
-        }
-
-        /** @brief 파일 @p fileIndex 의 글입니다 — 앞 파일 넷을 경로로 적는다(맨 앞 파일들은 뒤를 감아 적는다). */
-        static string makeText( uint32 fileIndex, uint32 fileCount )
-        {
-            StringBuilder<constant::buffer::kMax1024> text;
-            text.append( "<Prefab formatVersion=\"0\">\n" );
-            for ( uint32 referenceIndex = 1; referenceIndex <= kReferencePerFile; ++referenceIndex )
-            {
-                const uint32 target = ( fileIndex + fileCount - referenceIndex ) % fileCount;
-                text.appendFormat( "  <Child _prefab=\"%#\"/>\n", makeAssetID( target ) );
-            }
-            text.append( "</Prefab>\n" );
-            return text.toString();
-        }
-
-        /** @brief @p root 아래 @p fileCount 개의 합성 트리를 씁니다. */
-        static bool writeTree( const AbsolutePath& root, uint32 fileCount )
-        {
-            for ( uint32 fileIndex = 0; fileIndex < fileCount; ++fileIndex )
-            {
-                const AbsolutePath absPath = root.join( makeAssetID( fileIndex ) );
-                if ( FileUtil::writeFile( absPath, makeText( fileIndex, fileCount ) ).has_value() == false )
-                    return false;
-            }
-            return true;
-        }
-    };
-} // namespace
 
 /**
  * @brief [EditorAssetIndexTest] 합성 트리(1 만 · 10 만 파일, 참조 평균 4)의 전체 스캔과 파일 하나 바뀜의 ns 를 로그로 남깁니다. 시간 문턱은 두지 않는다.
@@ -528,7 +523,7 @@ namespace
  */
 SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
 {
-    using Internal                              = EditorAssetIndexCostTestInternal;
+    using Internal                              = EditorAssetIndexTestInternal;
     static constexpr uint32 kFileCounts[]     = { 10000, 100000 };
     static constexpr uint32 kRefreshRepeatCount = 16;
 

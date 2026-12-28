@@ -68,6 +68,27 @@ namespace sw::editor
             {
                 return ( previousOrder / commandmenu::kGroupSpan ) != ( order / commandmenu::kGroupSpan );
             }
+
+            static DevCommandResult runEditorCommand( const vector<string>& arguments )
+            {
+                EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
+                if ( pCommands == nullptr )
+                    return DevCommandFailure::invalidArguments();
+                EditorCommandTarget target = EditorCommandTarget::none();
+                if ( arguments.size() > 1 )
+                {
+                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( arguments[1] );
+                    if ( assetID.has_value() == false )
+                        return DevCommandFailure::make( assetID.error() );
+                    target = EditorCommandSubsystem::makeAssetTarget( *assetID );
+                }
+                if ( pCommands->execute( arguments[0], target ) == false )
+                    return DevCommandFailure::makeFormat( "no enabled editor command '%#'", arguments[0] );
+                return DevCommandReply::okFormat( "ran %#", arguments[0] );
+            }
+
+            /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
         };
     } // namespace
 
@@ -476,44 +497,12 @@ namespace sw::editor
     SW_EDITOR_COMMAND_INFO( EditorCore, "editor.commands", "editor/commands/editor.commands.xml" );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
-    namespace
-    {
-        struct EditorCommandConsoleInternal
-        {
-            static DevCommandResult runEditorCommand( const vector<string>& arguments )
-            {
-                EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
-                if ( pCommands == nullptr )
-                    return DevCommandFailure::invalidArguments();
-                EditorCommandTarget target = EditorCommandTarget::none();
-                if ( arguments.size() > 1 )
-                {
-                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( arguments[1] );
-                    if ( assetID.has_value() == false )
-                        return DevCommandFailure::make( assetID.error() );
-                    target = EditorCommandSubsystem::makeAssetTarget( *assetID );
-                }
-                if ( pCommands->execute( arguments[0], target ) == false )
-                    return DevCommandFailure::makeFormat( "no enabled editor command '%#'", arguments[0] );
-                return DevCommandReply::okFormat( "ran %#", arguments[0] );
-            }
-        };
-    } // namespace
 
     SW_DEV_COMMAND( EditorCommand, "editor", "editor <commandID> [assetID]", "Run an editor command by id (the command palette ids, e.g. scene.saveScene), on an asset when one is given",
-                    &EditorCommandConsoleInternal::runEditorCommand );
+                    &EditorCommandSubsystemInternal::runEditorCommand );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorCommandRegistration )
 
-    namespace
-    {
-        struct EditorSceneCommandStepInternal
-        {
-            /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
-            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
-        };
-    } // namespace
-
-    SW_EDITOR_GAME_STEP( SceneCommands, "sceneCommands", EditorGameStepOrder::kSceneCommands, &EditorSceneCommandStepInternal::run );
+    SW_EDITOR_GAME_STEP( SceneCommands, "sceneCommands", EditorGameStepOrder::kSceneCommands, &EditorCommandSubsystemInternal::run );
 } // namespace sw::editor

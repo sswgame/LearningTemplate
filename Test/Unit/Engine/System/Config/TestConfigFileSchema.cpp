@@ -22,7 +22,7 @@ SW_TEST_FILE_BEGIN( TestConfigFileSchema )
 
 namespace
 {
-    struct ConfigFileSchemaInternal
+    struct ConfigFileSchemaTestInternal
     {
         /** @brief 설정 파일 한 종류 — 경로 앞부분(또는 전체)과 실제 로더입니다. 로더가 nullptr 이면 다른 검사가 맡거나 설정이 아닌 파일입니다(까닭을 적는다). */
         struct ConfigType
@@ -214,7 +214,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         {
             relative.erase( 0, 1 );
         }
-        const ConfigFileSchemaInternal::ConfigType*     pType = ConfigFileSchemaInternal::findType( relative );
+        const ConfigFileSchemaTestInternal::ConfigType*     pType = ConfigFileSchemaTestInternal::findType( relative );
         sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
         formatTruncated( typeMessage, "the config file is not in the kind table: %#", relative );
         SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );

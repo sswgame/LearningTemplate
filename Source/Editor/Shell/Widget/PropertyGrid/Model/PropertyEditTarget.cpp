@@ -77,7 +77,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     namespace
     {
-        struct PropertyGridEditRecorderInternal
+        struct PropertyEditTargetInternal
         {
             /** @brief 컴포넌트 @p pComponent(nullptr 이면 @p owner 자신)의 @p prop 을 구간 대상으로 더합니다. */
             static void appendTarget( PropertyEditTransaction& span, const GameObject& owner, const Component* pComponent, const PropertyInfo& prop )
@@ -132,6 +132,24 @@ namespace sw::editor
                 command._redo  = SW_UNDO_STEP( PropertyEditTarget::applyPropertyText, sceneKey, path, targets, after._texts, after._indexList );
                 transaction.recordObjectCommand( *pRecordOwner, std::move( command ) );
             }
+
+            /** @brief 값 자리 — 컴포넌트(지역 id 가 있으면)나 오브젝트와 그 프로퍼티입니다. 없으면 `_pProp` 가 nullptr 입니다. */
+            struct Slot
+            {
+                Component*          _pComponent{ nullptr };
+                void*               _pInstance{ nullptr };
+                const PropertyInfo* _pProp{ nullptr };
+            };
+
+            static Slot findSlot( GameObject& object, const PropertyEditTarget& target, string_view propertyPath )
+            {
+                Slot            slot;
+                const TypeInfo* pType = nullptr;
+                slot._pInstance       = target.findInstance( object, slot._pComponent, pType );
+                if ( slot._pInstance != nullptr && pType != nullptr )
+                    slot._pProp = pType->findProperty( hashed_string( propertyPath ) );
+                return slot;
+            }
         };
     } // namespace
 
@@ -146,7 +164,7 @@ namespace sw::editor
             collectEditTargets( components );
         if ( components.empty() )
         {
-            PropertyGridEditRecorderInternal::appendTarget( span, owner, pComponent, prop );
+            PropertyEditTargetInternal::appendTarget( span, owner, pComponent, prop );
             return span;
         }
         span._targets.reserve( components.size() );
@@ -155,7 +173,7 @@ namespace sw::editor
         for ( const Component* pEdited : components )
         {
             if ( pEdited != nullptr )
-                PropertyGridEditRecorderInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop );
+                PropertyEditTargetInternal::appendTarget( span, pEdited->getOwner(), pEdited, prop );
         }
         return span;
     }
@@ -171,7 +189,7 @@ namespace sw::editor
         span._sceneKey = PropertyEditTarget::findSceneKey( owner );
         for ( const PropertyInfo& prop : pType->getProperties() )
         {
-            PropertyGridEditRecorderInternal::appendTarget( span, owner, &component, prop );
+            PropertyEditTargetInternal::appendTarget( span, owner, &component, prop );
         }
         return span;
     }
@@ -213,35 +231,11 @@ namespace sw::editor
             }
             for ( const string& path : paths )
             {
-                PropertyGridEditRecorderInternal::recordPath( transaction, span, changedList, afterList, path );
+                PropertyEditTargetInternal::recordPath( transaction, span, changedList, afterList, path );
             }
         }
         inoutSpans.clear();
     }
-
-    namespace
-    {
-        struct PropertyEditStepInternal
-        {
-            /** @brief 값 자리 — 컴포넌트(지역 id 가 있으면)나 오브젝트와 그 프로퍼티입니다. 없으면 `_pProp` 가 nullptr 입니다. */
-            struct Slot
-            {
-                Component*          _pComponent{ nullptr };
-                void*               _pInstance{ nullptr };
-                const PropertyInfo* _pProp{ nullptr };
-            };
-
-            static Slot findSlot( GameObject& object, const PropertyEditTarget& target, string_view propertyPath )
-            {
-                Slot            slot;
-                const TypeInfo* pType = nullptr;
-                slot._pInstance       = target.findInstance( object, slot._pComponent, pType );
-                if ( slot._pInstance != nullptr && pType != nullptr )
-                    slot._pProp = pType->findProperty( hashed_string( propertyPath ) );
-                return slot;
-            }
-        };
-    } // namespace
 
     void* PropertyEditTarget::findInstance( GameObject& object, Component*& pOutComponent, const TypeInfo*& pOutType ) const
     {
@@ -294,7 +288,7 @@ namespace sw::editor
 
     bool PropertyEditTarget::applyTo( GameObject& object, string_view propertyPath, string_view valueText ) const
     {
-        const PropertyEditStepInternal::Slot slot = PropertyEditStepInternal::findSlot( object, *this, propertyPath );
+        const PropertyEditTargetInternal::Slot slot = PropertyEditTargetInternal::findSlot( object, *this, propertyPath );
         if ( slot._pProp == nullptr )
             return false;
         if ( PropertySerializer::applyPropertyText( *slot._pProp, MutableObjectAddress{ slot._pInstance }, valueText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
@@ -314,7 +308,7 @@ namespace sw::editor
 
     bool PropertyEditTarget::tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const
     {
-        const PropertyEditStepInternal::Slot slot = PropertyEditStepInternal::findSlot( object, *this, propertyPath );
+        const PropertyEditTargetInternal::Slot slot = PropertyEditTargetInternal::findSlot( object, *this, propertyPath );
         if ( slot._pProp == nullptr )
             return false;
         outText = PropertySerializer::formatPropertyText( *slot._pProp, ObjectAddress{ slot._pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
