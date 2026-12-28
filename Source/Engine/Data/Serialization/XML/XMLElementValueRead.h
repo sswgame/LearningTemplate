@@ -68,7 +68,7 @@ namespace sw
     template <typename TReader, typename TValueRead>
     bool XMLElementRow<TReader, TValueRead>::isRowElement( const utf8* pName ) const
     {
-        return _pName != nullptr ? XMLNode::isSameName( pName, _pName ) : _pfnAccept( pName );
+        return _pfnAccept != nullptr ? _pfnAccept( pName ) : XMLNode::isSameName( pName, _pName );
     }
 
     template <typename TReader, typename TValueRead>

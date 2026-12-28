@@ -40,8 +40,8 @@ namespace sw
         [[nodiscard]] static size_t getIndex( const TStruct& rows, TMember TStruct::* pMember ) noexcept
         {
             static_assert( ( std::is_same_v<TMember, TRow> || std::is_base_of_v<TRow, TMember> ) && sizeof( TMember ) == sizeof( TRow ), "StructRows::getIndex needs a row member" );
-            const TRow& row = rows.*pMember;
-            return static_cast<size_t>( &row - reinterpret_cast<const TRow*>( &rows ) );
+            // 멤버와 구조체는 언어 규칙으로 한 배열이 아니라 두 줄 포인터를 바로 빼지 않는다. 바이트 주소의 차이를 줄 크기로 나눈다.
+            return static_cast<size_t>( reinterpret_cast<uintptr_t>( &( rows.*pMember ) ) - reinterpret_cast<uintptr_t>( &rows ) ) / sizeof( TRow );
         }
     };
 } // namespace sw

@@ -183,12 +183,11 @@ namespace sw
         {
             bAllSeated = bAllSeated && getChannelOf( accountID ) == number;
         }
-        const size_t lineIndex = static_cast<size_t>( index );
-        if ( bAllSeated == false && getQueuedChannel( members.front() ) == number )
-        {
-            if ( VectorUtil::findIndexBy<&Waiting::_members>( _waitingLines.getGroups( lineIndex ), members ).has_value() )
-                return ChannelResult::Queued;
-        }
+        const size_t lineIndex     = static_cast<size_t>( index );
+        const bool   bStandsInLine = bAllSeated == false && getQueuedChannel( members.front() ) == number &&
+                                     VectorUtil::findIndexBy<&Waiting::_members>( _waitingLines.getGroups( lineIndex ), members ).has_value();
+        if ( bStandsInLine )
+            return ChannelResult::Queued;
         for ( const AccountID accountID : members )
         {
             _waitingLines.remove( accountID );

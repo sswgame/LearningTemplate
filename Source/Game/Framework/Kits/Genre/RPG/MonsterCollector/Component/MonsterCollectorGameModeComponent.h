@@ -203,8 +203,8 @@ namespace sw
         {
             return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
             {
-                return static_cast<int32>( ContainerUtil::countIf( mode.getStorage().getParty(), []( const MonsterInstance& monster )
-                { return monster.isEgg(); } ) );
+                return ContainerUtil::countIf( mode.getStorage().getParty(), []( const MonsterInstance& monster )
+                { return monster.isEgg(); } );
             } );
         }
         FUNCTION( Watch = "MonsterCollector.BoxSize", Tooltip = "Monsters in the box" )

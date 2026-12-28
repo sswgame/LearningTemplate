@@ -187,7 +187,6 @@ namespace sw
             static void collectInstancePartOverrides( const GameObjectManager& objects, PrefabCache& prefabs, const unordered_map<uint64, Scene::PlacedPrefab>& instancePrefabMap, const ObjectSavedIDMap& savedIDMap,
                                                       const unordered_set<uint64>& memberSet, unordered_map<uint64, vector<PrefabPartOverride>>& inoutPartOverrideMap )
             {
-                vector<PrefabPartOverride> partOverrides;
                 vector<PrefabPartOverride> loadedParts;
                 for ( const auto& [objectID, placed] : instancePrefabMap )
                 {
@@ -197,6 +196,7 @@ namespace sw
                     const shared_ptr<const PrefabAsset> pPrefab = prefabs.loadPrefab( placed._path );
                     if ( pPrefab == nullptr )
                         continue;
+                    vector<PrefabPartOverride> partOverrides; // 표로 옮겨 넣으므로 인스턴스마다 새로 둔다
                     if ( PrefabOverrides::collectPartOverrides( placed._loadedOverrideXML, loadedParts ) == false ||
                          prefabs.collectPartOverrides( *pInstance, *pPrefab, &savedIDMap, partOverrides, loadedParts ) == false )
                     {

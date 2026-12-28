@@ -449,7 +449,7 @@ SW_TEST_CASE( CompareUtilTest, AscendingFindsByStringViewKey )
     const auto found = itemSet.find( sw::string_view{ "b" } );
     SW_REQUIRE_TRUE( found != itemSet.end() );
     SW_EXPECT_EQUAL( 2, found->_value );
-    SW_EXPECT_FALSE( ContainerUtil::contains( itemSet, sw::string_view{ "z" } ) );
+    SW_EXPECT_FALSE( sw::ContainerUtil::contains( itemSet, sw::string_view{ "z" } ) );
     SW_EXPECT_TRUE( itemSet.begin()->_name == "a" );
 }
 
