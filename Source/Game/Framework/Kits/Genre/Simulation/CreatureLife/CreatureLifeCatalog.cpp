@@ -230,7 +230,6 @@ namespace sw
     bool CreatureLifeCatalog::loadAppeal( const XMLNode& node, ValidationContext& context )
     {
         auto [appeal, bValid] = XMLFields::readProperties<TownAppealDef>( node, context );
-        bValid                = GameDataXML::readChildrenInto( node, "Tier", context, appeal._tiers ) && bValid;
         if ( appeal._tiers.empty() )
         {
             context.addError( "CreatureLifeCatalog.AppealNoTier", "<Appeal> has no <Tier>" );

@@ -125,8 +125,6 @@ namespace sw
     bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntWeaponDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._moves ) && bValid;
-        bValid             = GameDataXML::readChildrenInto( node, "Sharpness", context, def._sharpnesses ) && bValid;
         bool bCombo        = false;
         for ( const BeastHuntMoveDef& move : def._moves )
         {
@@ -232,8 +230,6 @@ namespace sw
     bool BeastHuntCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntBoardDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Piece", context, def._pieces ) && bValid;
-        bValid             = GameDataXML::readChildrenInto( node, "Place", context, def._placements ) && bValid;
         if ( bValid == false )
             return false;
         const utf8* const pProblem = def._size > 0 ? def.findProblem() : "size is missing";

@@ -87,7 +87,9 @@ namespace sw
         PROPERTY()
         string _terrain{}; ///< 아래 줄부터 `/` 로 나눈 줄마다 `.` · `^` · `~`
 
-        vector<BeastHuntPieceDef>     _pieces{};
+        PROPERTY( RepeatedElement, Name = "Piece" )
+        vector<BeastHuntPieceDef> _pieces{};
+        PROPERTY( RepeatedElement, Name = "Place" )
         vector<BeastHuntPlacementDef> _placements{};
 
         /** @brief 지형 글 · 말 배치가 판과 맞는지 봅니다. 틀리면 그 이유를 돌려주고, 맞으면 빈 글입니다. */

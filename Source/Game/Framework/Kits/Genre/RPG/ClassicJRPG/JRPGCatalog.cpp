@@ -133,7 +133,6 @@ namespace sw
     bool JRPGCatalog::loadSkillBook( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<JRPGSkillBookDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._stages ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _manualCatalog );
     }
 
@@ -143,7 +142,6 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, &XMLFields::isFieldName<JRPGStats> );
         bValid             = XMLFields::overlayProperties( node, def._stats, context, &XMLFields::isFieldName<JRPGEnemyDef> ) && bValid;
         bValid             = Internal::validateMaxHP( def._stats, node, def._id, context ) && bValid;
-        bValid             = GameDataXML::readChildrenInto( node, "Hit", context, def._hits ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 

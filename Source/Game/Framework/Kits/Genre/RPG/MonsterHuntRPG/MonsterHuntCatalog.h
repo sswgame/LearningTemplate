@@ -262,7 +262,8 @@ namespace sw
         PROPERTY( Name = "stat" )
         hashed_string _statID{}; ///< 능력치 이름
         PROPERTY( Name = "value" )
-        float32                _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        float32 _valuePerLevel{ 0.0f }; ///< 직업 레벨 하나가 주는 능력치
+        PROPERTY( RepeatedElement, Name = "Require" )
         vector<JobRequirement> _requires{};
     };
 
@@ -289,7 +290,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string              _id{};
+        hashed_string _id{};
+        PROPERTY( RepeatedElement, Name = "Clue" )
         vector<MonsterHuntClueDef> _clues{};
     };
 
@@ -302,7 +304,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "quest" )
-        hashed_string                      _questID{};
+        hashed_string _questID{};
+        PROPERTY( RepeatedElement, Name = "Step" )
         vector<MonsterHuntContractStepDef> _steps{};
         PROPERTY( Min = 0 )
         int32 _reward{ 100 }; ///< 처음 제시하는 보상

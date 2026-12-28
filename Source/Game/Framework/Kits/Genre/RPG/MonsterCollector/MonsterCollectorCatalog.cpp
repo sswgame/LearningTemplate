@@ -285,13 +285,6 @@ namespace sw
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._types.size() ) );
             bValid = false;
         }
-
-        using Element                        = XMLCatalogElement<MonsterSpeciesDef>;
-        static constexpr Element kElements[] = {
-            Element::of<&MonsterSpeciesDef::_learns>( "Learn" ),
-            Element::of<&MonsterSpeciesDef::_evolutions>( "Evolve" ),
-        };
-        bValid = XMLElementReadResult::readChildren( def, node, context, kElements, XMLSourceText{} ).isClean() && bValid;
         // 이 키트에는 가방이 없어 재료를 뺄 곳이 없다.
         constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kTime | EvolutionDef::kPlace | EvolutionDef::kTrade;
         for ( const EvolutionDef& evolution : def._evolutions )
@@ -313,7 +306,6 @@ namespace sw
     bool MonsterCollectorCatalog::loadEncounter( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<MonsterEncounterDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Slot", context, def._slots ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
 

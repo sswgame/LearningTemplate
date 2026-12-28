@@ -146,20 +146,12 @@ namespace sw
     bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
     {
         auto [contract, bValid] = XMLFields::readProperties<MonsterHuntContractDef>( node, context );
-        for ( const XMLNode stepNode : node.children( "Step" ) )
-        {
-            auto [step, bStepRead] = XMLFields::readProperties<MonsterHuntContractStepDef>( stepNode, context );
-            bValid                 = bStepRead && bValid;
-            bValid                 = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._clues ) && bValid;
-            contract._steps.push_back( step );
-        }
         return bValid && GameDataXML::addUnique( contract, context, _contractCatalog );
     }
 
     bool MonsterHuntCatalog::loadJob( const XMLNode& node, ValidationContext& context )
     {
         auto [job, bValid] = XMLFields::readProperties<MonsterHuntJobDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Require", context, job._requires ) && bValid;
         if ( bValid == false || GameDataXML::addUnique( job, context, _jobCatalog ) == false )
             return false;
         _jobTree._jobs.push_back( JobDef{ job._id, job._requires } );

@@ -63,12 +63,8 @@ namespace sw
 
     bool TamingCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<TamingSpeciesDef> read = XMLFields::readProperties<TamingSpeciesDef>( node, context );
-        using Element                             = XMLCatalogElement<TamingSpeciesDef>;
-        static constexpr Element kElements[]      = {
-            Element::of<&TamingSpeciesDef::_evolutions>( "Evolve" ),
-        };
-        bool bValid = XMLElementReadResult::readChildren( read._value, node, context, kElements, XMLSourceText{} ).isClean() && read._bValid;
+        PropertyReadResult<TamingSpeciesDef> read   = XMLFields::readProperties<TamingSpeciesDef>( node, context );
+        bool                                 bValid = read._bValid;
         // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
         constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kMaterial;
         for ( const EvolutionDef& evolution : read._value._evolutions )

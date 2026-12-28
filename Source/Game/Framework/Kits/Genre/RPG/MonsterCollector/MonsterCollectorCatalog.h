@@ -142,9 +142,11 @@ namespace sw
         PROPERTY( Name = "types" )
         vector<hashed_string> _types{}; ///< 1~2개
         PROPERTY( Name = "eggGroups" )
-        vector<hashed_string>     _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
-        vector<MonsterLearnEntry> _learns{};    ///< 레벨 오름차순
-        vector<EvolutionDef>      _evolutions{};
+        vector<hashed_string> _eggGroups{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        PROPERTY( RepeatedElement, Name = "Learn" )
+        vector<MonsterLearnEntry> _learns{}; ///< 레벨 오름차순
+        PROPERTY( RepeatedElement, Name = "Evolve" )
+        vector<EvolutionDef> _evolutions{};
         // 능력치 여섯 칸은 HP · 공격 · 방어 · 특공 · 특방 · 스피드 차례다(`MonsterStat`).
         PROPERTY( Required, Name = "stats", Min = 1 )
         int32 _baseStats[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
@@ -355,7 +357,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _area{};
         PROPERTY( Name = "time" )
-        vector<hashed_string>        _times{}; ///< 비어 있으면 아무 때나
+        vector<hashed_string> _times{}; ///< 비어 있으면 아무 때나
+        PROPERTY( RepeatedElement, Name = "Slot" )
         vector<MonsterEncounterSlot> _slots{};
     };
 

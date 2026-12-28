@@ -82,31 +82,19 @@ namespace sw
 
     bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<MonsterDef> read       = XMLFields::readProperties<MonsterDef>( node, context );
-        MonsterDef&                    monsterDef = read._value; // 아래 람다가 잡으므로 구조적 바인딩이 아닌 참조다(바인딩 잡기는 C++20)
-        bool                           bValid     = read._bValid;
-        // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다). 문맥의 출처 이름(파일)은 그대로 두고 글 머리에 `<Monster id>` 를 붙여 옮긴다.
+        // 결과는 따로 모아 어느 몬스터인지 단다(하위 원소에는 id 가 없다). 문맥의 출처 이름(파일)은 그대로 두고 글 머리에 `<Monster id>` 를 붙여 옮긴다.
+        ValidationContext issues;
+        auto [monsterDef, bValid] = XMLFields::readProperties<MonsterDef>( node, issues );
+        // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다). 패턴이 있는 종은 패턴의 fire 상태가 쏠 때를 정해 간격을 보지 않는다.
+        const bool bTimedShooter = monsterDef._shots.empty() == false && monsterDef._patternID.empty();
+        if ( bTimedShooter && monsterDef._ai._attackCoolTime <= Duration::zero() )
+        {
+            issues.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
+            bValid = false;
+        }
         StringBuilder<constant::buffer::kMax512> whereBuilder;
         whereBuilder.appendFormat( "<Monster id=\"%#\">", monsterDef._id.c_str() );
-        // 능력치 · AI 는 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 것을 말없이 덮지 않게). 사격은 줄마다 한 발이라 패턴(겨냥, 옆, 부채)을 코드 없이 적는다.
-        using Element                        = XMLCatalogElement<MonsterDef>;
-        static constexpr Element kElements[] = {
-            Element::of<&MonsterDef::_stats>( "Stats" ).once(),
-            Element::of<&MonsterDef::_ai>( "AI" ).once(),
-            Element::of<&MonsterDef::_shots>( "Shot" ),
-        };
-        bValid = GameDataXML::relayIssues( XMLSourceText{ whereBuilder.view(), {} }, node, context, [&]( ValidationContext& issues )
-        {
-            bool bChildValid = XMLElementReadResult::readChildren( monsterDef, node, issues, kElements, XMLSourceText{} ).isClean();
-            // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다). 패턴이 있는 종은 패턴의 fire 상태가 쏠 때를 정해 간격을 보지 않는다.
-            const bool bTimedShooter = monsterDef._shots.empty() == false && monsterDef._patternID.empty();
-            if ( bTimedShooter && monsterDef._ai._attackCoolTime <= Duration::zero() )
-            {
-                issues.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
-                bChildValid = false;
-            }
-            return bChildValid;
-        } ) && bValid;
+        XMLSourceText{ whereBuilder.view(), {} }.addIssues( context, node, issues );
         // 겹친 id 는 앞 정의를 덮지 않고 오류다(`GameDataXML::addUnique`).
         return bValid && GameDataXML::addUnique( monsterDef, context, *this );
     }

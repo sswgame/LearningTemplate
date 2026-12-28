@@ -62,7 +62,6 @@ namespace sw
     WeaponAttachmentDef::WeaponAttachmentDef()
         : _bAutoZero{ SW_FALSE }
         , _fitsExpr{}
-        , _modifiers{}
     {
     }
 
@@ -76,9 +75,6 @@ namespace sw
         , _bTwoHanded{ SW_FALSE }
         , _bChambered{ SW_FALSE }
         , _acceptsExpr{}
-        , _modifiers{}
-        , _recoils{}
-        , _triggerEffects{}
     {
     }
 
@@ -126,7 +122,6 @@ namespace sw
         if ( attachment._id.empty() )
             return false;
         bValid                = attachment.compileFits( context.getSourceLabel() ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( node, "Modifier", context, attachment._modifiers ) && bValid;
         const bool bDuplicate = findAttachment( attachment._id ) != nullptr;
         if ( bValid == false || bDuplicate )
         {
@@ -158,9 +153,6 @@ namespace sw
         if ( weapon._name.empty() )
             weapon._name = pID;
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Modifier", context, weapon._modifiers ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Recoil", context, weapon._recoils ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "TriggerEffect", context, weapon._triggerEffects ) && bValid;
         // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
         const size_t effectCount  = weapon._triggerEffects.size();
         const bool   bSameTrigger = effectCount == 2 && weapon._triggerEffects[0]._trigger == weapon._triggerEffects[1]._trigger;

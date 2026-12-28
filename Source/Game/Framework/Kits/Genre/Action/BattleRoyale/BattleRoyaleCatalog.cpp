@@ -50,7 +50,6 @@ namespace sw
     bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )
     {
         auto [zone, bValid] = XMLFields::readProperties<BattleRoyaleZoneDef>( node, context );
-        bValid              = GameDataXML::readChildrenInto( node, "Phase", context, zone._phases ) && bValid;
         if ( bValid == false )
             return false;
         _zone = zone;
@@ -80,7 +79,6 @@ namespace sw
     bool BattleRoyaleCatalog::loadSeason( const XMLNode& node, ValidationContext& context )
     {
         auto [season, bValid] = XMLFields::readProperties<BattleRoyaleSeasonDef>( node, context );
-        bValid                = GameDataXML::readChildrenInto( node, "Reward", context, season._rewards ) && bValid;
         if ( bValid == false )
             return false;
         for ( const BattleRoyaleSeasonRewardDef& reward : season._rewards )

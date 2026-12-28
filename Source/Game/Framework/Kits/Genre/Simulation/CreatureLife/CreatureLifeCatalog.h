@@ -165,6 +165,7 @@ namespace sw
         PROPERTY( Name = "friendship", Min = 0.0 )
         float32 _friendshipWeight{ 0.1f };
 
+        PROPERTY( RepeatedElement, Name = "Tier" )
         vector<TownAppealTier> _tiers{}; ///< 낮은 점수부터 나열한다(`<Tier>` 자식에서 읽는다)
     };
 

@@ -62,10 +62,6 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<AchievementDef>( node, context );
         if ( bDefRead == false )
             return false;
-        const utf8* const children[] = { "Condition" };
-        const bool        bKnown     = node.reportUnknownChildren( children, context );
-        if ( GameDataXML::readChildrenInto( node, "Condition", context, def._conditions ) == false || bKnown == false )
-            return false;
         if ( def._conditions.empty() )
         {
             context.addError( "PlayerStats.AchievementNoCondition", "업적 '%#' 에 <Condition> 이 없습니다", def._id.c_str() );

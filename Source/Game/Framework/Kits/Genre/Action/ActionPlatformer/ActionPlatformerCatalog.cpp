@@ -240,12 +240,10 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadRoom( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<ActionRoomDef> read   = XMLFields::readProperties<ActionRoomDef>( node, context );
-        ActionRoomDef&                    room   = read._value;
-        bool                              bValid = read._bValid;
-        bValid                                   = GameDataXML::readChildrenInto( node, "Row", context, room._rows ) && bValid;
-        bValid                                   = GameDataXML::readChildrenInto( node, "Enemy", context, room._enemies ) && bValid;
-        const bool bEnemies                      = room._enemies.empty() == false || room._piecePool.empty() == false; // 조각은 저마다 적을 가진다
+        PropertyReadResult<ActionRoomDef> read     = XMLFields::readProperties<ActionRoomDef>( node, context );
+        ActionRoomDef&                    room     = read._value;
+        bool                              bValid   = read._bValid;
+        const bool                        bEnemies = room._enemies.empty() == false || room._piecePool.empty() == false; // 조각은 저마다 적을 가진다
         if ( room._rows.empty() || bEnemies == false )
         {
             context.addError( "ActionPlatformerCatalog.RoomIncomplete", "<Room id=\"%#\"> needs <Row> and <Enemy>", room._id.c_str() );
@@ -259,8 +257,6 @@ namespace sw
         PropertyReadResult<ActionRoomPieceDef> read   = XMLFields::readProperties<ActionRoomPieceDef>( node, context );
         ActionRoomPieceDef&                    piece  = read._value;
         bool                                   bValid = read._bValid;
-        bValid                                        = GameDataXML::readChildrenInto( node, "Row", context, piece._rows ) && bValid;
-        bValid                                        = GameDataXML::readChildrenInto( node, "Enemy", context, piece._enemies ) && bValid;
         if ( piece._rows.empty() || piece._enemies.empty() )
         {
             context.addError( "ActionPlatformerCatalog.RoomPieceIncomplete", "<RoomPiece id=\"%#\"> 에 <Row> 와 <Enemy> 가 있어야 합니다", piece._id.c_str() );
@@ -286,15 +282,6 @@ namespace sw
         PropertyReadResult<ActionCutsceneDef> read     = XMLFields::readProperties<ActionCutsceneDef>( node, context );
         ActionCutsceneDef&                    cutscene = read._value;
         bool                                  bValid   = read._bValid;
-        bValid                                         = GameDataXML::readChildrenInto( node, "Ink", context, cutscene._inks ) && bValid;
-        for ( const XMLNode child : node.children() )
-        {
-            if ( child.isNamed( "Panel" ) == false )
-                continue;
-            PropertyReadResult<ActionCutscenePanelDef> panel = XMLFields::readProperties<ActionCutscenePanelDef>( child, context );
-            bValid                                           = panel._bValid && GameDataXML::readChildrenInto( child, "Row", context, panel._value._rows ) && bValid;
-            cutscene._panels.push_back( std::move( panel._value ) );
-        }
         if ( cutscene._panels.empty() )
         {
             context.addError( "ActionPlatformerCatalog.CutsceneEmpty", "<Cutscene id=\"%#\"> has no <Panel>", cutscene._id.c_str() );
@@ -352,8 +339,6 @@ namespace sw
         {
             PropertyReadResult<ActionRogueChapterDef> read    = XMLFields::readProperties<ActionRogueChapterDef>( chapterNode, context );
             ActionRogueChapterDef&                    chapter = read._value;
-            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Node", context, chapter._nodeRules ) && read._bValid;
-            read._bValid                                      = GameDataXML::readChildrenInto( chapterNode, "Floor", context, chapter._forcedFloors ) && read._bValid;
             if ( read._bValid == false )
                 return read; // 범위 밖 층 수로 지도를 긋지 않는다
             RunMapRules mapRules;
@@ -504,7 +489,6 @@ namespace sw
     bool ActionPlatformerCatalog::loadGrading( const XMLNode& node, ValidationContext& context )
     {
         auto [grading, bValid] = XMLFields::readProperties<ActionGradingRules>( node, context );
-        bValid                 = GameDataXML::readChildrenInto( node, "Grade", context, grading._grades ) && bValid;
         if ( grading._grades.empty() )
         {
             context.addError( "ActionPlatformerCatalog.GradingNeedsLeastOne", "<Grading> needs at least one <Grade>" );

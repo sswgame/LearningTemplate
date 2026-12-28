@@ -88,6 +88,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( RepeatedElement, Name = "Reward" )
         vector<LeaderboardRewardTier> _rewardTiers{}; ///< `<Reward>` 자식에서 읽는다
         PROPERTY( Name = "_startMs" )
         UnixMilliseconds _start{}; ///< 0 이상이고 끝보다 앞서야 하며 `LeaderboardDef::describeRuleErrors` 가 본다
@@ -103,6 +104,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( RepeatedElement, Name = "Season" )
         vector<LeaderboardSeason> _seasons{}; ///< Season 보드에서만 쓴다(`<Season>` 자식에서 읽는다)
         PROPERTY( Name = "id", Required )
         string _boardID{}; ///< `[0-9a-z_]` 형식이며 1~32자이다

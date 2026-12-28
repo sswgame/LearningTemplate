@@ -51,15 +51,7 @@ namespace sw
 
     PropertyReadResult<LeaderboardDef> LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<LeaderboardDef> read = XMLFields::readProperties<LeaderboardDef>( node, context );
-        for ( const XMLNode seasonNode : node.children( "Season" ) )
-        {
-            auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
-            read._bValid               = bSeasonRead && read._bValid;
-            read._bValid               = GameDataXML::readChildrenInto( seasonNode, "Reward", context, season._rewardTiers ) && read._bValid;
-            read._value._seasons.push_back( std::move( season ) );
-        }
-        return read;
+        return XMLFields::readProperties<LeaderboardDef>( node, context );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<LeaderboardCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

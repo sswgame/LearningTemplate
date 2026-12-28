@@ -157,7 +157,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string              _id{};
+        hashed_string _id{};
+        PROPERTY( RepeatedElement, Name = "Slot" )
         vector<SmartObjectSlotDef> _slots{};
     };
 

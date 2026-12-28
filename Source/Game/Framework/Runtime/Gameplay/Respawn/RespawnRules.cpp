@@ -18,9 +18,6 @@ namespace sw
     {
         struct RespawnRulesInternal
         {
-            /** @brief `<Respawn>` 이 받는 자식 원소입니다 — 틀린 이름(`<Polcy>`)이 말없이 빠져 정책 하나가 사라지지 않게 한다. */
-            static constexpr const utf8* kChildNames[] = { "Policy" };
-
             static void appendError( string& inoutText, string_view error )
             {
                 if ( inoutText.empty() == false )
@@ -78,8 +75,6 @@ namespace sw
     {
         // 모양 판정은 문맥에 적는다.
         PropertyReadResult<RespawnRules> read = XMLFields::readProperties<RespawnRules>( node, context );
-        read._bValid                          = node.reportUnknownChildren( RespawnRulesInternal::kChildNames, context ) && read._bValid;
-        read._bValid                          = GameDataXML::readChildrenInto( node, "Policy", context, read._value._policies ) && read._bValid;
         if ( read._bValid == false )
             return read;
         const string errors = read._value.validate();

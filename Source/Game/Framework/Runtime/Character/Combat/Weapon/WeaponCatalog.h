@@ -93,8 +93,9 @@ namespace sw
         PROPERTY()
         uint8 _bAutoZero : 1; ///< 표적 거리에 맞춰 영점을 잡는다(조준경). 총에 영점 눈금(`WeaponDef::_zeroStep`)이 있을 때만 듣는다
 
-        ConditionExpr           _fitsExpr;
-        vector<ShotModifierDef> _modifiers;
+        ConditionExpr _fitsExpr;
+        PROPERTY( RepeatedElement, Name = "Modifier" )
+        vector<ShotModifierDef> _modifiers{};
 
         WeaponAttachmentDef();
         /** @brief `_fits` 를 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. */
@@ -200,12 +201,15 @@ namespace sw
         PROPERTY()
         uint8 _bChambered : 1; ///< 탄이 남은 채 재장전하면 약실에 한 발이 더 남는다
 
-        ConditionExpr            _acceptsExpr; ///< `_accepts` 를 읽을 때 컴파일한 것
-        vector<ShotModifierDef>  _modifiers;   ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
-        vector<WeaponRecoilStep> _recoils;     ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
+        ConditionExpr _acceptsExpr; ///< `_accepts` 를 읽을 때 컴파일한 것
+        PROPERTY( RepeatedElement, Name = "Modifier" )
+        vector<ShotModifierDef> _modifiers{}; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
+        PROPERTY( RepeatedElement, Name = "Recoil" )
+        vector<WeaponRecoilStep> _recoils{}; ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
         /// `<TriggerEffect trigger="Right" mode="Weapon" …/>` 줄 — 이 총을 든 사람의 패드 방아쇠에 거는 적응형 효과(방아쇠마다 한 줄까지). 없으면 효과가 없다.
         /// 거는 것은 총을 든 화면 쪽이다(`InputSubsystem::claimTriggerEffects`). 무기 상태 · 서버는 읽지 않는다.
-        vector<TriggerEffectDef> _triggerEffects;
+        PROPERTY( RepeatedElement, Name = "TriggerEffect" )
+        vector<TriggerEffectDef> _triggerEffects{};
 
         WeaponDef();
 
