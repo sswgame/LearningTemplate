@@ -264,12 +264,12 @@
 		</entry>
 		<entry key="BossRaid.GemCooldown" source="Crimson Flame (cooldown)">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp</item>
 			</origins>
 		</entry>
 		<entry key="BossRaid.GemDamage" source="Annihilation (damage)">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp</item>
 			</origins>
 		</entry>
 		<entry key="BossRaid.GimmickColor" source="To the pillar of your color: {color}">
@@ -319,6 +319,7 @@
 		</entry>
 		<entry key="BossRaid.None" source="None">
 			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.cpp</item>
 				<item>Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp</item>
 			</origins>
 		</entry>
