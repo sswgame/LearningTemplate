@@ -10,7 +10,7 @@
 addToLibrary({
     $swWebTextInput: { element: null, bWanted: false },
 
-    // pCallback: void ( void* pUserData, int kind, const char* pText ) — kind 0 조합 중 글, 1 확정 글(WindowTextInputType 순서).
+    // pCallback: void ( void* pUserData, int type, const char* pText ) — type 0 조합 중 글, 1 확정 글(WindowTextInputType 순서).
     swWebTextInputInstall__deps: ['$swWebTextInput', '$stringToNewUTF8', 'free'],
     swWebTextInputInstall: (pCallback, pUserData) => {
         if (typeof document === 'undefined') return 0;
@@ -27,9 +27,9 @@ addToLibrary({
             border: '0', padding: '0', margin: '0', resize: 'none', overflow: 'hidden', pointerEvents: 'none',
         });
         document.body.appendChild(element);
-        const send = (kind, text) => {
+        const send = (type, text) => {
             const pText = stringToNewUTF8(text);
-            {{{ makeDynCall('vpip', 'pCallback') }}}(pUserData, kind, pText);
+            {{{ makeDynCall('vpip', 'pCallback') }}}(pUserData, type, pText);
             _free(pText);
         };
         element.addEventListener('compositionupdate', (event) => send(0, event.data || ''));
