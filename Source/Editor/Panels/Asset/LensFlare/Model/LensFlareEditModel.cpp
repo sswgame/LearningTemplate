@@ -14,10 +14,10 @@ namespace sw::editor
         struct LensFlareEditModelInternal
         {
             // 원소 · 칸 이름은 런타임 정의(`LensFlareAsset` · `LensFlareElement`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kElementContainer = "_elements";
-            static constexpr const utf8* kShapeAttribute   = "_shape";
-            static constexpr const utf8* kAxisAttribute    = "_axisPosition";
-            static constexpr const utf8* kTextureAttribute = "_texture";
+            static constexpr const utf8* kElementContainer = SW_PROPERTY_NAME_TEXT( LensFlareAsset, _elements );
+            static constexpr const utf8* kShapeAttribute   = SW_PROPERTY_NAME_TEXT( LensFlareElement, _shape );
+            static constexpr const utf8* kAxisAttribute    = SW_PROPERTY_NAME_TEXT( LensFlareElement, _axisPosition );
+            static constexpr const utf8* kTextureAttribute = SW_PROPERTY_NAME_TEXT( LensFlareElement, _texture );
             static constexpr const utf8* kImageShape       = "Image"; ///< 텍스처를 적는 모양
             static constexpr const utf8* kPlainShape       = "Glow";  ///< 텍스처를 뺀 원소가 갖는 모양
 

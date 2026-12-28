@@ -6,7 +6,10 @@
 
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -120,7 +123,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewEditsMoveThePreviewCameraAndRoundTr
     SW_EXPECT_NEAR( Util::kFocusHeight + 1.5f, pose._position._y, Util::kTolerance ); // 수평으로 보는 궤도 — 높이는 피벗, 수평 거리는 거리 칸이다
     SW_EXPECT_NEAR( 100.0f, Util::computeRangeSquared( pose ), 1.0e-2f );
 
-    SW_REQUIRE_TRUE( model.setViewNumber( CameraPresetViewModel::kDistanceAttribute, 6.0f ) );
+    SW_REQUIRE_TRUE( model.setViewNumber( XMLFields::getFieldAttributeName( &CameraViewDef::_distance ), 6.0f ) );
     SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, pose ) ); // 편집이 카메라를 다시 놓게 한다
     SW_EXPECT_NEAR( 36.0f, Util::computeRangeSquared( pose ), 1.0e-2f );
     SW_REQUIRE_TRUE( model.setViewHeight( 3.0f ) );
@@ -153,14 +156,14 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewIsAddedToAPresetWithoutOne )
     using Util = CameraPresetViewModelTestUtil;
     CommandStack          modelStack{ Util::kStackLimit };
     CameraPresetViewModel model{ modelStack };
-    SW_EXPECT_FALSE( model.setViewNumber( CameraPresetViewModel::kDistanceAttribute, 4.0f ) ); // 연 글이 없다
+    SW_EXPECT_FALSE( model.setViewNumber( XMLFields::getFieldAttributeName( &CameraViewDef::_distance ), 4.0f ) ); // 연 글이 없다
     SW_REQUIRE_TRUE( model.load( Util::kPresetXML ) );
     model.selectPreset( Util::kBare );
 
-    SW_REQUIRE_TRUE( model.setViewNumber( CameraPresetViewModel::kDistanceAttribute, 4.0f ) );
+    SW_REQUIRE_TRUE( model.setViewNumber( XMLFields::getFieldAttributeName( &CameraViewDef::_distance ), 4.0f ) );
     SW_EXPECT_EQUAL( 2, model.getSelectedIndex() ); // 고름은 편집을 넘어 그대로다
     SW_EXPECT_NEAR( 4.0f, model.getCatalog().getAt( Util::kBare )._view._distance, Util::kTolerance );
-    SW_REQUIRE_TRUE( model.setViewNumber( CameraPresetViewModel::kPitchAttribute, 30.0f ) );
+    SW_REQUIRE_TRUE( model.setViewNumber( XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), 30.0f ) );
     SW_EXPECT_NEAR( 30.0f, model.getCatalog().getAt( Util::kBare )._view._pitch.degrees(), Util::kTolerance );
     SW_EXPECT_NEAR( 4.0f, model.getCatalog().getAt( Util::kBare )._view._distance, Util::kTolerance );
     SW_REQUIRE_TRUE( model.setViewHeight( 2.0f ) );

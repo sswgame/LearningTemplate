@@ -8,6 +8,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
@@ -16,21 +18,11 @@ namespace sw::editor
     {
         struct QuestFlowEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`QuestCatalog::loadQuest`, `QuestStep` · `QuestBranch` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kQuestElement        = "Quest";
-            static constexpr const utf8* kStageElement        = "Stage";
-            static constexpr const utf8* kBranchElement       = "Branch";
-            static constexpr const utf8* kIDAttribute         = "id";
-            static constexpr const utf8* kNextAttribute       = "next";
-            static constexpr const utf8* kChoiceAttribute     = "choice";
-            static constexpr const utf8* kTextAttribute       = "text";
-            static constexpr const utf8* kTimeAttribute       = "time";
-            static constexpr const utf8* kCompleteAttribute   = "complete";
-            static constexpr const utf8* kFailAttribute       = "fail";
-            static constexpr const utf8* kCheckpointAttribute = "checkpoint";
-            static constexpr const utf8* kRetryAttribute      = "retry";
-            static constexpr const utf8* kRetryDelayAttribute = "retryDelay";
-            static constexpr const utf8* kTrueText            = "true";
+            // 원소 이름은 런타임 로더(`QuestCatalog::loadQuest`)가 읽는 철자다.
+            static constexpr const utf8* kQuestElement  = "Quest";
+            static constexpr const utf8* kStageElement  = "Stage";
+            static constexpr const utf8* kBranchElement = "Branch";
+            static constexpr const utf8* kTrueText      = "true";
 
             /** @brief 퀘스트에서 id 가 @p id 인 단계의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findStageIndex( const QuestRow& quest, string_view id )
@@ -91,10 +83,15 @@ namespace sw::editor
         vector<int32>         stageElements;
         vector<int32>         branchElements;
         collectChildren( parsed.getRootIndex(), Internal::kQuestElement, questElements );
+        const string questIDName    = XMLFields::getFieldAttributeName( &QuestDef::_id );
+        const string stageIDName    = XMLFields::getFieldAttributeName( &QuestStep::_id );
+        const string stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
+        const string choiceName     = XMLFields::getFieldAttributeName( &QuestBranch::_choice );
+        const string branchNextName = XMLFields::getFieldAttributeName( &QuestBranch::_nextStage );
         for ( const int32 questElement : questElements )
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
-            const string_view questID = parsed.getElement( questElement ).getAttributeValue( Internal::kIDAttribute );
+            const string_view questID = parsed.getElement( questElement ).getAttributeValue( questIDName );
             const QuestDef*   pQuest  = _runtime.find( hashed_string( questID ) );
             if ( pQuest == nullptr )
                 continue;
@@ -105,7 +102,7 @@ namespace sw::editor
             collectChildren( questElement, Internal::kStageElement, stageElements );
             for ( const int32 stageElement : stageElements )
             {
-                const string_view stageID = parsed.getElement( stageElement ).getAttributeValue( Internal::kIDAttribute );
+                const string_view stageID = parsed.getElement( stageElement ).getAttributeValue( stageIDName );
                 const QuestStep*  pStage  = pQuest->findStage( hashed_string( stageID ) );
                 if ( pStage == nullptr )
                     continue;
@@ -126,14 +123,14 @@ namespace sw::editor
             // 흐름은 뒤에 적힌 단계도 가리킨다 — 단계를 다 모은 뒤 번호로 푼다
             for ( QuestStageRow& row : quest._stageList )
             {
-                row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( Internal::kNextAttribute ) );
+                row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( stageNextName ) );
                 collectChildren( row._element, Internal::kBranchElement, branchElements );
                 for ( const int32 branchElement : branchElements )
                 {
                     const CatalogXMLElement& element = parsed.getElement( branchElement );
                     QuestBranchRow           branch;
-                    branch._choice  = string( element.getAttributeValue( Internal::kChoiceAttribute ) );
-                    branch._next    = Internal::findStageIndex( quest, element.getAttributeValue( Internal::kNextAttribute ) );
+                    branch._choice  = string( element.getAttributeValue( choiceName ) );
+                    branch._next    = Internal::findStageIndex( quest, element.getAttributeValue( branchNextName ) );
                     branch._element = branchElement;
                     row._branches.push_back( std::move( branch ) );
                 }
@@ -192,8 +189,8 @@ namespace sw::editor
         // 다음 단계도 끝 표시도 없는 단계는 로더가 경고한다 — 완료 단계로 두고 이은 뒤 고친다
         const bool bAdded = addElement( row._element, Internal::kStageElement,
                                         {
-                                            CatalogXMLNewAttribute{      Internal::kIDAttribute,          id.c_str()},
-                                            CatalogXMLNewAttribute{Internal::kCompleteAttribute, Internal::kTrueText}
+                                            CatalogXMLNewAttribute{       XMLFields::getFieldAttributeName( &QuestStep::_id ),          id.c_str()},
+                                            CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestStep::_bComplete ), Internal::kTrueText}
         } );
         return bAdded ? Internal::findStageIndex( _quests[quest], id.c_str() ) : nullopt;
     }
@@ -213,6 +210,8 @@ namespace sw::editor
             return false;
         const QuestRow&                 row = _quests[quest];
         vector<CatalogElementAttribute> attributes;
+        const string                    stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
+        const string                    branchNextName = XMLFields::getFieldAttributeName( &QuestBranch::_nextStage );
         for ( uint32 other = 0; other < static_cast<uint32>( row._stageList.size() ); ++other )
         {
             if ( VectorUtil::contains( stages, other ) )
@@ -227,20 +226,20 @@ namespace sw::editor
             };
             const QuestStageRow& left = row._stageList[other];
             if ( left._next.has_value() && VectorUtil::contains( stages, *left._next ) )
-                attributes.push_back( CatalogElementAttribute{ left._element, Internal::kNextAttribute, findJoinedID( *left._next ) } );
+                attributes.push_back( CatalogElementAttribute{ left._element, stageNextName, findJoinedID( *left._next ) } );
             for ( const QuestBranchRow& branch : left._branches )
             {
                 if ( branch._next.has_value() == false || VectorUtil::contains( stages, *branch._next ) == false )
                     continue;
                 optional<string> joinedID = findJoinedID( *branch._next );
                 if ( joinedID.has_value() )
-                    attributes.push_back( CatalogElementAttribute{ branch._element, Internal::kNextAttribute, std::move( joinedID ) } );
+                    attributes.push_back( CatalogElementAttribute{ branch._element, branchNextName, std::move( joinedID ) } );
                 else
                     removedElements.push_back( branch._element ); // 선택지는 갈 단계가 있어야 한다
             }
         }
         if ( row._retryPolicy == QuestRetryPolicy::Checkpoint && Internal::hasCheckpointExcept( row, stages ) == false )
-            attributes.push_back( CatalogElementAttribute{ row._element, Internal::kRetryAttribute, nullopt } );
+            attributes.push_back( CatalogElementAttribute{ row._element, XMLFields::getFieldAttributeName( &QuestDef::_retryPolicy ), nullopt } );
         return editElements( attributes, std::move( removedElements ) );
     }
 
@@ -250,7 +249,7 @@ namespace sw::editor
         const QuestStageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
             return false;
-        return setText( pStage->_element, QuestFlowEditModelInternal::kNextAttribute, pNext->_id );
+        return setText( pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_nextStage ), pNext->_id );
     }
 
     bool QuestFlowEditModel::addBranch( uint32 quest, uint32 stage, uint32 next )
@@ -272,8 +271,8 @@ namespace sw::editor
         }
         return addElement( pStage->_element, Internal::kBranchElement,
                            {
-                               CatalogXMLNewAttribute{Internal::kChoiceAttribute, choice.c_str()},
-                               CatalogXMLNewAttribute{  Internal::kNextAttribute,     pNext->_id}
+                               CatalogXMLNewAttribute{   XMLFields::getFieldAttributeName( &QuestBranch::_choice ), choice.c_str()},
+                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &QuestBranch::_nextStage ),     pNext->_id}
         } );
     }
 
@@ -292,7 +291,7 @@ namespace sw::editor
             if ( link._branch.has_value() )
                 removedElements.push_back( pStage->_branches[*link._branch]._element );
             else
-                attributes.push_back( CatalogElementAttribute{ pStage->_element, QuestFlowEditModelInternal::kNextAttribute, nullopt } );
+                attributes.push_back( CatalogElementAttribute{ pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_nextStage ), nullopt } );
         }
         return links.empty() == false && editElements( attributes, std::move( removedElements ) );
     }
@@ -303,7 +302,7 @@ namespace sw::editor
         const QuestStageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
             return false;
-        return branch < pStage->_branches.size() && setText( pStage->_branches[branch]._element, QuestFlowEditModelInternal::kNextAttribute, pNext->_id );
+        return branch < pStage->_branches.size() && setText( pStage->_branches[branch]._element, XMLFields::getFieldAttributeName( &QuestBranch::_nextStage ), pNext->_id );
     }
 
     bool QuestFlowEditModel::setBranchChoice( uint32 quest, uint32 stage, uint32 branch, string_view choice )
@@ -311,22 +310,22 @@ namespace sw::editor
         const QuestStageRow* pStage = findStage( quest, stage );
         if ( pStage == nullptr || branch >= pStage->_branches.size() )
             return false;
-        return setText( pStage->_branches[branch]._element, QuestFlowEditModelInternal::kChoiceAttribute, choice );
+        return setText( pStage->_branches[branch]._element, XMLFields::getFieldAttributeName( &QuestBranch::_choice ), choice );
     }
 
     bool QuestFlowEditModel::setStageText( uint32 quest, uint32 stage, string_view text )
     {
         const QuestStageRow* pStage = findStage( quest, stage );
-        return pStage != nullptr && setText( pStage->_element, QuestFlowEditModelInternal::kTextAttribute, text );
+        return pStage != nullptr && setText( pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_text ), text );
     }
 
     bool QuestFlowEditModel::setStageTimeLimit( uint32 quest, uint32 stage, float32 seconds )
     {
-        using Internal              = QuestFlowEditModelInternal;
         const QuestStageRow* pStage = findStage( quest, stage );
         if ( pStage == nullptr )
             return false;
-        return setText( pStage->_element, Internal::kTimeAttribute, seconds == 0.0f ? string{} : makeNumber( Internal::kTimeAttribute, seconds )._value );
+        const string timeName = XMLFields::getFieldAttributeName( &QuestStep::_timeLimit );
+        return setText( pStage->_element, timeName, seconds == 0.0f ? string{} : makeNumber( timeName, seconds )._value );
     }
 
     bool QuestFlowEditModel::setStageFlag( uint32 quest, uint32 stage, string_view attribute, bool bValue )
@@ -337,12 +336,12 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setStageComplete( uint32 quest, uint32 stage, bool bComplete )
     {
-        return setStageFlag( quest, stage, QuestFlowEditModelInternal::kCompleteAttribute, bComplete );
+        return setStageFlag( quest, stage, XMLFields::getFieldAttributeName( &QuestStep::_bComplete ), bComplete );
     }
 
     bool QuestFlowEditModel::setStageFail( uint32 quest, uint32 stage, bool bFail )
     {
-        return setStageFlag( quest, stage, QuestFlowEditModelInternal::kFailAttribute, bFail );
+        return setStageFlag( quest, stage, XMLFields::getFieldAttributeName( &QuestStep::_bFail ), bFail );
     }
 
     bool QuestFlowEditModel::setStageCheckpoint( uint32 quest, uint32 stage, bool bCheckpoint )
@@ -353,8 +352,8 @@ namespace sw::editor
             return false;
         const QuestRow&                 row = _quests[quest];
         vector<CatalogElementAttribute> attributes;
-        CatalogElementAttribute         checkpoint{ pStage->_element, Internal::kCheckpointAttribute, nullopt };
-        CatalogElementAttribute         retry{ row._element, Internal::kRetryAttribute, nullopt };
+        CatalogElementAttribute         checkpoint{ pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_bCheckpoint ), nullopt };
+        CatalogElementAttribute         retry{ row._element, XMLFields::getFieldAttributeName( &QuestDef::_retryPolicy ), nullopt };
         if ( bCheckpoint )
         {
             checkpoint._value = string( Internal::kTrueText );
@@ -364,7 +363,7 @@ namespace sw::editor
         if ( Internal::hasCheckpointExcept( row, { stage } ) == false )
         {
             if ( row._retryPolicy == QuestRetryPolicy::Delayed )
-                attributes.push_back( CatalogElementAttribute{ row._element, Internal::kRetryDelayAttribute, nullopt } ); // 기다리는 시간은 `Delayed` 만 받는다
+                attributes.push_back( CatalogElementAttribute{ row._element, XMLFields::getFieldAttributeName( &QuestDef::_retryDelay ), nullopt } ); // 기다리는 시간은 `Delayed` 만 받는다
             attributes.push_back( std::move( retry ) );
         }
         return editElements( attributes, {} );

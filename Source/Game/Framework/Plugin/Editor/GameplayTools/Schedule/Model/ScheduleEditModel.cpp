@@ -9,6 +9,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
@@ -17,18 +19,10 @@ namespace sw::editor
     {
         struct ScheduleEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`ScheduleCatalog`, `ScheduleBlockDef` · `SchedulePlaceDef` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kPlaceElement       = "Place";
-            static constexpr const utf8* kRoutineElement     = "Routine";
-            static constexpr const utf8* kBlockElement       = "Block";
-            static constexpr const utf8* kIDAttribute        = "id";
-            static constexpr const utf8* kStartAttribute     = "start";
-            static constexpr const utf8* kEndAttribute       = "end";
-            static constexpr const utf8* kActivityAttribute  = "activity";
-            static constexpr const utf8* kPlaceAttribute     = "place";
-            static constexpr const utf8* kOvernightAttribute = "overnight";
-            static constexpr const utf8* kPositionAttribute  = "position";
-            static constexpr const utf8* kRadiusAttribute    = "radius";
+            // 원소 이름은 런타임 로더(`ScheduleCatalog`)가 읽는 철자다.
+            static constexpr const utf8* kPlaceElement   = "Place";
+            static constexpr const utf8* kRoutineElement = "Routine";
+            static constexpr const utf8* kBlockElement   = "Block";
 
             /** @brief 새 칸의 활동입니다 — 장소 · 대상이 필요 없는 집 활동(`ScheduleActivityRegistry` 의 기본 등록)이라 어느 루틴에 더해도 로더가 읽는다. */
             static constexpr const utf8* kNewBlockActivity = "StayHome";
@@ -36,17 +30,17 @@ namespace sw::editor
             static constexpr int32 kNewBlockMinutes = constant::time::kMinutesPerHour;
 
             /** @brief 그날의 분을 데이터의 시계 글 `H:MM`(0:00..24:00)으로 씁니다. */
-            static CatalogXMLNewAttribute makeClock( const utf8* pName, int32 minute )
+            static CatalogXMLNewAttribute makeClock( string_view name, int32 minute )
             {
                 fixed_string<constant::buffer::kMax16> text;
                 formatstring( text, "%d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
-                return CatalogXMLNewAttribute{ pName, string( text.c_str() ) };
+                return CatalogXMLNewAttribute{ string( name ), string( text.c_str() ) };
             }
 
-            /** @brief 원소 속성 @p pName 의 시계 글을 분으로 읽습니다. 속성이 없거나 틀린 글이면 비어 있습니다. */
-            static optional<int32> findClock( const CatalogXMLElement& element, const utf8* pName )
+            /** @brief 원소 속성 @p name 의 시계 글을 분으로 읽습니다. 속성이 없거나 틀린 글이면 비어 있습니다. */
+            static optional<int32> findClock( const CatalogXMLElement& element, string_view name )
             {
-                const string* pText   = element.findAttributeValue( pName );
+                const string* pText   = element.findAttributeValue( name );
                 int32         minutes = 0;
                 if ( pText == nullptr || ScheduleCatalog::parseClockMinutes( *pText, minutes ) == false )
                     return nullopt;
@@ -79,10 +73,12 @@ namespace sw::editor
             return;
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         routines;
+        const string          rowIDName     = XMLFields::getFieldAttributeName( &ScheduleElementIDParams::_id ); // 장소 · 대상 · 행사의 id
+        const string          routineIDName = XMLFields::getFieldAttributeName( &ScheduleRoutineDef::_id );
         for ( const int32 element : parsed.getRowIndices() )
         {
             const CatalogXMLElement& row = parsed.getElement( element );
-            const string_view        id  = row.getAttributeValue( Internal::kIDAttribute );
+            const string_view        id  = row.getAttributeValue( rowIDName );
             if ( StringUtil::equals( row._name, Internal::kPlaceElement, TextCase::IgnoreCase ) )
             {
                 // 값은 런타임이 읽은 것이다(좌표 글을 여기서 다시 풀지 않는다). 로더가 읽은 문서라 id 는 표에 있다.
@@ -112,7 +108,7 @@ namespace sw::editor
                     for ( const int32 routineElement : routines )
                     {
                         owner._routines.emplace_back();
-                        owner._routines.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( Internal::kIDAttribute ) );
+                        owner._routines.back()._id      = string( parsed.getElement( routineElement ).getAttributeValue( routineIDName ) );
                         owner._routines.back()._element = routineElement;
                         collectBlocks( routineElement, owner._routines.back()._blockList );
                     }
@@ -128,19 +124,24 @@ namespace sw::editor
         outBlocks.clear();
         vector<int32> blocks;
         collectChildren( parent, Internal::kBlockElement, blocks );
-        const CatalogXMLText& parsed = getDocument().getParsed();
+        const CatalogXMLText& parsed        = getDocument().getParsed();
+        const string          startName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText );
+        const string          endName       = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText );
+        const string          overnightName = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_bOvernight );
+        const string          activityName  = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity );
+        const string          placeName     = XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place );
         for ( const int32 element : blocks )
         {
             const CatalogXMLElement& block = parsed.getElement( element );
-            const optional<int32>    start = Internal::findClock( block, Internal::kStartAttribute );
-            const optional<int32>    end   = Internal::findClock( block, Internal::kEndAttribute );
+            const optional<int32>    start = Internal::findClock( block, startName );
+            const optional<int32>    end   = Internal::findClock( block, endName );
             if ( start.has_value() == false || end.has_value() == false )
                 continue; // 약속 시간을 따르는 칸 — 시간축에 놓을 자기 시각이 없다
             bool bOvernight = false;
-            (void)StringUtil::tryParseBool( block.getAttributeValue( Internal::kOvernightAttribute ), bOvernight ); // 적지 않았거나 틀린 글이면 자정을 넘지 않는 칸이다
+            (void)StringUtil::tryParseBool( block.getAttributeValue( overnightName ), bOvernight ); // 적지 않았거나 틀린 글이면 자정을 넘지 않는 칸이다
             ScheduleBlockRow row;
-            row._activity    = string( block.getAttributeValue( Internal::kActivityAttribute ) );
-            row._place       = string( block.getAttributeValue( Internal::kPlaceAttribute ) );
+            row._activity    = string( block.getAttributeValue( activityName ) );
+            row._place       = string( block.getAttributeValue( placeName ) );
             row._element     = element;
             row._startMinute = *start;
             row._endMinute   = *end;
@@ -183,9 +184,9 @@ namespace sw::editor
         using Internal = ScheduleEditModelInternal;
         vector<CatalogXMLNewAttribute> attributes;
         if ( start != pBlock->_startMinute )
-            attributes.push_back( Internal::makeClock( Internal::kStartAttribute, start ) );
+            attributes.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ) );
         if ( end != pBlock->_endMinute )
-            attributes.push_back( Internal::makeClock( Internal::kEndAttribute, end ) );
+            attributes.push_back( Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ) );
         return attributes.empty() == false && setAttributes( pBlock->_element, attributes );
     }
 
@@ -193,14 +194,14 @@ namespace sw::editor
     {
         const ScheduleBlockRow* pBlock = findBlock( block );
         return pBlock != nullptr && setAttributes( pBlock->_element, {
-                                                                         CatalogXMLNewAttribute{ ScheduleEditModelInternal::kActivityAttribute, string( activity ) }
+                                                                         CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity ), string( activity ) }
         } );
     }
 
     bool ScheduleEditModel::setBlockPlace( const ScheduleBlockRef& block, string_view placeID )
     {
         const ScheduleBlockRow* pBlock = findBlock( block );
-        return pBlock != nullptr && setText( pBlock->_element, ScheduleEditModelInternal::kPlaceAttribute, placeID );
+        return pBlock != nullptr && setText( pBlock->_element, XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place ), placeID );
     }
 
     bool ScheduleEditModel::addBlock( uint32 owner, uint32 routine )
@@ -219,8 +220,9 @@ namespace sw::editor
             {
                 return addElement( row._element, Internal::kBlockElement,
                                    {
-                                       Internal::makeClock( Internal::kStartAttribute, start ), Internal::makeClock( Internal::kEndAttribute, end ),
-                                       CatalogXMLNewAttribute{ Internal::kActivityAttribute, Internal::kNewBlockActivity }
+                                       Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_startText ), start ),
+                                       Internal::makeClock( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_endText ), end ),
+                                       CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity ), Internal::kNewBlockActivity }
                 } );
             }
         }
@@ -235,7 +237,6 @@ namespace sw::editor
 
     bool ScheduleEditModel::setPlacePosition( uint32 place, float32 x, float32 z )
     {
-        using Internal = ScheduleEditModelInternal;
         if ( place >= _places.size() )
             return false;
         const SchedulePlaceRow& row = _places[place];
@@ -243,7 +244,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "%# %# %#", makeNumber( {}, x )._value, makeNumber( {}, row._position._y )._value, makeNumber( {}, z )._value );
         return setAttributes( row._element, {
-                                                CatalogXMLNewAttribute{ Internal::kPositionAttribute, text.toString() }
+                                                CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SchedulePlaceDef::_position ), text.toString() }
         } );
     }
 
@@ -251,6 +252,6 @@ namespace sw::editor
     {
         if ( place >= _places.size() )
             return false;
-        return setAttributes( _places[place]._element, { makeNumber( ScheduleEditModelInternal::kRadiusAttribute, MathUtil::max( radius, 0.0f ) ) } );
+        return setAttributes( _places[place]._element, { makeNumber( XMLFields::getFieldAttributeName( &SchedulePlaceDef::_radius ), MathUtil::max( radius, 0.0f ) ) } );
     }
 } // namespace sw::editor

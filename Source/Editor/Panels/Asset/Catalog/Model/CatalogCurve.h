@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Data/Curve/FloatCurve.h"
+
 namespace sw
 {
     struct FloatCurve;
@@ -49,8 +51,8 @@ namespace sw::editor
         // 곡선 찾기 · 표본 · 키 더하기.
         /** @brief 곡선 키 원소의 이름입니다. */
         static constexpr const utf8* kKeyElementName = "FloatCurveKey";
-        /** @brief 키 목록 원소의 이름입니다(곡선 원소의 자식). */
-        static constexpr const utf8* kKeyListName = "_keys";
+        /** @brief 키 목록 원소의 이름입니다(곡선 원소의 자식, `FloatCurve` 의 칸). */
+        static constexpr const utf8* kKeyListName = SW_PROPERTY_NAME_TEXT( FloatCurve, _keys );
 
         /** @brief @p ownerElement 아래(자기 포함 안 함)의 곡선을 문서 순서로 모읍니다. 먼저 출력 목록을 비웁니다. */
         static void collectCurves( const CatalogXMLText& parsed, int32 ownerElement, vector<CatalogCurve>& outCurves );

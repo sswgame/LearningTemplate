@@ -6,6 +6,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
@@ -14,17 +16,10 @@ namespace sw::editor
     {
         struct KartTrackEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`KartTrackCatalog::loadTrack`, `KartTrackPointDef` · `KartSurfaceZoneDef` 의 PROPERTY 이름)가 읽는 철자다. 표지 원소의 이름은 `KartMarkerType` 열거자다.
-            static constexpr const utf8* kTrackElement    = "Track";
-            static constexpr const utf8* kPointElement    = "Point";
-            static constexpr const utf8* kSurfaceElement  = "Surface";
-            static constexpr const utf8* kXAttribute      = "x";
-            static constexpr const utf8* kYAttribute      = "y";
-            static constexpr const utf8* kZAttribute      = "z";
-            static constexpr const utf8* kAtAttribute     = "at";
-            static constexpr const utf8* kOffsetAttribute = "offset";
-            static constexpr const utf8* kFromAttribute   = "from";
-            static constexpr const utf8* kToAttribute     = "to";
+            // 원소 이름은 런타임 로더(`KartTrackCatalog::loadTrack`)가 읽는 철자다. 표지 원소의 이름은 `KartMarkerType` 열거자다.
+            static constexpr const utf8* kTrackElement   = "Track";
+            static constexpr const utf8* kPointElement   = "Point";
+            static constexpr const utf8* kSurfaceElement = "Surface";
 
             /** @brief 한 바퀴 비율은 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게). */
             static constexpr float32 kAtPrecision = 1000.0f;
@@ -37,10 +32,13 @@ namespace sw::editor
             {
                 using TypeFunction  = const TypeInfo* ( * )();
                 using ValueFunction = const void* ( * )( const KartTrackDef& def, uint32 index );
+                using NameFunction  = string ( * )();
 
                 KartMarkerType _type;
-                TypeFunction   _pFindType;  ///< 없으면 반사 칸 줄이 없는 종류다
-                ValueFunction  _pFindValue; ///< 런타임 목록의 @p index 번째 값(없으면 nullptr)
+                TypeFunction   _pFindType;            ///< 없으면 반사 칸 줄이 없는 종류다
+                ValueFunction  _pFindValue;           ///< 런타임 목록의 @p index 번째 값(없으면 nullptr)
+                NameFunction   _pFindAtAttribute;     ///< 그 종류 정의의 `_at` 속성 이름
+                NameFunction   _pFindOffsetAttribute; ///< 그 종류 정의의 `_offset` 속성 이름(칸이 없으면 nullptr)
             };
 
             template <auto Member>
@@ -52,13 +50,19 @@ namespace sw::editor
             static span<const MarkerTypeRow> getMarkerTypeRows()
             {
                 static constexpr MarkerTypeRow kMarkerTypes[] = {
-                    {KartMarkerType::Checkpoint,                      nullptr,                                   nullptr},
-                    {      KartMarkerType::Coin,     &KartCoinDef::StaticType,     &findListValue<&KartTrackDef::_coins>},
-                    {   KartMarkerType::ItemBox,  &KartItemBoxDef::StaticType, &findListValue<&KartTrackDef::_itemBoxes>},
-                    {  KartMarkerType::BoostPad, &KartBoostPadDef::StaticType, &findListValue<&KartTrackDef::_boostPads>},
+                    {KartMarkerType::Checkpoint,                      nullptr,                                   nullptr, &XMLFields::getMemberAttributeName<&KartCheckpointDef::_at>,nullptr                                                                          },
+                    {      KartMarkerType::Coin,     &KartCoinDef::StaticType,     &findListValue<&KartTrackDef::_coins>,       &XMLFields::getMemberAttributeName<&KartCoinDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartCoinDef::_offset>    },
+                    {   KartMarkerType::ItemBox,  &KartItemBoxDef::StaticType, &findListValue<&KartTrackDef::_itemBoxes>,    &XMLFields::getMemberAttributeName<&KartItemBoxDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartItemBoxDef::_offset> },
+                    {  KartMarkerType::BoostPad, &KartBoostPadDef::StaticType, &findListValue<&KartTrackDef::_boostPads>,   &XMLFields::getMemberAttributeName<&KartBoostPadDef::_at>,
+                     &XMLFields::getMemberAttributeName<&KartBoostPadDef::_offset>},
                 };
                 return span<const MarkerTypeRow>( kMarkerTypes );
             }
+
+            /** @brief 종류 @p type 의 행입니다(표의 차례가 종류 순이다). */
+            static const MarkerTypeRow& getMarkerTypeRow( KartMarkerType type ) { return getMarkerTypeRows()[static_cast<size_t>( type )]; }
 
             static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
 
@@ -121,16 +125,18 @@ namespace sw::editor
         {
             const KartMarkerType type = typeRow._type;
             collectChildren( trackElement, getEnumName( type ), elements );
+            const string atName     = typeRow._pFindAtAttribute();
+            const string offsetName = typeRow._pFindOffsetAttribute != nullptr ? typeRow._pFindOffsetAttribute() : string();
             for ( uint32 index = 0; index < static_cast<uint32>( elements.size() ); ++index )
             {
                 const int32              element = elements[index];
                 const CatalogXMLElement& marker  = parsed.getElement( element );
-                const optional<float32>  at      = findNumber( marker, Internal::kAtAttribute );
+                const optional<float32>  at      = findNumber( marker, atName );
                 if ( at.has_value() == false )
                     continue; // 로더가 읽은 문서라 `at` 은 있다(Required) — 없으면 그 원소를 행으로 보이지 않는다
                 KartMarkerRow row;
                 row._at      = *at;
-                row._offset  = findNumber( marker, Internal::kOffsetAttribute ).value_or( 0.0f );
+                row._offset  = offsetName.empty() ? 0.0f : findNumber( marker, offsetName ).value_or( 0.0f );
                 row._element = element;
                 row._index   = index;
                 row._type    = type;
@@ -138,11 +144,13 @@ namespace sw::editor
             }
         }
         collectChildren( trackElement, Internal::kSurfaceElement, elements );
+        const string fromName = XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from );
+        const string toName   = XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to );
         for ( uint32 zone = 0; zone < static_cast<uint32>( elements.size() ); ++zone )
         {
             const CatalogXMLElement& surface = parsed.getElement( elements[zone] );
-            const optional<float32>  from    = findNumber( surface, Internal::kFromAttribute );
-            const optional<float32>  to      = findNumber( surface, Internal::kToAttribute );
+            const optional<float32>  from    = findNumber( surface, fromName );
+            const optional<float32>  to      = findNumber( surface, toName );
             const bool               bSpan   = from.has_value() && to.has_value() && *from < *to;
             if ( bSpan )
                 outRow._surfaces.push_back( KartSurfaceRow{ *from, *to, elements[zone], zone } );
@@ -162,11 +170,11 @@ namespace sw::editor
 
     bool KartTrackEditModel::setPointPosition( uint32 track, uint32 point, float32 x, float32 z )
     {
-        using Internal             = KartTrackEditModelInternal;
         const KartTrackRow* pTrack = findTrack( track );
         if ( pTrack == nullptr || point >= pTrack->_pointList.size() )
             return false;
-        return setAttributes( pTrack->_pointList[point], { makeNumber( Internal::kXAttribute, x ), makeNumber( Internal::kZAttribute, z ) } );
+        return setAttributes( pTrack->_pointList[point], { makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_x ), x ),
+                                                           makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_z ), z ) } );
     }
 
     bool KartTrackEditModel::addPoint( uint32 track )
@@ -179,10 +187,10 @@ namespace sw::editor
         const vector<float3>&          points = _runtime.getAt( track )._controlPoints;
         const float3                   middle = ( points.back() + points.front() ) * 0.5f;
         vector<CatalogXMLNewAttribute> attributes;
-        attributes.push_back( makeNumber( Internal::kXAttribute, middle._x ) );
+        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_x ), middle._x ) );
         if ( middle._y != 0.0f )
-            attributes.push_back( makeNumber( Internal::kYAttribute, middle._y ) ); // 평지 코스에는 높이를 적지 않는다(적지 않으면 0)
-        attributes.push_back( makeNumber( Internal::kZAttribute, middle._z ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_y ), middle._y ) ); // 평지 코스에는 높이를 적지 않는다(적지 않으면 0)
+        attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartTrackPointDef::_z ), middle._z ) );
         return addElement( pTrack->_element, Internal::kPointElement, attributes );
     }
 
@@ -200,7 +208,8 @@ namespace sw::editor
         if ( pTrack == nullptr )
             return nullopt;
         const float32 margin = Internal::getMargin( type );
-        if ( addElement( pTrack->_element, getEnumName( type ), { makeNumber( Internal::kAtAttribute, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
+        const string  atName = Internal::getMarkerTypeRow( type )._pFindAtAttribute();
+        if ( addElement( pTrack->_element, getEnumName( type ), { makeNumber( atName, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
         const KartTrackRow* pRebuilt = findTrack( track );
@@ -223,7 +232,7 @@ namespace sw::editor
         const KartMarkerRow& row    = pTrack->_markers[marker];
         const float32        margin = Internal::getMargin( row._type );
         const float32        at     = Internal::dragAt( row._at, deltaAt, margin, 1.0f - margin );
-        return at != row._at && setAttributes( row._element, { makeNumber( Internal::kAtAttribute, at ) } );
+        return at != row._at && setAttributes( row._element, { makeNumber( Internal::getMarkerTypeRow( row._type )._pFindAtAttribute(), at ) } );
     }
 
     bool KartTrackEditModel::removeMarker( uint32 track, uint32 marker )
@@ -272,7 +281,8 @@ namespace sw::editor
             return nullopt;
         const float32 from = Internal::roundAt( MathUtil::clamp( at, 0.0f, 1.0f - length ) );
         const float32 to   = Internal::roundAt( from + length );
-        if ( addElement( pTrack->_element, Internal::kSurfaceElement, { makeNumber( Internal::kFromAttribute, from ), makeNumber( Internal::kToAttribute, to ) } ) == false )
+        if ( addElement( pTrack->_element, Internal::kSurfaceElement,
+                         { makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from ), from ), makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to ), to ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 구간은 트랙의 마지막 `<Surface>` 이고 행도 문서 순서다
         const KartTrackRow* pRebuilt = findTrack( track );
@@ -305,9 +315,9 @@ namespace sw::editor
         // 바뀐 칸만 적는다(더한 뒤에 단위에 맞춰 긴 소수를 남기지 않는다)
         vector<CatalogXMLNewAttribute> attributes;
         if ( from != row._from )
-            attributes.push_back( makeNumber( Internal::kFromAttribute, from ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_from ), from ) );
         if ( to != row._to )
-            attributes.push_back( makeNumber( Internal::kToAttribute, to ) );
+            attributes.push_back( makeNumber( XMLFields::getFieldAttributeName( &KartSurfaceZoneDef::_to ), to ) );
         return attributes.empty() == false && setAttributes( row._element, attributes );
     }
 } // namespace sw::editor

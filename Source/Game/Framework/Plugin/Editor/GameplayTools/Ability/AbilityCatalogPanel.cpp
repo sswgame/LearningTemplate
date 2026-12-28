@@ -67,13 +67,13 @@ namespace sw::editor
         /** @brief 어빌리티의 효과 칸 하나(속성 이름 · 고르기 콤보 id)입니다. */
         struct EffectSlotRow
         {
-            const utf8* _pAttribute{ nullptr };
+            string ( *_pfnAttribute )(){ nullptr };
             const utf8* _pComboID{ nullptr };
         };
 
         static constexpr EffectSlotRow kEffectSlots[] = {
-            {    AbilityCatalogEditModel::kCostAttribute,     "abilityCatalog.addCost"},
-            {AbilityCatalogEditModel::kCooldownAttribute, "abilityCatalog.addCooldown"},
+            {    &AbilityCatalogEditModel::getCostAttributeName,     "abilityCatalog.addCost"},
+            {&AbilityCatalogEditModel::getCooldownAttributeName, "abilityCatalog.addCooldown"},
         };
 
         static void recordIndexedMark( const utf8* pPrefix, int32 index )
@@ -347,14 +347,15 @@ namespace sw::editor
             const vector<AbilityCatalogReference>& references = _model.getReferences();
             for ( const EffectSlotRow& row : kEffectSlots )
             {
-                const bool bHasSlot = ContainerUtil::containsIf( _scratchReferences, [&references, &row]( int32 reference )
-                { return references[static_cast<size_t>( reference )]._attribute == row._pAttribute; } );
+                const string attribute = row._pfnAttribute();
+                const bool   bHasSlot  = ContainerUtil::containsIf( _scratchReferences, [&references, &attribute]( int32 reference )
+                { return references[static_cast<size_t>( reference )]._attribute == attribute; } );
                 if ( bHasSlot )
                     continue;
-                EditorWidgets::drawPropertyRowLabel( row._pAttribute );
+                EditorWidgets::drawPropertyRowLabel( attribute.c_str() );
                 if ( drawIDCombo( row._pComboID, AbilityEntryType::Effect, {}, picked ) )
                 {
-                    reportEdit( _model.setAbilityEffectSlot( entry, row._pAttribute, picked ) );
+                    reportEdit( _model.setAbilityEffectSlot( entry, attribute, picked ) );
                     return; // 편집이 참조 목록을 다시 지어 위 색인이 낡았다 — 남은 칸은 다음 프레임에 그린다
                 }
             }

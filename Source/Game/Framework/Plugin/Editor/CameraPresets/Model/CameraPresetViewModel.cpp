@@ -12,6 +12,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -36,10 +37,9 @@ namespace sw::editor
             /// @brief 미리보기 바닥의 높이입니다(`EditorPreviewEnvironment::_floorHeight` 기본값).
             static constexpr float32 kFloorHeight = -0.5f;
 
-            // 원소 · 칸 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`, `CameraViewDef` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kPresetElement   = "Preset";
-            static constexpr const utf8* kViewElement     = "View";
-            static constexpr const utf8* kOffsetAttribute = "offset";
+            // 원소 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`)가 읽는 철자다.
+            static constexpr const utf8* kPresetElement = "Preset";
+            static constexpr const utf8* kViewElement   = "View";
         };
     } // namespace
 
@@ -132,7 +132,7 @@ namespace sw::editor
         const float3&                            offset = pPreset->_view._offset;
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "%#,%#,%#", makeNumber( {}, offset._x )._value, makeNumber( {}, height )._value, makeNumber( {}, offset._z )._value );
-        return setViewAttribute( CatalogXMLNewAttribute{ CameraPresetViewModelInternal::kOffsetAttribute, text.toString() } );
+        return setViewAttribute( CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &CameraViewDef::_offset ), text.toString() } );
     }
 
     bool CameraPresetViewModel::setViewAttribute( const CatalogXMLNewAttribute& attribute )

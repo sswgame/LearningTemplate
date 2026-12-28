@@ -4,15 +4,16 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct ConquestMapEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`ConquestCatalog::loadSite`, `ConquestSiteDef` 의 PROPERTY 이름)가 읽는 철자다.
+            // 원소 이름은 런타임 로더(`ConquestCatalog::loadSite`)가 읽는 철자다.
             static constexpr const utf8* kSiteElement = "Site";
-            static constexpr const utf8* kXAttribute  = "x";
         };
     } // namespace
 
@@ -50,6 +51,6 @@ namespace sw::editor
     {
         if ( site >= _siteElements.size() || x == _runtime.getSites()[site]._x )
             return false;
-        return setAttributes( _siteElements[site], { makeNumber( ConquestMapEditModelInternal::kXAttribute, x ) } );
+        return setAttributes( _siteElements[site], { makeNumber( XMLFields::getFieldAttributeName( &ConquestSiteDef::_x ), x ) } );
     }
 } // namespace sw::editor

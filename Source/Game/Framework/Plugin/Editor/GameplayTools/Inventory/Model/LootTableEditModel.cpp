@@ -2,21 +2,20 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Inventory/Model/LootTableEditModel.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct LootTableEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`LootCatalog::loadTable`, `LootTableParams` · `LootEntryParams` 의 PROPERTY 이름)가 읽는 철자다.
-            static constexpr const utf8* kTableElement    = "Table";
-            static constexpr const utf8* kEntryElement    = "Entry";
-            static constexpr const utf8* kAlwaysElement   = "Always";
-            static constexpr const utf8* kWeightAttribute = "weight";
-            static constexpr const utf8* kChanceAttribute = "chance";
-            static constexpr const utf8* kNoneAttribute   = "none";
-            static constexpr const utf8* kCurrencyLabel   = "currency: ";
-            static constexpr const utf8* kTableLabel      = "table: ";
+            // 원소 이름은 런타임 로더(`LootCatalog::loadTable`)가 읽는 철자다.
+            static constexpr const utf8* kTableElement  = "Table";
+            static constexpr const utf8* kEntryElement  = "Entry";
+            static constexpr const utf8* kAlwaysElement = "Always";
+            static constexpr const utf8* kCurrencyLabel = "currency: ";
+            static constexpr const utf8* kTableLabel    = "table: ";
 
             static string makeLabel( const LootEntry& entry )
             {
@@ -110,18 +109,18 @@ namespace sw::editor
 
     bool LootTableEditModel::setEntryValue( uint32 table, uint32 entry, float32 value )
     {
-        using Internal    = LootTableEditModelInternal;
         const bool bFound = table < _tables.size() && entry < _tables[table]._entryList.size();
         if ( bFound == false )
             return false;
-        const LootEntryRow& row = _tables[table]._entryList[entry];
-        return value != row._value && setAttributes( row._element, { makeNumber( row._bAlways ? Internal::kChanceAttribute : Internal::kWeightAttribute, value ) } );
+        const LootEntryRow& row  = _tables[table]._entryList[entry];
+        const string        name = row._bAlways ? XMLFields::getFieldAttributeName( &LootEntryParams::_chance ) : XMLFields::getFieldAttributeName( &LootEntryParams::_weight );
+        return value != row._value && setAttributes( row._element, { makeNumber( name, value ) } );
     }
 
     bool LootTableEditModel::setNoneWeight( uint32 table, float32 weight )
     {
         if ( table >= _tables.size() || weight == _runtime.getAt( table )._noneWeight )
             return false;
-        return setAttributes( _tables[table]._element, { makeNumber( LootTableEditModelInternal::kNoneAttribute, weight ) } );
+        return setAttributes( _tables[table]._element, { makeNumber( XMLFields::getFieldAttributeName( &LootTableParams::_none ), weight ) } );
     }
 } // namespace sw::editor

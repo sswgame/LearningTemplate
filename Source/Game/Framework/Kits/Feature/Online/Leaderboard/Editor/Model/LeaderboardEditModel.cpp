@@ -7,27 +7,19 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct LeaderboardEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`LeaderboardCatalog::loadRoot` · `readBoard`, 정의의 PROPERTY 이름)가 읽는 철자다.
+            // 원소 이름은 런타임 로더(`LeaderboardCatalog::loadRoot` · `readBoard`)가 읽는 철자다.
             static constexpr const utf8* kBoardElement       = "Board";
             static constexpr const utf8* kSeasonElement      = "Season";
             static constexpr const utf8* kRewardElement      = "Reward";
             static constexpr const utf8* kAchievementElement = "Achievement";
-            static constexpr const utf8* kIDAttribute        = "id";
-            static constexpr const utf8* kResetAttribute     = "reset";
-            static constexpr const utf8* kStartAttribute     = "startMs";
-            static constexpr const utf8* kEndAttribute       = "endMs";
-            static constexpr const utf8* kFromAttribute      = "from";
-            static constexpr const utf8* kToAttribute        = "to";
-            static constexpr const utf8* kAssetAttribute     = "asset";
-            static constexpr const utf8* kAmountAttribute    = "amount";
-            static constexpr const utf8* kMailTitleAttribute = "mailTitle";
-            static constexpr const utf8* kStatAttribute      = "stat";
             static constexpr const utf8* kSeasonReset        = "Season"; ///< `LeaderboardResetPeriod::Season` 의 데이터 철자
 
             // 앞 항목이 없을 때 새 항목이 적는 값 — 규칙을 지키는 가장 작은 값이고 사람이 바로 고친다.
@@ -89,7 +81,7 @@ namespace sw::editor
     bool LeaderboardEditModel::setField( int32 element, string_view name, string_view text )
     {
         using Internal          = LeaderboardEditModelInternal;
-        const bool bLeaveSeason = name == Internal::kResetAttribute && StringUtil::equals( text, Internal::kSeasonReset, TextCase::IgnoreCase ) == false;
+        const bool bLeaveSeason = name == XMLFields::getFieldAttributeName( &LeaderboardDef::_reset ) && StringUtil::equals( text, Internal::kSeasonReset, TextCase::IgnoreCase ) == false;
         if ( bLeaveSeason )
         {
             for ( const LeaderboardBoardRow& board : _boards )
@@ -125,8 +117,9 @@ namespace sw::editor
         const int32   root = getDocument().getParsed().getRootIndex();
         vector<int32> elements;
         collectChildren( root, Internal::kBoardElement, elements );
+        const string idName = XMLFields::getFieldAttributeName( &LeaderboardDef::_boardID );
         return addElement( root, Internal::kBoardElement, {
-                                                              CatalogXMLNewAttribute{ Internal::kIDAttribute, makeUniqueText( elements, Internal::kIDAttribute, Internal::kNewBoardID ) }
+                                                              CatalogXMLNewAttribute{ idName, makeUniqueText( elements, idName, Internal::kNewBoardID ) }
         } );
     }
 
@@ -155,9 +148,9 @@ namespace sw::editor
         }
         return addElement( _boards[board]._element, Internal::kSeasonElement,
                            {
-                               makeInteger( Internal::kIDAttribute, static_cast<int64>( seasonID ) + 1 ),
-                               makeInteger( Internal::kStartAttribute, start.count() ),
-                               makeInteger( Internal::kEndAttribute, ( start + length ).count() ),
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardSeason::_seasonID ), static_cast<int64>( seasonID ) + 1 ),
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardSeason::_start ), start.count() ),
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardSeason::_end ), ( start + length ).count() ),
                            } );
     }
 
@@ -188,11 +181,11 @@ namespace sw::editor
         }
         return addElement( pSeason->_element, Internal::kRewardElement,
                            {
-                               makeInteger( Internal::kFromAttribute, rank ),
-                               makeInteger( Internal::kToAttribute, rank ),
-                               CatalogXMLNewAttribute{    Internal::kAssetAttribute,     asset},
-                               makeInteger( Internal::kAmountAttribute, amount ),
-                               CatalogXMLNewAttribute{Internal::kMailTitleAttribute, mailTitle},
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_rankFrom ), rank ),
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_rankTo ), rank ),
+                               CatalogXMLNewAttribute{     XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_assetID ),     asset},
+                               makeInteger( XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_amount ), amount ),
+                               CatalogXMLNewAttribute{XMLFields::getFieldAttributeName( &LeaderboardRewardTier::_mailTitleKey ), mailTitle},
         } );
     }
 
@@ -209,10 +202,12 @@ namespace sw::editor
         if ( isRuntimeLoaded() == false )
             return false;
         const vector<OnlineAchievementDef>& achievements = _runtime.getAchievements();
+        const string                        idName       = XMLFields::getFieldAttributeName( &OnlineAchievementDef::_achievementID );
         return addElement( getDocument().getParsed().getRootIndex(), Internal::kAchievementElement,
                            {
-                               CatalogXMLNewAttribute{ Internal::kIDAttribute, makeUniqueText( _achievementElements, Internal::kIDAttribute, Internal::kNewAchievementID ) },
-                               CatalogXMLNewAttribute{ Internal::kStatAttribute, achievements.empty() ? string( Internal::kNewStat ) : achievements.back()._statName },
+                               CatalogXMLNewAttribute{ idName, makeUniqueText( _achievementElements, idName, Internal::kNewAchievementID ) },
+                               CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &OnlineAchievementDef::_statName ),
+                                                      achievements.empty() ? string( Internal::kNewStat ) : achievements.back()._statName },
         } );
     }
 

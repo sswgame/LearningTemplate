@@ -15,13 +15,13 @@ namespace sw::editor
     {
         struct SpriteLibraryEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 정의(`SpriteLibrary` · `SpriteLibraryCategory` · `SpriteLibraryLabel`)의 이름이다.
-            static constexpr const utf8* kCategoryContainer = "_categories";
+            // 원소 · 칸 이름은 런타임 정의(`SpriteLibrary` · `SpriteLibraryCategory` · `SpriteLibraryLabel`)의 이름이다. `_name` 은 분류 · 라벨이 함께 쓴다.
+            static constexpr const utf8* kCategoryContainer = SW_PROPERTY_NAME_TEXT( SpriteLibrary, _categories );
             static constexpr const utf8* kCategoryElement   = "SpriteLibraryCategory";
-            static constexpr const utf8* kLabelContainer    = "_labels";
+            static constexpr const utf8* kLabelContainer    = SW_PROPERTY_NAME_TEXT( SpriteLibraryCategory, _labels );
             static constexpr const utf8* kLabelElement      = "SpriteLibraryLabel";
-            static constexpr const utf8* kNameAttribute     = "_name";
-            static constexpr const utf8* kRectAttribute     = "_uvRect";
+            static constexpr const utf8* kNameAttribute     = SW_PROPERTY_NAME_TEXT( SpriteLibraryLabel, _name );
+            static constexpr const utf8* kRectAttribute     = SW_PROPERTY_NAME_TEXT( SpriteLibraryLabel, _uvRect );
 
             static constexpr const utf8* kNewCategory = "Category"; ///< 더한 분류의 이름(겹치면 번호가 붙는다)
             static constexpr const utf8* kNewLabel    = "Label";    ///< 더한 라벨의 이름

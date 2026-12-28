@@ -7,6 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
@@ -14,10 +16,8 @@ namespace sw::editor
         struct SkillTreeEditModelInternal
         {
             // 원소 이름은 런타임 로더(`SkillTreeCatalog::loadRoot` · `loadTree`)가 읽는 철자다.
-            static constexpr const utf8* kTreeElement       = "Tree";
-            static constexpr const utf8* kSkillElement      = "Skill";
-            static constexpr const utf8* kIDAttribute       = "id";
-            static constexpr const utf8* kRequiresAttribute = "requires";
+            static constexpr const utf8* kTreeElement  = "Tree";
+            static constexpr const utf8* kSkillElement = "Skill";
 
             /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findSkillIndex( const SkillTreeRow& tree, string_view id )
@@ -49,10 +49,13 @@ namespace sw::editor
         vector<int32>         treeElements;
         vector<int32>         skillElements;
         collectChildren( parsed.getRootIndex(), Internal::kTreeElement, treeElements );
+        const string treeIDName  = XMLFields::getFieldAttributeName( &SkillTreeHeaderParams::_id );
+        const string skillIDName = XMLFields::getFieldAttributeName( &SkillDef::_id );
+        const string nameName    = XMLFields::getFieldAttributeName( &SkillDef::_name );
         for ( const int32 treeElement : treeElements )
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
-            const string_view   treeID = parsed.getElement( treeElement ).getAttributeValue( Internal::kIDAttribute );
+            const string_view   treeID = parsed.getElement( treeElement ).getAttributeValue( treeIDName );
             const SkillTreeDef* pTree  = _runtime.find( hashed_string( treeID ) );
             if ( pTree == nullptr )
                 continue;
@@ -63,13 +66,13 @@ namespace sw::editor
             for ( const int32 skillElement : skillElements )
             {
                 const CatalogXMLElement& element = parsed.getElement( skillElement );
-                const string_view        skillID = element.getAttributeValue( Internal::kIDAttribute );
+                const string_view        skillID = element.getAttributeValue( skillIDName );
                 const SkillDef*          pSkill  = pTree->findSkill( hashed_string( skillID ) );
                 if ( pSkill == nullptr )
                     continue;
                 SkillRow row;
                 row._id            = string( skillID );
-                row._name          = string( element.getAttributeValue( kNameAttribute ) );
+                row._name          = string( element.getAttributeValue( nameName ) );
                 row._group         = pSkill->_group.c_str();
                 row._ability       = pSkill->_ability.c_str();
                 row._maxRank       = pSkill->_maxRank;
@@ -121,7 +124,7 @@ namespace sw::editor
     bool SkillTreeEditModel::setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& requirements )
     {
         const SkillTreeRow& row = _trees[tree];
-        return setText( row._skillList[skill]._element, SkillTreeEditModelInternal::kRequiresAttribute, makeRequirementText( row, requirements ) );
+        return setText( row._skillList[skill]._element, XMLFields::getFieldAttributeName( &SkillDef::_requirements ), makeRequirementText( row, requirements ) );
     }
 
     optional<uint32> SkillTreeEditModel::addSkill( uint32 tree )
@@ -138,7 +141,7 @@ namespace sw::editor
                 break;
         }
         if ( addElement( row._element, Internal::kSkillElement, {
-                                                                    CatalogXMLNewAttribute{ Internal::kIDAttribute, id.c_str() }
+                                                                    CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillDef::_id ), id.c_str() }
         } ) == false )
             return nullopt;
         return Internal::findSkillIndex( _trees[tree], id.c_str() );
@@ -191,7 +194,7 @@ namespace sw::editor
                 continue;
             CatalogElementAttribute attribute;
             attribute._element = other._element;
-            attribute._name    = SkillTreeEditModelInternal::kRequiresAttribute;
+            attribute._name    = XMLFields::getFieldAttributeName( &SkillDef::_requirements );
             if ( leftList.empty() == false )
                 attribute._value = makeRequirementText( row, leftList );
             attributes.push_back( std::move( attribute ) );

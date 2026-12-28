@@ -5,16 +5,15 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
 namespace sw::editor
 {
     namespace
     {
-        // 원소 · 칸 이름은 런타임 로더(`KartItemCatalog::loadRankTable`, `KartRankRangeDef` · `WeightedItemParams` 의 PROPERTY 이름)가 읽는 철자다.
-        constexpr const utf8* kRankElement   = "RankTable";
-        constexpr const utf8* kEntryElement  = "Entry";
-        constexpr const utf8* kFromAttribute = "from";
-        constexpr const utf8* kToAttribute   = "to";
-        constexpr const utf8* kItemAttribute = "item";
+        // 원소 이름은 런타임 로더(`KartItemCatalog::loadRankTable`)가 읽는 철자다.
+        constexpr const utf8* kRankElement  = "RankTable";
+        constexpr const utf8* kEntryElement = "Entry";
     } // namespace
 
     KartItemTableEditModel::KartItemTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -64,7 +63,7 @@ namespace sw::editor
         const optional<int32> element = findEntryElement( rank, entry );
         if ( element.has_value() == false )
             return {};
-        return getDocument().getParsed().getElement( *element ).getAttributeValue( kItemAttribute );
+        return getDocument().getParsed().getElement( *element ).getAttributeValue( XMLFields::getFieldAttributeName( &WeightedItemParams::_itemID ) );
     }
 
     float32 KartItemTableEditModel::computeEntryChance( uint32 rank, uint32 entry ) const
@@ -84,7 +83,8 @@ namespace sw::editor
         {
             lastPlace = MathUtil::max( lastPlace, table._toPlace );
         }
-        return duplicateElement( _ranks[rank]._element, { makeInteger( kFromAttribute, lastPlace + 1 ), makeInteger( kToAttribute, lastPlace + 1 ) } );
+        return duplicateElement( _ranks[rank]._element, { makeInteger( XMLFields::getFieldAttributeName( &KartRankRangeDef::_fromPlace ), lastPlace + 1 ),
+                                                          makeInteger( XMLFields::getFieldAttributeName( &KartRankRangeDef::_toPlace ), lastPlace + 1 ) } );
     }
 
     bool KartItemTableEditModel::removeRank( uint32 rank )
