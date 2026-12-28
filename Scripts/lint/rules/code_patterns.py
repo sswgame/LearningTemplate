@@ -35,7 +35,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    형식으로 못 막는 까닭: `readProperties` 는 실행 함수도 쓰는 공개 함수이고, 걸리는 것은 "그것만 하는 함수" 라는 본문 모양이다.
 # 4. 저장 글 칸 · 부모 차이 손 저장: `string _savedText` 는 `EditorDocumentState`, `DataInheritance::makeDelta` 는 `AssetComposer::saveDelta` 가 맡는다.
 #    형식으로 못 막는 까닭: 칸 이름이고, `makeDelta` 의 정당한 사용처(카탈로그 · 머티리얼 · 오디오 · 에디터 임포트)가 엔진과 에디터 층에 걸쳐 friend 로 묶으면 엔진이 에디터를 안다.
-# 5. id 를 버리는 에셋 입구: 이름이 `load…` 인 입구(`loadFromAsset` · `loadFromFile` · `loadFromPack` · `load` …)가 에셋 글(`AssetIO::readTextAsset`)을 읽은 뒤
+# 5. id 를 버리는 에셋 입구: 이름이 `load…` 인 입구(`loadFromAsset` · `loadFromFile` · `loadFromPack` · `load` …)가 에셋 글(`AssetIO::readTextAsset` · `readTextAssetOrLog`)을 읽은 뒤
 #    id 없이 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받지 못한다(조용히 빠진다). id 를 싣는 길(`AssetComposeContext::withAsset` ·
 #    `XMLDocument::parseAssetText` · `XMLReadUtil::parseAssetRoot` · `loadAsset…`)을 지나거나, 읽은 id 변수를 그대로 다음 함수에 넘겨야 한다.
 #    예전에는 이름 둘(`loadFromAsset` · `loadFromFile( const AssetID& )`)만 보아 다른 이름의 입구(타일맵 `load`)가 빠졌다. 입구는 이름이 아니라 "load 로 시작하고 에셋 글을 읽는다" 로 고른다.
@@ -109,7 +109,7 @@ ONE_LINE_VALIDATOR_PATTERN = re.compile(
     r"const expected<\w+>\s+(\w+)\s*=\s*step\.readProperties<\w+>\(\s*\);\s*if \( \1\.has_value\(\) == false \)\s*return unexpected\( \1\.error\(\) \);\s*return \{\};\s*\}")
 SAVED_TEXT_PATTERN = re.compile(r"^\s*string\s+_savedText\s*;", re.M)
 MAKE_DELTA_PATTERN = re.compile(r"\bDataInheritance::makeDelta\(")
-READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset\(\s*(\w+)?")
+READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset(?:OrLog)?\(\s*(\w+)?")
 ENGINE_CHILD_PATTERN = re.compile(r"\bProcessCommand::at\(")
 DPI_SCALE_PATTERN = re.compile(r"\bEditorThemeUtil::getDPIScale\(")
 IMGUI_SIZE_PATTERN = re.compile(r"\bImGui::(SetNextItemWidth|PushItemWidth|ProgressBar|PlotLines|PlotHistogram|Dummy|InvisibleButton|Image|ImageWithBg)\(")
@@ -346,6 +346,8 @@ class HandWrittenPart(RulePart):
         carrying = dropping.replace("loadFromDetachedText( text, assetID.view() )", "loadComposed( text, assetID.view(), AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) )")
         assert _find_id_dropping_entrances(dropping) == ["A::loadFromAsset"], _find_id_dropping_entrances(dropping)
         assert _find_id_dropping_entrances(carrying) == []
+        logging = dropping.replace("readTextAsset( assetID, text )", "readTextAssetOrLog( assetID, \"표\", text )")
+        assert _find_id_dropping_entrances(logging) == ["A::loadFromAsset"], "로그까지 하는 읽기도 같은 입구다"
         other_name = "bool B::loadFromPack( const DataPath& root )\n{\n    string text;\n    if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )\n        return false;\n    return loadFromDetachedText( text, path );\n}"
         assert _find_id_dropping_entrances(other_name) == ["B::loadFromPack"], "이름이 loadFromAsset 이 아니어도 입구다"
         passing = "bool C::loadDesc( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return parseDesc( assetID.view(), assetID, text );\n}"
