@@ -191,6 +191,11 @@ SW_TEST_CASE( ProgressFileRefusalTest, UnreadableStatsFileIsOverwrittenOnlyAfter
     const AbsolutePath  slotPath = FileLocalStoreBackend{ fixture._root }.makeSlotPath( slot );
     const vector<uint8> garbage{ 0xDE, 0xAD, 0xBE, 0xEF };
     SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbage.data(), garbage.size() ).has_value() );
+    // 업적 파일을 지워 둔다 — 통계 파일을 덮지 않는 실행도 업적 파일은 쓴다.
+    string achievementsSlot( LocalPlatformServices::kCloudSlotPrefix );
+    achievementsSlot.append( PlayerStatsSubsystem::kAchievementsCloudFile );
+    const AbsolutePath achievementsPath = FileLocalStoreBackend{ fixture._root }.makeSlotPath( achievementsSlot );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( achievementsPath ).has_value() );
 
     SW_EXPECT_LOG( "LocalPlatformServices.CloudFileUnreadable" );
     SW_EXPECT_LOG( "PlayerStatsSubsystem.StatsUnreadable" );
@@ -204,6 +209,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, UnreadableStatsFileIsOverwrittenOnlyAfter
     vector<uint8> kept;
     SW_REQUIRE_TRUE( FileUtil::readFile( slotPath, kept ).has_value() );
     SW_EXPECT_TRUE( kept == garbage );
+    SW_EXPECT_TRUE( FileUtil::readFile( achievementsPath, kept ).has_value() );
     {
         const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();
         SW_REQUIRE_TRUE( stats->initializeSubsystem() == SubsystemInitResult::Succeeded );

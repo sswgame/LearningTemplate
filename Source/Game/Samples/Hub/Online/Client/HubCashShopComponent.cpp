@@ -41,18 +41,9 @@ namespace sw
             static constexpr const utf8* kShopType   = "Shop";
             static constexpr const utf8* kMarketType = "Market";
 
-            /** @brief 로그인한 세션입니다. 없으면 nullptr 입니다. */
-            static OnlineSessionSubsystem* findSignedSession()
-            {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
-                const bool                    bSigned  = pAccount != nullptr && pAccount->isLoggedIn();
-                return bSigned ? pSession : nullptr;
-            }
-
             static EconomyClient* findEconomy()
             {
-                OnlineSessionSubsystem* const pSession = findSignedSession();
+                OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
                 return pSession != nullptr ? pSession->find<EconomyClient>() : nullptr;
             }
 
@@ -250,7 +241,7 @@ namespace sw
 
     void HubCashShopComponent::addRow( string label, const utf8* pCommand, string id )
     {
-        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, static_cast<int32>( _shownIDs.size() ) } );
+        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, PanelRow::makeCommand( pCommand ), static_cast<int32>( _shownIDs.size() ) } );
         _shownIDs.push_back( std::move( id ) );
     }
 
@@ -293,7 +284,7 @@ namespace sw
             addRow( _notification );
         else if ( _replyState->getShownResult().empty() == false )
             addRow( SW_LOCKEYFORMAT( "HubShop", "LastRequest", TextArgumentList().addText( "result", _replyState->getShownResult() ) ) );
-        addRow( SW_LOCKEY( "HubShop", "Refresh" ), "refresh" );
+        addRow( SW_LOCKEY( "HubShop", "Refresh" ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, refresh ) );
         if ( isMarket() )
             populateMarketRows( *pEconomy );
         else
@@ -317,9 +308,9 @@ namespace sw
         {
             addRow( SW_LOCKEY( "HubShop", "MonthPaidUnknown" ) );
         }
-        addRow( SW_LOCKEY( "HubShop", "ClaimMail" ), "claimMail" );
+        addRow( SW_LOCKEY( "HubShop", "ClaimMail" ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, claimMail ) );
         if ( _bPreviewActive == SW_TRUE )
-            addRow( SW_LOCKEY( "HubShop", "StopTryOn" ), "endTryOn" );
+            addRow( SW_LOCKEY( "HubShop", "StopTryOn" ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, endTryOn ) );
 
         vector<string> categories;
         for ( const OfferDef& offer : _offers->getOffers() )
@@ -336,9 +327,9 @@ namespace sw
                     continue;
                 TextArgumentList arguments;
                 arguments.addText( "item", offer._id ).addInteger( "price", offer._prices[0]._amount ).addText( "currency", offer._prices[0]._assetID.getText() );
-                const bool bBuyArmed  = _armedVerb == hashed_string( "buy" ) && _armedOffer == offer._id;
-                const bool bGiftArmed = _armedVerb == hashed_string( "gift" ) && _armedOffer == offer._id;
-                addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), "buy", offer._id );
+                const bool bBuyArmed  = _armedVerb == hashed_string( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buy ) ) && _armedOffer == offer._id;
+                const bool bGiftArmed = _armedVerb == hashed_string( SW_FUNCTION_NAME_TEXT( HubCashShopComponent, gift ) ) && _armedOffer == offer._id;
+                addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buy ), offer._id );
                 const bool bUsesKnown = offer._limitPerAccount > 0 && monthPaid.has_value(); // 지갑을 받기 전에는 산 수를 모른다
                 if ( bUsesKnown )
                 {
@@ -347,9 +338,9 @@ namespace sw
                     addRow( SW_LOCKEYFORMAT( "HubShop", "LimitLeft", TextArgumentList().addInteger( "left", left ).addInteger( "limit", offer._limitPerAccount ) ) );
                 }
                 if ( offer._tryOnItem.empty() == false && findPreviewAppearance() != nullptr )
-                    addRow( SW_LOCKEYFORMAT( "HubShop", "TryOn", arguments ), "tryOn", offer._id );
+                    addRow( SW_LOCKEYFORMAT( "HubShop", "TryOn", arguments ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, tryOn ), offer._id );
                 if ( offer._bGiftable )
-                    addRow( bGiftArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmGift", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Gift", arguments ), "gift", offer._id );
+                    addRow( bGiftArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmGift", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Gift", arguments ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, gift ), offer._id );
             }
         }
 
@@ -358,19 +349,19 @@ namespace sw
         {
             if ( entry._purchaseKey.empty() )
                 continue;
-            addRow( SW_LOCKEYFORMAT( "HubShop", "Refund", TextArgumentList().addText( "item", entry._memo ) ), "refund", entry._purchaseKey );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "Refund", TextArgumentList().addText( "item", entry._memo ) ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, refund ), entry._purchaseKey );
         }
     }
 
     void HubCashShopComponent::populateMarketRows( const EconomyClient& economy )
     {
-        addRow( _bMineOnly == SW_TRUE ? SW_LOCKEY( "HubShop", "ShowAll" ) : SW_LOCKEY( "HubShop", "ShowMine" ), "toggleMine" );
+        addRow( _bMineOnly == SW_TRUE ? SW_LOCKEY( "HubShop", "ShowAll" ) : SW_LOCKEY( "HubShop", "ShowMine" ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, toggleMine ) );
         for ( const EconomyListingView& listing : economy.getListings() )
         {
             const bool       bMine = listing._bMine == SW_TRUE;
             TextArgumentList arguments;
             arguments.addText( "item", listing._assetID.getText() ).addInteger( "amount", listing._amount ).addInteger( "price", listing._price ).addText( "currency", listing._currencyID.getText() );
-            addRow( bMine ? SW_LOCKEYFORMAT( "HubShop", "TakeBack", arguments ) : SW_LOCKEYFORMAT( "HubShop", "BuyListing", arguments ), bMine ? "cancelListing" : "buyListing",
+            addRow( bMine ? SW_LOCKEYFORMAT( "HubShop", "TakeBack", arguments ) : SW_LOCKEYFORMAT( "HubShop", "BuyListing", arguments ), bMine ? SW_FUNCTION_NAME_TEXT( HubCashShopComponent, cancelListing ) : SW_FUNCTION_NAME_TEXT( HubCashShopComponent, buyListing ),
                     listing._listingID );
         }
         for ( const LedgerBalance& balance : economy.getBalances() )
@@ -378,7 +369,7 @@ namespace sw
             if ( balance._assetID.getType() != LedgerAssetType::Item || balance._amount <= 0 )
                 continue;
             const string assetID = string( balance._assetID.getText() );
-            addRow( SW_LOCKEYFORMAT( "HubShop", "Sell", TextArgumentList().addText( "item", assetID ).addInteger( "amount", balance._amount ) ), "sell", assetID );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "Sell", TextArgumentList().addText( "item", assetID ).addInteger( "amount", balance._amount ) ), SW_FUNCTION_NAME_TEXT( HubCashShopComponent, sell ), assetID );
         }
     }
 
@@ -386,14 +377,12 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _rows, row ) == false )
             return;
-        const PanelRow pressed = _rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
         // 값을 치르는 줄(구매 · 선물)은 두 번 눌러야 낸다. 이번 누름이 확인 대기를 새로 걸지 않았으면 푼다(다른 줄을 누르면 풀린다).
         const hashed_string armedVerb  = _armedVerb;
         const string        armedOffer = _armedOffer;
         _notification.clear();
         ++_pressCount;
-        if ( pressed._command.empty() == false )
-            (void)RowPanelScreen::runCommand( *this, pressed._command, pressed._id, pressed._argument ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
+        (void)RowPanelScreen::pressRow( *this, _rows, row ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
         if ( _armedVerb == armedVerb && _armedOffer == armedOffer )
         {
             _armedOffer.clear();
@@ -416,7 +405,7 @@ namespace sw
         if ( pEconomy == nullptr )
             return false;
         const string offerID = findShownID( argument );
-        if ( confirmArmed( "buy", offerID ) == false )
+        if ( confirmArmed( SW_CURRENT_FUNCTION_NAME, offerID ) == false )
             return true; // 한 번 더 누르면 낸다
         EconomyPurchaseRequest request;
         request._offerID = offerID;
@@ -452,7 +441,7 @@ namespace sw
             _notification = SW_LOCKEY( "HubShop", "NeedName" );
             return false;
         }
-        if ( confirmArmed( "gift", request._offerID ) == false )
+        if ( confirmArmed( SW_CURRENT_FUNCTION_NAME, request._offerID ) == false )
             return true; // 한 번 더 누르면 낸다
         HubCashShopComponentInternal::send<EconomyMethod::GiftPurchase>( *pEconomy, request, _replyState );
         return true;
@@ -525,7 +514,7 @@ namespace sw
     bool HubCashShopComponent::claimMail( const hashed_string& /*id*/, int32 /*argument*/ )
     {
         // 선물은 우편으로 온다. 받은 재화 · 물건은 서버의 잔액 알림이 지갑에 반영한다
-        OnlineSessionSubsystem* const pSession = HubCashShopComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         MailboxClient* const          pMailbox = pSession != nullptr ? pSession->find<MailboxClient>() : nullptr;
         if ( pMailbox == nullptr )
             return false;

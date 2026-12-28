@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/UI/Interface/WidgetVisibility.h"
@@ -70,9 +71,19 @@ namespace sw
 
     RowPanelScreen::~RowPanelScreen() = default;
 
+    bool RowPanelScreen::pressRow( Component& owner, const vector<PanelRow>& rows, int32 row )
+    {
+        if ( VectorUtil::isValidIndex( rows, row ) == false )
+            return false;
+        const PanelRow pressed = rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
+        return pressed._command.empty() == false && pressed._bEnabled && runCommand( owner, pressed._command, pressed._id, pressed._argument );
+    }
+
     optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& rows, const hashed_string& command, int32 nth )
     {
         int32 seen = 0;
+        if ( command.empty() )
+            return nullopt; // 빈 이름은 머리 줄과 같다
         for ( int32 row = 0; row < static_cast<int32>( rows.size() ); ++row )
         {
             if ( rows[static_cast<size_t>( row )]._command == command && seen++ == nth )

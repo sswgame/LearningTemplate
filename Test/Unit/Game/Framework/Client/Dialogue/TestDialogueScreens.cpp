@@ -19,6 +19,7 @@
 #include "Game/Framework/Client/Dialogue/DialogueChoicePanelComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
@@ -117,13 +118,12 @@ namespace
             return entry.releaseBytes();
         }
 
-        /** @brief 오브젝트 @p targetName 에게 간 추리 메뉴 명령(함수 이름 @p command · 인자 @p argument · 빈 id) 하나의 트랙 바이트입니다. */
+        /** @brief 오브젝트 @p targetName 에게 간 추리 메뉴 명령(함수 이름 @p command · 빈 id · 인자 @p argument) 하나의 트랙 바이트입니다. */
         static vector<uint8> makeCaseCommand( string_view targetName, string_view command, int32 argument )
         {
             BitWriter body;
-            body.writeBlob( reinterpret_cast<const uint8*>( command.data() ), static_cast<int32>( command.size() ) );
-            body.writeVarInt( argument );
-            body.writeBlob( nullptr, 0 );
+            if ( GameCommandCall::write( body, command, string_view{}, argument ) == false )
+                return {};
             const vector<uint8> bodyBytes = body.releaseBytes();
             BitWriter           entry;
             entry.writeBlob( reinterpret_cast<const uint8*>( targetName.data() ), static_cast<int32>( targetName.size() ) );
@@ -240,11 +240,11 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     live._manager.endPlay();
 }
 
-/** @brief [DialogueScreensTest] 기록된 메뉴 명령은 함수 이름으로 불리고, 줄 명령 꼴이 아닌 반사 함수(`pickRow`)의 이름은 알리고 건너뛴다(기록이 다른 함수를 부르지 못한다) */
+/** @brief [DialogueScreensTest] 기록된 메뉴 명령은 함수 이름으로 불리고, `FUNCTION( Command )` 가 아닌 반사 함수(`pickRow` — 결과 형식은 같다)의 이름은 알리고 건너뛴다(기록이 다른 함수를 부르지 못한다) */
 SW_TEST_CASE( DialogueScreensTest, RecordedCaseCommandCallsOnlyRowCommands )
 {
     using Internal = DialogueScreensTestInternal;
-    SW_EXPECT_LOG( "RowPanel.CommandUnknown" );
+    SW_EXPECT_LOG( "GameCommand.CallUnknown" );
     Internal::World<CaseViewComponent> replay;
     SW_REQUIRE_TRUE( replay.build() );
     SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );

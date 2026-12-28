@@ -59,11 +59,13 @@ namespace sw
     private:
         /** @brief 슬롯 하나를 읽고 완료를 기다립니다. 그동안 온 쓰기 완료는 `handleWriteCompletion` 으로 넘긴다. 저장소가 요청을 잃었거나 시한이 지나면 IOError 완료입니다. */
         [[nodiscard]] LocalStoreCompletion readSlot( string_view slot );
+        /** @brief 슬롯의 바이트를 읽고 없음(`Missing`) · 읽지 못함(`Invalid`, 직전 세대도 깨짐 · I/O · 시한) · 읽음을 가릅니다. 저장소의 답은 @p outStoreResult 에 담는다. */
+        [[nodiscard]] ReadResult readSlotBytes( string_view slot, vector<uint8>& outBytes, LocalStoreResult& outStoreResult );
         /**
-         * @brief 슬롯의 바이트를 읽습니다. 없으면 처음 실행이라 빈 바이트로 true 입니다.
-         * @details 있는데 읽지 못했으면(직전 세대도 깨짐) 알리고 false 다. 그 실행은 그 슬롯을 쓰지 않는다(쓰면 지난 기록을 빈 것으로 덮는다).
+         * @brief 업적 · 통계 슬롯을 `readSlotBytes` 로 읽고, 읽지 못했으면 알립니다.
+         * @details 그 실행은 그 슬롯을 쓰지 않는다(쓰면 지난 기록을 빈 것으로 덮는다).
          */
-        [[nodiscard]] bool readSlotBytes( const utf8* pSlot, vector<uint8>& outBytes );
+        [[nodiscard]] ReadResult readPlayerSlot( const utf8* pSlot, vector<uint8>& outBytes );
         /** @brief 업적 · 통계 슬롯을 읽어 칸에 넣습니다(틀 `SWPA` · `SWPS`). 읽지 못하거나 틀이 다르면 알리고 false 이고 칸은 그대로입니다. */
         [[nodiscard]] bool loadAchievements();
         [[nodiscard]] bool loadStats();

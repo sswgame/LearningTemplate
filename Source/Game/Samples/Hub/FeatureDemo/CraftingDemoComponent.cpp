@@ -89,7 +89,7 @@ namespace sw
     optional<CraftResult> CraftingDemoComponent::enqueue( const hashed_string& recipeID, int32 count )
     {
         if ( _pCommandBag == nullptr )
-            return submitCommand( "enqueue", recipeID.view(), count );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, recipeID.view(), count );
         const CraftResult enqueued = requireCrafter().enqueue( recipeID, *_pCommandBag, _station, _level, count );
         _lastResult                = hashed_string( getEnumName( enqueued ) );
         return enqueued;
@@ -98,7 +98,7 @@ namespace sw
     optional<CraftResult> CraftingDemoComponent::cancel( int32 index )
     {
         if ( _pCommandBag == nullptr )
-            return submitCommand( "cancel", index );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, index );
         if ( index < 0 || requireCrafter().cancel( static_cast<size_t>( index ), *_pCommandBag ) == false )
             return nullopt;
         return CraftResult::Ok;

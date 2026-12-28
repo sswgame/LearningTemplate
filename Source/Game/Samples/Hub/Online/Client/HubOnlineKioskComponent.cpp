@@ -46,24 +46,11 @@ namespace sw
                 return role == GuildRole::Master ? SW_LOCKEYREF( "HubKiosk", "RoleMaster" ) : ( role == GuildRole::Officer ? SW_LOCKEYREF( "HubKiosk", "RoleOfficer" ) : SW_LOCKEYREF( "HubKiosk", "RoleMember" ) );
             }
 
-            static bool isLoggedIn( const OnlineSessionSubsystem* pSession )
-            {
-                const AccountClient* const pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
-                return pAccount != nullptr && pAccount->isLoggedIn();
-            }
-
-            /** @brief 로그인한 온라인 세션입니다. 없으면 nullptr 입니다. */
-            static OnlineSessionSubsystem* findSignedSession()
-            {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                return isLoggedIn( pSession ) ? pSession : nullptr;
-            }
-
             /** @brief 로그인한 세션으로 길드 요청 @p TMethod 를 냅니다. 세션이나 온라인 흐름이 없으면 false 입니다(결과는 서버 답이 알린다). */
             template <typename TMethod>
             static bool sendGuild( const typename TMethod::Request& request )
             {
-                OnlineSessionSubsystem* const pSession = findSignedSession();
+                OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
                 HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
                 if ( pFlow == nullptr )
                     return false;
@@ -144,7 +131,7 @@ namespace sw
 
     void HubOnlineKioskComponent::requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const
     {
-        if ( HubOnlineKioskComponentInternal::isLoggedIn( &session ) == false )
+        if ( AccountClient::findSignedSession() == nullptr )
             return;
         if ( isPost() )
             flow.requestMailList( session );
@@ -201,7 +188,7 @@ namespace sw
             revision += pEconomy->getRevision();
         if ( const ServerDirectoryClient* const pDirectory = pSession != nullptr ? pSession->find<ServerDirectoryClient>() : nullptr )
             revision += pDirectory->getChannelRevision();
-        return revision + ( HubOnlineKioskComponentInternal::isLoggedIn( pSession ) ? 1 : 0 );
+        return revision + ( AccountClient::findSignedSession() != nullptr ? 1 : 0 );
     }
 
     void HubOnlineKioskComponent::handleUsed( const GameObject& /*user*/ )
@@ -212,7 +199,7 @@ namespace sw
 
     void HubOnlineKioskComponent::addRow( string label, const utf8* pCommand, int32 argument )
     {
-        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
+        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, PanelRow::makeCommand( pCommand ), argument } );
     }
 
     uint64 HubOnlineKioskComponent::findShownID( int32 argument ) const
@@ -232,9 +219,9 @@ namespace sw
         _shownRecipients.clear();
         _shownIDs.clear();
         _shownNames.clear();
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
-        if ( HubOnlineKioskComponentInternal::isLoggedIn( pSession ) == false || pFlow == nullptr )
+        if ( pSession == nullptr || pFlow == nullptr )
             addRow( SW_LOCKEYREF( "HubShop", "NotLoggedIn" ), nullptr, 0 );
         else if ( isPost() )
             populatePostRows( *pSession );
@@ -257,17 +244,17 @@ namespace sw
     void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
     {
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 길드 · 계정 · 자산 이름은 서버가 준 글 그대로다.
-        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshGuild" ), "refresh", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshGuild" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
         if ( model.getGuildID() == 0 )
         {
-            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "CreateGuild" ).addText( "name", _guildName.c_str() ).str(), "guildCreate", 0 );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "CreateGuild" ).addText( "name", _guildName.c_str() ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildCreate ), 0 );
             for ( const GuildListEntry& entry : model.getBrowse()._invites )
             {
-                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "JoinInvited" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildAccept", entry._guildID );
+                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "JoinInvited" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildAccept ), entry._guildID );
             }
             for ( const GuildListEntry& entry : model.getBrowse()._openList )
             {
-                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Apply" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildApply", entry._guildID );
+                addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Apply" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildApply ), entry._guildID );
             }
             return;
         }
@@ -287,11 +274,11 @@ namespace sw
         if ( guild._announcement.empty() == false )
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Announcement" ).addText( "text", guild._announcement ).str(), nullptr, 0 );
         if ( activity._bMayAnnounce == SW_TRUE )
-            addRow( SW_LOCKEYREF( "HubKiosk", "SetAnnouncement" ), "guildAnnounce", 0 );
+            addRow( SW_LOCKEYREF( "HubKiosk", "SetAnnouncement" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildAnnounce ), 0 );
         if ( bRecruit )
-            addRow( SW_LOCKEYREF( "HubKiosk", "Invite" ), "guildInvite", 0 );
-        addRow( SW_LOCKEYREF( "HubKiosk", "CheckIn" ), "guildCheckIn", 0 );
-        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Donate" ).addInteger( "amount", _amount ).str(), "guildDonate", 0 );
+            addRow( SW_LOCKEYREF( "HubKiosk", "Invite" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildInvite ), 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "CheckIn" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildCheckIn ), 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Donate" ).addInteger( "amount", _amount ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildDonate ), 0 );
 
         for ( const GuildQuestView& quest : activity._quests )
         {
@@ -303,7 +290,7 @@ namespace sw
             parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Buff" ).addText( "id", buff._id.c_str() ).addInteger( "percent", buff._percent ).addInteger( "cost", buff._cost ).addInteger( "level", buff._minLevel ).str() );
             if ( buff._activeUntil.count() != 0 )
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "BuffActive" ) );
-            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "guildBuff", 0, buff._id );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildBuff ), 0, buff._id );
         }
         for ( const GuildBaseView& base : activity._bases )
         {
@@ -326,7 +313,7 @@ namespace sw
             }
             if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "BaseWarEnded" ) );
-            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "guildBase", 0, base._id );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildBase ), 0, base._id );
         }
 
         for ( const GuildMember& member : guild._members )
@@ -339,28 +326,28 @@ namespace sw
             {
                 const bool       bMember = member._role == GuildRole::Member;
                 LocalizedMessage label   = bMember ? SW_LOCALIZED_MESSAGE( "HubKiosk", "Promote" ) : SW_LOCALIZED_MESSAGE( "HubKiosk", "Demote" );
-                addTargetRow( label.addInteger( "account", account ).str(), bMember ? "guildPromote" : "guildDemote", member._accountID );
+                addTargetRow( label.addInteger( "account", account ).str(), bMember ? SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildPromote ) : SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildDemote ), member._accountID );
             }
-            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Remove" ).addInteger( "account", account ).str(), "guildKick", member._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Remove" ).addInteger( "account", account ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildKick ), member._accountID );
         }
         for ( const GuildApplication& application : model.getApplications() )
         {
             const int64 account = static_cast<int64>( application._accountID );
-            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Approve" ).addInteger( "account", account ).str(), "guildApprove", application._accountID );
-            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Reject" ).addInteger( "account", account ).str(), "guildReject", application._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Approve" ).addInteger( "account", account ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildApprove ), application._accountID );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Reject" ).addInteger( "account", account ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildReject ), application._accountID );
         }
         if ( bRecruit )
-            addRow( guild._bOpenToApply == SW_TRUE ? SW_LOCKEYREF( "HubKiosk", "CloseApplications" ) : SW_LOCKEYREF( "HubKiosk", "OpenApplications" ), "guildOpen", guild._bOpenToApply == SW_TRUE ? 0 : 1 );
+            addRow( guild._bOpenToApply == SW_TRUE ? SW_LOCKEYREF( "HubKiosk", "CloseApplications" ) : SW_LOCKEYREF( "HubKiosk", "OpenApplications" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildOpen ), guild._bOpenToApply == SW_TRUE ? 0 : 1 );
 
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
         for ( const GuildStorageItem& item : model.getStorage() )
         {
             const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "StorageTake" ).addInteger( "amount", _amount ).addText( "asset", item._assetID.getText() ).addInteger( "held", item._amount ).str();
-            addTargetRow( label, "guildWithdraw", item._depositorID, item._assetID.getText() );
+            addTargetRow( label, SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildWithdraw ), item._depositorID, item._assetID.getText() );
         }
-        addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", currency ).str(), "guildDeposit", 0, currency );
+        addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", currency ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildDeposit ), 0, currency );
         if ( _shareAsset.empty() == false )
-            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", _shareAsset.c_str() ).str(), "guildDeposit", 0, _shareAsset );
+            addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StoragePut" ).addInteger( "amount", _amount ).addText( "asset", _shareAsset.c_str() ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildDeposit ), 0, _shareAsset );
         // 꺼내기 허용: 내 몫(맡긴 사람별 — 이전 불가 자산)마다 다른 멤버에게 준다. 준 것은 남은 한도와 함께 거둘 수 있다
         for ( const GuildStorageItem& item : model.getStorage() )
         {
@@ -371,15 +358,15 @@ namespace sw
                 if ( member._accountID == model.getAccountID() )
                     continue;
                 const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Grant" ).addInteger( "account", static_cast<int64>( member._accountID ) ).addInteger( "limit", _grantLimit ).addText( "asset", item._assetID.getText() ).str();
-                addTargetRow( label, "guildGrant", member._accountID, item._assetID.getText() );
+                addTargetRow( label, SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildGrant ), member._accountID, item._assetID.getText() );
             }
         }
         for ( const GuildStorageGrant& grant : model.getGrants() )
         {
             const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Revoke" ).addInteger( "account", static_cast<int64>( grant._otherID ) ).addText( "asset", grant._assetID.getText() ).addInteger( "remaining", grant._remaining ).str();
-            addTargetRow( label, "guildRevoke", grant._otherID, grant._assetID.getText() );
+            addTargetRow( label, SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildRevoke ), grant._otherID, grant._assetID.getText() );
         }
-        addRow( SW_LOCKEYREF( "HubKiosk", "LeaveGuild" ), "guildLeave", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "LeaveGuild" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildLeave ), 0 );
     }
 
     bool HubOnlineKioskComponent::guildCreate( const hashed_string& /*id*/, int32 /*argument*/ )
@@ -486,7 +473,7 @@ namespace sw
 
     void HubOnlineKioskComponent::populatePostRows( OnlineSessionSubsystem& session )
     {
-        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshMail" ), "refresh", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshMail" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
         const MailboxClient* const pMailbox = session.find<MailboxClient>();
         if ( pMailbox == nullptr )
             return;
@@ -506,8 +493,8 @@ namespace sw
             }
             if ( mail._feeDue._amount > 0 )
                 parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ParcelFee" ).addInteger( "fee", mail._feeDue._amount ).str() );
-            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "claimParcel", parcel );
-            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "ReturnParcel" ).addText( "sender", mail._senderName.c_str() ).str(), "returnParcel", parcel );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, claimParcel ), parcel );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "ReturnParcel" ).addText( "sender", mail._senderName.c_str() ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, returnParcel ), parcel );
         }
         // 받는 이: 주소록(데이터) · 우편을 보낸 사람. 친구 목록의 접속 상태에는 표시 이름이 없다
         _shownRecipients = _recipients;
@@ -519,14 +506,14 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( _shownRecipients.size() ); ++index )
         {
             const string& name = _shownRecipients[static_cast<size_t>( index )];
-            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Send" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "send", index );
-            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "SendCod" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "sendCashOnDelivery", index );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Send" ).addInteger( "amount", _amount ).addText( "name", name ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, send ), index );
+            addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "SendCod" ).addInteger( "amount", _amount ).addText( "name", name ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, sendCashOnDelivery ), index );
         }
     }
 
     void HubOnlineKioskComponent::populateChannelRows( OnlineSessionSubsystem& session )
     {
-        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshChannels" ), "refresh", 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshChannels" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
         const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
         if ( pDirectory == nullptr )
             return;
@@ -548,7 +535,7 @@ namespace sw
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelClosed" ) );
             if ( entry._number == current )
                 parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
-            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), entry.canEnterFrom( current ) ? SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, channelMove ) : nullptr, static_cast<int32>( entry._number ) );
         }
     }
 
@@ -559,24 +546,20 @@ namespace sw
             return;
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
         addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashStatus" ).addInteger( "wallet", pEconomy->getBalance( currency ) ).addInteger( "stash", pEconomy->getStashAmount( currency ) ).addInteger( "slots", pEconomy->getStashSlotCount() ).str(), nullptr, 0 );
-        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashPut" ).addInteger( "amount", _amount ).str(), "stashAdd", 0 );
-        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashTake" ).addInteger( "amount", _amount ).str(), "stashTake", 0 );
-        addRow( SW_LOCKEYREF( "HubKiosk", "StashExpand" ), "stashExpand", 0 );
-        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshStash" ), "refresh", 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashPut" ).addInteger( "amount", _amount ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, stashAdd ), 0 );
+        addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "StashTake" ).addInteger( "amount", _amount ).str(), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, stashTake ), 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "StashExpand" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, stashExpand ), 0 );
+        addRow( SW_LOCKEYREF( "HubKiosk", "RefreshStash" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
     }
 
     void HubOnlineKioskComponent::handleRow( int32 row )
     {
-        if ( VectorUtil::isValidIndex( _rows, row ) == false )
-            return;
-        const PanelRow pressed = _rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
-        if ( pressed._command.empty() == false )
-            (void)RowPanelScreen::runCommand( *this, pressed._command, pressed._id, pressed._argument ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
+        (void)RowPanelScreen::pressRow( *this, _rows, row ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
     }
 
     bool HubOnlineKioskComponent::refresh( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr )
             return false;
@@ -586,7 +569,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::channelMove( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         if ( pSession == nullptr || argument < 0 )
             return false;
         ChannelRequest request;
@@ -597,7 +580,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::claimParcel( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
@@ -607,7 +590,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::returnParcel( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
@@ -617,7 +600,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::send( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
@@ -627,7 +610,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::sendCashOnDelivery( const hashed_string& /*id*/, int32 argument )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
@@ -637,7 +620,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr )
             return false;
@@ -647,7 +630,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr )
             return false;
@@ -657,7 +640,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::stashExpand( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
+        OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr )
             return false;

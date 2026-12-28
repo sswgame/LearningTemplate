@@ -580,7 +580,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::moveItem( int32 fromSlot, int32 toSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "moveItem", fromSlot, toSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot, toSlot );
         return InventoryCommand::moveItem( *_bag, fromSlot, toSlot );
     }
 
@@ -592,7 +592,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::splitItem( int32 fromSlot, int32 count )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "splitItem", fromSlot, count );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot, count );
         return InventoryCommand::splitItem( *_bag, fromSlot, count );
     }
 
@@ -604,7 +604,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::dropItem( int32 fromSlot, int32 count )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "dropItem", fromSlot, count );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot, count );
         vector<InventorySlot>        droppedList;
         const InventoryCommandResult result = InventoryCommand::dropItem( *_bag, fromSlot, count, droppedList );
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
@@ -631,7 +631,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::equipItem( int32 fromSlot, string_view equipSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "equipItem", fromSlot, equipSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot, equipSlot );
         const hashed_string          slot    = toCommandName( equipSlot );
         const InventoryCommandResult checked = InventoryCommand::evaluateEquipItem( *_bag, *_equipment, fromSlot, slot );
         if ( checked != InventoryCommandResult::Ok )
@@ -651,7 +651,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::unequipItem( string_view equipSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "unequipItem", equipSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot );
         return InventoryCommand::unequipItem( *_bag, *_equipment, toCommandName( equipSlot ) );
     }
 
@@ -663,7 +663,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::useItem( int32 fromSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "useItem", fromSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot );
         const InventoryCommandResult checked = InventoryCommand::evaluateUseItem( *_bag, fromSlot );
         if ( checked != InventoryCommandResult::Ok )
             return checked;
@@ -696,7 +696,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::sortItems()
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "sortItems" );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME );
         _bag->sortSlots();
         return InventoryCommandResult::Ok;
     }
@@ -704,14 +704,14 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::giveItem( string_view itemID, int32 count )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "giveItem", itemID, count );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, itemID, count );
         return InventoryCommand::giveItem( *_bag, toCommandName( itemID ), count );
     }
 
     optional<InventoryCommandResult> CharacterEquipmentComponent::dyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue, float32 alpha )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "dyeItem", equipSlot, parameter, option, red, green, blue, alpha );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, parameter, option, red, green, blue, alpha );
         const hashed_string        slot  = toCommandName( equipSlot );
         const InventorySlot* const pWorn = _equipment->findEquipped( slot );
         if ( pWorn == nullptr || pWorn->isEmpty() )
@@ -737,7 +737,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::pickUpItem( string_view pickupName )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "pickUpItem", pickupName );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, pickupName );
         GameObjectManager* const pManager = getOwner().getMutableManager();
         GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( toCommandName( pickupName ) ) : nullptr;
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
@@ -749,7 +749,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "socketItem", equipSlot, targetSlot, gemSlot, socket );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot, gemSlot, socket );
         return ItemWorkshop::socket( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, gemSlot, socket );
     }
 
@@ -761,7 +761,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "unsocketItem", equipSlot, targetSlot, socket );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot, socket );
         return ItemWorkshop::unsocket( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, socket );
     }
 
@@ -773,7 +773,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::enhanceItem( string_view equipSlot, int32 targetSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "enhanceItem", equipSlot, targetSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot );
         const hashed_string          slot    = toCommandName( equipSlot );
         const InventoryCommandResult checked = ItemWorkshop::evaluateEnhance( *_bag, *_equipment, slot, targetSlot );
         if ( checked != InventoryCommandResult::Ok )
@@ -792,7 +792,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::disassembleItem( int32 fromSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "disassembleItem", fromSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, fromSlot );
         return ItemWorkshop::disassemble( *_bag, fromSlot );
     }
 
@@ -804,7 +804,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::evolveItem( string_view equipSlot, int32 targetSlot, string_view formID )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "evolveItem", equipSlot, targetSlot, formID );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot, formID );
         return ItemWorkshop::evolve( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, toCommandName( formID ) );
     }
 
@@ -816,7 +816,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::devolveItem( string_view equipSlot, int32 targetSlot )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "devolveItem", equipSlot, targetSlot );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot );
         return ItemWorkshop::devolve( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot );
     }
 
@@ -828,7 +828,7 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::rerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount )
     {
         if ( _bApplyingCommand == SW_FALSE )
-            return submitCommand( "rerollItem", equipSlot, targetSlot, lockedCount );
+            return submitCommand( SW_CURRENT_FUNCTION_NAME, equipSlot, targetSlot, lockedCount );
         const hashed_string          slot    = toCommandName( equipSlot );
         const InventoryCommandResult checked = ItemWorkshop::evaluateReroll( *_bag, *_equipment, slot, targetSlot, lockedCount );
         if ( checked != InventoryCommandResult::Ok )

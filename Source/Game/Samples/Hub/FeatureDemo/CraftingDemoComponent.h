@@ -44,10 +44,10 @@ namespace sw
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         // 아래 둘이 대기열 명령 함수다. 처음 불리면 제 이름과 인자를 명령 입구에 넣고, 입구를 지난 뒤(라이브 · 재생) 같은 함수가 다시 불려 대기열을 바꾼다. 명령을 더하면 함수 하나를 더한다.
         /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없거나 입구가 거절하면(재생 중) 비어 있습니다. */
-        FUNCTION()
+        FUNCTION( Command )
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
         /** @brief 대기열 @p index 를 빼고 재료를 돌려받습니다. 돌려줄 자리가 없거나 없는 자리이거나 입구가 거절하면 비어 있습니다. */
-        [[nodiscard]] FUNCTION()
+        [[nodiscard]] FUNCTION( Command )
         optional<CraftResult> cancel( int32 index );
         /** @brief 레시피를 배웁니다. 시작한 뒤에만 부른다(시작 전이면 멈춘다 — `requireCrafter`). */
         void learn( const hashed_string& recipeID ) { requireCrafter().learnRecipe( recipeID ); }

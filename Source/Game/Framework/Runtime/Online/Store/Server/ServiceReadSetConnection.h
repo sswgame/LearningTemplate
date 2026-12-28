@@ -36,6 +36,8 @@ namespace sw
         explicit ServiceReadSetConnection( IServiceStoreConnection& inner, ServiceStoreCommitStats* pStats = nullptr );
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
+        /** @brief 기억한 읽기(키 · 범위)를 비우고 안쪽 연결도 비웁니다. */
+        void discardReadSet() override;
 
     protected:
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;

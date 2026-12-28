@@ -3,10 +3,11 @@
  * @brief 명령 함수 호출 하나(함수 이름 + 인자)를 명령 트랙 바이트로 적고, 그 바이트로 받는 쪽의 반사 함수를 다시 부릅니다.
  * @details 게임 상태 명령 하나는 받는 컴포넌트의 반사 함수 하나다(`FUNCTION`). 종류 번호 · `switch` 가 없어 명령을 더할 때 고치는 곳은 그 함수 하나이고,
  *          이름을 실으므로 명령을 끼워 넣어도 옛 기록이 다른 명령을 돌지 않는다(언리얼 데모 녹화가 RPC 를 함수 이름으로 싣는 자리).
- *          - 명령 함수의 꼴: 받는 쪽이 정한 결과 형식 하나를 돌려주고(`optional<결과>` 도 같다), 인자는 `int32` · `float32` · 글(`string_view` · `string` · `hashed_string`)이다.
- *            결과 형식이 다른 반사 함수(감시 값 · 검증 짝 · 개발 함수)는 기록의 이름으로 부르지 못한다 — 리플레이 파일은 바깥 입력이다.
+ *          - 명령 함수의 꼴: `FUNCTION( Command )` 를 적고, 받는 쪽이 정한 결과 형식 하나를 돌려주며(`optional<결과>` 도 같다), 인자는 `int32` · `float32` · 글(`string_view` · `string` · `hashed_string`)이다.
+ *            표지가 없는 반사 함수는 결과 형식 · 인자가 같아도 기록의 이름으로 부르지 못한다 — 리플레이 파일은 바깥 입력이고, 허용 목록은 꼴이 아니라 표지다.
  *          - 명령 함수는 두 번 들어온다. 처음에는 제 이름과 인자를 적어 명령 입구(`ControlSystem::acceptCommand`)에 넣고, 입구를 지난 뒤(라이브 · 재생)
  *            `invoke` 가 같은 함수를 다시 부를 때 규칙을 적용한다. 라이브도 적은 바이트를 되읽어 부르므로 기록과 재생이 같은 길이다.
+ *            제 이름은 `SW_CURRENT_FUNCTION_NAME` 로 넘긴다 — 글로 다시 적으면 함수 이름을 바꿔도 컴파일되고 그 명령이 늘 빈 답이 된다.
  *          - 클라이언트가 원격으로 부를 수 있는 명령은 `FUNCTION( Server, Reliable, Validate )` 를 더 적는다(`RemoteCallServer` — 그때 글 인자는 `string_view` · `string` 이다).
  */
 #pragma once
@@ -44,7 +45,7 @@ namespace sw
         }
 
         /**
-         * @brief `write` 의 바이트를 읽어 @p type 의 명령 함수를 @p pInstance 에 부릅니다. 결과 형식이 @p TResult 인 반사 함수만 명령 함수입니다.
+         * @brief `write` 의 바이트를 읽어 @p type 의 명령 함수를 @p pInstance 에 부릅니다. `FUNCTION( Command )` 이고 결과 형식이 @p TResult 인 함수만 명령 함수입니다.
          * @return 바이트가 깨졌거나, 그 이름의 명령 함수가 없거나, 인자가 맞지 않으면 오류를 남기고 비어 있습니다(함수를 부르지 않는다). 함수가 빈 값을 돌려줘도 비어 있습니다.
          */
         template <typename TResult>
@@ -64,7 +65,8 @@ namespace sw
         [[nodiscard]] static bool writeArgument( BitWriter& writer, int32 number );
         [[nodiscard]] static bool writeArgument( BitWriter& writer, float32 number );
         [[nodiscard]] static bool writeArgument( BitWriter& writer, string_view text ) { return writeText( writer, text ); }
-        /** @brief `invoke` 의 몸통입니다. 결과 형식의 정규 이름이 @p resultTypeName 인 함수만 부릅니다. */
+        [[nodiscard]] static bool writeArgument( BitWriter& writer, const hashed_string& text ) { return writeText( writer, text.view() ); }
+        /** @brief `invoke` 의 몸통입니다. 결과 형식의 정규 이름이 @p resultTypeName 인 명령 함수만 부릅니다. */
         [[nodiscard]] static bool invokeFunction( BitReader& reader, const TypeInfo& type, void* pInstance, const hashed_string& resultTypeName, ReflectedValue& outResult );
     };
 } // namespace sw

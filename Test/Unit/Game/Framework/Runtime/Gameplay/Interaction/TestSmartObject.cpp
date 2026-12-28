@@ -312,6 +312,13 @@ SW_TEST_CASE( SmartObjectTest, ReservationOutlivesAnUnloadedObject )
     restored.restoreState( savedList );
     SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() ); // 내려간 오브젝트의 예약을 버리지 않는다
 
+    // 자리를 적지 않은 저장은 버린다 — 기본값(원점)으로 답하면 NPC 가 원점으로 간다.
+    vector<ScheduleReservationSaveState> noPositionList = savedList;
+    noPositionList[0]._position.reset();
+    SmartObjectScheduleSlotProvider withoutPosition{ scene };
+    withoutPosition.restoreState( noPositionList );
+    SW_EXPECT_EQUAL( size_t{ 0 }, withoutPosition.getReservationCount() );
+
     // 셀이 다시 오른다 — 같은 파일 id 의 새 오브젝트(새 런타임 id)다.
     SmartObjectComponent* pReloaded = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
     scene.rebindRestoredFileIDs( {

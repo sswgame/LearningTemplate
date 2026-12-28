@@ -266,6 +266,7 @@ namespace sw
         static constexpr uint8 kConstructor = 1u << 2; ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
         static constexpr uint8 kStatic      = 1u << 3; ///< C++ static 멤버 함수(`TypeDescFlag::kStatic` 의 함수 라이브러리 타입과 다르다)
         static constexpr uint8 kConst       = 1u << 4; ///< const 멤버 함수
+        static constexpr uint8 kCommand     = 1u << 5; ///< `FUNCTION( Command )` — 명령 트랙의 바이트(리플레이 — 바깥 입력)가 이름으로 부를 수 있다(`GameCommandCall`)
     };
 
     /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.

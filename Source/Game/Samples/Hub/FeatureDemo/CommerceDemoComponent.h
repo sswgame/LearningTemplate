@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -16,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -38,38 +40,9 @@ namespace sw
     /** @brief 창구 화면의 한 줄입니다. */
     struct CommerceKioskRow
     {
-        string _label{};
-        bool   _bEnabled{ false };
-    };
-
-    /**
-     * @brief 시연 명령 하나입니다 — 부를 명령 함수(`CommerceDemoComponent` 의 `FUNCTION`)의 이름과 그 인자이고, 리플레이 바이트도 이 꼴입니다.
-     * @details 인자는 함수의 선언 차례로 채운다: 이름 인자(`hashed_string`, 하나까지)는 `_name`, 정수 인자(`int32`, `kMaxNumbers` 개까지)는 `_numbers` 의 앞에서부터다.
-     *          번호가 아니라 함수 이름을 실어, 명령을 더하거나 끼워 넣어도 옛 기록이 다른 명령을 돌지 않는다.
-     */
-    struct CommerceCommand
-    {
-        static constexpr int32 kMaxNumbers = 3;
-
-        hashed_string _function{};
-        hashed_string _name{};
-        int32         _numbers[kMaxNumbers]{};
-
-        /** @brief 함수 @p pFunction 을 @p args 로 부르는 명령입니다. 인자가 꼴(이름 하나 · 정수 셋)을 넘으면 컴파일되지 않습니다. */
-        template <typename... TArgs>
-        static CommerceCommand make( const utf8* pFunction, const TArgs&... args )
-        {
-            static_assert( ( 0 + ... + ( std::is_same_v<TArgs, hashed_string> ? 1 : 0 ) ) <= 1, "a commerce command carries one name argument" );
-            static_assert( ( 0 + ... + ( std::is_same_v<TArgs, hashed_string> ? 0 : 1 ) ) <= kMaxNumbers, "a commerce command carries up to kMaxNumbers integer arguments" );
-            CommerceCommand command{};
-            command._function                  = hashed_string( pFunction );
-            [[maybe_unused]] int32 numberCount = 0; // 인자 없는 명령은 쓰지 않는다
-            ( command.add( args, numberCount ), ... );
-            return command;
-        }
-
-        void add( const hashed_string& name, int32& /*ioNumberCount*/ ) { _name = name; }
-        void add( int32 number, int32& ioNumberCount ) { _numbers[ioNumberCount++] = number; }
+        string    _label{};
+        bool      _bEnabled{ false };
+        BitWriter _command{}; ///< 누르면 낼 명령 호출 바이트(`GameCommandCall`). 누를 수 없는 줄은 비었다
     };
 
     /**
@@ -90,76 +63,76 @@ namespace sw
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
 
         // 아래는 시연 명령이다. 명령 하나는 함수 하나다 — 처음 불리면 제 이름과 인자를 명령 입구에 넣고(`submit`), 입구를 지난 뒤(라이브 · 재생) 같은 함수가
-        // 다시 불려 규칙을 적용한다(`isApplying`). 명령을 더하면 여기 함수 하나이고, 창구 줄 · 리플레이는 함수 이름을 싣는다(`CommerceCommand`).
-        // 인자는 `hashed_string` 하나와 `int32` 셋까지다. 입구가 받았으면 true 이고, 규칙의 결과는 `Commerce.LastResult` 로 본다.
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        // 다시 불려 규칙을 적용한다(`isApplying`). 명령을 더하면 `FUNCTION( Command )` 함수 하나이고, 창구 줄 · 리플레이는 함수 이름을 싣는다(`GameCommandCall`).
+        // 인자는 `hashed_string` 과 `int32` 다. 입구가 받았으면 true 이고, 규칙의 결과는 `Commerce.LastResult` 로 본다.
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool pick( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool returnItem( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool checkout();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool deposit( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool withdraw( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool borrow( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool repay( int32 amount );
         /** @brief 예금을 상대 계좌로 보냅니다(송금). */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool transfer( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool buyTab();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool storeItem( int32 bagSlot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool takeItem( int32 tab, int32 slot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool sendParcel( const hashed_string& destination, int32 bagSlot, int32 count );
         /** @brief 요금을 받는 쪽이 내는 소포(착불)를 부칩니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool claimParcel( const hashed_string& place, int32 parcelID );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool acceptJob();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool damageCargo( int32 percent );
         /** @brief 출발지의 화물을 운반자 오브젝트 @p carrierName(`DeliveryCarrierComponent`)에 싣습니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool loadCargo( const hashed_string& carrierName );
         /** @brief 화물을 실은 운반자를 움직입니다(`DeliveryMovement`: 0 멈춤 · 1 걷기 · 2 달리기). */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool moveCargo( int32 movement );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool completeJob( const hashed_string& place );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool listStall( int32 bagSlot, int32 count, int32 price );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool collectStall();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool reclaimStall();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool advanceDay();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice );
         /** @brief @p bidder 가 "Player" 면 시연 지갑, 아니면 손님(NPC) 지갑으로 입찰합니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool auctionBid( const hashed_string& bidder, int32 listingID, int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool auctionCancel( int32 listingID );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool auctionClaim();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool guildJoin();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool guildTurnIn();
         /** @brief 확률 상자 하나를 게임 안 돈으로 삽니다. 하루 구매 제한이 있습니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool openBox();
         /** @brief 점원에게 말을 겁니다. 캐릭터의 평판에서 점원 호감이 올라(하루 상한은 호감 데이터) 단계 할인이 열립니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Command, Category = "Demo", Exec )
         bool talk();
 
         FUNCTION( Watch = "Commerce.BoxOdds", Tooltip = "Disclosed drop chance of the item key from the box, in percent" )
@@ -234,16 +207,17 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 명령 함수의 첫머리가 제 이름과 인자로 부릅니다 — 명령을 입구에 넣고, 입구가 받으면 그 함수가 적용 중으로 다시 불립니다. */
+        /** @brief 명령 함수의 첫머리가 제 이름(`SW_CURRENT_FUNCTION_NAME`)과 인자로 부릅니다 — 명령을 입구에 넣고, 입구가 받으면 그 함수가 적용 중으로 다시 불립니다. */
         template <typename... TArgs>
         [[nodiscard]] bool submit( const utf8* pFunction, const TArgs&... args )
         {
-            return submitCommand( CommerceCommand::make( pFunction, args... ) );
+            BitWriter bytes;
+            return GameCommandCall::write( bytes, pFunction, args... ) && submitCommand( bytes );
         }
-        /** @brief 명령을 바이트로 적어 입구에 넣습니다. 시작 전이거나 입구가 거절하면(재생 중) false 입니다. */
-        [[nodiscard]] bool submitCommand( const CommerceCommand& command );
-        /** @brief 입구를 지난 명령의 함수를 적용 중으로 부릅니다(라이브와 재생이 함께 쓴다). 명령 함수의 꼴이 아닌 이름은 오류를 남기고 부르지 않습니다. */
-        void run( const CommerceCommand& command, const AcceptedGameCommand& accepted );
+        /** @brief 적은 명령 바이트를 입구에 넣습니다. 시작 전이거나 입구가 거절하면(재생 중) false 입니다. */
+        [[nodiscard]] bool submitCommand( const BitWriter& command );
+        /** @brief 입구를 지난 명령 바이트의 함수를 적용 중으로 부릅니다(라이브와 재생이 함께 쓴다). 명령이 아닌 이름 · 깨진 바이트는 `GameCommandCall` 이 알리고 부르지 않습니다. */
+        void run( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 입구를 지난 명령을 적용하는 중이면 true 입니다(명령 함수가 넣기와 적용을 가른다). */
         bool isApplying() const { return _bApplying == SW_TRUE; }
         /** @brief 적용 중인 명령이 쓸 캐릭터 가방입니다. 없으면 `NoCharacter` 를 남기고 nullptr 입니다. */
@@ -261,12 +235,13 @@ namespace sw
         /** @brief 길드 등급의 할인율을 가게 가격 배율에 겁니다. */
         void applyGuildDiscount();
         void addHeaderRow( string label );
-        /** @brief 누르면 명령 함수 @p pFunction 을 @p args 로 부르는 줄입니다. */
+        /** @brief 누르면 명령 함수 @p pFunction 을 @p args 로 부르는 줄입니다. 바이트를 적지 못한 줄(글이 상한을 넘는다)은 누를 수 없습니다. */
         template <typename... TArgs>
         void addCommandRow( string label, const utf8* pFunction, const TArgs&... args )
         {
-            _counterRows.push_back( CommerceKioskRow{ std::move( label ), true } );
-            _counterCommands.push_back( CommerceCommand::make( pFunction, args... ) );
+            CommerceKioskRow row{ std::move( label ) };
+            row._bEnabled = GameCommandCall::write( row._command, pFunction, args... );
+            _counterRows.push_back( std::move( row ) );
         }
         /** @brief 진열대 · 종이가방 · 화물 메시의 보임을 재고 · 의뢰에 맞춥니다. */
         void refreshShelves();
@@ -422,8 +397,6 @@ namespace sw
         hashed_string _lastResult;
         PROPERTY( Transient )
         vector<CommerceKioskRow> _counterRows; ///< 마지막에 만든 창구 줄
-        PROPERTY( Transient )
-        vector<CommerceCommand> _counterCommands; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
         PROPERTY( Transient )
         hashed_string _counterType;
         PROPERTY( Transient )

@@ -12,7 +12,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -49,9 +48,6 @@
 #include "Game/Samples/Hub/FeatureDemo/DeliveryCarrierComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/FunctionInfo.h"
-#include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -63,7 +59,6 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "CMDM" };
             static constexpr uint32          kOddsDigits         = 1; ///< 상자 확률을 보이는 소수 자리
-            static constexpr int32           kMaxNameBytes       = 64;
             static constexpr float32         kPercent            = 100.0f;
             static constexpr const utf8*     kPaperBagName       = "PaperBag";
             static constexpr const utf8*     kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
@@ -79,43 +74,6 @@ namespace sw
             static constexpr const utf8*     kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
             static constexpr int32           kMaxAuctionListings = 3;
             static constexpr int32           kAuctionHistory     = 16;
-
-            /** @brief @p pType 이 내장 타입 @p T 이면 true 입니다. */
-            template <typename T>
-            static bool isBuiltin( const ReflectTypeOps* pType )
-            {
-                return pType != nullptr && pType->_builtinIndex == ReflectBuiltinOf<T>::kIndex;
-            }
-
-            /**
-             * @brief 명령 @p command 의 인자를 @p function 의 선언 차례로 @p outArguments 에 담습니다.
-             * @return 명령 함수의 꼴(`bool` 을 돌려주고 인자가 `hashed_string` 하나 · `int32` 셋까지)이 아니면 false 입니다 — 기록의 이름으로 다른 꼴의 반사 함수를 부르지 않는다.
-             */
-            [[nodiscard]] static bool tryMakeArguments( const FunctionInfo& function, const CommerceCommand& command, vector<ReflectedValue>& outArguments )
-            {
-                if ( isBuiltin<bool>( function._pReturnType ) == false )
-                    return false;
-                int32 nameCount   = 0;
-                int32 numberCount = 0;
-                for ( const FunctionParameterInfo& parameter : function._parameterList )
-                {
-                    if ( isBuiltin<hashed_string>( parameter._pType ) && nameCount == 0 )
-                    {
-                        outArguments.push_back( ReflectedValue::make( command._name ) );
-                        ++nameCount;
-                    }
-                    else if ( isBuiltin<int32>( parameter._pType ) && numberCount < CommerceCommand::kMaxNumbers )
-                    {
-                        outArguments.push_back( ReflectedValue::make( command._numbers[numberCount] ) );
-                        ++numberCount;
-                    }
-                    else
-                    {
-                        return false;
-                    }
-                }
-                return true;
-            }
         };
     } // namespace
 
@@ -137,7 +95,6 @@ namespace sw
         , _currency{}
         , _lastResult{}
         , _counterRows{}
-        , _counterCommands{}
         , _counterType{}
         , _counterPlace{}
         , _bShelvesDirty{ SW_TRUE }
@@ -166,8 +123,8 @@ namespace sw
         const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
         if ( bInRange == false || rows[static_cast<size_t>( row )]._bEnabled == false )
             return false;
-        const CommerceCommand command = _counterCommands[static_cast<size_t>( row )];
-        return submitCommand( command ); // 거절된 까닭은 `Commerce.LastResult` 다
+        const BitWriter command = rows[static_cast<size_t>( row )]._command; // 사본 — 명령이 줄을 다시 만들 수 있다
+        return submitCommand( command );                                     // 거절된 까닭은 `Commerce.LastResult` 다
     }
 
     string CommerceDemoComponent::describePanelRow( int32 row ) const
@@ -179,14 +136,12 @@ namespace sw
 
     void CommerceDemoComponent::addHeaderRow( string label )
     {
-        _counterRows.push_back( CommerceKioskRow{ std::move( label ), false } );
-        _counterCommands.push_back( CommerceCommand{} );
+        _counterRows.push_back( CommerceKioskRow{ std::move( label ) } );
     }
 
     void CommerceDemoComponent::collectKioskRows( vector<CommerceKioskRow>& outRows )
     {
         _counterRows.clear();
-        _counterCommands.clear();
         GameObjectManager* const           pManager   = findMutableManager();
         CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
         if ( isStarted() == false || pCharacter == nullptr )
@@ -247,7 +202,7 @@ namespace sw
                 if ( delta.empty() == false )
                     line.appendFormat( "   (%#)", delta.c_str() );
             }
-            addCommandRow( string( line.view() ), "pick", itemID, 1 );
+            addCommandRow( string( line.view() ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, pick ), itemID, 1 );
         }
         int64 total = 0;
         for ( const ShopStockDef& stock : pShop->_stocks )
@@ -258,10 +213,10 @@ namespace sw
             if ( picked <= 0 )
                 continue;
             total += price.has_value() ? static_cast<int64>( *price ) * picked : 0;
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "InBasket" ).addText( "item", itemID.c_str() ).addInteger( "count", picked ).str(), "returnItem", itemID, 1 );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "InBasket" ).addText( "item", itemID.c_str() ).addInteger( "count", picked ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, returnItem ), itemID, 1 );
         }
         if ( _basket->getItems().isEmpty() == false )
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Checkout" ).addInteger( "total", total ).str(), "checkout" );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Checkout" ).addInteger( "total", total ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, checkout ) );
     }
 
     void CommerceDemoComponent::collectStorageKioskRows( const Inventory& bag )
@@ -269,17 +224,17 @@ namespace sw
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 아이템 · 도착지는 데이터의 id 그대로다.
         constexpr int32 kStep = CommerceDemoComponentInternal::kBankStep;
         addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "Bank" ).addInteger( "savings", getSavings() ).addInteger( "debt", getDebt() ).str() );
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Deposit" ).addInteger( "amount", kStep ).str(), "deposit", kStep );
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Withdraw" ).addInteger( "amount", kStep ).str(), "withdraw", kStep );
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Borrow" ).addInteger( "amount", kStep ).str(), "borrow", kStep );
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Repay" ).addInteger( "amount", kStep ).str(), "repay", kStep );
-        addCommandRow( SW_LOCKEYREF( "Commerce", "BuyTab" ), "buyTab" );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Deposit" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, deposit ), kStep );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Withdraw" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, withdraw ), kStep );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Borrow" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, borrow ), kStep );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Repay" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, repay ), kStep );
+        addCommandRow( SW_LOCKEYREF( "Commerce", "BuyTab" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, buyTab ) );
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pPiece = bag.findFilledSlot( slot );
             if ( pPiece == nullptr )
                 continue;
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Store" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).str(), "storeItem", slot, pPiece->_count );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Store" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, storeItem ), slot, pPiece->_count );
         }
         for ( int32 tab = 0; tab < _vault->getTabCount(); ++tab )
         {
@@ -290,11 +245,11 @@ namespace sw
                 if ( pPiece == nullptr )
                     continue;
                 const string label = SW_LOCALIZED_MESSAGE( "Commerce", "Take" ).addInteger( "tab", tab ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).str();
-                addCommandRow( label, "takeItem", tab, slot, pPiece->_count );
+                addCommandRow( label, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, takeItem ), tab, slot, pPiece->_count );
             }
         }
         // 송금 줄은 맨 뒤에 둔다(앞줄의 번호가 유지된다)
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Transfer" ).addInteger( "amount", kStep ).addInteger( "savings", getPartnerSavings() ).str(), "transfer", kStep );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Transfer" ).addInteger( "amount", kStep ).addInteger( "savings", getPartnerSavings() ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, transfer ), kStep );
     }
 
     void CommerceDemoComponent::collectPostKioskRows( const Inventory& bag )
@@ -303,34 +258,34 @@ namespace sw
         {
             LocalizedMessage label = parcel._bReturned == SW_TRUE ? SW_LOCALIZED_MESSAGE( "Commerce", "ParcelReturned" ) : SW_LOCALIZED_MESSAGE( "Commerce", "Parcel" );
             label.addInteger( "id", parcel._id ).addText( "destination", parcel._destination.c_str() ).addInteger( "days", parcel._daysLeft ).addInteger( "fee", parcel._feeDue );
-            addCommandRow( label.str(), "claimParcel", _counterPlace, parcel._id ); // 도착지가 아니면 `NotHere` 다
+            addCommandRow( label.str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, claimParcel ), _counterPlace, parcel._id ); // 도착지가 아니면 `NotHere` 다
         }
         if ( _contract.isActive() )
         {
             // 적재 표시: 동료가 지는 화물의 상태 · 남은 날
             const string cargo = SW_LOCALIZED_MESSAGE( "Commerce", "Cargo" ).addInteger( "percent", getCargoPercent() ).addInteger( "days", _contract.getDaysLeft() ).addText( "destination", _contract.getJob()._destination.c_str() ).str();
-            addCommandRow( cargo, "completeJob", _counterPlace );
+            addCommandRow( cargo, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, completeJob ), _counterPlace );
             if ( _contract.isLoaded() )
             {
                 const string walk = SW_LOCALIZED_MESSAGE( "Commerce", "Walk" ).addText( "carrier", _contract.getCarrier()._name.c_str() ).addInteger( "percent", getCargoProgress() ).str();
-                addCommandRow( walk, "moveCargo", static_cast<int32>( DeliveryMovement::Walk ) );
-                addCommandRow( SW_LOCKEYREF( "Commerce", "Run" ), "moveCargo", static_cast<int32>( DeliveryMovement::Run ) );
-                addCommandRow( SW_LOCKEYREF( "Commerce", "Stop" ), "moveCargo", static_cast<int32>( DeliveryMovement::Stop ) );
+                addCommandRow( walk, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Walk ) );
+                addCommandRow( SW_LOCKEYREF( "Commerce", "Run" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Run ) );
+                addCommandRow( SW_LOCKEYREF( "Commerce", "Stop" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, moveCargo ), static_cast<int32>( DeliveryMovement::Stop ) );
             }
             else
             {
                 for ( const hashed_string& carrierName : { _companionName, _cartName } )
                 {
-                    addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "LoadCargo" ).addText( "carrier", carrierName.c_str() ).str(), "loadCargo", carrierName );
+                    addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "LoadCargo" ).addText( "carrier", carrierName.c_str() ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, loadCargo ), carrierName );
                 }
             }
         }
         else
         {
-            addCommandRow( SW_LOCKEYREF( "Commerce", "TakeJob" ), "acceptJob" );
+            addCommandRow( SW_LOCKEYREF( "Commerce", "TakeJob" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, acceptJob ) );
         }
         if ( countAuctionMail() > 0 )
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "ClaimAuctionMail" ).addInteger( "count", countAuctionMail() ).str(), "auctionClaim" );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "ClaimAuctionMail" ).addInteger( "count", countAuctionMail() ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionClaim ) );
         if ( _counterPlace != _depotName )
             return; // 소포는 발송지 창구에서만 부친다
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
@@ -342,7 +297,7 @@ namespace sw
             {
                 LocalizedMessage label = cashOnDelivery != 0 ? SW_LOCALIZED_MESSAGE( "Commerce", "SendParcelCod" ) : SW_LOCALIZED_MESSAGE( "Commerce", "SendParcel" );
                 label.addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).addText( "destination", _jobDestination.c_str() );
-                addCommandRow( label.str(), cashOnDelivery != 0 ? "sendParcelCollect" : "sendParcel", _jobDestination, slot, pPiece->_count );
+                addCommandRow( label.str(), cashOnDelivery != 0 ? SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, sendParcelCollect ) : SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, sendParcel ), _jobDestination, slot, pPiece->_count );
             }
         }
     }
@@ -361,9 +316,9 @@ namespace sw
                                      .addInteger( "days", listing._daysLeft )
                                      .str();
             if ( listing._seller == player )
-                addCommandRow( label, "auctionCancel", listing._id );
+                addCommandRow( label, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionCancel ), listing._id );
             else
-                addCommandRow( label, "auctionBid", player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ) );
+                addCommandRow( label, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionBid ), player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ) );
         }
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
@@ -373,10 +328,10 @@ namespace sw
                 continue;
             const int32 start  = pItem->_value > 0 ? pItem->_value : 1;
             const int32 buyout = start * 2;
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", buyout ).str(), "auctionList", slot, start, buyout );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", buyout ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionList ), slot, start, buyout );
         }
         if ( countAuctionMail() > 0 )
-            addCommandRow( SW_LOCKEYREF( "Commerce", "ClaimMail" ), "auctionClaim" );
+            addCommandRow( SW_LOCKEYREF( "Commerce", "ClaimMail" ), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, auctionClaim ) );
     }
 
     void CommerceDemoComponent::collectGuildKioskRows()
@@ -384,7 +339,7 @@ namespace sw
         const NPCGuildRules& rules = _guild->getRules();
         if ( _guild->isMember() == false )
         {
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildJoin" ).addInteger( "fee", rules._joinFee ).str(), "guildJoin" );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildJoin" ).addInteger( "fee", rules._joinFee ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, guildJoin ) );
             return;
         }
         addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildStatus" )
@@ -394,7 +349,7 @@ namespace sw
                           .addInteger( "discount", _guild->getDiscountPercent() )
                           .str() );
         const string commission = SW_LOCALIZED_MESSAGE( "Commerce", "Commission" ).addText( "item", rules._commissionItem.c_str() ).addInteger( "count", rules._commissionCount ).addInteger( "reward", rules._commissionReward ).str();
-        addCommandRow( commission, "guildTurnIn" );
+        addCommandRow( commission, SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, guildTurnIn ) );
     }
 
     void CommerceDemoComponent::collectBoxKioskRows()
@@ -407,7 +362,7 @@ namespace sw
         {
             addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), CommerceDemoComponentInternal::kOddsDigits ).str() );
         }
-        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "OpenBox" ).addInteger( "price", _boxPrice ).addInteger( "today", _boxesToday ).addInteger( "limit", _boxDailyLimit ).str(), "openBox" );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "OpenBox" ).addInteger( "price", _boxPrice ).addInteger( "today", _boxesToday ).addInteger( "limit", _boxDailyLimit ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, openBox ) );
     }
 
     bool CommerceDemoComponent::startGame()
@@ -534,61 +489,32 @@ namespace sw
         return _contract.isActive() ? MathUtil::roundToInt<int32>( _contract.getCondition() * CommerceDemoComponentInternal::kPercent ) : 0;
     }
 
-    bool CommerceDemoComponent::submitCommand( const CommerceCommand& command )
+    bool CommerceDemoComponent::submitCommand( const BitWriter& command )
     {
-        const string_view function  = command._function.view();
-        const string_view text      = command._name.view();
-        const size_t      maxBytes  = static_cast<size_t>( CommerceDemoComponentInternal::kMaxNameBytes );
-        const bool        bTooLong  = function.size() > maxBytes || text.size() > maxBytes;
-        const bool        bNotReady = isStarted() == false;
-        if ( bNotReady || bTooLong )
+        if ( isStarted() == false )
             return false;
-        BitWriter bytes;
-        bytes.writeBlob( reinterpret_cast<const uint8*>( function.data() ), static_cast<int32>( function.size() ) );
-        for ( const int32 number : command._numbers )
+        return ControlSystem::acceptCommand( getOwner(), command, [this, &command]( const AcceptedGameCommand& accepted )
         {
-            bytes.writeVarInt( number );
-        }
-        bytes.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
-        return ControlSystem::acceptCommand( getOwner(), bytes, [this, &command]( const AcceptedGameCommand& accepted )
-        { run( command, accepted ); } );
+            BitReader reader( command.getBytes().data(), command.getByteCount() );
+            run( reader, accepted );
+        } );
     }
 
     void CommerceDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        CommerceCommand command{};
-        vector<uint8>   functionBytes;
-        const bool      bFunctionRead = reader.readBlob( functionBytes, CommerceDemoComponentInternal::kMaxNameBytes );
-        for ( int32& number : command._numbers )
+        if ( isStarted() == false )
         {
-            number = reader.readVarInt<int32>();
-        }
-        vector<uint8> nameBytes;
-        const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoComponentInternal::kMaxNameBytes );
-        // 기록의 함수 이름은 바깥 글이라 이름 표에 새로 넣지 않는다 — 이미 있는 이름(함수 이름)만 찾는다.
-        command._function  = hashed_string::findInterned( string_view( reinterpret_cast<const utf8*>( functionBytes.data() ), functionBytes.size() ) );
-        const bool bRead   = bFunctionRead && bNameRead && reader.hasFailed() == false;
-        const bool bBroken = bRead == false || command._function.empty();
-        if ( bBroken || isStarted() == false )
-        {
-            SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
+            SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (the demo has not started)" );
             return;
         }
-        command._name = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
-        run( command, accepted );
+        run( reader, accepted );
     }
 
-    void CommerceDemoComponent::run( const CommerceCommand& command, const AcceptedGameCommand& accepted )
+    void CommerceDemoComponent::run( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        const TypeInfo* const     pType     = getCachedTypeInfo();
-        const FunctionInfo* const pFunction = pType != nullptr ? pType->findMethod( command._function ) : nullptr;
-        vector<ReflectedValue>    arguments;
-        if ( pFunction == nullptr || CommerceDemoComponentInternal::tryMakeArguments( *pFunction, command, arguments ) == false )
-        {
-            SW_LOG_ERROR_ID( "CommerceDemo.CommandUnknown", "'%#' 에 시연 명령 '%#' 이 없습니다 — `bool` 을 돌려주고 `hashed_string` 하나 · `int32` 셋까지 받는 `FUNCTION` 만 명령입니다", getOwnerName().c_str(),
-                             command._function.c_str() );
+        const TypeInfo* const pType = getCachedTypeInfo();
+        if ( pType == nullptr )
             return;
-        }
         _bShelvesDirty = SW_TRUE;
         refreshConditionContext();
         GameObjectManager* const           pManager   = findMutableManager();
@@ -596,11 +522,9 @@ namespace sw
         _pCommandBag                                  = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
         _bApplying                                    = SW_TRUE;
         // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
-        const ReflectCallResult called = ReflectionInvoke::call( *pFunction, this, arguments );
-        _bApplying                     = SW_FALSE;
-        _pCommandBag                   = nullptr;
-        if ( called != ReflectCallResult::Ok )
-            SW_LOG_ERROR_ID( "CommerceDemo.CommandCallFailed", "시연 명령 '%#' 을 부르지 못했습니다: %#", command._function.c_str(), getEnumName( called ) );
+        (void)GameCommandCall::invoke<bool>( reader, *pType, this ); // 규칙의 결과는 `_lastResult` 다
+        _bApplying   = SW_FALSE;
+        _pCommandBag = nullptr;
     }
 
     Inventory* CommerceDemoComponent::findCommandBag()
@@ -623,7 +547,7 @@ namespace sw
     bool CommerceDemoComponent::talk()
     {
         if ( isApplying() == false )
-            return submit( "talk" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         GameObjectManager* const           pManager    = findMutableManager();
         CharacterEquipmentComponent* const pCharacter  = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
         ReputationComponent* const         pReputation = pCharacter != nullptr ? pCharacter->getOwner().getComponent<ReputationComponent>() : nullptr;
@@ -640,7 +564,7 @@ namespace sw
     bool CommerceDemoComponent::pick( const hashed_string& itemID, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "pick", itemID, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, itemID, count );
         _lastResult = hashed_string( _basket->pick( *_shop, itemID, count ) ? "Ok" : "Refused" );
         return true;
     }
@@ -648,7 +572,7 @@ namespace sw
     bool CommerceDemoComponent::returnItem( const hashed_string& itemID, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "returnItem", itemID, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, itemID, count );
         _lastResult = hashed_string( _basket->returnItem( itemID, count ) ? "Ok" : "Refused" );
         return true;
     }
@@ -656,7 +580,7 @@ namespace sw
     bool CommerceDemoComponent::checkout()
     {
         if ( isApplying() == false )
-            return submit( "checkout" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -667,7 +591,7 @@ namespace sw
     bool CommerceDemoComponent::deposit( int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "deposit", amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, amount );
         setResult( _bank->deposit( _wallet, amount ) );
         return true;
     }
@@ -675,7 +599,7 @@ namespace sw
     bool CommerceDemoComponent::withdraw( int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "withdraw", amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, amount );
         setResult( _bank->withdraw( _wallet, amount ) );
         return true;
     }
@@ -683,7 +607,7 @@ namespace sw
     bool CommerceDemoComponent::borrow( int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "borrow", amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, amount );
         setResult( _bank->borrow( _wallet, amount ) );
         return true;
     }
@@ -691,7 +615,7 @@ namespace sw
     bool CommerceDemoComponent::repay( int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "repay", amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, amount );
         setResult( _bank->repay( _wallet, amount ) );
         return true;
     }
@@ -699,7 +623,7 @@ namespace sw
     bool CommerceDemoComponent::transfer( int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "transfer", amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, amount );
         setResult( _bank->transferTo( *_partnerBank, amount ) );
         return true;
     }
@@ -707,7 +631,7 @@ namespace sw
     bool CommerceDemoComponent::buyTab()
     {
         if ( isApplying() == false )
-            return submit( "buyTab" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         setResult( _vault->buyTab( _wallet ) );
         return true;
     }
@@ -715,7 +639,7 @@ namespace sw
     bool CommerceDemoComponent::storeItem( int32 bagSlot, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "storeItem", bagSlot, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, bagSlot, count );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -726,7 +650,7 @@ namespace sw
     bool CommerceDemoComponent::takeItem( int32 tab, int32 slot, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "takeItem", tab, slot, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, tab, slot, count );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -737,7 +661,7 @@ namespace sw
     bool CommerceDemoComponent::sendParcel( const hashed_string& destination, int32 bagSlot, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "sendParcel", destination, bagSlot, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, destination, bagSlot, count );
         sendFromBag( destination, bagSlot, count, false );
         return true;
     }
@@ -745,7 +669,7 @@ namespace sw
     bool CommerceDemoComponent::sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count )
     {
         if ( isApplying() == false )
-            return submit( "sendParcelCollect", destination, bagSlot, count );
+            return submit( SW_CURRENT_FUNCTION_NAME, destination, bagSlot, count );
         sendFromBag( destination, bagSlot, count, true );
         return true;
     }
@@ -760,7 +684,7 @@ namespace sw
     bool CommerceDemoComponent::claimParcel( const hashed_string& place, int32 parcelID )
     {
         if ( isApplying() == false )
-            return submit( "claimParcel", place, parcelID );
+            return submit( SW_CURRENT_FUNCTION_NAME, place, parcelID );
         setResult( _board->claim( parcelID, place, *_vault, _wallet ) );
         return true;
     }
@@ -768,7 +692,7 @@ namespace sw
     bool CommerceDemoComponent::acceptJob()
     {
         if ( isApplying() == false )
-            return submit( "acceptJob" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         DeliveryJobDef job{};
         job._destination = _jobDestination;
         job._currency    = _currency;
@@ -782,7 +706,7 @@ namespace sw
     bool CommerceDemoComponent::damageCargo( int32 percent )
     {
         if ( isApplying() == false )
-            return submit( "damageCargo", percent );
+            return submit( SW_CURRENT_FUNCTION_NAME, percent );
         _contract.damage( static_cast<float32>( percent ) / CommerceDemoComponentInternal::kPercent );
         _lastResult = hashed_string( "Ok" );
         return true;
@@ -791,7 +715,7 @@ namespace sw
     bool CommerceDemoComponent::loadCargo( const hashed_string& carrierName )
     {
         if ( isApplying() == false )
-            return submit( "loadCargo", carrierName );
+            return submit( SW_CURRENT_FUNCTION_NAME, carrierName );
         GameObjectManager* const              pManager = findMutableManager();
         GameObject* const                     pObject  = pManager != nullptr ? pManager->findGameObjectByName( carrierName ) : nullptr;
         const DeliveryCarrierComponent* const pCarrier = pObject != nullptr ? pObject->getComponent<DeliveryCarrierComponent>() : nullptr;
@@ -802,7 +726,7 @@ namespace sw
     bool CommerceDemoComponent::moveCargo( int32 movement )
     {
         if ( isApplying() == false )
-            return submit( "moveCargo", movement );
+            return submit( SW_CURRENT_FUNCTION_NAME, movement );
         const bool bValid = _contract.isLoaded() && 0 <= movement && movement < static_cast<int32>( DeliveryMovement::Count );
         if ( bValid )
             _contract.setMovement( static_cast<DeliveryMovement>( movement ) );
@@ -813,7 +737,7 @@ namespace sw
     bool CommerceDemoComponent::completeJob( const hashed_string& place )
     {
         if ( isApplying() == false )
-            return submit( "completeJob", place );
+            return submit( SW_CURRENT_FUNCTION_NAME, place );
         int64 paid = 0;
         setResult( _contract.complete( place, _wallet, paid ) );
         return true;
@@ -822,7 +746,7 @@ namespace sw
     bool CommerceDemoComponent::listStall( int32 bagSlot, int32 count, int32 price )
     {
         if ( isApplying() == false )
-            return submit( "listStall", bagSlot, count, price );
+            return submit( SW_CURRENT_FUNCTION_NAME, bagSlot, count, price );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -833,7 +757,7 @@ namespace sw
     bool CommerceDemoComponent::collectStall()
     {
         if ( isApplying() == false )
-            return submit( "collectStall" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         setResult( _stall->collect( _wallet ) );
         return true;
     }
@@ -841,7 +765,7 @@ namespace sw
     bool CommerceDemoComponent::reclaimStall()
     {
         if ( isApplying() == false )
-            return submit( "reclaimStall" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -852,7 +776,7 @@ namespace sw
     bool CommerceDemoComponent::advanceDay()
     {
         if ( isApplying() == false )
-            return submit( "advanceDay" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         runDayAdvance();
         _lastResult = hashed_string( "Ok" );
         return true;
@@ -861,7 +785,7 @@ namespace sw
     bool CommerceDemoComponent::auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice )
     {
         if ( isApplying() == false )
-            return submit( "auctionList", bagSlot, startPrice, buyoutPrice );
+            return submit( SW_CURRENT_FUNCTION_NAME, bagSlot, startPrice, buyoutPrice );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -872,7 +796,7 @@ namespace sw
     bool CommerceDemoComponent::auctionBid( const hashed_string& bidder, int32 listingID, int32 amount )
     {
         if ( isApplying() == false )
-            return submit( "auctionBid", bidder, listingID, amount );
+            return submit( SW_CURRENT_FUNCTION_NAME, bidder, listingID, amount );
         const bool bPlayer = bidder == hashed_string( CommerceDemoComponentInternal::kPlayerName );
         setResult( _auction->bid( bidder, bPlayer ? _wallet : _npcWallet, listingID, amount ) );
         return true;
@@ -881,7 +805,7 @@ namespace sw
     bool CommerceDemoComponent::auctionCancel( int32 listingID )
     {
         if ( isApplying() == false )
-            return submit( "auctionCancel", listingID );
+            return submit( SW_CURRENT_FUNCTION_NAME, listingID );
         setResult( _auction->cancel( hashed_string( CommerceDemoComponentInternal::kPlayerName ), listingID ) );
         return true;
     }
@@ -889,7 +813,7 @@ namespace sw
     bool CommerceDemoComponent::auctionClaim()
     {
         if ( isApplying() == false )
-            return submit( "auctionClaim" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -900,7 +824,7 @@ namespace sw
     bool CommerceDemoComponent::guildJoin()
     {
         if ( isApplying() == false )
-            return submit( "guildJoin" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         setResult( _guild->join( _wallet ) );
         return true;
     }
@@ -908,7 +832,7 @@ namespace sw
     bool CommerceDemoComponent::guildTurnIn()
     {
         if ( isApplying() == false )
-            return submit( "guildTurnIn" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
@@ -920,7 +844,7 @@ namespace sw
     bool CommerceDemoComponent::openBox()
     {
         if ( isApplying() == false )
-            return submit( "openBox" );
+            return submit( SW_CURRENT_FUNCTION_NAME );
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;

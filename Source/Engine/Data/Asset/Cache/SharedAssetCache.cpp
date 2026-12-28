@@ -3,6 +3,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -53,5 +54,11 @@ namespace sw
         AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
         if ( pAssetManager != nullptr )
             pAssetManager->advanceReloadEpoch();
+    }
+
+    void SharedAssetCacheLookup::ensureMainThread()
+    {
+        if ( engine::isEveryEngineSubsystemBound() )
+            engine::getSubsystem<TaskSubsystem>().ensureMainThread();
     }
 } // namespace sw

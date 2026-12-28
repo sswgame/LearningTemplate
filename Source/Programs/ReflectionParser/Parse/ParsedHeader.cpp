@@ -245,6 +245,7 @@ namespace sw
         , _netRole{ FunctionNetRole::Local }
         , _bReliable{ SW_FALSE }
         , _bValidate{ SW_FALSE }
+        , _bCommand{ SW_FALSE }
         , _bConstructor{ SW_FALSE }
         , _bStatic{ SW_FALSE }
         , _bConst{ SW_FALSE }

@@ -101,6 +101,13 @@ namespace sw
 /** @brief 멤버 @p member 의 이름 글(상수식)입니다. @p Type 에 그 멤버가 없거나 여기서 접근할 수 없으면 컴파일 오류입니다. 비트 필드도 됩니다. */
 #define SW_PROPERTY_NAME_TEXT( Type, member ) ::sw::PropertyName::getMemberName<decltype( Type::member )>( #member )
 
+/** @brief 멤버 함수 @p function 의 이름 글(상수식)입니다. @p Type 에 그 함수가 없거나 여기서 접근할 수 없으면 컴파일 오류입니다(언리얼 `GET_FUNCTION_NAME_CHECKED`). 오버로드한 함수에는 쓸 수 없다. */
+#define SW_FUNCTION_NAME_TEXT( Type, function ) ::sw::PropertyName::getMemberName<decltype( &Type::function )>( #function )
+
+/** @brief 지금 멤버 함수의 리플렉션 이름(상수 글)입니다. 명령 함수가 제 이름을 명령 바이트에 적을 때 씁니다 — 이름을 따로 적지 않아 이름을 바꿔도 어긋나지 않습니다.
+ *  `source_location::function_name()` 은 std 구성에서 서명 전체라 이름으로 쓸 수 없습니다. 람다 안에서는 `operator()` 가 됩니다. */
+#define SW_CURRENT_FUNCTION_NAME __func__
+
 /** @brief 멤버 @p member 의 `PropertyName` 입니다. 검사는 `SW_PROPERTY_NAME_TEXT` 와 같고 이름은 처음 한 번만 intern 합니다. */
 #define SW_PROPERTY_NAME( Type, member )                                                                                                       \
     ( []() -> const ::sw::PropertyName&                                                                                                        \

@@ -17,11 +17,11 @@
 
 SW_TEST_FILE_BEGIN( TestShopPurchase )
 
-// ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 시작 전 캐릭터 거절, 가게 사기의 잔액 부족 · 재고 · 가방 반영 · 실패 때 되돌림(nogpu).
+// ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 구매 명령에 맡기기 · 빈 답 거절, 가게 사기의 잔액 부족 · 재고 · 가방 반영 · 실패 때 되돌림(nogpu).
 
 namespace
 {
-    /** @brief 가게 하나(포션 무한 · 칼 재고 1 · 잠긴 열쇠)와 지갑 · 가방, 오프라인 공급자(가방 주인은 시작 전 캐릭터)입니다. */
+    /** @brief 가게 하나(포션 무한 · 칼 재고 1 · 잠긴 열쇠)와 지갑 · 가방, 오프라인 공급자(구매 명령은 `_bCommandReady` 일 때만 `_inventory` 에 산다)입니다. */
     struct LocalShopFixture
     {
         sw::ItemCatalog                 _items;
@@ -30,8 +30,11 @@ namespace
         sw::Wallet                      _wallet;
         sw::Inventory                   _inventory;  ///< 가게 사기(`ShopManager::buy`)를 바로 보는 가방
         sw::GameObject _characterOwner;
-        sw::CharacterEquipmentComponent _character;  ///< 공급자의 가방 주인(오브젝트에 붙지 않아 시작하지 않는다)
-        sw::GameObject                  _shopObject; ///< 명령 입구가 보는 오브젝트(관리자가 없어 기록 · 재생 없이 바로 허락된다)
+        sw::CharacterEquipmentComponent _character; ///< 공급자의 가방 주인(오브젝트에 붙지 않아 시작하지 않는다)
+        sw::string                      _commandProductID;
+        int32                           _commandCount;
+        int32                           _commandCalls;
+        uint8                           _bCommandReady : 1; ///< 거짓이면 명령이 빈 답을 낸다(캐릭터가 시작 전인 판)
         sw::LocalShopPurchaseProvider   _provider;
 
         LocalShopFixture()
@@ -42,9 +45,24 @@ namespace
             , _inventory{ _items, 4 }
             , _characterOwner{}
             , _character{ _characterOwner }
-            , _shopObject{ sw::hashed_string( "Shop" ) }
-            , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ), _shopObject }
+            , _commandProductID{}
+            , _commandCount{ 0 }
+            , _commandCalls{ 0 }
+            , _bCommandReady{ SW_FALSE }
+            , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ),
+                         SW_DELEGATE_METHOD( sw::ShopPurchaseCommand, &LocalShopFixture::runPurchaseCommand, this ) }
         {
+        }
+
+        /** @brief 공급자가 맡기는 구매 명령입니다(게임에서는 컴포넌트의 `buy`). */
+        sw::optional<sw::ShopResult> runPurchaseCommand( sw::string_view productID, int32 count )
+        {
+            ++_commandCalls;
+            _commandProductID.assign( productID.data(), productID.size() );
+            _commandCount = count;
+            if ( _bCommandReady == SW_FALSE )
+                return sw::nullopt;
+            return _shop.buy( sw::hashed_string( "general" ), sw::hashed_string( productID ), count, _wallet, _inventory );
         }
 
         /** @brief 아이템 · 가게 카탈로그를 읽고 가게 카탈로그를 돌려줍니다(`_shop` 의 생성자 인자). */
@@ -180,8 +198,23 @@ SW_TEST_CASE( ShopPurchaseTest, ShopBuyWithoutRoomKeepsMoneyBagAndStock )
     SW_EXPECT_EQUAL( stock, fixture._shop.getStockCount( general, sw::hashed_string( "sword" ) ) );
 }
 
-/** @brief [ShopPurchaseTest] 오프라인 공급자는 가방 주인이 시작 전이면(가방을 빌릴 수 없으면) 사지 않고 Rejected 로 한 번 답한다. 지갑은 그대로다 */
-SW_TEST_CASE( ShopPurchaseTest, LocalBuyRejectsWithoutStartedCharacter )
+/** @brief [ShopPurchaseTest] 오프라인 공급자는 사는 일을 구매 명령에 맡긴다(기록 · 재생이 부르는 그 몸) — 영수증은 명령의 답과 줄어든 잔액이다 */
+SW_TEST_CASE( ShopPurchaseTest, LocalBuyRunsThePurchaseCommand )
+{
+    LocalShopFixture fixture;
+    fixture._bCommandReady = SW_TRUE;
+    fixture._wallet.add( sw::hashed_string( "Gold" ), 70 );
+    const sw::ShopPurchaseReceipt bought = fixture.buy( fixture.findOffer( "potion" ), 2 );
+    SW_EXPECT_EQUAL( 1, fixture._commandCalls );
+    SW_EXPECT_EQUAL( sw::string( "potion" ), fixture._commandProductID );
+    SW_EXPECT_EQUAL( 2, fixture._commandCount );
+    SW_EXPECT_TRUE( bought._status == sw::ShopPurchaseStatus::Succeeded );
+    SW_EXPECT_EQUAL( int64( 40 ), bought._paid );
+    SW_EXPECT_EQUAL( 2, fixture._inventory.getItemCount( sw::hashed_string( "potion" ) ) );
+}
+
+/** @brief [ShopPurchaseTest] 구매 명령의 답이 비면(캐릭터가 없거나 시작 전) Rejected 로 한 번 답한다. 지갑은 그대로다 */
+SW_TEST_CASE( ShopPurchaseTest, LocalBuyRejectsWhenTheCommandCannotRun )
 {
     LocalShopFixture fixture;
     fixture._wallet.add( sw::hashed_string( "Gold" ), 70 );
@@ -211,11 +244,11 @@ SW_TEST_CASE( ShopPurchaseTest, ProviderReleaseNotifiesTheBoundScreenOnce )
     SW_EXPECT_EQUAL( releasedCount, 1 );
 }
 
-/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매(`LocalShopPurchaseProvider::kBuyCommand` 호출)는 함수 이름 · 상품 id · 수량의 바이트이고, 상한을 넘는 상품 id 는 쓰지 않는다 */
+/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매(`buy` 호출)는 함수 이름 · 상품 id · 수량의 바이트이고, 상한을 넘는 상품 id 는 쓰지 않는다 */
 SW_TEST_CASE( ShopPurchaseTest, PurchaseCallBytes )
 {
     sw::BitWriter writer;
-    SW_REQUIRE_TRUE( sw::GameCommandCall::write( writer, sw::LocalShopPurchaseProvider::kBuyCommand, sw::string_view( "potion" ), 3 ) );
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( writer, "buy", sw::string_view( "potion" ), 3 ) );
     sw::BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
     sw::vector<uint8> text;
     SW_REQUIRE_TRUE( reader.readBlob( text, sw::GameCommandCall::kMaxNameBytes ) );
@@ -228,7 +261,7 @@ SW_TEST_CASE( ShopPurchaseTest, PurchaseCallBytes )
     SW_EXPECT_LOG( "GameCommand.TextTooLong" );
     const sw::string longID( static_cast<size_t>( sw::GameCommandCall::kMaxNameBytes ) + 1, 'p' );
     sw::BitWriter    tooLong;
-    SW_EXPECT_FALSE( sw::GameCommandCall::write( tooLong, sw::LocalShopPurchaseProvider::kBuyCommand, sw::string_view( longID ), 1 ) );
+    SW_EXPECT_FALSE( sw::GameCommandCall::write( tooLong, "buy", sw::string_view( longID ), 1 ) );
 }
 
 SW_TEST_FILE_END()

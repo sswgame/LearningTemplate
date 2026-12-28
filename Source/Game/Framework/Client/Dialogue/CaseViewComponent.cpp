@@ -21,7 +21,7 @@
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Deduction/InvestigationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
@@ -43,7 +43,7 @@ namespace sw
             /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 `CaseViewComponent` 의 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
             static void addRow( vector<PanelRow>& outRows, string label, const utf8* pCommand = nullptr, const hashed_string& id = hashed_string{}, int32 argument = 0 )
             {
-                outRows.push_back( PanelRow{ std::move( label ), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
+                outRows.push_back( PanelRow{ std::move( label ), id, PanelRow::makeCommand( pCommand ), argument } );
             }
 
             /** @brief 법정 기록의 @p index 번째 증거 id 입니다. 없는 자리면 빈 글입니다. */
@@ -95,7 +95,7 @@ namespace sw
     bool CaseViewComponent::showPage( string_view pageName )
     {
         // 쪽을 바꾸면 살피기를 닫고 넘기기 방식을 바꾼다(러너 상태) — 고른 줄과 같이 기록한다.
-        return submit( hashed_string( "openPage" ), hashed_string( pageName ), 0 );
+        return submit( hashed_string( SW_FUNCTION_NAME_TEXT( CaseViewComponent, openPage ) ), hashed_string( pageName ), 0 );
     }
 
     bool CaseViewComponent::pickRow( int32 row )
@@ -111,36 +111,32 @@ namespace sw
 
     bool CaseViewComponent::submit( const hashed_string& command, const hashed_string& id, int32 argument )
     {
-        // 줄 번호는 지금 쪽 · 언어에 매여 있어 싣지 않는다. 그 줄이 부르는 함수의 이름을 싣는다(번호는 명령을 끼워 넣으면 뜻이 바뀐다).
-        const string_view name = command.view();
-        const string_view text = id.view();
-        BitWriter         bytes;
-        bytes.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
-        bytes.writeVarInt( argument );
-        bytes.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
-        bool       bDone     = false;
-        const bool bAccepted = ControlSystem::acceptCommand( getOwner(), bytes, [this, &command, &id, argument, &bDone]( const AcceptedGameCommand& /*accepted*/ )
-        { bDone = RowPanelScreen::runCommand( *this, command, id, argument ); } );
-        return bAccepted && bDone;
+        // 줄 번호는 지금 쪽 · 언어에 매여 있어 싣지 않는다. 그 줄이 부르는 함수의 이름과 인자를 싣는다(번호는 명령을 끼워 넣으면 뜻이 바뀐다).
+        BitWriter bytes;
+        if ( GameCommandCall::write( bytes, command.view(), id, argument ) == false )
+            return false;
+        optional<bool> done = nullopt;
+        (void)ControlSystem::acceptCommand( getOwner(), bytes, [this, &bytes, &done]( const AcceptedGameCommand& /*accepted*/ )
+        {
+            BitReader reader( bytes.getBytes().data(), bytes.getByteCount() );
+            done = runRecordedCommand( reader );
+        } );
+        return done.has_value() && *done;
     }
 
     void CaseViewComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
     {
-        vector<uint8> nameBytes;
-        const bool    bNameRead = reader.readBlob( nameBytes, ControlIntent::kMaxCommandBytes );
-        const int32   argument  = reader.readVarInt<int32>();
-        vector<uint8> idBytes;
-        const bool    bIDRead = reader.readBlob( idBytes, ControlIntent::kMaxCommandBytes );
-        // 기록의 이름은 바깥 글이라 이름 표에 새로 넣지 않는다 — 이미 있는 이름(함수 이름)만 찾는다.
-        const hashed_string command = hashed_string::findInterned( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
-        const bool          bRead   = bNameRead && bIDRead && reader.hasFailed() == false;
-        if ( bRead == false || command.empty() )
-        {
-            SW_LOG_ERROR_ID( "CaseView.RecordedCommandBroken", "'%#' 의 기록된 메뉴 명령을 읽지 못해 건너뜁니다", getOwner().getName().c_str() );
-            return;
-        }
-        const hashed_string id( string_view( reinterpret_cast<const utf8*>( idBytes.data() ), idBytes.size() ) );
-        (void)RowPanelScreen::runCommand( *this, command, id, argument ); // 라이브에서 거절된 명령은 재생에서도 거절된다
+        // 깨졌거나 명령이 아닌 이름은 `GameCommandCall` 이 알린다. 라이브에서 거절된 명령은 재생에서도 거절된다
+        (void)runRecordedCommand( reader );
+    }
+
+    optional<bool> CaseViewComponent::runRecordedCommand( BitReader& reader )
+    {
+        const TypeInfo* const pType = getCachedTypeInfo();
+        if ( pType == nullptr )
+            return nullopt;
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        return GameCommandCall::invoke<bool>( reader, *pType, this );
     }
 
     bool CaseViewComponent::openPage( const hashed_string& id, int32 /*argument*/ )
@@ -438,7 +434,7 @@ namespace sw
             populateRecordRows( *pRunner, outRows );
             return;
         }
-        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, openPage ), hashed_string( "Actions" ) );
         for ( const DialogueRunnerLine& line : pRunner->getRecord().getBacklog() )
         {
             Internal::addRow( outRows, Internal::join( Internal::resolve( line._speaker ), Internal::resolve( line._text ) ) );
@@ -450,38 +446,38 @@ namespace sw
         using Internal                  = CaseViewComponentInternal;
         const DialogueRunnerState state = runner.getState();
         const vector<ClueEntry>&  clues = runner.getRecord().getEvidence().getClues();
-        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CourtRecord" ), "openPage", hashed_string( "Record" ) );
-        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Log" ), "openPage", hashed_string( "Log" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CourtRecord" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, openPage ), hashed_string( "Record" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Log" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, openPage ), hashed_string( "Log" ) );
 
         if ( state == DialogueRunnerState::WaitingForChoice )
         {
             const vector<string>& choices = runner.getCurrentChoices();
             for ( size_t index = 0; index < choices.size(); ++index )
             {
-                Internal::addRow( outRows, Internal::resolve( choices[index] ), "choose", hashed_string{}, static_cast<int32>( index ) );
+                Internal::addRow( outRows, Internal::resolve( choices[index] ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, choose ), hashed_string{}, static_cast<int32>( index ) );
             }
             return;
         }
         if ( state == DialogueRunnerState::ShowingDialogue )
         {
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Next" ), "confirm" );
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Auto" ), "setMode", hashed_string( "Auto" ) );
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "SkipRead" ), "setMode", hashed_string( "Skip" ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Next" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, confirm ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Auto" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, setMode ), hashed_string( "Auto" ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "SkipRead" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, setMode ), hashed_string( "Skip" ) );
             const DialogueAssetNode* pNode = runner.getGraph().findNode( runner.getCurrentNodeID() );
             if ( pNode == nullptr || pNode->_type != DialogueAssetNodeType::Statement )
                 return;
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Press" ), "press" );
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "PreviousStatement" ), "rewind" );
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "HoldForComparison" ), "mark" );
-            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Compare" ), "contrast" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Press" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, press ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "PreviousStatement" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, rewind ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "HoldForComparison" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, mark ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Compare" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, contrast ) );
             if ( pNode->_tellTo > pNode->_tellFrom )
             {
-                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "WatchForTic" ), "perceive" );
-                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CatchTic" ), "catchTic" );
+                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "WatchForTic" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, perceive ) );
+                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CatchTic" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, catchTic ) );
             }
             for ( const ClueEntry& clue : clues )
             {
-                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Present" ).addText( "name", Internal::getEvidenceName( runner, clue._id ) ).str(), "present", clue._id );
+                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Present" ).addText( "name", Internal::getEvidenceName( runner, clue._id ) ).str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, present ), clue._id );
             }
             return;
         }
@@ -495,11 +491,11 @@ namespace sw
                 // 칸 줄: 도구 이름(열거자의 보일 글)과 칸 자리. 드러난 칸은 표가 붙은 글이다.
                 LocalizedMessage label = VectorUtil::contains( pForensic->getRevealed(), cell ) ? SW_LOCALIZED_MESSAGE( "Case", "ForensicCellShown" ) : SW_LOCALIZED_MESSAGE( "Case", "ForensicCell" );
                 label.addKey( "kind", LocalizedText::makeEnumKey( pTest->_type ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
-                Internal::addRow( outRows, label.str(), "applyTest", hashed_string{}, cell );
+                Internal::addRow( outRows, label.str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, applyTest ), hashed_string{}, cell );
             }
             for ( const hashed_string& candidate : pTest->_candidates )
             {
-                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Match" ).addText( "name", candidate.c_str() ).str(), "matchTest", candidate );
+                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Match" ).addText( "name", candidate.c_str() ).str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, matchTest ), candidate );
             }
         }
         const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>();
@@ -508,7 +504,7 @@ namespace sw
             for ( const InvestigationLocation& location : pInvestigation->_locations )
             {
                 if ( location._id != pInvestigation->getLocation() )
-                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "GoTo" ).addText( "name", Internal::resolve( location._name ) ).str(), "move", location._id );
+                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "GoTo" ).addText( "name", Internal::resolve( location._name ) ).str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, move ), location._id );
             }
             vector<const InvestigationSpot*> spots;
             pInvestigation->collectOpenSpots( spots );
@@ -516,12 +512,12 @@ namespace sw
             {
                 const string     name    = Internal::resolve( pSpot->_name );
                 LocalizedMessage examine = pInvestigation->isExamined( pSpot->_id ) ? SW_LOCALIZED_MESSAGE( "Case", "ExamineDone" ) : SW_LOCALIZED_MESSAGE( "Case", "Examine" );
-                Internal::addRow( outRows, examine.addText( "name", name ).str(), "examine", pSpot->_id );
+                Internal::addRow( outRows, examine.addText( "name", name ).str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, examine ), pSpot->_id );
                 const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_reactions, pSpot->_id ) != nullptr;
                 for ( size_t index = 0; bPerson && index < clues.size(); ++index )
                 {
                     const string label = SW_LOCALIZED_MESSAGE( "Case", "Show" ).addText( "spot", name ).addText( "evidence", Internal::getEvidenceName( runner, clues[index]._id ) ).str();
-                    Internal::addRow( outRows, label, "showClue", pSpot->_id, static_cast<int32>( index ) );
+                    Internal::addRow( outRows, label, SW_FUNCTION_NAME_TEXT( CaseViewComponent, showClue ), pSpot->_id, static_cast<int32>( index ) );
                 }
             }
             for ( const InvestigationDeduction& logic : pInvestigation->_logics )
@@ -530,7 +526,7 @@ namespace sw
                 if ( second.has_value() && runner.getRecord().getEvidence().hasClue( logic._first ) )
                 {
                     const string label = SW_LOCALIZED_MESSAGE( "Case", "Connect" ).addText( "first", Internal::getEvidenceName( runner, logic._first ) ).addText( "second", Internal::getEvidenceName( runner, logic._second ) ).str();
-                    Internal::addRow( outRows, label, "connectClue", logic._first, static_cast<int32>( *second ) );
+                    Internal::addRow( outRows, label, SW_FUNCTION_NAME_TEXT( CaseViewComponent, connectClue ), logic._first, static_cast<int32>( *second ) );
                 }
             }
         }
@@ -539,7 +535,7 @@ namespace sw
             for ( const ForensicTest& test : pForensic->_tests )
             {
                 if ( pForensic->isSolved( test._id ) == false )
-                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Analyze" ).addText( "name", Internal::resolve( test._name ) ).str(), "beginTest", test._id );
+                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Analyze" ).addText( "name", Internal::resolve( test._name ) ).str(), SW_FUNCTION_NAME_TEXT( CaseViewComponent, beginTest ), test._id );
             }
         }
     }
@@ -547,7 +543,7 @@ namespace sw
     void CaseViewComponent::populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const
     {
         using Internal = CaseViewComponentInternal;
-        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, openPage ), hashed_string( "Actions" ) );
         for ( const ClueEntry& clue : runner.getRecord().getEvidence().getClues() )
         {
             const DialogueRecordItem* pEvidence = runner.getGraph().findRecordItem( clue._id );
@@ -559,12 +555,12 @@ namespace sw
             const bool bModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _models, clue._id ) != nullptr;
             if ( bModel == false )
                 continue;
-            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "ExamineIn3D" ) ), "inspect", clue._id );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "ExamineIn3D" ) ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, inspect ), clue._id );
             if ( clue._id != runner.getInspected() )
                 continue;
-            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "TurnSideways" ) ), "rotate", clue._id, 0 );
-            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "Tilt" ) ), "rotate", clue._id, 1 );
-            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "LookCloser" ) ), "look", clue._id );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "TurnSideways" ) ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, rotate ), clue._id, 0 );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "Tilt" ) ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, rotate ), clue._id, 1 );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "LookCloser" ) ), SW_FUNCTION_NAME_TEXT( CaseViewComponent, look ), clue._id );
         }
     }
 
