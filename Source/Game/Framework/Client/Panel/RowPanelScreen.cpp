@@ -180,9 +180,7 @@ namespace sw
 
     void RowPanelScreen::clickRow()
     {
-        const Widget* const    pSource = getCommandSource();
-        const ListViewWidget*  pRows   = getTree().findWidget<ListViewWidget>( hashed_string( kRowsName ) );
-        const optional<uint32> index   = pRows != nullptr && pSource != nullptr ? pRows->findItemIndex( *pSource ) : nullopt;
+        const optional<uint32> index = findCommandRow( kRowsName );
         if ( index.has_value() == false )
         {
             refuseCommand(); // 목록의 줄이 아닌 단추가 냈다

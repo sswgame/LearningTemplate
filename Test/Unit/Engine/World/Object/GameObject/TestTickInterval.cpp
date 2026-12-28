@@ -28,13 +28,11 @@ namespace
     constexpr uint32  kMaxTicksPerFrame = 10;                                                          // 64 개를 여덟 프레임에 고르게 나누면 8 — 황금비 위상의 편차는 둘을 넘지 않는다
     constexpr float32 kIntervalSeconds  = TickIntervalTestComponent::kTickInterval.toSecondsFloat32(); // 씬 시간(float 초)으로 견주는 주기
 
-    constexpr utf8 kIntervalBatchScopeName[] = "GT.Scene.tickBatch.TickIntervalTestComponent";
-
     /** @brief 주기 컴포넌트 여럿을 둔 씬입니다. 일괄 경로 · 기준 길(오브젝트 칸) · 메인 모드(같은 오브젝트에 Main 형식)로 나눠 세운다. */
     struct TickIntervalFixture
     {
         TickBatchRegistrySubsystem         _batchRegistry;
-        TickBatchRegistrySubsystem::Entry  _intervalEntry{ TickBatchOf<TickIntervalTestComponent, kIntervalBatchScopeName>::makeDeclaredTickEntry() };
+        TickBatchRegistrySubsystem::Entry  _intervalEntry{ TickBatchOf<TickIntervalTestComponent>::makeDeclaredTickEntry() };
         TickBatchRegistrySubsystem::Entry  _mainEntry{ &TickModeMainTestComponent::StaticType, nullptr, TickMode::Main };
         GameObjectManager                  _manager;
         Subscription                       _intervalBinding; ///< 매니저보다 뒤에 두어 매니저보다 먼저 등록을 지운다

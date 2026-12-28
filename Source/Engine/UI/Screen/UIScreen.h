@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -110,8 +111,10 @@ namespace sw
         UIViewModel* getViewModel() const;
         /** @brief 문서의 가상 목록 @p pName 을 찾습니다. 없으면 오류를 남기고 nullptr 입니다(문서가 틀렸다). 판 번호를 적는 화면은 못 찾았을 때 그 판을 그린 것으로 적어 프레임마다 같은 오류를 되풀이하지 않게 한다. */
         [[nodiscard]] ListViewWidget* findListView( const utf8* pName );
-        UIBindingManager&             getBindingManager() { return *_bindingManager; }
-        const UIBindingManager&       getBindingManager() const { return *_bindingManager; }
+        /** @brief 지금 도는 명령을 낸 위젯(`getCommandSource`)이 목록 @p pListName 의 몇 번째 항목인지입니다. 목록이 없거나 그 줄이 낸 명령이 아니면 nullopt 입니다. */
+        [[nodiscard]] optional<uint32> findCommandRow( const utf8* pListName ) const;
+        UIBindingManager&              getBindingManager() { return *_bindingManager; }
+        const UIBindingManager&        getBindingManager() const { return *_bindingManager; }
         /** @brief 트리의 위젯 @p widget 의 필드 @p propertyName 을 사용자 입력이 바꿨을 때 부릅니다(`Widget::notifyValueEdited`). 양방향 바인딩이 소스에 값을 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 이 화면의 애니메이션과 트윈 재생기입니다(`UISubsystem::update` 의 애니메이션 단계가 진행합니다). */

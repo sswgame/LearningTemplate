@@ -82,10 +82,7 @@ namespace sw
             const QuickSlotEntry entry = pQuickSlot->getBar().getEntry( pQuickSlot->getBar().toSlotIndex( local ) );
             labels.push_back( entry.isEmpty() ? string( "-" ) : string( entry._entryID.c_str() ) );
         }
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &RadialWheelComponent::selectWheel, this );
-
-        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), labels, onSelect ) );
+        _screen = RadialMenuScreen::openOwned<&RadialWheelComponent::selectWheel>( *pUI, _wheelDocument.path(), labels, *this );
         return _screen.isHeld();
     }
 

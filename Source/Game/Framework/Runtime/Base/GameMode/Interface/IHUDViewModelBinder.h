@@ -35,6 +35,19 @@ namespace sw
                 (void)pBinder->bindHUDViewModel( owner, pViewModel );
         }
 
+        /**
+         * @brief @p viewModel 이 없으면 만들고 @p owner 의 HUD 에 겁니다(같은 뷰모델이면 아무 일도 하지 않는다). 값은 건 뒤에 넣어도 된다(`set` 이 알린다).
+         * @return 걸려 있으면 true 입니다. 전용 서버(창구 없음) · HUD 없는 오브젝트는 false 입니다.
+         */
+        template <typename TViewModel>
+        static bool ensureBound( GameObject& owner, unique_ptr<TViewModel>& viewModel )
+        {
+            if ( viewModel == nullptr )
+                viewModel = make_unique<TViewModel>();
+            IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
+            return pBinder != nullptr && pBinder->bindHUDViewModel( owner, viewModel.get() );
+        }
+
         /** @brief @p viewModel 이 있으면 HUD 에서 먼저 떼고 지웁니다. 뷰모델을 든 컴포넌트의 `onEndPlay` 가 부른다. */
         template <typename TViewModel>
         static void release( GameObject& owner, unique_ptr<TViewModel>& viewModel )

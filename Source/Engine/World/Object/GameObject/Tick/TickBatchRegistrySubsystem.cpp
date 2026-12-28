@@ -72,7 +72,7 @@ namespace sw
 
     void TickBatchUtil::tickVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
     {
-        SW_PROFILE_SCOPE( "GT.Scene.tickBatch.virtual" );
+        SW_PROFILE_SCOPE( TickBatchUtil::makeScopeName( "virtual" ).c_str() );
         uint32 tickCount = 0;
         for ( uint32 index = 0; index < count; ++index )
         {

@@ -1,4 +1,4 @@
-<!-- 엔진 기본 에셋 경로 — 칸 표는 docs/Config/EngineDefaultAssets.md. 값의 정본은 이 파일이다(헤더의 칸은 DataPath 라 값이 없다).
+<!-- 엔진 기본 에셋 경로 — 칸 설명은 Engine/System/Config/EngineDefaultAssets.h. 값의 정본은 이 파일이다(헤더의 칸은 DataPath 라 값이 없다).
      모든 칸이 필수다 — 빠지거나 가리키는 파일이 없으면 기동과 쿠킹이 오류로 멈춘다. -->
 <EngineDefaultAssets _defaultMaterial="guid:0e23c2ee4018be638b51655cf03239d2"
                      _missingMaterial="guid:bb8b4b2ffb665aa4431fe4e8a6e00622"
@@ -18,8 +18,7 @@
                      _fontCatalog="guid:64b288a8dc8ce06ea4011e7b7e58b5f5"
                      _uiWidgetSkin="guid:5aa4e771b65db92f9b7dbe6b5ffa78a3"
                      _uiOptionsRowBool="guid:2db4dd9b5d65fed07c4e212e41352364"
-                     _uiOptionsRowInt="guid:a1a2af11a39f50e3ac6863f0544e2dd9"
-                     _uiOptionsRowFloat="guid:80e1bfd171c2ddd691292ffd9bf36eb7"
+                     _uiOptionsRowNumber="guid:80e1bfd171c2ddd691292ffd9bf36eb7"
                      _uiOptionsRowEnum="guid:f8ddd05e340447eb2cb1803d1765568f"
                      _uiOptionsRowEnumPad="guid:91cba012b37fef9c079fee63539aa10e"
                      _uiOptionsRowKeyBinding="guid:5afb556b3e042f99861f7c2eac49fe3f"

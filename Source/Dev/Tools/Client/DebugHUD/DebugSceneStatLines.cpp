@@ -27,6 +27,7 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
@@ -116,6 +117,24 @@ namespace sw
             }
         };
     } // namespace
+
+    const DebugSceneObjectCount& DebugSceneStatLines::countObjects( const SceneIterationKey& key, const GameObjectManager& manager )
+    {
+        static thread_local DebugSceneObjectCount t_count{};
+        const uint64                              generation = manager.getStructureGeneration();
+        if ( t_count._structureGeneration != generation )
+        {
+            t_count = DebugSceneObjectCount{ generation, 0, 0 };
+            manager.forEachGameObject( key, []( const GameObject* pObject )
+            {
+                if ( pObject == nullptr )
+                    return;
+                ++t_count._objectCount;
+                t_count._componentCount += static_cast<uint32>( pObject->getComponentCount() );
+            } );
+        }
+        return t_count;
+    }
 
     void DebugSceneStatLines::writeLights( DebugHUDSectionWriter& writer, const GameObjectManager& manager, const RenderFrameStats* pStats )
     {
@@ -214,11 +233,7 @@ namespace sw
         vector<DebugSceneStatLinesInternal::TickCost> costs;
         for ( const DebugSceneTypeCount& type : types )
         {
-            // 구간 이름은 생성 코드가 적는다(`CodeGenerator.cpp` 의 `kTickBatchScopeName_`).
-            fixed_string<constant::buffer::kMax256> scopeName;
-            if ( formatInto( scopeName, "GT.Scene.tickBatch.%#", type._name.c_str() ).isTruncated() )
-                continue;
-            const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, scopeName.view() );
+            const uint64 nanos = DebugSceneStatLinesInternal::findLastFrameNanos( profiler, TickBatchUtil::makeScopeName( type._name.c_str() ).view() );
             if ( nanos > 0 )
                 costs.push_back( DebugSceneStatLinesInternal::TickCost{ type._name, nanos, type._tickingCount } );
         }

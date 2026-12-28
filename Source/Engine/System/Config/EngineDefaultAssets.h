@@ -72,9 +72,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiOptionsRowBool; ///< 옵션 메뉴 행 견본: 불리언 설정(체크 상자)
         PROPERTY( Required )
-        DataPath _uiOptionsRowInt; ///< 옵션 메뉴 행 견본: 정수 설정
-        PROPERTY( Required )
-        DataPath _uiOptionsRowFloat; ///< 옵션 메뉴 행 견본: 실수 설정
+        DataPath _uiOptionsRowNumber; ///< 옵션 메뉴 행 견본: 정수 · 실수 설정(슬라이더)
         PROPERTY( Required )
         DataPath _uiOptionsRowEnum; ///< 옵션 메뉴 행 견본: 고르기 설정(마우스 · 키보드 — 콤보 상자)
         PROPERTY( Required )

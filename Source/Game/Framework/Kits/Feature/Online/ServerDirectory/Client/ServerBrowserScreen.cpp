@@ -57,10 +57,7 @@ namespace sw
 
     unique_ptr<Widget> ServerBrowserScreen::makeRow()
     {
-        unique_ptr<ButtonWidget> button = make_unique<ButtonWidget>();
-        button->setCommand( hashed_string( "Pick" ) ); // 명령 함수 `pick`
-        (void)button->addChild( make_unique<TextWidget>() );
-        return button;
+        return ButtonWidget::makeTextButton( hashed_string( "Pick" ) ); // 명령 함수 `pick`
     }
 
     void ServerBrowserScreen::bindRow( Widget& row, const ServerListEntry& server )
@@ -72,12 +69,10 @@ namespace sw
 
     void ServerBrowserScreen::pick()
     {
-        const Widget* const     pSource  = getCommandSource();
-        const ServerList* const pModel   = _model.get();
-        const ListViewWidget*   pServers = pSource != nullptr && pModel != nullptr ? getTree().findWidget<ListViewWidget>( hashed_string( ServerBrowserScreenInternal::kServersName ) ) : nullptr;
-        const optional<uint32>  index    = pServers != nullptr ? pServers->findItemIndex( *pSource ) : nullopt;
+        const ServerList* const pModel = _model.get();
+        const optional<uint32>  index  = findCommandRow( ServerBrowserScreenInternal::kServersName );
         // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다). 모델이 사라졌거나 목록의 줄이 아닌 단추가 낸 것도 받지 않는다.
-        const bool bPickable = index.has_value() && *index < pModel->getEntries().size() && pModel->getEntries()[*index]._state == ServerState::Open;
+        const bool bPickable = pModel != nullptr && index.has_value() && *index < pModel->getEntries().size() && pModel->getEntries()[*index]._state == ServerState::Open;
         if ( bPickable == false )
         {
             refuseCommand();

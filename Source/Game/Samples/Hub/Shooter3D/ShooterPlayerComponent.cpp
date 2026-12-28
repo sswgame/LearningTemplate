@@ -1971,13 +1971,11 @@ namespace sw
             return;
         // 값만 넣는다. 위젯은 HUD 문서의 바인딩이 연결한다(같은 값이면 알리지 않는다). 조준선은 1인칭에서만 보이고(다른 시점에서는 몸이 보인다),
         // 맞음 표시는 맞힌 직후 1인칭에서만 보인다. 무기 이름은 무기 테이블의 이름(원문)이 현지화 키이며, 글 위젯이 문화권에 맞게 해석한다.
-        if ( _hudViewModel == nullptr )
-            _hudViewModel = make_unique<ShooterHUDViewModel>();
+        // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다.
+        (void)IHUDViewModelBinder::ensureBound( owner, _hudViewModel );
         ShooterHUDViewModel* pViewModel = _hudViewModel.get();
-        // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다. 같은 뷰모델이면 거는 일은 아무것도 하지 않는다.
-        IHUDViewModelBinder::bindIfPresent( owner, pViewModel );
-        const bool bAlive  = _bFirstPerson == SW_TRUE && _healthStateMachine.isAlive() && isServerDown() == false;
-        const bool bMarker = bAlive && _hitMarkerTimer.isActive();
+        const bool           bAlive     = _bFirstPerson == SW_TRUE && _healthStateMachine.isAlive() && isServerDown() == false;
+        const bool           bMarker    = bAlive && _hitMarkerTimer.isActive();
         pViewModel->setShown( pViewModel->_crosshairVisibility, bAlive && _bFlashlight == SW_FALSE );
         pViewModel->setShown( pViewModel->_hitMarkerVisibility, bMarker );
         pViewModel->setShown( pViewModel->_headMarkerVisibility, bMarker && _markerType == kMarkerHead );

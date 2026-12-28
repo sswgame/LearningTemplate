@@ -338,10 +338,7 @@ namespace sw
         {
             labels.push_back( string( getEnumName( static_cast<PingType>( index ) ) ) );
         }
-        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &MarkComponent::selectType, this );
-
-        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), labels, onSelect ) );
+        _screen = RadialMenuScreen::openOwned<&MarkComponent::selectType>( *pUI, _wheelDocument.path(), labels, *this );
         return _screen.isHeld();
     }
 
