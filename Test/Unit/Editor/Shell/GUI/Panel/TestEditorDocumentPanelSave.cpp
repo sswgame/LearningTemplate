@@ -24,10 +24,10 @@ using namespace sw::editor;
 namespace
 {
     /** @brief 파일 하나가 문서인 시험용 패널입니다. 그리지 않고 편집 · 저장 · 되돌리기만 부른다. */
-    class SaveProbePanel final : public EditorDocumentPanel
+    class SaveTestPanel final : public EditorDocumentPanel
     {
     public:
-        explicit SaveProbePanel( const DiskPath& file )
+        explicit SaveTestPanel( const DiskPath& file )
             : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _file{ file }
             , _savedCount{ 0 }
@@ -91,10 +91,10 @@ namespace
     };
 
     /** @brief 파일 하나를 고치는 시험용 상태 문서입니다. */
-    class StateProbePanel final : public EditorStateDocumentPanel
+    class StateTestPanel final : public EditorStateDocumentPanel
     {
     public:
-        explicit StateProbePanel( const DiskPath& file )
+        explicit StateTestPanel( const DiskPath& file )
             : _file{ file }
         {
         }
@@ -138,7 +138,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, SavedTextIsTheNewUndoBaseline )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "a" ).has_value() );
-    SaveProbePanel panel{ file };
+    SaveTestPanel panel{ file };
     panel.open();
     panel.edit( "ab" );
     SW_REQUIRE_TRUE( panel.isDocumentDirty() );
@@ -165,7 +165,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFailedSaveKeepsTheEditAndTheFile )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "a" ).has_value() );
-    SaveProbePanel panel{ file };
+    SaveTestPanel panel{ file };
     panel.open();
     panel.edit( "ab" );
 
@@ -192,7 +192,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFileChangedOutsideIsNotOverwrittenSi
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "a" ).has_value() );
-    SaveProbePanel panel{ file };
+    SaveTestPanel panel{ file };
     panel.open();
     panel.edit( "ab" );
 
@@ -220,7 +220,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AnOutsideWriteWhileOpeningIsNotOverwr
     const test::ScopedScratchDomain domain;
     const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "a" ).has_value() );
-    SaveProbePanel panel{ file };
+    SaveTestPanel panel{ file };
     panel.setOutsideWriteAfterRead( "outside" );
     panel.open();
     SW_REQUIRE_TRUE( panel.getText() == "a" );
@@ -240,7 +240,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, SaveAsRefusesAnExistingFile )
     const AbsolutePath              file  = domain.makeDiskPath( "doc.txt" );
     const AbsolutePath              other = domain.makeDiskPath( "other.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( other, "keep" ).has_value() );
-    const SaveProbePanel panel{ file };
+    const SaveTestPanel panel{ file };
 
     SW_EXPECT_TRUE( panel.validateSaveAsTarget( file.str() ) ); // 아직 없는 자리다
     SW_EXPECT_LOG( "AssetWriter.TargetExists" );
@@ -253,7 +253,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
 {
     const test::ScopedScratchDomain     domain;
     const AbsolutePath                  file = domain.makeDiskPath( "state.txt" );
-    StateProbePanel                     panel{ file };
+    StateTestPanel                     panel{ file };
     vector<EditorDocumentAutosaveEntry> copies;
     SW_EXPECT_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Nothing );
 
@@ -276,7 +276,7 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AStateDocumentCopiesTheTextItWouldSav
 SW_TEST_CASE( EditorDocumentPanelSaveTest, AnUnconfirmedCopyIsTakenAgain )
 {
     const test::ScopedScratchDomain     domain;
-    StateProbePanel                     panel{ domain.makeDiskPath( "state.txt" ) };
+    StateTestPanel                     panel{ domain.makeDiskPath( "state.txt" ) };
     vector<EditorDocumentAutosaveEntry> copies;
     panel.edit( "state" );
     SW_REQUIRE_TRUE( panel.takeAutosaveCopies( copies ) == DocumentAutosaveResult::Ready );

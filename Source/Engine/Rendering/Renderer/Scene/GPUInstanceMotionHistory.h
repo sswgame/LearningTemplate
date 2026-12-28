@@ -92,11 +92,11 @@ namespace sw
         vector<float4x4>                _worlds;         ///< 칸의 마지막으로 그린 월드 행렬
         vector<float4x4>                _previousWorlds; ///< 셰이더가 읽는 지난 월드 행렬
         GPUSceneDirtySlots              _dirty;
-        vector<uint32>                  _lastChangedSlots;        ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
-        vector<uint32>                  _changedScratchList;      ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
-        unordered_map<uint64, float4x4> _releasedWorldMap;        ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
-        vector<GPUMotionSlotFlag>       _slotResults;             ///< 병렬 본문이 칸마다 남긴 표시
-        const vector<GPUInstance>*      _pJobInstance{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)
+        vector<uint32>                  _lastChangedSlots;         ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
+        vector<uint32>                  _changedScratchList;       ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
+        unordered_map<uint64, float4x4> _releasedWorldMap;         ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
+        vector<GPUMotionSlotFlag>       _slotResults;              ///< 병렬 본문이 칸마다 남긴 표시
+        const vector<GPUInstance>*      _pJobInstances{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)
         uint8                           _bObjectMotion{ SW_FALSE };
         mutable FrameJob                _job{ "GPUInstanceMotionHistory" }; ///< 위 멤버를 읽고 쓴다 — 마지막에 선언해 먼저 소멸(대기)한다. 읽는 접근자도 기다린다
     };

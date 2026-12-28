@@ -37,7 +37,7 @@ namespace sw
                 }
             }
 
-            /** @brief 조상 테이블에 적는 이름입니다. FQN 의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
+            /** @brief 조상 테이블에 적는 이름입니다. 정규 이름의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
             static uint32 getCanonicalNameIndex( const TypeInfo& type )
             {
                 constexpr PredefinedNameType kNone = PredefinedNameType::NameType_None;
@@ -46,7 +46,7 @@ namespace sw
 
             /**
              * @brief 두 TypeInfo 가 같은 타입을 말하는지 판단합니다. 포인터가 달라도 이름이 같으면 같은 타입입니다.
-             * @details 레지스트리는 FQN 하나당 항목 하나지만, 레지스트리 밖에 사본이 있을 수 있다
+             * @details 레지스트리는 정규 이름 하나당 항목 하나지만, 레지스트리 밖에 사본이 있을 수 있다
              *          (테스트 목의 손으로 만든 `StaticType()` 이 자기 사본을 반환한다). 포인터를 따라가다가
              *          그 사본을 만나면 이름으로 한 번 더 본다. intern 인덱스 정수 비교 한 번이다.
              */

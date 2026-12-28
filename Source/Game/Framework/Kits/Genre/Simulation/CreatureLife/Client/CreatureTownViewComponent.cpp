@@ -142,9 +142,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Object Views", Tooltip = "Town object id -> prefab; every habitat key object of the creature catalog needs a row" )
-        vector<CreatureTownObjectView> _objectViewList{};
+        vector<CreatureTownObjectView> _objectViewDefs{};
         PROPERTY( Category = "Prefabs", DisplayName = "Creature Views", Tooltip = "Species id -> prefab; every species of the creature catalog needs a row" )
-        vector<CreatureTownCreatureView> _creatureViewList{};
+        vector<CreatureTownCreatureView> _creatureViewDefs{};
         PROPERTY( Category = "Layout", DisplayName = "Town Origin", Tooltip = "World position of the corner of town cell (0, 0)", Units = m )
         float3 _townOrigin{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Action", Tooltip = "InputMap action that talks to the creature (required)" )
@@ -275,7 +275,7 @@ namespace sw
         {
             for ( const HabitatCell& cell : habitat._cells )
             {
-                if ( cell._object.empty() || findView( _objectViewList, cell._object ) != nullptr )
+                if ( cell._object.empty() || findView( _objectViewDefs, cell._object ) != nullptr )
                     continue;
                 SW_LOG_ERROR_ID( "CreatureTown.ObjectViewMissing", "Creature town view: object '%#' of habitat '%#' has no row in Object Views - the town is not shown", cell._object.c_str(), habitat._id.c_str() );
                 bValid = false;
@@ -283,7 +283,7 @@ namespace sw
         }
         for ( const CreatureSpeciesDef& species : catalog.getSpecies() )
         {
-            if ( findView( _creatureViewList, species._id ) != nullptr )
+            if ( findView( _creatureViewDefs, species._id ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "CreatureTown.CreatureViewMissing", "Creature town view: species '%#' has no row in Creature Views - the town is not shown", species._id.c_str() );
             bValid = false;
@@ -310,7 +310,7 @@ namespace sw
         _creatureViews.endCollect();
         _objectViews.flush( manager, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
         {
-            const CreatureTownObjectView* const pRow = findView( _objectViewList, object );
+            const CreatureTownObjectView* const pRow = findView( _objectViewDefs, object );
             if ( pRow == nullptr )
             {
                 // 서식지 키에 없는 오브젝트(집 · 능력이 만든 것)가 놓였다 — 카탈로그 검사가 보지 못하는 줄이다.
@@ -325,7 +325,7 @@ namespace sw
         } );
         _creatureViews.flush( manager, [this, &manager, &town]( size_t, const CreatureView& view )
         {
-            const CreatureTownCreatureView* const pRow = findView( _creatureViewList, view._speciesID ); // 검사했다 — 있다
+            const CreatureTownCreatureView* const pRow = findView( _creatureViewDefs, view._speciesID ); // 검사했다 — 있다
             return pRow != nullptr ? spawnView( manager, pRow->_prefab, computeCreatureCenter( town, town.findHabitat( view._habitat ) ) ) : GameObjectHandle{};
         } );
     }

@@ -22,10 +22,10 @@ namespace sw
     {
         struct VoxelSignalInternal
         {
-            static constexpr size_t      kGateInputs                  = 4;                          ///< `Or` 노드의 입력 A ~ D
-            static constexpr const utf8* kGateInputArray[kGateInputs] = { ".A", ".B", ".C", ".D" }; ///< 배선 끝(`노드.입력`)의 입력 꼬리
-            static constexpr int32       kNoNetwork                   = -1;                         ///< 전선이 아닌 칸
-            static constexpr uint32      kCellBytes                   = sizeof( int32 ) * 3;
+            static constexpr size_t      kGateInputCount                     = 4;                          ///< `Or` 노드의 입력 A ~ D
+            static constexpr const utf8* kGateInputSuffixes[kGateInputCount] = { ".A", ".B", ".C", ".D" }; ///< 배선 끝(`노드.입력`)의 입력 꼬리
+            static constexpr int32       kNoNetwork                          = -1;                         ///< 전선이 아닌 칸
+            static constexpr uint32      kCellBytes                          = sizeof( int32 ) * 3;
 
             static hashed_string makeID( const utf8* pPrefix, size_t index )
             {
@@ -267,13 +267,13 @@ namespace sw
                 const auto wireToGate = [&def, &gate]( const string& from, size_t port )
                 {
                     string to( gate.c_str() );
-                    to += VoxelSignalInternal::kGateInputArray[port];
+                    to += VoxelSignalInternal::kGateInputSuffixes[port];
                     (void)def.addWire( from, to );
                 };
                 size_t port = 0;
                 if ( previous.empty() == false )
                     wireToGate( previous, port++ );
-                for ( ; port < VoxelSignalInternal::kGateInputs && first < inputs.size(); ++port, ++first )
+                for ( ; port < VoxelSignalInternal::kGateInputCount && first < inputs.size(); ++port, ++first )
                 {
                     string from( VoxelSignalInternal::makeID( "s", inputs[first] ).c_str() );
                     from += ".Active";

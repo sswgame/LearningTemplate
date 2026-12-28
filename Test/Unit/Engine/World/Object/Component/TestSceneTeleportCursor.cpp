@@ -62,7 +62,7 @@ SW_TEST_CASE( SceneTeleportCursorTest, TeleportDuringTickShowsWithThePosition )
     GameObject*                       pObject = manager.createGameObject( hashed_string( "Mover" ) );
     SceneComponent*                   pRoot   = pObject->addComponent<SceneComponent>();
     SceneComponent*                   pHeld   = manager.createGameObject( hashed_string( "Held" ) )->addComponent<SceneComponent>();
-    DeferredSetterProbeTestComponent* pProbe  = pObject->addComponent<DeferredSetterProbeTestComponent>();
+    DeferredSetterTestComponent* pSetter  = pObject->addComponent<DeferredSetterTestComponent>();
     SW_REQUIRE_TRUE( pHeld->getOwner().attachToParent( pObject ) );
 
     struct TickRead
@@ -73,7 +73,7 @@ SW_TEST_CASE( SceneTeleportCursorTest, TeleportDuringTickShowsWithThePosition )
         bool                _bMarked{ true };
     };
     TickRead read;
-    pProbe->_onFirstTick = Delegate<void( Component& )>( [pRoot, pHeld, &read]( Component& /*self*/ )
+    pSetter->_onFirstTick = Delegate<void( Component& )>( [pRoot, pHeld, &read]( Component& /*self*/ )
     {
         pRoot->teleportTo( float3{ 5.0f, 0.0f, 0.0f }, TeleportType::ResetPhysics );
         read._bMarked  = read._cursor.consume( *pRoot ).has_value() || read._heldCursor.consume( *pHeld ).has_value();
@@ -82,7 +82,7 @@ SW_TEST_CASE( SceneTeleportCursorTest, TeleportDuringTickShowsWithThePosition )
     manager.beginPlay();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
 
-    SW_EXPECT_TRUE( pProbe->_bRanFrozen == SW_TRUE );
+    SW_EXPECT_TRUE( pSetter->_bRanFrozen == SW_TRUE );
     SW_EXPECT_FALSE( read._bMarked );
     SW_EXPECT_EQUAL( 0.0f, read._position );
     SW_EXPECT_EQUAL( 5.0f, pRoot->getWorldPosition()._x );

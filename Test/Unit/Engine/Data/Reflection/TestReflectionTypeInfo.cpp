@@ -72,10 +72,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
     SW_EXPECT_EQUAL( sw::string( "Copied" ), restored._name );
 }
 
-// `StaticType()` 의 놓친 경로가 찾는 이름은 컴파일러 시그니처에서 자른 것이라 FQN 과 같아야 한다. 이름 없는 이름공간 마디는 파서 FQN 처럼 빠진다.
-static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the FQN" );
+// `StaticType()` 의 놓친 경로가 찾는 이름은 컴파일러 시그니처에서 자른 것이라 정규 이름과 같아야 한다. 이름 없는 이름공간 마디는 파서 정규 이름처럼 빠진다.
+static_assert( sw::SampleTestSubject::swStaticTypeName().isSame( "sw::SampleTestSubject" ), "REFLECT_BODY name must equal the fully qualified name" );
 static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
-               "anonymous namespace scopes are skipped like the parser FQN" );
+               "anonymous namespace scopes are skipped like the parser's fully qualified name" );
 // `typeFullyQualifiedName<E>` 은 같은 자르기를 템플릿 인자(`[E = …]`)에 쓴다 — 시그니처 꼴이 다르면 빈 이름이 아니라 컴파일 오류다. clang-cl · clang 이 같은 꼴을 준다.
 static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::SampleStatus]" ).isSame( "sw::SampleStatus" ), "template argument name" );
 static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw::typeFullyQualifiedName() [E = sw::Box<sw::(anonymous namespace)::Hidden>]" ).isSame( "sw::Box<sw::Hidden>" ),
@@ -84,7 +84,7 @@ static_assert( sw::ReflectTypeName::fromTemplateArgument( "sw::hashed_string sw:
                "function types inside template arguments stay whole - two delegates must not share a name" );
 
 /**
- * @brief [ReflectionTypeRegistryTest] `typeFullyQualifiedName<E>` 은 파서 FQN 과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
+ * @brief [ReflectionTypeRegistryTest] `typeFullyQualifiedName<E>` 은 파서 정규 이름과 같은 이름이고, 레지스트리가 그 이름으로 형식을 찾는다
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFullyQualifiedNameMatchesTheParserName )
 {
@@ -1145,7 +1145,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch 
     SW_EXPECT_FALSE( pMid->isDerivedFrom( pLeaf ) );
     SW_EXPECT_FALSE( pLeaf->isDerivedFrom( static_cast<const sw::TypeInfo*>( nullptr ) ) );
 
-    // 이름 걷기도 같은 답 — FQN 과 짧은 이름 둘 다.
+    // 이름 걷기도 같은 답 — 정규 이름과 짧은 이름 둘 다.
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( sw::hashed_string( "swtest::ChainRoot" ) ) );
     SW_EXPECT_TRUE( pLeaf->isDerivedFrom( sw::hashed_string( "ChainRoot" ) ) );
     SW_EXPECT_FALSE( pRoot->isDerivedFrom( sw::hashed_string( "swtest::ChainLeaf" ) ) );
@@ -1478,7 +1478,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
     registry.unregisterTypesByModule( "TestLookupCache" );
     SW_EXPECT_NULL( cache.find( fullyQualifiedName ) );
     SW_EXPECT_NULL( registry.findType( fullyQualifiedName ) );
-    // 같은 판 교체: 같은 FQN 을 다시 등록하면 새 객체가 서고(묘비는 죽은 채 남는다), 세대가 올라 칸도 새 객체를 낸다.
+    // 같은 판 교체: 같은 정규 이름을 다시 등록하면 새 객체가 서고(묘비는 죽은 채 남는다), 세대가 올라 칸도 새 객체를 낸다.
     registry.registerClass( typeProbe );
     const sw::TypeInfo* const pRevived = registry.findType( fullyQualifiedName );
     SW_REQUIRE_NOT_NULL( pRevived );
@@ -2160,7 +2160,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
 
 /**
  * @brief [ReflectionTypeRegistryTest] 같은 타입 · enum 의 재등록(핫 리로드)은 조용하다
- * @details 알리면 이 케이스가 적지 않은 경고로 실패한다 — 짝인 `ShortNameCollisionIsReported` 가 다른 FQN 의 충돌을 본다.
+ * @details 알리면 이 케이스가 적지 않은 경고로 실패한다 — 짝인 `ShortNameCollisionIsReported` 가 다른 정규 이름의 충돌을 본다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
 {
@@ -2177,7 +2177,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] 짧은 이름이 겹치는 살아 있는 두 타입 · 두 enum 을 등록하면 나중 것을 거절하고 두 FQN 을 모두 알린다
+ * @brief [ReflectionTypeRegistryTest] 짧은 이름이 겹치는 살아 있는 두 타입 · 두 enum 을 등록하면 나중 것을 거절하고 두 정규 이름을 모두 알린다
  * @details 씬 · 프리팹 · `addComponentByName` 은 짧은 이름으로 찾는다. `a::Foo` 뒤에 `b::Foo` 가 올라 그 이름을 가져가면 옛 씬이 다른 컴포넌트를 만든다.
  *          먼저 것을 두는 것은 `RegistrationList::add` 의 같은 이름 거절과 같은 규칙이다. 핫 리로드는 옛 판을 먼저 내려 겹치지 않는다(아래 테스트).
  */
@@ -2201,7 +2201,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     formatTruncated( twinName, "swtest::left::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
     formatTruncated( twinName, "swtest::right::TwinType%#", factory._suffix );
-    SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 FQN 으로는 찾힌다
+    SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 정규 이름으로는 찾힌다
 }
 
 /**
@@ -2498,7 +2498,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] 같은 FQN 의 재등록은 새 `TypeInfo` 로 판을 바꾸고, 옛 것은 죽은 채 내용 그대로 남는다
+ * @brief [ReflectionTypeRegistryTest] 같은 정규 이름의 재등록은 새 `TypeInfo` 로 판을 바꾸고, 옛 것은 죽은 채 내용 그대로 남는다
  * @details 예전에는 옛 객체에 `operator=` 로 덮어써, 잠금 없이 든 포인터로 목록을 읽던 스레드가 반쯤 옮겨진 벡터를 봤다. 판정 비트는 발행 전에(잠금 안) 구해 둔다.
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRetiresTheOld )

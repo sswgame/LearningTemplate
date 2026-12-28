@@ -132,7 +132,7 @@ namespace
     };
 
     /** @brief 디스크 IO 가 금지된 스레드에서 불렸는지 적고 성공으로 답하는 공급자입니다. */
-    class ThreadProbeProvider final : public IShaderBytecodeProvider
+    class RecordingBytecodeProvider final : public IShaderBytecodeProvider
     {
     public:
         mutable uint32 _loadCount{ 0 };
@@ -498,8 +498,8 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
     ShaderCacheSubsystem            cache;
-    unique_ptr<ThreadProbeProvider> pOwnedProvider = make_unique<ThreadProbeProvider>();
-    ThreadProbeProvider* const      pProvider      = pOwnedProvider.get();
+    unique_ptr<RecordingBytecodeProvider> pOwnedProvider = make_unique<RecordingBytecodeProvider>();
+    RecordingBytecodeProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
     {
         const ScopedDisallowDiskIO forbidden;

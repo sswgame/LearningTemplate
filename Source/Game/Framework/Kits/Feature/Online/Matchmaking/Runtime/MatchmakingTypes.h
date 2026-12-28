@@ -121,7 +121,7 @@ namespace sw
         int32 _initialRating{ 1500 }; ///< 통계가 한 번도 바뀌지 않은 계정의 실력이고, 실력을 보지 않는 모드와 로비 경기의 실력이다
         PROPERTY()
         AssetRef<ContentRuleCatalog> _roomRules;      ///< 방 설정으로 받을 규칙 선언이다. 없으면 설정을 가진 로비를 거절한다
-        vector<ContentRuleDef>       _roomRuleList{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
+        vector<ContentRuleDef>       _roomRuleDefs{}; ///< `_roomRules` 의 선언이다. 모드 표를 읽을 때 채우고 로비 설정 검사가 읽는다
 
         /**
          * @brief 모드가 어긴 규칙(id 형식, 선언된 범위, 정원을 넘는 시작 인원)을 "; " 로 이어 반환합니다. 모두 지키면 빈 문자열입니다.

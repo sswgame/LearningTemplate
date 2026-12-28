@@ -135,7 +135,7 @@ namespace sw
                        typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
             }
 
-            /** @brief 기록 타입이 대상과 다른 enum 이면 그 EnumInfo 를 반환합니다. 같은 enum 을 다른 이름(FQN, 짧은 이름, 별칭)으로 부른 것이면 nullptr 입니다. */
+            /** @brief 기록 타입이 대상과 다른 enum 이면 그 EnumInfo 를 반환합니다. 같은 enum 을 다른 이름(정규 이름, 짧은 이름, 별칭)으로 부른 것이면 nullptr 입니다. */
             static const EnumInfo* findOtherWireEnum( const hashed_string& targetTypeName, const hashed_string& wireTypeName )
             {
                 if ( wireTypeName.empty() )

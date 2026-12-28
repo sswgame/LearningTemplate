@@ -2,7 +2,7 @@
  * @file ReflectTypeIdentity.xxx
  * @brief 리플렉션 생성기가 정체로 가르는 엔진 형식 표입니다. 형식 하나 = 한 줄입니다.
  * @details 이 표를 두 곳이 같은 줄로 펼칩니다.
- *          - ReflectionParser(`ReflectAnnotationDesc.h` 의 `typeidentity::k<ID>`): 형식 이름을 글로 바꿔 clang 이 준 선언의 FQN 과 견준다.
+ *          - ReflectionParser(`ReflectAnnotationDesc.h` 의 `typeidentity::k<ID>`): 형식 이름을 글로 바꿔 clang 이 준 선언의 정규 이름과 견준다.
  *          - 단위 테스트(`TestReflectTypeIdentity.cpp`): 형식을 실제 헤더로 include 하고 이름을 그대로 쓴다. 형식 이름을 바꾸고 이 표를 고치지 않으면 컴파일 오류다.
  *          생성기는 위 층 헤더를 include 하지 못해 글로만 견준다. 글만 두면 개명한 형식이 조용히 "모르는 형식" 이 된다.
  *          shortcut: 옛 이름을 별칭(`using 옛이름 = 새이름`)으로 남긴 개명은 잡지 못한다, 별칭을 남기는 개명이 생기면 생성기 픽스처로 옮긴다.

@@ -121,9 +121,9 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing;
         }
         (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
-        vector<uint8>            byte;
+        vector<uint8>            bytes;
         shared_ptr<DDSImageData> pImage = sw::make_shared<DDSImageData>();
-        const bool               bRead  = FileUtil::readFile( outStaged._diskPath, byte ).has_value() && DDSLoader::loadFromMemory( byte.data(), byte.size(), *pImage );
+        const bool               bRead  = FileUtil::readFile( outStaged._diskPath, bytes ).has_value() && DDSLoader::loadFromMemory( bytes.data(), bytes.size(), *pImage );
         if ( bRead == false || pImage->isValid() == false )
         {
             outStatus = SW_LOCKEY( "EdStatus", "TextureReadFailed" );
@@ -200,14 +200,14 @@ namespace sw::editor
     void TexturePreviewViewModel::rebuildImage()
     {
         RenderTargetPreviewImage preview{};
-        if ( RenderTargetViewParams::makePreviewImage( _decodedMip._byte, _decodedMip._layout, _decodedMip._format, false, _viewParams, preview ) == false )
+        if ( RenderTargetViewParams::makePreviewImage( _decodedMip._bytes, _decodedMip._layout, _decodedMip._format, false, _viewParams, preview ) == false )
         {
             _imageWidth = 0;
             _image.release();
             return;
         }
         _imageWidth = preview._width;
-        _image.setImage( preview._width, preview._height, std::move( preview._byte ) );
+        _image.setImage( preview._width, preview._height, std::move( preview._bytes ) );
     }
 
     optional<TexturePreviewDecodeResult> TexturePreviewViewModel::decodeMip( const TexturePreviewDecodeInput& input, const StopToken& /*stopToken*/ )

@@ -25,7 +25,7 @@ namespace sw
         , _queueSpinLock{}
         , _channelDispatchTable{}
         , _queue{}
-        , _listQueuedChannel{}
+        , _queuedChannels{}
         , _busThreadID{}
         , _dispatchChannels{}
         , _frameAllocators{ LinearAllocator{ LinearAllocator::kDefaultCapacity }, LinearAllocator{ LinearAllocator::kDefaultCapacity } }
@@ -70,7 +70,7 @@ namespace sw
     {
         EventBase* const pHead = _queue._pHead;
         _queue                 = QueuedEventList{};
-        _listQueuedChannel.clear();
+        _queuedChannels.clear();
         return pHead;
     }
 
@@ -114,7 +114,7 @@ namespace sw
 
             pHead  = _queue._pHead;
             _queue = QueuedEventList{};
-            channels.swap( _listQueuedChannel ); // 큐는 비운 목록(용량은 그대로)을 받는다
+            channels.swap( _queuedChannels ); // 큐는 비운 목록(용량은 그대로)을 받는다
         }
 
         if ( pHead == nullptr )

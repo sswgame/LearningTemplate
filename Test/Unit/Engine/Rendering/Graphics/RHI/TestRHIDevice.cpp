@@ -67,28 +67,28 @@ namespace
     }
 
     /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
-    VulkanPhysicalDeviceCapabilities makeFloorProbe()
+    VulkanPhysicalDeviceCapabilities makeFloorCapabilities()
     {
-        using Probe = VulkanPhysicalDeviceCapabilities;
-        Probe probe;
-        probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxPerStageDescriptorStorageBuffers        = Probe::kMinPerStageStorageBuffers;
-        probe._maxSetUniformBuffersDynamic                = Probe::kMinSetUniformBuffersDynamic;
-        probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic;
-        probe._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
-        probe._maxPushConstantsSize                       = Probe::kPushConstantBytes;
-        probe._maxColorAttachments                        = kMaxColorAttachments;
-        probe._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
-        probe._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
-        probe._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
-        probe._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
-        probe._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
-        probe._subgroupSupportedStages                    = Probe::kShaderStageCompute;
-        probe._subgroupSupportedOperations                = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
-        probe._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
-        probe._bMultiDrawIndirect                         = SW_TRUE;
-        return probe;
+        using Capabilities = VulkanPhysicalDeviceCapabilities;
+        Capabilities capabilities;
+        capabilities._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
+        capabilities._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
+        capabilities._maxPerStageDescriptorStorageBuffers        = Capabilities::kMinPerStageStorageBuffers;
+        capabilities._maxSetUniformBuffersDynamic                = Capabilities::kMinSetUniformBuffersDynamic;
+        capabilities._maxSetUpdateAfterBindUniformBuffersDynamic = Capabilities::kMinSetUniformBuffersDynamic;
+        capabilities._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
+        capabilities._maxPushConstantsSize                       = Capabilities::kPushConstantBytes;
+        capabilities._maxColorAttachments                        = kMaxColorAttachments;
+        capabilities._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
+        capabilities._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
+        capabilities._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
+        capabilities._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
+        capabilities._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
+        capabilities._subgroupSupportedStages                    = Capabilities::kShaderStageCompute;
+        capabilities._subgroupSupportedOperations                = Capabilities::kSubgroupBasic | Capabilities::kSubgroupBallot;
+        capabilities._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        capabilities._bMultiDrawIndirect                         = SW_TRUE;
+        return capabilities;
     }
 } // namespace
 
@@ -790,125 +790,125 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
 }
 
 /**
- * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
+ * @brief [VulkanPhysicalDeviceCapabilitiesTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
  * @details 변이: 그룹 크기 · 저장 버퍼 · groupshared 중 하나를 판정에서 빼면 그 줄이 진다. 서브그룹이 모자란 장치는 받고 웨이브 능력만 끈다
  *          (컬링이 `SW_NO_WAVE_OPS` 변형을 쓴다) — BALLOT · 컴퓨트 단계 비트를 판정에서 빼면 아래 hasWaveOperations 줄이 진다.
  */
-SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
+SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, RejectsDeviceBelowFloor )
 {
-    using Probe = VulkanPhysicalDeviceCapabilities;
-    SW_EXPECT_TRUE( makeFloorProbe().findMissingRequirement() == nullptr );
+    using Capabilities = VulkanPhysicalDeviceCapabilities;
+    SW_EXPECT_TRUE( makeFloorCapabilities().findMissingRequirement() == nullptr );
 
-    Probe probe                           = makeFloorProbe();
-    probe._maxComputeWorkGroupInvocations = 128; // 명세 최솟값
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    Capabilities capabilities                           = makeFloorCapabilities();
+    capabilities._maxComputeWorkGroupInvocations = 128; // 명세 최솟값
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
-    probe                           = makeFloorProbe();
-    probe._maxComputeWorkGroupSizeX = 128;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    capabilities                           = makeFloorCapabilities();
+    capabilities._maxComputeWorkGroupSizeX = 128;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
-    probe                                      = makeFloorProbe();
-    probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    capabilities                                      = makeFloorCapabilities();
+    capabilities._maxPerStageDescriptorStorageBuffers = Capabilities::kMinPerStageStorageBuffers - 1;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
     // 상수 칸은 동적 UBO 다. 세트당 동적 UBO 수가 b 칸 수보다 적거나, 엔진 정렬(256)이 장치 정렬의 배수가 아니면 동적 오프셋을 걸 수 없다.
-    probe                              = makeFloorProbe();
-    probe._maxSetUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                                             = makeFloorProbe();
-    probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    capabilities                              = makeFloorCapabilities();
+    capabilities._maxSetUniformBuffersDynamic = Capabilities::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                                             = makeFloorCapabilities();
+    capabilities._maxSetUpdateAfterBindUniformBuffersDynamic = Capabilities::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
-    probe                                  = makeFloorProbe();
-    probe._minUniformBufferOffsetAlignment = 16; // 데스크톱 GPU 흔한 값 — 256 을 나눈다
-    SW_EXPECT_TRUE( probe.isConstantBufferAlignmentAccepted() );
-    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
-    probe._minUniformBufferOffsetAlignment = 512;
-    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe._minUniformBufferOffsetAlignment = 96; // 256 을 나누지 않는다
-    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
-    probe._minUniformBufferOffsetAlignment = 0; // 질의하지 않은 값
-    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+    capabilities                                  = makeFloorCapabilities();
+    capabilities._minUniformBufferOffsetAlignment = 16; // 데스크톱 GPU 흔한 값 — 256 을 나눈다
+    SW_EXPECT_TRUE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() == nullptr );
+    capabilities._minUniformBufferOffsetAlignment = 512;
+    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities._minUniformBufferOffsetAlignment = 96; // 256 을 나누지 않는다
+    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
+    capabilities._minUniformBufferOffsetAlignment = 0; // 질의하지 않은 값
+    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
 
-    probe                                      = makeFloorProbe();
-    probe._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    capabilities                                      = makeFloorCapabilities();
+    capabilities._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
     // 한도 표로 모은 항목들(푸시 상수 · MRT · 텍스처 세트 · 상수 · 구조 버퍼 · 텍스처 크기)도 하나씩 모자라면 거절한다.
-    probe                       = makeFloorProbe();
-    probe._maxPushConstantsSize = Probe::kPushConstantBytes - 4;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                      = makeFloorProbe();
-    probe._maxColorAttachments = 4; // 명세 최솟값
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                                     = makeFloorProbe();
-    probe._maxSetUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount - 1;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                                 = makeFloorProbe();
-    probe._limits._maxConstantBufferBytes = RHIDeviceLimits::kMinConstantBufferBytes - 256;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                                = makeFloorProbe();
-    probe._limits._maxStorageBufferBytes = RHIDeviceLimits::kMinStorageBufferBytes - 4;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
-    probe                                = makeFloorProbe();
-    probe._limits._maxTextureDimension2D = RHIDeviceLimits::kMinTextureDimension2D / 2;
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    capabilities                       = makeFloorCapabilities();
+    capabilities._maxPushConstantsSize = Capabilities::kPushConstantBytes - 4;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                      = makeFloorCapabilities();
+    capabilities._maxColorAttachments = 4; // 명세 최솟값
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                                     = makeFloorCapabilities();
+    capabilities._maxSetUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount - 1;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                                 = makeFloorCapabilities();
+    capabilities._limits._maxConstantBufferBytes = RHIDeviceLimits::kMinConstantBufferBytes - 256;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                                = makeFloorCapabilities();
+    capabilities._limits._maxStorageBufferBytes = RHIDeviceLimits::kMinStorageBufferBytes - 4;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
+    capabilities                                = makeFloorCapabilities();
+    capabilities._limits._maxTextureDimension2D = RHIDeviceLimits::kMinTextureDimension2D / 2;
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
 
-    SW_EXPECT_TRUE( makeFloorProbe().hasWaveOperations() );
+    SW_EXPECT_TRUE( makeFloorCapabilities().hasWaveOperations() );
 
-    probe                              = makeFloorProbe();
-    probe._subgroupSupportedOperations = Probe::kSubgroupBasic; // 명세가 보장하는 것만
-    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
-    SW_EXPECT_FALSE( probe.hasWaveOperations() );
+    capabilities                              = makeFloorCapabilities();
+    capabilities._subgroupSupportedOperations = Capabilities::kSubgroupBasic; // 명세가 보장하는 것만
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( capabilities.hasWaveOperations() );
 
-    probe                          = makeFloorProbe();
-    probe._subgroupSupportedStages = 0x00000010; // VK_SHADER_STAGE_FRAGMENT_BIT 만
-    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
-    SW_EXPECT_FALSE( probe.hasWaveOperations() );
+    capabilities                          = makeFloorCapabilities();
+    capabilities._subgroupSupportedStages = 0x00000010; // VK_SHADER_STAGE_FRAGMENT_BIT 만
+    SW_EXPECT_TRUE( capabilities.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( capabilities.hasWaveOperations() );
 }
 
 /**
- * @brief [VulkanPhysicalDeviceProbeTest] Mali Job Manager(ARM 드라이버 · multiDrawIndirect 없음)만 간접 그리기가 느리고, 타일러는 모바일이거나 지연 할당 메모리가 있을 때다
+ * @brief [VulkanPhysicalDeviceCapabilitiesTest] Mali Job Manager(ARM 드라이버 · multiDrawIndirect 없음)만 간접 그리기가 느리고, 타일러는 모바일이거나 지연 할당 메모리가 있을 때다
  * @details 변이: ARM 드라이버를 모두 느리게 보면 CSF 세대(멀티 드로우 있음) 줄이, 지연 할당을 보지 않으면 데스크톱 타일러 줄이 진다.
  */
-SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
+SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, ClassifiesMobileGPUTraits )
 {
-    using Probe = VulkanPhysicalDeviceCapabilities;
-    Probe probe = makeFloorProbe();
-    SW_EXPECT_TRUE( probe.isFastIndirectDraw() );
-    SW_EXPECT_FALSE( probe.isTileBasedRenderer( false ) );
-    SW_EXPECT_TRUE( probe.isTileBasedRenderer( true ) );
+    using Capabilities = VulkanPhysicalDeviceCapabilities;
+    Capabilities capabilities = makeFloorCapabilities();
+    SW_EXPECT_TRUE( capabilities.isFastIndirectDraw() );
+    SW_EXPECT_FALSE( capabilities.isTileBasedRenderer( false ) );
+    SW_EXPECT_TRUE( capabilities.isTileBasedRenderer( true ) );
 
-    probe._driverID = Probe::kARMProprietaryDriverID;
-    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // CSF 세대
-    probe._bMultiDrawIndirect = SW_FALSE;
-    SW_EXPECT_FALSE( probe.isFastIndirectDraw() ); // Job Manager 세대
+    capabilities._driverID = Capabilities::kARMProprietaryDriverID;
+    SW_EXPECT_TRUE( capabilities.isFastIndirectDraw() ); // CSF 세대
+    capabilities._bMultiDrawIndirect = SW_FALSE;
+    SW_EXPECT_FALSE( capabilities.isFastIndirectDraw() ); // Job Manager 세대
 
-    probe._driverID = 1;
-    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // 다른 드라이버는 멀티 드로우가 없어도 간접 그리기가 느리지 않다
+    capabilities._driverID = 1;
+    SW_EXPECT_TRUE( capabilities.isFastIndirectDraw() ); // 다른 드라이버는 멀티 드로우가 없어도 간접 그리기가 느리지 않다
 
-    probe._bLazilyAllocatedMemory = SW_TRUE;
-    SW_EXPECT_TRUE( probe.isTileBasedRenderer( false ) );
+    capabilities._bLazilyAllocatedMemory = SW_TRUE;
+    SW_EXPECT_TRUE( capabilities.isTileBasedRenderer( false ) );
 }
 
 /**
- * @brief [VulkanPhysicalDeviceProbeTest] 복사 큐는 TRANSFER 만 있는 패밀리에서 고른다. 그래픽스 · 컴퓨트를 함께 내는 패밀리는 고르지 않고, 없으면 `kNoQueueFamily` 다
+ * @brief [VulkanPhysicalDeviceCapabilitiesTest] 복사 큐는 TRANSFER 만 있는 패밀리에서 고른다. 그래픽스 · 컴퓨트를 함께 내는 패밀리는 고르지 않고, 없으면 `kNoQueueFamily` 다
  * @details 데스크톱 NVIDIA · AMD 는 전송 전용 패밀리가 있고, 대부분의 모바일 GPU 는 없다. 변이: TRANSFER 비트만 보면 그래픽스 패밀리(0)를 고른다.
  */
-SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
+SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, PicksTransferOnlyQueueFamily )
 {
-    using Probe                = VulkanPhysicalDeviceCapabilities;
-    constexpr uint32 kGraphics = Probe::kQueueGraphics | Probe::kQueueCompute | Probe::kQueueTransfer;
-    constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
+    using Capabilities                = VulkanPhysicalDeviceCapabilities;
+    constexpr uint32 kGraphics = Capabilities::kQueueGraphics | Capabilities::kQueueCompute | Capabilities::kQueueTransfer;
+    constexpr uint32 kCompute  = Capabilities::kQueueCompute | Capabilities::kQueueTransfer;
     constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다
 
-    const uint32 desktops[] = { kGraphics, kCompute, Probe::kQueueTransfer | kSparse };
-    SW_EXPECT_EQUAL( 2u, Probe::findTransferOnlyQueueFamily( desktops, static_cast<uint32>( SW_COUNT_OF( desktops ) ) ) );
+    const uint32 desktops[] = { kGraphics, kCompute, Capabilities::kQueueTransfer | kSparse };
+    SW_EXPECT_EQUAL( 2u, Capabilities::findTransferOnlyQueueFamily( desktops, static_cast<uint32>( SW_COUNT_OF( desktops ) ) ) );
 
     const uint32 mobileArray[] = { kGraphics, kCompute };
-    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( mobileArray, static_cast<uint32>( SW_COUNT_OF( mobileArray ) ) ) );
-    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( nullptr, 0 ) );
+    SW_EXPECT_EQUAL( Capabilities::kNoQueueFamily, Capabilities::findTransferOnlyQueueFamily( mobileArray, static_cast<uint32>( SW_COUNT_OF( mobileArray ) ) ) );
+    SW_EXPECT_EQUAL( Capabilities::kNoQueueFamily, Capabilities::findTransferOnlyQueueFamily( nullptr, 0 ) );
 }
 
 /**

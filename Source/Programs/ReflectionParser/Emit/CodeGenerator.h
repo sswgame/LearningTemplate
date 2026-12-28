@@ -31,7 +31,7 @@ namespace sw
          */
         CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session, string moduleName );
 
-        /** @brief FQN을 C++ 식별자로 안전하게 바꿉니다. */
+        /** @brief 정규 이름을 C++ 식별자로 안전하게 바꿉니다. */
         static string sanitizeIdentifier( string_view fullyQualifiedName );
 
         /**
@@ -44,7 +44,7 @@ namespace sw
         string makeSourceText() const;
 
         /**
-         * @brief 열거형의 센티널(`Invalid` · `Count`)을 검사하고, 비트 연산자 트레이트를 켤 `ENUM(Flags)` 를 `<기반 타입>\t<FQN>` 줄로 더합니다(클래스 안 열거형은 뺀다).
+         * @brief 열거형의 센티널(`Invalid` · `Count`)을 검사하고, 비트 연산자 트레이트를 켤 `ENUM(Flags)` 를 `<기반 타입>\t<정규 이름>` 줄로 더합니다(클래스 안 열거형은 뺀다).
          * @return 없는 센티널이나 기반 정수 타입을 모르는 ENUM(Flags) 가 있으면 false 입니다.
          */
         [[nodiscard]] bool collectFlagEnums( vector<string>& outFlagEnums ) const;

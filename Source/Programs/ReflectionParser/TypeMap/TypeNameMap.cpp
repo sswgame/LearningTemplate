@@ -125,8 +125,8 @@ namespace sw
             return result;
         }
 
-        // 4) sw:: 로 시작하면 엔진 타입이다. libclang 16 미만(리눅스 CI)은 한정 없이 적은 타입도 FQN(`sw::editor::Foo`)으로 내보내고,
-        //    16 이상은 적힌 그대로(`Foo`)다. 런타임은 FQN 과 짧은 이름만 찾으므로 하위 네임스페이스가 남으면(`editor::Foo`) 잎 이름으로 맞춘다.
+        // 4) sw:: 로 시작하면 엔진 타입이다. libclang 16 미만(리눅스 CI)은 한정 없이 적은 타입도 정규 이름(`sw::editor::Foo`)으로 내보내고,
+        //    16 이상은 적힌 그대로(`Foo`)다. 런타임은 정규 이름과 짧은 이름만 찾으므로 하위 네임스페이스가 남으면(`editor::Foo`) 잎 이름으로 맞춘다.
         if ( StringUtil::startsWith( result, TypeSpelling::kEngineScopePrefix ) )
         {
             result                = result.substr( TypeSpelling::kEngineScopePrefix.size() );

@@ -127,20 +127,20 @@ namespace sw::editor
         return MathUtil::max( high, low + span );
     }
 
-    bool RenderTargetHistogram::rebuild( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
+    bool RenderTargetHistogram::rebuild( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
                                          TaskSubsystem* pTasks )
     {
         using Internal               = RenderTargetViewParamsInternal;
         *this                        = RenderTargetHistogram{};
         const bool bImageUndecodable = RenderTargetReadback::isDecodableFormat( format, bDepth ) == false || layout._width == 0 || layout._height == 0 ||
-                                       static_cast<size_t>( layout._rowBytes ) * layout._height > byte.size();
+                                       static_cast<size_t>( layout._rowBytes ) * layout._height > bytes.size();
         if ( bImageUndecodable )
             return false;
         const float32 exposureScale = MathUtil::pow( 2.0f, viewParams._exposure );
         const bool    bFixed        = viewParams._bFixedRange != SW_FALSE;
         // 고정 범위가 없으면 첫 훑기로 범위를 잡는다 — 칸의 폭이 값의 퍼짐에 맞아야 좁게 몰린 HDR 값도 칸이 갈린다.
         // 화소 수에 비례하는 일이라 행으로 나눠 돈다.
-        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, format, bDepth );
+        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( bytes, layout, format, bDepth );
         float32                                 low    = viewParams._rangeLow;
         float32                                 high   = viewParams._rangeHigh;
         if ( bFixed == false )
@@ -232,16 +232,16 @@ namespace sw::editor
         return nearPlane * farPlane / denominator;
     }
 
-    bool RenderTargetViewParams::makePreviewImage( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
+    bool RenderTargetViewParams::makePreviewImage( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
                                                    const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage )
     {
-        outImage._byte.clear();
+        outImage._bytes.clear();
         outImage._width              = 0;
         outImage._height             = 0;
         const bool bImageUndecodable = RenderTargetReadback::isDecodableFormat( format, bDepth ) == false || layout._width == 0 || layout._height == 0;
         if ( bImageUndecodable )
             return false;
-        if ( static_cast<size_t>( layout._rowBytes ) * layout._height > byte.size() )
+        if ( static_cast<size_t>( layout._rowBytes ) * layout._height > bytes.size() )
             return false;
 
         const bool bLinearize  = bDepth && viewParams._bLinearizeDepth != SW_FALSE;
@@ -256,7 +256,7 @@ namespace sw::editor
         const bool           bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
         TaskSubsystem* const pTasks     = editor::findSubsystem<TaskSubsystem>();
 
-        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, format, bDepth );
+        const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( bytes, layout, format, bDepth );
         if ( bDepth && bAutoRange )
         {
             using Internal                   = RenderTargetViewParamsInternal;
@@ -287,8 +287,8 @@ namespace sw::editor
 
         outImage._width  = layout._width;
         outImage._height = layout._height;
-        outImage._byte.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
-        uint8* const pImage = outImage._byte.data();
+        outImage._bytes.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
+        uint8* const pImage = outImage._bytes.data();
         // 행마다 제 출력 행만 쓴다.
         const auto convertRows = [&]( uint32 startRow, uint32 endRow )
         {

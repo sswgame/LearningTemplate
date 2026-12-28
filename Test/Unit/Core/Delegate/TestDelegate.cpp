@@ -124,8 +124,8 @@ namespace
     };
     using CountingSubscriptionSource = sw::SubscriptionSourceOf<CountingSubscriptionSourceImpl>;
 
-    class ProbeSubscriptionSourceImpl;
-    using ProbeSubscriptionSource = sw::SubscriptionSourceOf<ProbeSubscriptionSourceImpl>;
+    class TestSubscriptionSourceImpl;
+    using TestSubscriptionSource = sw::SubscriptionSourceOf<TestSubscriptionSourceImpl>;
 
     /** @brief 출처 밖에서 해제를 지켜보는 상태입니다 — 출처가 사라진 뒤에도 테스트가 읽는다. */
     struct ReleaseTestState
@@ -133,30 +133,30 @@ namespace
         sw::atomic<uint32>                       _releasedCount{ 0 };
         sw::atomic<bool>                         _bEntered{ false };           ///< 해제가 `releaseSubscription` 에 들어왔다
         sw::atomic<bool>                         _bReleaseHeld{ false };       ///< 서 있으면 해제가 안에서 기다린다(진행 중인 해제를 붙잡아 둔다)
-        sw::unique_ptr<ProbeSubscriptionSource>* _pSourceToDestroy{ nullptr }; ///< 주면 해제 안에서 이 출처를 지운다(자기 해제 안에서 닫기)
+        sw::unique_ptr<TestSubscriptionSource>* _pSourceToDestroy{ nullptr }; ///< 주면 해제 안에서 이 출처를 지운다(자기 해제 안에서 닫기)
     };
 
     /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseTestState::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 래퍼(`SubscriptionSourceOf`)가 멤버보다 먼저 닫는다. */
-    class ProbeSubscriptionSourceImpl : public sw::SubscriptionSource
+    class TestSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        explicit ProbeSubscriptionSourceImpl( ReleaseTestState& testState )
-            : _probe{ testState }
+        explicit TestSubscriptionSourceImpl( ReleaseTestState& testState )
+            : _testState{ testState }
         {
         }
-        ProbeSubscriptionSourceImpl( const ProbeSubscriptionSourceImpl& )            = delete;
-        ProbeSubscriptionSourceImpl& operator=( const ProbeSubscriptionSourceImpl& ) = delete;
+        TestSubscriptionSourceImpl( const TestSubscriptionSourceImpl& )            = delete;
+        TestSubscriptionSourceImpl& operator=( const TestSubscriptionSourceImpl& ) = delete;
 
         sw::Subscription issue() { return issueSubscription( ++_nextID ); }
 
     protected:
-        ~ProbeSubscriptionSourceImpl() = default;
+        ~TestSubscriptionSourceImpl() = default;
 
     protected:
         void releaseSubscription( uint64 id ) override
         {
             (void)id;
-            ReleaseTestState& testState = _probe;
+            ReleaseTestState& testState = _testState;
             _releasedHere.fetch_add( 1 ); // 파생 멤버 — 출처가 소멸한 뒤라면 ASan 이 해제 뒤 사용으로 잡는다
             testState._bEntered.store( true );
             while ( testState._bReleaseHeld.load() )
@@ -169,7 +169,7 @@ namespace
         }
 
     private:
-        ReleaseTestState&      _probe;
+        ReleaseTestState&      _testState;
         uint64             _nextID{ 0 };
         sw::atomic<uint32> _releasedHere{ 0 };
     };
@@ -1193,7 +1193,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
 {
     constexpr uint32                        kRoundCount = 10000;
     ReleaseTestState                            testState;
-    sw::unique_ptr<ProbeSubscriptionSource> pSource;
+    sw::unique_ptr<TestSubscriptionSource> pSource;
     sw::Subscription                        subscription;
     sw::atomic<uint32>                      startedRound{ 0 };  // 본 스레드가 출처와 구독을 준비한 회차
     sw::atomic<uint32>                      finishedCount{ 0 }; // 두 일꾼이 끝낸 일의 수(회차마다 둘)
@@ -1218,7 +1218,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
     sw::thread destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", runWorker, true };
     for ( uint32 round = 1; round <= kRoundCount; ++round )
     {
-        pSource      = sw::make_unique<ProbeSubscriptionSource>( testState );
+        pSource      = sw::make_unique<TestSubscriptionSource>( testState );
         subscription = pSource->issue();
         startedRound.store( round );
         sw::Futex::wakeAll( startedRound );
@@ -1243,7 +1243,7 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 {
     constexpr sw::Duration                  kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
     ReleaseTestState                            testState;
-    sw::unique_ptr<ProbeSubscriptionSource> pSource      = sw::make_unique<ProbeSubscriptionSource>( testState );
+    sw::unique_ptr<TestSubscriptionSource> pSource      = sw::make_unique<TestSubscriptionSource>( testState );
     sw::Subscription                        subscription = pSource->issue();
     testState._bReleaseHeld.store( true );
 
@@ -1279,7 +1279,7 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 SW_TEST_CASE( DelegateTest, SourceClosedInsideItsOwnReleaseDoesNotWait )
 {
     ReleaseTestState                            testState;
-    sw::unique_ptr<ProbeSubscriptionSource> pSource = sw::make_unique<ProbeSubscriptionSource>( testState );
+    sw::unique_ptr<TestSubscriptionSource> pSource = sw::make_unique<TestSubscriptionSource>( testState );
     testState._pSourceToDestroy                         = &pSource;
     sw::Subscription subscription                   = pSource->issue();
     subscription.reset();

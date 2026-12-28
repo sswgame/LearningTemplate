@@ -138,7 +138,7 @@ namespace sw
             /** @brief `joinSemanticScopes` 가 어디까지 올라가고 무엇을 건너뛰는지입니다. */
             enum class ScopeJoin : uint8
             {
-                All,                 ///< 번역 단위까지 모두 잇는다(FQN)
+                All,                 ///< 번역 단위까지 모두 잇는다(정규 이름)
                 SkipInlineNamespace, ///< 인라인 이름공간(`std::__1`)은 건너뛴다(형식 정체)
                 EnclosingTypes,      ///< 첫 이름공간에서 멈춰 바깥 형식 이름만 붙인다(`Outer::Inner`)
             };

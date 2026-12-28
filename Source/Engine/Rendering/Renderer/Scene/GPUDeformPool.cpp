@@ -191,8 +191,8 @@ namespace sw
 
     uint32 GPUDeformPool::getSkinResultStartOf( uint32 skinSlot ) const
     {
-        const bool bResult = skinSlot < _skinResultOffsetList.size() && isSkinDispatchable() && _skinResultOffsetList[skinSlot]._resultStart != kInvalidPoolBase;
-        return bResult ? _skinResultOffsetList[skinSlot]._resultStart + getSkinCurrentShift() : kInvalidPoolBase;
+        const bool bResult = skinSlot < _skinResultOffsets.size() && isSkinDispatchable() && _skinResultOffsets[skinSlot]._resultStart != kInvalidPoolBase;
+        return bResult ? _skinResultOffsets[skinSlot]._resultStart + getSkinCurrentShift() : kInvalidPoolBase;
     }
 
     void GPUDeformPool::advanceSkinHistory()
@@ -481,7 +481,7 @@ namespace sw
             _morph.release( pDevice );
             _skinInstance.release( pDevice );
             _skinPalette.release( pDevice );
-            _skinResultOffsets.release( pDevice );
+            _skinResultOffsetBuffer.release( pDevice );
             return;
         }
 
@@ -490,7 +490,7 @@ namespace sw
 
     void GPUDeformPool::clearSkinInstanceRows()
     {
-        _skinResultOffsetList.clear();
+        _skinResultOffsets.clear();
         _skinMeshes.clear();
         _skinSlots.clear();
         _skinRows.clear();
@@ -502,7 +502,7 @@ namespace sw
     {
         const MorphEntry* const pMorph    = ( pMesh != nullptr ) ? _morphSpans.find( pMesh->getContentID() ) : nullptr;
         const bool              bInMorph  = pMorph != nullptr && pMorph->isPlaced();
-        const bool              bSeenSlot = skinSlot < _skinResultOffsetList.size() && _skinResultOffsetList[skinSlot]._resultStart != kInvalidPoolBase;
+        const bool              bSeenSlot = skinSlot < _skinResultOffsets.size() && _skinResultOffsets[skinSlot]._resultStart != kInvalidPoolBase;
         const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidPoolBase;
         if ( bSkipMesh )
             return 0;
@@ -527,10 +527,10 @@ namespace sw
         row._paletteBase      = _skinBoneCount;
         row._morphTargetCount = pLower != nullptr ? 0u : pMesh->getMorphTargetCount(); // 낮은 단계 정점은 모프 차이가 없다(`Mesh::setLODs`)
         row._frameValueBase   = _skinFrameValueCount;                                  // 팔레트 뒤 구간 기준 — 팔레트 본 수가 정해진 뒤 `rebuildSkinInstanceRows` 가 절대 위치로 옮긴다
-        if ( skinSlot >= _skinResultOffsetList.size() )
-            _skinResultOffsetList.resize( static_cast<size_t>( skinSlot ) + 1u, GPUSkinResultOffset{} );
+        if ( skinSlot >= _skinResultOffsets.size() )
+            _skinResultOffsets.resize( static_cast<size_t>( skinSlot ) + 1u, GPUSkinResultOffset{} );
         // 정점 셰이더는 정점 흐름 번호(낮은 단계면 그 단계 첫 정점부터)에서 첫 정점을 빼고 결과 시작에 더한다.
-        _skinResultOffsetList[skinSlot] = GPUSkinResultOffset{ _skinVertexBase + inoutResultOffset, first };
+        _skinResultOffsets[skinSlot] = GPUSkinResultOffset{ _skinVertexBase + inoutResultOffset, first };
         _skinMeshes.push_back( pMesh );
         _skinSlots.push_back( skinSlot );
         _skinRows.push_back( row );
@@ -681,13 +681,13 @@ namespace sw
         GPUSkinInstanceRow::populateInstanceBuffer( _skinRows, getSkinVertexCount(), _scratchSkinInstanceWords );
         recordUploadResult( GPUDeformPoolInternal::uploadAll( phase, _skinInstance, _scratchSkinInstanceWords.data(), static_cast<uint32>( _scratchSkinInstanceWords.size() / 4u ) ) );
         // 칸 표 — 원소가 uint2 라 셰이더 선언(StructuredBuffer<uint2>)과 같은 stride 로 만든다. 못 만들면 표가 걸리지 않아 스킨 메시는 그리지 않는다(셰이더가 NaN 위치로 버린다).
-        const uint32 skinResultOffsetCount = static_cast<uint32>( _skinResultOffsetList.size() );
+        const uint32 skinResultOffsetCount = static_cast<uint32>( _skinResultOffsets.size() );
         if ( skinResultOffsetCount == 0 )
-            _skinResultOffsets.release( pDevice );
-        else if ( _skinResultOffsets.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
+            _skinResultOffsetBuffer.release( pDevice );
+        else if ( _skinResultOffsetBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             SW_LOG_ERROR_ID( "GPUDeformPool.FailedCreateSkinResultOffset", "Failed to create the skin slot table (%# slots) - skinned meshes are not drawn", skinResultOffsetCount );
         else
-            recordUploadResult( _skinResultOffsets.upload( phase, _skinResultOffsetList.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
+            recordUploadResult( _skinResultOffsetBuffer.upload( phase, _skinResultOffsets.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
         if ( _skinBoneCount > 0 )
         {
             if ( _skinPalette.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, getSkinPaletteElementCount(),
@@ -882,7 +882,7 @@ namespace sw
             return;
 
         // 칸 → 팔레트 항목 표를 한 번 짓는다 — 인스턴스마다 목록을 훑으면 캐릭터 천 명에서 백만 번 비교다.
-        _scratchPaletteIndices.assign( _skinResultOffsetList.size(), kInvalidPoolBase );
+        _scratchPaletteIndices.assign( _skinResultOffsets.size(), kInvalidPoolBase );
         for ( uint32 paletteIndex = 0; paletteIndex < static_cast<uint32>( palettes.size() ); ++paletteIndex )
         {
             const uint32 skinSlot = palettes[paletteIndex]._skinSlot._slot;
@@ -929,12 +929,12 @@ namespace sw
         _skinInstance.release( pDevice );
         _skinPalette.release( pDevice );
         _deformProgram.release( pDevice );
-        _skinResultOffsets.release( pDevice );
+        _skinResultOffsetBuffer.release( pDevice );
         _poolMorphs.clear();
         _deformProgramGenerations.clear();
         _freeMorphSlot.clear();
         _morphSpans.clear();
-        _skinResultOffsetList.clear();
+        _skinResultOffsets.clear();
         _builtSkinSlots.clear();
         _builtSkinLODs.clear();
         _builtSkinOptionalList.clear();

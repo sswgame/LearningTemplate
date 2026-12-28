@@ -126,7 +126,7 @@ namespace sw
             const SeriesType*          _pType{ nullptr }; ///< 만들 때 정해진다
         };
 
-        Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& labels, const vector<float64>* pUpperBound );
+        Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& labels, const vector<float64>* pUpperBounds );
 
     private:
         vector<unique_ptr<Family>> _families SW_GUARDED_BY( _mutex );

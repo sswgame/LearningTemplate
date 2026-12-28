@@ -21,7 +21,7 @@ namespace sw
     {
         static constexpr const utf8* kEntryType = "Serialize post-read handler";
 
-        const utf8*               _pName;     ///< 구조체 형식의 FQN(`TypeInfo::_fullyQualifiedName` · `typeFullyQualifiedName<T>()` · Layout 의존 이름과 같은 글)
+        const utf8*               _pName;     ///< 구조체 형식의 정규 이름(`TypeInfo::_fullyQualifiedName` · `typeFullyQualifiedName<T>()` · Layout 의존 이름과 같은 글)
         SerializePostReadFunction _pPostRead; ///< 읽은 뒤 처리기
 
         const utf8* getEntryName() const { return _pName; }
@@ -30,7 +30,7 @@ namespace sw
         SW_API static LockedRegistrationList<const SerializePostReadEntry>& getEntries();
 
         /**
-         * @brief FQN @p typeFullyQualifiedName 형식의 처리기가 있으면 칸을 다 채운 @p pObject 에 부릅니다. 반사 직렬화기 · Layout · 상태 바이트의 읽기 끝이 모두 이것을 부른다.
+         * @brief 정규 이름 @p typeFullyQualifiedName 형식의 처리기가 있으면 칸을 다 채운 @p pObject 에 부릅니다. 반사 직렬화기 · Layout · 상태 바이트의 읽기 끝이 모두 이것을 부른다.
          * @details 객체마다 잠금 목록을 이름으로 한 번 찾는다. 형식 키로 미리 풀어 둘 칸이 없다 — `TypeInfo` 는 Foundation 이고 이 목록은 Engine 이며, Layout 스키마는 이름을 들지 않는다.
          */
         static void apply( string_view typeFullyQualifiedName, void* pObject )
@@ -41,7 +41,7 @@ namespace sw
         }
     };
 
-    /** @brief 형식 FQN → 읽은 뒤 처리기 표입니다. */
+    /** @brief 형식 정규 이름 → 읽은 뒤 처리기 표입니다. */
     using SerializePostReadRegistry = NamedEntryRegistry<SerializePostReadEntry>;
 
     /** @brief `SW_SERIALIZE_POST_READ` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
@@ -63,7 +63,7 @@ namespace sw
 
 /**
  * @brief 반사 구조체의 읽은 뒤 처리기 @p function(그 형식의 인자 없는 멤버 함수 또는 `SerializePostReadFunction`)을 등록합니다(그 형식의 .cpp, 파일 범위, `namespace sw` 안).
- * @param Type 앞 `::` 없이 이름공간까지 적은 이름(`sw::TagContainer`)입니다. 그 글이 곧 찾는 FQN 이라, 줄여 적으면 `::Type` 이 풀리지 않아 컴파일되지 않는다.
+ * @param Type 앞 `::` 없이 이름공간까지 적은 이름(`sw::TagContainer`)입니다. 그 글이 곧 찾는 정규 이름이라, 줄여 적으면 `::Type` 이 풀리지 않아 컴파일되지 않는다.
  * @param id 정적 이름에 붙일 식별자입니다(`TagContainer`).
  */
 #define SW_SERIALIZE_POST_READ( Type, id, function )                                                                  \

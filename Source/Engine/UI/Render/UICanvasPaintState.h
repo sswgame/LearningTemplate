@@ -158,9 +158,9 @@ namespace sw
         uint8                     _bLastCanvasReusable;            ///< 지난 그리기 목록이 트리 출력만으로 이루어졌다(포커스 테두리 · 숨김 없음).
         uint8                     _bJobSuppressed;                 ///< 띄운 그리기가 화면을 비울지
 
-        const vector<unique_ptr<UIScreen>>* _pJobListScreen; ///< 띄운 그리기가 칠할 화면(빌린 것)
-        const UIInputRouter*                _pJobInput;      ///< 띄운 그리기가 읽는 포커스(빌린 것)
-        UIPaintContext                      _jobContext;     ///< 띄운 그리기가 읽는 문맥
+        const vector<unique_ptr<UIScreen>>* _pJobScreens; ///< 띄운 그리기가 칠할 화면(빌린 것)
+        const UIInputRouter*                _pJobInput;   ///< 띄운 그리기가 읽는 포커스(빌린 것)
+        UIPaintContext                      _jobContext;  ///< 띄운 그리기가 읽는 문맥
         float2                              _jobPhysicalSize;
         unique_ptr<FrameJob>                _paintJob; ///< 띄운 그리기. 읽는 멤버보다 뒤에 둔다(먼저 소멸하며 기다린다)
     };

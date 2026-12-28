@@ -468,35 +468,35 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
 SW_TEST_CASE( DataStructureTest, ArrayOperations )
 {
     // 1) 초기화 리스트 생성
-    sw::array<int32, 4> arr{ 10, 20, 30, 40 };
-    SW_EXPECT_EQUAL( 4u, arr.size() );
-    SW_EXPECT_FALSE( arr.empty() );
-    SW_EXPECT_EQUAL( 10, arr.front() );
-    SW_EXPECT_EQUAL( 40, arr.back() );
-    SW_EXPECT_EQUAL( 20, arr[1] );
-    SW_EXPECT_EQUAL( 30, arr.at( 2 ) );
+    sw::array<int32, 4> values{ 10, 20, 30, 40 };
+    SW_EXPECT_EQUAL( 4u, values.size() );
+    SW_EXPECT_FALSE( values.empty() );
+    SW_EXPECT_EQUAL( 10, values.front() );
+    SW_EXPECT_EQUAL( 40, values.back() );
+    SW_EXPECT_EQUAL( 20, values[1] );
+    SW_EXPECT_EQUAL( 30, values.at( 2 ) );
 
     // 2) 이터레이터 및 범위 기반 for
     int32 sum{ 0 };
-    for ( const int32 element : arr )
+    for ( const int32 element : values )
     {
         sum += element;
     }
     SW_EXPECT_EQUAL( 100, sum );
 
     // 3) fill
-    arr.fill( 99 );
-    SW_EXPECT_EQUAL( 99, arr[0] );
-    SW_EXPECT_EQUAL( 99, arr[1] );
-    SW_EXPECT_EQUAL( 99, arr[2] );
-    SW_EXPECT_EQUAL( 99, arr[3] );
+    values.fill( 99 );
+    SW_EXPECT_EQUAL( 99, values[0] );
+    SW_EXPECT_EQUAL( 99, values[1] );
+    SW_EXPECT_EQUAL( 99, values[2] );
+    SW_EXPECT_EQUAL( 99, values[3] );
 
     // 4) 복사 및 비교 연산
-    sw::array<int32, 4> copyArrs = arr;
-    SW_EXPECT_TRUE( copyArrs == arr );
+    sw::array<int32, 4> copyArrs = values;
+    SW_EXPECT_TRUE( copyArrs == values );
     copyArrs[0] = 100;
-    SW_EXPECT_TRUE( copyArrs != arr );
-    SW_EXPECT_TRUE( arr < copyArrs );
+    SW_EXPECT_TRUE( copyArrs != values );
+    SW_EXPECT_TRUE( values < copyArrs );
 }
 
 /**

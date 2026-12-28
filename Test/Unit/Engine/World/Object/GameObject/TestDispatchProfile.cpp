@@ -17,7 +17,7 @@ using namespace sw;
 namespace
 {
     /** @brief 아무것도 하지 않는 프레임 시스템입니다 — 붙인 이름으로 구간이 열리는지만 본다. */
-    class ProfileProbeSystem final : public ISceneMainFrameSystem
+    class ProfileTestSystem final : public ISceneMainFrameSystem
     {
     public:
         uint32 _runCount{ 0 };
@@ -59,17 +59,17 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     request.set( profiler, true );
 
     GameObjectManager              manager;
-    unique_ptr<ProfileProbeSystem> pProbe    = make_unique<ProfileProbeSystem>();
-    ProfileProbeSystem*            pProbeRaw = pProbe.get();
-    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DispatchProfileProbe" ), std::move( pProbe ) ) );
+    unique_ptr<ProfileTestSystem> pSystem    = make_unique<ProfileTestSystem>();
+    ProfileTestSystem*            pSystemRaw = pSystem.get();
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DispatchProfileTest" ), std::move( pSystem ) ) );
 
     profiler.beginFrame();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     profiler.endFrame();
     request.set( profiler, false );
 
-    SW_EXPECT_EQUAL( 1u, pProbeRaw->_runCount );
-    const uint32 slot = findScopeSlot( profiler, "GT.Scene.frameSystem.DispatchProfileProbe" );
+    SW_EXPECT_EQUAL( 1u, pSystemRaw->_runCount );
+    const uint32 slot = findScopeSlot( profiler, "GT.Scene.frameSystem.DispatchProfileTest" );
     SW_REQUIRE_TRUE( slot != FrameProfilerSubsystem::kInvalidSlot );
     SW_EXPECT_EQUAL( uint64{ 1 }, profiler.getLastFrameCount( slot ) );
     // 씬 서브시스템은 기능 폴더가 정적 초기화에서 올린다 — 어느 것이 있는지는 링크한 모듈에 달려, 적어도 하나가 자기 이름으로 불렸는지만 본다.

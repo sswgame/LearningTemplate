@@ -288,7 +288,7 @@ namespace sw
         , _graphLayers{}
         , _blendSpaces{}
         , _poseNodes{}
-        , _pMirroredBone{ nullptr }
+        , _pMirroredBones{ nullptr }
         , _linkedGraphs{}
         , _scratchSamplePoses{}
         , _scratchSamplePosePointers{}
@@ -1652,10 +1652,10 @@ namespace sw
         {
             PoseNodeSampler     sampler( *this, skeleton, pBoneMask );
             AnimationPoseParams params;
-            params._pSampler      = &sampler;
-            params._pParameter    = &_parameters;
-            params._pSkeleton     = &skeleton;
-            params._pMirroredBone = _pMirroredBone;
+            params._pSampler       = &sampler;
+            params._pParameter     = &_parameters;
+            params._pSkeleton      = &skeleton;
+            params._pMirroredBones = _pMirroredBones;
             (void)pPoseNode->evaluatePose( params, time, inoutPose ); // 못 하면 노드가 오류를 남겼고 포즈는 들어온 그대로다
             return;
         }
@@ -1823,7 +1823,7 @@ namespace sw
         Pose&                  pose     = skeletalMesh.getLocalPose();
         const AnimationPlayer& player   = _graphPlayer.getPlayer();
         const uint8*           pMask    = skeletalMesh.findBoneLODMask();
-        _pMirroredBone                  = skeletalMesh.getOrCreateMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
+        _pMirroredBones                 = skeletalMesh.getOrCreateMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
 
         // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다.
         samplePlayerIntoPose( player, skeleton, pose, _scratchPose, pMask );

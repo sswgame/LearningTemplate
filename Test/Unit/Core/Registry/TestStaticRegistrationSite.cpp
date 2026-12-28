@@ -26,27 +26,27 @@ namespace
     };
 
     /** @brief 이 테스트만의 정적 등록 표입니다(이름 필수). */
-    struct DuplicateProbeRegistry
+    struct DuplicateTestRegistry
     {
-        static Subscription subscribe( const DuplicateTestItem* pProbe ) { return getList().subscribe( pProbe, "Duplicate probe", pProbe->_pName ); }
+        static Subscription subscribe( const DuplicateTestItem* pItem ) { return getList().subscribe( pItem, "Duplicate probe", pItem->_pName ); }
 
-        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateTestItem, "DuplicateProbeRegistry", RegistrationOrder::Insertion )
+        static SW_DEFINE_REGISTRATION_LIST( getList, const DuplicateTestItem, "DuplicateTestRegistry", RegistrationOrder::Insertion )
     };
 
-    SW_DEFINE_STATIC_AUTO_REGISTER( DuplicateProbeAutoRegister, const DuplicateTestItem*, &DuplicateProbeRegistry::subscribe );
+    SW_DEFINE_STATIC_AUTO_REGISTER( DuplicateTestAutoRegister, const DuplicateTestItem*, &DuplicateTestRegistry::subscribe );
 
-    /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(@p pProbe 의 `_siteLine`)인지 봅니다. */
-    Subscription subscribeWithNestedAutoRegister( const DuplicateTestItem* pProbe )
+    /** @brief 올리는 동안 다른 정적 등록자를 세웠다 내리고, 그 뒤에도 "올리는 중" 자리가 바깥 등록자(@p pItem 의 `_siteLine`)인지 봅니다. */
+    Subscription subscribeWithNestedAutoRegister( const DuplicateTestItem* pItem )
     {
         {
             const DuplicateTestItem                         inner{ "nestedInner" };
-            const StaticAutoRegister<const DuplicateTestItem*> innerAutoRegister{ &inner, &DuplicateProbeRegistry::subscribe, source_location::current() };
+            const StaticAutoRegister<const DuplicateTestItem*> innerAutoRegister{ &inner, &DuplicateTestRegistry::subscribe, source_location::current() };
         }
         const optional<source_location> site = StaticAutoRegisterSite::findActiveRegistrationSite();
         SW_EXPECT_TRUE( site.has_value() );
         if ( site.has_value() )
-            SW_EXPECT_EQUAL( pProbe->_siteLine, site->line() );
-        return DuplicateProbeRegistry::subscribe( pProbe );
+            SW_EXPECT_EQUAL( pItem->_siteLine, site->line() );
+        return DuplicateTestRegistry::subscribe( pItem );
     }
 } // namespace
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( StaticRegistrationTest, NestedRegistrationKeepsTheOuterSite )
     const DuplicateTestItem outer{ "nestedOuter", outerSite.line() };
     {
         const StaticAutoRegister<const DuplicateTestItem*> outerAutoRegister{ &outer, &subscribeWithNestedAutoRegister, outerSite };
-        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "nestedOuter" ) == &outer );
+        SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "nestedOuter" ) == &outer );
     }
     SW_EXPECT_FALSE( StaticAutoRegisterSite::findActiveRegistrationSite().has_value() );
 }
@@ -74,11 +74,11 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateAutoRegisterChild )
     const DuplicateTestItem                         second{ "probe" };
     const source_location firstSite  = source_location::current();
     const source_location secondSite = source_location::current();
-    const StaticAutoRegister<const DuplicateTestItem*> firstAutoRegister{ &first, &DuplicateProbeRegistry::subscribe, firstSite };
-    const StaticAutoRegister<const DuplicateTestItem*> secondAutoRegister{ &second, &DuplicateProbeRegistry::subscribe, secondSite };
+    const StaticAutoRegister<const DuplicateTestItem*> firstAutoRegister{ &first, &DuplicateTestRegistry::subscribe, firstSite };
+    const StaticAutoRegister<const DuplicateTestItem*> secondAutoRegister{ &second, &DuplicateTestRegistry::subscribe, secondSite };
     const vector<string> rejectedList = RegistrationListBase::collectRejectedStaticRegistrations();
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( rejectedList.size() ) );
-    SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
+    SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
     for ( const source_location& site : { firstSite, secondSite } )
     {
         StringBuilder<constant::buffer::kMax256> siteText;
@@ -121,31 +121,31 @@ SW_TEST_CASE( StaticRegistrationTest, AutoRegisterBuiltWhileAModuleImageLoadsWai
     const DuplicateTestItem immediate{ "immediate" };
     const DuplicateTestItem deferred{ "deferred" };
     {
-        const StaticAutoRegister<const DuplicateTestItem*> immediateAutoRegister{ &immediate, &DuplicateProbeRegistry::subscribe, source_location::current() };
-        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "immediate" ) == &immediate );
+        const StaticAutoRegister<const DuplicateTestItem*> immediateAutoRegister{ &immediate, &DuplicateTestRegistry::subscribe, source_location::current() };
+        SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "immediate" ) == &immediate );
         SW_EXPECT_TRUE( chain.getHead() == nullptr );
 
         optional<StaticAutoRegister<const DuplicateTestItem*>> deferredAutoRegister;
         {
             const ScopedModuleLibraryLoad imageLoadScope;
-            deferredAutoRegister.emplace( &deferred, &DuplicateProbeRegistry::subscribe, source_location::current() );
+            deferredAutoRegister.emplace( &deferred, &DuplicateTestRegistry::subscribe, source_location::current() );
         }
         SW_EXPECT_FALSE( ScopedModuleLibraryLoad::isActive() );
         ModuleObjectAutoRegister* const pTaken = chain.takeAll();
         SW_EXPECT_TRUE( pTaken == &*deferredAutoRegister );
         SW_EXPECT_TRUE( deferredAutoRegister->getAttachStage() == ModuleObjectAttachStage::BeforeTypes );
-        SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
+        SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "deferred" ) );
 
         deferredAutoRegister->attach( scope );
-        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
+        SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "deferred" ) == &deferred );
         deferredAutoRegister->detach( scope );
-        SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
+        SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "deferred" ) );
         deferredAutoRegister->attach( scope ); // 같은 이미지로 다시 올린다(`ModuleLibrary::registerTypes`)
-        SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "deferred" ) == &deferred );
+        SW_EXPECT_TRUE( DuplicateTestRegistry::getList().findByName( "deferred" ) == &deferred );
     }
     // 소멸이 붙어 있던 것을 내린다.
-    SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "deferred" ) );
-    SW_EXPECT_NULL( DuplicateProbeRegistry::getList().findByName( "immediate" ) );
+    SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "deferred" ) );
+    SW_EXPECT_NULL( DuplicateTestRegistry::getList().findByName( "immediate" ) );
 }
 
 /** @brief [StaticRegistrationTest] `SW_DEFINE_STATIC_AUTO_REGISTER` 형식은 자리를 넘기지 않아도 등록자를 만든 줄을 제 자리로 든다 — 손으로 둔 정적 등록자의 겹침도 두 자리가 찍힌다 */
@@ -153,7 +153,7 @@ SW_TEST_CASE( StaticRegistrationTest, DefinedAutoRegisterRecordsTheLineThatBuilt
 {
     const DuplicateTestItem          testItem{ "sited" };
     const uint32                  builtLine = source_location::current().line() + 1;
-    const DuplicateProbeAutoRegister autoRegister{ &testItem };
+    const DuplicateTestAutoRegister autoRegister{ &testItem };
     const optional<source_location> site = StaticAutoRegisterSite::findSiteOf( &testItem );
     SW_REQUIRE_TRUE( site.has_value() );
     SW_EXPECT_TRUE( StringUtil::contains( site->file_name(), "TestStaticRegistrationSite" ) );
@@ -167,9 +167,9 @@ SW_TEST_CASE( StaticRegistrationTest, RuntimeDuplicateIsNotCountedAsStatic )
     const size_t         before = RegistrationListBase::collectRejectedStaticRegistrations().size();
     const DuplicateTestItem first{ "runtime" };
     const DuplicateTestItem second{ "runtime" };
-    const Subscription   firstBinding = DuplicateProbeRegistry::subscribe( &first );
+    const Subscription   firstBinding = DuplicateTestRegistry::subscribe( &first );
     SW_EXPECT_TRUE( firstBinding.isActive() );
-    SW_EXPECT_FALSE( DuplicateProbeRegistry::subscribe( &second ).isActive() );
+    SW_EXPECT_FALSE( DuplicateTestRegistry::subscribe( &second ).isActive() );
     SW_EXPECT_EQUAL( before, RegistrationListBase::collectRejectedStaticRegistrations().size() );
 }
 

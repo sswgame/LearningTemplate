@@ -825,7 +825,7 @@ namespace sw
         uint32 destroyComponentsOfModule( string_view moduleName, const ObjectDestructionKey& key );
 
         /**
-         * @brief 타입 이름(짧은 이름 · FQN · 옛 이름 별칭, `이름#번호` 꼬리는 무시)으로 컴포넌트를 만들어 붙입니다. 에디터 · 직렬화 전용이고, 게임은 addComponent<T> 를 씁니다.
+         * @brief 타입 이름(짧은 이름 · 정규 이름 · 옛 이름 별칭, `이름#번호` 꼬리는 무시)으로 컴포넌트를 만들어 붙입니다. 에디터 · 직렬화 전용이고, 게임은 addComponent<T> 를 씁니다.
          * @details 생성 함수는 리플렉션 표 하나에서 찾습니다(`TypeRegistry::findType` → `TypeInfo::_addComponent`). 매니저가 따로 든 팩토리 표는 없으므로
          *          모듈이 올라오거나 내려가면 모든 매니저가 그 즉시 같은 답을 냅니다.
          */

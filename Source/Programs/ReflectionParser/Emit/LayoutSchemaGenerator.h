@@ -84,7 +84,7 @@ namespace sw
     {
         vector<LayoutSchemaNode>        _rootNodes;    ///< 최상위 필드 칸입니다
         vector<const ParsedLayoutEnum*> _enums;        ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
-        vector<pair<string, string>>    _dependencies; ///< (필드 이름, FQN). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
+        vector<pair<string, string>>    _dependencies; ///< (필드 이름, 정규 이름). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
     };
 
     /** @brief 정규 문자열을 짓는 버퍼입니다. 필드마다 임시 글을 만들지 않고 한 버퍼에 이어 붙인 뒤 끝에 한 번만 `string` 으로 옮깁니다. */
@@ -138,7 +138,7 @@ namespace sw
 
         /** @brief 타입 서술자 함수(`DescProvider<T>::getDesc`) 안, 서술자 앞에 필드 표와 스키마(`s_layoutSchema`)을 씁니다. 읽기 검사는 앞서 낸 `kReadValidate` 다(타입이 `ReadValidate` 를 적었을 때). */
         void emitRegistration( CodeEmit& emit, size_t typeIndex ) const;
-        /** @brief `<FQN> | <정규 문자열 또는 이유>` 한 줄(끝 줄바꿈 없음)입니다. 스탬프의 `schema` 줄로 적히고 `LayoutSchemas.gen.txt` 가 그 줄을 모읍니다. */
+        /** @brief `<정규 이름> | <정규 문자열 또는 이유>` 한 줄(끝 줄바꿈 없음)입니다. 스탬프의 `schema` 줄로 적히고 `LayoutSchemas.gen.txt` 가 그 줄을 모읍니다. */
         [[nodiscard]] string makeSchemaLine( size_t typeIndex ) const;
         /** @brief `--dump` 의 한 줄입니다. */
         string makeDumpLine( size_t typeIndex ) const;

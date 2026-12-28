@@ -487,13 +487,13 @@ namespace sw
      * @details 틱 본문은 구조가 얼어 있으므로 세터가 틱 뒤로 미룬다. 그때 얼어 있었는지를 `_bRanFrozen` 에 적는다(테스트가 정말 틱 중에 불렀는지 본다).
      */
     REFLECT( HideInMenu )
-    struct DeferredSetterProbeTestComponent : public Component
+    struct DeferredSetterTestComponent : public Component
     {
         REFLECT_BODY();
         Delegate<void( Component& )> _onFirstTick; ///< 첫 틱에 한 번 부른다(부르기 전에 비운다)
         uint8                        _bRanFrozen : 1;
 
-        explicit DeferredSetterProbeTestComponent( GameObject& owner )
+        explicit DeferredSetterTestComponent( GameObject& owner )
             : Component{ owner }
             , _bRanFrozen{ SW_FALSE }
         {

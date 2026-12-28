@@ -623,7 +623,7 @@ SW_TEST_CASE( LocalizedMessageTest, ResolvesInTheLanguageOfTheMoment )
 /**
  * @brief [LocalizationManagerEngineTest] 열거값의 보일 글 — 키는 `Enum.<열거형>.<열거자>` 이고, 표에서 찾고, 표에 없으면 빠진 키로 알린 뒤 원문(DisplayName)을, 원문도 없으면 열거자 이름을 돌려준다
  * @details 테스트가 제 낱개 표(`qa`)에 키를 세운다 — 수집기가 쓴 엔진 표에 기대지 않는다. 픽스처가 `qa` 표 · 빠진 키 · 언어를 되돌린다.
- *          음성 대조: 키를 열거형 FQN(`sw::TestMetaEnum`)으로 만들면 표 조회가 지고 빠진 키가 하나 더 생겨 예상 로그가 맞지 않는다. 범위 밖 값이 공통 키로 가지 않으면 마지막 두 기대가 진다.
+ *          음성 대조: 키를 열거형 정규 이름(`sw::TestMetaEnum`)으로 만들면 표 조회가 지고 빠진 키가 하나 더 생겨 예상 로그가 맞지 않는다. 범위 밖 값이 공통 키로 가지 않으면 마지막 두 기대가 진다.
  */
 SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey )
 {

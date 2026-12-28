@@ -35,10 +35,10 @@ namespace
     constexpr const utf8* kBuildTarget = "CascadeProbeTarget"; ///< 모듈이 아닌 빌드 대상(운영의 `EditorAll` 자리)
 
     /** @brief 이미지 얻기의 대역입니다. 원본은 케이스 폴더의 파일이고, 모듈마다 첫 이미지와 그 뒤 이미지로 서로 다른 시스템 라이브러리를 올린다. */
-    class ProbeImageSource final : public IModuleImageSource
+    class FakeImageSource final : public IModuleImageSource
     {
     public:
-        ProbeImageSource( const AbsolutePath& folder, vector<string>& copiedDependencyNames )
+        FakeImageSource( const AbsolutePath& folder, vector<string>& copiedDependencyNames )
             : _folder{ folder }
             , _copiedDependencyNames{ copiedDependencyNames }
             , _openCountMap{}
@@ -84,10 +84,10 @@ namespace
     };
 
     /** @brief 불린 차례를 적고, 청한 수만큼 시작에 지는 모듈 주인입니다. */
-    class ProbeClient final : public IReloadableModuleClient
+    class RecordingReloadClient final : public IReloadableModuleClient
     {
     public:
-        ProbeClient( string_view name, vector<string>& events )
+        RecordingReloadClient( string_view name, vector<string>& events )
             : _name{ name }
             , _events{ events }
             , _startedLibrary{}
@@ -151,8 +151,8 @@ namespace
         string                     _baseText;
         vector<string>             _events;
         vector<string>             _copiedDependencyNames;
-        ProbeClient                _baseClient;
-        ProbeClient                _userClient;
+        RecordingReloadClient                _baseClient;
+        RecordingReloadClient                _userClient;
         FileChangeWatcher          _fileWatch;
         ModuleHotReloadManager     _manager;
         HotReloadTrackerSubsystem& _tracker;
@@ -168,7 +168,7 @@ namespace
             , _baseClient{ "Base", _events }
             , _userClient{ "User", _events }
             , _fileWatch{}
-            , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<ProbeImageSource>( _folder, _copiedDependencyNames ) }
+            , _manager{ _fileWatch, ModuleOpenMode::ShadowCopy, make_unique<FakeImageSource>( _folder, _copiedDependencyNames ) }
             , _tracker{ requireTracker() }
             , _flushSubscription{ _manager.registerFlushWorkers( SW_DELEGATE_FUNCTION( ModuleHotReloadManager::FlushWorkersDelegate, flushNothing ) ) }
             , _baseSubscription{}
@@ -177,8 +177,8 @@ namespace
             _tracker.clear();
             // 빌드 스탬프가 없으면 첫 등록이 구성하지 않은 빌드 트리로 보고 경고한다
             SW_REQUIRE_TRUE( FileUtil::writeFile( _folder.join( "Modules" ).join( config::kFileModuleBuildMarker ), "stamp" ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( _folder, kBaseModule ), _baseText ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( _folder, kUserModule ), "user" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( FakeImageSource::makeModulePath( _folder, kBaseModule ), _baseText ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( FakeImageSource::makeModulePath( _folder, kUserModule ), "user" ).has_value() );
             SW_REQUIRE_TRUE( _manager.registerModule( kBaseModule ) );
             SW_REQUIRE_TRUE( _manager.registerModule( kUserModule, { kBaseModule } ) );
             // 운영처럼 올린 뒤에 주인을 건다. 첫 시작은 `runAfterReload` 다.
@@ -200,7 +200,7 @@ namespace
         void rewriteBase()
         {
             _baseText.append( "+" );
-            SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( _folder, kBaseModule ), _baseText ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( FakeImageSource::makeModulePath( _folder, kBaseModule ), _baseText ).has_value() );
         }
         /** @brief 빌드 하나를 끝내고 매니저를 한 번 돌립니다. */
         void finishBuild( bool bSucceeded )
@@ -240,7 +240,7 @@ SW_TEST_CASE( ModuleHotReloadCascadeTest, DependentsMoveToTheNewImages )
 SW_TEST_CASE( ModuleHotReloadCascadeTest, DependenciesOfDependenciesAreDependencies )
 {
     CascadeFixture fixture;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( ProbeImageSource::makeModulePath( fixture._folder, kLeafModule ), "leaf" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FakeImageSource::makeModulePath( fixture._folder, kLeafModule ), "leaf" ).has_value() );
     SW_REQUIRE_TRUE( fixture._manager.registerModule( kLeafModule, { kUserModule } ) );
     const vector<string> expectedList{ kUserModule, kBaseModule };
     SW_EXPECT_TRUE( fixture._copiedDependencyNames == expectedList );

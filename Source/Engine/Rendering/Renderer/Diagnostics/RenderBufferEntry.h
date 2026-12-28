@@ -34,7 +34,7 @@ namespace sw
     struct RenderBufferContent
     {
         RenderBufferEntry _entry{};
-        vector<uint8>     _byte{};
+        vector<uint8>     _bytes{};
         uint32            _serial{ 0 }; ///< 요청 번호(`requestBufferRead` 가 돌려준 값)
     };
 } // namespace sw

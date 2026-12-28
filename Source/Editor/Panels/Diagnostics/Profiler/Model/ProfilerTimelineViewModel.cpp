@@ -85,9 +85,9 @@ namespace sw::editor
     {
         if ( slot >= kLoadedSlotBase )
         {
-            const vector<string>* pLoadedSlotName = getLoadedSlotNames();
-            const size_t          loadedIndex     = slot - kLoadedSlotBase;
-            return ( pLoadedSlotName != nullptr && loadedIndex < pLoadedSlotName->size() ) ? ( *pLoadedSlotName )[loadedIndex].c_str() : nullptr;
+            const vector<string>* pLoadedSlotNames = getLoadedSlotNames();
+            const size_t          loadedIndex      = slot - kLoadedSlotBase;
+            return ( pLoadedSlotNames != nullptr && loadedIndex < pLoadedSlotNames->size() ) ? ( *pLoadedSlotNames )[loadedIndex].c_str() : nullptr;
         }
         return _pNameSource != nullptr ? _pNameSource->findScopeName( slot ) : nullptr;
     }

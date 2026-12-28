@@ -22,12 +22,12 @@ namespace sw
      */
     struct TypeCastHeader
     {
-        /** @brief 루트부터 자기까지의 이름(FQN 의 intern 인덱스)입니다. 자기 자리는 `_ancestorDepth` 가 가리킨다. */
+        /** @brief 루트부터 자기까지의 이름(정규 이름의 intern 인덱스)입니다. 자기 자리는 `_ancestorDepth` 가 가리킨다. */
         mutable atomic<uint32> _ancestorNameIndices[constant::reflection::kAncestorDisplayDepth];
         /** @brief 표에서 자기 자리의 깊이입니다. Unknown 이면 아직 만들지 않았고, None 이면 만들 수 없어 부모 포인터를 따라간다. */
         mutable atomic<uint8> _ancestorDepth{ constant::reflection::kAncestorDepthUnknown };
         /**
-         * @brief 레지스트리에 살아 있는 타입인지입니다. 모듈을 해제하면 항목을 지우지 않고 이 값을 내린다(묘비). 같은 FQN 을 다시 등록하면 올린다. 사본은 늘 살아 있다.
+         * @brief 레지스트리에 살아 있는 타입인지입니다. 모듈을 해제하면 항목을 지우지 않고 이 값을 내린다(묘비). 같은 정규 이름을 다시 등록하면 올린다. 사본은 늘 살아 있다.
          * @details 머리에 두는 까닭은 컴포넌트의 타입 캐시(`Component::getCachedTypeInfo`)가 `TypeInfo.h` 없이 인라인으로 읽게 하려는 것이다.
          */
         mutable atomic<uint8> _bAlive{ SW_TRUE };

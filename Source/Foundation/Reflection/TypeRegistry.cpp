@@ -95,9 +95,9 @@ namespace sw
                 return false;
             }
             /**
-             * @brief canonical FQN 의 네임스페이스를 alias 앞에 붙입니다.
-             * @details REFLECT(Alias=Foo) 는 리프 이름만 적으므로, registerClass 가 FQN 과 리프를
-             *          모두 등록하는 것과 맞추려면 별칭도 FQN 형태를 함께 등록해야 합니다.
+             * @brief 정규 이름의 네임스페이스를 alias 앞에 붙입니다.
+             * @details REFLECT(Alias=Foo) 는 리프 이름만 적으므로, registerClass 가 정규 이름과 리프를
+             *          모두 등록하는 것과 맞추려면 별칭도 정규 이름 형태를 함께 등록해야 합니다.
              * @return 네임스페이스가 없거나 alias 가 이미 한정되어 있으면 빈 문자열입니다.
              */
             static string qualifyAliasWithNamespace( const utf8* pAliasName, const utf8* pCanonicalName )
@@ -293,7 +293,7 @@ namespace sw
         TypeInfo                 stored = std::move( info ); // 생성 코드는 옮겨 넘긴다. 프로퍼티 목록을 다시 복사하지 않는다
         attachEditorMetadata( stored );
 
-        // 타입 하나가 곧 TypeInfo 하나다. 짧은 이름 키는 복사본이 아니라 FQN 을 가리킨다. 복사본을 두면
+        // 타입 하나가 곧 TypeInfo 하나다. 짧은 이름 키는 복사본이 아니라 정규 이름을 가리킨다. 복사본을 두면
         // `findType("sw::Foo")` 와 `findType("Foo")` 가 서로 다른 포인터를 반환하고, `const TypeInfo*` 를 키로 쓰는 쪽이
         // 그 둘을 다른 타입으로 본다.
         const hashed_string canonicalKey =
@@ -308,7 +308,7 @@ namespace sw
         const hashed_string canonicalName = stored.getCanonicalName();
         const hashed_string shortName     = stored._name; // 아래에서 `stored` 를 옮긴다
 
-        // 같은 FQN 이 있으면(핫 리로드 · 묘비) 새 객체로 판을 바꾼다. 옛 객체를 제자리에서 덮으면(`operator=`) 잠금 없이 든 포인터로 목록을 읽던
+        // 같은 정규 이름이 있으면(핫 리로드 · 묘비) 새 객체로 판을 바꾼다. 옛 객체를 제자리에서 덮으면(`operator=`) 잠금 없이 든 포인터로 목록을 읽던
         // 스레드가 반쯤 옮겨진 벡터를 본다. 옛 객체는 죽은 채(`isAlive` false) 내용 그대로 레지스트리가 사는 동안 남는다 — 든 포인터의 읽기는 온전한
         // 옛 내용을 끝까지 보고, 낡음은 살아 있음 · 내용 세대(`PropertyHandle`)로 안다. 이름 조회 · 세대를 담은 캐시(`TypeLookupCache`)는 세대가 올라
         // 새 객체를 찾고, 자손의 부모 링크는 아래에서 이 타입과 자손을 다시 이을 때 새 객체로 바뀐다(배치 안이면 배치 끝이).
@@ -433,7 +433,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _mutex };
         attachEditorMetadata( info );
 
-        // 같은 FQN 이면 새 객체로 판을 바꾼다(`registerClass` 와 같은 규칙) — 옛 객체에 덮어쓰면 잠금 없이 든 포인터로 이름 표를 읽던 스레드가 옮겨지는 맵을 본다.
+        // 같은 정규 이름이면 새 객체로 판을 바꾼다(`registerClass` 와 같은 규칙) — 옛 객체에 덮어쓰면 잠금 없이 든 포인터로 이름 표를 읽던 스레드가 옮겨지는 맵을 본다.
         // 옛 판은 내용 그대로 레지스트리가 사는 동안 남고, 그 판을 가리키던 이름 · 별칭은 새 판으로 옮긴다(세대를 담은 캐시 `EnumNameCache` 는 세대가 올라 다시 찾는다).
         unique_ptr<EnumInfo>& pOwned   = _fullyQualifiedNameToEnum[enumName];
         EnumInfo* const       pRetired = pOwned.get();
@@ -882,7 +882,7 @@ namespace sw
         { return ContainerUtil::contains( unloadingSet, pType ); } );
 
         // 지우지 않고 묘비를 남긴다. 밖에서 가진 포인터(`TypeLookupCache` 의 정적 슬롯, 다른 모듈 타입의 부모 포인터)가
-        // 허공을 가리키지 않도록 객체는 그 자리에 둔다. `findType` 은 해제된 타입을 nullptr 로 답하고, 같은 FQN 이
+        // 허공을 가리키지 않도록 객체는 그 자리에 둔다. `findType` 은 해제된 타입을 nullptr 로 답하고, 같은 정규 이름이
         // 다시 로드되면 새 객체가 서고 묘비는 물러난 판으로 남는다(`registerClass`).
         // 해시 표는 내려가는 이름만 뺀다. 남은 이름 전체로 다시 지으면 모듈 하나 내리기가 모든 타입 수에 비례하고, 종료는 모듈 수만큼 그것을 되풀이했다.
         // 다시 지을 때만 들던 경우는 충돌로 거절된 이름이 비는 해시를 얻는 것뿐인데, 그 거절은 등록에서 이미 오류다(`Reflection.TypeNameHashClash`).
@@ -953,7 +953,7 @@ namespace sw
 
         UniqueLock<shared_mutex> lock{ _mutex };
 
-        // pCanonicalName 자체가 짧은 이름(별칭)일 수 있으므로 FQN 까지 한 번 더 따라간다.
+        // pCanonicalName 자체가 짧은 이름(별칭)일 수 있으므로 정규 이름까지 한 번 더 따라간다.
         hashed_string canonicalKey{ pCanonicalName };
         const auto    directIt = _fullyQualifiedNameToClassType.find( canonicalKey );
         if ( directIt == _fullyQualifiedNameToClassType.end() || directIt->second->isAlive() == false )
@@ -1036,7 +1036,7 @@ namespace sw
         const hashed_string aliasName{ pAliasName };
 
         // 타입 별칭과 같은 규칙: 이 이름이 이미 다른 열거형을 가리키면 덮지 않는다. 덮으면 그 옛 이름으로 저장된 값이 다른 열거형으로 풀린다.
-        // 내리는 모듈의 이름은 이 표에서 지우므로(`unregisterTypesByModule`) 남은 항목은 살아 있다. 같은 FQN 으로 다시 거는 것(핫 리로드)은 받는다.
+        // 내리는 모듈의 이름은 이 표에서 지우므로(`unregisterTypesByModule`) 남은 항목은 살아 있다. 같은 정규 이름으로 다시 거는 것(핫 리로드)은 받는다.
         const auto previousIt = _nameToEnum.find( aliasName );
         if ( previousIt != _nameToEnum.end() && previousIt->second->_fullyQualifiedName != pEnumInfo->_fullyQualifiedName )
         {

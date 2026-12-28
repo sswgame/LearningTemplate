@@ -281,14 +281,14 @@
 							<CreatureCareInput _action="CreatureTown.Nap" _activity="nap" />
 							<CreatureCareInput _action="CreatureTown.Feed" _activity="feed" />
 						</_raisingInputs>
-						<_objectViewList>
+						<_objectViewDefs>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
 							<CreatureTownObjectView _object="tree" _prefab="guid:d8d0810cf61ba829d5e16308b36d2d5b" />
 							<CreatureTownObjectView _object="house" _prefab="guid:f8adfc981c7d4f1685787330ecaaf965" />
-						</_objectViewList>
-						<_creatureViewList>
+						</_objectViewDefs>
+						<_creatureViewDefs>
 							<CreatureTownCreatureView _species="sprout" _prefab="guid:88de8ab1043e8ea2b920f72790cc2906" />
-						</_creatureViewList>
+						</_creatureViewDefs>
 					</CreatureTownViewComponent>
 					<HousingPlotComponent _localID="9951375036076253157" _componentName="HousingPlotComponent"
 					                      _bActive="true"

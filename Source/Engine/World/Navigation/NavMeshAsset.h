@@ -65,7 +65,7 @@ namespace sw
          * @param pOutTiles 있으면 끼운 타일(걸을 곳이 있는 것)을 끼우기 전 바이트 그대로 옮겨 받습니다. `installTiles` 로 같은 내비메시가 선다
          * @return 실패한 타일이 하나라도 있으면 false 입니다(나머지 타일은 끼운다).
          */
-        static bool bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume = nullptr,
+        static bool bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolumes = nullptr,
                                   NavMeshBakeStats* pOutStats = nullptr, vector<NavTileData>* pOutTiles = nullptr );
         /** @brief 쿠킹본의 항목을 끼웁니다(격자는 먼저 `initialize` 해 둔다). 하나라도 거절되면 false 입니다. */
         static bool installTiles( INavMesh& navMesh, const vector<NavTileData>& tiles );

@@ -382,12 +382,12 @@ namespace sw::editor
             outState._instanceLabel          = pAnchor != nullptr ? string( pAnchor->getName().c_str() ) : string( instancePath );
             if ( anchorObjectID == 0 )
             {
-                const vector<string>* pGameObjectLayer = pScene->findGameObjectDataLayers( shownObjectID );
+                const vector<string>* pGameObjectLayers = pScene->findGameObjectDataLayers( shownObjectID );
                 // 레이어마다 오브젝트의 레이어 목록을 훑으면 레이어 수의 제곱이다 — 한 번 집합으로 만든다.
                 unordered_set<string_view> objectLayerSet;
-                if ( pGameObjectLayer != nullptr )
+                if ( pGameObjectLayers != nullptr )
                 {
-                    for ( const string& objectLayer : *pGameObjectLayer )
+                    for ( const string& objectLayer : *pGameObjectLayers )
                     {
                         objectLayerSet.insert( string_view{ objectLayer } );
                     }
@@ -552,8 +552,8 @@ namespace sw::editor
             Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr )
                 return;
-            const vector<string>* pGameObjectLayer = pScene->findGameObjectDataLayers( objectID );
-            vector<string>        layers           = pGameObjectLayer != nullptr ? *pGameObjectLayer : vector<string>{};
+            const vector<string>* pGameObjectLayers = pScene->findGameObjectDataLayers( objectID );
+            vector<string>        layers            = pGameObjectLayers != nullptr ? *pGameObjectLayers : vector<string>{};
             (void)VectorUtil::removeValue( layers, name ); // 켤 때도 지우고 끝에 다시 넣는다
             if ( bOn )
                 layers.push_back( name );

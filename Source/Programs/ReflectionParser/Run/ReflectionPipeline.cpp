@@ -201,7 +201,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 스탬프의 `type` 줄(`FQN\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Type`). */
+            /** @brief 스탬프의 `type` 줄(`정규 이름\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Type`). */
             static string makeTypeLine( const string& fullyQualifiedName, const string& registeredName )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -210,7 +210,7 @@ namespace sw
             }
 
             /**
-             * @brief 한 모듈의 타입 · 열거형(`FQN\t등록 이름` 줄)에서 등록 이름이 겹치면 둘을 적고 false 입니다.
+             * @brief 한 모듈의 타입 · 열거형(`정규 이름\t등록 이름` 줄)에서 등록 이름이 겹치면 둘을 적고 false 입니다.
              * @details 레지스트리는 짧은 이름으로도 찾는다(씬 · 프리팹 · `addComponentByName`). 같은 모듈에서 겹치면 등록 순서에 따라 다른 타입이 선택될 수 있어 생성 단계에서 막는다.
              *          이름 비교는 `hashed_string` 처럼 대소문자를 무시한다.
              *          모듈 사이의 겹침(게임이 엔진 이름을 다시 쓰는 것)은 올리는 순서의 문제라 런타임 경고(`TypeRegistry::registerClass`)에 남긴다.
@@ -1012,7 +1012,7 @@ namespace sw
         VectorUtil::sortUnique( lines );
         if ( ReflectionPipelineInternal::validateShortNameCollision( lines, _pParams->_moduleName ) == false )
             return false;
-        // 목록의 줄은 `<FQN>\t<모듈>` 이다 — 등록 이름 자리를 모듈로 바꾼다.
+        // 목록의 줄은 `<정규 이름>\t<모듈>` 이다 — 등록 이름 자리를 모듈로 바꾼다.
         for ( string& line : lines )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;

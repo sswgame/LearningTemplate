@@ -59,23 +59,23 @@ SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
 {
     // float2 원소 둘(HZB 최소 · 최대 깊이 꼴): (0.25, 1), (0.5, 0.75)
     const float32 values[4]{ 0.25f, 1.0f, 0.5f, 0.75f };
-    vector<uint8> byte( sizeof( values ) );
-    Memory::copy( byte.data(), values, sizeof( values ) );
+    vector<uint8> bytes( sizeof( values ) );
+    Memory::copy( bytes.data(), values, sizeof( values ) );
 
     BufferViewLayout layout = BufferViewLayout::make( 8, BufferViewScalar::Float );
     SW_EXPECT_EQUAL( 2u, layout._columnCount );
-    SW_EXPECT_EQUAL( 2u, layout.getRowCount( byte.size() ) );
+    SW_EXPECT_EQUAL( 2u, layout.getRowCount( bytes.size() ) );
     vector<string> cells;
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 1, cells ) );
+    SW_REQUIRE_TRUE( layout.formatRow( bytes, 1, cells ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, cells.size() );
     SW_EXPECT_EQUAL( string( "0.5" ), cells[0] );
     SW_EXPECT_EQUAL( string( "0.75" ), cells[1] );
-    SW_EXPECT_FALSE( layout.formatRow( byte, 2, cells ) ); // 바이트 밖
+    SW_EXPECT_FALSE( layout.formatRow( bytes, 2, cells ) ); // 바이트 밖
 
     layout = BufferViewLayout::make( 8, BufferViewScalar::Hex );
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, cells ) );
+    SW_REQUIRE_TRUE( layout.formatRow( bytes, 0, cells ) );
     SW_EXPECT_EQUAL( string( "0x3F800000" ), cells[1] ); // 1.0f
-    SW_EXPECT_EQUAL( 0u, BufferViewLayout::make( 0, BufferViewScalar::Uint ).getRowCount( byte.size() ) );
+    SW_EXPECT_EQUAL( 0u, BufferViewLayout::make( 0, BufferViewScalar::Uint ).getRowCount( bytes.size() ) );
     SW_EXPECT_EQUAL( BufferViewLayout::kMaxColumnCount, BufferViewLayout::make( 256, BufferViewScalar::Uint )._columnCount );
 }
 
@@ -91,13 +91,13 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
     SW_EXPECT_EQUAL( string( "_count" ), layout._columnNames[3] );
     SW_EXPECT_EQUAL( string( "+16" ), layout._columnNames[4] ); // 셰이더가 선언하지 않은 칸은 오프셋과 16 진수다
 
-    vector<uint8> byte( 20 );
+    vector<uint8> bytes( 20 );
     const float32 center = 0.5f;
     const uint32  count  = 7;
-    Memory::copy( byte.data() + 4, &center, sizeof( center ) );
-    Memory::copy( byte.data() + 12, &count, sizeof( count ) );
+    Memory::copy( bytes.data() + 4, &center, sizeof( center ) );
+    Memory::copy( bytes.data() + 12, &count, sizeof( count ) );
     vector<string> cells;
-    SW_REQUIRE_TRUE( layout.formatRow( byte, 0, cells ) );
+    SW_REQUIRE_TRUE( layout.formatRow( bytes, 0, cells ) );
     SW_EXPECT_EQUAL( string( "0.5" ), cells[1] );
     SW_EXPECT_EQUAL( string( "7" ), cells[3] );
     SW_EXPECT_EQUAL( string( "0x00000000" ), cells[4] );
@@ -216,15 +216,15 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     SW_REQUIRE_TRUE( registry.takeBufferReadRequest( name, slot, serial ) );
     SW_EXPECT_EQUAL( string( "OcclusionTiles" ), name );
     const float32 depths[2]{ 0.5f, 1.0f };
-    vector<uint8> byte( sizeof( depths ) );
-    Memory::copy( byte.data(), depths, sizeof( depths ) );
+    vector<uint8> bytes( sizeof( depths ) );
+    Memory::copy( bytes.data(), depths, sizeof( depths ) );
     registry.publishBufferContent( RenderBufferContent{
         RenderBufferEntry{ name, slot, 4, 2, {} },
-        byte, serial
+        bytes, serial
     } );
     (void)viewModel.gather( sources );
     SW_EXPECT_TRUE( state._bBufferReading == SW_FALSE );
-    SW_EXPECT_EQUAL( 2u, state._bufferLayout.getRowCount( state._bufferContent._byte.size() ) );
+    SW_EXPECT_EQUAL( 2u, state._bufferLayout.getRowCount( state._bufferContent._bytes.size() ) );
 }
 
 // 보이는 메시 · 머티리얼은 그 탭을 보는 동안만 렌더러에 세 달라고 한다. 변이: 탭을 가리지 않고 요청하면 첫 단언이 진다.

@@ -24,7 +24,7 @@ namespace sw
     {
         AssetXML, ///< XML 에셋 — 종류 이름은 `AssetTypeDesc::_name`, 판은 루트의 `formatVersion`
         /**
-         * 리플렉션 타입 하나의 본문 — 종류 이름은 타입 FQN(`TypeInfo::_fullyQualifiedName`), 판은 `REFLECT( Version = N )`(`TypeMetadata::getVersion`).
+         * 리플렉션 타입 하나의 본문 — 종류 이름은 타입 정규 이름(`TypeInfo::_fullyQualifiedName`), 판은 `REFLECT( Version = N )`(`TypeMetadata::getVersion`).
          * 판은 그릇이 아니라 타입에 있다: 이 타입을 싣는 곳(상태 바이트의 `StateIO::reflected` 본문, 서비스 레코드)마다 같은 사슬이 돈다(ezEngine GraphPatch 의 타입 판 자리).
          * 바이트는 그 타입 본문의 머리 뒤부터다 — 상태 본문은 아카이브 끝까지(바깥 칸이 붙는다), 레코드는 레코드 끝까지. 단계는 `SW_TYPE_VERSION_PATCH` 로 건다.
          */

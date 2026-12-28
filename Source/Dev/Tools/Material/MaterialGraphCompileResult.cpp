@@ -425,7 +425,7 @@ namespace sw
                 string                     _parameterPrefix; ///< 층 안 파라미터 칸 이름의 머리(`_<층 노드>`) — 같은 층 파일을 두 번 써도 칸이 갈린다
                 string                     _functions;       ///< `evaluateMaterialGraph` 앞에 둘 함수(Custom 본문 · 붙여 넣은 `.hlsli`)
                 vector<NamedValue>         _pastedFiles;     ///< 붙여 넣은 파일(이름 = 에셋 경로, 식 = 글). 같은 파일은 한 번만 넣는다
-                vector<NamedValue>         _functionList;    ///< CustomFunction 이 부른 함수(이름 = 함수, 식 = 파일). 같은 이름을 다른 파일에서 부르면 문제다
+                vector<NamedValue>         _calledFunctions; ///< CustomFunction 이 부른 함수(이름 = 함수, 식 = 파일). 같은 이름을 다른 파일에서 부르면 문제다
                 MaterialGraphLayerLimits   _layerLimits;
                 uint32                     _nextVariable{ 1 };
                 bool                       _bEmissive{ false };
@@ -935,14 +935,14 @@ namespace sw
                             reportFormat( scope, node._name, "BadCustom", "%# does not define function '%#'", file, function );
                             return;
                         }
-                        const NamedValue* const pConflict = VectorUtil::findIf( _functionList, [&]( const NamedValue& called )
+                        const NamedValue* const pConflict = VectorUtil::findIf( _calledFunctions, [&]( const NamedValue& called )
                         { return called._name == function && called._value._expression != file; } );
                         if ( pConflict != nullptr )
                         {
                             reportFormat( scope, node._name, "FunctionConflict", "function '%#' is called from %# and %#", function, pConflict->_value._expression, file );
                             return;
                         }
-                        _functionList.push_back( NamedValue{
+                        _calledFunctions.push_back( NamedValue{
                             function, Value{ file, MaterialGraphValueType::String }
                         } );
                         call.append( function ).append( "( " ).append( arguments ).append( " )" );

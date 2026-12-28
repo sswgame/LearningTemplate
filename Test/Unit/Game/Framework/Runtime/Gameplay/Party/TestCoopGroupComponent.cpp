@@ -92,9 +92,9 @@ namespace
     using Util = CoopTestUtil;
 
     /** @brief 동료 조종자의 감각을 직접 부르는 창구입니다. */
-    struct CompanionSenseProbeComponent : CompanionAIControllerComponent
+    struct CompanionSenseTestComponent : CompanionAIControllerComponent
     {
-        explicit CompanionSenseProbeComponent( GameObject& owner )
+        explicit CompanionSenseTestComponent( GameObject& owner )
             : CompanionAIControllerComponent{ owner }
         {
         }
@@ -467,24 +467,24 @@ SW_TEST_CASE( CoopGroupComponentTest, CompanionSensesMarkedTarget )
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( pParty->execute( recruit ) );
 
-    CompanionSenseProbeComponent probe{ *pController };
-    probe.bind( pPlayer->getHandle(), hashed_string( "a" ) );
+    CompanionSenseTestComponent companion{ *pController };
+    companion.bind( pPlayer->getHandle(), hashed_string( "a" ) );
     const ControlFrameContext context{};
     pParty->orderAttack( pFoe->getHandle() );
-    probe.updateBlackboard( context, *pPawn );
-    const optional<float32> distance = probe.getBlackboard().get( CompanionSenseProbeComponent::kTargetDistanceKey );
+    companion.updateBlackboard( context, *pPawn );
+    const optional<float32> distance = companion.getBlackboard().get( CompanionSenseTestComponent::kTargetDistanceKey );
     SW_REQUIRE_TRUE( distance.has_value() );
     SW_EXPECT_NEAR( 5.0f, *distance, 0.01f );
 
     pParty->orderFollow();
-    probe.updateBlackboard( context, *pPawn );
-    SW_EXPECT_FALSE( probe.getBlackboard().isSet( CompanionSenseProbeComponent::kTargetPositionKey ) );
+    companion.updateBlackboard( context, *pPawn );
+    SW_EXPECT_FALSE( companion.getBlackboard().isSet( CompanionSenseTestComponent::kTargetPositionKey ) );
 
     // 같은 편은 지목해도 노리지 않는다
     pFoeSource->setTeam( 1 );
     pParty->orderAttack( pFoe->getHandle() );
-    probe.updateBlackboard( context, *pPawn );
-    SW_EXPECT_FALSE( probe.getBlackboard().isSet( CompanionSenseProbeComponent::kTargetPositionKey ) );
+    companion.updateBlackboard( context, *pPawn );
+    SW_EXPECT_FALSE( companion.getBlackboard().isSet( CompanionSenseTestComponent::kTargetPositionKey ) );
 }
 
 /** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */

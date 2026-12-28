@@ -190,8 +190,8 @@ namespace sw
     struct ObjectIdentity
     {
         /**
-         * @brief 컴포넌트 하나의 타입 FQN 과 ID 입니다. 오브젝트의 컴포넌트 목록 순서대로 적습니다.
-         * @details 짧은 이름이 아니라 FQN 이다. 복원(`takeRestoredComponentID`)이 이 값으로 원래 id 를 돌려준다. 짧은 이름이면 이름이 같은
+         * @brief 컴포넌트 하나의 타입 정규 이름과 ID 입니다. 오브젝트의 컴포넌트 목록 순서대로 적습니다.
+         * @details 짧은 이름이 아니라 정규 이름이다. 복원(`takeRestoredComponentID`)이 이 값으로 원래 id 를 돌려준다. 짧은 이름이면 이름이 같은
          *          다른 네임스페이스의 타입이 그 id 를 가져가, 그 id 를 가리키던 타입 핸들(`TComponentHandle<T>`)이 다른 타입의 칸을 가리킨다.
          *          같은 프로세스에서만 읽으므로(프로세스 토큰) 이전 실행이 적은 짧은 이름과의 호환은 필요 없다.
          */

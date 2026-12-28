@@ -18,23 +18,23 @@ namespace
 {
     const hashed_string kTable{ "runner_test" };
 
-    enum class ProbeResult : uint8
+    enum class TestCommitResult : uint8
     {
         Ok = 0,
         Taken
     };
-    using ProbeServiceResult = OnlineServiceResult<ProbeResult>;
+    using TestCommitServiceResult = OnlineServiceResult<TestCommitResult>;
 
     /** @brief 레코드 하나의 바이트를 하나 늘립니다(읽고 덮어쓴다). 부른 시도 수를 셉니다. */
-    ProbeServiceResult appendByte( IServiceStoreConnection& connection, int32& outAttemptCount )
+    TestCommitServiceResult appendByte( IServiceStoreConnection& connection, int32& outAttemptCount )
     {
         outAttemptCount = 0;
-        return ServiceCommitRunner::run<ProbeServiceResult>( connection, "Test.Append", [&]( ServiceCommitAttempt& attempt ) -> optional<ProbeServiceResult>
+        return ServiceCommitRunner::run<TestCommitServiceResult>( connection, "Test.Append", [&]( ServiceCommitAttempt& attempt ) -> optional<TestCommitServiceResult>
         {
             ++outAttemptCount;
             ServiceRecord record;
             if ( attempt.readRecord( kTable, "row", record ) == ServiceStoreResult::Unavailable )
-                return ProbeServiceResult::fail( OnlineError::kUnavailable );
+                return TestCommitServiceResult::fail( OnlineError::kUnavailable );
             vector<uint8> grown = ServiceStoreTestAccess::getBytes( record );
             grown.push_back( 1 );
             ServiceTransaction transaction;
@@ -42,7 +42,7 @@ namespace
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt;
-            return committed == ServiceStoreResult::Ok ? ProbeServiceResult{ ProbeResult::Ok } : ProbeServiceResult::fail( OnlineError::kUnavailable );
+            return committed == ServiceStoreResult::Ok ? TestCommitServiceResult{ TestCommitResult::Ok } : TestCommitServiceResult::fail( OnlineError::kUnavailable );
         } );
     }
 
@@ -80,7 +80,7 @@ SW_TEST_CASE( ServiceCommitRunnerTest, ConflictRunsTheAttemptAgain )
     UnreliableStoreConnection unreliable( database );
     unreliable._conflictCount = 3;
     int32 attemptCount        = 0;
-    SW_EXPECT_TRUE( appendByte( unreliable, attemptCount ) == ProbeResult::Ok );
+    SW_EXPECT_TRUE( appendByte( unreliable, attemptCount ) == TestCommitResult::Ok );
     SW_EXPECT_EQUAL( 4, attemptCount );
     SW_EXPECT_EQUAL( size_t{ 1 }, readRowSize( database ) );
 }
@@ -93,7 +93,7 @@ SW_TEST_CASE( ServiceCommitRunnerTest, ExhaustedConflictsAnswerBusyAndWriteNothi
     UnreliableStoreConnection unreliable( database );
     unreliable._conflictCount             = 1000;
     int32                    attemptCount = 0;
-    const ProbeServiceResult result       = appendByte( unreliable, attemptCount );
+    const TestCommitServiceResult result       = appendByte( unreliable, attemptCount );
     SW_EXPECT_TRUE( result.hasError( OnlineError::kBusy ) );
     SW_EXPECT_EQUAL( OnlineLimit::kMaxConflictRetry, attemptCount );
     SW_EXPECT_EQUAL( OnlineLimit::kMaxConflictRetry, unreliable._commitCount );

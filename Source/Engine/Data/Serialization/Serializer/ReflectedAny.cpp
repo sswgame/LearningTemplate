@@ -49,7 +49,7 @@ namespace sw
             static string writeReflectedAnyText( const void* pPointer )
             {
                 const ReflectedAny& any = *static_cast<const ReflectedAny*>( pPointer );
-                // 텍스트 표현은 `타입FQN|16진수 바이트` 한 줄이다(JSON 오브젝트로 풀지 않는다).
+                // 텍스트 표현은 `타입 정규 이름|16진수 바이트` 한 줄이다(JSON 오브젝트로 풀지 않는다).
                 const string                             hex = HexUtil::encodeBytes( any._bytes.data(), any._bytes.size() );
                 StringBuilder<constant::buffer::kMax128> sb;
                 sb.append( any._typeFullyQualifiedName.view() ).append( '|' ).append( hex );

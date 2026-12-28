@@ -635,7 +635,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
     rule._maxValue     = 2;
     rule._defaultValue = 1;
     MatchModeDef room  = MatchQueueTestUtil::makeMode( "room", 1 );
-    room._roomRuleList = vector<ContentRuleDef>{ rule };
+    room._roomRuleDefs = vector<ContentRuleDef>{ rule };
 
     SoloWorld world;
     world._server.start( vector<MatchModeDef>{ room, MatchQueueTestUtil::makeMode( "duel", 1 ) } );

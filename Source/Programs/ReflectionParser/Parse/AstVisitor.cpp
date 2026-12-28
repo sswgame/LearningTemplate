@@ -217,7 +217,7 @@ namespace sw
         const bool bEnumMarker      = marker._pDesc == &annotation::kEnum;
         const bool bContainerMarker = marker._pDesc == &annotation::kReflectContainer;
 
-        // 클래스 템플릿은 FQN 에 인자가 없어 offsetof / DescProvider<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
+        // 클래스 템플릿은 정규 이름에 인자가 없어 offsetof / DescProvider<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
         // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `PropertyResolver` 가 읽는다).
         if ( cursorKind == CXCursor_ClassTemplate || cursorKind == CXCursor_ClassTemplatePartialSpecialization )
         {
@@ -346,7 +346,7 @@ namespace sw
      * @brief struct/class 선언 하나를 봅니다. `REFLECT(...)` 표식이 있으면 수집합니다.
      *
      * 수집 단계:
-     * 1. 클래스 이름과 네임스페이스를 포함한 전체 경로(FQN)
+     * 1. 클래스 이름과 네임스페이스를 포함한 정규 이름
      * 2. `REFLECT(...)` 매크로 인자(Abstract, Static, Category, Alias 등)
      * 3. 부모 클래스를 찾아 상속 관계 연결
      * 4. `REFLECT_BODY()` 매크로가 있는지 확인

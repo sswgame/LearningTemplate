@@ -83,9 +83,9 @@ namespace sw
         [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outPoses );
 
     private:
-        mutable mutex                               _driveMutex;
-        vector<FractureGroupPose> _listPendingDrive SW_GUARDED_BY( _driveMutex ); ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것, 쌓인 순서).
-        /// 그룹 번호 → `_listPendingDrive` 의 자리. 같은 그룹을 찾으려고 쌓인 것을 훑으면 그룹 4096 개의 스냅샷 하나가 800 만 번을 견준다(쌓기마다 선형).
+        mutable mutex                                  _driveMutex;
+        vector<FractureGroupPose> _pendingDriveTargets SW_GUARDED_BY( _driveMutex ); ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것, 쌓인 순서).
+        /// 그룹 번호 → `_pendingDriveTargets` 의 자리. 같은 그룹을 찾으려고 쌓인 것을 훑으면 그룹 4096 개의 스냅샷 하나가 800 만 번을 견준다(쌓기마다 선형).
         unordered_map<uint32, uint32> _mapPendingDriveSlot SW_GUARDED_BY( _driveMutex );
         KeyedRingBuffer<uint64>                            _recentHashes; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
     };

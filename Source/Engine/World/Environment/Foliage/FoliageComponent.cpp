@@ -781,10 +781,10 @@ namespace sw
         // 오너는 const 로 받는다(워커는 멤버를 읽기만 한다 — 경합 감지기는 비-const 접근을 쓰기로 센다).
         const FoliageComponent* const          pSelf       = this;
         vector<PlacementCandidate>* const      pCandidates = _layerCandidates.data();
-        const vector<PlacedVolumeShape>* const pExclusion  = &exclusions;
+        const vector<PlacedVolumeShape>* const pExclusions = &exclusions;
         engine::parallelFor( span<vector<PlacementInstance>>( outLayerInstances ), ParallelSchedule::byCost(),
-                             [pSelf, pTerrain, pDirtyArea, pExclusion, pCandidates]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
-        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusion, &pCandidates[layerIndex], outInstances ); } );
+                             [pSelf, pTerrain, pDirtyArea, pExclusions, pCandidates]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
+        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusions, &pCandidates[layerIndex], outInstances ); } );
     }
 
     void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& exclusions,

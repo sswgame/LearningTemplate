@@ -22,7 +22,7 @@ namespace
     };
 
     /** @brief 단계마다 그때의 할당 태그를 적는 프레임입니다. */
-    struct TagProbeFrame
+    struct RecordingTagFrame
     {
         vector<MemoryTag> _tags;
         GameStepFlow      _flow{ GameStepFlow::Continue };
@@ -36,10 +36,10 @@ namespace
     };
 
     // 단계는 용도를 적는 `of` 로만 만든다 — 용도를 뺀 단계 · 값으로 넘긴 용도는 표에 넣을 수 없다.
-    static_assert( std::is_default_constructible_v<FrameStep<TagProbeFrame>> == false );
-    static_assert( std::is_constructible_v<FrameStep<TagProbeFrame>, FrameStep<TagProbeFrame>::Function> == false );
-    static_assert( std::is_constructible_v<FrameStep<TagProbeFrame>, FrameStep<TagProbeFrame>::FlowFunction> == false );
-    static_assert( std::is_constructible_v<FrameStep<TagProbeFrame>, MemoryTag, FrameStep<TagProbeFrame>::Function, FrameStep<TagProbeFrame>::FlowFunction> == false );
+    static_assert( std::is_default_constructible_v<FrameStep<RecordingTagFrame>> == false );
+    static_assert( std::is_constructible_v<FrameStep<RecordingTagFrame>, FrameStep<RecordingTagFrame>::Function> == false );
+    static_assert( std::is_constructible_v<FrameStep<RecordingTagFrame>, FrameStep<RecordingTagFrame>::FlowFunction> == false );
+    static_assert( std::is_constructible_v<FrameStep<RecordingTagFrame>, MemoryTag, FrameStep<RecordingTagFrame>::Function, FrameStep<RecordingTagFrame>::FlowFunction> == false );
 } // namespace
 
 /**
@@ -72,14 +72,14 @@ SW_TEST_CASE( FrameStepTest, EachStepRunsUnderItsOwnMemoryTag )
 {
     if constexpr ( kMemoryTagScopesEnabled )
     {
-        static constexpr FrameStep<TagProbeFrame> kSteps[] = {
-            FrameStep<TagProbeFrame>::of<MemoryTag::Audio>( &TagProbeFrame::record ),
-            FrameStep<TagProbeFrame>::of<MemoryTag::Scene>( &TagProbeFrame::recordAndDecide ),
-            FrameStep<TagProbeFrame>::of<MemoryTag::UI>( &TagProbeFrame::record ),
+        static constexpr FrameStep<RecordingTagFrame> kSteps[] = {
+            FrameStep<RecordingTagFrame>::of<MemoryTag::Audio>( &RecordingTagFrame::record ),
+            FrameStep<RecordingTagFrame>::of<MemoryTag::Scene>( &RecordingTagFrame::recordAndDecide ),
+            FrameStep<RecordingTagFrame>::of<MemoryTag::UI>( &RecordingTagFrame::record ),
         };
         const MemoryTag previousTag = Memory::getCurrentMemoryTag();
-        TagProbeFrame   frame;
-        SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::Continue );
+        RecordingTagFrame   frame;
+        SW_EXPECT_TRUE( FrameStep<RecordingTagFrame>::run( frame, kSteps ) == GameStepFlow::Continue );
         SW_REQUIRE_TRUE( frame._tags.size() == 3 );
         SW_EXPECT_TRUE( frame._tags[0] == MemoryTag::Audio );
         SW_EXPECT_TRUE( frame._tags[1] == MemoryTag::Scene );
@@ -94,14 +94,14 @@ SW_TEST_CASE( FrameStepTest, EachStepRunsUnderItsOwnMemoryTag )
  */
 SW_TEST_CASE( FrameStepTest, EndFrameSkipsRemainingSteps )
 {
-    static constexpr FrameStep<TagProbeFrame> kSteps[] = {
-        FrameStep<TagProbeFrame>::of<MemoryTag::Scene>( &TagProbeFrame::recordAndDecide ),
-        FrameStep<TagProbeFrame>::of<MemoryTag::UI>( &TagProbeFrame::record ),
+    static constexpr FrameStep<RecordingTagFrame> kSteps[] = {
+        FrameStep<RecordingTagFrame>::of<MemoryTag::Scene>( &RecordingTagFrame::recordAndDecide ),
+        FrameStep<RecordingTagFrame>::of<MemoryTag::UI>( &RecordingTagFrame::record ),
     };
     const MemoryTag previousTag = Memory::getCurrentMemoryTag();
-    TagProbeFrame   frame;
+    RecordingTagFrame   frame;
     frame._flow = GameStepFlow::EndFrame;
-    SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::EndFrame );
+    SW_EXPECT_TRUE( FrameStep<RecordingTagFrame>::run( frame, kSteps ) == GameStepFlow::EndFrame );
     SW_EXPECT_TRUE( frame._tags.size() == 1 );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
 }

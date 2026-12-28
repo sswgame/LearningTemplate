@@ -63,7 +63,7 @@ namespace sw
         {
             shared_ptr<Mesh>           _mesh{};
             const vector<float4x4>*    _pPalette{ nullptr };
-            const vector<float32>*     _pMorphWeight{ nullptr };
+            const vector<float32>*     _pMorphWeights{ nullptr };
             const Component*           _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
             AnimationSkinAllocationKey _skinSlot{};
             uint32                     _lodIndex{ 0 };
@@ -253,7 +253,6 @@ namespace sw
         {
             Scene*                                _pScene{ nullptr };
             const PrimitiveRegistry*              _pPrimitives{ nullptr };
-            const vector<MeshComponent*>*         _pPrimitiveList{ nullptr };
             const vector<PrimitiveInstanceEntry>* _pInstanceEntries{ nullptr };
             uint32                                _meshCount{ 0 }; ///< 슬롯 공간에서 메시 컴포넌트 수(그 뒤가 인스턴스 배치 항목)
             uint32                                _slotCount{ 0 };
@@ -929,11 +928,11 @@ namespace sw
 
         /**
          * @brief 청크 하나의 칸 구간을 갱신합니다(워커에서 돌며 포인터만 만집니다).
-         * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstance`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
+         * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstances`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
          *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). 배치 번호가 @p skipBatchFrom 이상인 칸(투명 배치 — 불투명 배치 수부터)은 건드리지 않는다
          *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
          */
-        static void refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
+        static void refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                           InstanceRefreshChunk& chunk );
 
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */

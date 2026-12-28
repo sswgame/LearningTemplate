@@ -829,9 +829,9 @@ namespace sw
             [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& requests )
             {
                 const Stopwatch              watch;
-                const span<const RHIBackend> spanBackend = RHIAvailability::getScenarioBackends();
+                const span<const RHIBackend> backends = RHIAvailability::getScenarioBackends();
                 vector<ShaderCompileDesc>    descs;
-                ShaderBatchCooker::collectBakeVariants( requests, vector<RHIBackend>( spanBackend.begin(), spanBackend.end() ), descs );
+                ShaderBatchCooker::collectBakeVariants( requests, vector<RHIBackend>( backends.begin(), backends.end() ), descs );
                 const vector<uint8> failedList  = ShaderCompiler::compileBatch( makeKey(), descs, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
                 uint32              failedCount = 0;
                 for ( size_t index = 0; index < descs.size(); ++index )

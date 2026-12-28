@@ -26,10 +26,10 @@ namespace
         static constexpr const utf8* kModuleName = "ModuleAutoRegisterHeadsTestModule";
 
         /** @brief 모듈 서브시스템으로 서는 빈 서브시스템입니다. 섰는지는 모듈 창구로 찾아 본다. */
-        class ProbeSubsystem final : public Subsystem
+        class ModuleTestSubsystem final : public Subsystem
         {
         public:
-            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTestProbe", MemoryTag::EngineMisc );
+            SW_SUBSYSTEM_NAME( "ModuleAutoRegisterHeadsTest", MemoryTag::EngineMisc );
 
         };
 
@@ -70,9 +70,9 @@ namespace
         };
 
         /** @brief 테스트 모듈의 서브시스템이 모듈 창구에 보이면 true 입니다. */
-        static bool isProbeMounted( const ModuleRegistrationHostSubsystem& host )
+        static bool isTestSubsystemMounted( const ModuleRegistrationHostSubsystem& host )
         {
-            return host.getMountedLocator().findInScope( Hash::computeTypeKey<ProbeSubsystem>() ) != nullptr;
+            return host.getMountedLocator().findInScope( Hash::computeTypeKey<ModuleTestSubsystem>() ) != nullptr;
         }
 
         /** @brief 테스트 모듈의 단계 알림을 받은 차례대로 적습니다. 단계마다 구독 하나를 든다. */
@@ -132,7 +132,7 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
 
     Util::HeadGuard                                                         guard;
     Util::CountingObjectAutoRegister                                           objectAutoRegister;
-    ModuleSubsystemRegistration<Util::ProbeSubsystem, Util::ProbeSubsystem> subsystemAutoRegister{ ModuleSubsystemScope::Engine }; // 머리 칸이 비 const 다
+    ModuleSubsystemRegistration<Util::ModuleTestSubsystem, Util::ModuleTestSubsystem> subsystemAutoRegister{ ModuleSubsystemScope::Engine }; // 머리 칸이 비 const 다
 
     engine::ModuleAutoRegisterHeads heads;
     heads._pObject    = &objectAutoRegister;
@@ -142,21 +142,21 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
 
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 1, objectAutoRegister._attachCount );
-    SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_TRUE( Util::isTestSubsystemMounted( *pHost ) );
     SW_EXPECT_TRUE( ModuleRegistrationHostSubsystem::findThisBuildIDText().empty() ); // 등록 줄이 스택에 있어 어느 이미지에도 없다
 
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName );
     SW_EXPECT_EQUAL( 1, objectAutoRegister._detachCount );
-    SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_FALSE( Util::isTestSubsystemMounted( *pHost ) );
 
     SW_REQUIRE_TRUE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 2, objectAutoRegister._attachCount );
-    SW_EXPECT_TRUE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_TRUE( Util::isTestSubsystemMounted( *pHost ) );
 
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
     SW_EXPECT_EQUAL( buildIDBefore, ModuleRegistrationHostSubsystem::findThisBuildIDText() ); // 내린 모듈의 이미지 열쇠를 캐시가 남기지 않는다
     SW_EXPECT_EQUAL( 2, objectAutoRegister._detachCount );
-    SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_FALSE( Util::isTestSubsystemMounted( *pHost ) );
 }
 
 /**
@@ -172,18 +172,18 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, FailedSubsystemMountRollsBackTheModul
 
     Util::HeadGuard                                                             guard;
     Util::CountingObjectAutoRegister                                               objectAutoRegister;
-    ModuleSubsystemRegistration<Util::ProbeSubsystem, Util::ProbeSubsystem>     probeAutoRegister{ ModuleSubsystemScope::Process };
+    ModuleSubsystemRegistration<Util::ModuleTestSubsystem, Util::ModuleTestSubsystem>     processAutoRegister{ ModuleSubsystemScope::Process };
     ModuleSubsystemRegistration<Util::FailingSubsystem, Util::FailingSubsystem> failingAutoRegister{ ModuleSubsystemScope::Engine }; // 사슬 머리 — 다음 칸이 위의 탐침이다
 
     engine::ModuleAutoRegisterHeads heads;
     heads._pObject    = &objectAutoRegister;
     heads._pSubsystem = &failingAutoRegister;
-    SW_REQUIRE_TRUE( failingAutoRegister.getNext() == &probeAutoRegister );
+    SW_REQUIRE_TRUE( failingAutoRegister.getNext() == &processAutoRegister );
 
     SW_EXPECT_LOG( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed" );
     SW_EXPECT_FALSE( engine::ModuleRegistrationUtil::registerModuleTypes( Util::kModuleName, heads ) );
     SW_EXPECT_EQUAL( 0, objectAutoRegister._attachCount );
-    SW_EXPECT_FALSE( Util::isProbeMounted( *pHost ) );
+    SW_EXPECT_FALSE( Util::isTestSubsystemMounted( *pHost ) );
 }
 
 /**

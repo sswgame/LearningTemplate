@@ -24,7 +24,7 @@ namespace sw::editor
      */
     struct DecodedTextureMip
     {
-        vector<uint8>     _byte;                         ///< 행 사이 빈틈이 없는 텍셀
+        vector<uint8>     _bytes;                        ///< 행 사이 빈틈이 없는 텍셀
         RHITextureMipSpan _layout{};                     ///< 크기와 행 바이트(`_pData` 는 비운다)
         RHIFormat         _format{ RHIFormat::Unknown }; ///< 푼 뒤의 형식
 

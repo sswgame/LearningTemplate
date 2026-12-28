@@ -30,10 +30,10 @@ using namespace sw::editor;
 namespace
 {
     /** @brief 글 한 줄이 문서인 시험용 문서 패널입니다. 그리지 않고 편집 · 되돌리기 · 다시 읽기만 부른다. */
-    class StackProbePanel final : public EditorDocumentPanel
+    class StackTestPanel final : public EditorDocumentPanel
     {
     public:
-        StackProbePanel()
+        StackTestPanel()
             : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _bLossyApply{ SW_FALSE }
             , _bRejectApply{ SW_FALSE }
@@ -88,10 +88,10 @@ namespace
     };
 
     /** @brief 작업 공간 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
-    class FocusProbePanel final : public EditorDocumentPanel
+    class FocusTestPanel final : public EditorDocumentPanel
     {
     public:
-        FocusProbePanel()
+        FocusTestPanel()
             : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         {
         }
@@ -129,10 +129,10 @@ namespace
     };
 
     /** @brief 받는 접미사와 넓이만 정해 둔 Data 문서 패널입니다(여는 창 고르기 테스트). */
-    class ScopeProbePanel final : public EditorDocumentPanel
+    class ScopeTestPanel final : public EditorDocumentPanel
     {
     public:
-        ScopeProbePanel( const utf8* pSuffix, EditorDocumentScope scope )
+        ScopeTestPanel( const utf8* pSuffix, EditorDocumentScope scope )
             : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
             , _pSuffix{ pSuffix }
             , _scope{ scope }
@@ -154,14 +154,14 @@ namespace
     };
 
     /** @brief 디스크 대신 노드 id 하나로 그래프를 읽는 그래프 문서 패널입니다. 캔버스는 그리지 않는다. */
-    class GraphProbePanel final : public EditorGraphDocumentPanel<DialogueGraphAsset>
+    class GraphTestPanel final : public EditorGraphDocumentPanel<DialogueGraphAsset>
     {
     public:
         uint32 _diskNodeID{ 7 };
         uint32 _appliedCount{ 0 };
         uint8  _bDiskMalformed : 1;
 
-        GraphProbePanel()
+        GraphTestPanel()
             : EditorGraphDocumentPanel{ EditorAssetType{ DialogueGraphAsset::kAssetType }, "Move Probe Nodes", []( ax::NodeEditor::EditorContext* ) {} }
             , _bDiskMalformed{ SW_FALSE }
         {
@@ -198,10 +198,10 @@ namespace
     };
 
     /** @brief 저장 자리를 경로 칸(`setSaveAsPath`)으로 바꿀 수 있는 시험용 패널입니다. 쓰기는 기반이 내준 자리에만 한다. */
-    class SaveAsProbePanel final : public EditorDocumentPanel
+    class SaveAsTestPanel final : public EditorDocumentPanel
     {
     public:
-        explicit SaveAsProbePanel( string openPath )
+        explicit SaveAsTestPanel( string openPath )
             : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _openPath{ std::move( openPath ) }
             , _bFailsToWrite{ SW_FALSE }
@@ -256,7 +256,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, EditGoesToTheDocumentStack )
     const CommandStack* const pMain           = editor::findSubsystem<CommandStack>(); // 에디터 범위의 메인 스택(없는 호스트면 비교를 건너뛴다)
     const size_t              mainCountBefore = pMain != nullptr ? pMain->getCommandCount() : 0u;
 
-    StackProbePanel panel;
+    StackTestPanel panel;
     panel.syncDocumentUndoBaseline();
     panel.edit( "ab" );
 
@@ -278,7 +278,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, EditGoesToTheDocumentStack )
 /** @brief [EditorDocumentPanelStackTest] 문서를 다시 읽으면 그 문서의 기록을 비운다 — 앞 글의 구간을 새 글에 붙이면 문서가 깨진다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, ReloadClearsTheDocumentStack )
 {
-    StackProbePanel panel;
+    StackTestPanel panel;
     panel.syncDocumentUndoBaseline();
     panel.edit( "abc" );
     SW_REQUIRE_EQUAL( 1u, panel.getDocumentCommandStack().getCommandCount() );
@@ -292,7 +292,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, ReloadClearsTheDocumentStack )
 /** @brief [EditorDocumentPanelStackTest] 되돌리기 왕복(감사 E-16): 적용 → 직렬화가 같은 글이면 통과, 글을 잃는 적용이면 실패다 — 전수 시나리오(`panel.expectUndoRoundTrip`)가 이 답을 본다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, UndoRoundTripCatchesLossyApply )
 {
-    StackProbePanel panel;
+    StackTestPanel panel;
     panel.syncDocumentUndoBaseline();
     panel.edit( "abc" );
     SW_EXPECT_TRUE( panel.validateUndoRoundTrip().has_value() );
@@ -304,7 +304,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UndoRoundTripCatchesLossyApply )
 /** @brief [EditorDocumentPanelStackTest] 글을 적용하지 못한 되돌리기는 스택 위치 · 글 · dirty 를 그대로 두고, 적용할 수 있게 되면 그 단계부터 다시 된다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, RefusedApplyKeepsTheStackPosition )
 {
-    StackProbePanel panel;
+    StackTestPanel panel;
     panel.syncDocumentUndoBaseline();
     panel.edit( "ab" );
     CommandStack& stack = panel.getDocumentCommandStack();
@@ -328,7 +328,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
     const string              focusBefore = workspace.getFocusedAssetPath();
     const string              good        = "raw/common/textures/good.png";
-    FocusProbePanel           panel;
+    FocusTestPanel           panel;
 
     workspace.setFocusedAssetPath( good.c_str() );
     panel.updateFocusedDocument();
@@ -356,9 +356,9 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
 /** @brief [EditorDocumentPanelStackTest] 한 파일을 여러 창이 받으면 전용 창 → 열린 범용 창 → 좁은 범용 창 차례로 연다. 등록 차례와 무관하고, 받는 창이 없으면 고르지 않는다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
 {
-    ScopeProbePanel            table{ ".xml", EditorDocumentScope::AnyData };
-    ScopeProbePanel            catalog{ "s.xml", EditorDocumentScope::Catalog };
-    ScopeProbePanel            dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
+    ScopeTestPanel            table{ ".xml", EditorDocumentScope::AnyData };
+    ScopeTestPanel            catalog{ "s.xml", EditorDocumentScope::Catalog };
+    ScopeTestPanel            dedicated{ ".boards.xml", EditorDocumentScope::Dedicated };
     const vector<EditorPanel*> panelList{ &table, &catalog, &dedicated };
 
     const auto choose = [&panelList]( string_view path )
@@ -408,7 +408,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibi
 /** @brief [EditorDocumentPanelStackTest] 그래프 문서를 읽지 못하면 열린 그래프 · 패널 상태(넘겨받기 뒤 정리)가 그대로이고, 읽으면 새 그래프를 넘겨받는다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedGraphReadKeepsTheGraph )
 {
-    GraphProbePanel panel;
+    GraphTestPanel panel;
     panel.reloadDocument();
     SW_REQUIRE_TRUE( panel.hasOnlyNode( 7 ) );
     SW_REQUIRE_EQUAL( 1u, panel._appliedCount );
@@ -434,7 +434,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedGraphReadKeepsTheGraph )
  */
 SW_TEST_CASE( EditorDocumentPanelStackTest, UnreadableUndoTextKeepsTheGraph )
 {
-    GraphProbePanel panel;
+    GraphTestPanel panel;
     panel.reloadDocument();
     SW_REQUIRE_TRUE( panel.hasOnlyNode( 7 ) );
 
@@ -457,7 +457,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
     const string                    copy   = domain.makeDiskPath( "copy.txt" ).str();
     const AbsolutePath              taken  = domain.makeDiskPath( "taken.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( taken, "keep" ).has_value() );
-    SaveAsProbePanel panel{ opened };
+    SaveAsTestPanel panel{ opened };
     panel.open();
     SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == opened );
 

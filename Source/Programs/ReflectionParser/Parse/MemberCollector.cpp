@@ -168,7 +168,7 @@ namespace sw
             if ( typeKind != CXType_Record )
                 return makeOutsideTableType( result );
 
-            // 형식의 정체는 선언의 FQN(템플릿이면 기본 템플릿)으로 가른다 — 정규 철자의 머리를 견주면 표준 라이브러리 구현(인라인 이름공간 · 기본 인자)마다 철자가 다르다.
+            // 형식의 정체는 선언의 정규 이름(템플릿이면 기본 템플릿)으로 가른다 — 정규 철자의 머리를 견주면 표준 라이브러리 구현(인라인 이름공간 · 기본 인자)마다 철자가 다르다.
             const string identity = CursorReader::getTypeIdentity( canonical );
             // 글은 문자 원소가 `char` 인 문자열 템플릿이다 — 넓은 문자(`wchar_t` · `char16_t`) 문자열은 인코딩 표 밖이다.
             if ( CursorReader::isTextStringType( canonical ) )
@@ -1075,7 +1075,7 @@ namespace sw
 
     bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& baseTypes )
     {
-        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 FQN 표를 둔다.
+        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 정규 이름 표를 둔다.
         // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
         thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
 

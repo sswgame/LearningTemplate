@@ -105,11 +105,11 @@ namespace sw
     struct SurfaceDeformGrid::FillJob
     {
         const SurfaceDeformGrid* _pGrid{ nullptr }; ///< 타일 사각형만 읽는다
-        span<Texel>              _texel{};
+        span<Texel>              _texels{};
         GridTopology             _grid{};
         float32                  _deltaTime{ 0.0f };
-        span<uint8>              _activeTile{}; ///< 타일 행 하나는 작업 하나만 읽고 쓴다(`_dirtyTile` 도 같다)
-        span<uint8>              _dirtyTile{};
+        span<uint8>              _activeTiles{}; ///< 타일 행 하나는 작업 하나만 읽고 쓴다(`_dirtyTiles` 도 같다)
+        span<uint8>              _dirtyTiles{};
         uint32                   _tileCount{ 0 };
         uint32                   _firstTileRow{ 0 };
 
@@ -411,7 +411,7 @@ namespace sw
         return pressed;
     }
 
-    void SurfaceDeformGrid::RippleField::advance( float32 deltaTime, span<uint8> dirtyTile, uint32 tileCount )
+    void SurfaceDeformGrid::RippleField::advance( float32 deltaTime, span<uint8> dirtyTiles, uint32 tileCount )
     {
         using Internal = SurfaceDeformGridInternal;
         if ( _activeRect.isEmpty() )
@@ -428,7 +428,7 @@ namespace sw
         {
             if ( _activeRect.isEmpty() )
                 break;
-            step( dirtyTile, tileCount );
+            step( dirtyTiles, tileCount );
         }
     }
 
@@ -442,7 +442,7 @@ namespace sw
         float32             _keepScale{ 0.0f };
         float32             _previousScale{ 0.0f };
         float32             _neighborScale{ 0.0f };
-        span<uint8>         _dirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
+        span<uint8>         _dirtyTiles{}; ///< 타일 행 하나는 작업 하나만 쓴다
         uint32              _tileCount{ 0 };
         uint32              _firstTileRow{ 0 };
         SpinLock            _lock;
@@ -487,13 +487,13 @@ namespace sw
                 _pNext[offset] = next;
                 if ( next == 0.0f && current == 0.0f )
                     continue;
-                const uint32 tileX               = static_cast<uint32>( x ) / kDirtyTileSize;
-                _dirtyTile[tileRowStart + tileX] = SW_TRUE;
-                peakHeight                       = MathUtil::max( peakHeight, MathUtil::abs( next ) );
-                activeMinX                       = MathUtil::min( activeMinX, x );
-                activeMaxX                       = MathUtil::max( activeMaxX, x );
-                activeMinZ                       = MathUtil::min( activeMinZ, z );
-                activeMaxZ                       = MathUtil::max( activeMaxZ, z );
+                const uint32 tileX                = static_cast<uint32>( x ) / kDirtyTileSize;
+                _dirtyTiles[tileRowStart + tileX] = SW_TRUE;
+                peakHeight                        = MathUtil::max( peakHeight, MathUtil::abs( next ) );
+                activeMinX                        = MathUtil::min( activeMinX, x );
+                activeMaxX                        = MathUtil::max( activeMaxX, x );
+                activeMinZ                        = MathUtil::min( activeMinZ, z );
+                activeMaxZ                        = MathUtil::max( activeMaxZ, z );
             }
         }
         if ( activeMinX > activeMaxX )
@@ -503,7 +503,7 @@ namespace sw
         _peakHeight = MathUtil::max( _peakHeight, peakHeight );
     }
 
-    void SurfaceDeformGrid::RippleField::step( span<uint8> dirtyTile, uint32 tileCount )
+    void SurfaceDeformGrid::RippleField::step( span<uint8> dirtyTiles, uint32 tileCount )
     {
         using Internal = SurfaceDeformGridInternal;
         // shortcut: 멀리 떨어진 물결 사이의 잔잔한 칸도 걷는다(보내지는 않는다). 걷는 비용이 측정에 보이면 활성 영역도 타일로 든다.
@@ -518,7 +518,7 @@ namespace sw
         job._keepScale            = _keepScale;
         job._previousScale        = _previousScale;
         job._neighborScale        = _neighborScale;
-        job._dirtyTile            = dirtyTile;
+        job._dirtyTiles           = dirtyTiles;
         job._tileCount            = tileCount;
         job._firstTileRow         = job._rect._minZ / kDirtyTileSize;
         const uint32 tileRowCount = ( job._rect._maxZ - 1 ) / kDirtyTileSize + 1 - job._firstTileRow;
@@ -766,11 +766,11 @@ namespace sw
         // 칸은 서로 읽지 않는다 — 타일 행을 작업 풀이 나눠 돌고 작업은 제 타일 행의 칸과 깃발만 쓴다(잠금도 모아 합칠 것도 없다).
         FillJob job;
         job._pGrid        = this;
-        job._texel        = span<Texel>( _texels );
+        job._texels       = span<Texel>( _texels );
         job._grid         = getTopology();
         job._deltaTime    = deltaTime;
-        job._activeTile   = span<uint8>( _activeTiles );
-        job._dirtyTile    = span<uint8>( _dirtyTiles );
+        job._activeTiles  = span<uint8>( _activeTiles );
+        job._dirtyTiles   = span<uint8>( _dirtyTiles );
         job._tileCount    = tileCount;
         job._firstTileRow = firstRow;
         engine::parallelFor( endRow - firstRow, ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillTileRows, &job ) );
@@ -783,7 +783,7 @@ namespace sw
             for ( uint32 tileX = 0; tileX < _tileCount; ++tileX )
             {
                 const size_t tile = static_cast<size_t>( tileZ ) * _tileCount + tileX;
-                if ( _activeTile[tile] == SW_FALSE )
+                if ( _activeTiles[tile] == SW_FALSE )
                     continue; // 자국이 없는 타일은 칸을 읽지 않는다
                 const TexelRect rect         = _pGrid->getTileRect( tileX, tileZ );
                 bool            bStillMarked = false;
@@ -791,15 +791,15 @@ namespace sw
                 {
                     for ( uint32 x = rect._minX; x < rect._maxX; ++x )
                     {
-                        Texel& texel = _texel[_grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
+                        Texel& texel = _texels[_grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
                         if ( texel.isMarked() == false )
                             continue;
-                        _dirtyTile[tile] = SW_TRUE;
+                        _dirtyTiles[tile] = SW_TRUE;
                         texel.advance( _deltaTime );
                         bStillMarked = bStillMarked || texel.isMarked();
                     }
                 }
-                _activeTile[tile] = bStillMarked ? SW_TRUE : SW_FALSE;
+                _activeTiles[tile] = bStillMarked ? SW_TRUE : SW_FALSE;
             }
         }
     }
@@ -810,7 +810,7 @@ namespace sw
         markTiles( rect, _dirtyTiles );
     }
 
-    void SurfaceDeformGrid::markTiles( const TexelRect& rect, vector<uint8>& inoutTileFlag ) const
+    void SurfaceDeformGrid::markTiles( const TexelRect& rect, vector<uint8>& inoutTileFlags ) const
     {
         if ( rect.isEmpty() )
             return;
@@ -819,7 +819,7 @@ namespace sw
         {
             for ( uint32 tileX = rect._minX / kDirtyTileSize; tileX <= ( rect._maxX - 1 ) / kDirtyTileSize; ++tileX )
             {
-                inoutTileFlag[static_cast<size_t>( tileZ ) * tileCount + tileX] = SW_TRUE;
+                inoutTileFlags[static_cast<size_t>( tileZ ) * tileCount + tileX] = SW_TRUE;
             }
         }
     }

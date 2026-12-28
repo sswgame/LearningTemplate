@@ -404,16 +404,16 @@ namespace sw::editor
         return static_cast<uint32>( MathUtil::min( byteCount / _stride, static_cast<size_t>( kMaxRowCount ) ) );
     }
 
-    bool BufferViewLayout::formatRow( const vector<uint8>& byte, uint32 row, vector<string>& outCells ) const
+    bool BufferViewLayout::formatRow( const vector<uint8>& bytes, uint32 row, vector<string>& outCells ) const
     {
         outCells.clear();
         const size_t rowOffset = static_cast<size_t>( row ) * _stride;
-        if ( _stride == 0 || rowOffset + _stride > byte.size() )
+        if ( _stride == 0 || rowOffset + _stride > bytes.size() )
             return false;
         for ( uint32 column = 0; column < _columnCount; ++column )
         {
             uint32 bits = 0;
-            Memory::copy( &bits, byte.data() + rowOffset + static_cast<size_t>( column ) * kCellBytes, kCellBytes );
+            Memory::copy( &bits, bytes.data() + rowOffset + static_cast<size_t>( column ) * kCellBytes, kCellBytes );
             StringBuilder<constant::buffer::kMax32> cell;
             switch ( _scalar == BufferViewScalar::Shader ? _columnScalars[column] : _scalar )
             {

@@ -148,7 +148,7 @@ namespace sw
             else
                 _queue._pHead = pQueuedEvent;
             _queue._pTail = pQueuedEvent;
-            _listQueuedChannel.push_back( channel );
+            _queuedChannels.push_back( channel );
         }
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
@@ -256,8 +256,8 @@ namespace sw
          * @details 채널마다 줄을 따로 두면 채널 사이의 차례가 채널 표의 순회 순서(처음 넣은 채널부터)가 되어, 다른 채널에 먼저 넣은 이벤트가 뒤에 나갔다.
          *          언리얼 · Godot 의 미룬 호출 큐(`MessageQueue`)처럼 넣은 차례 하나로 나눈다.
          */
-        QueuedEventList _queue                   SW_GUARDED_BY( _queueSpinLock );
-        vector<hashed_string> _listQueuedChannel SW_GUARDED_BY( _queueSpinLock );
+        QueuedEventList _queue                SW_GUARDED_BY( _queueSpinLock );
+        vector<hashed_string> _queuedChannels SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.

@@ -3,7 +3,7 @@
  * @brief 에디터 · 문서만 읽는 리플렉션 메타데이터(카테고리 · 표시 이름 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)와 그 옆 표입니다.
  * @details 런타임 메타데이터(`PropertyMetadata.h`)와 떼어 둔다 — 그 구조체는 이 데이터를 포인터 하나(`_pEditor`)로만 가리켜 배치가 구성마다 같다.
  *          값은 생성기가 헤더마다 내는 개발 전용 단위(`<이름>.gen.meta.cpp`)가 정적 등록으로 올리고(`TypeEditorMetadataSource`), 타입을 등록할 때
- *          `TypeRegistry` 가 FQN 으로 찾아 붙인다(`TypeEditorMetadataRegistry::find`). 배포 구성은 그 단위를 짓지 않아 포인터가 비고, 읽는 쪽은 기본값을 본다.
+ *          `TypeRegistry` 가 정규 이름으로 찾아 붙인다(`TypeEditorMetadataRegistry::find`). 배포 구성은 그 단위를 짓지 않아 포인터가 비고, 읽는 쪽은 기본값을 본다.
  *          언리얼 `WITH_METADATA`(UMetaData 를 패키지 옆 표에 두고 배포에서 뺀다)와 같은 자리다 — 다만 `#if` 로 칸을 가르지 않고 빌드 단위로 가른다.
  */
 #pragma once
@@ -196,12 +196,12 @@ namespace sw
     };
 
     /**
-     * @brief 생성 단위 하나가 올리는 줄 표(타입 · 열거형 공통)입니다. 생성 코드가 `{ { FQN, 줄, 개수 } }` 로 채운다.
+     * @brief 생성 단위 하나가 올리는 줄 표(타입 · 열거형 공통)입니다. 생성 코드가 `{ { 정규 이름, 줄, 개수 } }` 로 채운다.
      * @details 타입 · 열거형 줄은 채우는 대상(`fill`)과 등록 목록만 다르다. 등록 목록은 형식마다 따로라 그 둘은 파생이 든다.
      */
     struct SW_API EditorMetadataRowTable
     {
-        const utf8*              _pFullyQualifiedName; ///< 타입 · 열거형 FQN(`TypeInfo::_fullyQualifiedName`)
+        const utf8*              _pFullyQualifiedName; ///< 타입 · 열거형 정규 이름(`TypeInfo::_fullyQualifiedName`)
         const EditorMetadataRow* _pRow;
         uint32                   _rowCount;
 
@@ -211,7 +211,7 @@ namespace sw
     /**
      * @struct TypeEditorMetadataSource
      * @brief 개발 전용 생성 단위 하나가 올리는 타입 줄입니다(그 단위의 정적 저장소에 있다). 줄 목록(정적 등록)은 이 형식의 static 멤버가 다룬다.
-     * @details 타입을 등록하는 `TypeRegistry` 가 FQN 으로 찾아 묶음을 만든다. 배포 구성은 생성 단위를 짓지 않아 목록이 비어 있다.
+     * @details 타입을 등록하는 `TypeRegistry` 가 정규 이름으로 찾아 묶음을 만든다. 배포 구성은 생성 단위를 짓지 않아 목록이 비어 있다.
      */
     struct SW_API TypeEditorMetadataSource : EditorMetadataRowTable
     {
@@ -220,7 +220,7 @@ namespace sw
         /** @brief 줄들을 묶음에 넣습니다. */
         void fill( TypeEditorMetadataSet& outSet ) const;
 
-        /** @brief FQN 을 이름으로 든 줄 목록입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 같은 FQN 은 거절한다(핫 리로드의 교체 이미지는 대체한다). */
+        /** @brief 정규 이름을 이름으로 든 줄 목록입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 같은 정규 이름은 거절한다(핫 리로드의 교체 이미지는 대체한다). */
         static RegistrationList<const TypeEditorMetadataSource>& getEntries();
     };
 
@@ -235,7 +235,7 @@ namespace sw
         static RegistrationList<const EnumEditorMetadataSource>& getEntries();
     };
 
-    /** @brief 타입 줄 표입니다. `find` 는 FQN 의 줄이고, 없으면(배포 · 메타데이터 없는 타입) nullptr 입니다. */
+    /** @brief 타입 줄 표입니다. `find` 는 정규 이름의 줄이고, 없으면(배포 · 메타데이터 없는 타입) nullptr 입니다. */
     using TypeEditorMetadataRegistry = NamedEntryRegistry<TypeEditorMetadataSource>;
     /** @brief 열거형 줄 표입니다. */
     using EnumEditorMetadataRegistry = NamedEntryRegistry<EnumEditorMetadataSource>;

@@ -20,7 +20,7 @@ namespace
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 노드 id 가 곧 자리 번호인 그래프의 복사 정책입니다. 조각은 노드 id 목록이고, 넣은 명령과 거리를 기록합니다. */
-        struct ClipboardProbePolicy
+        struct ClipboardTestPolicy
         {
             using Fragment = vector<uint32>;
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, MinimapFitsContentAndRoundTrips )
  */
 SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
 {
-    EditorNodeGraphRulesTestInternal::ClipboardProbePolicy policy{};
+    EditorNodeGraphRulesTestInternal::ClipboardTestPolicy policy{};
     policy._positions = {
         float2{100.0f, 50.0f},
         float2{ 40.0f, 80.0f},

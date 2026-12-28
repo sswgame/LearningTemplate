@@ -81,10 +81,10 @@ namespace sw::editor
         if ( RHITextureMipSpan::computeLayout( decodedFormat, image._width, image._height, mip, decoded ) == false )
             return false;
         const uint8* const pSource = image.getPixels() + offset;
-        vector<uint8>      byte( decoded._sizeBytes );
+        vector<uint8>      bytes( decoded._sizeBytes );
         if ( decodedFormat == pRow->_format )
         {
-            Memory::copy( byte.data(), pSource, byte.size() );
+            Memory::copy( bytes.data(), pSource, bytes.size() );
         }
         else
         {
@@ -112,10 +112,10 @@ namespace sw::editor
                 return false;
             for ( uint32 y = 0; y < decoded._height; ++y )
             {
-                Memory::copy( byte.data() + static_cast<size_t>( y ) * decoded._rowBytes, plain.pixels + y * plain.rowPitch, decoded._rowBytes );
+                Memory::copy( bytes.data() + static_cast<size_t>( y ) * decoded._rowBytes, plain.pixels + y * plain.rowPitch, decoded._rowBytes );
             }
         }
-        outMip._byte   = std::move( byte );
+        outMip._bytes  = std::move( bytes );
         outMip._layout = decoded;
         outMip._format = decodedFormat;
         return true;

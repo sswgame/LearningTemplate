@@ -600,7 +600,7 @@ namespace sw
         }
     }
 
-    uint32 AppearanceGeometry::createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pVertexOnSeam )
+    uint32 AppearanceGeometry::createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pSeamVertexFlags )
     {
         outCap.clear();
         vector<vector<uint32>> loops;
@@ -609,8 +609,8 @@ namespace sw
         uint32     cappedCount = 0;
         for ( const vector<uint32>& loopVertices : loops )
         {
-            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( loopVertices, [pVertexOnSeam]( uint32 vertex )
-            { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
+            const bool bOffSeam = pSeamVertexFlags != nullptr && ContainerUtil::containsIf( loopVertices, [pSeamVertexFlags]( uint32 vertex )
+            { return vertex < pSeamVertexFlags->size() && ( *pSeamVertexFlags )[vertex] != 0; } ) == false;
             if ( bOffSeam )
                 continue;
             ++cappedCount;

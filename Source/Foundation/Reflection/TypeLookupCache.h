@@ -72,7 +72,7 @@ namespace sw
     };
 
     /**
-     * @brief FQN 하나의 `findType` 결과를 기록해 두는 캐시입니다.
+     * @brief 정규 이름 하나의 `findType` 결과를 기록해 두는 캐시입니다.
      * @details 코드젠의 `StaticType()` 이 캐스트마다 `findType( hashed_string( "sw::Foo" ) )`(문자열 intern, shared_mutex 잠금,
      *          해시맵 조회)을 하지 않도록, 이 캐시가 한 번 찾은 포인터를 그대로 반환한다.
      *
@@ -111,7 +111,7 @@ namespace sw
         }
         /** @brief 지금 세대의 답이 없을 때 레지스트리에서 찾아 기록합니다(해제된 타입은 nullptr 로). 레지스트리가 없으면 칸을 건드리지 않고 nullptr 을 반환합니다. */
         const TypeInfo* findSlow( const hashed_string& fullyQualifiedName ) const;
-        /** @brief FQN 글로 찾습니다. `REFLECT_BODY` 의 놓친 경로(`swFindStaticType`)가 타입마다 이름 객체를 정적으로 두지 않게 한다 — 세대마다 한 번이라 그때 intern 한다. */
+        /** @brief 정규 이름 글로 찾습니다. `REFLECT_BODY` 의 놓친 경로(`swFindStaticType`)가 타입마다 이름 객체를 정적으로 두지 않게 한다 — 세대마다 한 번이라 그때 intern 한다. */
         const TypeInfo* findSlow( const utf8* pFullyQualifiedName ) const;
     };
 } // namespace sw

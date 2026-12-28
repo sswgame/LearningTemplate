@@ -236,7 +236,7 @@ namespace sw
                 const auto publishFailure = [&]
                 {
                     RenderTargetReadback readback = std::move( pending._readback );
-                    readback._byte.clear();
+                    readback._bytes.clear();
                     readback._bSucceeded = SW_FALSE;
                     _pPendingTargetRead.reset(); // 티켓이 남았으면 버린다
                     registry.publishReadback( std::move( readback ) );
@@ -269,7 +269,7 @@ namespace sw
                 bool bTaken = false;
                 if ( status == AsyncLoadState::Ready )
                 {
-                    bTaken = device.takeTextureReadback( pending._ticket, pending._readback._byte );
+                    bTaken = device.takeTextureReadback( pending._ticket, pending._readback._bytes );
                     if ( bTaken )
                         pending._ticket = RHITransferTicket{}; // 가져갔다 — 소멸자가 버리지 않는다
                 }

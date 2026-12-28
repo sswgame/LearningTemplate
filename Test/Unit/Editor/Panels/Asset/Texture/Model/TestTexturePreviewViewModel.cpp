@@ -55,8 +55,8 @@ namespace
 
         static bool load( const AbsolutePath& path, DDSImageData& outImage )
         {
-            vector<uint8> byte;
-            return FileUtil::readFile( path, byte ).has_value() && DDSLoader::loadFromMemory( byte.data(), byte.size(), outImage );
+            vector<uint8> bytes;
+            return FileUtil::readFile( path, bytes ).has_value() && DDSLoader::loadFromMemory( bytes.data(), bytes.size(), outImage );
         }
 
         /** @brief 고른 밉을 다 풀 때까지 @p outState 를 다시 모읍니다. 에디터 테스트에는 작업 시스템이 있어 밉은 워커가 푼다. */
@@ -72,7 +72,7 @@ namespace
         static float4 read( const DecodedTextureMip& mip, uint32 x, uint32 y )
         {
             float4 value{};
-            SW_EXPECT_TRUE( RenderTargetReadback::readPixel( mip._byte, mip._layout, mip._format, false, x, y, value ) );
+            SW_EXPECT_TRUE( RenderTargetReadback::readPixel( mip._bytes, mip._layout, mip._format, false, x, y, value ) );
             return value;
         }
     };
@@ -105,7 +105,7 @@ SW_TEST_CASE( TexturePreviewViewModelTest, DecodedMipsGiveBackTheSourceColors )
         }
         DecodedTextureMip missing;
         SW_EXPECT_FALSE( DecodedTextureMip::decode( image, image._mipCount, missing ) );
-        SW_EXPECT_TRUE( missing._byte.empty() );
+        SW_EXPECT_TRUE( missing._bytes.empty() );
     }
 
     // CPU 가 풀 수 없는 형식은 거짓이다 — 창은 읽을 수 없는 형식이라고 적는다.
@@ -133,11 +133,11 @@ SW_TEST_CASE( TexturePreviewViewModelTest, OneChannelShowsAsGray )
     RenderTargetViewParams   viewParams{};
     RenderTargetPreviewImage preview{};
     viewParams._channel = RenderTargetChannel::Green;
-    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( decoded._byte, decoded._layout, decoded._format, false, viewParams, preview ) );
-    SW_REQUIRE_TRUE( preview._byte.size() >= 4 );
-    SW_EXPECT_EQUAL( uint8{ 100 }, preview._byte[0] );
-    SW_EXPECT_EQUAL( uint8{ 100 }, preview._byte[1] );
-    SW_EXPECT_EQUAL( uint8{ 100 }, preview._byte[2] );
+    SW_REQUIRE_TRUE( RenderTargetViewParams::makePreviewImage( decoded._bytes, decoded._layout, decoded._format, false, viewParams, preview ) );
+    SW_REQUIRE_TRUE( preview._bytes.size() >= 4 );
+    SW_EXPECT_EQUAL( uint8{ 100 }, preview._bytes[0] );
+    SW_EXPECT_EQUAL( uint8{ 100 }, preview._bytes[1] );
+    SW_EXPECT_EQUAL( uint8{ 100 }, preview._bytes[2] );
 }
 
 /** @brief [TexturePreviewViewModelTest] 다시 임포트한 텍스처를 읽으면 형식 · 밉 수가 따라오고, 사라진 밉을 고르고 있었으면 남은 밉으로 옮긴다 */

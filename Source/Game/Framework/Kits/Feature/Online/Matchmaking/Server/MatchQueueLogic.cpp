@@ -256,7 +256,7 @@ namespace sw
         {
             const LobbySetting& setting = lobby._settings[index];
             bool                bAccepted{ false };
-            for ( const ContentRuleDef& rule : pMode->_roomRuleList )
+            for ( const ContentRuleDef& rule : pMode->_roomRuleDefs )
             {
                 if ( rule._id.view() != setting._key )
                     continue; // 받은 글은 이름 표(hashed_string)에 넣지 않고 견준다

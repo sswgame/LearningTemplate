@@ -28,7 +28,7 @@ namespace sw::editor
             static test::TestStep runPropertyDrawerRegistered( test::TestStepContext& context )
             {
                 editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerProbe" ) != nullptr, "the registered property drawer is not in the manager" );
+                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerType" ) != nullptr, "the registered property drawer is not in the manager" );
                 context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
                 // 선언된 이름 선택기(`DeclaredNamePropertyDrawer`)가 없으면 FlagName 칸은 "No inspector" 로만 보인다(내장 형식이 아니다).
                 context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "FlagName" ) != nullptr, "the FlagName picker is not registered" );
@@ -37,7 +37,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerProbe, "SelfTestDrawerProbe", PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer );
+    SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerType, "SelfTestDrawerType", PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer );
     SW_EDITOR_SELF_TEST( inspector, propertyDrawerRegistered, &PropertyDrawerSelfTestsInternal::runPropertyDrawerRegistered )
 
     SW_TEST_FILE_END()

@@ -83,9 +83,9 @@ namespace sw
         void registerRetiredTypeName( const utf8* pRetiredName );
 
         // ------------------------------------------------------------------------------
-        // 4) 조회: 이름, FQN, 해시로 찾고 별칭도 찾는다
+        // 4) 조회: 이름, 정규 이름, 해시로 찾고 별칭도 찾는다
         // ------------------------------------------------------------------------------
-        /** @brief 이름 또는 FQN으로 TypeInfo를 찾습니다. */
+        /** @brief 이름 또는 정규 이름으로 TypeInfo를 찾습니다. */
         const TypeInfo* findType( const hashed_string& nameOrFullyQualifiedName ) const;
         /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
         const TypeInfo* findStructType( const hashed_string& nameOrFullyQualifiedName ) const;
@@ -101,8 +101,8 @@ namespace sw
          */
         static uint32 getGeneration();
         /**
-         * @brief 이름, FQN, 별칭으로 EnumInfo 를 찾습니다. 어느 이름으로 찾든 같은 객체이고, 다른 enum 이 더 등록돼도 주소는 바뀌지 않습니다.
-         * @details 모듈이 언로드되면 nullptr 를 반환하지만 객체는 남는다(묘비). 같은 FQN 이 다시 등록되면 새 객체가 서고 옛 것은 내용 그대로 남는다(세대가 오른다).
+         * @brief 이름, 정규 이름, 별칭으로 EnumInfo 를 찾습니다. 어느 이름으로 찾든 같은 객체이고, 다른 enum 이 더 등록돼도 주소는 바뀌지 않습니다.
+         * @details 모듈이 언로드되면 nullptr 를 반환하지만 객체는 남는다(묘비). 같은 정규 이름이 다시 등록되면 새 객체가 서고 옛 것은 내용 그대로 남는다(세대가 오른다).
          */
         const EnumInfo* findEnum( const hashed_string& nameOrFullyQualifiedName ) const;
 
@@ -124,7 +124,7 @@ namespace sw
             return findType( typeFullyQualifiedName<T>() );
         }
 
-        /** @brief 컴파일러가 만든 enum FQN(`typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
+        /** @brief 컴파일러가 만든 enum 정규 이름(`typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
         const EnumInfo* findEnumByTypeFullyQualifiedName( const hashed_string& fullyQualifiedName ) const;
 
         /** @brief 템플릿 enum 타입 E의 EnumInfo를 조회합니다. */
@@ -167,7 +167,7 @@ namespace sw
         /** @brief 별칭까지 따라가 canonical `_name` 을 반환합니다. 미등록이면 입력을 그대로 반환합니다. */
         hashed_string canonicalTypeName( const hashed_string& nameOrFullyQualifiedName ) const;
         /**
-         * @brief 바이너리 태그에 기록된 타입 해시(이름 · FQN · 별칭의 32 비트 해시)의 이름입니다. 타입이면 canonical `_name`, enum 이면 FQN, 모르면 빈 이름입니다.
+         * @brief 바이너리 태그에 기록된 타입 해시(이름 · 정규 이름 · 별칭의 32 비트 해시)의 이름입니다. 타입이면 canonical `_name`, enum 이면 정규 이름, 모르면 빈 이름입니다.
          * @details 타입과 enum 은 한 해시 공간이다(태그는 어느 쪽인지 적지 않는다). 등록이 같은 해시의 다른 이름을 거절하므로 답은 하나다.
          */
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
@@ -207,7 +207,7 @@ namespace sw
         /** @brief 타입 해시 표의 값입니다. */
         struct WireTypeEntry
         {
-            hashed_string    _name; ///< 해시로 찾았을 때의 이름(클래스는 canonical `_name`, enum 은 FQN, 지운 이름은 빈 이름)
+            hashed_string    _name; ///< 해시로 찾았을 때의 이름(클래스는 canonical `_name`, enum 은 정규 이름, 지운 이름은 빈 이름)
             WireTypeCategory _category{ WireTypeCategory::Class };
         };
 
@@ -267,10 +267,10 @@ namespace sw
         PROPERTY( Transient )
         mutable shared_mutex _mutex;
         /**
-         * @brief FQN 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_aliasToFullyQualifiedName`
+         * @brief 정규 이름 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_aliasToFullyQualifiedName`
          *        으로 이 항목을 가리킵니다. `const TypeInfo*` 를 키로 쓰는 쪽(컴포넌트 풀 등)이
          *        이름을 무엇으로 조회했느냐에 따라 다른 포인터를 받으면 안 됩니다. 값은 커져도 옮기지 않고, 모듈을 해제해도 지우지 않고
-         *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 FQN 을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_retiredClassTypes` 으로 물린다.
+         *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 정규 이름을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_retiredClassTypes` 으로 물린다.
          */
         PROPERTY( Transient )
         unordered_map<hashed_string, unique_ptr<TypeInfo>> _fullyQualifiedNameToClassType SW_GUARDED_BY( _mutex );
@@ -279,10 +279,10 @@ namespace sw
          * @details 핫 리로드 한 번에 그 모듈의 타입 수만큼 는다(재등록은 개발 중에만 일어난다). 그 모듈을 내리면 내용만 비운다(`unregisterTypesByModule`).
          */
         vector<unique_ptr<TypeInfo>> _retiredClassTypes SW_GUARDED_BY( _mutex );
-        /** @brief 짧은 이름과 별칭에서 FQN 으로 가는 맵입니다. 조회는 여기를 거쳐 `_fullyQualifiedNameToClassType` 한 곳으로 모입니다. */
+        /** @brief 짧은 이름과 별칭에서 정규 이름으로 가는 맵입니다. 조회는 여기를 거쳐 `_fullyQualifiedNameToClassType` 한 곳으로 모입니다. */
         unordered_map<hashed_string, hashed_string> _aliasToFullyQualifiedName SW_GUARDED_BY( _mutex );
         /**
-         * @brief FQN 하나당 살아 있는 EnumInfo 하나입니다(옮기지 않음, 지우지 않음. TypeInfo 와 같은 규칙 — 다시 등록하면 새 객체, 옛 것은 `_retiredEnums`).
+         * @brief 정규 이름 하나당 살아 있는 EnumInfo 하나입니다(옮기지 않음, 지우지 않음. TypeInfo 와 같은 규칙 — 다시 등록하면 새 객체, 옛 것은 `_retiredEnums`).
          * @details 이 맵은 밀집 배열이라 값으로 보관하면 enum 이 하나 더 등록되어 배열이 커질 때 모든 EnumInfo 가 옮겨져 `findEnum` 이 반환한
          *          포인터가 죽는다(워커가 씬을 만드는 동안 모듈이 로드되는 경우). 짧은 이름과 별칭도 복사본이 아니라 같은 객체를 가리킨다.
          *          복사본이면 핫 리로드로 열거자가 늘어도 별칭 쪽이 이전 목록으로 답한다.
@@ -290,17 +290,17 @@ namespace sw
         unordered_map<hashed_string, unique_ptr<EnumInfo>> _fullyQualifiedNameToEnum SW_GUARDED_BY( _mutex );
         /** @brief 다시 등록되어 물러난 옛 EnumInfo 입니다(내용 그대로). 든 포인터의 읽기가 끝까지 온전하도록 레지스트리가 사는 동안 지우지 않는다. */
         vector<unique_ptr<EnumInfo>> _retiredEnums SW_GUARDED_BY( _mutex );
-        /** @brief FQN, 짧은 이름, 별칭에서 `_fullyQualifiedNameToEnum` 의 객체로 가는 맵입니다. 모듈을 해제하면 여기서만 지웁니다. */
+        /** @brief 정규 이름, 짧은 이름, 별칭에서 `_fullyQualifiedNameToEnum` 의 객체로 가는 맵입니다. 모듈을 해제하면 여기서만 지웁니다. */
         unordered_map<hashed_string, EnumInfo*> _nameToEnum SW_GUARDED_BY( _mutex );
         /**
-         * @brief 타입 · enum 이름(FQN · 짧은 이름 · 별칭)의 32 비트 해시 → 이름 표입니다(`findWireTypeNameByHash`). 바이너리 태그가 이 해시를 싣는다.
+         * @brief 타입 · enum 이름(정규 이름 · 짧은 이름 · 별칭)의 32 비트 해시 → 이름 표입니다(`findWireTypeNameByHash`). 바이너리 태그가 이 해시를 싣는다.
          * @details 공용 충돌 검사 색인이라 같은 해시의 다른 이름은 들지 않고 등록이 오류를 남긴다(`Reflection.TypeNameHashClash`) — 예전 표는 나중 것이 조용히 이겼다.
          *          언리얼은 태그에 FName(이름 풀 번호 + 글)을, Godot 은 StringName 을 실어 충돌이 없다. 여기는 4 바이트 해시를 싣는 대신 등록에서 충돌을 막는다.
          */
         NameHashIndex<uint32, WireTypeEntry> _wireTypeNameIndex SW_GUARDED_BY( _mutex );
-        /** @brief 타입 FQN 마다 붙인 에디터 메타데이터 묶음입니다(`attachEditorMetadata`). 배포 구성은 비어 있다. */
+        /** @brief 타입 정규 이름마다 붙인 에디터 메타데이터 묶음입니다(`attachEditorMetadata`). 배포 구성은 비어 있다. */
         unordered_map<hashed_string, unique_ptr<TypeEditorMetadataSet>> _typeEditorMetadataMap SW_GUARDED_BY( _mutex );
-        /** @brief 열거형 FQN 마다 붙인 에디터 메타데이터입니다. */
+        /** @brief 열거형 정규 이름마다 붙인 에디터 메타데이터입니다. */
         unordered_map<hashed_string, unique_ptr<EnumEditorMetadata>> _enumEditorMetadataMap SW_GUARDED_BY( _mutex );
         /** @brief 다시 등록되어 물러난 묶음입니다(옛 정보 사본이 가리킬 수 있어 지우지 않는다). */
         vector<unique_ptr<TypeEditorMetadataSet>> _retiredTypeEditorMetadataList SW_GUARDED_BY( _mutex );

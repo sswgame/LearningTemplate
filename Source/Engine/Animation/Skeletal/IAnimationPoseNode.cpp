@@ -100,7 +100,7 @@ namespace sw
 
     bool MirrorPoseNode::evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const
     {
-        const bool bHasInputs = params._pSampler != nullptr && params._pSkeleton != nullptr && params._pMirroredBone != nullptr;
+        const bool bHasInputs = params._pSampler != nullptr && params._pSkeleton != nullptr && params._pMirroredBones != nullptr;
         if ( bHasInputs == false )
         {
             // 포즈 단계마다 도는 길이다 — 표가 없는 데이터 오류는 한 번만 알린다(포즈는 입력 없이 들어온 그대로).
@@ -108,7 +108,7 @@ namespace sw
             return false;
         }
         const Skeleton&       skeleton     = *params._pSkeleton;
-        const vector<uint32>& mirroredList = *params._pMirroredBone;
+        const vector<uint32>& mirroredList = *params._pMirroredBones;
         const uint32          boneCount    = skeleton.getBoneCount();
         if ( mirroredList.size() != boneCount || inoutPose.getBoneCount() != boneCount )
         {
