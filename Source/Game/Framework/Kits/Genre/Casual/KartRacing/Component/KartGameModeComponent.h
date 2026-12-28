@@ -124,8 +124,10 @@ namespace sw
         int32 getEliminatedCount() const;
 
         // ---- 개발 명령 ----
-        [[nodiscard]] FUNCTION( DevCommand = "kart.giveitem", Tooltip = "Put an item in the hands of a kart (0 is the player)" ) bool giveRacerItem( int32 racer, const hashed_string& itemID );
-        [[nodiscard]] FUNCTION( DevCommand = "kart.place", Tooltip = "Stop a kart and put it on the track: racer, place on the centre line (0..1), offset to the right (m), 1 to face forward or -1 backward" ) bool placeRacerOnTrack( int32 racer, float32 trackRatio, float32 offset, int32 facing );
+        [[nodiscard]] FUNCTION( DevCommand = "kart.giveitem", Tooltip = "Put an item in the hands of a kart (0 is the player)" )
+        bool giveRacerItem( int32 racer, const hashed_string& itemID );
+        [[nodiscard]] FUNCTION( DevCommand = "kart.place", Tooltip = "Stop a kart and put it on the track: racer, place on the centre line (0..1), offset to the right (m), 1 to face forward or -1 backward" )
+        bool placeRacerOnTrack( int32 racer, float32 trackRatio, float32 offset, int32 facing );
 
     protected:
         [[nodiscard]] bool startGame() override;

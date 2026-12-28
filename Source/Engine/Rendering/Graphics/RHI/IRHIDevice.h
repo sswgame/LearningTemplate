@@ -942,7 +942,8 @@ namespace sw
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly ) virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
+        [[nodiscard]] FUNCTION( DevOnly )
+        virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
         /**
          * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
          * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
@@ -962,7 +963,8 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool   readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        [[nodiscard]] FUNCTION( DevOnly ) virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )            = 0;
+        [[nodiscard]] FUNCTION( DevOnly )
+        virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
         [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }

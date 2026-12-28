@@ -140,9 +140,11 @@ namespace sw
 
         // ---- 개발 명령 ----
         /** @brief 조종사 @p pilot 의 체력을 그만큼 깎습니다. 때린 쪽 없는 피해라 다운치 · 경직은 없습니다. 판이 열리지 않았거나 없는 번호이거나 수치가 0 이하면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "mecharena.hurt", Tooltip = "Damages a pilot: pilot number, health (0 = player, then allies, then enemies)" ) bool devHurt( int32 pilot, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "mecharena.hurt", Tooltip = "Damages a pilot: pilot number, health (0 = player, then allies, then enemies)" )
+        bool devHurt( int32 pilot, float32 damage );
         /** @brief 조종사 @p pilot 을 땅의 그 자리로 옮깁니다. 판이 열리지 않았거나 없는 번호면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "mecharena.place", Tooltip = "Moves a pilot to a spot on the ground: pilot number, x, z" ) bool devPlace( int32 pilot, float32 x, float32 z );
+        [[nodiscard]] FUNCTION( DevCommand = "mecharena.place", Tooltip = "Moves a pilot to a spot on the ground: pilot number, x, z" )
+        bool devPlace( int32 pilot, float32 x, float32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;

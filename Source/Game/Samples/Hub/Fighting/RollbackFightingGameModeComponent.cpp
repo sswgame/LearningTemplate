@@ -43,7 +43,8 @@ namespace sw
         FUNCTION( Watch = "FightingRollback.Player", Tooltip = "Player this process runs in the network match (0 host, 1 client; no value outside one)" )
         optional<int32> findRollbackPlayer() const;
         /** @brief 이 프로세스의 판을 상대와 한 번 갈라놓습니다(서버의 정정을 테스트한다). 롤백 대전이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "rollback.corrupt", Tooltip = "Make this process's rollback match diverge once so the host has to correct it" ) bool corruptState();
+        [[nodiscard]] FUNCTION( DevCommand = "rollback.corrupt", Tooltip = "Make this process's rollback match diverge once so the host has to correct it" )
+        bool corruptState();
 
     protected:
         [[nodiscard]] bool startGame() override;

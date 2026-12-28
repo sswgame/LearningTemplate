@@ -54,10 +54,14 @@ namespace sw
         optional<float32> findWildHealth( const hashed_string& wildID ) const;
 
         // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
-        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.give", Tooltip = "Put items in the player survivor's bag" ) bool devGive( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.place", Tooltip = "Move a survivor to a map position" ) bool devPlace( int32 survivor, float32 x, float32 y );
-        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.hurt", Tooltip = "Take health from a survivor" ) bool devHurt( int32 survivor, float32 damage );
-        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.bots", Tooltip = "Let the computer play the other survivors (1) or leave them standing (0)" ) bool devSetBots( int32 enabled );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.give", Tooltip = "Put items in the player survivor's bag" )
+        bool devGive( const hashed_string& itemID, int32 count );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.place", Tooltip = "Move a survivor to a map position" )
+        bool devPlace( int32 survivor, float32 x, float32 y );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.hurt", Tooltip = "Take health from a survivor" )
+        bool devHurt( int32 survivor, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "areasurvival.bots", Tooltip = "Let the computer play the other survivors (1) or leave them standing (0)" )
+        bool devSetBots( int32 enabled );
 
     protected:
         [[nodiscard]] bool startGame() override;

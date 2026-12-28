@@ -47,7 +47,8 @@ namespace sw
         FUNCTION()
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
         /** @brief 대기열 @p index 를 빼고 재료를 돌려받습니다. 돌려줄 자리가 없거나 없는 자리이거나 입구가 거절하면 비어 있습니다. */
-        [[nodiscard]] FUNCTION() optional<CraftResult> cancel( int32 index );
+        [[nodiscard]] FUNCTION()
+        optional<CraftResult> cancel( int32 index );
         /** @brief 레시피를 배웁니다. 시작한 뒤에만 부른다(시작 전이면 멈춘다 — `requireCrafter`). */
         void learn( const hashed_string& recipeID ) { requireCrafter().learnRecipe( recipeID ); }
         /** @brief 제작 레벨을 정합니다. */

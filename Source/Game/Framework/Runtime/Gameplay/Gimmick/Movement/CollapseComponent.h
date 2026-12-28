@@ -43,7 +43,8 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 붕괴를 시작합니다. 이미 시작했으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Gimmick", Exec ) bool collapse();
+        [[nodiscard]] FUNCTION( Category = "Gimmick", Exec )
+        bool collapse();
 
         /** @brief 앞선의 이번 속도입니다. 가장 가까운 도주자가 @p maxLead(0 = 끔)보다 앞서면 @p catchUpScale 배입니다. */
         static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale );

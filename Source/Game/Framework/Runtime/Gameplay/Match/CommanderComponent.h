@@ -40,9 +40,11 @@ namespace sw
         float32 getSupportWait() const { return _supportWait.getRemaining(); }
 
         /** @brief 분대 @p squad 의 병사를 @p targetName 오브젝트 자리로 보냅니다. 명령받은 병사가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Match", Exec ) bool orderSquad( int32 squad, const string& targetName );
+        [[nodiscard]] FUNCTION( Category = "Match", Exec )
+        bool orderSquad( int32 squad, const string& targetName );
         /** @brief @p targetName 오브젝트 자리에 지원을 부릅니다. 대기시간이거나 대상이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Match", Exec ) bool callSupport( const string& targetName );
+        [[nodiscard]] FUNCTION( Category = "Match", Exec )
+        bool callSupport( const string& targetName );
 
     private:
         void stepOnce();

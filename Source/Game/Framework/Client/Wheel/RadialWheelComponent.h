@@ -35,7 +35,8 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 퀵슬롯 휠을 엽니다. 휠이 이미 열렸거나 퀵슬롯이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool openQuickWheel();
+        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        bool openQuickWheel();
         /** @brief 열린 휠의 칸 @p index 를 고릅니다(휠 화면이 부른다). */
         void selectWheel( int32 index );
 

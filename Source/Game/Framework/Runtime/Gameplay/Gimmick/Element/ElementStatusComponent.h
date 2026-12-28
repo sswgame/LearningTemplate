@@ -46,7 +46,8 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 자극을 이름으로 가합니다(Fire, Water, Ice, Electric). 바뀌었으면 true 입니다. 알 수 없는 이름이거나 테이블이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Element", Exec ) bool applyStimulus( const hashed_string& stimulus );
+        [[nodiscard]] FUNCTION( Category = "Element", Exec )
+        bool applyStimulus( const hashed_string& stimulus );
         /** @brief 상태가 있으면 true 입니다(Burning, Charged). */
         FUNCTION( Watch = "Element.HasStatus", Tooltip = "1 while the element status named key (Burning, Charged) is on the target" )
         bool hasStatus( const hashed_string& status ) const;

@@ -43,7 +43,8 @@ namespace sw
     protected:
         string_view getDefaultDocument( const EngineDefaultAssets& documents ) const override;
         /** @brief 이름 글과 막대의 색 · 크기, 글자 크기를 문서의 위젯에 옮깁니다. */
-        [[nodiscard]] FUNCTION( DevOnly ) bool onDocumentCreated( Widget& content ) override;
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool onDocumentCreated( Widget& content ) override;
         void onMarkerPlaced( Widget& marker, const WidgetMarkerPlacement& placement ) override;
         /** @brief 거리 글과 방향 막대를 놓인 자리로 쓰므로 투영은 CPU 가 한다(`WidgetComponent::needsMarkerPlacement`). */
         bool needsMarkerPlacement() const override;

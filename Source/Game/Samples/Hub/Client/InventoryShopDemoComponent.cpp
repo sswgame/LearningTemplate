@@ -65,12 +65,15 @@ namespace sw
          * @brief 기록된 구매의 명령 함수입니다(이름은 `LocalShopPurchaseProvider::kBuyCommand`). 상품 @p productID 를 @p count 개 가게에서 사 캐릭터 가방에 넣습니다.
          * @details 입구를 지난 기록을 다시 낼 때(`receiveCommand`)만 산다 — 그 밖에서 부르면 비어 있고 아무것도 바뀌지 않는다. 라이브 구매는 화면의 공급자가 입구를 거쳐 낸다.
          */
-        [[nodiscard]] FUNCTION() optional<ShopResult> buy( string_view productID, int32 count );
+        [[nodiscard]] FUNCTION()
+        optional<ShopResult> buy( string_view productID, int32 count );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openInventory();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool openInventory();
         /** @brief 상점 화면을 엽니다. 이미 열렸거나 판이 열리지 않았으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openShop();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool openShop();
 
         const Wallet&        getWallet() const { return _wallet; }
         const hashed_string& getCurrency() const { return _currency; }

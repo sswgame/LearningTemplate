@@ -85,14 +85,17 @@ namespace sw
 
         // ---- 개발 명령(시나리오 · 연습) ----
         /** @brief 상대를 @p opponentX(무대 밖이면 벽 앞)에, 플레이어를 그 왼쪽 @p distance 에 세웁니다. 대전 중이 아니면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.place", Tooltip = "Put the opponent at x (clamped to the wall) and the player this far to its left" ) bool placeFighters( float32 distance, float32 opponentX );
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.place", Tooltip = "Put the opponent at x (clamped to the wall) and the player this far to its left" )
+        bool placeFighters( float32 distance, float32 opponentX );
         /** @brief @p player 의 체력을 정합니다. 0 이면 다음 걸음에 K.O. 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.health", Tooltip = "Set the health of a fighter (0 player, 1 opponent)" ) bool setHealth( int32 player, int32 health );
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.health", Tooltip = "Set the health of a fighter (0 player, 1 opponent)" )
+        bool setHealth( int32 player, int32 health );
         /**
          * @brief 상대의 손을 컴퓨터 대신 쥡니다. 넘패드 @p direction 을 계속 쥐고 @p buttons(비트)를 다음 걸음에 한 번 누릅니다. 방향 0 이면 컴퓨터에게 돌려줍니다.
          * @details 상대는 왼쪽을 본다. 5 는 서서 막기, 1 은 막지 않고 제자리에 앉기다(뒤가 아닌 아래라 가드가 없다).
          */
-        [[nodiscard]] FUNCTION( DevCommand = "fighting.dummy", Tooltip = "Hold a numpad direction on the opponent and press these button bits once (direction 0 gives it back to the computer)" ) bool holdOpponent( int32 direction, int32 buttons );
+        [[nodiscard]] FUNCTION( DevCommand = "fighting.dummy", Tooltip = "Hold a numpad direction on the opponent and press these button bits once (direction 0 gives it back to the computer)" )
+        bool holdOpponent( int32 direction, int32 buttons );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 대전이 끝나지 않아 입력 명령을 받으면 true 입니다. */

@@ -123,9 +123,12 @@ namespace sw
         int32 getKillerTargetCount() const { return _bot.getPerceivedCount(); }
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.freezekiller", Tooltip = "Stop (1) or release (0) the killer bot; releasing also ends its head start" ) bool freezeKiller( float32 on );
-        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.hit", Tooltip = "Hurt a survivor by one step (healthy, injured, dying) as a killer attack does" ) bool hitSurvivor( int32 survivor );
-        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.place", Tooltip = "Put a survivor (0 is the player) or the killer (-1, facing the player) on a stage position" ) bool place( int32 subject, float32 x, float32 z );
+        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.freezekiller", Tooltip = "Stop (1) or release (0) the killer bot; releasing also ends its head start" )
+        bool freezeKiller( float32 on );
+        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.hit", Tooltip = "Hurt a survivor by one step (healthy, injured, dying) as a killer attack does" )
+        bool hitSurvivor( int32 survivor );
+        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.place", Tooltip = "Put a survivor (0 is the player) or the killer (-1, facing the player) on a stage position" )
+        bool place( int32 subject, float32 x, float32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;

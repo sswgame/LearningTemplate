@@ -42,13 +42,15 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p typeName(`PingType` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& typeName );
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec )
+        bool markAhead( const string& typeName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
         [[nodiscard]] bool markAt( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief @p target 을 따라가는 표식(협동 클라이언트는 서버에 청해 둔 것)이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
         bool hasTargetMark( const GameObjectHandle& target ) const;
         /** @brief 핑 휠을 엽니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec )
+        bool openMarkWheel();
         /** @brief 핑 휠의 칸 번호(`PingType` 차례)를 고릅니다. */
         void selectType( int32 index );
 

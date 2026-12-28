@@ -52,7 +52,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
         /** @brief 칸 수를 @p delta 만큼 늘리거나 줄입니다. 가방이 없거나 결과가 음수이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Inventory", Exec ) bool addBagSlots( int32 delta );
+        [[nodiscard]] FUNCTION( Category = "Inventory", Exec )
+        bool addBagSlots( int32 delta );
         /** @brief 규칙을 가방에 걸고 과적 이펙트를 맞춥니다. 틱이 부르고, 테스트 · 도구는 바로 부를 수 있습니다. */
         void applyNow();
 

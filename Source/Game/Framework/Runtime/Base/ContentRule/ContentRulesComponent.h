@@ -73,9 +73,11 @@ namespace sw
         int32 getEffectiveValue( const ContentRuleDef& rule ) const;
 
         /** @brief 값을 정합니다. 모르는 id · 범위 밖 · 권한 없는 월드(클라이언트)면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Rules", Exec ) bool setRule( const hashed_string& id, int32 value );
+        [[nodiscard]] FUNCTION( Category = "Rules", Exec )
+        bool setRule( const hashed_string& id, int32 value );
         /** @brief 다음 값으로 넘깁니다(끝이면 처음). 화면의 줄 누름입니다. */
-        [[nodiscard]] FUNCTION( Category = "Rules", Exec ) bool cycleRule( const hashed_string& id );
+        [[nodiscard]] FUNCTION( Category = "Rules", Exec )
+        bool cycleRule( const hashed_string& id );
         FUNCTION( Watch = "ContentRules.Value", Tooltip = "Effective value of rule key on the target (-1 when not declared)" )
         int32 readValue( const hashed_string& id ) const;
         FUNCTION( Watch = "ContentRules.AllowedAge", Tooltip = "Age the content is limited to on the target" )

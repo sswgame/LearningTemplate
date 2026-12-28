@@ -143,7 +143,8 @@ namespace sw
         optional<int32> findCaughtHidingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countCaughtHidingGhosts ); }
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "ghosthunt.hurt", Tooltip = "Take health from the player" ) bool hurtPlayer( float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "ghosthunt.hurt", Tooltip = "Take health from the player" )
+        bool hurtPlayer( float32 damage );
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -92,44 +92,75 @@ namespace sw
         // 아래는 시연 명령이다. 명령 하나는 함수 하나다 — 처음 불리면 제 이름과 인자를 명령 입구에 넣고(`submit`), 입구를 지난 뒤(라이브 · 재생) 같은 함수가
         // 다시 불려 규칙을 적용한다(`isApplying`). 명령을 더하면 여기 함수 하나이고, 창구 줄 · 리플레이는 함수 이름을 싣는다(`CommerceCommand`).
         // 인자는 `hashed_string` 하나와 `int32` 셋까지다. 입구가 받았으면 true 이고, 규칙의 결과는 `Commerce.LastResult` 로 본다.
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pick( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool returnItem( const hashed_string& itemID, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool checkout();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool deposit( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool withdraw( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool borrow( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool repay( int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool pick( const hashed_string& itemID, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool returnItem( const hashed_string& itemID, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool checkout();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool deposit( int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool withdraw( int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool borrow( int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool repay( int32 amount );
         /** @brief 예금을 상대 계좌로 보냅니다(송금). */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool transfer( int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool buyTab();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool storeItem( int32 bagSlot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool takeItem( int32 tab, int32 slot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool sendParcel( const hashed_string& destination, int32 bagSlot, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool transfer( int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool buyTab();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool storeItem( int32 bagSlot, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool takeItem( int32 tab, int32 slot, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool sendParcel( const hashed_string& destination, int32 bagSlot, int32 count );
         /** @brief 요금을 받는 쪽이 내는 소포(착불)를 부칩니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool claimParcel( const hashed_string& place, int32 parcelID );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool acceptJob();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool damageCargo( int32 percent );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool sendParcelCollect( const hashed_string& destination, int32 bagSlot, int32 count );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool claimParcel( const hashed_string& place, int32 parcelID );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool acceptJob();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool damageCargo( int32 percent );
         /** @brief 출발지의 화물을 운반자 오브젝트 @p carrierName(`DeliveryCarrierComponent`)에 싣습니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool loadCargo( const hashed_string& carrierName );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool loadCargo( const hashed_string& carrierName );
         /** @brief 화물을 실은 운반자를 움직입니다(`DeliveryMovement`: 0 멈춤 · 1 걷기 · 2 달리기). */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool moveCargo( int32 movement );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool completeJob( const hashed_string& place );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool listStall( int32 bagSlot, int32 count, int32 price );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool collectStall();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool reclaimStall();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool advanceDay();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool moveCargo( int32 movement );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool completeJob( const hashed_string& place );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool listStall( int32 bagSlot, int32 count, int32 price );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool collectStall();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool reclaimStall();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool advanceDay();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool auctionList( int32 bagSlot, int32 startPrice, int32 buyoutPrice );
         /** @brief @p bidder 가 "Player" 면 시연 지갑, 아니면 손님(NPC) 지갑으로 입찰합니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionBid( const hashed_string& bidder, int32 listingID, int32 amount );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionCancel( int32 listingID );
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool auctionClaim();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildJoin();
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildTurnIn();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool auctionBid( const hashed_string& bidder, int32 listingID, int32 amount );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool auctionCancel( int32 listingID );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool auctionClaim();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool guildJoin();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool guildTurnIn();
         /** @brief 확률 상자 하나를 게임 안 돈으로 삽니다. 하루 구매 제한이 있습니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openBox();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool openBox();
         /** @brief 점원에게 말을 겁니다. 캐릭터의 평판에서 점원 호감이 올라(하루 상한은 호감 데이터) 단계 할인이 열립니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool talk();
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool talk();
 
         FUNCTION( Watch = "Commerce.BoxOdds", Tooltip = "Disclosed drop chance of the item key from the box, in percent" )
         float32 getBoxOdds( const hashed_string& itemID ) const;
@@ -145,11 +176,13 @@ namespace sw
          * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
          *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceKioskComponent`(클라이언트)가 엽니다.
          */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& type, const hashed_string& place );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool selectKiosk( const hashed_string& type, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
         void collectKioskRows( vector<CommerceKioskRow>& outRows );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        bool pickRow( int32 row );
 
         FUNCTION( Watch = "Commerce.PanelRows", Tooltip = "Rows of the commerce panel as last built" )
         int32 countPanelRows() const { return static_cast<int32>( _counterRows.size() ); }

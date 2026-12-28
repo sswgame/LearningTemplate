@@ -48,11 +48,14 @@ namespace sw
         HealthReading getHealthReading() const;
 
         /** @brief 가드를 올립니다. 반사 창이 여기서 시작합니다. 쓰러졌으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Combat", Exec ) bool startGuard();
+        [[nodiscard]] FUNCTION( Category = "Combat", Exec )
+        bool startGuard();
         /** @brief 가드를 내립니다. */
-        [[nodiscard]] FUNCTION( Category = "Combat", Exec ) bool stopGuard();
+        [[nodiscard]] FUNCTION( Category = "Combat", Exec )
+        bool stopGuard();
         /** @brief 사거리 안의 대상 하나를 벱니다. 상대도 휘두르는 중이면 맞부딪쳐 피해가 없습니다. 휘두르는 중이거나 닿는 대상이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Combat", Exec ) bool swing();
+        [[nodiscard]] FUNCTION( Category = "Combat", Exec )
+        bool swing();
 
         FUNCTION( Watch = "Blade.Health", Tooltip = "Health of the blade wielder" )
         float32 getHealth() const { return _health.getHealth(); }

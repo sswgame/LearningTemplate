@@ -132,7 +132,8 @@ namespace sw
         FUNCTION( Watch = "SeaVoyage.Diving", Tooltip = "1 while the player dives" )
         optional<int32> findDiving() const;
 
-        [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" ) bool devFlood( float32 water );
+        [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" )
+        bool devFlood( float32 water );
 
     protected:
         [[nodiscard]] bool startGame() override;

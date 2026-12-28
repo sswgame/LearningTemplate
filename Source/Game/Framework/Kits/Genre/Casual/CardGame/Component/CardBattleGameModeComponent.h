@@ -40,9 +40,11 @@ namespace sw
 
         // ---- 명령(게임 스레드) ----
         /** @brief 손의 @p handIndex 번째 카드를 냅니다. 명령을 받지 않는 때(`isAwaitingCommand`)이거나 낼 수 없는 카드(없는 자리 · 에너지 부족)면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.play", Tooltip = "Play the card at a hand index (0 = leftmost)" ) bool playCard( int32 handIndex );
+        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.play", Tooltip = "Play the card at a hand index (0 = leftmost)" )
+        bool playCard( int32 handIndex );
         /** @brief 카탈로그의 카드 한 장을 손에 쥐여 줍니다(`CardBattle::addCardToHand`). 명령을 받지 않는 때면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.givehand", Tooltip = "Put one catalog card into the hand" ) bool giveCard( const hashed_string& cardID );
+        [[nodiscard]] FUNCTION( DevCommand = "cardbattle.givehand", Tooltip = "Put one catalog card into the hand" )
+        bool giveCard( const hashed_string& cardID );
         /** @brief 내 턴을 마칩니다(상대가 할 일을 하고 다음 턴이 열린다). 명령을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool endTurn();
 

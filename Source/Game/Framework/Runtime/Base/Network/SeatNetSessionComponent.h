@@ -44,7 +44,8 @@ namespace sw
         vector<SeatVoiceBlock> takeHeard();
 
         /** @brief 마이크 없이 자리 @p speakerSeat 에서 시험음 한 블록을 말하게 합니다(시나리오). 클라이언트는 자기 자리로만 말하고, 그 블록은 마이크와 같은 길로 서버에 갑니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" ) bool feedVoiceTone( float32 speakerSeat );
+        [[nodiscard]] FUNCTION( DevCommand = "seat.voicetone", Tooltip = "Speak one test tone block from a seat without a microphone" )
+        bool feedVoiceTone( float32 speakerSeat );
 
     protected:
         void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) final;

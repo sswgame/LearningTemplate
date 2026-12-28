@@ -139,7 +139,8 @@ namespace sw
 
         // ---- 피로도 · 직업(판을 넘어 남는다) ----
         /** @brief 지금 직업을 바꿉니다. 사냥 중이거나 모르는 직업 · 선행 레벨 미달이면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "monsterhunt.job", Tooltip = "Take the given hunter job" ) bool submitJob( const hashed_string& jobID );
+        [[nodiscard]] FUNCTION( DevCommand = "monsterhunt.job", Tooltip = "Take the given hunter job" )
+        bool submitJob( const hashed_string& jobID );
         /** @brief 고를 수 있는 다음 직업으로 바꿉니다(입력용). 바꿀 직업이 없으면 false 입니다. */
         [[nodiscard]] bool submitNextJob();
         /** @brief 저장한 피로도 · 직업 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */

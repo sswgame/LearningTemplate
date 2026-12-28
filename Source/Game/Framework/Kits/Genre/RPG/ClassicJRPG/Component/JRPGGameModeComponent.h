@@ -193,19 +193,25 @@ namespace sw
          */
         [[nodiscard]] bool submitCombo( int32 target );
         /** @brief 명령을 기다리는 멤버가 부스트 점수 @p boost 를 써 @p target 번 적을 칩니다. 점수가 모자라면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.boost", Tooltip = "Attack the given enemy spending boost points" ) bool submitBoostAttack( int32 target, int32 boost );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.boost", Tooltip = "Attack the given enemy spending boost points" )
+        bool submitBoostAttack( int32 target, int32 boost );
         /** @brief 명령을 기다리는 멤버가 @p target 번 적을 조준 사격합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" ) bool submitShot( int32 target );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" )
+        bool submitShot( int32 target );
         /** @brief 게이지가 찬 @p memberIndex 가 차례를 쓰지 않고 궁극기를 씁니다. 명령을 고르던 자리는 그대로입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" ) bool submitUltimate( int32 memberIndex, int32 target );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" )
+        bool submitUltimate( int32 memberIndex, int32 target );
         /** @brief 명령을 기다리는 멤버가 모은 직업 자원을 모두 쓰는 기술(`resource` 주문)을 @p target 번 적에게 씁니다. 없거나 자원이 모자라면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.skill", Tooltip = "Cast the resource technique of the awaited member" ) bool submitSkill( int32 target );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.skill", Tooltip = "Cast the resource technique of the awaited member" )
+        bool submitSkill( int32 target );
 
         // ---- 부직업 · 패시브 ----
         /** @brief 쉼터에서 @p memberIndex 의 부직업을 다음 후보(영웅 직업 · 쉼터 직업 차례)로 바꿉니다. 조건을 채운 후보가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.subJob", Tooltip = "Give a member the next eligible sub job at the inn" ) bool submitSubJob( int32 memberIndex );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.subJob", Tooltip = "Give a member the next eligible sub job at the inn" )
+        bool submitSubJob( int32 memberIndex );
         /** @brief 걷는 동안 배운 패시브를 비용 상한 안에서 모두 끼웁니다. 새로 끼운 것이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.equipPassive", Tooltip = "Equip every learned passive that fits the budget" ) bool submitEquipPassive();
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.equipPassive", Tooltip = "Equip every learned passive that fits the budget" )
+        bool submitEquipPassive();
         /** @brief 영구히 배운 패시브의 수(멤버 모두 합)입니다. */
         FUNCTION( Watch = "JRPG.LearnedPassives", Tooltip = "Passives the party learned for good" )
         int32 getLearnedPassiveCount() const;
@@ -222,7 +228,8 @@ namespace sw
 
         // ---- 챕터 · 인스턴스 던전 ----
         /** @brief 걷는 동안 조종하는 주인공을 바꿉니다. 챕터는 주인공마다 따로 남고, 길 끝의 보스는 그 주인공의 다음 챕터가 정합니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.hero", Tooltip = "Switch the story hero whose chapter the trail plays" ) bool submitHero( const hashed_string& heroID );
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.hero", Tooltip = "Switch the story hero whose chapter the trail plays" )
+        bool submitHero( const hashed_string& heroID );
         /** @brief 다음 주인공으로 바꿉니다(입력용). 주인공이 둘보다 적으면 false 입니다. */
         [[nodiscard]] bool submitNextHero();
         /** @brief 던전 문 앞에서 입장 횟수 하나를 써 던전 전투를 엽니다. 횟수가 없거나 문 앞이 아니면 false 입니다. */
@@ -255,9 +262,11 @@ namespace sw
 
         // ---- 필드 커맨드 · 파티 대화 ----
         /** @brief 반지름 안의 가장 가까운 NPC 에게 조종하는 주인공의 커맨드(직업의 `_fieldCommand`)를 씁니다. 받는 NPC 가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.field", Tooltip = "Use the story hero's field command on the nearest NPC" ) bool submitFieldCommand();
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.field", Tooltip = "Use the story hero's field command on the nearest NPC" )
+        bool submitFieldCommand();
         /** @brief 쉼터에서 아직 안 본 파티 대화 하나를 봅니다. 볼 것이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "jrpg.partyChat", Tooltip = "Play the next party chat at the inn" ) bool submitPartyChat();
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.partyChat", Tooltip = "Play the next party chat at the inn" )
+        bool submitPartyChat();
         /** @brief 커맨드를 끝낸 NPC 수입니다. */
         FUNCTION( Watch = "JRPG.FieldDone", Tooltip = "NPCs whose field command is finished" )
         int32                          getFieldDoneCount() const { return static_cast<int32>( _progress._npcDoneList.size() ); }

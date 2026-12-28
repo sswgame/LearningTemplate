@@ -29,7 +29,8 @@ namespace sw
 
         void onTick( TickContext& context ) override;
         /** @brief 쿨다운과 상관없이 한 번 때립니다. 사거리 안에 적이 없으면 false 입니다. 게임 스레드, 틱 밖에서만 부른다. */
-        [[nodiscard]] FUNCTION( DevCommand = "strike.attack", Tooltip = "Strike the nearest living enemy in reach once" ) bool strike();
+        [[nodiscard]] FUNCTION( DevCommand = "strike.attack", Tooltip = "Strike the nearest living enemy in reach once" )
+        bool strike();
 
     private:
         PROPERTY( Required, Category = "Strike", DisplayName = "Button", Tooltip = "Pawn button that strikes while held" )

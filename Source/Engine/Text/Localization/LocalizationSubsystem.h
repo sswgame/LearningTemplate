@@ -284,7 +284,8 @@ namespace sw
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
-        [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
         [[nodiscard]] bool mountReadProjects( vector<MountedProject> incomingList );
         /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 읽으며 기댄 파일이 올릴 때와 같은지입니다(`AssetReadDigest::isCurrent`). */

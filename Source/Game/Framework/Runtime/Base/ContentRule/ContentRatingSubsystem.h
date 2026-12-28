@@ -71,7 +71,8 @@ namespace sw
         int32 getPlayerAge() const { return _profile.getPlayerAge(); }
 
         /** @brief 중립 연령 확인의 답입니다. 구간만 남깁니다. 이미 답했으면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "rating.answer", Tooltip = "Answer the age gate with a birth year and month (development only)" ) bool submitBirthDate( int32 birthYear, int32 birthMonth );
+        [[nodiscard]] FUNCTION( DevCommand = "rating.answer", Tooltip = "Answer the age gate with a birth year and month (development only)" )
+        bool               submitBirthDate( int32 birthYear, int32 birthMonth );
         [[nodiscard]] bool setParentalPin( string_view oldPin, string_view newPin );
         /** @brief 보호자 상한 나이를 정합니다(`ContentAgeProfile::kUnknown` 이면 해제). 낮추는 것은 PIN 만, 올리거나 푸는 것은 신뢰한 PIN 만 됩니다. */
         [[nodiscard]] bool setParentalLimit( string_view pin, int32 age );

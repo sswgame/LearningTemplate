@@ -49,7 +49,8 @@ namespace sw
         const GameMacroPolicy&   getPolicy() const { return _policy; }
 
         /** @brief 매크로를 겁니다(도는 중이면 멈춘다). 없거나 금지면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool run( const hashed_string& name );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool run( const hashed_string& name );
         FUNCTION( Category = "Macro", Exec )
         void stop() { _runner.stop(); }
         /** @brief 게임의 조준 · 자동 사냥이 대상 유무와 거리(m, 대상이 없으면 안 쓴다)를 알립니다. */
@@ -63,7 +64,8 @@ namespace sw
         bool isRunning( const hashed_string& name ) const { return _runner._running == name; }
 
         /** @brief `GameMacro::toText` 의 글을 받아 더합니다(같은 이름은 덮음). 정책에 어긋나면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool importText( const string& text );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool importText( const string& text );
         /** @brief 빈 이름이 아니면 더하거나 덮습니다. */
         [[nodiscard]] bool store( const GameMacro& macro );
 
@@ -72,19 +74,28 @@ namespace sw
 
         // 편집: 도는 매크로를 고치면 멈춘다.
         /** @brief 퀵슬롯 전체 번호 @p slot 에 올린 것을 끝 단계로 붙입니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool addStepFromSlot( const hashed_string& name, int32 slot );
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool removeStep( const hashed_string& name, int32 index );
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool moveStep( const hashed_string& name, int32 index, int32 direction );
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds );
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool toggleMode( const hashed_string& name );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool addStepFromSlot( const hashed_string& name, int32 slot );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool removeStep( const hashed_string& name, int32 index );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool moveStep( const hashed_string& name, int32 index, int32 direction );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool toggleMode( const hashed_string& name );
         /** @brief 반복 수를 1 → 2 → 3 → 0(멈출 때까지) 순으로 돌립니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleRepeat( const hashed_string& name );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool cycleRepeat( const hashed_string& name );
         /** @brief 단계의 "체력이 이 비율 이하일 때" 조건을 1(끔) → 0.75 → 0.5 → 0.25 순으로 돌립니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepHealth( const hashed_string& name, int32 index );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool cycleStepHealth( const hashed_string& name, int32 index );
         /** @brief 매크로의 "체력이 이 비율 아래면 중단" 값을 0(끔) → 0.25 → 0.5 순으로 돌립니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStopHealth( const hashed_string& name );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool cycleStopHealth( const hashed_string& name );
         /** @brief 단계의 자원 조건(`GameMacroPolicy::_stepAttribute`)을 없음 → 25 → 50 → 75 순으로 돌립니다. 정책에 속성이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepAttribute( const hashed_string& name, int32 index );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec )
+        bool cycleStepAttribute( const hashed_string& name, int32 index );
 
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }

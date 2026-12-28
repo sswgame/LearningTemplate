@@ -228,10 +228,14 @@ namespace sw
         optional<bool> findThreatFrozen( const hashed_string& typeID ) const;
 
         // ---- 개발 명령 ----
-        [[nodiscard]] FUNCTION( DevCommand = "scavenger.goto", Tooltip = "Put a crew member in an area of the moon (ship, outside, entrance, room1 ...), past locked doors" ) bool placeCrew( int32 player, const hashed_string& areaID );
-        [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" ) bool spawnThreat( const hashed_string& typeID, const hashed_string& areaID );
-        [[nodiscard]] FUNCTION( DevCommand = "scavenger.hurt", Tooltip = "Take health from a crew member" ) bool hurtCrew( int32 player, float32 damage );
-        [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" ) bool skipToHour( float32 hour );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.goto", Tooltip = "Put a crew member in an area of the moon (ship, outside, entrance, room1 ...), past locked doors" )
+        bool placeCrew( int32 player, const hashed_string& areaID );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" )
+        bool spawnThreat( const hashed_string& typeID, const hashed_string& areaID );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.hurt", Tooltip = "Take health from a crew member" )
+        bool hurtCrew( int32 player, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" )
+        bool skipToHour( float32 hour );
 
     protected:
         [[nodiscard]] bool startGame() override;

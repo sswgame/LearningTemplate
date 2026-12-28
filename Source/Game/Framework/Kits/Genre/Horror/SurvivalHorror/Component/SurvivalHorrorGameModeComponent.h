@@ -140,7 +140,8 @@ namespace sw
         float32 getPlayerZ() const { return _playerPosition._y; }
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "survivalhorror.hurt", Tooltip = "Take health and sanity from the player" ) bool hurtPlayer( float32 health, float32 sanity );
+        [[nodiscard]] FUNCTION( DevCommand = "survivalhorror.hurt", Tooltip = "Take health and sanity from the player" )
+        bool hurtPlayer( float32 health, float32 sanity );
 
     protected:
         [[nodiscard]] bool startGame() override;

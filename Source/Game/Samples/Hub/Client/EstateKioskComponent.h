@@ -40,9 +40,11 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 거점 화면을 엽니다. 이미 열렸거나 거점 디렉터가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool openEstate();
+        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        bool openEstate();
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool pickEstateRow( int32 row );
+        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        bool pickEstateRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
         void populateRows( vector<PanelRow>& outRows );
 

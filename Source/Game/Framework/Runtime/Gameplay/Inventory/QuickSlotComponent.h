@@ -58,10 +58,14 @@ namespace sw
         /** @brief 지금 쓸 수 있으면 true 입니다(소지 · 쿨다운 · 비용). 매크로가 단계를 고를 때 묻습니다. */
         bool canUseEntry( const QuickSlotEntry& entry ) const;
 
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool use( int32 local ) { return useSlot( local ) == QuickSlotResult::Ok; }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool assignItem( int32 index, const hashed_string& itemID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Item, itemID } ); }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool assignAbility( int32 index, const hashed_string& abilityID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Ability, abilityID } ); }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec ) bool assignMacro( int32 index, const hashed_string& macroName ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Macro, macroName } ); }
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        bool use( int32 local ) { return useSlot( local ) == QuickSlotResult::Ok; }
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        bool assignItem( int32 index, const hashed_string& itemID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Item, itemID } ); }
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        bool assignAbility( int32 index, const hashed_string& abilityID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Ability, abilityID } ); }
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        bool assignMacro( int32 index, const hashed_string& macroName ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Macro, macroName } ); }
         FUNCTION( Category = "QuickSlot", Exec )
         void cyclePage( int32 direction ) { _bar.cyclePage( direction ); }
 
