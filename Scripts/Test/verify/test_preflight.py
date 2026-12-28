@@ -87,6 +87,7 @@ class FakeShell(StageContext):
         self.pinned_error = ""                                   # 비지 않으면 hold_pinned_tree 가 이 글로 진다
         self.generated_digest = "처음"                           # read_generated_digest 가 돌려줄 값(도는 중의 빌드는 on_spawn 에서 바꾼다)
         self.head_drift = ""                                     # find_head_drift 가 돌려줄 까닭
+        self.source_changed = False                              # has_source_change 가 돌려줄 값 — 참이면 build 가 유니티 묶음 안 빌드를 한 번 더 돈다
         self.use_time_limit(_make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
@@ -120,6 +121,9 @@ class FakeShell(StageContext):
 
     def read_stage_record(self, record: str) -> str:
         return self.stage_records.get(record, "")
+
+    def has_source_change(self, base: str) -> bool:
+        return self.source_changed   # git 없이
 
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         return self.map_resume.get(record)   # 기록 파일 · git 없이 — 고르기는 test_verify_commands 가 본다
@@ -202,6 +206,35 @@ class StageTest(PreflightTest):
         for failing, reason in (("cmake --preset P", "P configure"), ("cmake --build", "P build")):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
+
+    def test_changed_sources_are_also_built_inside_unity_batches(self) -> None:
+        """바뀐 소스는 묶음 밖에서 컴파일되고 build 기록이 옮겨 간 뒤에야 묶음에 든다. 기록을 옮기기 전에 묶음 안 빌드도 통과해야 한다."""
+        shell = self.shell()
+        shell.source_changed = True
+        shell.build("P")
+        build = "cmake --build --preset P -- -k 0"
+        self.assertEqual(shell.list_call, [_make_configure_line("P"), build, "cmake --preset P -DSW_UNITY_VERIFIED_COMMIT=", build])
+        shell = self.shell("-DSW_UNITY_VERIFIED_COMMIT=origin/main")
+        shell.source_changed = True
+        with self.assertRaisesRegex(StageFailedError, "^P configure$"):
+            shell.build("P")
+        self.assertEqual(len(shell.list_call), 1, "앞 빌드가 지면 묶어 짓지 않는다")
+        shell = self.shell()
+        shell.source_changed = True
+        shell.fails = lambda line: "--build" in line and shell.list_call.count(line) == 2
+        with self.assertRaisesRegex(StageFailedError, "^P build$"):
+            shell.build("P")
+
+    def test_source_change_is_read_from_the_working_tree(self) -> None:
+        run_fixture_git(self.root, "init", "-q", "-b", "main")
+        source = write_fixture_file(self.root / "Source" / "a.cpp", "int a;\n")
+        run_fixture_git(self.root, "add", "Source")
+        run_fixture_git(self.root, "commit", "-q", "-m", "a")
+        shell = self.shell()
+        write_fixture_file(self.root / "Config" / "a.json", "{}")
+        self.assertFalse(StageContext.has_source_change(shell, "HEAD"))
+        write_fixture_file(source, "int b;\n")
+        self.assertTrue(StageContext.has_source_change(shell, "HEAD"))
 
     def test_failed_build_prints_its_warning_count(self) -> None:
         """컴파일된 TU 는 다음 실행이 다시 컴파일하지 않아, 진 빌드가 찍지 않으면 그 경고 수는 어디에도 나오지 않는다."""
