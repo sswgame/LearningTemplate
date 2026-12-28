@@ -279,7 +279,8 @@ namespace sw
             _entryList.push_back( std::move( entry ) );
     }
 
-    bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
+    bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats,
+                                     vector<NavTileData>* pOutTiles )
     {
         const Stopwatch    stopwatch;
         const NavTileGrid& grid      = navMesh.getTileGrid();
@@ -301,7 +302,7 @@ namespace sw
 
         uint32 failedCount = 0;
         uint32 filledCount = 0;
-        for ( const NavMeshAssetInternal::TileBake& bake : bakes )
+        for ( NavMeshAssetInternal::TileBake& bake : bakes )
         {
             if ( bake._bSucceeded == SW_FALSE )
             {
@@ -310,10 +311,14 @@ namespace sw
             }
             if ( bake._tile._bytes.empty() )
                 continue;
-            if ( navMesh.replaceTile( bake._tile ) )
-                ++filledCount;
-            else
+            if ( navMesh.replaceTile( bake._tile ) == false )
+            {
                 ++failedCount;
+                continue;
+            }
+            ++filledCount;
+            if ( pOutTiles != nullptr )
+                pOutTiles->push_back( std::move( bake._tile ) );
         }
         if ( failedCount > 0 )
             SW_LOG_WARNING_ID( "NavMeshAsset.NavmeshTilesFailedBake", "Navmesh '%#': %# of %# tiles failed to bake", navMesh.getAgentType()._name.c_str(), failedCount, tileCount );

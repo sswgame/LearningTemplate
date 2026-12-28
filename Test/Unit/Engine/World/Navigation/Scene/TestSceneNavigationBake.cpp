@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Delegate/Subscription.h"
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -105,6 +106,44 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     navigation.collectBakedAgentTypes( agentTypes );
     SW_REQUIRE_EQUAL( size_t{ 1 }, agentTypes.size() );
     SW_EXPECT_TRUE( agentTypes[0] == agentName );
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 같은 씬을 다시 켤 때마다 같은 타일을 처음부터 구웠다
+ *        — 경로와 입력이 같으면 앞서 구운 타일을 끼우고, 기하가 다르면 굽는다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
+{
+    const NavMeshSettings             settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string               agentName = settings._agentTypes[0]._name;
+    const CacheStatsCounters* const   pStats    = CacheStats::getOrCreate( "NavMeshBake" ).getCounters();
+    SW_REQUIRE_NOT_NULL( pStats );
+    const uint64 hitCount  = pStats->getHitCount();
+    const uint64 missCount = pStats->getMissCount();
+
+    // 1: 처음(굽기) · 2: 같은 입력(재사용) · 3: 바닥이 좁아짐(굽기)
+    const float32 halfWidths[3]{ 8.0f, 8.0f, 4.0f };
+    uint32        polygonCounts[3]{};
+    for ( uint32 runIndex = 0; runIndex < 3; ++runIndex )
+    {
+        Scene scene{ "NavBake" };
+        SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        navigation.setSourcePath( "test/navbake_reuse.scene.xml" );
+        FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ halfWidths[runIndex], 0.5f, 8.0f } };
+        const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+        navigation.setSettings( settings );
+        const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+        SW_REQUIRE_NOT_NULL( pNavMesh );
+        polygonCounts[runIndex] = pNavMesh->getPolygonCount();
+        NavPath path;
+        SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -3.0f, 0.5f, 0.0f }, float3{ 3.0f, 0.5f, 0.0f }, path ) == NavPathStatus::Complete );
+    }
+    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+    SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
+    SW_EXPECT_TRUE( polygonCounts[0] > 0u );
+    SW_EXPECT_EQUAL( polygonCounts[0], polygonCounts[1] );
 }
 
 /**
