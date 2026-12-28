@@ -1707,7 +1707,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
         Internal::walkAndRecord( *pScene, links, character, 30, ignoredList );
         vector<uint8> state;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( state ) );
-        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeStackUserDataMap( false ) ) );
+        SW_REQUIRE_TRUE( pScene->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeChainUserDataMap( false ) ) );
         vector<uint8> stateAgain;
         SW_REQUIRE_TRUE( pScene->saveSimulationState( stateAgain ) );
         SW_EXPECT_TRUE( stateAgain == state );
