@@ -318,6 +318,26 @@ namespace sw
         _impl->_entryTable.dropRetention();
     }
 
+    size_t MaterialCache::resetGameInstanceValues()
+    {
+        // 되돌리기는 잠금 밖에서 한다 — 퍼뮤테이션 변경 기록이 이 캐시를 다시 찾는다(`setQualityCap` 과 같은 까닭).
+        const ScopedMemoryTag        memoryScope{ kMemoryTag };
+        vector<shared_ptr<Material>> materials;
+        {
+            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+            for ( const auto& [key, entry] : _impl->_entryTable )
+            {
+                materials.push_back( entry._material );
+            }
+        }
+        size_t restoredCount{ 0 };
+        for ( const shared_ptr<Material>& material : materials )
+        {
+            restoredCount += material->restoreFileValues();
+        }
+        return restoredCount;
+    }
+
     size_t MaterialCache::getCachedCount() const
     {
         return _impl != nullptr ? _impl->_entryTable.getCachedCount( _impl->_mutex ) : 0;
