@@ -28,6 +28,7 @@ from source_edit import rename_symbol  # noqa: E402
 from source_edit.move_source import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from source_edit.rename_symbol import RenameSymbolCommand  # noqa: E402
 from source_edit.serialized_rename import make_field_rename, make_serialized_name, read_schema, replace_serialized_name  # noqa: E402
+from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -574,6 +575,56 @@ class RenameSymbolTest(unittest.TestCase):
 # 씬 · 프리팹 읽기는 모르는 이름을 경고만 하고 넘기므로, 선언을 손으로 바꾸면 그 값을 쓰는 화면이 고장 날 때까지 모른다. 지면 개명을
 # `py -3 -m Scripts rename-symbol 형식._옛칸=_새칸` 으로 다시 하거나 데이터를 고친다.
 # ------------------------------------------------------------------------------
+class TextReaderTest(unittest.TestCase):
+    """이름을 글로 읽는 자리(`text_readers.py`). 사례마다 개명 뒤 빌드 · 테스트에서야 드러난 것이다."""
+
+    def _find(self, map_text: dict[str, str]) -> list[str]:
+        schema = read_schema({"Source/Entry.h": "#define PROPERTY( ... )\nREFLECT()\nstruct Entry\n{\n    PROPERTY()\n    string _type;\n    PROPERTY()\n    vector<Entry> _providers;\n};\n"})
+        return find_text_reader_problems(schema, map_text)
+
+    def test_localization_rule_must_hit_data(self) -> None:
+        """34228342b47: 데이터의 속성은 `choiceList` 인데 현지화 규칙은 `choices` 를 가리켰다."""
+        project = '<LocalizationProject>\n<assetRules><rule files=".rules.xml" attribute="{}"><elements><item>Rule</item></elements></rule></assetRules>\n</LocalizationProject>'
+        data = {"Content/hub.rules.xml": '<Rules><Rule choiceList="a, b"/></Rules>'}
+        assert self._find({"Content/hub.locproject.xml": project.format("choiceList"), **data}) == []
+        problem, = self._find({"Content/hub.locproject.xml": project.format("choices"), **data})
+        assert problem.startswith("Content/hub.locproject.xml:2: ") and "<Rule> choices" in problem, problem
+
+    def test_localization_argument_must_be_a_placeholder(self) -> None:
+        """ad69057795f: 원문은 `{kind}` 인데 코드의 인자 이름만 `"type"` 이 됐다. 인라인 원문 · 키로 찾는 원문 · 앞 문장의 메시지."""
+        table = {"Content/localization/a.strings.xml": '<StringTable><entries><entry key="Case.Cell" source="{kind} {x}"/></entries></StringTable>'}
+        inline = 'f( SW_LOCFORMAT( "Ed", "Add", "Add a {kind} track; {count, plural, one {#} other {#}}", TextArgumentList().addText( "%s", name ).addInteger( "count", 1 ) ) );\n'
+        chained = 'LocalizedMessage label = SW_LOCALIZED_MESSAGE( "Case", "Cell" );\nlabel.addKey( "%s", key ).addInteger( "x", 1 );\n'
+        for code in (inline, chained):
+            assert self._find({"Source/A.cpp": code % "kind", **table}) == [], code
+            problem, = self._find({"Source/A.cpp": code % "type", **table})
+            assert "'type'" in problem, problem
+        assert self._find({"Source/A.cpp": 'arguments.addText( "type", name );\n', **table}) == []   # 메시지를 모르면 보지 않는다
+
+    def test_tool_scripts_read_existing_names(self) -> None:
+        """1bdb1e1da17: `Tools` 의 JS 가 정규식 · 원소 이름으로 읽던 C++ 상수와 파이프라인 원소가 옛 글로 남았다."""
+        data = {"Source/Packs.h": "constexpr const utf8* kSharedPacks[] = {};\n", "Content/a.xml": "<a><_permutations/></a>"}
+        script = "const kOwn = 1;\nconst match = /\\b%s\\[\\]/.exec(text);\nif (element.name === '%s') use(kOwn, this._timer, '_timer');\n"
+        assert self._find({"Tools/a/Source/A.js": script % ("kSharedPacks", "_permutations"), **data}) == []
+        list_problem = self._find({"Tools/a/Source/A.js": script % ("kArrSharedPack", "_listpermutation"), **data})
+        assert len(list_problem) == 2 and "kArrSharedPack" in list_problem[0] and "_listpermutation" in list_problem[1], list_problem
+
+    def test_source_settings_keys_have_a_field(self) -> None:
+        """01b6575f1a6: 칸은 `_type` 이 됐는데 `Source/` 의 영수증 제공자 파일 키는 `"kind"` 로 남았다. 객체 값의 키는 맵 열쇠다."""
+        path = "Source/Programs/Bot/Bot.receipts.json"
+        assert self._find({path: '{ "providers": [ { "type": "fake" } ], "kits": { "chat": {} } }'}) == []
+        problem, = self._find({path: '{ "providers": [ { "kind": "fake" } ] }'})
+        assert "'kind'" in problem, problem
+
+    def test_parser_fixture_text_is_written_by_the_parser(self) -> None:
+        """01b6575f1a6: 사례의 기대 글은 `container type` 이 됐는데 파서의 글자열은 `container kind` 로 남았다."""
+        parser = {"Source/Programs/ReflectionParser/Parse/A.cpp": 'reason.appendFormat( "on \'%#\' needs a container "\n    "kind (Sequence or Map)", name );\n'}
+        fixture = "Test/Integration/ReflectionParser/Fixtures/Bad.h"
+        assert self._find({fixture: "// EXPECT-ERROR: needs a container kind (Sequence or Map)\n", **parser}) == []
+        problem, = self._find({fixture: "// EXPECT-ERROR: needs a container type (Sequence or Map)\n", **parser})
+        assert "a container type" in problem, problem
+
+
 class DataNamesTest(unittest.TestCase):
     def test_every_data_name_matches_its_declaration(self) -> None:
         self.assertEqual(int(RenameSymbolCommand.main(["--verify"])), 0, "위 자리의 이름을 읽는 칸 · 코드가 없다")

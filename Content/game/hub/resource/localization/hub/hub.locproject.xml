@@ -22,11 +22,6 @@
 				<item>Item</item>
 			</elements>
 		</rule>
-		<rule files=".weapons.xml" attribute="name" type="Text" context="Weapon name">
-			<elements>
-				<item>Weapon</item>
-			</elements>
-		</rule>
 		<rule files=".jrpg.xml" attribute="name" type="Text" context="JRPG name">
 			<elements>
 				<item>Class</item>
