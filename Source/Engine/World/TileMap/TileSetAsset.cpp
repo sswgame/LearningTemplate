@@ -28,6 +28,9 @@ namespace sw
         struct TileSetAssetInternal
         {
             static constexpr int32 kMaskTextSize = 11; ///< 세 칸씩 세 묶음과 사이 공백 둘
+            /** @brief 패턴 글자입니다(`TileNeighborRule` 차례). 읽기와 쓰기가 같은 줄을 쓴다. */
+            static constexpr utf8 kPatternCharacters[] = ".ox";
+            static_assert( sizeof( kPatternCharacters ) - 1 == static_cast<size_t>( TileNeighborRule::Count ) );
 
             /** @brief 패턴 글자 아홉 칸 중 이웃 여덟의 자리입니다(가운데 다섯째는 보지 않는다). */
             static constexpr uint32 kCellsOfNeighbor[8] = { 0, 1, 2, 3, 5, 6, 7, 8 };
@@ -44,28 +47,10 @@ namespace sw
                         continue;
                     if ( count >= 9 )
                         return false;
-                    switch ( character )
-                    {
-                        case '.':
-                        {
-                            cells[count] = TileNeighborRule::Any;
-                            break;
-                        }
-                        case 'o':
-                        {
-                            cells[count] = TileNeighborRule::Same;
-                            break;
-                        }
-                        case 'x':
-                        {
-                            cells[count] = TileNeighborRule::Other;
-                            break;
-                        }
-                        default:
-                        {
-                            return false;
-                        }
-                    }
+                    const size_t index = string_view{ kPatternCharacters }.find( character );
+                    if ( index == string_view::npos )
+                        return false;
+                    cells[count] = static_cast<TileNeighborRule>( index );
                     ++count;
                 }
                 if ( count != 9 )
@@ -258,16 +243,7 @@ namespace sw
 
     utf8 TileRule::getPatternCharacter( TileNeighborRule rule )
     {
-        switch ( rule ) // `parsePattern` 의 짝
-        {
-            case TileNeighborRule::Any:
-                return '.';
-            case TileNeighborRule::Same:
-                return 'o';
-            case TileNeighborRule::Other:
-                return 'x';
-        }
-        return '.';
+        return TileSetAssetInternal::kPatternCharacters[static_cast<size_t>( rule )];
     }
 
     optional<int32> TileVisual::computeCellAt( Duration elapsed ) const

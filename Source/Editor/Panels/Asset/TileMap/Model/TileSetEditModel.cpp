@@ -345,24 +345,7 @@ namespace sw::editor
             if ( bRuleSelected == false || bNeighborInRange == false )
                 return false;
             TileNeighborRule& condition = pBrush->_ruleList[static_cast<size_t>( _ruleSelection.get() )]._neighbors[neighbor];
-            switch ( condition )
-            {
-                case TileNeighborRule::Any:
-                {
-                    condition = TileNeighborRule::Same;
-                    break;
-                }
-                case TileNeighborRule::Same:
-                {
-                    condition = TileNeighborRule::Other;
-                    break;
-                }
-                case TileNeighborRule::Other:
-                {
-                    condition = TileNeighborRule::Any;
-                    break;
-                }
-            }
+            condition                   = static_cast<TileNeighborRule>( ( static_cast<uint32>( condition ) + 1 ) % static_cast<uint32>( TileNeighborRule::Count ) ); // . o x 차례로 돈다
             return true;
         } );
     }
