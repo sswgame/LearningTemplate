@@ -76,7 +76,7 @@ namespace sw::editor
              */
             static void moveAlongWorldAxis( GameObject* pGo, CoordinateAxis axis, float32 targetValue, string_view actionName )
             {
-                EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+                EditorTransaction transaction;
                 SceneComponent*   pSc = pGo->getPrimarySceneComponent();
                 if ( pSc == nullptr )
                     return;
@@ -97,7 +97,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool applyComponentXML( Component* pComp, string_view xml, string_view actionName )
             {
-                EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+                EditorTransaction transaction;
                 const bool        bNothingToApply = pComp == nullptr || pComp->getTypeInfo() == nullptr || xml.empty();
                 if ( bNothingToApply )
                     return false;
@@ -131,7 +131,7 @@ namespace sw::editor
         const string_view typeName = workspace.getCopiedComponentTypeName();
         const string_view xml      = workspace.getCopiedComponentXML();
 
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         if ( pTargetObject == nullptr || typeName.empty() )
             return nullptr;
 
@@ -237,7 +237,7 @@ namespace sw::editor
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
         const vector<GameObject*> objects = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
-        EditorTransaction         transaction{ "Snap to Ground" };                                                                            // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction         transaction{ "Snap to Ground" };
         if ( objects.empty() )
             return;
 

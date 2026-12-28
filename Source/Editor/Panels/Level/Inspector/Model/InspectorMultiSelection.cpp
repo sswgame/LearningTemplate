@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Base/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
@@ -16,7 +18,7 @@ namespace sw::editor
 {
     void InspectorMultiSelection::applyActive( const vector<GameObject*>& objects, bool bActive )
     {
-        EditorTransaction transaction{ "Set Active (multiple)" }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction{ "Set Active (multiple)" };
         for ( GameObject* pObject : objects )
         {
             EditorSceneCommands::setActive( transaction, pObject, bActive );
@@ -30,12 +32,8 @@ namespace sw::editor
         {
             if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
                 continue;
-            bool bShared = false;
-            for ( const EditorMultiEditGroup& common : commonList )
-            {
-                bShared = bShared || common._pType == pComponent->getTypeInfo();
-            }
-            unsharedCount += bShared ? 0u : 1u;
+            if ( VectorUtil::findBy<&EditorMultiEditGroup::_pType>( commonList, pComponent->getTypeInfo() ) == nullptr )
+                ++unsharedCount;
         }
         return unsharedCount;
     }

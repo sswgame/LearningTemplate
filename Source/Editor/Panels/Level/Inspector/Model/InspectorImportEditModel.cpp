@@ -137,7 +137,9 @@ namespace sw::editor
             _error = "The .meta of this asset cannot be read (see the log).";
             return true;
         }
-        rebuild( meta._importOverrides );
+        _rows.clear();
+        _ruleName.clear();
+        _error = resolve( meta._importOverrides, true );
         rebuildMaterialSlots();
         return true;
     }
@@ -174,13 +176,6 @@ namespace sw::editor
         return _type != SourceType::None && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
-    void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& overrides )
-    {
-        _rows.clear();
-        _ruleName.clear();
-        _error = resolve( overrides, true );
-    }
-
     void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& overrides )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
@@ -196,12 +191,7 @@ namespace sw::editor
         // 예외 칸은 서술의 글 그대로 보인다(고칠 때 같은 꼴로 친다). 규칙 구조체에 칸이 없는 예외(틀린 키)는 줄을 더한다.
         for ( const AssetImportOverride& entry : overrides )
         {
-            InspectorImportRow* pRow = nullptr;
-            for ( InspectorImportRow& row : _rows )
-            {
-                if ( row._key == entry._key )
-                    pRow = &row;
-            }
+            InspectorImportRow* pRow = VectorUtil::findBy<&InspectorImportRow::_key>( _rows, entry._key );
             if ( pRow == nullptr )
             {
                 _rows.push_back( InspectorImportRow{ entry._key, string{}, 0 } );

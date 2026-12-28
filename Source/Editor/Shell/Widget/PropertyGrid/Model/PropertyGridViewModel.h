@@ -227,7 +227,7 @@ namespace sw::editor
         /**
          * @brief 행 @p rowID 에 텍스트 값(`PropertySerializer::formatPropertyText` 형식)을 적용하고 편집으로 기록합니다.
          * @details Reset, Paste Value, 그리기 확장(`IPropertyDrawer`)의 팝업 편집기 · 선택기가 함께 쓴다.
-         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값 글을 찍고(`_collectEditTargets`), `_onEdited` 가 값을 나머지에도 입힌다.
+         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값 글을 찍고(`_collectEditTargets`), 게임 단계의 적용이 값 글을 나머지에도 입힌다.
          */
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */
@@ -392,13 +392,6 @@ namespace sw::editor
         bool isMixed( const PropertyInfo& prop ) const;
         /** @brief 키 @p favoriteKey 가 즐겨찾기이면 true 입니다. */
         bool isFavorite( string_view favoriteKey ) const;
-        /** @brief 행 @p rowID 의 편집을 묶은 대상에 알립니다 — 깊이 0 조상 프로퍼티로(`notifyPropertyEdited`). */
-        void notifyRowEdited( uint32 rowID );
-        /**
-         * @brief 프로퍼티 @p prop 의 편집을 묶은 대상에 알립니다. 고친 값을 검증해 맵 검사 결과도 바꿉니다.
-         * @details 이 알림을 빠뜨리면 렌더 상태처럼 값이 바뀔 때 누군가 반응해야 하는 데이터가 조용히 어긋난다.
-         */
-        void notifyPropertyEdited( const PropertyInfo& prop );
         /**
          * @brief 행 @p binding 의 쓰기 요청을 내기 직전입니다 — 씬 대상이면 그 깊이 0 프로퍼티의 편집 구간을 잇거나 엽니다(@p label 은 되돌리기 이름, 비면 프로퍼티 표시 이름).
          * @details 값을 쓰는 명령은 모두 이것을 먼저 부른다("명령 한 길"). 씬 밖 대상 · 플레이 중에는 아무것도 하지 않는다.
@@ -417,8 +410,8 @@ namespace sw::editor
         void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
 
     private:
-        Component*                                  _pComponent;         ///< 묶은 컴포넌트 대상. `onPropertyChanged` 를 받는다
-        GameObject*                                 _pObject;            ///< 묶은 대상의 주인 오브젝트(되돌리기의 주인). 컴포넌트가 없으면 `onPropertyChanged` 도 받는다
+        Component*                                  _pComponent;         ///< 묶은 컴포넌트 대상(씬 대상만)
+        GameObject*                                 _pObject;            ///< 묶은 대상의 주인 오브젝트(씬 대상만, 되돌리기의 주인)
         void*                                       _pInstance;          ///< 묶은 대상의 인스턴스
         const TypeInfo*                             _pType;              ///< 묶은 대상의 타입
         Delegate<void( const PropertyInfo& )>       _onEdited;           ///< 묶은 대상의 `_onEdited`

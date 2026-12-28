@@ -170,7 +170,7 @@ namespace sw::editor
 
     bool EditorInspectorCommands::applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         const string_view prefabPath = assetID.view();
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Apply to prefab" ) == false )
             return false;
@@ -293,7 +293,7 @@ namespace sw::editor
 
     bool EditorInspectorCommands::revertToPrefab( GameObject* pObject, string_view prefabPath )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Revert to prefab" ) == false )
             return false;
         if ( pObject == nullptr || prefabPath.empty() )

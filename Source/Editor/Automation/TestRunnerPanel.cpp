@@ -42,8 +42,6 @@
 
 namespace sw::editor
 {
-    class EditorExternalToolJob;
-
     /** @brief 테스트 목록 · 실행 · 결과를 한 창에 보이는 에디터 도구 창입니다. */
     class TestRunnerPanel : public EditorPanel
     {
@@ -195,18 +193,16 @@ namespace sw::editor
     {
         pollExternalRun();
         // 자체 테스트가 도는 동안은 이 창이 입력을 받지 않는다 — 테스트가 패널을 열고 닫고 누르므로 여기서 누르면 테스트 결과를 해친다.
-        const bool bSelfTestRunning = EditorSelfTestRunner::isRunning();
+        const bool               bSelfTestRunning = EditorSelfTestRunner::isRunning();
+        const ScopedEditorChrome disabledScope    = EditorChrome::beginDisabled( bSelfTestRunning );
+        if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSelfTestRunning );
-            if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
-            {
-                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
-                    drawSelfTestTab();
-                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
-                    drawScenarioTab();
-                if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
-                    drawUnitTestTab();
-            }
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+                drawSelfTestTab();
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
+                drawScenarioTab();
+            if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
+                drawUnitTestTab();
         }
     }
 
@@ -318,21 +314,19 @@ namespace sw::editor
 
     void TestRunnerPanel::drawRunSelectedCasesButton( bool bBusy )
     {
-        const string& filter = _unitTests.getSelectedPattern();
+        const string&            filter        = _unitTests.getSelectedPattern();
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
+            // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
+            // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
+            const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
+            if ( _pJob->request( command, getBinFolder() ) )
             {
-                // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
-                // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
-                const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
-                if ( _pJob->request( command, getBinFolder() ) )
-                {
-                    _externalRunType = ExternalRunType::UnitTestRun;
-                    StringBuilder<constant::buffer::kMax256> titleBuilder;
-                    titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
-                    _externalTitle = titleBuilder.toString();
-                }
+                _externalRunType = ExternalRunType::UnitTestRun;
+                StringBuilder<constant::buffer::kMax256> titleBuilder;
+                titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
+                _externalTitle = titleBuilder.toString();
             }
         }
     }

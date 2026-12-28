@@ -72,7 +72,7 @@ namespace sw::editor
                 break;
             begin = plus + 1;
         }
-        return outTokens.empty() == false;
+        return true; // 빈 글도 빈 토큰이라 위에서 거절했다
     }
 
     expected<void> EditorScenarioStepValidation::validateClick( const AutomationStep& step )

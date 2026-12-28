@@ -24,13 +24,8 @@ namespace sw::editor
 
     IComponentInspector* ComponentInspectorSubsystem::find( string_view typeName ) const
     {
-        const hashed_string name( typeName );
-        for ( const ComponentInspectorEntry& entry : _entries )
-        {
-            if ( entry._typeName == name )
-                return entry._pInstance.get();
-        }
-        return nullptr;
+        const ComponentInspectorEntry* pEntry = VectorUtil::findBy<&ComponentInspectorEntry::_typeName>( _entries, hashed_string( typeName ) );
+        return pEntry != nullptr ? pEntry->_pInstance.get() : nullptr;
     }
 
     const ComponentInspectorSet& ComponentInspectorSubsystem::getInspectorsForType( const TypeInfo& type )

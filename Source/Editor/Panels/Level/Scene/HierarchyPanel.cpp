@@ -176,7 +176,7 @@ namespace sw::editor
                 ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
                 if ( desc._bLeaf == false && node.isOpen() != ( entry._bExpanded != 0 ) )
                     viewModel.setExpanded( entry._type, entry._id, node.isOpen() );
-                return ScopedEditorTreeNode( std::move( node ) );
+                return node;
             }
         };
     } // namespace
@@ -429,7 +429,7 @@ namespace sw::editor
             HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._selectedObjectIDs );
             HierarchyPanelInternal::drawRowDragDrop( _viewModel, entry );
         }
-        return ScopedEditorTreeNode( std::move( node ) );
+        return node;
     }
 
     ScopedEditorTreeNode HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry )
@@ -441,7 +441,7 @@ namespace sw::editor
                 _viewModel.selectComponent( entry._objectID, entry._id );
             HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
         }
-        return ScopedEditorTreeNode( std::move( node ) );
+        return node;
     }
 
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry )

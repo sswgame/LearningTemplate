@@ -36,17 +36,21 @@ namespace sw::editor
         {
             static constexpr float32 kScrollTargetRatio = 0.25f; ///< 찾아간 컴포넌트를 보이는 영역의 위에서 1/4 자리에 둔다
 
+            static InspectorPanel* findInspectorPanel()
+            {
+                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                return pPanels != nullptr ? pPanels->findPanel<InspectorPanel>() : nullptr;
+            }
+
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                return pPanels != nullptr && pPanels->findPanel<InspectorPanel>() != nullptr && InspectorViewModel::hasTargetComponent( target );
+                return findInspectorPanel() != nullptr && InspectorViewModel::hasTargetComponent( target );
             }
 
             static void drawPresetsSubmenu( const EditorCommandTarget& target )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
-                InspectorPanel* const                       pPanel  = pPanels != nullptr ? pPanels->findPanel<InspectorPanel>() : nullptr;
+                InspectorPanel* const pPanel = findInspectorPanel();
                 if ( pPanel != nullptr )
                     pPanel->drawComponentPresetItems( target );
             }

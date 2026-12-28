@@ -135,7 +135,7 @@ namespace sw::editor
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findHeldCircuit( _ownerHandle );
         if ( pCircuit == nullptr )
             return false;
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction;
         const bool        bCommitted = transaction.modify( &pCircuit->getOwner(), pLabel, [pCircuit, &model]
         {
             GimmickGraphUtil::apply( *pCircuit, model );

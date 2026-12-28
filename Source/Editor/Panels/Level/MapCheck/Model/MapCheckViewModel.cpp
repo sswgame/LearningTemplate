@@ -361,7 +361,7 @@ namespace sw::editor
 
     uint32 MapCheckFixCommands::applyFixes( GameObjectManager* pManager, const vector<ValidationIssue>& issues, const utf8* pUndoLabel )
     {
-        EditorTransaction transaction{ pUndoLabel }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+        EditorTransaction transaction{ pUndoLabel };
         if ( pManager == nullptr || EditorPlaySessionSubsystem::validateSceneEdit( "Map Check fix" ) == false )
             return 0;
         uint32 fixedCount = 0;

@@ -531,7 +531,7 @@ namespace sw::editor
         /** @brief 지형 @p terrain 을 해상도 @p resolution 으로 다시 표본화하고 되돌리기 하나(`Resize Terrain`)를 남깁니다. */
         bool resizeTerrain( TerrainComponent& terrain, uint32 resolution )
         {
-            EditorTransaction                                       transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+            EditorTransaction                                       transaction;
             const TerrainHeightfield&                               heightfield = terrain.getHeightfield();
             shared_ptr<TerrainBrushViewModelInternal::ResizeRecord> record      = make_shared<TerrainBrushViewModelInternal::ResizeRecord>();
             record->_object                                                     = terrain.getOwner().getHandle();
@@ -592,7 +592,7 @@ namespace sw::editor
         /** @brief 드래그를 마칩니다. 바뀐 것이 있으면 닿은 사각형의 전 · 후 값으로 되돌리기 하나를 남깁니다. */
         void endStroke()
         {
-            EditorTransaction                      transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
+            EditorTransaction                      transaction;
             TerrainBrushViewModelInternal::Stroke& stroke  = _stroke;
             const bool                             bRecord = stroke._rect.isEmpty() == false && TerrainBrushViewModelInternal::findTerrain( stroke._object ) != nullptr;
             if ( bRecord )
