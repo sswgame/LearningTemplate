@@ -136,8 +136,7 @@ namespace sw
     {
         _projectilePool.destroyAll( manager );
         _projectileViews.clear();
-        if ( GameObject* const pDecal = manager.resolveGameObject( _decalView ) )
-            pDecal->destroy();
+        manager.destroyGameObject( _decalView );
         _decalPath.clear();
         _tintCache.clear();
     }
@@ -226,8 +225,7 @@ namespace sw
         const bool   bRespawn = path != _decalPath || ( path.empty() == false && pDecal == nullptr );
         if ( bRespawn )
         {
-            if ( pDecal != nullptr )
-                pDecal->destroy();
+            manager.destroyGameObject( pDecal );
             pDecal     = path.empty() ? nullptr : PrefabCache::spawnInScene( manager, path, SpawnLifetime::Derived, "MechArenaLiveryDecal" );
             _decalView = pDecal != nullptr ? pDecal->getHandle() : GameObjectHandle{};
             _decalPath = path;

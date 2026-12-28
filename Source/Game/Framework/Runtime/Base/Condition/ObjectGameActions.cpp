@@ -84,7 +84,7 @@ namespace sw
                 GameObjectManager* pManager = nullptr;
                 if ( tryGetTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
-                pTarget->destroy();
+                pManager->destroyGameObject( pTarget );
                 return ActionResult::Succeeded;
             }
 

@@ -65,8 +65,8 @@ namespace sw
             if ( bExpired )
             {
                 // 병렬 틱은 삭제 표시를 세우지 않는다(남의 조회가 스레드 순서에 달린다) — 같은 프레임의 틱 뒤에 지운다.
-                context.deferPostTickOnComponent( *this, []( DamageNumberComponent& number )
-                { number.getOwner().destroy(); } );
+                context.deferPostTickOnComponent( *this, []( DamageNumberComponent& number, GameObjectManager& manager )
+                { manager.destroyGameObject( &number.getOwner() ); } );
                 return;
             }
 

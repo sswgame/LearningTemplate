@@ -219,10 +219,10 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                GameObject* const pObject = *found;
-                if ( pObject->getMutableManager() == nullptr )
+                GameObjectManager* const pManager = ( *found )->getMutableManager();
+                if ( pManager == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no manager", arguments[0] );
-                pObject->destroy();
+                pManager->destroyGameObject( *found );
                 return DevCommandReply::okFormat( "destroyed %#", arguments[0] );
             }
         };

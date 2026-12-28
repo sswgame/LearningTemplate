@@ -133,7 +133,7 @@ SW_TEST_CASE( SmartObjectTest, DestroyedClaimantFreesItsSlot )
     SW_EXPECT_NEAR( 10.5f, position._x, 1.0e-4f );
     SW_EXPECT_FALSE( pSmart->tryComputeSlotTransform( 3, position, yaw ) );
 
-    pFirst->destroy();
+    manager.destroyGameObject( pFirst );
     GameObject* pThird = manager.createGameObject( hashed_string( "Carl" ) );
     SW_EXPECT_EQUAL( 0, pSmart->claimFreeSlot( *pThird, Util::makeTags( "Activity.Sit" ) ).value() );
     SW_EXPECT_TRUE( pSmart->releaseSlot( *pSecond ) );
@@ -227,7 +227,7 @@ SW_TEST_CASE( SmartObjectTest, LocatorClaimsAndRestores )
     SW_REQUIRE_TRUE( restored.reserve( Util::makeRequest( "anna", 600, 720, float3{ 4.0f, 0.0f, 0.0f } ), restoredSpot, restoredID ) );
     SW_EXPECT_EQUAL( reservationID, restoredID );
 
-    pSmart->getOwner().destroy();
+    manager.destroyGameObject( &pSmart->getOwner() );
     SmartObjectScheduleSlotProvider orphaned{ scene };
     orphaned.restoreState( savedList );
     SW_EXPECT_EQUAL( size_t{ 0 }, orphaned.getReservationCount() );
@@ -295,7 +295,7 @@ SW_TEST_CASE( SmartObjectTest, ReservationOutlivesAnUnloadedObject )
     SW_REQUIRE_TRUE( fileID != 0 ); // 예약한 오브젝트는 파일 id 를 받았다
 
     // 셀이 내려간다 — 오브젝트는 사라지고 그 파일 id 는 든 것으로 남는다.
-    pBench->getOwner().destroy();
+    manager.destroyGameObject( &pBench->getOwner() );
     scene.recordHeldFileIDs( vector<uint64>{ fileID }, fileID );
     ScheduleLocation heldSpot;
     uint32           heldID = 0;

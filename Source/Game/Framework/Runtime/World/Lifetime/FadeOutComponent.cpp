@@ -45,8 +45,8 @@ namespace sw
         if ( bExpired )
         {
             // 병렬 틱은 삭제 표시를 세우지 않는다(남의 조회가 스레드 순서에 달린다) — 같은 프레임의 틱 뒤에 지운다. 그 사이 지워졌으면 부르지 않는다.
-            context.deferPostTickOnComponent( *this, []( FadeOutComponent& fade )
-            { fade.getOwner().destroy(); } );
+            context.deferPostTickOnComponent( *this, []( FadeOutComponent& fade, GameObjectManager& manager )
+            { manager.destroyGameObject( &fade.getOwner() ); } );
         }
         // 같은 오브젝트의 스프라이트라 같은 워커가 쓴다(오브젝트 단위 틱). 색은 GPU 인스턴스로 가고 배치는 그대로다.
         applyAlphaToSprites();

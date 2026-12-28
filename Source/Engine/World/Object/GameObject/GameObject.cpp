@@ -176,16 +176,6 @@ namespace sw
         refreshActiveInHierarchy();
     }
 
-    /**
-     * @brief 프레임이 끝날 때 안전하게 파괴되도록 이 게임 오브젝트를 파괴 대기에 올립니다.
-     */
-    void GameObject::destroy()
-    {
-        if ( _pOwnerManager == nullptr )
-            return;
-        _pOwnerManager->destroyGameObject( this );
-    }
-
     bool GameObject::isDestroyed() const
     {
         const IDestroyHandler* pHandler = findTickSafeInterface<IDestroyHandler>();

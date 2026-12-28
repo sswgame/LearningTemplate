@@ -83,13 +83,6 @@ namespace sw
         /** @brief 에디터 · 직렬화가 프로퍼티를 바꿀 때 불리는 콜백입니다. */
         void onPropertyChanged( PropertyName propertyName );
 
-        /**
-         * @brief 프레임이 끝날 때 안전하게 파괴되도록 미룹니다(`GameObjectManager::destroyGameObject`).
-         * @details 삭제 표시는 부른 즉시 서고 조회에서 빠진다. 병렬 틱(워커)에서는 부르지 않는다 — 제 오브젝트도 틱 뒤 작업(`TickContext::deferPostTickOnComponent`)이나
-         *          게임 스레드 서브틱에서 지운다(`StructuralChangeBuffer::assertDestroyOutsideParallelTick` 이 검사 구성에서 멈춘다).
-         */
-        void destroy();
-
         /** @brief 이름을 설정하고 매니저 이름 맵도 갱신합니다. */
         void setName( hashed_string name );
 
@@ -157,7 +150,7 @@ namespace sw
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
         /**
          * @brief 게임플레이가 이미 파괴했으면 true 입니다. 삭제 대기이거나 `IDestroyHandler` 가 맡아 꺼 둔 채다 — 두 번 소비하면 안 되는 규칙이 본다.
-         * @details 답은 병렬 틱 동안 바뀌지 않는다(파괴는 순서가 정해진 자리에서만 한다 — `destroy`). 그래서 "보고 지운다" 는 틱 뒤 작업 · 게임 스레드 서브틱에서 하면 먼저 온 쪽 하나만 지운다.
+         * @details 답은 병렬 틱 동안 바뀌지 않는다(파괴는 순서가 정해진 자리에서만 한다 — `GameObjectManager::destroyGameObject`). 그래서 "보고 지운다" 는 틱 뒤 작업 · 게임 스레드 서브틱에서 하면 먼저 온 쪽 하나만 지운다.
          */
         bool isDestroyed() const;
 
@@ -496,7 +489,7 @@ namespace sw
         ~GameObject();
 
     private:
-        // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 부르는 장부 · 단계다. 게임 코드는 `destroy` · `addComponent` · `removeComponent` 로만 바꾼다
+        // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
         // (언리얼 `AActor::DispatchBeginPlay` 는 public 이지만 `UWorld` 만 부르는 약속이라, 약속 대신 접근 제어로 막는다).
         /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
         void beginPlay();

@@ -1055,23 +1055,23 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickAsserts )
     {
         test::ScopedAssertCapture assertCapture;
         threadState._parallelTickGroup = static_cast<uint8>( TickGroup::DuringPhysics );
-        pOther->destroy();   // 단언 1 — 남의 오브젝트
-        pTicking->destroy(); // 단언 2 — 제 오브젝트도 남이 조회한다
+        manager.destroyGameObject( pOther );   // 단언 1 — 남의 오브젝트
+        manager.destroyGameObject( pTicking ); // 단언 2 — 제 오브젝트도 남이 조회한다
         {
             const ScopedStructuralFreeze freeze = manager.freezeComponentDestroy(); // 틱 중처럼 컴포넌트 제거가 지연 파괴로 간다
             SW_EXPECT_TRUE( pKeeper->removeComponent( pOwnScene ) );                // 단언 3
         }
         threadState._parallelTickGroup = TickThreadState::kNoParallelTick; // Main 모드 · 틱 뒤 큐 · 틱 밖
-        pOffTick->destroy();
+        manager.destroyGameObject( pOffTick );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 3u, assertCapture.getCount() );
     }
     threadState = saved;
     SW_EXPECT_TRUE( pOffTick->isPendingDestroy() );
 
-    // 실제 디스패치 — 틱 본문의 파괴는 디스패치가 세운 표지로 걸린다.
-    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim]( Component& /*self*/ )
-    { pVictim->destroy(); } );
+    // 실제 디스패치 — 멤버 · 캡처로 든 쓰기 가능한 매니저(형식이 못 막는 우회)로 지우면 디스패치가 세운 표지로 걸린다.
+    pProbe->_onFirstTick = Delegate<void( Component& )>( [pVictim, &manager]( Component& /*self*/ )
+    { manager.destroyGameObject( pVictim ); } );
     {
         test::ScopedAssertCapture assertCapture;
         manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );

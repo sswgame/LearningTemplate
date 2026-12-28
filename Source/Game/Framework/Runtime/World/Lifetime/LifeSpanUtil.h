@@ -17,7 +17,7 @@ namespace sw
      *          끝나는 경계는 `Countdown::update` 과 같은 "수명 이상" 입니다. 흐른 시간이 float 누적기라 수명도 한 번 float 초로 바꿔 견준다.
      * @code
      *     if ( LifeSpanUtil::advance( _currentLife, _lifeTime, deltaTime ) )
-     *         context.deferPostTickOnComponent( *this, []( T& self ) { self.getOwner().destroy(); } ); // 병렬 틱은 지우지 않는다
+     *         context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { manager.destroyGameObject( &self.getOwner() ); } ); // 병렬 틱은 지우지 않는다
      *     _alpha = LifeSpanUtil::computeFade( _currentLife, _lifeTime );
      * @endcode
      */

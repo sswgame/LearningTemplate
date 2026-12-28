@@ -201,7 +201,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
     manager.update( GameSeconds{ 0.1f } );
 
     pRoot->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } ); // 파괴를 부른 코드가 먼저 바꾼 상태
-    pObject->destroy();
+    manager.destroyGameObject( pObject );
     SW_EXPECT_TRUE( pObject->isDestroyed() );
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pRewind->isRetired() );
@@ -216,7 +216,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
     SW_EXPECT_NEAR( 0.0f, pRoot->getLocalPosition()._x, 0.001f );
 
     SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
-    pObject->destroy();
+    manager.destroyGameObject( pObject );
     for ( int32 index = 0; index < 13; ++index )
     {
         manager.update( GameSeconds{ 1.0f } ); // 기록 길이(10 초)를 넘긴다
@@ -233,7 +233,7 @@ SW_TEST_CASE( RewindComponentTest, DestroyOfAnInactiveObjectIsNotSwallowed )
     const uint64 objectID = pObject->getObjectID();
     manager.beginPlay();
     pObject->setActive( false );
-    pObject->destroy();
+    manager.destroyGameObject( pObject );
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
 }
