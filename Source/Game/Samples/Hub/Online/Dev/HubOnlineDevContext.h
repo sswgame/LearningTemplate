@@ -1,7 +1,7 @@
 /**
  * @file HubOnlineDevContext.h
  * @brief 허브 온라인 개발 명령 · 감시 값(`hub.online.*` · `Hub.*`)이 함께 쓰는 세션 · 흐름 찾기입니다. `Dev/` 라 배포 구성은 짓지 않는다.
- * @details 클라이언트 명령 둘(`HubOnlineDevCommands.cpp` · `OnlineSocialWatches.cpp`)과 서버 명령(`Server/Dev/OnlineSelfMailDevCommands.cpp`)이 include 한다.
+ * @details 이 폴더의 클라이언트 명령 `.cpp` 와 서버 명령(`Server/Dev/OnlineSelfMailDevCommands.cpp`)이 include 한다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -30,14 +30,25 @@ namespace sw
             return pOutSession != nullptr && pOutFlow != nullptr;
         }
 
-        /** @brief 흐름의 인자 없는 const 게터(수 · 열거) @p TGetter 를 읽는 감시 값입니다(`SW_AUTOMATION_WATCH`). 흐름이 없으면 값이 없다. */
+        /** @brief 흐름에서 값(수 · bool · 열거) 하나를 읽는 감시 값입니다(`SW_AUTOMATION_WATCH`). @p TGetter 는 인자 없는 const 게터이거나 `f( const HubOnlineFlow& )` 입니다. 흐름이 없으면 값이 없다. */
         template <auto TGetter>
         [[nodiscard]] static bool readFlowGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
             if ( pFlow == nullptr )
                 return false;
-            outValue.setValue( ( pFlow->*TGetter )() );
+            outValue.setValue( std::invoke( TGetter, *pFlow ) );
+            return true;
+        }
+
+        /** @brief 온라인 세션(키트 클라이언트의 캐시)에서 값 하나를 읽는 감시 값입니다. @p TGetter 는 `f( const OnlineSessionSubsystem& )` 입니다. 세션이 없으면 값이 없다. */
+        template <auto TGetter>
+        [[nodiscard]] static bool readSessionGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+            if ( pSession == nullptr )
+                return false;
+            outValue.setValue( std::invoke( TGetter, *pSession ) );
             return true;
         }
 
