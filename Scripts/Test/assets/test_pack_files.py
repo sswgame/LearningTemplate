@@ -189,6 +189,32 @@ class RewriteLocalizationTest(unittest.TestCase):
             self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
             self.assertEqual(list_lint_problems(root, make_staged_scope(root)), [])
 
+    def test_po_only_edit_stops_the_rewrite(self) -> None:
+        """번역가가 PO 에만 적은 번역은 다시 쓰기를 멈춘다. 표에서 고친 번역의 옛 글은 번역 메모리에 있어 멈추지 않는다."""
+        with tempfile.TemporaryDirectory() as folder_text:
+            project = Path(folder_text) / "hub"
+            for name in HUB_FILES:
+                (project / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(HUB / name, project / name)
+            project_path, table_path, po_path = project / "hub.locproject.xml", project / "ko.translation.xml", project / "po/ko.po"
+
+            def find_edits() -> dict[Path, list[str]]:
+                po_edits: dict[Path, list[str]] = {}
+                make_project_files(project_path, po_edits)
+                return po_edits
+
+            self.assertEqual(find_edits(), {})
+            table, po = table_path.read_bytes().decode("utf-8"), po_path.read_bytes().decode("utf-8")
+            sources, (_, translations) = read_sources(project / "hub.strings.xml")[1], read_translations(table_path)
+            key = next(key for key, row in sorted(translations.items()) if row.text.isalnum() and [other.source for other in sources.values()].count(sources[key].source) == 1)
+            table_path.write_bytes(re.sub(rf'(key="{re.escape(key)}"\s+text=")[^"]*', r"\1표에서 고침", table).encode("utf-8"))
+            self.assertEqual(find_edits(), {})
+            table_path.write_bytes(table.encode("utf-8"))
+            edited, count = re.subn(rf'(msgctxt "{re.escape(key)}"\nmsgid "[^\n]*"\nmsgstr ")[^\n]*"', r'\1번역가가 고침"', po)
+            self.assertEqual(count, 1)
+            po_path.write_bytes(edited.encode("utf-8"))
+            self.assertEqual(find_edits(), {po_path: [key]})
+
     def test_lone_quote_before_argument_is_rejected(self) -> None:
         """`'{path}'` 는 인자 대신 글자 "{path}" 를 보인다. 원문 · 번역 표 모두 읽을 때 멈추고, 겹따옴표 `''{path}''` 는 받는다."""
         with tempfile.TemporaryDirectory() as folder_text:

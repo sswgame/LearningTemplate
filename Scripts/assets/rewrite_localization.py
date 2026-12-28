@@ -11,7 +11,8 @@ Scripts/assets/rewrite_localization.py
   - 원문 표(`*.strings.xml`): 키 순서로 다시 쓴다. 출처(origins)는 있는 그대로 둔다.
   - 번역 표(`<culture>.translation.xml`): sourceHash 가 없는 줄은 지금 원문의 해시로 채우고(`reconcileTranslation`), 원문에 없는 키는 빼고, 키 순서로 쓴다.
   - 번역 메모리(`tm/<culture>.tm.xml`): 지금 원문과 맞는 번역(검토 표시 없음 · 해시 일치)을 더하고 원문 순서로 쓴다.
-  - PO(`po/<culture>.po`): 있는 파일만 표에서 다시 만든다(`makePortableObject`).
+  - PO(`po/<culture>.po`): 있는 파일만 표에서 다시 만든다(`makePortableObject`). 표에도 번역 메모리에도 없는 번역이 PO 에 있으면 번역가가 고치고 들이지 않은 것이라
+    아무것도 쓰지 않고 멈춘다. `App --import-po` 로 먼저 들인다(버릴 편집이면 `--discard-po-edits`).
 표를 쓰는 App 의 길(수집 · PO 가져오기 · 에디터 저장)도 PO 를 함께 쓴다(`LocalizationTools::refreshProjectPo`). 손으로 표를 고친 커밋은 `lint` 가 잡는다(`list_lint_problems`).
 코드 · 에셋을 훑어 출처를 모으는 일과 메모리로 번역을 미리 채우는 일은 하지 않는다. 그 일은 빌드한 App 의 `--gather-text` 가 하고, 이 명령이 쓴 표를 그대로 이어받는다.
 쓰는 꼴은 C++ 직렬화기와 바이트까지 같다(pugixml 들여쓰기 · 이스케이프, `XMLDocument` 의 120 바이트 줄 접기). 새 파일은 만들지 않는다(GUID 를 받는 첫 수집이 만든다).
@@ -32,6 +33,8 @@ from common.script_command import Command, CommandError, ScriptContext
 from common.config_file import escape_xml, wrap_long_line
 from assets.asset_guid import LAYOUT, fnv1a64
 
+PO_LINE = re.compile(r'(msgctxt|msgid|msgstr)?\s*"(.*)"')
+PO_ESCAPE = {"n": "\n", "t": "\t", "r": "\r"}
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
 PO_HEADER = ('"MIME-Version: 1.0\\n"\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Content-Transfer-Encoding: 8bit\\n"\n'
@@ -217,8 +220,40 @@ def _write_po(project_name: str, culture: str, source_map: dict[str, SourceRow],
     return "".join(list_part)
 
 
-def make_project_files(project_path: Path) -> dict[Path, str]:
-    """프로젝트 하나에서 다시 쓴 파일 → 글. 있는 파일만 담는다."""
+def _find_po_edits(po_text: str, source_map: dict[str, SourceRow], translation_map: dict[str, TranslationRow], memory_map: dict[str, str]) -> list[str]:
+    """
+    PO 에만 있는 편집의 키들(C++ `isPoOnlyEdit`). 이 명령은 표를 손으로 고친 뒤에 돌므로 PO 의 글이 표와 달라도 번역 메모리의 것이면 고치기 전 번역이다.
+    충돌 표시처럼 모르는 줄은 건너뛴다 — PO 는 표에서 다시 만들어진다.
+    """
+    key_list = []
+    for block in re.split(r"\n[ \t]*\n", po_text.replace("\r\n", "\n")):
+        part_map = {"msgctxt": "", "msgid": "", "msgstr": ""}
+        comment_list, fuzzy, part = [], False, ""
+        for line in (line.strip() for line in block.split("\n")):
+            if line.startswith("#"):
+                fuzzy = fuzzy or (line.startswith("#,") and "fuzzy" in line)
+                comment_list += [line[1:].strip()] if line[1:2] in ("", " ") else []
+            elif matched := PO_LINE.fullmatch(line):
+                if matched[1]:
+                    part = matched[1]
+                    part_map[part] = ""
+                if part:
+                    part_map[part] += re.sub(r"\\(.)", lambda escape: PO_ESCAPE.get(escape[1], escape[1]), matched[2])
+        key, source_text, text = part_map["msgctxt"], part_map["msgid"], part_map["msgstr"]
+        if not key or not text:
+            continue
+        row, source, comment = translation_map.get(key), source_map.get(key), "\n".join(comment_list)
+        if row is None or row.text != text:
+            edited = memory_map.get(source_text) != text
+        else:
+            confirmed = not fuzzy and source is not None and source.source == source_text and not _is_current(row, source)
+            edited = confirmed or (comment != "" and comment != row.translator_comment)
+        key_list += [key] if edited else []
+    return key_list
+
+
+def make_project_files(project_path: Path, po_edits: dict[Path, list[str]] | None = None) -> dict[Path, str]:
+    """프로젝트 하나에서 다시 쓴 파일 → 글. 있는 파일만 담는다. @p po_edits 를 주면 들이지 않은 편집이 있는 PO → 그 키들을 담는다(`_find_po_edits`)."""
     root = _read_root(project_path)
     folder = project_path.parent
     project_name = root.get("name", "")
@@ -237,6 +272,9 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
         po_path = folder / "po" / f"{culture}.po"
         translation_culture, translation_map = read_translations(translation_path) if translation_path.is_file() else (culture, {})
         memory_culture, memory_map = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
+        if po_edits is not None and po_path.is_file():
+            key_list = _find_po_edits(po_path.read_bytes().decode("utf-8"), source_map, translation_map, memory_map)   # 메모리에 표를 더하기 앞이다
+            po_edits.update({po_path: key_list} if key_list else {})
         _reconcile(source_map, translation_map, memory_map)
         if translation_path.is_file():
             output_map[translation_path] = _write_translations(translation_culture, translation_map)
@@ -247,11 +285,11 @@ def make_project_files(project_path: Path) -> dict[Path, str]:
     return output_map
 
 
-def find_changed_files(project_list: list[Path]) -> dict[Path, str]:
-    """프로젝트들에서 지금 글과 다른 파일 → 새 글."""
+def find_changed_files(project_list: list[Path], po_edits: dict[Path, list[str]] | None = None) -> dict[Path, str]:
+    """프로젝트들에서 지금 글과 다른 파일 → 새 글. @p po_edits 는 `make_project_files` 의 것이다."""
     changed_map: dict[Path, str] = {}
     for project_path in project_list:
-        for path, text in make_project_files(project_path).items():
+        for path, text in make_project_files(project_path, po_edits).items():
             if path.read_bytes() != text.encode("utf-8"):
                 changed_map[path] = text
     return changed_map
@@ -297,14 +335,20 @@ class RewriteLocalizationCommand(Command):
     name = "rewrite-localization"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        """프로젝트 경로와 `--check`."""
+        """프로젝트 경로와 `--check` · `--discard-po-edits`."""
         parser.add_argument("projects", nargs="*", type=Path, help="`*.locproject.xml` 경로(없으면 Content 의 모든 프로젝트)")
         parser.add_argument("--check", action="store_true", help="쓰지 않는다. 바뀔 파일이 있으면 대고 실패한다")
+        parser.add_argument("--discard-po-edits", action="store_true", help="들이지 않은 PO 편집을 버리고 표에서 다시 쓴다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
         project_list = [path if path.is_absolute() else context.root / path for path in args.projects] or _list_projects(context.root)
-        changed_map = find_changed_files(project_list)
+        po_edits: dict[Path, list[str]] = {}
+        changed_map = find_changed_files(project_list, po_edits)
+        if po_edits and not args.check and not args.discard_po_edits:
+            line_list = [f"  - {path.relative_to(context.root).as_posix()}: {len(key_list)} 줄(첫 키 '{key_list[0]}')" for path, key_list in sorted(po_edits.items())]
+            raise CommandError("번역 표로 들이지 않은 PO 편집이 있다 — 다시 쓰면 사라지므로 아무것도 쓰지 않았다. `App --import-po=<파일>` 로 먼저 들이고, 버릴 편집이면 `--discard-po-edits` 를 준다\n"
+                               + "\n".join(line_list))
         for path in sorted(changed_map):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")
             if not args.check:

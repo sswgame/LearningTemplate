@@ -292,6 +292,8 @@ namespace sw::editor
         collectLocalizationFiles( inoutSheet, paths );
         if ( writer.validateSave( paths ) == false )
             return false;
+        if ( LocalizationTools::validatePoImported( inoutSheet._projectPath.str(), {} ) == false )
+            return false; // 번역가가 고친 PO 를 덮지 않는다. 고친 표시가 남아 들인 뒤 다시 저장한다
         // 디스크의 지금 내용 위에 고친 줄만 적용한다. 그래야 수집기가 적은 출처, 번역가 메모, 검토 표시가 유지된다.
         // 표마다 읽기 앞의 내용을 기준으로 받는다. 읽은 뒤 쓰기 전에 도구(글 모으기 · PO 가져오기)가 고친 표를 옛 내용으로 덮지 않는다.
         vector<AssetReadBaseline> baselines;

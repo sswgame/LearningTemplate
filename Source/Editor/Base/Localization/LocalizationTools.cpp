@@ -286,6 +286,24 @@ namespace sw
                 return true;
             }
 
+            /**
+             * @brief PO 항목 @p entry 가 번역 표에 없는 편집이면 true 입니다 — 글이 다르거나, 확인을 뗐거나(지금 원문의 fuzzy), 번역가 메모가 다르다.
+             * @details 표를 쓰는 길은 있는 PO 를 함께 다시 쓰므로(`refreshProjectPo`) 표보다 앞선 것은 사람이 PO 에 적은 것뿐이다. 비운 번역은 가져오기도 건너뛰므로 편집으로 보지 않는다.
+             */
+            static bool isPoOnlyEdit( const PortableObjectEntry& entry, const map<string, const SourceTextEntry*>& sourceMap, const TranslationTable& translation )
+            {
+                if ( entry._translation.empty() )
+                    return false;
+                const TranslationEntry* const pTranslation = translation.findEntry( entry._context );
+                if ( pTranslation == nullptr || pTranslation->_text != entry._translation )
+                    return true;
+                if ( entry._translatorComment.empty() == false && entry._translatorComment != pTranslation->_translatorComment )
+                    return true;
+                const auto sourceIt   = sourceMap.find( entry._context );
+                const bool bConfirmed = entry._bFuzzy == false && sourceIt != sourceMap.end() && sourceIt->second->_source == entry._source;
+                return bConfirmed && TranslationTable::needsConfirmation( translation.computeState( entry._context, sourceIt->second ) );
+            }
+
             /** @brief 명령 인자 @p projectArgument 가 고르는 프로젝트 파일들입니다. 비었으면 기본 대상, `kAllProjects` 면 모든 게임의 프로젝트, 아니면 그 경로 하나입니다. */
             static void collectTargetProjects( string_view projectArgument, vector<string>& outProjectPaths )
             {
@@ -816,6 +834,8 @@ namespace sw
             return false;
         }
         outResult._projectName = project._name;
+        if ( mode == WriteMode::Apply && validatePoImported( projectPath, {} ) == false )
+            return false;
 
         outResult._gatherTablePath = LocalizationProject::makeSiblingPath( absolute, project._stringTables.front() ); // 빈 목록은 프로젝트 읽기가 거절한다
         editor::AssetWriter writer{ editor::AssetWriteBaseline::Captured };
@@ -989,6 +1009,8 @@ namespace sw
     bool LocalizationTools::exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outResults )
     {
         outResults.clear();
+        if ( validatePoImported( projectPath, {} ) == false )
+            return false;
         LocalizationProject                 project;
         vector<SourceStringTable>           tables;
         map<string, const SourceTextEntry*> sourceMap;
@@ -1013,6 +1035,64 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#/%#%#", PortableObjectFile::kFolderName, culture, PortableObjectFile::kExtension );
         return LocalizationProject::makeSiblingPath( projectPath, fileNameBuilder.view() );
+    }
+
+    bool LocalizationTools::validatePoImported( string_view projectPath, string_view culture )
+    {
+        using Internal                = LocalizationToolsInternal;
+        DiskPath             absolute = Internal::resolveAbsolutePath( projectPath );
+        LocalizationProject  project;
+        const expected<void> projectRead = project.loadFromFile( absolute );
+        if ( projectRead.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "LocalizationTools.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", projectRead.error() );
+            return false;
+        }
+        vector<string> cultures;
+        for ( const string& projectCulture : project._cultures )
+        {
+            const bool bChosen = culture.empty() || culture == projectCulture;
+            if ( bChosen && FileUtil::exists( makePortableObjectPath( absolute, projectCulture ) ) )
+                cultures.push_back( projectCulture );
+        }
+        if ( cultures.empty() )
+            return true; // 원문 표가 아직 없는 첫 수집도 여기서 나간다
+
+        vector<SourceStringTable>           tables;
+        map<string, const SourceTextEntry*> sourceMap;
+        if ( Internal::loadProjectSources( projectPath, project, tables, sourceMap, absolute ) == false )
+            return false;
+        bool bAllImported{ true };
+        for ( const string& projectCulture : cultures )
+        {
+            const DiskPath     poPath = makePortableObjectPath( absolute, projectCulture );
+            PortableObjectFile file;
+            if ( Internal::readPortableObject( poPath, file ) == false )
+                return false; // 풀 수 없는 PO 도 덮지 않는다
+            TranslationTable     translation;
+            const expected<void> read = Internal::loadTranslation( LocalizationProject::makeTranslationPath( absolute, projectCulture ), projectCulture, translation );
+            if ( read.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "LocalizationTools.TranslationNotLoaded", "Translation table is not loaded: %#", read.error() );
+                return false;
+            }
+            uint32                     editCount{ 0 };
+            const PortableObjectEntry* pFirstEdit{ nullptr };
+            for ( const PortableObjectEntry& entry : file._entries )
+            {
+                if ( Internal::isPoOnlyEdit( entry, sourceMap, translation ) == false )
+                    continue;
+                pFirstEdit = pFirstEdit != nullptr ? pFirstEdit : &entry;
+                ++editCount;
+            }
+            if ( pFirstEdit == nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "LocalizationTools.PoNotImported",
+                             "'%#' 에 번역 표로 들이지 않은 편집이 %# 줄 있다(첫 키 '%#') - 다시 쓰면 사라지므로 아무것도 쓰지 않는다. PO 를 고쳤으면 App --import-po=<이 파일> 로 먼저 들이고, 표를 손으로 고쳤으면 py -3 -m Scripts rewrite-localization 으로 PO 를 맞춘다",
+                             poPath.str(), editCount, pFirstEdit->_context );
+            bAllImported = false;
+        }
+        return bAllImported;
     }
 
     bool LocalizationTools::refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& bOutDiffers )
@@ -1065,6 +1145,13 @@ namespace sw
             return false;
         }
         outResult._culture = culture;
+        // 프로젝트의 PO 가 아닌 파일을 들이면 끝에 프로젝트의 PO 를 덮는다. 같은 파일인지는 글로 본다 — 인자 경로는 상대 경로일 수 있다.
+        string     importedText;
+        string     projectText;
+        const bool bProjectPo = FileUtil::readOptionalTextFile( poPath, importedText ) == ReadResult::Read &&
+                                FileUtil::readOptionalTextFile( makePortableObjectPath( absolute, culture ), projectText ) == ReadResult::Read && importedText == projectText;
+        if ( bProjectPo == false && validatePoImported( projectPath, culture ) == false )
+            return false;
 
         const DiskPath      translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
         const DiskPath      memoryPath      = LocalizationToolsInternal::makeMemoryPath( absolute, culture );

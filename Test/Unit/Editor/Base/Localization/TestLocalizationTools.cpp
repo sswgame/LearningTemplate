@@ -57,7 +57,7 @@ SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
 
     LocalizationGatherResult result;
     SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, result ) ); // 원문 표를 수집 꼴로 맞춘다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, "stale" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, "msgctxt \"a\"\nmsgid \"Old\"\nmsgstr \"\"\n" ).has_value() );
     SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
     SW_EXPECT_TRUE( result._bOutOfDate );
 
@@ -67,6 +67,40 @@ SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
     SW_EXPECT_TRUE( StringUtil::contains( poText, "msgid \"Open\"" ) );
     SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::CheckOnly, result ) );
     SW_EXPECT_FALSE( result._bOutOfDate );
+    (void)FileUtil::removeFolder( folder );
+}
+
+/** @brief [LocalizationToolsTest] 결함: 번역가가 고친 PO 를 들이기 앞에 수집 · 내보내기를 돌리면 편집이 사라졌다. 이제 아무것도 쓰지 않고 멈추고, 들인 뒤에는 돈다 */
+SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
+{
+    const AbsolutePath folder      = test::makeScratchPath( "SwKeepPoEdit" );
+    const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
+    const AbsolutePath poPath      = folder.join( "po/ko.po" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Open\"/></entries></SourceStringTable>" ).has_value() );
+    vector<LocalizationExchangeResult> exported;
+    SW_REQUIRE_TRUE( LocalizationTools::exportProjectPo( projectPath.str(), exported ) );
+    string poText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
+    const string edited = StringUtil::replace( poText, "msgid \"Open\"\nmsgstr \"\"", "msgid \"Open\"\nmsgstr \"열기\"" );
+    SW_REQUIRE_TRUE( edited != poText );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, edited ).has_value() );
+
+    LocalizationGatherResult gathered;
+    {
+        SW_EXPECT_LOG( "LocalizationTools.PoNotImported" );
+        SW_EXPECT_FALSE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
+        SW_EXPECT_FALSE( LocalizationTools::exportProjectPo( projectPath.str(), exported ) );
+    }
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
+    SW_EXPECT_TRUE( poText == edited );
+
+    LocalizationExchangeResult imported;
+    SW_REQUIRE_TRUE( LocalizationTools::importPo( projectPath.str(), poPath, imported ) );
+    SW_REQUIRE_TRUE( LocalizationTools::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
+    SW_EXPECT_TRUE( StringUtil::contains( poText, "msgstr \"열기\"" ) );
     (void)FileUtil::removeFolder( folder );
 }
 

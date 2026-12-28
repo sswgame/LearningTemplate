@@ -104,6 +104,12 @@ namespace sw
         /** @brief 문화권의 PO 자리(`<프로젝트 폴더>/po/<culture>.po`)입니다. */
         static DiskPath makePortableObjectPath( const DiskPath& projectPath, string_view culture );
         /**
+         * @brief 있는 PO 에 번역 표로 들이지 않은 편집(번역 · 확인 · 메모)이 없으면 true 입니다. 있거나 읽을 수 없으면 까닭을 오류로 남기고 false 입니다.
+         * @details 있는 PO 를 다시 쓰는 길(수집 · 내보내기 · 에디터 저장 · 다른 파일 가져오기)이 표를 쓰기 앞에 부른다 — 번역가의 편집을 덮지 않고, 표만 새것인 채로 멈추지도 않는다.
+         * @param culture 비었으면 프로젝트의 모든 문화권
+         */
+        [[nodiscard]] static bool validatePoImported( string_view projectPath, string_view culture );
+        /**
          * @brief 이미 있는 PO 를 디스크의 표 · 번역 메모리에서 다시 씁니다. 표를 쓰는 길(수집 · PO 가져오기 · 에디터 저장)이 모두 불러 표와 PO 가 함께 새것이 된다.
          * @param culture 비었으면 프로젝트의 모든 문화권
          * @param mode CheckOnly 면 쓰지 않고, 다른 PO 가 있으면 @p bOutDiffers 를 켠다
