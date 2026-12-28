@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -239,6 +240,36 @@ SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
     const vector<SurfaceReactionRequest> requests = Util::resolve( resolver, table, event, 0.0, hashed_string( "Wood" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, requests.size() );
     SW_EXPECT_TRUE( requests[0]._pReaction->_sound == hashed_string( "Hit.Wood" ) );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 발밑 표면 질의(`SurfaceSample::sampleBelow`)는 배포 설정의 땅 층만 본다 — 위의 캐릭터를 지나 아래 땅을 고른다
+ * @details 변이: 모든 층을 보면 지나가는 몸이 발소리 · 탈것의 표면이 되어 맞은 점이 캐릭터 윗면이라 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
+{
+    GameObjectManager manager;
+    const auto        addStaticBox = [&manager]( const utf8* pName, const float3& position, const utf8* pProfile )
+    {
+        RigidBodyComponent* pBody = manager.createGameObject( hashed_string( pName ) )->addComponent<RigidBodyComponent>();
+        PhysicsShapeDesc3D  box;
+        box._type        = PhysicsShapeType3D::Box;
+        box._halfExtents = float3{ 0.5f, 1.0f, 0.5f };
+        pBody->setShape( box );
+        pBody->setBodyType( PhysicsBodyType::Static );
+        pBody->setLayer( hashed_string( pProfile ) );
+        pBody->setLocalPosition( position );
+    };
+    addStaticBox( "Ground", float3{ 0.0f, -1.0f, 0.0f }, "Static" ); // 윗면 y 0
+    addStaticBox( "Hero", float3{ 0.0f, 2.0f, 0.0f }, "Character" ); // y 1 ~ 3
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    SurfaceSample sample;
+    SW_REQUIRE_TRUE( SurfaceSample::sampleBelow( manager, *pTable, float3{ 0.0f, 5.0f, 0.0f }, float3{ 0.0f, -5.0f, 0.0f }, 0, false, sample ) );
+    SW_EXPECT_NEAR( 0.0f, sample._point._y, 0.01f );
 }
 
 /**

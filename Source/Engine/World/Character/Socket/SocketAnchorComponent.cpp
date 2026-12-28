@@ -35,12 +35,9 @@ namespace sw
             return false;
         const SceneComponent* const pParent = getParent();
         const float4x4              local   = pParent != nullptr ? socketWorld * pParent->getWorldMatrix().inverse() : socketWorld;
-        float3                      scale;
-        quaternion                  rotation;
-        float3                      translation;
-        (void)local.decomposeLossy( scale, rotation, translation ); // 뼈의 배율은 버린다
-        setLocalPosition( translation );
-        setLocalRotation( rotation.getEulerAngles() );
+        const RigidTransform        pose    = RigidTransform::fromMatrix( local ); // 뼈의 배율은 버린다
+        setLocalPosition( pose._position );
+        setLocalRotation( pose._rotation.getEulerAngles() );
         return true;
     }
 } // namespace sw

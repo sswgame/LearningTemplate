@@ -107,6 +107,8 @@ namespace sw
          * @param parents 본마다 부모 인덱스입니다(루트는 -1). 길이는 본 수입니다.
          */
         void computeModelSpace( const vector<int32>& parents, vector<float4x4>& outModels ) const;
+        /** @brief @p value 에서 스케일 @p scale 을 걷어 냅니다(성분별 나눗셈). 0 에 가까운 성분은 걷을 수 없어 값을 그대로 둡니다. */
+        static float3 removeScale( const float3& value, const float3& scale );
         /**
          * @brief 본 @p boneIndex 의 자식이 놓이는 틀입니다 — 그 본의 모델 변환에서 마디 비율을 뺀다(마디 비율은 자식의 자리만 옮기고 물려주지 않는다).
          * @details 모델 공간의 방향 · 변환을 자식의 로컬로 옮길 때는 `models[parent]` 가 아니라 이것의 역을 쓴다.

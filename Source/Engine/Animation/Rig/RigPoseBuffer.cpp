@@ -8,21 +8,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct RigPoseBufferInternal
-        {
-            /** @brief 부모 스케일을 걷어 냅니다(성분별 나눗셈). 0 에 가까운 스케일 성분은 걷어 낼 수 없어 그 값을 그대로 둡니다 — `Pose` 의 스케일 비율(0 이면 1)과 뜻이 다르다. */
-            static float3 removeParentScale( const float3& lhs, const float3& rhs )
-            {
-                const float32 x = MathUtil::abs( rhs._x ) > MathUtil::kEpsilon ? lhs._x / rhs._x : lhs._x;
-                const float32 y = MathUtil::abs( rhs._y ) > MathUtil::kEpsilon ? lhs._y / rhs._y : lhs._y;
-                const float32 z = MathUtil::abs( rhs._z ) > MathUtil::kEpsilon ? lhs._z / rhs._z : lhs._z;
-                return float3{ x, y, z };
-            }
-        };
-    } // namespace
-
     RigPoseBuffer::RigPoseBuffer()
         : _parents{}
         , _localTranslations{}
@@ -198,7 +183,7 @@ namespace sw
         const float3     parentPosition = getModelPosition( parent );
         const quaternion parentRotation = getModelRotation( parent );
         const float3     unrotated      = float3::transform( position - parentPosition, parentRotation.inverse() );
-        _localTranslations[boneIndex]   = RigPoseBufferInternal::removeParentScale( unrotated, computeSegmentScaled( parent ) );
+        _localTranslations[boneIndex]   = Pose::removeScale( unrotated, computeSegmentScaled( parent ) );
         markDirty( boneIndex );
     }
 

@@ -43,6 +43,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -296,7 +297,7 @@ namespace sw
                     const SharedAssetRef<SurfaceTypeCatalog> pTable   = pManager != nullptr ? SurfaceTypeCatalog::findDefault() : SharedAssetRef<SurfaceTypeCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
                     CharacterHitResult                       hit;
                     SurfaceSample                            sample;
-                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, PhysicsQueryFilter::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
+                    const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, PhysicsSubsystem::getGroundQueryLayerMask(), hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
                     if ( bSampled == false )
                     {
                         record( context, hashed_string{}, foot, 0, AnimationNotifyPhase::Instant );

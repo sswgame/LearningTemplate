@@ -103,9 +103,8 @@ namespace sw
             {
                 const float4x4 vehicleWorld = vehicleRoot.getWorldMatrix();
                 const float3   preferred    = float3::transform( seat.getExitOffset(), vehicleWorld );
-                float3         result       = preferred;
                 if ( isSpotFree( rider, preferred ) )
-                    return result;
+                    return preferred;
                 const float3  offset   = seat.getExitOffset();
                 const float32 distance = offset.getHorizontal().getLength();
                 const float32 baseYaw  = OrientationUtil::computeYaw( offset );
@@ -115,12 +114,9 @@ namespace sw
                     const float3  probe = OrientationUtil::computeForward( yaw ) * distance + float3{ 0.0f, offset._y, 0.0f };
                     const float3  spot  = float3::transform( probe, vehicleWorld );
                     if ( isSpotFree( rider, spot ) )
-                    {
-                        result = spot;
-                        return result;
-                    }
+                        return spot;
                 }
-                return result;
+                return preferred;
             }
         };
     } // namespace
@@ -361,11 +357,8 @@ namespace sw
         float4x4                    socketWorld;
         if ( pRoot == nullptr || SocketSetComponent::tryGetSocketWorldTransform( getOwner(), _socketName, socketWorld ) == false )
             return false;
-        float3     scale;
-        quaternion rotation;
-        float3     translation;
-        (void)( socketWorld * pRoot->getWorldMatrix().inverse() ).decomposeLossy( scale, rotation, translation ); // 뼈의 배율(임포트한 스켈레톤의 루트 100 배)을 탑승자에게 물려주지 않는다
-        outSeatInVehicle = float4x4::makeFromQuaternion( rotation ) * float4x4::makeTranslation( translation );
+        const RigidTransform seatPose = RigidTransform::fromMatrix( socketWorld * pRoot->getWorldMatrix().inverse() ); // 뼈의 배율(임포트한 스켈레톤의 루트 100 배)을 탑승자에게 물려주지 않는다
+        outSeatInVehicle              = float4x4::makeFromQuaternion( seatPose._rotation ) * float4x4::makeTranslation( seatPose._position );
         return true;
     }
 

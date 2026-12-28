@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -77,9 +78,10 @@ namespace sw
     {
         const float3       direction = to - from;
         const float32      distance  = direction.getLength();
+        const uint32       layerMask = PhysicsSubsystem::getGroundQueryLayerMask(); // 발 밑 표면은 걸을 수 있는 세계다
         CharacterHitResult hit;
-        const bool         bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, PhysicsQueryFilter::kAllLayers, ignoreObjectID, hit )
-                                        : CharacterHitResult::raycast3D( manager, from, direction, distance, PhysicsQueryFilter::kAllLayers, ignoreObjectID, hit );
+        const bool         bHit = bIs2D ? CharacterHitResult::raycast2D( manager, from, direction, distance, layerMask, ignoreObjectID, hit )
+                                        : CharacterHitResult::raycast3D( manager, from, direction, distance, layerMask, ignoreObjectID, hit );
         return bHit && resolveHit( manager, table, hit, outSample );
     }
 

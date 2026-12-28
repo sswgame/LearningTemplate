@@ -309,11 +309,19 @@ namespace sw
                                         _translations[static_cast<uint32>( mid )], _translations[endBone] );
     }
 
+    float3 Pose::removeScale( const float3& value, const float3& scale )
+    {
+        const float32 x = MathUtil::abs( scale._x ) > MathUtil::kEpsilon ? value._x / scale._x : value._x;
+        const float32 y = MathUtil::abs( scale._y ) > MathUtil::kEpsilon ? value._y / scale._y : value._y;
+        const float32 z = MathUtil::abs( scale._z ) > MathUtil::kEpsilon ? value._z / scale._z : value._z;
+        return float3{ x, y, z };
+    }
+
     float4x4 Pose::computeChildFrame( uint32 boneIndex, const vector<float4x4>& models ) const
     {
         if ( _segmentScales.empty() )
             return models[boneIndex];
-        return float4x4::makeScale( PoseInternal::computeScaleRatio( float3{ 1.0f, 1.0f, 1.0f }, _segmentScales[boneIndex] ) ) * models[boneIndex];
+        return float4x4::makeScale( removeScale( float3{ 1.0f, 1.0f, 1.0f }, _segmentScales[boneIndex] ) ) * models[boneIndex];
     }
 
     BoneTransform Pose::computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const
@@ -324,9 +332,9 @@ namespace sw
             return BoneTransform::makeFromMatrix( local );
         const float3   one{ 1.0f, 1.0f, 1.0f };
         const float3   parentScale = parentIndex < 0 ? one : _segmentScales[static_cast<uint32>( parentIndex )];
-        const float4x4 stripped    = float4x4::makeScale( PoseInternal::computeScaleRatio( one, _segmentScales[boneIndex] ) ) * local;
+        const float4x4 stripped    = float4x4::makeScale( removeScale( one, _segmentScales[boneIndex] ) ) * local;
         BoneTransform  transform   = BoneTransform::makeFromMatrix( stripped );
-        transform._translation     = PoseInternal::computeScaleRatio( transform._translation, parentScale );
+        transform._translation     = removeScale( transform._translation, parentScale );
         return transform;
     }
 

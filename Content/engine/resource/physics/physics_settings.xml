@@ -90,7 +90,7 @@
 			</_responses>
 		</CollisionProfileDef>
 	</_profiles>
-	<!-- 발 · 손 IK 의 땅 광선이 맞는 프로필 — 걸을 수 있는 세계만(캐릭터 · 래그돌 · 파편 · 투사체 위에 발이 올라타지 않는다) -->
+	<!-- 땅 광선(발 · 손 IK, 등반, 발밑 표면, 탈것 높이)이 맞는 프로필 — 걸을 수 있는 세계만(캐릭터 · 래그돌 · 파편 · 투사체 위에 발 · 바퀴가 올라타지 않는다) -->
 	<_groundQueryLayers>
 		<item>Default</item>
 		<item>Static</item>
