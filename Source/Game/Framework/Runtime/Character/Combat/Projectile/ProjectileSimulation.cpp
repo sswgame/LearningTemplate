@@ -551,7 +551,6 @@ namespace sw
 
     void ProjectileSimulation::serializeState( StateIO& io )
     {
-        using Internal = ProjectileSimulationInternal;
         // 쓰는 쪽이 끝냈지만 아직 빼지 않은 탄(`removeDead` 전)은 싣지 않는다 — 읽기는 살아 있는 탄만 받는다.
         uint32 projectileCount = 0;
         for ( const ProjectileState& projectile : _projectiles )
