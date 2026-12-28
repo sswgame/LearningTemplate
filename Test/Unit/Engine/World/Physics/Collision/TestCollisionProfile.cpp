@@ -261,8 +261,8 @@ SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
     SW_EXPECT_TRUE( layers.getResponse( 0, trigger ) == CollisionResponse::Overlap );
     SW_EXPECT_TRUE( layers.getResponse( projectile, trigger ) == CollisionResponse::Overlap );
     SW_EXPECT_TRUE( layers.getResponse( projectile, character ) == CollisionResponse::Block );
-    // 카메라 · 하늘 가림(지붕 · 그늘)은 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
-    for ( const utf8* pChannel : { "Camera", "Sky" } )
+    // 카메라 · 하늘 가림(지붕 · 그늘) · 소리 가림은 세상(Default · Static)만 본다 — 캐릭터 · 래그돌 · 파편은 무시
+    for ( const utf8* pChannel : { "Camera", "Sky", "Sound" } )
     {
         const optional<PhysicsLayerMask> mask = settings.makeTraceLayerMask( hashed_string( pChannel ) );
         SW_REQUIRE_TRUE( mask.has_value() );
