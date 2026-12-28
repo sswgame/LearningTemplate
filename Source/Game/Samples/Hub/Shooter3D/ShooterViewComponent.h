@@ -109,11 +109,11 @@ namespace sw
         optional<float32> findStrideScale() const { return _strideAppliedCount != 0 ? optional<float32>( _lastStrideScale ) : nullopt; }
 
         /**
-         * @brief 시점 총을 잡는 팔의 체형 길이 비입니다(1 = 기본 체형) — 몸 리그에서 슬롯 `_firstPersonHandsSlot` 의 2 본 IK 노드가 낸 `length_ratio` 가운데 가장 작은 값이다.
-         * @details 리그가 아직 묶이지 않았거나 그 출력을 내는 노드가 없으면 값이 없다. 노드는 평가한 프레임에만 다시 재므로 3인칭 동안은 마지막 1인칭의 값이다
-         *          (시점만 오가면 체형이 그대로라 총이 튀지 않는다).
+         * @brief 몸의 팔에 체형이 준 길이 비입니다(1 = 기본 체형) — 두 손(`_leftHandBone` · `_rightHandBone`)의 위팔 · 아래팔을 지금 포즈에서 잰 값(`Pose::findLimbLengthRatio`) 가운데 작은 쪽이다.
+         * @details 시점과 무관하게 재므로 3인칭에서 체형을 바꾸고 돌아와도 새 값이다. 외형을 아직 조립하지 않았거나 체형이 포즈에 실리기 전, 손 뼈가 없으면 값이 없다.
          */
-        optional<float32> findViewArmLengthRatio() const;
+        FUNCTION( Watch = "Shooter.ArmLengthRatio", Tooltip = "Arm length ratio the body shape gives the first shooter body (1 = default); absent until the appearance is assembled and posed" )
+        optional<float32> findArmLengthRatio() const;
 
         /** @brief 몸이 무기를 드는 외형 슬롯(`_weaponSlot`)에 아이템 @p itemID 를 끼웁니다. 외형이 없는 몸이면 아무것도 하지 않습니다. */
         void setWeaponItem( const hashed_string& itemID );
@@ -155,6 +155,10 @@ namespace sw
         hashed_string _leftFootBone{};
         PROPERTY( Required, Category = "Avatar", DisplayName = "Right Foot Bone", Tooltip = "Bone used to measure the foot speed of locomotion clips" )
         hashed_string _rightFootBone{};
+        PROPERTY( Required, Category = "Avatar", DisplayName = "Left Hand Bone", Tooltip = "End bone of the left arm; its body shape length ratio pulls the view weapon in first person" )
+        hashed_string _leftHandBone{};
+        PROPERTY( Required, Category = "Avatar", DisplayName = "Right Hand Bone", Tooltip = "End bone of the right arm; its body shape length ratio pulls the view weapon in first person" )
+        hashed_string _rightHandBone{};
         PROPERTY( Category = "Avatar", DisplayName = "Min Play Rate", Tooltip = "Slowest play rate speed matching may choose", Min = 0.0 )
         float32 _minPlayRate{ 0.6f };
         PROPERTY( Category = "Avatar", DisplayName = "Max Play Rate", Tooltip = "Fastest play rate speed matching may choose", Min = 0.0 )

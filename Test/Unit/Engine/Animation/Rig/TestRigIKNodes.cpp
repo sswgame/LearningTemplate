@@ -327,37 +327,6 @@ SW_TEST_CASE_F( RigIKTest, TwoBonePublishesReachErrorAfterThePrepare )
     SW_EXPECT_FALSE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "pelvis_offset" ), value ) );
 }
 
-// 2 본 IK 의 출력 `length_ratio`: 체형이 마디 비율로 사슬에 준 길이 비다(1인칭 시점 총을 그만큼 당긴다). 평가 전에는 1 이고,
-// 클립이 실은 뼈 길이 차이는 체형이 아니라 1 이다(음성 대조 — 발 디딤 `FootPlacementIgnoresClipBoneLengths` 와 같은 재기).
-SW_TEST_CASE_F( RigIKTest, TwoBonePublishesTheShapeLengthRatio )
-{
-    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" />)" ) );
-    float32 value = 0.0f;
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_EQUAL( 1.0f, value );
-
-    for ( uint32 frame = 0; frame < 2; ++frame ) // 애니메이션이 프레임마다 새 포즈를 내고, 출력은 다음 준비가 옮긴다
-    {
-        _pose.setToReference( _skeleton );
-        stretchSegments( kHipL, kKneeL, 0.94f ); // 두 마디가 모두 0.94 배다
-        setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
-        run();
-    }
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_NEAR( value, 0.94f, 1.0e-3f );
-
-    for ( uint32 frame = 0; frame < 2; ++frame )
-    {
-        _pose.setToReference( _skeleton );
-        setBone( kKneeL, float3{ 0.0f, -0.54f, 0.024f } );
-        setBone( kFootL, float3{ 0.0f, -0.54f, -0.024f } );
-        setBone( kGoal, float3{ -0.2f, 0.3f, 0.3f } );
-        run();
-    }
-    SW_REQUIRE_TRUE( _instance.tryGetNodeOutputValue( hashed_string( "Leg" ), hashed_string( "length_ratio" ), value ) );
-    SW_EXPECT_NEAR( value, 1.0f, 1.0e-4f );
-}
-
 // 극점 대상이 무릎이 굽는 쪽을 정한다.
 SW_TEST_CASE_F( RigIKTest, PoleChoosesTheKneeSide )
 {

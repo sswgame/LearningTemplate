@@ -194,6 +194,10 @@ SW_TEST_CASE( PoseTest, SegmentScaleStretchesOnlyItsOwnSegment )
     const float3 handScale = BoneTransform::makeFromMatrix( models[2] )._scale;
     SW_EXPECT_NEAR( 1.0f, handScale._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, handScale._y, 1.0e-5f );
+    // 끝 본에서 잰 두 마디의 길이 비(굽은 채) — 조부모가 없으면 값이 없다.
+    const optional<float32> limbRatio = pose.findLimbLengthRatio( parents, models, 2 );
+    SW_EXPECT_NEAR( 0.9f, limbRatio.value_or( 0.0f ), 1.0e-4f );
+    SW_EXPECT_FALSE( pose.findLimbLengthRatio( parents, models, 1 ).has_value() );
 
     for ( uint32 boneIndex = 0; boneIndex < 3; ++boneIndex )
     {

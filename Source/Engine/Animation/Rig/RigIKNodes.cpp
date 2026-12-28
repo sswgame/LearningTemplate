@@ -554,13 +554,10 @@ namespace sw
             }
 
         protected:
-            /// 핀을 더하는 노드(2 본 IK)의 표도 이 줄을 첫 핀으로 쓴다 — 이름을 두 번 적지 않는다.
-            static constexpr RigOutputPin kReachErrorPin{ "reach_error" };
-
             span<const RigOutputPin> getOutputPins() const override
             {
                 static constexpr RigOutputPin kPins[] = {
-                    kReachErrorPin,
+                    { "reach_error" },
                 };
                 return kPins;
             }
@@ -973,19 +970,11 @@ namespace sw
          * @details 왼손을 무기 손잡이 소켓에 붙이려면 `target` 을 무기 유닛의 `Grip` 소켓(space = 오른손)으로 두고 `match_rotation` 을 켠다. 그러면 손이 손잡이 방향으로 돈다.
          *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetType::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
          *          목표가 애니메이션 손 자리에서 접촉점으로 옮겨 가므로 손이 튀지 않는다.
-         *          출력 `length_ratio` 는 체형이 이 사슬에 준 길이 비(1 = 체형 전, `computeShapeLengthRatio`)다 — 대상을 놓는 쪽이 닿는 거리를 그만큼 줄인다(1인칭 시점 총).
-         *          평가한 프레임에만 다시 재므로 꺼진 노드는 마지막 값을 낸다.
          */
         class RigTwoBoneIKNode final : public RigReachIKNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwoBoneIKNode>( *this ); }
-
-            void prepare( const RigPrepareContext& context ) override
-            {
-                RigReachIKNode::prepare( context );
-                _outputLengthRatio = _lengthRatio; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
-            }
 
             [[nodiscard]] bool parse( const XMLNode& element, ValidationContext& issues ) override
             {
@@ -1010,7 +999,6 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
-                _lengthRatio        = RigIKNodesInternal::computeShapeLengthRatio( pose, _limb._root, _limb._mid, _limb._end ); // 대상이 아직 없어도 잰다
                 RigidTransform target{};
                 if ( context._pInstance->tryResolveTarget( _target, pose, target ) == false )
                     return;
@@ -1035,30 +1023,11 @@ namespace sw
             void collectWrittenBones( vector<uint32>& inoutBones ) const override { _limb.appendBones( inoutBones ); }
 
         private:
-            span<const RigOutputPin> getOutputPins() const override
-            {
-                static constexpr RigOutputPin kPins[] = {
-                    kReachErrorPin,
-                    { "length_ratio" },
-                };
-                return kPins;
-            }
-            bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
-            {
-                if ( ref._pin == 0 )
-                    return RigReachIKNode::readOutput( ref, outValue );
-                outValue = _outputLengthRatio;
-                return true;
-            }
-
-        private:
             RigTwoBoneIKParams            _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             RigLimbSolveParams            _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 `_limb._solve` 로 옮긴다)
             RigIKNodesInternal::LimbBones _limb{};
             uint32                        _target{ 0 };
             uint32                        _pole{ MathUtil::kMaxUInt32 };
-            float32                       _lengthRatio{ 1.0f };       ///< 지난 평가에서 잰 체형 길이 비(워커가 쓴다)
-            float32                       _outputLengthRatio{ 1.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
         };
 
         /**

@@ -2,7 +2,6 @@
 
 #include "Engine/Animation/Skeletal/LocomotionSpeedUtil.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -67,21 +66,16 @@ namespace sw
     float32 LocomotionSpeedUtil::computeLegLengthRatio( const Skeleton& skeleton, const Pose& localPose, const vector<float4x4>& models, const hashed_string& leftFoot,
                                                         const hashed_string& rightFoot )
     {
-        const vector<int32>& parents  = skeleton.getParentIndices();
-        float32              ratioSum = 0.0f;
-        uint32               legCount = 0;
-        const hashed_string  feet[]   = { leftFoot, rightFoot };
+        float32             ratioSum = 0.0f;
+        uint32              legCount = 0;
+        const hashed_string feet[]   = { leftFoot, rightFoot };
         for ( const hashed_string& footName : feet )
         {
-            const optional<uint32> foot = skeleton.findBoneIndex( footName );
-            const int32            knee = foot.has_value() ? parents[*foot] : static_cast<int32>( constant::invalid_index::kInt32 );
-            const int32            hip  = knee != constant::invalid_index::kInt32 ? parents[static_cast<uint32>( knee )] : static_cast<int32>( constant::invalid_index::kInt32 );
-            if ( hip == constant::invalid_index::kInt32 ) // 루트 가까이의 발(조상 둘이 없다)
+            const optional<uint32>  foot  = skeleton.findBoneIndex( footName );
+            const optional<float32> ratio = foot.has_value() ? localPose.findLimbLengthRatio( skeleton.getParentIndices(), models, *foot ) : nullopt;
+            if ( ratio.has_value() == false )
                 continue;
-            if ( *foot >= models.size() || *foot >= localPose.getBoneCount() ) // 아직 포즈가 없는 유닛
-                continue;
-            ratioSum += Pose::computeShapeLengthRatio( models[static_cast<uint32>( hip )].getTranslation(), models[static_cast<uint32>( knee )].getTranslation(), models[*foot].getTranslation(),
-                                                       localPose.getTranslations()[static_cast<uint32>( knee )], localPose.getTranslations()[*foot] );
+            ratioSum += *ratio;
             ++legCount;
         }
         return legCount > 0 ? ratioSum / static_cast<float32>( legCount ) : 1.0f;

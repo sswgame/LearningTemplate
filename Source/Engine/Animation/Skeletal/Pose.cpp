@@ -294,6 +294,21 @@ namespace sw
         return MathUtil::round( rawRatio / kRatioStep ) * kRatioStep;
     }
 
+    optional<float32> Pose::findLimbLengthRatio( const vector<int32>& parents, const vector<float4x4>& models, uint32 endBone ) const
+    {
+        const bool bOutsideTables = endBone >= models.size() || endBone >= parents.size();
+        if ( bOutsideTables || endBone >= getBoneCount() )
+            return nullopt;
+        const int32 mid = parents[endBone];
+        if ( mid < 0 )
+            return nullopt;
+        const int32 root = parents[static_cast<uint32>( mid )];
+        if ( root < 0 )
+            return nullopt;
+        return computeShapeLengthRatio( models[static_cast<uint32>( root )].getTranslation(), models[static_cast<uint32>( mid )].getTranslation(), models[endBone].getTranslation(),
+                                        _translations[static_cast<uint32>( mid )], _translations[endBone] );
+    }
+
     BoneTransform Pose::computeLocalTransform( uint32 boneIndex, const vector<int32>& parents, const vector<float4x4>& models ) const
     {
         const int32    parentIndex = parents[boneIndex];

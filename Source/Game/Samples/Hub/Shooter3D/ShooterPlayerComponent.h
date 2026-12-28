@@ -628,9 +628,8 @@ namespace sw
         float32 _bodyEyeHeight{ 0.0f }; ///< 몸 소켓 Eyes 의 높이(0은 아직 모른다는 뜻).
         PROPERTY( RuntimeState )
         float32 _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
-        // 그림에만 닿는 값이라 싣지 않는다 — 되살린 뒤 몸 리그가 한 번 풀리면 다시 받는다.
-        PROPERTY( Transient )
-        float32 _bodyArmRatio{ 1.0f }; ///< 체형의 팔 길이 비(`ShooterViewComponent::findViewArmLengthRatio`) — 짧으면 시점 총을 그만큼 당긴다
+        PROPERTY( RuntimeState )
+        float32 _bodyArmRatio{ 1.0f }; ///< 체형의 팔 길이 비(`ShooterViewComponent::findArmLengthRatio`) — 짧으면 시점 총을 그만큼 당긴다(눈높이처럼 되살린 첫 틱부터)
         PROPERTY( Transient )
         float3 _bodyMuzzle; ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
         PROPERTY( RuntimeState )

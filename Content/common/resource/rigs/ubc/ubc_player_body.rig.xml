@@ -8,7 +8,7 @@
      서 있는 몸의 왼어깨에서 팔 길이(0.55 m)보다 0.17 m 멀다 — ViewTorso 가 상체를 숙이고(20 도) 돌려(30 도) 왼어깨를 총 쪽으로 낸다(언리얼 True First Person 의
      1인칭 몸 보정 자리). 머리를 숨겨 1인칭에서는 돌린 상체가 거의 보이지 않는다. 시점 총의 앞 거리만 당기면 총이 화면 아래로 빠져 그 길은 버렸다.
      값은 bodyviews 의 Shooter.HandReachError(≤ 0.03 m)와 아래 보기 사진으로 맞췄다 — 기본 팔이 거의 다 펴져 닿는 자리다. 체형이 팔을 줄이면(Arm.Length) 플레이어가
-     RightHandView · LeftHandView 의 출력 length_ratio 를 읽어 시점 총의 오프셋 전체에 곱한다(눈 쪽으로 당겨 화면 자리는 그대로다 — FirstPersonCameraComponent::setViewModelReach).
+     몸의 팔 길이 비(ShooterViewComponent::findArmLengthRatio)를 시점 총의 오프셋 전체에 곱한다(눈 쪽으로 당겨 화면 자리는 그대로다 — FirstPersonCameraComponent::setViewModelReach).
      사격 반동(슬롯 GunKick — 가중치가 반동 정도 0 ~ 1)은 총을 쥔 오른손에 건다: RightHandKick 이 견착 · 조준 클립이 둔 오른손을 총열 뒤로 민다(대상 GunKick 은 오른손 자신 기준이고,
      손의 Gun 소켓이 피치 80 도라 총의 뒤(+Z) · 위(+Y)가 손 공간에서 (0,-0.985,0.174) · (0,0.174,0.985)다 — 가장 큰 반동이 뒤 4 cm · 위 0.8 cm). 총은 그 손의 소켓에 붙어 따라가고,
      뒤에 오는 LeftHandGrip 이 왼손을 밀린 총의 SupportHand 에 다시 붙인다 — 그래서 RightHandKick 은 RightHandHold 뒤 · LeftHandGrip 앞이어야 한다. 1인칭은 시점 총이 밀리고

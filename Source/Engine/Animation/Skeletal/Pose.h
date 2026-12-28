@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -114,7 +115,7 @@ namespace sw
          */
         static void computeSkinPalette( const vector<float4x4>& inverseBinds, const vector<float4x4>& models, vector<float4x4>& outPalettes );
         /**
-         * @brief 체형(마디 비율 · 균등 스케일)이 두 마디 사슬(뿌리 → 가운데 → 끝, 부모 · 자식으로 바로 이어진 사슬)에 준 길이 비입니다(1 = 체형 전). 다리 비 · IK 의 `length_ratio` 가 같이 쓴다.
+         * @brief 체형(마디 비율 · 균등 스케일)이 두 마디 사슬(뿌리 → 가운데 → 끝, 부모 · 자식으로 바로 이어진 사슬)에 준 길이 비입니다(1 = 체형 전). 다리 비 · 팔 비 · 발 디딤이 같이 쓴다.
          * @param midTranslation,endTranslation 가운데 · 끝 본의 지금 로컬 이동입니다(체형 비율을 걸기 전의 클립 뼈 길이).
          * @details 분모를 바인드 포즈 길이로 두면 클립이 실은 뼈 길이 차이까지 체형으로 오인한다(UBC 플레이어의 다리 5 cm — 기본 몸에서도 골반을 옮겨 1인칭 손이 시점 총에 닿지 못했다).
          *          비는 체형이 정한 값이라 자세가 바뀌어도 같아야 한다. 뼈 길이의 실수 잡음(1e-7)이 섞이면 이 값으로 두는 1인칭 눈높이 · 시점 총이 틱마다 흔들려
@@ -122,6 +123,11 @@ namespace sw
          *          shortcut: 눈금 경계에 걸린 비는 자세에 따라 한 눈금 오갈 수 있다 — 체형 데이터가 비를 직접 싣게 되면 그 값을 쓴다.
          */
         static float32 computeShapeLengthRatio( const float3& rootPosition, const float3& midPosition, const float3& endPosition, const float3& midTranslation, const float3& endTranslation );
+        /**
+         * @brief 끝 본(발 · 손) → 부모(무릎 · 팔꿈치) → 조부모(엉덩 · 어깨 관절)의 두 마디에 이 포즈의 체형이 준 길이 비(`computeShapeLengthRatio`)입니다. 조부모가 없거나 범위 밖이면 없습니다.
+         * @param models 이 포즈의 모델 공간 변환(`computeModelSpace`)입니다.
+         */
+        optional<float32> findLimbLengthRatio( const vector<int32>& parents, const vector<float4x4>& models, uint32 endBone ) const;
 
     private:
         vector<float3>     _translations;

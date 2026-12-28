@@ -1924,7 +1924,7 @@ namespace sw
             _bodyLegLift = *legLift;
         float4x4                          muzzle;
         const ShooterViewComponent* const pAvatar  = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
-        const optional<float32>           armRatio = pAvatar != nullptr ? pAvatar->findViewArmLengthRatio() : nullopt;
+        const optional<float32>           armRatio = pAvatar != nullptr ? pAvatar->findArmLengthRatio() : nullopt;
         if ( armRatio.has_value() )
             _bodyArmRatio = *armRatio;
         const bool bMuzzleFound = pAppearance != nullptr && pAvatar != nullptr &&
