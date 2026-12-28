@@ -5,11 +5,15 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -20,6 +24,24 @@
 
 namespace sw
 {
+    /**
+     * @brief 팩의 gamesettings 를 읽은 그대로(개발 덮어쓰기 전)를 쥐어 두는 캐시 종류입니다. 게임 인스턴스가 다시 설 때 파일을 다시 읽지 않고 베낍니다(`GamePack::load`).
+     * @details 읽은 파일이 바뀌면 `SharedAssetCache::acquireRetained` 가 새로 읽는다. 에디터 · 종류 검사는 `GameSettings::loadFromAsset` 으로 늘 새로 읽는다.
+     */
+    struct SW_GAME_API GameSettingsRead
+    {
+        /** @brief 이 에셋 종류입니다(파일 규칙 없이 공유 캐시로만 찾는다). */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "GameSettingsRead", {} );
+
+        GameSettings _settings{};
+
+        /** @brief @p assetID 의 gamesettings 를 읽습니다. 읽지 못하면 false 이고 캐시는 값을 두지 않는다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return _settings.loadFromAsset( assetID ); }
+    };
+
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, GameSettingsRead );
+    SW_MODULE_SHARED_ASSET_CACHE( GameSettingsRead, GameSettingsRead, SW_GAME_API, GameSettingsRead::kAssetType.withLoader( AssetTypeLoader::of<GameSettingsRead>( MemoryTag::Game ) ) );
+
     bool GameSettings::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetRelativePath = assetID.view();
@@ -113,6 +135,10 @@ namespace sw
             SW_LOG_ERROR_ID( "GamePack.GameSettingsNotDeclared", "Game pack '%#' has no game settings: %#", _packRoot.c_str(), found.error() );
             return false;
         }
-        return _data.loadFromAsset( AssetID{ path } );
+        const shared_ptr<const GameSettingsRead> pRead = SharedAssetCache<GameSettingsRead>::acquireRetained( path ).snapshot();
+        if ( pRead == nullptr )
+            return false;         // 읽기가 까닭을 남겼다
+        _data = pRead->_settings; // 베낀다 — 부른 쪽이 덮어써도(`IGameSettingsOverride`) 쥐어 둔 것은 파일 그대로다
+        return true;
     }
 } // namespace sw
