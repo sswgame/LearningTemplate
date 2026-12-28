@@ -3,7 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/Frame/FrameJob.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"

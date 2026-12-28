@@ -4,7 +4,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/Base/Frame/FrameJob.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Framework/TestCaseRegistration.h"
 

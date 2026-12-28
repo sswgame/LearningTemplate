@@ -1,0 +1,157 @@
+#include "pch.h"
+
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
+
+#include "Core/Base/ScopedRollback.h"
+#include "Core/Container/vector.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
+
+namespace sw
+{
+    namespace
+    {
+        /**
+         * @brief 본문을 부르는 동안 이 스레드의 틱 상태를 프레임 일의 것으로 바꿉니다. 워커 · 그 자리 실행이 같고, 본문이 부른 병렬 for 도 물려받습니다.
+         * @details 상태를 통째로 바꾼다. 기다리며 돕는 스레드가 제 틱의 상태를 든 채 이 본문을 돌 수 있어, 표지만 얹으면 남의 틱이 한 일로 적힌다.
+         */
+        struct ScopedFrameJobBody
+        {
+            ScopedRollback<TickThreadState> _state;
+            ScopedParallelForHook           _parallelForHook;
+
+            /** @param blockStart 나눠 도는 본문이면 블록의 시작 번호, 하나로 도는 본문이면 `kNoParallelBlock` */
+            explicit ScopedFrameJobBody( uint32 blockStart )
+                : _state{ StructuralChangeBuffer::getThreadState(), makeState( blockStart ) }
+                , _parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState }
+            {
+            }
+
+            static TickThreadState makeState( uint32 blockStart )
+            {
+                TickThreadState state{};
+                state._parallelTickGroup  = TickThreadState::kFrameJob;
+                state._parallelBlockStart = blockStart;
+                state._parallelForDepth   = blockStart != TickThreadState::kNoParallelBlock ? 1 : 0; // 블록 칸을 이미 썼다
+                return state;
+            }
+        };
+
+        /** @brief 넘긴 본문 하나의 사본입니다. 태스크가 이 객체를 가리키므로 기다릴 때까지 자리가 바뀌지 않는다. */
+        struct LaunchedBody
+        {
+            Delegate<void()>                 _body{};
+            Delegate<void( uint32, uint32 )> _blockBody{};
+
+            void run() const
+            {
+                const ScopedFrameJobBody scope{ TickThreadState::kNoParallelBlock };
+                _body();
+            }
+            void runBlock( uint32 start, uint32 end ) const
+            {
+                const ScopedFrameJobBody scope{ start };
+                _blockBody( start, end );
+            }
+        };
+    } // namespace
+
+    struct FrameJob::State
+    {
+        TaskGroupHandle                  _stage{};
+        vector<unique_ptr<LaunchedBody>> _bodies{};       ///< 본문 칸. 프레임마다 다시 쓴다(칸은 놓지 않는다)
+        uint32                           _bodyCount{ 0 }; ///< 앞에서부터 쓰는 중인 칸 수
+
+        /** @brief 다음 칸에 본문을 담습니다. 기다리면 모두 비운다(`clearBodies`). */
+        const LaunchedBody& addBody( const LaunchedBody& body )
+        {
+            if ( _bodyCount == _bodies.size() )
+                _bodies.push_back( make_unique<LaunchedBody>() );
+            LaunchedBody& slot = *_bodies[_bodyCount++];
+            slot               = body;
+            return slot;
+        }
+
+        void clearBodies()
+        {
+            for ( uint32 index = 0; index < _bodyCount; ++index )
+            {
+                *_bodies[index] = LaunchedBody{};
+            }
+            _bodyCount = 0;
+        }
+    };
+
+    FrameJob::FrameJob( const utf8* pName )
+        : _state{ make_unique<State>() }
+        , _pName{ pName }
+        , _bPending{ SW_FALSE }
+        , _bOnWorkers{ SW_FALSE }
+    {
+    }
+
+    FrameJob::~FrameJob()
+    {
+        wait();
+    }
+
+    void FrameJob::launch( const Delegate<void()>& body )
+    {
+        _bPending = SW_TRUE;
+        const LaunchedBody launched{ body, {} };
+        if ( engine::isEveryEngineSubsystemBound() )
+        {
+            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskHandle     task        = taskManager.emplaceTask( _pName, SW_DELEGATE_METHOD( TaskDelegate, &LaunchedBody::run, &_state->addBody( launched ) ) );
+            if ( task.isValid() )
+            {
+                taskManager.addToTaskGroup( _state->_stage, task, _pName );
+                _bOnWorkers = SW_TRUE;
+                task.submit();
+                return;
+            }
+        }
+        launched.run();
+    }
+
+    void FrameJob::launchParallel( uint32 count, const Delegate<void( uint32, uint32 )>& body )
+    {
+        _bPending = SW_TRUE;
+        const LaunchedBody launched{ {}, body };
+        if ( engine::isEveryEngineSubsystemBound() )
+        {
+            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &LaunchedBody::runBlock, &_state->addBody( launched ) ) );
+            if ( task.isValid() )
+            {
+                taskManager.addToTaskGroup( _state->_stage, task, _pName );
+                _bOnWorkers = SW_TRUE;
+                task.submit();
+                return;
+            }
+        }
+        launched.runBlock( 0, count );
+    }
+
+    void FrameJob::wait()
+    {
+        if ( _bOnWorkers == SW_FALSE )
+            return;
+        // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 스테이지 참조를 하나 들고 기다린다.
+        const TaskGroupHandle stage = _state->_stage;
+        engine::getSubsystem<TaskSubsystem>().joinTaskGroup( stage, _pName );
+        _bOnWorkers = SW_FALSE;
+        _state->clearBodies();
+    }
+
+    bool FrameJob::finish()
+    {
+        wait();
+        if ( _bPending == SW_FALSE )
+            return false;
+        _bPending = SW_FALSE;
+        return true;
+    }
+} // namespace sw

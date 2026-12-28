@@ -14,9 +14,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeFaceSet.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 namespace sw
 {

@@ -24,7 +24,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -38,6 +37,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 namespace sw

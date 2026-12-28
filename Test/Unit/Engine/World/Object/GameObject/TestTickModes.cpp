@@ -4,12 +4,14 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
@@ -1317,6 +1319,62 @@ SW_TEST_CASE( TickModesTest, DestroyInParallelTickMarksAfterTheTick )
     manager.update( deltaTime );
     SW_EXPECT_TRUE( system._bAliveAfterDestroy == SW_TRUE );
     SW_EXPECT_NULL( manager.resolveGameObject( systemVictim ) );
+}
+
+/**
+ * @brief [TickModesTest] 프레임 일(`FrameJob`)의 본문이 매니저로 지워도 표시는 다음 비우기에 선다 — 하나로 도는 본문 · 나눠 도는 본문 · 본문이 부른 병렬 for
+ * @details 변이: `FrameJob` 이 본문을 표지 없이 부르면 지운 직후 대상이 찾아지지 않는다. 부른 스레드의 상태는 일이 끝나면 돌아온다.
+ */
+SW_TEST_CASE( TickModesTest, DestroyInFrameJobMarksAtTheNextFlush )
+{
+    /** @brief 본문이 쥘 것입니다. 주소 하나만 잡아 델리게이트에 담는다. */
+    struct DestroyingBody
+    {
+        GameObjectManager& _manager;
+        GameObjectHandle   _single;
+        GameObjectHandle   _nested;
+        GameObjectHandle   _block;
+        atomic<uint32>     _aliveCount{ 0 };
+
+        void destroy( GameObjectHandle victim )
+        {
+            _manager.destroyGameObject( victim );
+            if ( _manager.resolveGameObject( victim ) != nullptr )
+                _aliveCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+        void run()
+        {
+            destroy( _single );
+            engine::parallelFor( 64, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( ParallelBlockDelegate, [this]( uint32 start, uint32 end )
+            {
+                if ( start <= 63 && 63 < end )
+                    destroy( _nested );
+            } ) );
+        }
+        void runBlock( uint32 start, uint32 end )
+        {
+            if ( start <= 63 && 63 < end )
+                destroy( _block );
+        }
+    };
+
+    GameObjectManager manager{ SceneEngineSubsystems::makeFromBoundEngine() };
+    DestroyingBody    body{ manager, manager.createGameObject( hashed_string( "Single" ) )->getHandle(), manager.createGameObject( hashed_string( "Nested" ) )->getHandle(),
+                         manager.createGameObject( hashed_string( "Block" ) )->getHandle() };
+    manager.beginPlay();
+
+    FrameJob job{ "DestroyingFrameJob" };
+    job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &DestroyingBody::run, &body ) );
+    job.launchParallel( 64, SW_DELEGATE_METHOD( ParallelBlockDelegate, &DestroyingBody::runBlock, &body ) );
+    SW_EXPECT_TRUE( job.finish() );
+    SW_EXPECT_EQUAL( 3u, body._aliveCount.load() );
+    SW_EXPECT_NOT_NULL( manager.resolveGameObject( body._single ) );
+    SW_EXPECT_FALSE( StructuralChangeBuffer::isInParallelTick() );
+
+    manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
+    SW_EXPECT_NULL( manager.resolveGameObject( body._single ) );
+    SW_EXPECT_NULL( manager.resolveGameObject( body._nested ) );
+    SW_EXPECT_NULL( manager.resolveGameObject( body._block ) );
 }
 
 #if defined( SW_DO_CHECKS )

@@ -29,9 +29,9 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Base/Frame/FrameJob.h"
 #include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 namespace sw
 {

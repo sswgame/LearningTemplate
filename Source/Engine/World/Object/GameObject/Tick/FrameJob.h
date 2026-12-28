@@ -3,6 +3,8 @@
  * @brief 주인이 프레임 안에서 워커에 넘기고 뒤에서 기다리는 일 하나입니다(태스크 여럿일 수 있다).
  * @details 넘기기 · 작업 풀이 없을 때 그 자리에서 돌리기 · 기다리기 · 소멸할 때 기다리기를 이 형식이 합니다. 유니티 `JobHandle` · 언리얼 `FGraphEventRef` 자리입니다.
  *          `FrameJob` 은 본문이 주인의 멤버를 읽으므로 같은 프레임에 합류하는 일에 씁니다. 읽는 멤버보다 뒤에 선언하면(먼저 소멸한다) 주인의 소멸자에 기다림을 따로 적지 않습니다.
+ *          본문에서 부른 오브젝트 · 컴포넌트 파괴는 병렬 틱처럼 요청으로만 기록됩니다(`StructuralChangeBuffer::isInParallelTick`). 다만 일이 도는 동안 큐를 비우면 요청이 그 비우기에
+ *          드는지는 스레드 시간에 달려 프레임까지는 약속하지 못합니다. 지울 것은 결과에 담고 `finish` 한 뒤 지웁니다.
  *          프레임을 넘겨 도는 일은 `SnapshotFrameJob` 입니다. 입력 · 출력을 일 객체가 갖고 본문이 함수 포인터라 주인 객체에 닿지 못합니다.
  */
 #pragma once
@@ -36,7 +38,7 @@ namespace sw
         bool isPending() const { return _bPending == SW_TRUE; }
 
     private:
-        struct State; ///< 스테이지. 정의는 FrameJob.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
+        struct State; ///< 스테이지 · 넘긴 본문의 사본. 정의는 FrameJob.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
         unique_ptr<State> _state;
         const utf8*       _pName;

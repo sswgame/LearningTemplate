@@ -3,7 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/Frame/FrameJob.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"

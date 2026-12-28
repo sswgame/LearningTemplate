@@ -180,8 +180,10 @@ namespace sw
         static constexpr uint8 kNoParallelTick = 0xFFu;
         /** @brief `_parallelTickGroup` 의 "병렬 프레임 시스템" 값입니다. 틱 그룹은 없지만 파괴는 틱처럼 기록만 한다(`StructuralChangeBuffer::isInParallelTick`). */
         static constexpr uint8 kParallelFrameSystem = 0xFEu;
+        /** @brief `_parallelTickGroup` 의 "프레임 일 본문"(`FrameJob`) 값입니다. 파괴의 규칙은 병렬 프레임 시스템과 같다. */
+        static constexpr uint8 kFrameJob = 0xFDu;
         /**
-         * @brief 지금 도는 병렬 디스패치(Task · Batch 파도 · 스테이지)의 틱 그룹(`TickGroup`)입니다. 병렬 프레임 시스템이면 `kParallelFrameSystem`, Main 모드(게임 스레드에서 차례로) · 틱 밖이면 `kNoParallelTick` 입니다.
+         * @brief 지금 도는 병렬 디스패치(Task · Batch 파도 · 스테이지)의 틱 그룹(`TickGroup`)입니다. 병렬 프레임 시스템이면 `kParallelFrameSystem`, 프레임 일이면 `kFrameJob`, Main 모드(게임 스레드에서 차례로) · 틱 밖이면 `kNoParallelTick` 입니다.
          * @details 남의 오브젝트 컴포넌트 찾기 검사(`GameObject::assertParallelTickRead`)가 본다 — 그 오브젝트가 이 그룹에서 틱하면 같은 순간 쓰는 워커가 있을 수 있다.
          *          그룹 사이는 장벽이라(언리얼 틱 그룹과 같다) 다른 그룹에서만 틱하는 오브젝트는 읽어도 된다. Main 모드는 같은 순간 쓰는 워커가 없다.
          */
@@ -293,7 +295,7 @@ namespace sw
          */
         static void runParallelWithTickState( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const Delegate<void( uint32, uint32 )>& body );
         /**
-         * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지)이나 병렬 프레임 시스템 안이면 true 입니다. 매니저의 파괴 함수가 보고, 참이면 표시를 세우지 않고 큐에 기록합니다.
+         * @brief 이 스레드가 병렬 틱(파도 · 태스크 · 스테이지) · 병렬 프레임 시스템 · 프레임 일(`FrameJob`) 안이면 true 입니다. 매니저의 파괴 함수가 보고, 참이면 표시를 세우지 않고 큐에 기록합니다.
          * @details 삭제 표시는 서는 즉시 조회(`resolveGameObject` · `findGameObjectBy…` · 순회 · `isDestroyed`)에서 빠진다. 병렬 틱이 세우면 같은 디스패치의 다른 틱이
          *          받는 답이 스레드 순서에 달려 리플레이가 갈린다. 그래서 요청만 `TickOrderKey` 순으로 모았다가 게임 스레드가 틱 뒤에 표시한다. 모든 구성이 같다.
          *          언리얼은 게임 스레드 틱이라 표시가 순서대로 서고, 유니티 DOTS 는 잡의 파괴를 `EntityCommandBuffer` 로 미룬다. 여기는 게임 스레드의 표시는 언리얼처럼 즉시, 병렬 틱의 파괴는 DOTS 처럼 미룬다.
